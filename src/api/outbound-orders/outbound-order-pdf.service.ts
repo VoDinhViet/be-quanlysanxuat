@@ -34,7 +34,8 @@ export class OutboundOrderPdfService {
    * "Người nhận hàng" để trống cho ký tay.
    *
    * Rules:
-   * - "Mã đơn hàng" in số PO của khách (`buyerPoNo`), đơn không có thì dùng mã đơn nội bộ.
+   * - Cột "Mã đơn hàng" chỉ in số PO của khách (`buyerPoNo`); đơn chưa nhập PO thì để trống, không in
+   *   mã đơn nội bộ (SO...).
    * - Địa chỉ giao lấy từ phiếu; phiếu khách tự đến lấy (không có địa chỉ) dùng địa chỉ nhận hàng
    *   của đơn hàng ở dòng đầu tiên. */
   async exportOutboundOrderPdf(
@@ -48,7 +49,6 @@ export class OutboundOrderPdfService {
       this.db
         .select({
           buyerPoNo: orders.buyerPoNo,
-          orderCode: orders.code,
           consigneeAddress: orders.consigneeAddress,
           itemName: items.name,
           unitName: units.name,
@@ -88,7 +88,7 @@ export class OutboundOrderPdfService {
       client_email: client.email ?? '',
       delivery_items: deliveryLines.map((line, index) => ({
         stt: index + 1,
-        order_code: line.buyerPoNo ?? line.orderCode,
+        buyer_po_no: line.buyerPoNo ?? '',
         item_name: line.itemName,
         unit_name: line.unitName,
         quantity: formatQuantity(line.quantity),
