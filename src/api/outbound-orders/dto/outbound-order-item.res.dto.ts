@@ -1,3 +1,4 @@
+import { PickType } from '@nestjs/swagger';
 import { Exclude, Expose } from 'class-transformer';
 
 import {
@@ -10,9 +11,17 @@ import {
 import { FileField } from '../../files/dto/file.field';
 import { FileResDto } from '../../files/dto/file.res.dto';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { OrderRefResDto } from '../../orders/dto/order-ref.res.dto';
+import { OrderResDto } from '../../orders/dto/order.res.dto';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+
+// Màn chi tiết DO in số PO của khách (`buyerPoNo`) ở cột "PO / Job", không in mã SO.
+@Exclude()
+class OutboundOrderItemOrderRefResDto extends PickType(OrderResDto, [
+  'id',
+  'code',
+  'buyerPoNo',
+] as const) {}
 
 @Exclude()
 export class OutboundOrderItemResDto {
@@ -21,8 +30,8 @@ export class OutboundOrderItemResDto {
   id!: string;
 
   @Expose()
-  @ClassField(() => OrderRefResDto)
-  order!: OrderRefResDto;
+  @ClassField(() => OutboundOrderItemOrderRefResDto)
+  order!: OutboundOrderItemOrderRefResDto;
 
   @Expose()
   @UUIDField({
