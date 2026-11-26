@@ -90,8 +90,8 @@ Thủ công: `rclone copy r2:qlsx-bk/files /var/lib/quanlysanxuat/uploads && cho
    bash restore.sh files
    ```
    Bản `db --r2` cần app image kéo được từ GHCR: `docker login ghcr.io` bằng token đọc package nếu image còn private.
-6. Dựng lại proxy HTTPS (`deploy/proxy/` vào `/opt/qlsx-proxy`), FE (`/opt/qlsx-web`, CI tự deploy lại khi push),
-   giám sát (`deploy/monitor/`), và cron backup: `/etc/cron.d/qlsx-backup`
+6. Dựng lại proxy HTTPS (`deploy/proxy/` vào `/opt/qlsx-proxy`), FE (`/opt/qlsx-web`, CI tự deploy lại khi push)
+   và cron backup: `/etc/cron.d/qlsx-backup`
    `0 2 * * * root /opt/quanlysanxuat/backup.sh >> /var/log/qlsx-backup.log 2>&1`.
 7. Kiểm tra: `curl http://127.0.0.1:8003/health`, mở web đăng nhập thử, mở một ảnh cũ.
 

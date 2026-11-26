@@ -109,7 +109,7 @@ Lưu ý:
 - Deploy lại hoặc quay về bản cũ bằng tay: chạy workflow bằng `workflow_dispatch`, hoặc trên VPS
   `bash /opt/quanlysanxuat/remote-deploy.sh app ghcr.io/vodinhviet/be-quanlysanxuat:v<số>`
   (đăng nhập GHCR trước nếu image chưa có trên máy).
-- Push chỉ đổi `docs/`, `.claude/`, file `*.md`, `deploy/backup.sh`, `deploy/restore.sh`, `deploy/notify-zalo.sh`, `deploy/proxy/` hoặc `deploy/monitor/` thì không kích hoạt deploy.
+- Push chỉ đổi `docs/`, `.claude/`, file `*.md`, `deploy/backup.sh`, `deploy/restore.sh`, `deploy/notify-zalo.sh` hoặc `deploy/proxy/` thì không kích hoạt deploy.
 
 ### HTTPS và tên miền (Caddy)
 
@@ -162,25 +162,6 @@ Báo bảo trì bằng tay (tin có khung chuẩn: tiêu đề, thời gian, n�
 `bash /opt/quanlysanxuat/notify-zalo.sh --maintenance "22:00-23:00 ngày 16/10/2026" "Nâng cấp máy chủ" ["Ảnh hưởng"]`.
 Thông báo chung: `bash notify-zalo.sh "Nội dung"`.
 `zalo.env` chứa token nên không nằm trong repo và không có trong backup.
-
-### Giám sát (Beszel và Uptime Kuma)
-
-Cài tay một lần vào `/opt/qlsx-monitor` (file `deploy/monitor/docker-compose.yml`, CI không đụng tới):
-
-- **Beszel** (`https://beszel-qlsx.thomi.com.vn`): CPU, RAM, ổ đĩa, mạng và mức dùng của từng container, có cảnh báo.
-  Hub và agent nói chuyện qua unix socket, agent không mở cổng nào. Hub đã có sẵn máy `AIC-QLSX`.
-- **Uptime Kuma** (`https://uptime-qlsx.thomi.com.vn`): kiểm tra web, API, `/health` còn trả lời không, có trang status.
-
-Cả hai chỉ mở ở `127.0.0.1`, Caddy đưa ra HTTPS. Cần hai bản ghi DNS (A, proxied) về IP VPS. Tài khoản Beszel đầu tiên
-lấy từ `BESZEL_USER_EMAIL` / `BESZEL_USER_PASSWORD` trong `/opt/qlsx-monitor/.env` (đổi mật khẩu sau khi đăng nhập).
-Uptime Kuma tự tạo tài khoản admin ở lần mở đầu tiên.
-
-Gửi cảnh báo sang Discord: tạo webhook (Server Settings, Integrations, Webhooks), rồi dán URL trong giao diện,
-không ghi vào file nào trong repo.
-
-- Beszel: Settings, Notifications, thêm `discord://<token>@<webhook_id>` (dạng shoutrrr; webhook
-  `https://discord.com/api/webhooks/<id>/<token>`), rồi bật cảnh báo cho máy ở biểu tượng chuông.
-- Uptime Kuma: Settings, Notifications, Setup Notification, loại Discord, dán Webhook URL, chọn "Default enabled".
 
 ## Scripts
 

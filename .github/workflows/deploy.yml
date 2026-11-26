@@ -15,7 +15,6 @@ on:
       - 'deploy/notify-zalo.sh'
       - 'deploy/restore.sh'
       - 'deploy/proxy/**'
-      - 'deploy/monitor/**'
   workflow_dispatch:
 
 # Các lần deploy xếp hàng, không chạy chồng lên nhau và không bị huỷ giữa chừng.
