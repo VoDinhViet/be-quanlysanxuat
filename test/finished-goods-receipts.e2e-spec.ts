@@ -290,6 +290,60 @@ describe('Finished-goods receipts split from material receipts (e2e)', () => {
     ).expect(200);
   });
 
+  it('pages the lines of a finished-goods receipt and hides a material receipt', async () => {
+    const twoLineReceipt = (
+      await asAdmin('post', '/api/finished-goods-receipts')
+        .send({
+          ...finishedGoodsReceiptPayload(finishedGoodsItemId),
+          items: [
+            { itemId: finishedGoodsItemId, quantity: 1 },
+            { itemId: finishedGoodsItemId, quantity: 2 },
+          ],
+        })
+        .expect(201)
+    ).body as ReceiptSummary;
+
+    type ItemPage = {
+      data: { id: string; quantity: number; unit: { name: string } }[];
+      pagination: { totalRecords: number };
+    };
+    const firstPage = (
+      await asAdmin(
+        'get',
+        `/api/finished-goods-receipts/${twoLineReceipt.id}/items?page=1&limit=1`,
+      ).expect(200)
+    ).body as ItemPage;
+    const secondPage = (
+      await asAdmin(
+        'get',
+        `/api/finished-goods-receipts/${twoLineReceipt.id}/items?page=2&limit=1`,
+      ).expect(200)
+    ).body as ItemPage;
+    const unmatchedPage = (
+      await asAdmin(
+        'get',
+        `/api/finished-goods-receipts/${twoLineReceipt.id}/items?q=khong-co-ma-nay`,
+      ).expect(200)
+    ).body as ItemPage;
+
+    expect(firstPage.pagination.totalRecords).toBe(2);
+    expect(firstPage.data).toHaveLength(1);
+    expect(firstPage.data[0].unit.name).toEqual(expect.any(String));
+    expect(secondPage.data).toHaveLength(1);
+    expect(secondPage.data[0].id).not.toBe(firstPage.data[0].id);
+    expect(unmatchedPage.data).toHaveLength(0);
+
+    await asAdmin(
+      'get',
+      `/api/finished-goods-receipts/${materialReceiptId}/items`,
+    ).expect(404);
+
+    await asAdmin(
+      'delete',
+      `/api/finished-goods-receipts/${twoLineReceipt.id}`,
+    ).expect(204);
+  });
+
   it('gates each endpoint with its own permission', async () => {
     const materialOnlyToken = await createUserWithPermissions(
       fixtureRoleCodes[1],

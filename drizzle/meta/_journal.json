@@ -1765,6 +1765,13 @@
       "when": 1794384327315,
       "tag": "0251_receipt_stock_kind_and_finished_goods_receipt_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1794385327315,
+      "tag": "0252_ncr_origin_receipt_shortage",
+      "breakpoints": true
     }
   ]
 }

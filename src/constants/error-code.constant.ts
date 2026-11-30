@@ -729,6 +729,8 @@ export enum ErrorCode {
   E330 = 'order.error.export_too_many',
   // Phiếu nhập vật tư chứa thành phẩm (hoặc loại `PRODUCTION`), hoặc phiếu thành phẩm chứa vật tư.
   E331 = 'inventory_receipt.error.item_type_mismatch',
+  E332 = 'inventory_receipt.error.actual_quantity_exceeds',
+  E333 = 'inventory_receipt.error.shortage_note_required',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

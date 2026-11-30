@@ -82,6 +82,62 @@ export async function createNcrFromOqc(
   });
 }
 
+type CreateNcrFromReceiptShortageInput = {
+  inventoryReceiptId: string;
+  productionJobId: string;
+  shortageQty: number;
+  defectDescription: string;
+  userId: string;
+};
+
+/** Sinh NCR-NB cho SL kho đếm thiếu so với số OQC đạt khi ghi sổ phiếu nhập thành phẩm — chạy trong
+ * transaction của `postInventoryReceipt`. Plain function nhận `tx` cùng lý do `createNcrFromOqc`.
+ * `orderId` lấy từ LSX gốc của Job để Giám đốc duyệt xong tạo được LSX làm lại cho đủ PO. */
+export async function createNcrFromReceiptShortage(
+  tx: DbTransaction,
+  input: CreateNcrFromReceiptShortageInput,
+): Promise<void> {
+  const [job] = await tx
+    .select({
+      itemId: productionJobs.itemId,
+      orderId: productionOrders.orderId,
+    })
+    .from(productionJobs)
+    .innerJoin(
+      productionOrders,
+      eq(productionOrders.id, productionJobs.productionOrderId),
+    )
+    .where(eq(productionJobs.id, input.productionJobId));
+
+  if (!job) {
+    return;
+  }
+
+  const code = await generateNcrCode(tx, new Date());
+  const [ncr] = await tx
+    .insert(ncrs)
+    .values({
+      code,
+      type: NcrType.INTERNAL,
+      originType: NcrOriginType.RECEIPT,
+      inventoryReceiptId: input.inventoryReceiptId,
+      productionJobId: input.productionJobId,
+      itemId: job.itemId,
+      orderId: job.orderId,
+      ngQty: input.shortageQty,
+      defectDescription: input.defectDescription,
+      createdBy: input.userId,
+    })
+    .returning({ id: ncrs.id });
+
+  await tx.insert(ncrLogs).values({
+    ncrId: ncr.id,
+    action: NcrLogAction.CREATED,
+    content: 'Tự sinh từ phiếu nhập kho thành phẩm đếm thiếu',
+    performedBy: input.userId,
+  });
+}
+
 export async function generateNcrCode(
   tx: DbTransaction,
   date: Date,

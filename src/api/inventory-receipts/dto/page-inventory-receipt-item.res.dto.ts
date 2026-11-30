@@ -8,6 +8,7 @@ import {
   UUIDField,
 } from '../../../decorators/field.decorators';
 import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
 
 @Exclude()
 export class PageInventoryReceiptItemResDto {
@@ -18,6 +19,10 @@ export class PageInventoryReceiptItemResDto {
   @Expose()
   @ClassField(() => ItemImageRefResDto)
   item!: ItemImageRefResDto;
+
+  @Expose()
+  @ClassField(() => UnitRefResDto)
+  unit!: UnitRefResDto;
 
   @Expose()
   @NumberField({ description: 'Số lượng' })

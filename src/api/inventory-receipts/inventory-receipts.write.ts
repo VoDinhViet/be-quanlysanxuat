@@ -17,6 +17,7 @@ import {
   ReceiptStockKind,
 } from '../../database/schemas';
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query';
+import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query';
 
 export async function generateReceiptCode(
   tx: DbTransaction,
@@ -66,8 +67,8 @@ async function getProductionReceiptQuantityForJob(
  *
  *  Rules:
  *  - SL = `targetQuantity` (mặc định `production_jobs.quantity`) trừ SL các phiếu `PRODUCTION` đã
- *    confirm của Job, nên gọi lại nhiều lần không sinh trùng. OQC theo lô một phần truyền
- *    `targetQuantity` = Σ SL OQC đạt (`OqcService.confirmOqc`).
+ *    confirm của Job và SL kho đã đếm thiếu (NCR `RECEIPT`), nên gọi lại nhiều lần không sinh
+ *    trùng. OQC theo lô một phần truyền `targetQuantity` = Σ SL OQC đạt (`OqcService.confirmOqc`).
  *  - Không qua `DRAFT` + `confirmInventoryReceipt`: OQC đã là gate chất lượng
  *    (`ensureProductionReceiptOqcCleared` luôn pass) và phiếu `PRODUCTION` không bao giờ
  *    `requiresIqc`. `confirmedBy`/`confirmedAt` gán luôn `userId` người confirm OQC.
@@ -96,10 +97,10 @@ export async function createProductionReceiptForJob(
     return;
   }
 
-  const existingQuantity = await getProductionReceiptQuantityForJob(
-    tx,
-    productionJobId,
-  );
+  // SL kho đếm thiếu đã thành NCR không nằm trong phiếu nhập nhưng đã được xử lý.
+  const existingQuantity =
+    (await getProductionReceiptQuantityForJob(tx, productionJobId)) +
+    (await getReceiptShortageQtyByJobId(tx, productionJobId));
   // `numeric(18,3)`: làm tròn 3 số lẻ để tổng cộng dồn không sinh phiếu 0.000000001.
   const missingQuantity =
     Math.round(((targetQuantity ?? job.quantity) - existingQuantity) * 1000) /

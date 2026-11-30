@@ -15,6 +15,7 @@ import {
 import { clients } from '../clients/clients';
 import { departments } from '../departments';
 import { users } from '../identity-access/users';
+import { inventoryReceipts } from '../inventory/inventory-receipts';
 import { items } from '../items/items';
 import { orders } from '../orders/orders';
 import { productionJobs } from '../production/production-jobs';
@@ -35,13 +36,17 @@ export const ncrTypeEnum = pgEnum('ncr_type', [
   NcrType.CUSTOMER,
 ]);
 
+/** `OQC` = lô OQC sàng lọc có hàng NG; `RECEIPT` = phiếu nhập thành phẩm kho đếm thiếu so với số
+ * OQC đạt (`inventory_receipt_id`); `MANUAL` = tạo tay. */
 export enum NcrOriginType {
   OQC = 'OQC',
+  RECEIPT = 'RECEIPT',
   MANUAL = 'MANUAL',
 }
 
 export const ncrOriginTypeEnum = pgEnum('ncr_origin_type', [
   NcrOriginType.OQC,
+  NcrOriginType.RECEIPT,
   NcrOriginType.MANUAL,
 ]);
 
@@ -85,6 +90,10 @@ export const ncrs = pgTable(
     status: ncrStatusEnum('status').notNull().default(NcrStatus.OPEN),
     qualityInspectionId: uuid('quality_inspection_id').references(
       (): AnyPgColumn => qualityInspections.id,
+      { onDelete: 'restrict' },
+    ),
+    inventoryReceiptId: uuid('inventory_receipt_id').references(
+      (): AnyPgColumn => inventoryReceipts.id,
       { onDelete: 'restrict' },
     ),
     productionJobId: uuid('production_job_id').references(
@@ -154,6 +163,7 @@ export const ncrs = pgTable(
     index('idx_ncrs_status').on(table.status),
     index('idx_ncrs_type').on(table.type),
     index('idx_ncrs_quality_inspection_id').on(table.qualityInspectionId),
+    index('idx_ncrs_inventory_receipt_id').on(table.inventoryReceiptId),
     index('idx_ncrs_production_job_id').on(table.productionJobId),
     index('idx_ncrs_item_id').on(table.itemId),
     index('idx_ncrs_client_id').on(table.clientId),

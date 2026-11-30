@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
+import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { CurrentUser } from '../../decorators/current-user.decorator';
 import { ApiAuth } from '../../decorators/http.decorators';
@@ -24,7 +25,9 @@ import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receip
 import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
 import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto';
 import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
+import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto';
 import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
+import { PostFinishedGoodsReceiptReqDto } from './dto/post-finished-goods-receipt.req.dto';
 import { UpdateFinishedGoodsReceiptReqDto } from './dto/update-finished-goods-receipt.req.dto';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
 import { InventoryReceiptsService } from './inventory-receipts.service';
@@ -82,6 +85,23 @@ export class FinishedGoodsReceiptsController {
     return this.inventoryReceiptsService.getInventoryReceipt(
       receiptId,
       ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Get(':receiptId/items')
+  @Permissions('finished-goods-receipts:read')
+  @ApiAuth({
+    type: PageInventoryReceiptItemResDto,
+    summary: 'List the lines of a finished-goods receipt (paginated)',
+    isPaginated: true,
+  })
+  getFinishedGoodsReceiptItems(
+    @UUIDParam('receiptId') receiptId: string,
+    @Query() reqDto: PageOptionsDto,
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemResDto>> {
+    return this.inventoryReceiptsService.getFinishedGoodsReceiptItems(
+      receiptId,
+      reqDto,
     );
   }
 
@@ -178,17 +198,19 @@ export class FinishedGoodsReceiptsController {
   @Permissions('finished-goods-receipts:update')
   @ApiAuth({
     summary:
-      'Post a finished-goods receipt — PENDING_RECEIPT → POSTED, sinh bút toán + cập nhật tồn, sau đó phiếu bất biến',
+      'Post a finished-goods receipt — PENDING_RECEIPT → POSTED, sinh bút toán + cập nhật tồn, sau đó phiếu bất biến; phiếu PRODUCTION nhận SL thực đếm (thiếu → tự sinh NCR, E332/E333)',
     statusCode: HttpStatus.NO_CONTENT,
   })
   postFinishedGoodsReceipt(
     @UUIDParam('receiptId') receiptId: string,
+    @Body() reqDto: PostFinishedGoodsReceiptReqDto,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.inventoryReceiptsService.postInventoryReceipt(
       receiptId,
       payload.userId,
       ReceiptStockKind.FINISHED_GOODS,
+      reqDto.lines,
     );
   }
 

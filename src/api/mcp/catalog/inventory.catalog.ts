@@ -112,6 +112,14 @@ export const INVENTORY_TOOLS = [
     method: 'getFinishedGoodsReceipt',
   }),
   defineMcpTool({
+    name: 'finished_goods_receipt_item_list',
+    domain: 'inventory',
+    title: 'Danh sách dòng của phiếu nhập kho thành phẩm',
+    hint: 'Paginated lines of one finished-goods receipt by receiptId; q matches product code or name',
+    controller: FinishedGoodsReceiptsController,
+    method: 'getFinishedGoodsReceiptItems',
+  }),
+  defineMcpTool({
     name: 'inventory_issue_list',
     title: 'Danh sách phiếu xuất kho',
     hint: 'Goods issues filtered by issue type, status, LSX/JOB or department',

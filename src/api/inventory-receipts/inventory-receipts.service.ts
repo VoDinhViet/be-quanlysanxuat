@@ -20,6 +20,7 @@ import {
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
+import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
@@ -86,8 +87,14 @@ import {
   getJobQcCoverage,
   getPassedOqcQuantityByJobId,
 } from '../oqc/oqc.query';
-import { getNcrTransferredQtyByJobId } from '../ncrs/ncrs.query';
-import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write';
+import {
+  getNcrTransferredQtyByJobId,
+  getReceiptShortageQtyByJobId,
+} from '../ncrs/ncrs.query';
+import {
+  closeNcrIfProductionOrdersDone,
+  createNcrFromReceiptShortage,
+} from '../ncrs/ncrs.write';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query';
@@ -99,7 +106,9 @@ import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req
 import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
 import { InventoryReceiptItemReqDto } from './dto/inventory-receipt-item.req.dto';
 import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
+import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto';
 import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
+import { PostFinishedGoodsReceiptLineReqDto } from './dto/post-finished-goods-receipt.req.dto';
 import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto';
 import {
   CONFIRMED_RECEIPT_STATUSES,
@@ -492,6 +501,76 @@ export class InventoryReceiptsService {
     );
   }
 
+  /** Dòng của một phiếu thành phẩm, phân trang theo mã thành phẩm (cùng thứ tự `getInventoryReceipt`).
+   * `q` khớp mã hoặc tên thành phẩm. Dialog xác nhận nhập kho dùng route này để không phải nạp cả phiếu. */
+  async getFinishedGoodsReceiptItems(
+    receiptId: string,
+    reqDto: PageOptionsDto,
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemResDto>> {
+    const [inventoryReceipt] = await this.db
+      .select({ id: inventoryReceipts.id })
+      .from(inventoryReceipts)
+      .where(
+        and(
+          eq(inventoryReceipts.id, receiptId),
+          eq(inventoryReceipts.stockKind, ReceiptStockKind.FINISHED_GOODS),
+        ),
+      )
+      .limit(1);
+    if (!inventoryReceipt) {
+      throw new AppException(ErrorCode.E096, HttpStatus.NOT_FOUND);
+    }
+
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const where = and(
+      eq(inventoryReceiptItems.receiptId, receiptId),
+      keyword
+        ? or(
+            unaccentILike(itemsTable.code, keyword),
+            unaccentILike(itemsTable.name, keyword),
+          )
+        : undefined,
+    );
+
+    const [receiptItems, [{ total }]] = await Promise.all([
+      this.db
+        .select({
+          id: inventoryReceiptItems.id,
+          quantity: inventoryReceiptItems.quantity,
+          unitPrice: inventoryReceiptItems.unitPrice,
+          note: inventoryReceiptItems.note,
+          item: getTableColumns(itemsTable),
+          imageFile: getTableColumns(files),
+          unit: getTableColumns(units),
+        })
+        .from(inventoryReceiptItems)
+        .innerJoin(itemsTable, eq(itemsTable.id, inventoryReceiptItems.itemId))
+        .leftJoin(files, eq(files.id, itemsTable.imageFileId))
+        .innerJoin(units, eq(units.id, inventoryReceiptItems.unitId))
+        .where(where)
+        .orderBy(asc(itemsTable.code), asc(inventoryReceiptItems.id))
+        .limit(reqDto.limit)
+        .offset(reqDto.offset),
+      this.db
+        .select({ total: count() })
+        .from(inventoryReceiptItems)
+        .innerJoin(itemsTable, eq(itemsTable.id, inventoryReceiptItems.itemId))
+        .where(where),
+    ]);
+
+    return new OffsetPaginatedDto(
+      plainToInstance(
+        PageInventoryReceiptItemResDto,
+        receiptItems.map(({ imageFile, ...receiptItem }) => ({
+          ...receiptItem,
+          item: { ...receiptItem.item, imageFile },
+        })),
+        { excludeExtraneousValues: true },
+      ),
+      new OffsetPaginationDto(total, reqDto),
+    );
+  }
+
   /** `.select()` + join thay vì `with: { items }` vì `onHand`/`bomDemand`/`fromStock`/`available`
    * không phải cột thật. Ba cột đầu ở `item-stock.query.ts` (dùng chung với
    * `PurchaseRequestsService`); `available` từ `availableQuantityByItemSubquery`. */
@@ -833,12 +912,15 @@ export class InventoryReceiptsService {
    *   thật sự vào tồn thì không được cộng.
    * - Phiếu gắn PO thì `PaymentRequestsService.createIfOrderCompleted` chạy cùng transaction
    *   (tự sinh yêu cầu thanh toán khi PO vừa `COMPLETED`).
+   * - Phiếu `PRODUCTION` nhận `countedLines`: SL thực đếm từng dòng (không vượt SL trên phiếu,
+   *   `applyCountedQuantities`); phiếu khác bỏ qua tham số này.
    *
    * See `docs/CODEMAPS/inventory.md`. */
   async postInventoryReceipt(
     receiptId: string,
     userId: string,
     stockKind: ReceiptStockKind,
+    countedLines?: PostFinishedGoodsReceiptLineReqDto[],
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
@@ -861,6 +943,13 @@ export class InventoryReceiptsService {
       await this.ensurePurchaseOrderOrdered(
         inventoryReceipt.purchaseOrderId,
         tx,
+      );
+
+      await this.applyCountedQuantities(
+        tx,
+        inventoryReceipt,
+        countedLines,
+        userId,
       );
 
       const itemsToPost = await tx.query.inventoryReceiptItems.findMany({
@@ -906,6 +995,81 @@ export class InventoryReceiptsService {
         );
       }
     });
+  }
+
+  /** Kho nhập SL thực đếm cho phiếu `PRODUCTION` (sau OQC): ghi đè SL dòng phiếu bằng SL thực đếm,
+   * phần thiếu tự thành NCR (`createNcrFromReceiptShortage`) để Giám đốc duyệt rồi làm lại.
+   *
+   * Rules:
+   * - Chỉ phiếu `PRODUCTION` gắn Job; dòng không có trong `countedLines` giữ nguyên SL.
+   * - SL thực đếm lớn hơn SL trên phiếu -> `E332`; thiếu mà không có ghi chú -> `E333`.
+   * - Đủ SL thì không đổi gì, chạy như trước. */
+  private async applyCountedQuantities(
+    tx: DbTransaction,
+    inventoryReceipt: {
+      id: string;
+      receiptType: InventoryReceiptType;
+      productionJobId: string | null;
+    },
+    countedLines: PostFinishedGoodsReceiptLineReqDto[] | undefined,
+    userId: string,
+  ): Promise<void> {
+    if (
+      !countedLines?.length ||
+      inventoryReceipt.receiptType !== InventoryReceiptType.PRODUCTION ||
+      !inventoryReceipt.productionJobId
+    ) {
+      return;
+    }
+
+    const receiptItems = await tx.query.inventoryReceiptItems.findMany({
+      where: eq(inventoryReceiptItems.receiptId, inventoryReceipt.id),
+    });
+    const receiptItemById = new Map(
+      receiptItems.map((receiptItem) => [receiptItem.id, receiptItem]),
+    );
+    const countedItemIds = new Set(
+      countedLines.map((countedLine) => countedLine.receiptItemId),
+    );
+    if (countedItemIds.size !== countedLines.length) {
+      throw new AppException(ErrorCode.E100, HttpStatus.NOT_FOUND);
+    }
+
+    for (const countedLine of countedLines) {
+      const receiptItem = receiptItemById.get(countedLine.receiptItemId);
+      if (!receiptItem) {
+        throw new AppException(ErrorCode.E100, HttpStatus.NOT_FOUND);
+      }
+
+      // `numeric(18,3)`: làm tròn 3 số lẻ để so sánh SL không dính sai số dấu phẩy động.
+      const shortageQuantity =
+        Math.round((receiptItem.quantity - countedLine.actualQuantity) * 1000) /
+        1000;
+      if (shortageQuantity < 0) {
+        throw new AppException(ErrorCode.E332, HttpStatus.BAD_REQUEST);
+      }
+      if (shortageQuantity === 0) {
+        continue;
+      }
+
+      const shortageNote = countedLine.note?.trim();
+      if (!shortageNote) {
+        throw new AppException(ErrorCode.E333, HttpStatus.BAD_REQUEST);
+      }
+
+      await tx
+        .update(inventoryReceiptItems)
+        .set({ quantity: countedLine.actualQuantity, note: shortageNote })
+        .where(eq(inventoryReceiptItems.id, receiptItem.id));
+
+      await createNcrFromReceiptShortage(tx, {
+        inventoryReceiptId: inventoryReceipt.id,
+        productionJobId: inventoryReceipt.productionJobId,
+        shortageQty: shortageQuantity,
+        defectDescription: shortageNote,
+        userId,
+      });
+    }
   }
 
   /** Job đứng ở `WAITING_DELIVERY` cho tới khi nhập kho đủ SL kế hoạch (có thể qua nhiều phiếu
@@ -1449,7 +1613,15 @@ export class InventoryReceiptsService {
         tx,
         inventoryReceipt.productionJobId,
       );
-      if (receivedSoFar + thisReceiptQuantity > passedQuantity) {
+      // SL kho đã đếm thiếu đang do NCR `RECEIPT` xử lý, không nhập lại qua phiếu tay.
+      const shortageQuantity = await getReceiptShortageQtyByJobId(
+        tx,
+        inventoryReceipt.productionJobId,
+      );
+      if (
+        receivedSoFar + shortageQuantity + thisReceiptQuantity >
+        passedQuantity
+      ) {
         throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
       }
     } else if (coverage.open > 0) {

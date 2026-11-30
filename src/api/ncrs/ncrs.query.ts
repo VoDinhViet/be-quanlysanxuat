@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
@@ -11,11 +11,14 @@ import {
   qualityInspections,
 } from '../../database/schemas';
 
+/** Nguồn NCR lấy từ SL của Job: OQC sàng lọc và phiếu nhập thành phẩm đếm thiếu. */
+const jobQuantityNcrOrigins = [NcrOriginType.OQC, NcrOriginType.RECEIPT];
+
 /** SL đã chuyển sang NCR xử lý của Job (ròng) — phần NG này không còn "chờ nhập kho" ở Job gốc
  * (`closeJobIfFullyReceived`). NCR tạo tay không tính: nó không lấy từ SL của Job.
  *
  * Rules:
- * - Cộng `ngQty` mọi NCR sinh từ OQC sàng lọc của Job.
+ * - Cộng `ngQty` mọi NCR của Job sinh từ OQC sàng lọc hoặc từ phiếu nhập đếm thiếu.
  * - Trừ SL các lô OQC lại `COMPLETED` (không `SCRAP`) của những NCR đó: phần đạt đã vào phiếu nhập
  *   qua `getPassedOqcQuantityByJobId`, phần NG còn lại đã nằm trong `ngQty` của NCR con — không
  *   trừ thì cùng một đơn vị bị đếm hai lần. Lô `SCRAP` giữ nguyên vì hàng đã loại không bao giờ
@@ -33,7 +36,7 @@ export async function getNcrTransferredQtyByJobId(
       .where(
         and(
           eq(ncrs.productionJobId, productionJobId),
-          eq(ncrs.originType, NcrOriginType.OQC),
+          inArray(ncrs.originType, jobQuantityNcrOrigins),
         ),
       ),
     db
@@ -54,7 +57,7 @@ export async function getNcrTransferredQtyByJobId(
             isNull(qualityInspections.disposition),
             ne(qualityInspections.disposition, OqcDisposition.SCRAP),
           ),
-          eq(ncrs.originType, NcrOriginType.OQC),
+          inArray(ncrs.originType, jobQuantityNcrOrigins),
         ),
       ),
   ]);
@@ -99,6 +102,28 @@ export async function getNcrRefById(
     .limit(1);
 
   return ncrRef ?? null;
+}
+
+/** Tổng SL thiếu đã ghi nhận ở các phiếu nhập thành phẩm của Job (NCR nguồn `RECEIPT`) — phần này
+ * không còn nằm trong phiếu nhập nên `createProductionReceiptForJob` phải tính vào SL đã xử lý, nếu
+ * không lần OQC sau sẽ sinh lại phiếu cho đúng số thiếu. */
+export async function getReceiptShortageQtyByJobId(
+  db: Database | DbTransaction,
+  productionJobId: string,
+): Promise<number> {
+  const [shortageTotal] = await db
+    .select({
+      total: sql<number>`coalesce(sum(${ncrs.ngQty}), 0)`.mapWith(Number),
+    })
+    .from(ncrs)
+    .where(
+      and(
+        eq(ncrs.productionJobId, productionJobId),
+        eq(ncrs.originType, NcrOriginType.RECEIPT),
+      ),
+    );
+
+  return shortageTotal?.total ?? 0;
 }
 
 /** NCR sinh ra từ một phiếu OQC sàng lọc (`ncrs.quality_inspection_id`), sắp theo ngày tạo — để
