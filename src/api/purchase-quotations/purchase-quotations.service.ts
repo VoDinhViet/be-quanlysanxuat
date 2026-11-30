@@ -91,8 +91,54 @@ export class PurchaseQuotationsService {
       ? `%${reqDto.directKeyword}%`
       : undefined;
 
+    // `findMany` đặt bí danh cho bảng gốc nên điều kiện của ô tìm chung là các truy vấn con độc
+    // lập trả về id báo giá, không dùng `exists` tương quan.
+    const keywordCondition = keyword
+      ? or(
+          unaccentILike(purchaseQuotations.code, keyword),
+          inArray(
+            purchaseQuotations.id,
+            this.db
+              .select({ id: purchaseQuotationItems.quotationId })
+              .from(purchaseQuotationItems)
+              .innerJoin(items, eq(items.id, purchaseQuotationItems.itemId))
+              .where(
+                or(
+                  unaccentILike(items.name, keyword),
+                  unaccentILike(items.code, keyword),
+                ),
+              ),
+          ),
+          inArray(
+            purchaseQuotations.id,
+            this.db
+              .select({ id: purchaseQuotationItems.quotationId })
+              .from(purchaseQuotationItems)
+              .innerJoin(
+                purchaseQuotationItemAllocations,
+                eq(
+                  purchaseQuotationItemAllocations.quotationItemId,
+                  purchaseQuotationItems.id,
+                ),
+              )
+              .innerJoin(
+                purchaseRequestItems,
+                eq(
+                  purchaseRequestItems.id,
+                  purchaseQuotationItemAllocations.purchaseRequestItemId,
+                ),
+              )
+              .innerJoin(
+                purchaseRequests,
+                eq(purchaseRequests.id, purchaseRequestItems.purchaseRequestId),
+              )
+              .where(unaccentILike(purchaseRequests.code, keyword)),
+          ),
+        )
+      : undefined;
+
     const where = and(
-      keyword ? unaccentILike(purchaseQuotations.code, keyword) : undefined,
+      keywordCondition,
       reqDto.status ? eq(purchaseQuotations.status, reqDto.status) : undefined,
       reqDto.createdBy
         ? eq(purchaseQuotations.createdBy, reqDto.createdBy)
