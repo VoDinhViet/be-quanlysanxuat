@@ -1,4 +1,5 @@
 import {
+  BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
@@ -16,6 +17,9 @@ export class ExportPurchaseLedgerReqDto {
   @UUIDFieldOptional({ description: 'Filter theo vật tư' })
   readonly itemId?: string;
 
+  @UUIDFieldOptional({ description: 'Filter theo người đề xuất (users.id)' })
+  readonly requesterId?: string;
+
   @UUIDFieldOptional({
     description: 'Filter theo LSX (production order) liên quan',
   })
@@ -23,6 +27,12 @@ export class ExportPurchaseLedgerReqDto {
 
   @EnumFieldOptional(() => PurchaseLedgerStatus)
   readonly status?: PurchaseLedgerStatus;
+
+  @BooleanFieldOptional({
+    description:
+      'Chỉ lấy các dòng còn số lượng cần mua (quotedQuantity < quantity)',
+  })
+  readonly hasRemainingQuotation?: boolean;
 
   @DateFieldOptional({ description: 'Filter: neededDate >= neededStartDate' })
   readonly neededStartDate?: Date;

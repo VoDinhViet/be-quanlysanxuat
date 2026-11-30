@@ -88,6 +88,9 @@ export class PurchaseLedgerService {
         ? eq(purchaseRequests.id, reqDto.purchaseRequestId)
         : undefined,
       reqDto.itemId ? eq(items.id, reqDto.itemId) : undefined,
+      reqDto.requesterId
+        ? eq(purchaseRequests.createdBy, reqDto.requesterId)
+        : undefined,
       reqDto.productionOrderId
         ? eq(purchaseRequests.productionOrderId, reqDto.productionOrderId)
         : undefined,
@@ -221,11 +224,17 @@ export class PurchaseLedgerService {
         ? eq(purchaseRequests.id, reqDto.purchaseRequestId)
         : undefined,
       reqDto.itemId ? eq(items.id, reqDto.itemId) : undefined,
+      reqDto.requesterId
+        ? eq(purchaseRequests.createdBy, reqDto.requesterId)
+        : undefined,
       reqDto.productionOrderId
         ? eq(purchaseRequests.productionOrderId, reqDto.productionOrderId)
         : undefined,
       reqDto.status
         ? this.buildStatusCondition(refs, reqDto.status)
+        : undefined,
+      reqDto.hasRemainingQuotation
+        ? sql`${refs.quotedQuantity} < ${purchaseRequestItems.quantity}`
         : undefined,
       reqDto.neededStartDate
         ? gte(purchaseRequests.neededDate, reqDto.neededStartDate)

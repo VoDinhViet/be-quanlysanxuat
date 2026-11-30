@@ -14,6 +14,9 @@ export class GetPurchaseLedgerReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter theo vật tư' })
   readonly itemId?: string;
 
+  @UUIDFieldOptional({ description: 'Filter theo người đề xuất (users.id)' })
+  readonly requesterId?: string;
+
   @UUIDFieldOptional({
     description: 'Filter theo LSX (production order) liên quan',
   })
