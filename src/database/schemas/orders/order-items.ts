@@ -52,7 +52,7 @@ export const orderItems = pgTable(
     }).notNull(),
     unitPrice: numeric('unit_price', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
@@ -66,7 +66,7 @@ export const orderItems = pgTable(
       .default(0),
     lineTotal: numeric('line_total', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()

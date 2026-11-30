@@ -1751,6 +1751,13 @@
       "when": 1794382327315,
       "tag": "0249_payment_term_net_90",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1794383327315,
+      "tag": "0250_order_item_price_4_decimals",
+      "breakpoints": true
     }
   ]
 }

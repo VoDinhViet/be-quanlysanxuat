@@ -38,6 +38,7 @@ import {
 } from '../../common/utils/time';
 import {
   formatQuantity,
+  formatLineAmount,
   formatVnd,
   formatVndInWords,
 } from '../../common/utils/vnd';
@@ -291,8 +292,8 @@ export class OrdersService {
     const issuedByItem = issuedQuantityByOrderItemIdSubquery(this.db);
     const invoicesByItem = invoicesByOrderItemIdSubquery(this.db);
 
-    const unitPriceVnd = sql<number>`round(${orderItems.unitPrice} * ${orders.exchangeRate}, 2)`;
-    const lineTotalVnd = sql<number>`round(${orderItems.lineTotal} * ${orders.exchangeRate}, 0)`;
+    const unitPriceVnd = sql<number>`round(${orderItems.unitPrice} * ${orders.exchangeRate}, 4)`;
+    const lineTotalVnd = sql<number>`round(${orderItems.lineTotal} * ${orders.exchangeRate}, 4)`;
     const isFullyDelivered = sql<boolean>`coalesce(${issuedByItem.issuedQty}, 0) >= ${orderItems.quantity}`;
 
     const orderItemTrackings = await this.db
@@ -532,8 +533,8 @@ export class OrdersService {
       item_name: orderLine.item.name,
       unit_name: orderLine.unit?.name ?? '',
       quantity: formatQuantity(orderLine.quantity),
-      unit_price: formatVnd(orderLine.unitPrice),
-      line_total: formatVnd(orderLine.lineTotal),
+      unit_price: formatLineAmount(orderLine.unitPrice),
+      line_total: formatLineAmount(orderLine.lineTotal),
       note: orderLine.note ?? '',
     }));
 
@@ -1024,14 +1025,20 @@ export class OrdersService {
 
   /** Tính lại mọi cột tiền do server sở hữu, từ `order_items`, hai câu SQL: refresh `lineTotal`
    * từng dòng, rồi gộp tổng các dòng không `CANCELLED` vào discount/VAT/total header. Bắt buộc
-   * chạy trong cùng transaction với write vừa đụng `order_items` hoặc discount/VAT/shipping. */
+   * chạy trong cùng transaction với write vừa đụng `order_items` hoặc discount/VAT/shipping.
+   *
+   * Rules:
+   * - `lineTotal` làm tròn 4 số lẻ vì cột là `numeric(18,4)`; làm tròn 2 số lẻ sẽ mất phần lẻ của
+   *   đơn giá.
+   * - Tạm tính, chiết khấu, VAT, tổng tiền làm tròn 2 số lẻ, nên tạm tính có thể lệch 0,01 so với
+   *   cộng tay các `lineTotal`. */
   private async recalculateTotals(
     tx: DbTransaction,
     orderId: string,
   ): Promise<void> {
     await tx.execute(sql`
       UPDATE order_items
-      SET line_total = round(quantity * unit_price * (1 - discount_percent / 100), 2)
+      SET line_total = round(quantity * unit_price * (1 - discount_percent / 100), 4)
       WHERE order_id = ${orderId}
     `);
 
@@ -1042,7 +1049,7 @@ export class OrdersService {
         status: OrderStatus;
       }>(sql`
       WITH agg AS (
-        SELECT coalesce(sum(line_total), 0) AS subtotal
+        SELECT round(coalesce(sum(line_total), 0), 2) AS subtotal
         FROM order_items
         WHERE order_id = ${orderId} AND status <> 'CANCELLED'
       ),

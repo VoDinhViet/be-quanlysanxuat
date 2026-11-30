@@ -79,6 +79,16 @@ export function formatVnd(amount: number): string {
   return VND_FORMATTER.format(amount);
 }
 
+const LINE_AMOUNT_FORMATTER = new Intl.NumberFormat('vi-VN', {
+  maximumFractionDigits: 4,
+});
+
+/** Đơn giá và thành tiền dòng đơn hàng: giữ tới 4 số lẻ, bỏ số 0 thừa (VD `1.025,1234`, `2.500`). */
+export function formatLineAmount(amount: number): string {
+  if (!Number.isFinite(amount)) return '0';
+  return LINE_AMOUNT_FORMATTER.format(amount);
+}
+
 const QUANTITY_FORMATTER = new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 3,
 });
