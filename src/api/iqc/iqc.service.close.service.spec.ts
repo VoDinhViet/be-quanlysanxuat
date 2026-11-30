@@ -1,0 +1,198 @@
+import '../items/dto/item-ref.res.dto';
+
+import { HttpStatus } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+
+import { ErrorCode } from '../../constants/error-code.constant';
+import { DRIZZLE } from '../../database/database.module';
+import {
+  QualityInspectionOriginType,
+  QualityInspectionStatus,
+  qualityInspections,
+} from '../../database/schemas';
+import { AppException } from '../../exceptions/app.exception';
+import { chainable } from '../../test-utils/chainable-mock';
+import { FilesService } from '../files/files.service';
+import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write';
+import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service';
+import { IqcService } from './iqc.service';
+
+jest.mock('../supplier-returns/supplier-returns.service', () => ({
+  SupplierReturnsService: class {},
+}));
+jest.mock('../files/files.service', () => ({ FilesService: class {} }));
+jest.mock('../inventory-receipts/inventory-receipts.write', () => ({
+  syncReceiptIqcStatus: jest.fn(),
+}));
+
+const errorOf = async (promise: Promise<unknown>) => {
+  try {
+    await promise;
+  } catch (error) {
+    const exception = error as AppException;
+    return {
+      status: exception.getStatus(),
+      errorCode: (exception.getResponse() as { errorCode?: string }).errorCode,
+    };
+  }
+  throw new Error('expected the call to throw');
+};
+
+describe('IqcService deleteIqc and updateIqc', () => {
+  let service: IqcService;
+  let mockDb: {
+    query: { qualityInspections: { findFirst: jest.Mock } };
+    update: jest.Mock;
+    transaction: jest.Mock;
+  };
+  let tx: { delete: jest.Mock };
+  let setValues: jest.Mock;
+  let callOrder: string[];
+
+  const iqcId = 'iqc-id';
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    callOrder = [];
+    setValues = jest.fn((): unknown => chainable(undefined));
+    tx = {
+      delete: jest.fn(() => {
+        callOrder.push('delete case row');
+        return chainable(undefined) as unknown;
+      }),
+    };
+    mockDb = {
+      query: { qualityInspections: { findFirst: jest.fn() } },
+      update: jest.fn(() => ({ set: setValues })),
+      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+        callback(tx),
+      ),
+    };
+    jest.mocked(syncReceiptIqcStatus).mockImplementation(() => {
+      callOrder.push('sync receipt');
+      return Promise.resolve();
+    });
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        IqcService,
+        { provide: DRIZZLE, useValue: mockDb },
+        { provide: FilesService, useValue: {} },
+        { provide: SupplierReturnsService, useValue: {} },
+      ],
+    }).compile();
+    service = moduleRef.get(IqcService);
+  });
+
+  describe('deleteIqc', () => {
+    const draftInspection = {
+      status: QualityInspectionStatus.DRAFT,
+      originType: QualityInspectionOriginType.INVENTORY_RECEIPT,
+      originId: 'receipt-id',
+    };
+
+    it('rejects an unknown IQC with 404 E138', async () => {
+      mockDb.query.qualityInspections.findFirst.mockResolvedValue(undefined);
+
+      expect(await errorOf(service.deleteIqc(iqcId))).toEqual({
+        status: HttpStatus.NOT_FOUND,
+        errorCode: ErrorCode.E138,
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      QualityInspectionStatus.PENDING,
+      QualityInspectionStatus.IN_PROGRESS,
+      QualityInspectionStatus.COMPLETED,
+      QualityInspectionStatus.CANCELLED,
+    ])(
+      'rejects deleting a %s IQC with 409 E206 and deletes nothing',
+      async (status) => {
+        mockDb.query.qualityInspections.findFirst.mockResolvedValue({
+          ...draftInspection,
+          status,
+        });
+
+        expect(await errorOf(service.deleteIqc(iqcId))).toEqual({
+          status: HttpStatus.CONFLICT,
+          errorCode: ErrorCode.E206,
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+        expect(tx.delete).not.toHaveBeenCalled();
+        expect(syncReceiptIqcStatus).not.toHaveBeenCalled();
+      },
+    );
+
+    it('deletes a DRAFT IQC, then re-syncs the receipt it came from', async () => {
+      mockDb.query.qualityInspections.findFirst.mockResolvedValue(
+        draftInspection,
+      );
+
+      await service.deleteIqc(iqcId);
+
+      expect(tx.delete).toHaveBeenCalledWith(qualityInspections);
+      expect(syncReceiptIqcStatus).toHaveBeenCalledWith(tx, draftInspection);
+      expect(callOrder).toEqual(['delete case row', 'sync receipt']);
+    });
+  });
+
+  describe('updateIqc', () => {
+    const newDate = new Date('2026-03-12T04:00:00.000Z');
+
+    it('rejects an unknown IQC with 404 E138', async () => {
+      mockDb.query.qualityInspections.findFirst.mockResolvedValue(undefined);
+
+      expect(
+        await errorOf(service.updateIqc(iqcId, { inspectionDate: newDate })),
+      ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E138 });
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cancelled IQC with 409 E288', async () => {
+      mockDb.query.qualityInspections.findFirst.mockResolvedValue({
+        id: iqcId,
+        status: QualityInspectionStatus.CANCELLED,
+      });
+
+      expect(
+        await errorOf(service.updateIqc(iqcId, { inspectionDate: newDate })),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E288 });
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an IQC that was never confirmed with 409 E144', async () => {
+      mockDb.query.qualityInspections.findFirst.mockResolvedValue({
+        id: iqcId,
+        status: QualityInspectionStatus.DRAFT,
+      });
+
+      expect(
+        await errorOf(service.updateIqc(iqcId, { inspectionDate: newDate })),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E144 });
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      QualityInspectionStatus.PENDING,
+      QualityInspectionStatus.IN_PROGRESS,
+      QualityInspectionStatus.COMPLETED,
+    ])('changes only the inspection date of a %s IQC', async (status) => {
+      mockDb.query.qualityInspections.findFirst.mockResolvedValue({
+        id: iqcId,
+        status,
+      });
+
+      await service.updateIqc(iqcId, { inspectionDate: newDate });
+
+      expect(mockDb.update).toHaveBeenCalledWith(qualityInspections);
+      expect(setValues).toHaveBeenCalledWith({ requestedAt: newDate });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    // Drizzle bỏ khoá `undefined` nên `.set({ requestedAt: undefined })` rỗng và ném "No values to set".
+    it.todo(
+      'updateIqc body rỗng kỳ vọng bỏ qua lệnh ghi hoặc trả lỗi nghiệp vụ, thực tế gọi .set({ requestedAt: undefined }) (rỗng) nên Drizzle ném lỗi',
+    );
+  });
+});
