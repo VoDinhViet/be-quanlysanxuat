@@ -6,15 +6,19 @@ import {
   count,
   desc,
   eq,
+  exists,
   getTableColumns,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lte,
   ne,
+  notExists,
   or,
   sql,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -182,9 +186,84 @@ export class ProductionExecutionService {
             : [asc(operations.code)]),
       );
 
-    return plainToInstance(ProductionExecutionOperationResDto, operationTiles, {
-      excludeExtraneousValues: true,
-    });
+    const waitingPartCountByOperationId =
+      await this.getWaitingPartCountByOperationId(allowedOperationIds);
+
+    return plainToInstance(
+      ProductionExecutionOperationResDto,
+      operationTiles.map((operationTile) => ({
+        ...operationTile,
+        waitingPartCount:
+          waitingPartCountByOperationId.get(operationTile.operationId) ?? 0,
+      })),
+      { excludeExtraneousValues: true },
+    );
+  }
+
+  /**
+   * Số công đoạn của Part đã sẵn sàng làm ở từng công đoạn: Job `IN_PROGRESS`, công đoạn chưa xong,
+   * có ít nhất một bước đứng trước và mọi bước đứng trước đã xong.
+   *
+   * Rules:
+   * - Bước đứng trước là dòng có `successorId` trỏ tới công đoạn này, nên công đoạn đầu của Part cha
+   *   chỉ sẵn sàng khi mọi Part con đã xong bước cuối.
+   * - Công đoạn đầu của Part lá không có bước trước nên không bao giờ được đếm.
+   * - Không lọc theo từ khóa, khách hàng hay ngày như `getOperations`: số này là việc đang chờ của
+   *   công đoạn, giống số trên menu.
+   * - Luật này cũng được tính bằng JS ở `ProductionJobsService.getProductionJobOperations`
+   *   (`isReady`); sửa một nơi phải sửa nơi kia.
+   */
+  async getWaitingPartCountByOperationId(
+    allowedOperationIds: string[] | null,
+  ): Promise<Map<string, number>> {
+    if (allowedOperationIds?.length === 0) {
+      return new Map();
+    }
+
+    const predecessor = alias(productionJobOperations, 'predecessor');
+    const waitingParts = await this.db
+      .select({
+        operationId: productionJobOperations.operationId,
+        waitingPartCount: count(),
+      })
+      .from(productionJobOperations)
+      .innerJoin(
+        productionJobs,
+        eq(productionJobs.id, productionJobOperations.productionJobId),
+      )
+      .where(
+        and(
+          eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
+          isNull(productionJobOperations.completedDate),
+          allowedOperationIds
+            ? inArray(productionJobOperations.operationId, allowedOperationIds)
+            : isNotNull(productionJobOperations.operationId),
+          exists(
+            this.db
+              .select({ id: predecessor.id })
+              .from(predecessor)
+              .where(eq(predecessor.successorId, productionJobOperations.id)),
+          ),
+          notExists(
+            this.db
+              .select({ id: predecessor.id })
+              .from(predecessor)
+              .where(
+                and(
+                  eq(predecessor.successorId, productionJobOperations.id),
+                  isNull(predecessor.completedDate),
+                ),
+              ),
+          ),
+        ),
+      )
+      .groupBy(productionJobOperations.operationId);
+
+    return new Map(
+      waitingParts.flatMap(({ operationId, waitingPartCount }) =>
+        operationId ? [[operationId, waitingPartCount] as const] : [],
+      ),
+    );
   }
 
   /**

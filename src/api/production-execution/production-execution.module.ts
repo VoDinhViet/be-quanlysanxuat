@@ -11,5 +11,6 @@ import { ProductionExecutionService } from './production-execution.service';
   imports: [AuthModule, FilesModule, OperationsModule, ProductionJobsModule],
   controllers: [ProductionExecutionController],
   providers: [ProductionExecutionService],
+  exports: [ProductionExecutionService],
 })
 export class ProductionExecutionModule {}

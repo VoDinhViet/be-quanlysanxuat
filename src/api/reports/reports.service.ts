@@ -64,6 +64,9 @@ import {
 import { PermissionsService } from '../auth/permissions.service';
 import { quotedQuantitySubquery } from '../purchase-ledger/purchase-ledger.query';
 import { GetProductionProgressReqDto } from './dto/get-production-progress.req.dto';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
+import { OperationAccessService } from '../operations/operation-access.service';
+import { ProductionExecutionService } from '../production-execution/production-execution.service';
 import { GetReportStatsReqDto } from './dto/get-report-stats.req.dto';
 import { JobDueDateResDto } from './dto/job-due-date.res.dto';
 import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto';
@@ -144,6 +147,8 @@ export class ReportsService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly permissionsService: PermissionsService,
+    private readonly operationAccess: OperationAccessService,
+    private readonly productionExecutionService: ProductionExecutionService,
   ) {}
 
   async getStats(reqDto: GetReportStatsReqDto): Promise<ReportStatsResDto> {
@@ -528,9 +533,9 @@ export class ReportsService {
   // không có quyền thì trả 0 mà không chạy query đếm, cho badge sidebar
   // (`GET /reports/pending-approvals`).
   async getPendingApprovals(
-    credentialId: string,
-    userId: string,
+    payload: JwtPayloadType,
   ): Promise<PendingApprovalsResDto> {
+    const { sub: credentialId, userId } = payload;
     const granted =
       await this.permissionsService.getPermissionCodes(credentialId);
     const canApprove = (permission: PermissionCode) =>
@@ -558,6 +563,7 @@ export class ReportsService {
       salesIssuesToPostCount,
       iqcToInspectCount,
       oqcToInspectCount,
+      productionOperationsWaitingCount,
     ] = await Promise.all([
       canApprove('purchase-requests:approve')
         ? this.getPurchaseRequestsPendingCount()
@@ -605,6 +611,7 @@ export class ReportsService {
       this.getIqcToInspectCount(),
       // Việc chờ của QC khi sản xuất yêu cầu OQC — cũng mọi người dùng đều thấy.
       this.getOqcToInspectCount(),
+      this.getProductionOperationsWaitingCount(payload),
     ]);
 
     return plainToInstance(
@@ -631,8 +638,27 @@ export class ReportsService {
         salesIssuesToPost: salesIssuesToPostCount,
         iqcToInspect: iqcToInspectCount,
         oqcToInspect: oqcToInspectCount,
+        productionOperationsWaiting: productionOperationsWaitingCount,
       },
       { excludeExtraneousValues: true },
+    );
+  }
+
+  // Phạm vi công đoạn theo phân công (`OperationAccessService`): ai cũng gọi được, người chưa được
+  // phân công thì ra 0.
+  private async getProductionOperationsWaitingCount(
+    payload: JwtPayloadType,
+  ): Promise<number> {
+    const allowedOperationIds =
+      await this.operationAccess.getAllowedOperationIds(payload);
+    const waitingPartCountByOperationId =
+      await this.productionExecutionService.getWaitingPartCountByOperationId(
+        allowedOperationIds,
+      );
+
+    return [...waitingPartCountByOperationId.values()].reduce(
+      (total, waitingPartCount) => total + waitingPartCount,
+      0,
     );
   }
 

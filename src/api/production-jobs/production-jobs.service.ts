@@ -458,7 +458,7 @@ export class ProductionJobsService {
     jobId: string,
     operationId?: string,
   ): Promise<ProductionJobBomItemResDto[]> {
-    await this.ensureJobExists(jobId);
+    const job = await this.ensureJobExists(jobId);
 
     const [bomItems, jobOperations] = await Promise.all([
       this.db
@@ -493,6 +493,23 @@ export class ProductionJobsService {
       jobOperations.map((operation) => [operation.id, operation.name]),
     );
 
+    // Cùng luật với `ProductionExecutionService.getWaitingPartCountByOperationId`.
+    const predecessorsBySuccessorId = groupBy(
+      jobOperations.filter((operation) => operation.successorId),
+      (operation) => operation.successorId,
+    );
+    const isReady = (operation: (typeof jobOperations)[number]) => {
+      const predecessors = predecessorsBySuccessorId.get(operation.id) ?? [];
+
+      return (
+        job.status === ProductionJobStatus.IN_PROGRESS &&
+        operation.operationId !== null &&
+        !operation.completedDate &&
+        predecessors.length > 0 &&
+        predecessors.every((predecessor) => predecessor.completedDate)
+      );
+    };
+
     const groups = bomItems
       .map((bomItem) => ({
         ...bomItem,
@@ -507,6 +524,7 @@ export class ProductionJobsService {
             nextOperationName: operation.successorId
               ? (jobOperationNameById.get(operation.successorId) ?? null)
               : null,
+            isReady: isReady(operation),
           })),
       }))
       .filter((bomItem) => bomItem.operations.length > 0);

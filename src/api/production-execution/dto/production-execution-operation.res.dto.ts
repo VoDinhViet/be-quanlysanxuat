@@ -49,4 +49,11 @@ export class ProductionExecutionOperationResDto {
       'Số Job có công đoạn này quá hạn chưa xong (operationStatus = OVERDUE)',
   })
   overdueJobCount!: number;
+  @Expose()
+  @NumberField({
+    int: true,
+    description:
+      'Số công đoạn của Part đã sẵn sàng làm ở công đoạn này (Job đang sản xuất, mọi bước trước đã xong, bản thân chưa xong) — không phụ thuộc bộ lọc',
+  })
+  waitingPartCount!: number;
 }

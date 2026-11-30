@@ -171,4 +171,11 @@ export class PendingApprovalsResDto {
       'Count of OQC inspections waiting for QC (status DRAFT = production requested QC, not inspected yet, or PENDING = FAIL waiting for a disposition) — visible to every user, no permission gate',
   })
   oqcToInspect!: number;
+  @Expose()
+  @NumberField({
+    int: true,
+    description:
+      'Count of Part operations ready to work on (job in progress, every previous step done, own step not done) in the operations assigned to the current user — all operations for read-all users, 0 when none is assigned',
+  })
+  productionOperationsWaiting!: number;
 }

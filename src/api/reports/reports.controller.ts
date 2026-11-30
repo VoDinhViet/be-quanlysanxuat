@@ -101,6 +101,6 @@ export class ReportsController {
   getPendingApprovals(
     @CurrentUser() user: JwtPayloadType,
   ): Promise<PendingApprovalsResDto> {
-    return this.reportsService.getPendingApprovals(user.sub, user.userId);
+    return this.reportsService.getPendingApprovals(user);
   }
 }

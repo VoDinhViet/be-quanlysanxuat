@@ -7,6 +7,7 @@ import {
 import { FileField } from '../../files/dto/file.field';
 import { FileResDto } from '../../files/dto/file.res.dto';
 import {
+  BooleanField,
   ClassField,
   DateFieldOptional,
   EnumField,
@@ -64,6 +65,13 @@ export class ProductionJobBomOperationResDto {
       'Tên công đoạn kế tiếp: bước sau trong cùng Part, hết thì bước đầu của Part cha gần nhất có công đoạn, rồi tới thành phẩm — null khi không còn bước nào phía sau',
   })
   nextOperationName!: string | null;
+
+  @Expose()
+  @BooleanField({
+    description:
+      'Sẵn sàng làm: Job đang sản xuất, công đoạn chưa xong và mọi bước đứng trước đã xong (công đoạn đầu của Part lá luôn false)',
+  })
+  isReady!: boolean;
 
   @Expose()
   @NumberField({
