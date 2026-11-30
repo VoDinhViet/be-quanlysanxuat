@@ -19,7 +19,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -380,7 +380,10 @@ export class OutsourcingReceiptsService {
     const { items: _items, ...receiptFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateOutsourcingReceiptCode(tx);
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.OUTSOURCING_RECEIPT,
+      );
       const [outsourcingReceipt] = await tx
         .insert(outsourcingReceipts)
         .values({
@@ -692,16 +695,5 @@ export class OutsourcingReceiptsService {
     if (!existing) {
       throw new AppException(ErrorCode.E170, HttpStatus.NOT_FOUND);
     }
-  }
-
-  private async generateOutsourcingReceiptCode(
-    tx: DbTransaction,
-  ): Promise<string> {
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.OUTSOURCING_RECEIPT,
-    );
-
-    return `OS-IN-${String(sequence).padStart(4, '0')}`;
   }
 }

@@ -24,7 +24,7 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { hasFields } from '../../common/utils/object';
@@ -302,7 +302,7 @@ export class UsersService {
     }
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateUserCode(tx);
+      const code = await generateDocumentCode(tx, DocumentType.USER);
       const [user] = await tx
         .insert(users)
         .values({
@@ -383,61 +383,66 @@ export class UsersService {
       );
     }
 
-    // `updated_at` do `$onUpdate` của chính cột bump, không set tay.
-    if (hasFields(userFields)) {
-      await this.db.update(users).set(userFields).where(eq(users.id, userId));
-    }
+    // Băm trước khi mở transaction để bcrypt không giữ khoá dòng `users` và connection.
+    const newPasswordHash =
+      linkedCredential && credential?.password
+        ? await hash(credential.password, UsersService.PASSWORD_SALT_ROUNDS)
+        : null;
 
-    if (!credential) {
-      return;
-    }
-
-    if (linkedCredential) {
-      await this.db
-        .update(credentials)
-        .set({
-          username: credential.username,
-          email: credential.email,
-          roleId: credential.roleId,
-          credentialEnabled: credential.credentialEnabled,
-          ...(credential.password
-            ? {
-                password: await hash(
-                  credential.password,
-                  UsersService.PASSWORD_SALT_ROUNDS,
-                ),
-              }
-            : {}),
-        })
-        .where(eq(credentials.id, linkedCredential.id));
-
-      // Access token đã phát còn sống tới khi hết hạn. Lưu mốc tắt để `verifyAccessToken` loại mọi
-      // token phát trước mốc đó; bật lại không cần xoá khoá vì token mới có `iat` sau mốc.
-      if (credential.credentialEnabled === false) {
-        const jwtTokenExpiresIn = this.configService.getOrThrow(
-          'auth.jwtTokenExpiresIn',
-          { infer: true },
-        );
-        await this.cacheManager.set(
-          createCacheKey(CacheKey.CREDENTIAL_DISABLED, linkedCredential.id),
-          Date.now(),
-          ms(jwtTokenExpiresIn),
-        );
+    // Hồ sơ và credential ghi cùng một transaction: lỗi ở credential thì hồ sơ không bị sửa dở.
+    await this.db.transaction(async (tx) => {
+      // `updated_at` do `$onUpdate` của chính cột bump, không set tay.
+      if (hasFields(userFields)) {
+        await tx.update(users).set(userFields).where(eq(users.id, userId));
       }
 
-      return;
-    }
+      if (!credential) {
+        return;
+      }
 
-    // Nhánh này chỉ chạy khi `linkedCredential` là null — mật khẩu đã được đảm bảo tồn tại ở
-    // kiểm tra E207 phía trên; destructure lại ở đây chỉ để TS thu hẹp kiểu `string | undefined`
-    // về `string` mà không cần `!`.
-    const { password, ...credentialFields } = credential;
-    if (!password) {
-      throw new AppException(ErrorCode.E207, HttpStatus.BAD_REQUEST);
+      if (linkedCredential) {
+        await tx
+          .update(credentials)
+          .set({
+            username: credential.username,
+            email: credential.email,
+            roleId: credential.roleId,
+            credentialEnabled: credential.credentialEnabled,
+            ...(newPasswordHash ? { password: newPasswordHash } : {}),
+          })
+          .where(eq(credentials.id, linkedCredential.id));
+
+        return;
+      }
+
+      // Nhánh này chỉ chạy khi `linkedCredential` là null — mật khẩu đã được đảm bảo tồn tại ở
+      // kiểm tra E207 phía trên; destructure lại ở đây chỉ để TS thu hẹp kiểu `string | undefined`
+      // về `string` mà không cần `!`.
+      const { password, ...credentialFields } = credential;
+      if (!password) {
+        throw new AppException(ErrorCode.E207, HttpStatus.BAD_REQUEST);
+      }
+      await this.createCredential(
+        tx,
+        { ...credentialFields, password },
+        userId,
+      );
+    });
+
+    // Access token đã phát còn sống tới khi hết hạn. Lưu mốc tắt để `verifyAccessToken` loại mọi
+    // token phát trước mốc đó; bật lại không cần xoá khoá vì token mới có `iat` sau mốc. Ghi sau
+    // khi commit để rollback không để lại mốc tắt cho một credential vẫn đang bật.
+    if (linkedCredential && credential?.credentialEnabled === false) {
+      const jwtTokenExpiresIn = this.configService.getOrThrow(
+        'auth.jwtTokenExpiresIn',
+        { infer: true },
+      );
+      await this.cacheManager.set(
+        createCacheKey(CacheKey.CREDENTIAL_DISABLED, linkedCredential.id),
+        Date.now(),
+        ms(jwtTokenExpiresIn),
+      );
     }
-    await this.db.transaction((tx) =>
-      this.createCredential(tx, { ...credentialFields, password }, userId),
-    );
   }
 
   /**
@@ -743,11 +748,5 @@ export class UsersService {
     if (existing) {
       throw new AppException(ErrorCode.E003, HttpStatus.CONFLICT);
     }
-  }
-
-  private async generateUserCode(tx: DbTransaction): Promise<string> {
-    const sequence = await generateDocumentSequence(tx, DocumentType.USER);
-
-    return `NV${String(sequence).padStart(4, '0')}`;
   }
 }

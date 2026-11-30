@@ -15,7 +15,8 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequences,
+  generateDocumentCode,
+  generateDocumentCodes,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { unaccentILike } from '../../common/utils/search';
@@ -356,7 +357,8 @@ export class IqcService {
     };
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateIqcCode(tx, inspectionDate);
+      const year = vnZone(inspectionDate).getFullYear();
+      const code = await generateDocumentCode(tx, DocumentType.IQC, year);
 
       const [inspection] = await tx
         .insert(qualityInspections)
@@ -1023,32 +1025,16 @@ export class IqcService {
     }
   }
 
-  private async generateIqcCode(
-    tx: DbTransaction,
-    inspectionDate: Date,
-  ): Promise<string> {
-    const [code] = await this.generateIqcCodes(tx, inspectionDate, 1);
-    return code;
-  }
-
-  /** Cấp `quantity` mã liên tiếp trong năm của `inspectionDate` qua `generateDocumentSequences` —
-   *  dùng cho cả `generateIqcCode` (1 mã) lẫn hai hàm `createInspectionsFrom*` (N phiếu/lượt). */
+  /** Cấp `quantity` mã liên tiếp trong năm của `inspectionDate` — dùng cho hai hàm
+   * `createInspectionsFrom*` (N phiếu mỗi lượt). */
   private async generateIqcCodes(
     tx: DbTransaction,
     inspectionDate: Date,
     quantity: number,
   ): Promise<string[]> {
     const year = vnZone(inspectionDate).getFullYear();
-    const sequences = await generateDocumentSequences(
-      tx,
-      DocumentType.IQC,
-      year,
-      quantity,
-    );
 
-    return sequences.map(
-      (sequence) => `IQC-${year}-${String(sequence).padStart(5, '0')}`,
-    );
+    return generateDocumentCodes(tx, DocumentType.IQC, year, quantity);
   }
 
   private async ensureSupplierExists(supplierId: string): Promise<void> {

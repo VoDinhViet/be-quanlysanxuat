@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-11 | Files scanned: 41 | Token estimate: ~3800 -->
+<!-- Generated: 2026-11-30 | Files scanned: 41 | Token estimate: ~3800 -->
 # Inventory codemap
 
 Single warehouse: `inventory_balances.itemId` is UNIQUE, no warehouse column (`src/database/schemas/inventory/inventory-balances.ts`).
@@ -16,7 +16,7 @@ Single warehouse: `inventory_balances.itemId` is UNIQUE, no warehouse column (`s
 | inventory-directs | service 107, import.service ~320 | DIRECT stock list; Excel stock import (actual qty → posted PDC) |
 | supplier-returns | service 515, query 38, summary service 77, constant (`SupplierReturnSummaryGroupBy`) | PTNCC returns to supplier |
 
-Split: `*.service` = validation + orchestration. `*.write.ts` / `*.query.ts` = plain functions taking `tx`/`db` (no DI) so IQC/OQC/NCR modules call them without module cycles (`inventory-receipts.write.ts:82`, `supplier-returns.query.ts:15`). Issues, adjustments, requisitions write directly in the service. `inventory-documents.ts` holds only the shared status enum (no table). Code prefixes via `generateDocumentSequence`: PNK `inventory-receipts.write.ts:20`, PXK `inventory-issues.service.ts:451`, PDC `inventory-adjustments.service.ts:323`, MR/PXK `inventory-requisitions.service.ts:635`, PTNCC `supplier-returns.service.ts:502`.
+Split: `*.service` = validation + orchestration. `*.write.ts` / `*.query.ts` = plain functions taking `tx`/`db` (no DI) so IQC/OQC/NCR modules call them without module cycles (`inventory-receipts.write.ts:82`, `supplier-returns.query.ts:15`). Issues, adjustments, requisitions write directly in the service. `inventory-documents.ts` holds only the shared status enum (no table). Codes (PNK, PXK, PDC, MR, PTNCC) come from `generateDocumentCode` with the year of the document date in Vietnam time; PXK is one `DocumentType.INVENTORY_ISSUE` shared by issues, requisitions and outbound orders.
 
 ## 2. Routes (47). Perm: R=inventory:read, C=inventory:create, U=inventory:update, D=inventory:delete
 

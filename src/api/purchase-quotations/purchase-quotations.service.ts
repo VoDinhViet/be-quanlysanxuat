@@ -20,7 +20,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { hasFields } from '../../common/utils/object';
 import { unaccentILike } from '../../common/utils/search';
@@ -466,7 +466,10 @@ export class PurchaseQuotationsService {
     await this.linkQuotationSupplierFiles(quotationItems);
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateQuotationCode(tx);
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.PURCHASE_QUOTATION,
+      );
       const [quotation] = await tx
         .insert(purchaseQuotations)
         .values({ ...quotationFields, code, createdBy: userId })
@@ -1117,15 +1120,6 @@ export class PurchaseQuotationsService {
     if (!allowedStatuses.includes(quotation.status)) {
       throw new AppException(ErrorCode.E118, HttpStatus.CONFLICT);
     }
-  }
-
-  private async generateQuotationCode(tx: DbTransaction): Promise<string> {
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.PURCHASE_QUOTATION,
-    );
-
-    return `RFQ-${String(sequence).padStart(5, '0')}`;
   }
 
   /** Chia SL báo giá của NCC cho các phân bổ theo tỉ lệ SL đặt của từng phân bổ, làm tròn 3 số;

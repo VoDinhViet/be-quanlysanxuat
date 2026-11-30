@@ -20,7 +20,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { unaccentILike } from '../../common/utils/search';
@@ -498,7 +498,14 @@ export class OutboundOrdersService {
     const { items: reqItems, ...outboundOrderFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateOutboundOrderCode(tx);
+      // Ngày là lúc tạo phiếu, không phải `fulfillmentDate` (có thể ở tương lai). `yyMMdd` đi vào
+      // tham số `year` để mỗi ngày có một dãy số riêng.
+      const dayKey = Number(format(new Date(), 'yyMMdd', { in: vnZone }));
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.OUTBOUND_ORDER,
+        dayKey,
+      );
 
       const [outboundOrder] = await tx
         .insert(outboundOrders)
@@ -864,7 +871,12 @@ export class OutboundOrdersService {
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId));
 
     const issueDate = vnToday();
-    const issueCode = await this.generateSalesIssueCode(tx, issueDate);
+    const year = vnZone(issueDate).getFullYear();
+    const issueCode = await generateDocumentCode(
+      tx,
+      DocumentType.INVENTORY_ISSUE,
+      year,
+    );
 
     const [salesIssue] = await tx
       .insert(inventoryIssues)
@@ -886,22 +898,6 @@ export class OutboundOrdersService {
         orderItemId: item.orderItemId,
       })),
     );
-  }
-
-  /** Copy có chủ ý từ `InventoryIssuesService.generateIssueCode` (`private`, khác module), như
-   * `orders.query.ts` làm cho subquery xuyên domain. */
-  private async generateSalesIssueCode(
-    tx: DbTransaction,
-    issueDate: Date,
-  ): Promise<string> {
-    const year = vnZone(issueDate).getFullYear();
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.INVENTORY_ISSUE,
-      year,
-    );
-
-    return `PXK-${year}-${String(sequence).padStart(5, '0')}`;
   }
 
   /** Khoá dòng phiếu (`FOR UPDATE`) rồi trả về — chỉ gọi trong transaction, cùng khuôn
@@ -945,22 +941,5 @@ export class OutboundOrdersService {
     if (!existing) {
       throw new AppException(ErrorCode.E009, HttpStatus.NOT_FOUND);
     }
-  }
-
-  /** `DO-{yyMMdd}-{seq trong ngày}` — ngày là lúc tạo phiếu, không phải `fulfillmentDate` (có thể
-   * ở tương lai), vì DO không có trường ngày nghiệp vụ như `receiptDate` của phiếu nhập.
-   * Tham số `year` của `generateDocumentSequence` bị mượn làm khoá reset-theo-ngày: truyền nguyên
-   * `yyMMdd` (không phải năm thật) để mỗi ngày có một dãy số riêng. */
-  private async generateOutboundOrderCode(tx: DbTransaction): Promise<string> {
-    const dayCode = format(new Date(), 'yyMMdd', { in: vnZone });
-    const dayKey = Number(dayCode);
-
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.OUTBOUND_ORDER,
-      dayKey,
-    );
-
-    return `DO-${dayCode}-${String(sequence).padStart(3, '0')}`;
   }
 }

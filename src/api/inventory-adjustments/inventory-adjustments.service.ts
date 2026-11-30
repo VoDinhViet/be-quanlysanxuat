@@ -6,7 +6,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { vnToday, vnZone } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -155,7 +155,12 @@ export class InventoryAdjustmentsService {
     const { items: itemsToCreate, ...adjustmentFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateAdjustmentCode(tx, reqDto.adjustmentDate);
+      const year = vnZone(reqDto.adjustmentDate).getFullYear();
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.INVENTORY_ADJUSTMENT,
+        year,
+      );
 
       const [inventoryAdjustment] = await tx
         .insert(inventoryAdjustments)
@@ -256,7 +261,12 @@ export class InventoryAdjustmentsService {
     userId: string,
   ): Promise<{ id: string; code: string }> {
     const { lines, ...adjustmentFields } = input;
-    const code = await this.generateAdjustmentCode(tx, input.adjustmentDate);
+    const year = vnZone(input.adjustmentDate).getFullYear();
+    const code = await generateDocumentCode(
+      tx,
+      DocumentType.INVENTORY_ADJUSTMENT,
+      year,
+    );
 
     const [inventoryAdjustment] = await tx
       .insert(inventoryAdjustments)
@@ -377,20 +387,6 @@ export class InventoryAdjustmentsService {
     }
 
     return new Map(found.map((item) => [item.id, item.unitId]));
-  }
-
-  private async generateAdjustmentCode(
-    tx: DbTransaction,
-    adjustmentDate: Date,
-  ): Promise<string> {
-    const year = vnZone(adjustmentDate).getFullYear();
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.INVENTORY_ADJUSTMENT,
-      year,
-    );
-
-    return `PDC-${year}-${String(sequence).padStart(5, '0')}`;
   }
 
   /** Khoá phiếu (`FOR UPDATE`) rồi trả về — chỉ gọi bên trong transaction, cùng khuôn

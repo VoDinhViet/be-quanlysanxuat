@@ -6,7 +6,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { unaccentILike } from '../../common/utils/search';
 import { vnZone } from '../../common/utils/time';
@@ -252,31 +252,31 @@ export class SupplierReturnsService {
         ? supplierReturn.note
         : reqDto.returnReason?.trim() || null;
 
-    if (supplierReturn.qualityInspectionResultId) {
-      await this.db
-        .update(qualityInspectionResults)
-        .set({ dispositionNote: note })
-        .where(
-          eq(
-            qualityInspectionResults.id,
-            supplierReturn.qualityInspectionResultId,
-          ),
-        );
-    }
+    await this.db.transaction(async (tx) => {
+      if (supplierReturn.qualityInspectionResultId) {
+        await tx
+          .update(qualityInspectionResults)
+          .set({ dispositionNote: note })
+          .where(
+            eq(
+              qualityInspectionResults.id,
+              supplierReturn.qualityInspectionResultId,
+            ),
+          );
+      }
 
-    if (supplierReturn.qualityInspectionId) {
-      await this.db
-        .update(qualityInspections)
-        .set({ dispositionNote: note })
-        .where(eq(qualityInspections.id, supplierReturn.qualityInspectionId));
-    }
+      if (supplierReturn.qualityInspectionId) {
+        await tx
+          .update(qualityInspections)
+          .set({ dispositionNote: note })
+          .where(eq(qualityInspections.id, supplierReturn.qualityInspectionId));
+      }
 
-    await this.db
-      .update(supplierReturns)
-      .set({
-        note,
-      })
-      .where(eq(supplierReturns.id, supplierReturnId));
+      await tx
+        .update(supplierReturns)
+        .set({ note })
+        .where(eq(supplierReturns.id, supplierReturnId));
+    });
 
     return this.getSupplierReturn(supplierReturnId);
   }
@@ -302,7 +302,12 @@ export class SupplierReturnsService {
       userId: string;
     },
   ): Promise<void> {
-    const code = await this.generateReturnCode(tx, params.returnDate);
+    const year = vnZone(params.returnDate).getFullYear();
+    const code = await generateDocumentCode(
+      tx,
+      DocumentType.SUPPLIER_RETURN,
+      year,
+    );
 
     await tx.insert(supplierReturns).values({
       code,
@@ -498,19 +503,5 @@ export class SupplierReturnsService {
     }
 
     return supplierReturn;
-  }
-
-  private async generateReturnCode(
-    tx: DbTransaction,
-    returnDate: Date,
-  ): Promise<string> {
-    const year = vnZone(returnDate).getFullYear();
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.SUPPLIER_RETURN,
-      year,
-    );
-
-    return `PTNCC-${year}-${String(sequence).padStart(5, '0')}`;
   }
 }

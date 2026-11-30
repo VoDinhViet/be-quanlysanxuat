@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import type { DbTransaction } from '../../database/database.type';
 import { vnToday, vnZone } from '../../common/utils/time';
@@ -22,13 +22,8 @@ export async function generateReceiptCode(
   receiptDate: Date,
 ): Promise<string> {
   const year = vnZone(receiptDate).getFullYear();
-  const sequence = await generateDocumentSequence(
-    tx,
-    DocumentType.INVENTORY_RECEIPT,
-    year,
-  );
 
-  return `PNK-${year}-${String(sequence).padStart(5, '0')}`;
+  return generateDocumentCode(tx, DocumentType.INVENTORY_RECEIPT, year);
 }
 
 /** Phiếu nhập coi như đã `confirm`; `DRAFT` và `CANCELLED` không tính. */

@@ -20,7 +20,7 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import type { ErrorDetailDto } from '../../common/dto/error-detail.dto';
 import {
@@ -313,7 +313,9 @@ export class ItemsService {
 
     try {
       await this.db.transaction(async (tx) => {
-        const code = reqDto.code ?? (await this.generateItemCode(tx));
+        // Chỉ FG tự sinh mã `SPxxxx`; vật tư luôn do người dùng nhập (`E276` nếu thiếu).
+        const code =
+          reqDto.code ?? (await generateDocumentCode(tx, DocumentType.ITEM_FG));
 
         // `type`/`status`/`minStock` đều có default ở cột schema, bỏ trống là DB tự điền.
         const [item] = await tx
@@ -1180,12 +1182,5 @@ export class ItemsService {
     if (!existing) {
       throw new AppException(ErrorCode.E323, HttpStatus.NOT_FOUND);
     }
-  }
-
-  /** Chỉ FG tự sinh mã `SPxxxx` — vật tư luôn do người dùng nhập (`E276` nếu thiếu). */
-  private async generateItemCode(tx: DbTransaction): Promise<string> {
-    const sequence = await generateDocumentSequence(tx, DocumentType.ITEM_FG);
-
-    return `SP${String(sequence).padStart(4, '0')}`;
   }
 }

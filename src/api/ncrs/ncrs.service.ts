@@ -7,7 +7,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -367,11 +367,10 @@ export class NcrsService {
     }
 
     await this.db.transaction(async (tx) => {
-      const sequence = await generateDocumentSequence(
+      const code = await generateDocumentCode(
         tx,
         DocumentType.PRODUCTION_ORDER,
       );
-      const code = `LSX${String(sequence).padStart(4, '0')}`;
       const [productionOrder] = await tx
         .insert(productionOrders)
         .values({

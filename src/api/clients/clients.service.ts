@@ -18,7 +18,7 @@ import { extractPostgresError } from '../../common/utils/postgres-error';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type';
 import {
   clientContacts,
   clientGroups,
@@ -172,28 +172,30 @@ export class ClientsService {
     // the DTO spreads straight onto the row.
     const { contacts, ...clientFields } = reqDto;
 
-    let client: ClientSelect;
-    try {
-      [client] = await this.db
-        .insert(clients)
-        .values({
-          ...clientFields,
-          status: reqDto.status ?? ClientStatus.ACTIVE,
-          createdBy: userId,
-        })
-        .returning();
-    } catch (error) {
-      // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `INSERT` — bắt ở đây
-      // thay vì để lỗi Postgres thô 500 lọt ra ngoài.
-      if (extractPostgresError(error)?.code === '23505') {
-        throw new AppException(ErrorCode.E024, HttpStatus.CONFLICT);
+    await this.db.transaction(async (tx) => {
+      let client: ClientSelect;
+      try {
+        [client] = await tx
+          .insert(clients)
+          .values({
+            ...clientFields,
+            status: reqDto.status ?? ClientStatus.ACTIVE,
+            createdBy: userId,
+          })
+          .returning();
+      } catch (error) {
+        // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `INSERT` — bắt ở đây
+        // thay vì để lỗi Postgres thô 500 lọt ra ngoài.
+        if (extractPostgresError(error)?.code === '23505') {
+          throw new AppException(ErrorCode.E024, HttpStatus.CONFLICT);
+        }
+        throw error;
       }
-      throw error;
-    }
 
-    if (contacts?.length) {
-      await this.replaceContacts(client.id, contacts);
-    }
+      if (contacts?.length) {
+        await this.replaceContacts(tx, client.id, contacts);
+      }
+    });
   }
 
   async updateClient(
@@ -214,24 +216,26 @@ export class ClientsService {
 
     const { contacts, ...clientFields } = reqDto;
 
-    try {
-      // `updated_at` is bumped by the column's own `$onUpdate`.
-      await this.db
-        .update(clients)
-        .set(clientFields)
-        .where(eq(clients.id, clientId));
-    } catch (error) {
-      // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `UPDATE` — bắt ở đây
-      // thay vì để lỗi Postgres thô 500 lọt ra ngoài.
-      if (extractPostgresError(error)?.code === '23505') {
-        throw new AppException(ErrorCode.E024, HttpStatus.CONFLICT);
+    await this.db.transaction(async (tx) => {
+      try {
+        // `updated_at` is bumped by the column's own `$onUpdate`.
+        await tx
+          .update(clients)
+          .set(clientFields)
+          .where(eq(clients.id, clientId));
+      } catch (error) {
+        // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `UPDATE` — bắt ở đây
+        // thay vì để lỗi Postgres thô 500 lọt ra ngoài.
+        if (extractPostgresError(error)?.code === '23505') {
+          throw new AppException(ErrorCode.E024, HttpStatus.CONFLICT);
+        }
+        throw error;
       }
-      throw error;
-    }
 
-    if (contacts) {
-      await this.replaceContacts(clientId, contacts);
-    }
+      if (contacts) {
+        await this.replaceContacts(tx, clientId, contacts);
+      }
+    });
   }
 
   async deleteClient(clientId: string): Promise<void> {
@@ -267,15 +271,16 @@ export class ClientsService {
   }
 
   private async replaceContacts(
+    tx: DbTransaction,
     clientId: string,
     contacts: CreateClientReqDto['contacts'],
   ): Promise<void> {
-    await this.db
+    await tx
       .delete(clientContacts)
       .where(eq(clientContacts.clientId, clientId));
 
     if (contacts?.length) {
-      await this.db.insert(clientContacts).values(
+      await tx.insert(clientContacts).values(
         contacts.map((contact) => ({
           clientId,
           name: contact.name,

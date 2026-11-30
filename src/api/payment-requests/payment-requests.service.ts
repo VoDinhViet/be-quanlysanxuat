@@ -19,7 +19,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { extractPostgresError } from '../../common/utils/postgres-error';
@@ -905,7 +905,7 @@ export class PaymentRequestsService {
     purchaseOrderCode: string,
     snapshot: PaymentRequestSnapshot,
   ): Promise<void> {
-    const code = await this.generatePaymentRequestCode(tx);
+    const code = await generateDocumentCode(tx, DocumentType.PAYMENT_REQUEST);
     try {
       const [created] = await tx
         .insert(paymentRequests)
@@ -1170,14 +1170,5 @@ export class PaymentRequestsService {
     if (!allowedStatuses.includes(paymentRequest.status)) {
       throw new AppException(ErrorCode.E158, HttpStatus.CONFLICT);
     }
-  }
-
-  private async generatePaymentRequestCode(tx: DbTransaction): Promise<string> {
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.PAYMENT_REQUEST,
-    );
-
-    return `YCTT-${String(sequence).padStart(5, '0')}`;
   }
 }

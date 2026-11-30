@@ -19,7 +19,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { hasFields } from '../../common/utils/object';
 import { unaccentILike } from '../../common/utils/search';
@@ -550,7 +550,7 @@ export class PurchaseOrdersService {
     input: CreatePendingOrdersFromQuotationInput,
   ): Promise<void> {
     for (const [supplierId, lines] of input.linesBySupplierId) {
-      const code = await this.generatePurchaseOrderCode(tx);
+      const code = await generateDocumentCode(tx, DocumentType.PURCHASE_ORDER);
       const orderDate = vnToday();
       const [order] = await tx
         .insert(purchaseOrders)
@@ -1141,15 +1141,6 @@ export class PurchaseOrdersService {
       );
 
     return total > 0;
-  }
-
-  private async generatePurchaseOrderCode(tx: DbTransaction): Promise<string> {
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.PURCHASE_ORDER,
-    );
-
-    return `DMH-${String(sequence).padStart(5, '0')}`;
   }
 
   /** Ngày giao dự kiến = ngày đặt + leadtime dài nhất trong nhóm dòng cùng NCC — một PO chỉ có một

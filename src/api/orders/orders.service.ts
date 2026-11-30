@@ -26,7 +26,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxFromTemplate, XLSX_MIME } from '../../common/utils/excel';
 import { unaccentILike } from '../../common/utils/search';
@@ -795,7 +795,7 @@ export class OrdersService {
     // Order, dòng, đính kèm và total dẫn xuất từ dòng phải vào cùng lúc — nếu không, insert dòng
     // lỗi sẽ để lại một order đã commit với `total = 0` không bao giờ được tính lại.
     const orderId = await this.db.transaction(async (tx) => {
-      const code = await this.generateOrderCode(tx);
+      const code = await generateDocumentCode(tx, DocumentType.ORDER);
       const [order] = await tx
         .insert(orders)
         .values({
@@ -949,14 +949,26 @@ export class OrdersService {
       await this.productionOrdersService.getInitialPlanItems(orderId);
 
     await this.db.transaction(async (tx) => {
-      await tx
+      // Điều kiện trạng thái nằm ngay trong UPDATE: hai người duyệt cùng lúc thì chỉ một bên ghi
+      // được, bên kia ra E074 và `seedPlan` bên dưới không chạy lần hai.
+      const [approvedOrder] = await tx
         .update(orders)
         .set({
           status: OrderStatus.AWAITING_PRODUCTION,
           approvedBy: userId,
           approvedAt: new Date(),
         })
-        .where(eq(orders.id, orderId));
+        .where(
+          and(
+            eq(orders.id, orderId),
+            eq(orders.status, OrderStatus.PENDING_CONFIRMATION),
+          ),
+        )
+        .returning({ id: orders.id });
+
+      if (!approvedOrder) {
+        throw new AppException(ErrorCode.E074, HttpStatus.CONFLICT);
+      }
 
       await this.productionOrdersService.seedPlan(
         tx,
@@ -976,7 +988,7 @@ export class OrdersService {
     const existing = await this.ensureOrderExists(orderId);
     this.ensurePendingConfirmation(existing.status);
 
-    await this.db
+    const [rejectedOrder] = await this.db
       .update(orders)
       .set({
         status: OrderStatus.REJECTED,
@@ -984,7 +996,17 @@ export class OrdersService {
         rejectedAt: new Date(),
         rejectionReason: reqDto.reason,
       })
-      .where(eq(orders.id, orderId));
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.status, OrderStatus.PENDING_CONFIRMATION),
+        ),
+      )
+      .returning({ id: orders.id });
+
+    if (!rejectedOrder) {
+      throw new AppException(ErrorCode.E074, HttpStatus.CONFLICT);
+    }
   }
 
   async deleteOrder(orderId: string): Promise<void> {
@@ -1115,12 +1137,6 @@ export class OrdersService {
         .insert(orderFiles)
         .values(fileIds.map((fileId) => ({ orderId, fileId })));
     }
-  }
-
-  private async generateOrderCode(tx: DbTransaction): Promise<string> {
-    const sequence = await generateDocumentSequence(tx, DocumentType.ORDER);
-
-    return `SO${String(sequence).padStart(4, '0')}`;
   }
 
   private async ensureClientExists(clientId: string): Promise<void> {

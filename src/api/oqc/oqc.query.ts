@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { vnZone } from '../../common/utils/time';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -354,13 +354,12 @@ async function isFinalQuantityInspected(
   return inspected >= (finalOperation.completedQuantity ?? 0);
 }
 
-/** Mã phiếu OQC `OQC-<năm>-<số 5 chữ số>`, đánh số theo năm của ngày kiểm. */
+/** Mã phiếu OQC, đánh số theo năm của ngày kiểm. */
 export async function generateOqcCode(
   tx: DbTransaction,
   inspectionDate: Date,
 ): Promise<string> {
   const year = vnZone(inspectionDate).getFullYear();
-  const sequence = await generateDocumentSequence(tx, DocumentType.OQC, year);
 
-  return `OQC-${year}-${String(sequence).padStart(5, '0')}`;
+  return generateDocumentCode(tx, DocumentType.OQC, year);
 }

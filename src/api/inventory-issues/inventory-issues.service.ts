@@ -17,7 +17,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { unaccentILike } from '../../common/utils/search';
 import { vnZone } from '../../common/utils/time';
@@ -388,7 +388,12 @@ export class InventoryIssuesService {
     const { items: itemsToCreate, ...issueFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateIssueCode(tx, reqDto.issueDate);
+      const year = vnZone(reqDto.issueDate).getFullYear();
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.INVENTORY_ISSUE,
+        year,
+      );
 
       const [inventoryIssue] = await tx
         .insert(inventoryIssues)
@@ -648,20 +653,6 @@ export class InventoryIssuesService {
       .where(eq(inventoryIssueItems.issueId, issueId));
 
     await this.createIssueItems(tx, issueId, items, baseUnitByItemId);
-  }
-
-  private async generateIssueCode(
-    tx: DbTransaction,
-    issueDate: Date,
-  ): Promise<string> {
-    const year = vnZone(issueDate).getFullYear();
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.INVENTORY_ISSUE,
-      year,
-    );
-
-    return `PXK-${year}-${String(sequence).padStart(5, '0')}`;
   }
 
   /** Mặt hàng của mỗi dòng phải tồn tại (`E100`), và `orderItemId` (nếu có) chỉ hợp lệ trên dòng

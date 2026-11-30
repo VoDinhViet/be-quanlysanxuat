@@ -19,7 +19,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -423,7 +423,10 @@ export class OutsourcingOrdersService {
     await this.db.transaction(async (tx) => {
       await this.assertWithinPlannedQuantity(tx, orderItems);
 
-      const code = await this.generateOutsourcingOrderCode(tx);
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.OUTSOURCING_ORDER,
+      );
       const [outsourcingOrder] = await tx
         .insert(outsourcingOrders)
         .values({ ...orderFields, code, createdBy: userId })
@@ -495,7 +498,10 @@ export class OutsourcingOrdersService {
     const operation = await this.getActiveOperation(operationId);
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateOutsourcingOrderCode(tx);
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.OUTSOURCING_ORDER,
+      );
       const [outsourcingOrder] = await tx
         .insert(outsourcingOrders)
         .values({
@@ -982,16 +988,5 @@ export class OutsourcingOrdersService {
     }
 
     return outsourcingOrder;
-  }
-
-  private async generateOutsourcingOrderCode(
-    tx: DbTransaction,
-  ): Promise<string> {
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.OUTSOURCING_ORDER,
-    );
-
-    return `OS-OUT-${String(sequence).padStart(4, '0')}`;
   }
 }

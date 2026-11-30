@@ -17,7 +17,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { unaccentILike } from '../../common/utils/search';
@@ -400,7 +400,8 @@ export class ProductionOrdersService {
     await this.db.transaction(async (tx) => {
       // Mã đã cấp từ `seedPlan`; chỉ sinh ở đây cho dòng PENDING cũ chưa có mã.
       const code =
-        productionOrder.code ?? (await this.generateProductionOrderCode(tx));
+        productionOrder.code ??
+        (await generateDocumentCode(tx, DocumentType.PRODUCTION_ORDER));
       await tx
         .update(productionOrders)
         .set({
@@ -439,18 +440,6 @@ export class ProductionOrdersService {
     });
 
     return this.getProductionOrdersById(productionOrdersId);
-  }
-
-  /** Cấp số qua `generateDocumentSequence`; cùng khuôn `OrdersService.generateOrderCode`. */
-  private async generateProductionOrderCode(
-    tx: DbTransaction,
-  ): Promise<string> {
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.PRODUCTION_ORDER,
-    );
-
-    return `LSX${String(sequence).padStart(4, '0')}`;
   }
 
   /** Đề xuất SX ban đầu cho mọi dòng `NORMAL` của một PO tại lúc duyệt. Chỉ đọc: gọi trước khi
@@ -531,7 +520,9 @@ export class ProductionOrdersService {
     await tx.delete(productionOrders).where(this.orderLsxCondition(orderId));
 
     // Mã LSX cấp ngay khi sinh kế hoạch; duyệt lại giữ nguyên mã cũ.
-    const code = previous?.code ?? (await this.generateProductionOrderCode(tx));
+    const code =
+      previous?.code ??
+      (await generateDocumentCode(tx, DocumentType.PRODUCTION_ORDER));
     const [createdProductionOrders] = await tx
       .insert(productionOrders)
       .values({ orderId, code, createdBy: userId })

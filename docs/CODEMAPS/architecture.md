@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-09 | Files scanned: 58 | Token estimate: ~2700 -->
+<!-- Generated: 2026-11-30 | Files scanned: 58 | Token estimate: ~2700 -->
 # Architecture Codemap
 
 **Last Updated:** 2026-11-04
@@ -56,7 +56,7 @@ client --HTTP--> helmet/compression/CORS (Express)
 - `src/utils/`: `validate-config.ts`, `swagger.ts`, `cache.ts` (`createCacheKey`).
 
 ## Document code generation
-`generateDocumentSequence(tx, DocumentType, year)` and `generateDocumentSequences(tx, type, year, n)` in `src/common/utils/document-sequence.ts` compute the next number from the document table itself: `DOCUMENT_CODE_SOURCES` maps each type to its code column and prefix, an advisory lock per prefix (`pg_advisory_xact_lock`) serialises concurrent creators until the transaction ends, then `MAX` over the codes matching the prefix gives the last number. Must run inside the open transaction that creates the document, and the row must be inserted before generating again with the same prefix (`n` covers batches, as for IQC). Hard-deleting the last document of a series reuses its number. The table `document_sequences` is no longer read or written; it stays until a later release drops it.
+`generateDocumentCode(tx, DocumentType, year)` and `generateDocumentCodes(tx, type, year, n)` in `src/common/utils/document-sequence.ts` return the finished code (e.g. `DMH-00012`) and compute the next number from the document table itself: `DOCUMENT_CODE_SOURCES` maps each type to its code column, prefix and `padLength` (the only place a code format is written), an advisory lock per prefix (`pg_advisory_xact_lock`) serialises concurrent creators until the transaction ends, then `MAX` over the codes matching the prefix gives the last number. Must run inside the open transaction that creates the document, and the row must be inserted before generating again with the same prefix (`n` covers batches, as for IQC). Hard-deleting the last document of a series reuses its number. The table `document_sequences` is no longer read or written; it stays until a later release drops it.
 
 ## Errors and responses
 - Throw `new AppException(ErrorCode.X, HttpStatus.Y, message?, details?)` (`src/exceptions/app.exception.ts`; default status 400).

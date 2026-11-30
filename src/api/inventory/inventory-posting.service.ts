@@ -11,6 +11,7 @@ import {
   InventoryTransactionType,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
+import { getInventoryBalancesForUpdate } from './item-stock.query';
 
 export interface InventoryPostingLine {
   itemId: string;
@@ -42,12 +43,19 @@ export type ReverseDocumentInput = InventoryPostingContext;
 export class InventoryPostingService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  /** Ghi mọi dòng của một phiếu trong transaction của nơi gọi — khoá từng dòng
-   * `inventory_balances` bằng `FOR UPDATE` trước khi cộng/trừ, chặn tồn âm bằng `E106`. */
+  /** Ghi mọi dòng của một phiếu trong transaction của nơi gọi — khoá `inventory_balances` bằng
+   * `FOR UPDATE` trước khi cộng/trừ, chặn tồn âm bằng `E106`.
+   *
+   * Rules:
+   * - Khoá cả phiếu một lượt theo thứ tự `itemId` trước khi áp dòng đầu tiên; khoá lần lượt theo thứ
+   *   tự dòng trên phiếu thì hai phiếu cùng vật tư nhưng xếp ngược nhau sẽ deadlock. */
   async postDocument(
     tx: DbTransaction,
     document: PostDocumentInput,
   ): Promise<void> {
+    const itemIds = [...new Set(document.lines.map((line) => line.itemId))];
+    await getInventoryBalancesForUpdate(tx, itemIds);
+
     for (const line of document.lines) {
       await this.applyLine(tx, {
         referenceType: document.referenceType,
@@ -73,6 +81,16 @@ export class InventoryPostingService {
         eq(inventoryTransactions.referenceId, document.referenceId),
       ),
     });
+
+    // Cùng lý do với `postDocument`: khoá theo thứ tự `itemId`, không theo thứ tự bút toán.
+    const itemIds = [
+      ...new Set(
+        originalTransactions.map(
+          (originalTransaction) => originalTransaction.itemId,
+        ),
+      ),
+    ];
+    await getInventoryBalancesForUpdate(tx, itemIds);
 
     for (const originalTransaction of originalTransactions) {
       const signedQuantity = -originalTransaction.quantity;

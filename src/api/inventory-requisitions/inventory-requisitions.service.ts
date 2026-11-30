@@ -16,7 +16,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { unaccentILike } from '../../common/utils/search';
 import {
@@ -210,11 +210,11 @@ export class InventoryRequisitionsService {
     });
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generateDocumentCode(
+      const year = vnZone(reqDto.requisitionDate).getFullYear();
+      const code = await generateDocumentCode(
         tx,
         DocumentType.INVENTORY_REQUISITION,
-        'MR',
-        reqDto.requisitionDate,
+        year,
       );
 
       const [inventoryRequisition] = await tx
@@ -423,11 +423,11 @@ export class InventoryRequisitionsService {
     }[],
     userId: string,
   ): Promise<string> {
-    const issueCode = await this.generateDocumentCode(
+    const year = vnZone(inventoryRequisition.requisitionDate).getFullYear();
+    const issueCode = await generateDocumentCode(
       tx,
       DocumentType.INVENTORY_ISSUE,
-      'PXK',
-      inventoryRequisition.requisitionDate,
+      year,
     );
 
     const [issue] = await tx
@@ -636,21 +636,6 @@ export class InventoryRequisitionsService {
     }
 
     return new Map(foundItems.map((item) => [item.id, item.unitId]));
-  }
-
-  /** Sinh mã `MR` (phiếu lãnh) và `PXK` (phiếu xuất sinh lúc `approve`). `PXK` phải giữ đúng khuôn
-   * `InventoryIssuesService.generateIssueCode` vì hai nơi cùng dùng
-   * `DocumentType.INVENTORY_ISSUE`. */
-  private async generateDocumentCode(
-    tx: DbTransaction,
-    documentType: DocumentType,
-    prefix: string,
-    documentDate: Date,
-  ): Promise<string> {
-    const year = vnZone(documentDate).getFullYear();
-    const sequence = await generateDocumentSequence(tx, documentType, year);
-
-    return `${prefix}-${year}-${String(sequence).padStart(5, '0')}`;
   }
 
   private async getInventoryRequisitionForUpdate(

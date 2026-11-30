@@ -10,7 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /**
- * Không còn được đọc hay ghi: `generateDocumentSequence(s)` (`src/common/utils/document-sequence.ts`)
+ * Không còn được đọc hay ghi: `generateDocumentCode(s)` (`src/common/utils/document-sequence.ts`)
  * tính số từ chính bảng chứng từ. Giữ bảng tới bản deploy sau vì `deploy.yml` migrate trước khi
  * deploy, app cũ còn cần bảng trong lúc đó. Bộ đếm không còn được cập nhật nên rollback về bản cũ
  * sẽ cấp trùng số nếu không đồng bộ lại `current_value`.

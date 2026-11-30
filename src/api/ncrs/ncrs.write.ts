@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { vnZone } from '../../common/utils/time';
 import type { DbTransaction } from '../../database/database.type';
@@ -87,9 +87,8 @@ export async function generateNcrCode(
   date: Date,
 ): Promise<string> {
   const year = vnZone(date).getFullYear();
-  const sequence = await generateDocumentSequence(tx, DocumentType.NCR, year);
 
-  return `NCR-${year}-${String(sequence).padStart(5, '0')}`;
+  return generateDocumentCode(tx, DocumentType.NCR, year);
 }
 
 /** Đóng NCR nếu nó còn ở `fromStatus`; chỉ ghi log khi thực sự đóng. */

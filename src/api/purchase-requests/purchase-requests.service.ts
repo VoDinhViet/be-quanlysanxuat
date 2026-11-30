@@ -20,7 +20,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import {
   DocumentType,
-  generateDocumentSequence,
+  generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { hasFields } from '../../common/utils/object';
 import { unaccentILike } from '../../common/utils/search';
@@ -684,14 +684,28 @@ export class PurchaseRequestsService {
   ): Promise<void> {
     await this.ensurePurchaseRequestSendable(purchaseRequestId);
 
-    await this.db
+    // Điều kiện trạng thái nằm ngay trong UPDATE để hai thao tác đồng thời không ghi đè nhau.
+    const [sentPurchaseRequest] = await this.db
       .update(purchaseRequests)
       .set({
         status: PurchaseRequestStatus.PENDING_APPROVAL,
         sentBy: userId,
         sentAt: new Date(),
       })
-      .where(eq(purchaseRequests.id, purchaseRequestId));
+      .where(
+        and(
+          eq(purchaseRequests.id, purchaseRequestId),
+          inArray(purchaseRequests.status, [
+            PurchaseRequestStatus.DRAFT,
+            PurchaseRequestStatus.REJECTED,
+          ]),
+        ),
+      )
+      .returning({ id: purchaseRequests.id });
+
+    if (!sentPurchaseRequest) {
+      throw new AppException(ErrorCode.E114, HttpStatus.CONFLICT);
+    }
   }
 
   async approvePurchaseRequest(
@@ -700,14 +714,24 @@ export class PurchaseRequestsService {
   ): Promise<void> {
     await this.ensurePendingApproval(purchaseRequestId);
 
-    await this.db
+    const [approvedPurchaseRequest] = await this.db
       .update(purchaseRequests)
       .set({
         status: PurchaseRequestStatus.APPROVED,
         approvedBy: userId,
         approvedAt: new Date(),
       })
-      .where(eq(purchaseRequests.id, purchaseRequestId));
+      .where(
+        and(
+          eq(purchaseRequests.id, purchaseRequestId),
+          eq(purchaseRequests.status, PurchaseRequestStatus.PENDING_APPROVAL),
+        ),
+      )
+      .returning({ id: purchaseRequests.id });
+
+    if (!approvedPurchaseRequest) {
+      throw new AppException(ErrorCode.E116, HttpStatus.CONFLICT);
+    }
   }
 
   /** `REJECTED` gửi duyệt lại thẳng (`sendPurchaseRequest`), hoặc sửa/xoá dòng vật tư
@@ -719,7 +743,7 @@ export class PurchaseRequestsService {
   ): Promise<void> {
     await this.ensurePendingApproval(purchaseRequestId);
 
-    await this.db
+    const [rejectedPurchaseRequest] = await this.db
       .update(purchaseRequests)
       .set({
         status: PurchaseRequestStatus.REJECTED,
@@ -727,7 +751,17 @@ export class PurchaseRequestsService {
         rejectedAt: new Date(),
         rejectionReason: reqDto.reason,
       })
-      .where(eq(purchaseRequests.id, purchaseRequestId));
+      .where(
+        and(
+          eq(purchaseRequests.id, purchaseRequestId),
+          eq(purchaseRequests.status, PurchaseRequestStatus.PENDING_APPROVAL),
+        ),
+      )
+      .returning({ id: purchaseRequests.id });
+
+    if (!rejectedPurchaseRequest) {
+      throw new AppException(ErrorCode.E116, HttpStatus.CONFLICT);
+    }
   }
 
   /** Chỉ dùng cho `sendPurchaseRequest` — `DRAFT` hoặc `REJECTED` (gửi duyệt lại), không đổi trạng
@@ -840,7 +874,10 @@ export class PurchaseRequestsService {
     ]);
 
     await this.db.transaction(async (tx) => {
-      const code = await this.generatePurchaseRequestCode(tx);
+      const code = await generateDocumentCode(
+        tx,
+        DocumentType.PURCHASE_REQUEST,
+      );
 
       const [purchaseRequest] = await tx
         .insert(purchaseRequests)
@@ -907,7 +944,7 @@ export class PurchaseRequestsService {
     input: CreateShortageRequestInput,
   ): Promise<void> {
     const { items, ...purchaseRequestFields } = input;
-    const code = await this.generatePurchaseRequestCode(tx);
+    const code = await generateDocumentCode(tx, DocumentType.PURCHASE_REQUEST);
 
     const [purchaseRequest] = await tx
       .insert(purchaseRequests)
@@ -924,16 +961,5 @@ export class PurchaseRequestsService {
         purchaseRequestId: purchaseRequest.id,
       })),
     );
-  }
-
-  private async generatePurchaseRequestCode(
-    tx: DbTransaction,
-  ): Promise<string> {
-    const sequence = await generateDocumentSequence(
-      tx,
-      DocumentType.PURCHASE_REQUEST,
-    );
-
-    return `PR-${String(sequence).padStart(5, '0')}`;
   }
 }
