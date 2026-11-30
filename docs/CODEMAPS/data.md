@@ -57,11 +57,11 @@ purchase_requests (PR) --< purchase_request_items
  purchase_orders (DMH) --< purchase_order_items (purchase_request_item_id)
         |        \--< payment_requests --< payment_request_logs, payment_request_files
         v
- inventory_receipts (type PURCHASE; stock_kind MATERIAL|FINISHED_GOODS; purchase_order_id, purchase_request_id)
-   --< inventory_receipt_items (purchase_order_item_id)
-   <-- quality_inspections (IQC; origin_type INVENTORY_RECEIPT + origin_id, purchase_order_id)
+ inventory_receipts (type PURCHASE; stock_kind MATERIAL|FINISHED_GOODS; purchase_request_id; no PO column, one receipt may hold lines of several POs of one supplier)
+   --< inventory_receipt_items (purchase_order_item_id -> purchase_order_items.purchase_order_id gives the PO of the line)
+   <-- quality_inspections (IQC; origin_type INVENTORY_RECEIPT + origin_id, inventory_receipt_item_id, purchase_order_id of that line)
    --> on POSTED: inventory_transactions --> inventory_balances
- supplier_returns --> purchase_order / inventory_receipt / outsourcing_receipt (+ quality_inspection_id)
+ supplier_returns --> purchase_order / inventory_receipt (+ inventory_receipt_item_id) / outsourcing_receipt (+ quality_inspection_id)
  outsourcing_orders --< items --> outsourcing_receipts --< items (origin OUTSOURCING_RECEIPT_ITEM for IQC)
 ```
 

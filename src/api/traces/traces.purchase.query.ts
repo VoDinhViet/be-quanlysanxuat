@@ -185,6 +185,8 @@ export function findPurchaseOrdersOfRequests(
   return findPurchaseOrders(tx, inArray(purchaseOrders.id, orderIdsOfRequests));
 }
 
+/** Phiếu nhập có dòng thuộc một trong các đơn mua; `parentCode` liệt kê mọi đơn mua của phiếu (một
+ * phiếu có thể gộp nhiều đơn). */
 export function findReceipts(
   tx: DbTransaction,
   purchaseOrderIds: string[],
@@ -203,22 +205,43 @@ export function findReceipts(
         inventoryReceiptItems.quantity,
         inventoryReceiptItems.itemId,
       ),
-      parentCode: sql<string | null>`${purchaseOrders.code}`,
+      parentCode: sql<
+        string | null
+      >`string_agg(distinct ${purchaseOrders.code}, ', ')`,
       note: sql<
         string | null
       >`concat_ws(', ', count(${inventoryReceiptItems.id}) || ' lines', case when ${inventoryReceipts.requiresIqc} then 'requires_iqc' end)`,
     })
     .from(inventoryReceipts)
     .innerJoin(
-      purchaseOrders,
-      eq(purchaseOrders.id, inventoryReceipts.purchaseOrderId),
-    )
-    .leftJoin(
       inventoryReceiptItems,
       eq(inventoryReceiptItems.receiptId, inventoryReceipts.id),
     )
-    .where(inArray(inventoryReceipts.purchaseOrderId, purchaseOrderIds))
-    .groupBy(inventoryReceipts.id, purchaseOrders.code)
+    .innerJoin(
+      purchaseOrderItems,
+      eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
+    )
+    .innerJoin(
+      purchaseOrders,
+      eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
+    )
+    .where(
+      inArray(
+        inventoryReceipts.id,
+        tx
+          .select({ receiptId: inventoryReceiptItems.receiptId })
+          .from(inventoryReceiptItems)
+          .innerJoin(
+            purchaseOrderItems,
+            eq(
+              purchaseOrderItems.id,
+              inventoryReceiptItems.purchaseOrderItemId,
+            ),
+          )
+          .where(inArray(purchaseOrderItems.purchaseOrderId, purchaseOrderIds)),
+      ),
+    )
+    .groupBy(inventoryReceipts.id)
     .orderBy(asc(inventoryReceipts.code))
     .limit(TRACE_STEP_LIMIT);
 }
@@ -351,8 +374,8 @@ export async function findPurchaseRequestIdsByCode(
   return matchedRequests.map((matchedRequest) => matchedRequest.id);
 }
 
-/** Mã có thể là đơn mua, phiếu nhập, phiếu IQC, phiếu trả hoặc đề nghị thanh toán: cả năm đều
- * trỏ về đúng một đơn mua. */
+/** Mã có thể là đơn mua, phiếu nhập, phiếu IQC, phiếu trả hoặc đề nghị thanh toán: đều trỏ về đơn
+ * mua; riêng phiếu nhập gộp nhiều PO thì trỏ về từng PO của các dòng. */
 export async function findPurchaseOrderIdsByCode(
   tx: DbTransaction,
   code: string,
@@ -364,8 +387,16 @@ export async function findPurchaseOrderIdsByCode(
         .from(purchaseOrders)
         .where(eq(purchaseOrders.code, code)),
       tx
-        .select({ purchaseOrderId: inventoryReceipts.purchaseOrderId })
+        .selectDistinct({ purchaseOrderId: purchaseOrderItems.purchaseOrderId })
         .from(inventoryReceipts)
+        .innerJoin(
+          inventoryReceiptItems,
+          eq(inventoryReceiptItems.receiptId, inventoryReceipts.id),
+        )
+        .innerJoin(
+          purchaseOrderItems,
+          eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
+        )
         .where(eq(inventoryReceipts.code, code)),
       tx
         .select({ purchaseOrderId: qualityInspections.purchaseOrderId })

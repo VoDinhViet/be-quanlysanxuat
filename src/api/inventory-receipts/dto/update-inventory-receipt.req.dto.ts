@@ -33,9 +33,6 @@ export class UpdateInventoryReceiptReqDto {
   })
   readonly productionJobId?: string;
 
-  @UUIDFieldOptional({ description: 'Đơn mua hàng (PO) đã ORDERED' })
-  readonly purchaseOrderId?: string;
-
   @BooleanFieldOptional({
     description:
       'Yêu cầu kiểm tra chất lượng (IQC) — quyết định `confirm` chuyển phiếu sang PENDING_IQC hay PENDING_RECEIPT',

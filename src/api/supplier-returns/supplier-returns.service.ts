@@ -296,6 +296,7 @@ export class SupplierReturnsService {
       quantity: number;
       purchaseOrderId: string | null;
       inventoryReceiptId: string | null;
+      inventoryReceiptItemId: string | null;
       outsourcingReceiptId: string | null;
       outsourcingReceiptItemId: string | null;
       returnDate: Date;
@@ -318,6 +319,7 @@ export class SupplierReturnsService {
       quantity: params.quantity,
       purchaseOrderId: params.purchaseOrderId,
       inventoryReceiptId: params.inventoryReceiptId,
+      inventoryReceiptItemId: params.inventoryReceiptItemId,
       outsourcingReceiptId: params.outsourcingReceiptId,
       outsourcingReceiptItemId: params.outsourcingReceiptItemId,
       qualityInspectionId: params.qualityInspectionId,

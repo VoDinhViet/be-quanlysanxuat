@@ -11,7 +11,8 @@ export class InventoryReceiptItemReqDto {
   readonly itemId!: string;
 
   @UUIDFieldOptional({
-    description: 'Dòng đơn mua tương ứng — phải thuộc purchaseOrderId ở header',
+    description:
+      'Dòng đơn mua tương ứng — PO phải ORDERED; mọi dòng của một phiếu phải cùng nhà cung cấp',
   })
   readonly purchaseOrderItemId?: string;
 

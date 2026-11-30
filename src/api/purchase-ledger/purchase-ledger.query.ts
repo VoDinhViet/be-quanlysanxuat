@@ -70,10 +70,7 @@ export function receivedQuantitySubquery(db: Database) {
     .from(supplierReturns)
     .innerJoin(
       inventoryReceiptItems,
-      and(
-        eq(inventoryReceiptItems.receiptId, supplierReturns.inventoryReceiptId),
-        eq(inventoryReceiptItems.itemId, supplierReturns.itemId),
-      ),
+      eq(inventoryReceiptItems.id, supplierReturns.inventoryReceiptItemId),
     )
     .innerJoin(
       purchaseOrderItems,

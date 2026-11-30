@@ -247,7 +247,6 @@ export enum ErrorCode {
   // chưa từng triển khai (`purchase-ledger` chỉ có `GET`, `docs/CODEMAPS/purchasing.md`). Giữ
   // comment, không tái sử dụng số.
   E126 = 'purchase_ledger.error.line_already_ordered',
-  E127 = 'purchase_order.error.receipt_item_mismatch',
   // Hai dòng cùng `purchaseRequestItemId` trong một payload tạo báo giá/đơn mua.
   E128 = 'purchase_quotation.error.duplicate_request_item',
   // Khác `E128`: E128 là trùng dòng ĐXMH giữa các dòng của một báo giá; E129 là trùng NCC giữa các
@@ -731,6 +730,7 @@ export enum ErrorCode {
   E331 = 'inventory_receipt.error.item_type_mismatch',
   E332 = 'inventory_receipt.error.actual_quantity_exceeds',
   E333 = 'inventory_receipt.error.shortage_note_required',
+  E334 = 'inventory_receipt.error.purchase_orders_supplier_mismatch',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

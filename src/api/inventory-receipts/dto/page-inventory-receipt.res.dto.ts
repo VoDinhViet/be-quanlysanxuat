@@ -8,6 +8,7 @@ import {
 } from '../../../database/schemas';
 import {
   BooleanField,
+  ClassField,
   ClassFieldOptional,
   DateField,
   DateFieldOptional,
@@ -84,7 +85,19 @@ export class PageInventoryReceiptResDto {
   productionJob!: ProductionJobRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => PurchaseOrderRefResDto, { nullable: true })
+  @ClassField(() => PurchaseOrderRefResDto, {
+    each: true,
+    description:
+      'PO của các dòng phiếu (một phiếu có thể gộp nhiều PO cùng NCC)',
+  })
+  purchaseOrders!: PurchaseOrderRefResDto[];
+
+  @Expose()
+  @ClassFieldOptional(() => PurchaseOrderRefResDto, {
+    nullable: true,
+    description:
+      'PO đầu tiên trong `purchaseOrders`; giữ tới khi giao diện chuyển sang mảng',
+  })
   purchaseOrder!: PurchaseOrderRefResDto | null;
 
   @Expose()

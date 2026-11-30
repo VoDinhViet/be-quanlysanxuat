@@ -10,6 +10,7 @@ import {
   inArray,
   lt,
   ne,
+  notExists,
   or,
   sql,
   type SQL,
@@ -29,6 +30,7 @@ import type { Database, DbTransaction } from '../../database/database.type';
 import { vnToday } from '../../common/utils/time';
 import {
   InventoryDocumentStatus,
+  inventoryReceiptItems,
   inventoryReceipts,
   items,
   purchaseOrderItems,
@@ -44,6 +46,7 @@ import {
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query';
+import { receiptIdsOfPurchaseOrder } from '../inventory-receipts/inventory-receipts.query';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
 import { CancelPurchaseOrderReqDto } from './dto/cancel-purchase-order.req.dto';
 import { ClosePurchaseOrderReqDto } from './dto/close-purchase-order.req.dto';
@@ -769,7 +772,8 @@ export class PurchaseOrdersService {
   }
 
   /** YCTT còn `PENDING` huỷ theo (đã `PAID` thì `E284`); phiếu nhập nháp chưa chạm kho/IQC cũng huỷ
-   * theo. Phiếu đã `confirm` giữ nguyên nhưng không còn `confirm`/`post` được (`E145`). */
+   * theo. Phiếu đã `confirm` giữ nguyên nhưng không còn `confirm`/`post` được (`E145`). Phiếu nháp
+   * gộp dòng của nhiều PO chỉ mất các dòng của PO này, và chỉ huỷ khi không còn dòng nào. */
   private async cancelLinkedDocuments(
     tx: DbTransaction,
     order: { id: string; code: string },
@@ -782,13 +786,53 @@ export class PurchaseOrdersService {
       `PO ${order.code} bị huỷ`,
     );
 
+    const draftReceipts = await tx
+      .select({ id: inventoryReceipts.id })
+      .from(inventoryReceipts)
+      .where(
+        and(
+          inArray(
+            inventoryReceipts.id,
+            receiptIdsOfPurchaseOrder(tx, order.id),
+          ),
+          eq(inventoryReceipts.status, InventoryDocumentStatus.DRAFT),
+        ),
+      )
+      .for('update');
+    if (!draftReceipts.length) {
+      return;
+    }
+
+    const draftReceiptIds = draftReceipts.map(
+      (draftReceipt) => draftReceipt.id,
+    );
+    await tx
+      .delete(inventoryReceiptItems)
+      .where(
+        and(
+          inArray(inventoryReceiptItems.receiptId, draftReceiptIds),
+          inArray(
+            inventoryReceiptItems.purchaseOrderItemId,
+            tx
+              .select({ id: purchaseOrderItems.id })
+              .from(purchaseOrderItems)
+              .where(eq(purchaseOrderItems.purchaseOrderId, order.id)),
+          ),
+        ),
+      );
+
     await tx
       .update(inventoryReceipts)
       .set({ status: InventoryDocumentStatus.CANCELLED })
       .where(
         and(
-          eq(inventoryReceipts.purchaseOrderId, order.id),
-          eq(inventoryReceipts.status, InventoryDocumentStatus.DRAFT),
+          inArray(inventoryReceipts.id, draftReceiptIds),
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(inventoryReceiptItems)
+              .where(eq(inventoryReceiptItems.receiptId, inventoryReceipts.id)),
+          ),
         ),
       );
   }
@@ -1065,7 +1109,10 @@ export class PurchaseOrdersService {
       .from(inventoryReceipts)
       .where(
         and(
-          eq(inventoryReceipts.purchaseOrderId, purchaseOrderId),
+          inArray(
+            inventoryReceipts.id,
+            receiptIdsOfPurchaseOrder(executor, purchaseOrderId),
+          ),
           inArray(inventoryReceipts.status, [
             InventoryDocumentStatus.DRAFT,
             InventoryDocumentStatus.PENDING_RECEIPT,
@@ -1135,7 +1182,10 @@ export class PurchaseOrdersService {
       .from(inventoryReceipts)
       .where(
         and(
-          eq(inventoryReceipts.purchaseOrderId, purchaseOrderId),
+          inArray(
+            inventoryReceipts.id,
+            receiptIdsOfPurchaseOrder(this.db, purchaseOrderId),
+          ),
           eq(inventoryReceipts.status, InventoryDocumentStatus.POSTED),
         ),
       );

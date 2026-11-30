@@ -21,7 +21,6 @@ import { inventoryReceiptItems } from './inventory-receipt-items';
 import { clients } from '../clients/clients';
 import { productionJobs } from '../production/production-jobs';
 import { productionOrders } from '../production/production-orders';
-import { purchaseOrders } from '../purchasing/purchase-orders';
 import { purchaseRequests } from '../purchase-requests/purchase-requests';
 import { suppliers } from '../suppliers/suppliers';
 import { users } from '../identity-access/users';
@@ -119,12 +118,6 @@ export const inventoryReceipts = pgTable(
       () => productionJobs.id,
       { onDelete: 'set null' },
     ),
-    // Gắn phiếu với đơn mua sinh ra nó (`docs/CODEMAPS/purchasing.md`); không dùng để tính
-    // tồn/bút toán.
-    purchaseOrderId: uuid('purchase_order_id').references(
-      () => purchaseOrders.id,
-      { onDelete: 'set null' },
-    ),
     note: varchar('note', { length: 1000 }),
     // Lý do nhập: bắt buộc khi `receiptType = OTHER` (service-enforced, `E293`); `RETURN` có thể nhập
     // (FE yêu cầu khi tạo); loại khác để trống.
@@ -159,7 +152,6 @@ export const inventoryReceipts = pgTable(
       table.productionOrderId,
     ),
     index('idx_inventory_receipts_production_job_id').on(table.productionJobId),
-    index('idx_inventory_receipts_purchase_order_id').on(table.purchaseOrderId),
     index('idx_inventory_receipts_created_by').on(table.createdBy),
     index('idx_inventory_receipts_purchase_request_id').on(
       table.purchaseRequestId,
@@ -195,10 +187,6 @@ export const inventoryReceiptsRelations = relations(
     productionJob: one(productionJobs, {
       fields: [inventoryReceipts.productionJobId],
       references: [productionJobs.id],
-    }),
-    purchaseOrder: one(purchaseOrders, {
-      fields: [inventoryReceipts.purchaseOrderId],
-      references: [purchaseOrders.id],
     }),
     confirmerBy: one(users, {
       fields: [inventoryReceipts.confirmedBy],

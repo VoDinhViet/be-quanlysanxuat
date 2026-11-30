@@ -121,7 +121,7 @@ export class PurchaseOrdersSummaryService {
   private postedReceivedQuantityByPurchaseOrder() {
     return this.db
       .select({
-        purchaseOrderId: inventoryReceipts.purchaseOrderId,
+        purchaseOrderId: purchaseOrderItems.purchaseOrderId,
         quantity: sql<number>`sum(${inventoryReceiptItems.quantity})`.as(
           'received_quantity',
         ),
@@ -131,13 +131,17 @@ export class PurchaseOrdersSummaryService {
         inventoryReceiptItems,
         eq(inventoryReceiptItems.receiptId, inventoryReceipts.id),
       )
+      .innerJoin(
+        purchaseOrderItems,
+        eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
+      )
       .where(
         and(
           eq(inventoryReceipts.status, InventoryDocumentStatus.POSTED),
           eq(inventoryReceipts.receiptType, InventoryReceiptType.PURCHASE),
         ),
       )
-      .groupBy(inventoryReceipts.purchaseOrderId)
+      .groupBy(purchaseOrderItems.purchaseOrderId)
       .as('received');
   }
 }

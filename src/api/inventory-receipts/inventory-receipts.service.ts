@@ -99,8 +99,10 @@ import { PaymentRequestsService } from '../payment-requests/payment-requests.ser
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query';
 import {
+  getPurchaseOrderIdsByReceiptIds,
   getPurchaseSourcesByReceiptId,
   purchaseRequestSource,
+  receiptIdsOfPurchaseOrder,
 } from './inventory-receipts.query';
 import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto';
 import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
@@ -222,7 +224,10 @@ export class InventoryReceiptsService {
         ? eq(inventoryReceipts.productionJobId, reqDto.productionJobId)
         : undefined,
       reqDto.purchaseOrderId
-        ? eq(inventoryReceipts.purchaseOrderId, reqDto.purchaseOrderId)
+        ? inArray(
+            inventoryReceipts.id,
+            receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
+          )
         : undefined,
       reqDto.startDate
         ? gte(inventoryReceipts.receiptDate, reqDto.startDate)
@@ -255,7 +260,6 @@ export class InventoryReceiptsService {
           },
           productionOrder: { with: { order: true } },
           productionJob: true,
-          purchaseOrder: true,
           posterBy: true,
           creatorBy: true,
           items: { with: { item: { with: { imageFile: true } }, unit: true } },
@@ -264,24 +268,65 @@ export class InventoryReceiptsService {
       this.db.select({ total: count() }).from(inventoryReceipts).where(where),
     ]);
 
-    const purchaseSources = await getPurchaseSourcesByReceiptId(
-      this.db,
-      entities.map((entity) => entity.id),
-    );
+    const receiptIds = entities.map((entity) => entity.id);
+    const [purchaseSources, purchaseOrdersByReceiptId] = await Promise.all([
+      getPurchaseSourcesByReceiptId(this.db, receiptIds),
+      this.getPurchaseOrdersByReceiptId(receiptIds),
+    ]);
 
     return new OffsetPaginatedDto(
       plainToInstance(
         PageInventoryReceiptResDto,
-        entities.map((entity) => ({
-          ...entity,
-          poOrReason: this.resolvePoOrReason(
-            entity,
-            purchaseSources.get(entity.id),
-          ),
-        })),
+        entities.map((entity) => {
+          const receiptPurchaseOrders =
+            purchaseOrdersByReceiptId.get(entity.id) ?? [];
+          return {
+            ...entity,
+            purchaseOrders: receiptPurchaseOrders,
+            purchaseOrder: receiptPurchaseOrders[0] ?? null,
+            poOrReason: this.resolvePoOrReason(
+              entity,
+              purchaseSources.get(entity.id),
+            ),
+          };
+        }),
         { excludeExtraneousValues: true },
       ),
       new OffsetPaginationDto(total, reqDto),
+    );
+  }
+
+  /** PO (id, mã) của từng phiếu, suy từ các dòng phiếu và sắp theo id PO để thứ tự ổn định. */
+  private async getPurchaseOrdersByReceiptId(
+    receiptIds: string[],
+  ): Promise<Map<string, { id: string; code: string }[]>> {
+    const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
+      this.db,
+      receiptIds,
+    );
+    const purchaseOrderIds = [
+      ...new Set([...purchaseOrderIdsByReceiptId.values()].flat()),
+    ];
+    if (!purchaseOrderIds.length) {
+      return new Map();
+    }
+
+    const receiptPurchaseOrders = await this.db
+      .select({ id: purchaseOrders.id, code: purchaseOrders.code })
+      .from(purchaseOrders)
+      .where(inArray(purchaseOrders.id, purchaseOrderIds));
+    const purchaseOrderById = new Map(
+      receiptPurchaseOrders.map((purchaseOrder) => [
+        purchaseOrder.id,
+        purchaseOrder,
+      ]),
+    );
+
+    return new Map(
+      [...purchaseOrderIdsByReceiptId].map(([receiptId, orderIds]) => [
+        receiptId,
+        orderIds.flatMap((orderId) => purchaseOrderById.get(orderId) ?? []),
+      ]),
     );
   }
 
@@ -337,7 +382,6 @@ export class InventoryReceiptsService {
             with: { productionOrder: { with: { order: true } } },
           },
           productionOrder: { with: { order: true } },
-          purchaseOrder: true,
           creatorBy: true,
           posterBy: true,
         },
@@ -386,15 +430,14 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E096, HttpStatus.NOT_FOUND);
     }
 
-    // Một phiếu có thể gom dòng của nhiều đơn mua; phiếu không gắn dòng PO thì lấy PO trên phiếu.
-    const lineOrderCodes = receiptLines
-      .map((line) => line.purchaseOrderCode)
-      .filter((orderCode) => orderCode !== null);
-    const purchaseOrderCodes = lineOrderCodes.length
-      ? [...new Set(lineOrderCodes)]
-      : receipt.purchaseOrder
-        ? [receipt.purchaseOrder.code]
-        : [];
+    // Một phiếu có thể gom dòng của nhiều đơn mua.
+    const purchaseOrderCodes = [
+      ...new Set(
+        receiptLines
+          .map((line) => line.purchaseOrderCode)
+          .filter((orderCode) => orderCode !== null),
+      ),
+    ];
 
     const context = {
       code: receipt.code,
@@ -460,7 +503,6 @@ export class InventoryReceiptsService {
         purchaseRequest: true,
         productionOrder: true,
         productionJob: true,
-        purchaseOrder: true,
         confirmerBy: true,
         posterBy: true,
         creatorBy: true,
@@ -485,15 +527,22 @@ export class InventoryReceiptsService {
         })
       : undefined;
 
-    const lines = await this.getReceiptLines(receiptId, {
-      productionJobId: purchaseRequest?.productionJobId,
-      productionOrderId: inventoryReceipt.productionOrderId,
-    });
+    const [lines, purchaseOrdersByReceiptId] = await Promise.all([
+      this.getReceiptLines(receiptId, {
+        productionJobId: purchaseRequest?.productionJobId,
+        productionOrderId: inventoryReceipt.productionOrderId,
+      }),
+      this.getPurchaseOrdersByReceiptId([receiptId]),
+    ]);
+    const receiptPurchaseOrders =
+      purchaseOrdersByReceiptId.get(receiptId) ?? [];
 
     return plainToInstance(
       InventoryReceiptResDto,
       {
         ...inventoryReceipt,
+        purchaseOrders: receiptPurchaseOrders,
+        purchaseOrder: receiptPurchaseOrders[0] ?? null,
         items: lines,
         files: inventoryReceipt.files.map((receiptFile) => receiptFile.file),
       },
@@ -586,7 +635,7 @@ export class InventoryReceiptsService {
     // "Khả dụng" cùng nguồn màn Tồn kho vật tư, không phải `onHand − bomDemand` của riêng Job này.
     const available = availableQuantityByItemSubquery(this.db);
 
-    const [rows, returnedByItemId] = await Promise.all([
+    const [rows, returnedByReceiptItemId] = await Promise.all([
       this.db
         .select({
           id: inventoryReceiptItems.id,
@@ -620,7 +669,7 @@ export class InventoryReceiptsService {
     ]);
 
     return rows.map(({ imageFile, ...row }) => {
-      const returnedQuantity = returnedByItemId.get(row.item.id) ?? 0;
+      const returnedQuantity = returnedByReceiptItemId.get(row.id) ?? 0;
       const actualQuantity = Math.max(row.quantity - returnedQuantity, 0);
       return {
         ...row,
@@ -649,12 +698,8 @@ export class InventoryReceiptsService {
       reqDto.receiptType,
       reqDto.productionJobId,
     );
-    await this.ensurePurchaseOrderOrdered(reqDto.purchaseOrderId);
     const quotationUnitPurchaseOrderItemIds =
-      await this.ensurePurchaseOrderItemsValid(
-        reqDto.purchaseOrderId,
-        reqDto.items,
-      );
+      await this.ensurePurchaseOrderItemsValid(reqDto.items);
     this.ensureOtherReceiptShape(reqDto, reqDto.items);
 
     const { items: itemsToCreate, ...receiptFields } = reqDto;
@@ -717,19 +762,13 @@ export class InventoryReceiptsService {
       reqDto.receiptType ?? inventoryReceipt.receiptType,
       reqDto.productionJobId ?? inventoryReceipt.productionJobId,
     );
-    await this.ensurePurchaseOrderOrdered(reqDto.purchaseOrderId);
     const quotationUnitPurchaseOrderItemIds =
-      await this.ensurePurchaseOrderItemsValid(
-        reqDto.purchaseOrderId ?? inventoryReceipt.purchaseOrderId,
-        reqDto.items,
-      );
+      await this.ensurePurchaseOrderItemsValid(reqDto.items);
 
     const effective = {
       receiptType: reqDto.receiptType ?? inventoryReceipt.receiptType,
       reason:
         reqDto.reason !== undefined ? reqDto.reason : inventoryReceipt.reason,
-      purchaseOrderId:
-        reqDto.purchaseOrderId ?? inventoryReceipt.purchaseOrderId,
       supplierId: reqDto.supplierId ?? inventoryReceipt.supplierId,
       clientId: reqDto.clientId ?? inventoryReceipt.clientId,
       productionJobId:
@@ -844,13 +883,6 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
       }
 
-      // PO có thể bị huỷ sau khi phiếu nháp được tạo: `create`/`update` đã kiểm, `confirm`/`post`
-      // phải kiểm lại.
-      await this.ensurePurchaseOrderOrdered(
-        inventoryReceipt.purchaseOrderId,
-        tx,
-      );
-
       const itemsToConfirm = await tx.query.inventoryReceiptItems.findMany({
         where: eq(inventoryReceiptItems.receiptId, receiptId),
       });
@@ -858,6 +890,17 @@ export class InventoryReceiptsService {
       if (!itemsToConfirm.length) {
         throw new AppException(ErrorCode.E151, HttpStatus.BAD_REQUEST);
       }
+
+      // PO có thể bị huỷ sau khi phiếu nháp được tạo: `create`/`update` đã kiểm, `confirm`/`post`
+      // phải kiểm lại.
+      const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
+        tx,
+        [receiptId],
+      );
+      await this.ensurePurchaseOrdersOrdered(
+        purchaseOrderIdsByReceiptId.get(receiptId) ?? [],
+        tx,
+      );
 
       await this.ensureReceiptQuantitiesWithinOrdered(tx, itemsToConfirm);
 
@@ -872,19 +915,45 @@ export class InventoryReceiptsService {
       let status = InventoryDocumentStatus.PENDING_RECEIPT;
 
       if (inventoryReceipt.requiresIqc) {
+        const receiptPurchaseOrderIds =
+          purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
         const { supplierId, clientId } = await this.resolveIqcSourceIds(
           tx,
           inventoryReceipt,
+          receiptPurchaseOrderIds,
+        );
+
+        const receiptLinePurchaseOrders = await tx
+          .select({
+            receiptItemId: inventoryReceiptItems.id,
+            purchaseOrderId: purchaseOrderItems.purchaseOrderId,
+          })
+          .from(inventoryReceiptItems)
+          .innerJoin(
+            purchaseOrderItems,
+            eq(
+              purchaseOrderItems.id,
+              inventoryReceiptItems.purchaseOrderItemId,
+            ),
+          )
+          .where(eq(inventoryReceiptItems.receiptId, receiptId));
+        const purchaseOrderIdByReceiptItemId = new Map(
+          receiptLinePurchaseOrders.map((receiptLine) => [
+            receiptLine.receiptItemId,
+            receiptLine.purchaseOrderId,
+          ]),
         );
 
         await this.iqcService.createInspectionsFromReceipt(tx, {
           inventoryReceiptId: receiptId,
-          purchaseOrderId: inventoryReceipt.purchaseOrderId,
           supplierId,
           clientId,
           reason: inventoryReceipt.reason,
           inspectionDate: new Date(),
           lines: itemsToConfirm.map((item) => ({
+            inventoryReceiptItemId: item.id,
+            purchaseOrderId:
+              purchaseOrderIdByReceiptItemId.get(item.id) ?? null,
             itemId: item.itemId,
             quantity: item.quantity,
             note: item.note,
@@ -910,8 +979,8 @@ export class InventoryReceiptsService {
    *   `IQC_COMPLETED` vẫn kiểm lại để chống lệch.
    * - `buildReceiptPostingLines` trừ SL đã trả NCC (`POSTED`) khỏi từng dòng: hàng NG chưa từng
    *   thật sự vào tồn thì không được cộng.
-   * - Phiếu gắn PO thì `PaymentRequestsService.createIfOrderCompleted` chạy cùng transaction
-   *   (tự sinh yêu cầu thanh toán khi PO vừa `COMPLETED`).
+   * - `PaymentRequestsService.createIfOrderCompleted` chạy cùng transaction cho từng PO có dòng
+   *   trong phiếu (tự sinh yêu cầu thanh toán khi PO vừa `COMPLETED`).
    * - Phiếu `PRODUCTION` nhận `countedLines`: SL thực đếm từng dòng (không vượt SL trên phiếu,
    *   `applyCountedQuantities`); phiếu khác bỏ qua tham số này.
    *
@@ -940,10 +1009,13 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
       }
 
-      await this.ensurePurchaseOrderOrdered(
-        inventoryReceipt.purchaseOrderId,
+      const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
         tx,
+        [receiptId],
       );
+      const receiptPurchaseOrderIds =
+        purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
+      await this.ensurePurchaseOrdersOrdered(receiptPurchaseOrderIds, tx);
 
       await this.applyCountedQuantities(
         tx,
@@ -977,10 +1049,10 @@ export class InventoryReceiptsService {
         })
         .where(eq(inventoryReceipts.id, receiptId));
 
-      if (inventoryReceipt.purchaseOrderId) {
+      for (const purchaseOrderId of receiptPurchaseOrderIds) {
         await this.paymentRequestsService.createIfOrderCompleted(
           tx,
-          inventoryReceipt.purchaseOrderId,
+          purchaseOrderId,
         );
       }
 
@@ -1183,15 +1255,19 @@ export class InventoryReceiptsService {
    *
    * Rules:
    * - Dòng bị trừ về 0 thì bỏ hẳn (`chk_inventory_transactions_quantity_sign` cấm dòng 0/âm).
-   * - Nhiều dòng cùng `itemId`: số đã trả trừ dần qua từng dòng, không trừ hai lần.
+   * - Số đã trả tính theo đúng dòng phiếu (`supplier_returns.inventory_receipt_item_id`), nên cùng
+   *   một vật tư ở hai dòng (hai PO) không trừ lẫn nhau.
    *
    * See `docs/CODEMAPS/inventory.md`. */
   private async buildReceiptPostingLines(
     tx: DbTransaction,
     inventoryReceipt: Pick<InventoryReceiptSelect, 'id' | 'receiptType'>,
-    itemsToPost: Pick<InventoryReceiptItemSelect, 'itemId' | 'quantity'>[],
+    itemsToPost: Pick<
+      InventoryReceiptItemSelect,
+      'id' | 'itemId' | 'quantity'
+    >[],
   ): Promise<InventoryPostingLine[]> {
-    const remainingReturnedByItemId = await getReturnedQuantityByReceiptItemId(
+    const returnedByReceiptItemId = await getReturnedQuantityByReceiptItemId(
       tx,
       inventoryReceipt.id,
     );
@@ -1199,11 +1275,9 @@ export class InventoryReceiptsService {
     const lines: InventoryPostingLine[] = [];
 
     for (const item of itemsToPost) {
-      const remaining = remainingReturnedByItemId.get(item.itemId) ?? 0;
-      const netQuantity = Math.max(item.quantity - remaining, 0);
-      remainingReturnedByItemId.set(
-        item.itemId,
-        Math.max(remaining - item.quantity, 0),
+      const netQuantity = Math.max(
+        item.quantity - (returnedByReceiptItemId.get(item.id) ?? 0),
+        0,
       );
 
       if (netQuantity <= 0) {
@@ -1369,13 +1443,12 @@ export class InventoryReceiptsService {
   }
 
   /** `receiptType = OTHER` ("Nhập từ khác"): bắt buộc `reason` (`E293`); không có đối tác nên cấm
-   * gắn PO / NCC / khách hàng / dòng PO / Job (`E294`). `update` truyền giá trị hiệu lực (payload
+   * gắn NCC / khách hàng / dòng PO / Job (`E294`). `update` truyền giá trị hiệu lực (payload
    * mới nếu có, không thì giá trị cũ). */
   private ensureOtherReceiptShape(
     receipt: {
       receiptType: InventoryReceiptType;
       reason?: string | null;
-      purchaseOrderId?: string | null;
       supplierId?: string | null;
       clientId?: string | null;
       productionJobId?: string | null;
@@ -1390,7 +1463,6 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E293, HttpStatus.BAD_REQUEST);
     }
     if (
-      receipt.purchaseOrderId ||
       receipt.supplierId ||
       receipt.clientId ||
       receipt.productionJobId ||
@@ -1421,31 +1493,36 @@ export class InventoryReceiptsService {
     }
   }
 
-  private async ensurePurchaseOrderOrdered(
-    purchaseOrderId?: string | null,
+  /** PO của dòng phiếu phải còn `ORDERED` (`E145`). `create`/`update` kiểm lúc lưu nháp, `confirm`/
+   * `post` kiểm lại vì PO có thể bị huỷ sau đó. */
+  private async ensurePurchaseOrdersOrdered(
+    purchaseOrderIds: string[],
     executor: Database | DbTransaction = this.db,
   ): Promise<void> {
-    if (!purchaseOrderId) {
+    if (!purchaseOrderIds.length) {
       return;
     }
 
-    const purchaseOrder = await executor.query.purchaseOrders.findFirst({
-      columns: { status: true },
-      where: eq(purchaseOrders.id, purchaseOrderId),
-    });
+    const receiptPurchaseOrders = await executor
+      .select({ status: purchaseOrders.status })
+      .from(purchaseOrders)
+      .where(inArray(purchaseOrders.id, purchaseOrderIds));
 
-    if (!purchaseOrder) {
+    if (receiptPurchaseOrders.length !== purchaseOrderIds.length) {
       throw new AppException(ErrorCode.E121, HttpStatus.NOT_FOUND);
     }
-    if (purchaseOrder.status !== PurchaseOrderStatus.ORDERED) {
+    if (
+      receiptPurchaseOrders.some(
+        (purchaseOrder) => purchaseOrder.status !== PurchaseOrderStatus.ORDERED,
+      )
+    ) {
       throw new AppException(ErrorCode.E145, HttpStatus.BAD_REQUEST);
     }
   }
 
-  /** Dòng có `purchaseOrderItemId` phải thuộc đúng `purchaseOrderId` ở header — thiếu header hoặc
-   * lệch PO đều là `E127`. */
+  /** Dòng có `purchaseOrderItemId` phải thuộc PO còn `ORDERED` (`E145`) và mọi PO của một phiếu
+   * phải cùng nhà cung cấp (`E334`). Dòng PO không tồn tại là `E123`. */
   private async ensurePurchaseOrderItemsValid(
-    purchaseOrderId: string | null | undefined,
     itemsToValidate: InventoryReceiptItemReqDto[],
   ): Promise<Set<string>> {
     const purchaseOrderItemIds = [
@@ -1459,24 +1536,30 @@ export class InventoryReceiptsService {
     if (!purchaseOrderItemIds.length) {
       return new Set();
     }
-    if (!purchaseOrderId) {
-      throw new AppException(ErrorCode.E127, HttpStatus.BAD_REQUEST);
+
+    const found = await this.db
+      .select({
+        id: purchaseOrderItems.id,
+        purchaseOrderId: purchaseOrderItems.purchaseOrderId,
+        quotationUnit: purchaseOrderItems.quotationUnit,
+        supplierId: purchaseOrders.supplierId,
+        status: purchaseOrders.status,
+      })
+      .from(purchaseOrderItems)
+      .innerJoin(
+        purchaseOrders,
+        eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
+      )
+      .where(inArray(purchaseOrderItems.id, purchaseOrderItemIds));
+
+    if (found.length !== purchaseOrderItemIds.length) {
+      throw new AppException(ErrorCode.E123, HttpStatus.NOT_FOUND);
     }
-
-    const found = await this.db.query.purchaseOrderItems.findMany({
-      columns: { id: true, purchaseOrderId: true, quotationUnit: true },
-      where: inArray(purchaseOrderItems.id, purchaseOrderItemIds),
-    });
-    const foundById = new Map(found.map((item) => [item.id, item]));
-
-    for (const id of purchaseOrderItemIds) {
-      const match = foundById.get(id);
-      if (!match) {
-        throw new AppException(ErrorCode.E123, HttpStatus.NOT_FOUND);
-      }
-      if (match.purchaseOrderId !== purchaseOrderId) {
-        throw new AppException(ErrorCode.E127, HttpStatus.BAD_REQUEST);
-      }
+    if (found.some((item) => item.status !== PurchaseOrderStatus.ORDERED)) {
+      throw new AppException(ErrorCode.E145, HttpStatus.BAD_REQUEST);
+    }
+    if (new Set(found.map((item) => item.supplierId)).size > 1) {
+      throw new AppException(ErrorCode.E334, HttpStatus.BAD_REQUEST);
     }
 
     // Dòng PO có ĐVBG thì dòng phiếu nhập phải ghi SL thực tế theo ĐVBG (`E315`).
@@ -1670,14 +1753,15 @@ export class InventoryReceiptsService {
   }
 
   /** Nguồn (NCC/khách hàng) của phiếu IQC sinh ra khi `confirm`: ưu tiên `supplierId`, rồi `clientId`
-   * (phiếu `RETURN` gắn khách hàng), rồi NCC của PO gắn với phiếu. Không suy được nguồn nào thì
-   * `E152`; riêng `OTHER` (không đối tác) trả cả hai `null`. */
+   * (phiếu `RETURN` gắn khách hàng), rồi NCC của PO ở các dòng phiếu (cùng một NCC, `E334`).
+   * Không suy được nguồn nào thì `E152`; riêng `OTHER` (không đối tác) trả cả hai `null`. */
   private async resolveIqcSourceIds(
     tx: DbTransaction,
     inventoryReceipt: Pick<
       InventoryReceiptSelect,
-      'receiptType' | 'supplierId' | 'clientId' | 'purchaseOrderId'
+      'receiptType' | 'supplierId' | 'clientId'
     >,
+    purchaseOrderIds: string[],
   ): Promise<IqcSourceIds> {
     // "Nhập từ khác" không có đối tác — phiếu IQC không gắn NCC/khách (cột nullable), thay vì `E152`.
     if (inventoryReceipt.receiptType === InventoryReceiptType.OTHER) {
@@ -1698,11 +1782,12 @@ export class InventoryReceiptsService {
       };
     }
 
-    if (inventoryReceipt.purchaseOrderId) {
-      const purchaseOrder = await tx.query.purchaseOrders.findFirst({
-        columns: { supplierId: true },
-        where: eq(purchaseOrders.id, inventoryReceipt.purchaseOrderId),
-      });
+    if (purchaseOrderIds.length) {
+      const [purchaseOrder] = await tx
+        .select({ supplierId: purchaseOrders.supplierId })
+        .from(purchaseOrders)
+        .where(inArray(purchaseOrders.id, purchaseOrderIds))
+        .limit(1);
       if (purchaseOrder?.supplierId) {
         return { supplierId: purchaseOrder.supplierId, clientId: null };
       }

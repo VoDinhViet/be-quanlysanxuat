@@ -84,7 +84,7 @@ IQC (status DB enum: DRAFT, PENDING, IN_PROGRESS, COMPLETED, CANCELLED; computed
       FAIL, no disposition    -> PENDING
       FAIL + CONCESSION       -> COMPLETED
       FAIL + SORT|RETURN      -> IN_PROGRESS (= waiting supplier return; `IqcStatus.WAITING_RETURN` in service code, mapped to DB `IN_PROGRESS` by `mapToQualityInspectionStatus`) + supplier_returns DRAFT
-                                 (createFromIqcDisposition; qty = whole lot for RETURN, sortNgQty for SORT)
+                                 (createFromIqcDisposition, copying the IQC's inventory_receipt_item_id; qty = whole lot for RETURN, sortNgQty for SORT; manual `POST /iqc` with inventoryReceiptId links the line only when the item is on exactly one line)
     IN_PROGRESS -> COMPLETED : completeIqcAfterSupplierReturn (iqc.write.ts:32), called from
                                SupplierReturnsService.postSupplierReturn (supplier-returns.service.ts:399)
     any status -> CANCELLED : cancelReceiptInspections (iqc.write.ts:99) on inventory receipt cancel; no status filter, also cancels DRAFT supplier_returns, E290 if a POSTED return exists

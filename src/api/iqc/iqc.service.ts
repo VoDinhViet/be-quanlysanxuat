@@ -26,6 +26,7 @@ import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
   clients,
+  inventoryReceiptItems,
   inventoryReceipts,
   IqcDisposition,
   IqcResult,
@@ -79,6 +80,7 @@ type IqcSavableInspection = Pick<
   | 'requestedAt'
   | 'originType'
   | 'originId'
+  | 'inventoryReceiptItemId'
   | 'purchaseOrderId'
   | 'supplierId'
   | 'itemId'
@@ -349,7 +351,22 @@ export class IqcService {
     // `IqcResult` (PASS/FAIL) hẹp hơn enum cột `decision` (`quality_inspection_decision`); cùng giá
     // trị string nên ép kiểu tại điểm ghi, không thu hẹp cột schema theo route này.
     const decision = result as QualityInspectionDecision | undefined;
+    // IQC của phiếu nhập phải khoá đúng dòng phiếu để phiếu trả NCC trừ đúng dòng; chỉ khoá được
+    // khi vật tư xuất hiện đúng một dòng trong phiếu.
+    const receiptItemsOfItem = inventoryReceiptId
+      ? await this.db
+          .select({ id: inventoryReceiptItems.id })
+          .from(inventoryReceiptItems)
+          .where(
+            and(
+              eq(inventoryReceiptItems.receiptId, inventoryReceiptId),
+              eq(inventoryReceiptItems.itemId, itemId),
+            ),
+          )
+      : [];
     const origin = {
+      inventoryReceiptItemId:
+        receiptItemsOfItem.length === 1 ? receiptItemsOfItem[0].id : null,
       originType: inventoryReceiptId
         ? QualityInspectionOriginType.INVENTORY_RECEIPT
         : QualityInspectionOriginType.MANUAL,
@@ -400,18 +417,24 @@ export class IqcService {
   }
 
   /** Sinh phiếu IQC cho từng dòng phiếu nhập khi phiếu được xác nhận có yêu cầu QC — luôn `DRAFT`
-   *  nên không sinh attempt nào. Gọi trong transaction của
+   *  nên không sinh attempt nào. Mỗi phiếu IQC mang PO và dòng phiếu của chính dòng đó, vì một
+   *  phiếu nhập có thể gộp nhiều PO. Gọi trong transaction của
    *  `InventoryReceiptsService.confirmInventoryReceipt`; xem `docs/CODEMAPS/inventory.md`. */
   async createInspectionsFromReceipt(
     tx: DbTransaction,
     params: {
       inventoryReceiptId: string;
-      purchaseOrderId: string | null;
       supplierId: string | null;
       clientId: string | null;
       reason: string | null;
       inspectionDate: Date;
-      lines: { itemId: string; quantity: number; note: string | null }[];
+      lines: {
+        inventoryReceiptItemId: string;
+        purchaseOrderId: string | null;
+        itemId: string;
+        quantity: number;
+        note: string | null;
+      }[];
       userId: string;
     },
   ): Promise<void> {
@@ -431,7 +454,8 @@ export class IqcService {
         inspectionType: QualityInspectionType.IQC,
         originType: QualityInspectionOriginType.INVENTORY_RECEIPT,
         originId: params.inventoryReceiptId,
-        purchaseOrderId: params.purchaseOrderId,
+        inventoryReceiptItemId: line.inventoryReceiptItemId,
+        purchaseOrderId: line.purchaseOrderId,
         supplierId: params.supplierId,
         clientId: params.clientId,
         reason: params.reason,
@@ -850,6 +874,7 @@ export class IqcService {
           quantity: returnTarget.quantity,
           purchaseOrderId: inspection.purchaseOrderId,
           inventoryReceiptId,
+          inventoryReceiptItemId: inspection.inventoryReceiptItemId,
           outsourcingReceiptId,
           outsourcingReceiptItemId,
           returnDate: vnToday(),
@@ -936,6 +961,7 @@ export class IqcService {
         requestedAt: true,
         originType: true,
         originId: true,
+        inventoryReceiptItemId: true,
         purchaseOrderId: true,
         supplierId: true,
         itemId: true,

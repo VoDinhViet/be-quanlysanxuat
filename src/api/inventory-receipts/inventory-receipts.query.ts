@@ -1,6 +1,6 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 
-import type { Database } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type';
 import {
   inventoryReceiptItems,
   orders,
@@ -73,4 +73,55 @@ export async function getPurchaseSourcesByReceiptId(
     sourcesByReceiptId.set(receiptSource.receiptId, sources);
   }
   return sourcesByReceiptId;
+}
+
+/** PO của từng phiếu nhập = PO của các dòng phiếu (`purchase_order_items.purchase_order_id`), đã khử
+ * trùng. Phiếu không có dòng nào gắn đơn mua không xuất hiện trong kết quả. */
+export async function getPurchaseOrderIdsByReceiptIds(
+  db: Database | DbTransaction,
+  receiptIds: string[],
+): Promise<Map<string, string[]>> {
+  if (!receiptIds.length) {
+    return new Map();
+  }
+
+  const receiptPurchaseOrders = await db
+    .selectDistinct({
+      receiptId: inventoryReceiptItems.receiptId,
+      purchaseOrderId: purchaseOrderItems.purchaseOrderId,
+    })
+    .from(inventoryReceiptItems)
+    .innerJoin(
+      purchaseOrderItems,
+      eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
+    )
+    .where(inArray(inventoryReceiptItems.receiptId, receiptIds))
+    .orderBy(asc(purchaseOrderItems.purchaseOrderId));
+
+  const purchaseOrderIdsByReceiptId = new Map<string, string[]>();
+  for (const receiptPurchaseOrder of receiptPurchaseOrders) {
+    const purchaseOrderIds =
+      purchaseOrderIdsByReceiptId.get(receiptPurchaseOrder.receiptId) ?? [];
+    purchaseOrderIds.push(receiptPurchaseOrder.purchaseOrderId);
+    purchaseOrderIdsByReceiptId.set(
+      receiptPurchaseOrder.receiptId,
+      purchaseOrderIds,
+    );
+  }
+  return purchaseOrderIdsByReceiptId;
+}
+
+/** Subquery các phiếu nhập có ít nhất một dòng thuộc `purchaseOrderId`, dùng cho `inArray`. */
+export function receiptIdsOfPurchaseOrder(
+  db: Database | DbTransaction,
+  purchaseOrderId: string,
+) {
+  return db
+    .select({ receiptId: inventoryReceiptItems.receiptId })
+    .from(inventoryReceiptItems)
+    .innerJoin(
+      purchaseOrderItems,
+      eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
+    )
+    .where(eq(purchaseOrderItems.purchaseOrderId, purchaseOrderId));
 }

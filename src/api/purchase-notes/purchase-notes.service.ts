@@ -327,7 +327,6 @@ export class PurchaseNotesService {
           .select({
             receiptId: inventoryReceipts.id,
             requestId: inventoryReceipts.purchaseRequestId,
-            orderId: inventoryReceipts.purchaseOrderId,
           })
           .from(inventoryReceipts)
           .where(
@@ -337,9 +336,6 @@ export class PurchaseNotesService {
                 : undefined,
               requestIds.length
                 ? inArray(inventoryReceipts.purchaseRequestId, requestIds)
-                : undefined,
-              orderIds.length
-                ? inArray(inventoryReceipts.purchaseOrderId, orderIds)
                 : undefined,
             ),
           ),
@@ -385,12 +381,7 @@ export class PurchaseNotesService {
         ),
       ],
       orderIds: [
-        ...new Set([
-          ...receiptsLinkedDirectly
-            .map((row) => row.orderId)
-            .filter((id): id is string => id !== null),
-          ...receiptsLinkedViaReceivedItems.map((row) => row.orderId),
-        ]),
+        ...new Set(receiptsLinkedViaReceivedItems.map((row) => row.orderId)),
       ],
     };
   }

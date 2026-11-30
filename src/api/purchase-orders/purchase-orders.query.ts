@@ -173,13 +173,7 @@ export async function getReceivedQuantityByPurchaseOrderItemId(
       .from(supplierReturns)
       .innerJoin(
         inventoryReceiptItems,
-        and(
-          eq(
-            inventoryReceiptItems.receiptId,
-            supplierReturns.inventoryReceiptId,
-          ),
-          eq(inventoryReceiptItems.itemId, supplierReturns.itemId),
-        ),
+        eq(inventoryReceiptItems.id, supplierReturns.inventoryReceiptItemId),
       )
       .where(
         and(
@@ -230,9 +224,8 @@ export async function getBilledQuotationQuantityByPurchaseOrderItemId(
   const [receiptLines, returnedLines] = await Promise.all([
     db
       .select({
+        receiptItemId: inventoryReceiptItems.id,
         purchaseOrderItemId: inventoryReceiptItems.purchaseOrderItemId,
-        receiptId: inventoryReceiptItems.receiptId,
-        itemId: inventoryReceiptItems.itemId,
         quantity: inventoryReceiptItems.quantity,
         quotationQuantity: inventoryReceiptItems.quotationQuantity,
         orderedQuantity: purchaseOrderItems.quantity,
@@ -259,8 +252,7 @@ export async function getBilledQuotationQuantityByPurchaseOrderItemId(
       ),
     db
       .select({
-        receiptId: supplierReturns.inventoryReceiptId,
-        itemId: supplierReturns.itemId,
+        receiptItemId: inventoryReceiptItems.id,
         returned: sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`
           .mapWith(Number)
           .as('returned'),
@@ -268,13 +260,7 @@ export async function getBilledQuotationQuantityByPurchaseOrderItemId(
       .from(supplierReturns)
       .innerJoin(
         inventoryReceiptItems,
-        and(
-          eq(
-            inventoryReceiptItems.receiptId,
-            supplierReturns.inventoryReceiptId,
-          ),
-          eq(inventoryReceiptItems.itemId, supplierReturns.itemId),
-        ),
+        eq(inventoryReceiptItems.id, supplierReturns.inventoryReceiptItemId),
       )
       .where(
         and(
@@ -285,34 +271,18 @@ export async function getBilledQuotationQuantityByPurchaseOrderItemId(
           eq(supplierReturns.status, InventoryDocumentStatus.POSTED),
         ),
       )
-      .groupBy(supplierReturns.inventoryReceiptId, supplierReturns.itemId),
+      .groupBy(inventoryReceiptItems.id),
   ]);
 
-  const returnedByReceiptItemKey = new Map(
-    returnedLines.map((line) => [
-      `${line.receiptId}:${line.itemId}`,
-      line.returned,
-    ]),
+  const returnedByReceiptItemId = new Map(
+    returnedLines.map((line) => [line.receiptItemId, line.returned]),
   );
-  // Nhiều dòng cùng (phiếu, vật tư) chia chung phần trả theo tỉ lệ SL nhập của từng dòng.
-  const receivedByReceiptItemKey = new Map<string, number>();
-  for (const line of receiptLines) {
-    const key = `${line.receiptId}:${line.itemId}`;
-    receivedByReceiptItemKey.set(
-      key,
-      (receivedByReceiptItemKey.get(key) ?? 0) + line.quantity,
-    );
-  }
 
   const billedByPurchaseOrderItemId = new Map<string, number>();
   for (const line of receiptLines) {
     if (line.purchaseOrderItemId === null) continue;
 
-    const key = `${line.receiptId}:${line.itemId}`;
-    const groupReceived = receivedByReceiptItemKey.get(key) ?? line.quantity;
-    const lineReturned =
-      ((returnedByReceiptItemKey.get(key) ?? 0) * line.quantity) /
-      groupReceived;
+    const lineReturned = returnedByReceiptItemId.get(line.receiptItemId) ?? 0;
     const acceptedRatio =
       Math.max(line.quantity - lineReturned, 0) / line.quantity;
 

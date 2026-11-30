@@ -15,6 +15,7 @@ import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
 } from './inventory-documents';
+import { inventoryReceiptItems } from './inventory-receipt-items';
 import { inventoryReceipts } from './inventory-receipts';
 import { outsourcingReceiptItems } from './outsourcing-receipt-items';
 import { outsourcingReceipts } from './outsourcing-receipts';
@@ -62,6 +63,11 @@ export const supplierReturns = pgTable(
       () => inventoryReceipts.id,
       { onDelete: 'set null' },
     ),
+    // Dòng phiếu nhập bị trả: khoá đúng 1 dòng khi phiếu gộp nhiều PO có cùng vật tư ở nhiều dòng.
+    inventoryReceiptItemId: uuid('inventory_receipt_item_id').references(
+      () => inventoryReceiptItems.id,
+      { onDelete: 'set null' },
+    ),
     outsourcingReceiptId: uuid('outsourcing_receipt_id').references(
       () => outsourcingReceipts.id,
       { onDelete: 'set null' },
@@ -103,6 +109,9 @@ export const supplierReturns = pgTable(
     index('idx_supplier_returns_purchase_order_id').on(table.purchaseOrderId),
     index('idx_supplier_returns_inventory_receipt_id').on(
       table.inventoryReceiptId,
+    ),
+    index('idx_supplier_returns_inventory_receipt_item_id').on(
+      table.inventoryReceiptItemId,
     ),
     index('idx_supplier_returns_outsourcing_receipt_id').on(
       table.outsourcingReceiptId,

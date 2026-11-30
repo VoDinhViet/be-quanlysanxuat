@@ -12,6 +12,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+import { inventoryReceiptItems } from '../inventory/inventory-receipt-items';
 import { items } from '../items/items';
 import { productionJobOperations } from '../production/production-job-operations';
 import { productionJobs } from '../production/production-jobs';
@@ -53,6 +54,12 @@ export const qualityInspections = pgTable(
       .notNull()
       .default(QualityInspectionOriginType.MANUAL),
     originId: uuid('origin_id'),
+    // IQC của phiếu nhập kho: dòng phiếu sinh ra phiếu IQC này. Không suy qua `(originId, itemId)`
+    // được vì một phiếu gộp nhiều PO có thể có cùng vật tư trên hai dòng.
+    inventoryReceiptItemId: uuid('inventory_receipt_item_id').references(
+      (): AnyPgColumn => inventoryReceiptItems.id,
+      { onDelete: 'set null' },
+    ),
 
     purchaseOrderId: uuid('purchase_order_id').references(
       () => purchaseOrders.id,
@@ -134,6 +141,9 @@ export const qualityInspections = pgTable(
     index('idx_quality_inspections_origin').on(
       table.originType,
       table.originId,
+    ),
+    index('idx_quality_inspections_inventory_receipt_item_id').on(
+      table.inventoryReceiptItemId,
     ),
     index('idx_quality_inspections_purchase_order_id').on(
       table.purchaseOrderId,
