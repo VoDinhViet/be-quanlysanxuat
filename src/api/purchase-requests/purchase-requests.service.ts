@@ -7,7 +7,6 @@ import {
   count,
   desc,
   eq,
-  exists,
   getTableColumns,
   gte,
   inArray,
@@ -15,7 +14,6 @@ import {
   lt,
   ne,
   or,
-  sql,
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -42,6 +40,9 @@ import {
   inventoryReceipts,
   ItemType,
   items,
+  orders,
+  productionJobs,
+  productionOrders,
   PurchaseOrderStatus,
   purchaseOrderItems,
   purchaseOrders,
@@ -53,6 +54,7 @@ import {
   purchaseRequestItems,
   purchaseRequests,
   units,
+  users,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import {
@@ -110,26 +112,62 @@ export class PurchaseRequestsService {
       ? `%${reqDto.directKeyword}%`
       : undefined;
 
-    const where = and(
-      keyword ? unaccentILike(purchaseRequests.code, keyword) : undefined,
-      directKeyword
-        ? exists(
+    // `findMany` đặt bí danh cho bảng gốc nên không dùng `exists` tương quan được; mỗi điều kiện
+    // dưới đây là một truy vấn con độc lập trả về id của bảng gốc.
+    const purchaseRequestIdsWithItem = (pattern: string) =>
+      this.db
+        .select({ id: purchaseRequestItems.purchaseRequestId })
+        .from(purchaseRequestItems)
+        .innerJoin(items, eq(items.id, purchaseRequestItems.itemId))
+        .where(
+          or(
+            unaccentILike(items.name, pattern),
+            unaccentILike(items.code, pattern),
+          ),
+        );
+
+    // Ô tìm chung khớp các cột người dùng thấy trên danh sách: mã PR, vật tư, người đề xuất,
+    // PO khách (`buyerPoNo`), mã LSX và mã Job.
+    const keywordCondition = keyword
+      ? or(
+          unaccentILike(purchaseRequests.code, keyword),
+          inArray(purchaseRequests.id, purchaseRequestIdsWithItem(keyword)),
+          inArray(
+            purchaseRequests.createdBy,
             this.db
-              .select({ one: sql`1` })
-              .from(purchaseRequestItems)
-              .innerJoin(items, eq(items.id, purchaseRequestItems.itemId))
+              .select({ id: users.id })
+              .from(users)
+              .where(unaccentILike(users.fullName, keyword)),
+          ),
+          inArray(
+            purchaseRequests.productionOrderId,
+            this.db
+              .select({ id: productionOrders.id })
+              .from(productionOrders)
+              .innerJoin(orders, eq(orders.id, productionOrders.orderId))
               .where(
-                and(
-                  eq(
-                    purchaseRequestItems.purchaseRequestId,
-                    purchaseRequests.id,
-                  ),
-                  or(
-                    unaccentILike(items.name, directKeyword),
-                    unaccentILike(items.code, directKeyword),
-                  ),
+                or(
+                  unaccentILike(productionOrders.code, keyword),
+                  unaccentILike(orders.buyerPoNo, keyword),
                 ),
               ),
+          ),
+          inArray(
+            purchaseRequests.productionJobId,
+            this.db
+              .select({ id: productionJobs.id })
+              .from(productionJobs)
+              .where(unaccentILike(productionJobs.code, keyword)),
+          ),
+        )
+      : undefined;
+
+    const where = and(
+      keywordCondition,
+      directKeyword
+        ? inArray(
+            purchaseRequests.id,
+            purchaseRequestIdsWithItem(directKeyword),
           )
         : undefined,
       reqDto.productionOrderId
