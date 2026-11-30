@@ -43,10 +43,10 @@ export default registerAs<UploadConfig>('upload', () => {
     dir: process.env.UPLOAD_DIR || join(process.cwd(), 'uploads'),
     maxImageSize: process.env.UPLOAD_MAX_IMAGE_SIZE
       ? parseInt(process.env.UPLOAD_MAX_IMAGE_SIZE, 10)
-      : 5 * 1024 * 1024,
+      : 95 * 1024 * 1024,
     maxDocumentSize: process.env.UPLOAD_MAX_DOCUMENT_SIZE
       ? parseInt(process.env.UPLOAD_MAX_DOCUMENT_SIZE, 10)
-      : 10 * 1024 * 1024,
+      : 95 * 1024 * 1024,
     // Must comfortably outlast the longest a user might sit on a half-filled form with an image
     // already uploaded — sweeping too eagerly deletes a file the form is about to reference.
     orphanTtl: process.env.UPLOAD_ORPHAN_TTL

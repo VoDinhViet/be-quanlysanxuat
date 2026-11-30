@@ -59,7 +59,7 @@ Reports data sources and derivation:
 
 Files flow (upload then link):
   1. `POST /files?type=` -> multer memory storage, ceiling = max(image, document) size (`F/config/multer.config.ts:22-24`).
-  2. `upload`: `UploadType` -> `uploadPolicies` gives `kind` (IMAGE/DOCUMENT/EVIDENCE; never from client) -> size cap per kind (default 5MB image, 10MB document) -> magic-byte MIME detection (`file-type`) vs allowlist -> key `yyyy/mm/dd/<uuid>.<ext>` -> `StorageProvider.save` -> insert `files` with sha256 `checksum`, `linkedAt` null.
+  2. `upload`: `UploadType` -> `uploadPolicies` gives `kind` (IMAGE/DOCUMENT/EVIDENCE; never from client) -> size cap per kind (default 95MB for both, under the 100MB Cloudflare/Caddy request cap; `UPLOAD_MAX_IMAGE_SIZE`, `UPLOAD_MAX_DOCUMENT_SIZE`) -> magic-byte MIME detection (`file-type`) vs allowlist -> key `yyyy/mm/dd/<uuid>.<ext>` -> `StorageProvider.save` -> insert `files` with sha256 `checksum`, `linkedAt` null.
   3. Consumer services call `FilesService.linkFiles` (:237) before writing a `*FileId`; it sets `linkedAt` once (E042 if any id missing).
   4. Download is not an API route: `FileResDto.url` is `/<storageKey>`, served by `ServeStaticModule` from `upload.dir` at the domain root, `index:false`, `fallthrough:false` (`src/app.module.ts:92`). No auth on those static URLs.
   5. `FilesCleanupService.sweepOrphans` (`@Cron` hourly, `files-cleanup.service.ts:40`) deletes files with `linkedAt IS NULL` that are either older than `upload.orphanTtl` (default 24h) with no `draftExpiresAt`, or past their `draftExpiresAt`: bytes first, rows second. Needs a long-lived process (in-memory timers).

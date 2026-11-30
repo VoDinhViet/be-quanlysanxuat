@@ -25,9 +25,10 @@
 		output stdout
 	}
 	encode zstd gzip
-	# The backend accepts uploads up to 10 MB (UPLOAD_MAX_DOCUMENT_SIZE); leave some headroom for multipart overhead.
+	# The backend accepts uploads up to 95 MB (UPLOAD_MAX_DOCUMENT_SIZE); leave some headroom for multipart overhead.
+	# Cloudflare Free/Pro already rejects requests over 100 MB, so a larger value here would never be reached.
 	request_body {
-		max_size 20MB
+		max_size 100MB
 	}
 	reverse_proxy 127.0.0.1:8003
 }
@@ -63,7 +64,7 @@
 	}
 	encode zstd gzip
 	request_body {
-		max_size 20MB
+		max_size 100MB
 	}
 	reverse_proxy {args[0]}
 }
