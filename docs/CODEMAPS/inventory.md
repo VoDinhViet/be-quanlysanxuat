@@ -8,7 +8,7 @@ Single warehouse: `inventory_balances.itemId` is UNIQUE, no warehouse column (`s
 | Folder | Main files | Role |
 |---|---|---|
 | inventory | summary service 64 (`stock-ranking`), service 192, posting.service 133, inventory.query 116, item-stock.query 121, available-quantity.query 84 | Only ledger writer (`InventoryPostingService`) + raw reads; module exports both services |
-| inventory-receipts | service 1375, write 189, query 76, summary service 38 (`status-stats`) | PNK receipts, IQC/OQC gates |
+| inventory-receipts | service 1375, write 189, query 76, summary service 38 (`status-stats`), 2 controllers | PNK receipts, IQC/OQC gates; one service serves `inventory-receipts` (material) and `finished-goods-receipts` (finished goods) |
 | inventory-issues | service 607 | PXK issues |
 | inventory-requisitions | service 725, lines.service 218, query 237 | MR requisitions (DIRECT items), reservation maths |
 | inventory-adjustments | service 377 | PDC adjustments |
@@ -17,6 +17,8 @@ Single warehouse: `inventory_balances.itemId` is UNIQUE, no warehouse column (`s
 | supplier-returns | service 515, query 38, summary service 77, constant (`SupplierReturnSummaryGroupBy`) | PTNCC returns to supplier |
 
 Split: `*.service` = validation + orchestration. `*.write.ts` / `*.query.ts` = plain functions taking `tx`/`db` (no DI) so IQC/OQC/NCR modules call them without module cycles (`inventory-receipts.write.ts:82`, `supplier-returns.query.ts:15`). Issues, adjustments, requisitions write directly in the service. `inventory-documents.ts` holds only the shared status enum (no table). Codes (PNK, PXK, PDC, MR, PTNCC) come from `generateDocumentCode` with the year of the document date in Vietnam time; PXK is one `DocumentType.INVENTORY_ISSUE` shared by issues, requisitions and outbound orders.
+
+Receipt stock kind: `inventory_receipts.stock_kind` (`ReceiptStockKind` MATERIAL | FINISHED_GOODS, migration 0251). `InventoryReceiptsController` (`inventory:*`) only sees MATERIAL, `FinishedGoodsReceiptsController` (`finished-goods-receipts:read|create|update|delete`) only FINISHED_GOODS; every receipt-id route of the service takes the kind and throws E096 (404) for a receipt of the other kind. The kind is set on create/update from the line items (an FG or PRODUCTION item makes it FINISHED_GOODS) and by `createProductionReceiptForJob`. `finished-goods-receipts` mirrors the receipt routes below except create, related-notes and the IQC/return lanes; creating FG receipts still goes through `POST /inventory-receipts` until the FG create flow moves. MCP tools `finished_goods_receipt_list|status_stats|get`. Pending count: `reports/pending-approvals` returns `inventoryReceiptsToPost` (MATERIAL) and `finishedGoodsReceiptsToPost` (FINISHED_GOODS) separately. `GET /inventory-issues` accepts `excludeIssueType` (the material issue menu passes SALES).
 
 ## 2. Routes (47). Perm: R=inventory:read, C=inventory:create, U=inventory:update, D=inventory:delete
 

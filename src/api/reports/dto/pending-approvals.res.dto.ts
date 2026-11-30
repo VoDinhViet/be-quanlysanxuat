@@ -80,9 +80,17 @@ export class PendingApprovalsResDto {
   @NumberField({
     int: true,
     description:
-      'Count of inventory receipts waiting for the warehouse to post: IQC_COMPLETED (IQC done) or PENDING_RECEIPT (confirmed, no IQC) — visible to every user, no permission gate',
+      'Count of material inventory receipts waiting for the warehouse to post: IQC_COMPLETED (IQC done) or PENDING_RECEIPT (confirmed, no IQC) — visible to every user, no permission gate',
   })
   inventoryReceiptsToPost!: number;
+
+  @Expose()
+  @NumberField({
+    int: true,
+    description:
+      'Count of finished-goods receipts waiting for the warehouse to post (PENDING_RECEIPT, e.g. after OQC) — visible to every user, no permission gate',
+  })
+  finishedGoodsReceiptsToPost!: number;
 
   @Expose()
   @NumberField({

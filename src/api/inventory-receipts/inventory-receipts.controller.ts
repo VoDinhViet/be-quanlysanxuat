@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
+import { ReceiptStockKind } from '../../database/schemas';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { CurrentUser } from '../../decorators/current-user.decorator';
 import { ApiAuth } from '../../decorators/http.decorators';
@@ -49,7 +50,10 @@ export class InventoryReceiptsController {
   getInventoryReceipts(
     @Query() reqDto: GetInventoryReceiptsReqDto,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
-    return this.inventoryReceiptsService.getInventoryReceipts(reqDto);
+    return this.inventoryReceiptsService.getInventoryReceipts(
+      reqDto,
+      ReceiptStockKind.MATERIAL,
+    );
   }
 
   // Khai trước ':receiptId' để 'status-stats' không bị bắt nhầm thành id.
@@ -63,7 +67,10 @@ export class InventoryReceiptsController {
   getReceiptStatusStats(
     @Query() reqDto: GetInventoryReceiptStatusStatsReqDto,
   ): Promise<InventoryReceiptStatusStatResDto[]> {
-    return this.inventoryReceiptsSummaryService.getReceiptStatusStats(reqDto);
+    return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
+      reqDto,
+      ReceiptStockKind.MATERIAL,
+    );
   }
 
   @Get(':receiptId')
@@ -75,7 +82,10 @@ export class InventoryReceiptsController {
   getInventoryReceipt(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<InventoryReceiptResDto> {
-    return this.inventoryReceiptsService.getInventoryReceipt(receiptId);
+    return this.inventoryReceiptsService.getInventoryReceipt(
+      receiptId,
+      ReceiptStockKind.MATERIAL,
+    );
   }
 
   @Post()
@@ -108,6 +118,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.updateInventoryReceipt(
       receiptId,
       reqDto,
+      ReceiptStockKind.MATERIAL,
     );
   }
 
@@ -125,6 +136,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.updateInventoryReceiptFiles(
       receiptId,
       reqDto,
+      ReceiptStockKind.MATERIAL,
     );
   }
 
@@ -137,7 +149,10 @@ export class InventoryReceiptsController {
   deleteInventoryReceipt(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<void> {
-    return this.inventoryReceiptsService.deleteInventoryReceipt(receiptId);
+    return this.inventoryReceiptsService.deleteInventoryReceipt(
+      receiptId,
+      ReceiptStockKind.MATERIAL,
+    );
   }
 
   @Post(':receiptId/confirm')
@@ -154,6 +169,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.confirmInventoryReceipt(
       receiptId,
       payload.userId,
+      ReceiptStockKind.MATERIAL,
     );
   }
 
@@ -171,6 +187,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.postInventoryReceipt(
       receiptId,
       payload.userId,
+      ReceiptStockKind.MATERIAL,
     );
   }
 
@@ -184,7 +201,10 @@ export class InventoryReceiptsController {
   cancelInventoryReceipt(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<void> {
-    return this.inventoryReceiptsService.cancelInventoryReceipt(receiptId);
+    return this.inventoryReceiptsService.cancelInventoryReceipt(
+      receiptId,
+      ReceiptStockKind.MATERIAL,
+    );
   }
 
   @Get(':receiptId/export-pdf')
@@ -196,7 +216,10 @@ export class InventoryReceiptsController {
   exportInventoryReceiptPdf(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<StreamableFile> {
-    return this.inventoryReceiptsService.exportInventoryReceiptPdf(receiptId);
+    return this.inventoryReceiptsService.exportInventoryReceiptPdf(
+      receiptId,
+      ReceiptStockKind.MATERIAL,
+    );
   }
 
   @Get(':receiptId/related-notes')

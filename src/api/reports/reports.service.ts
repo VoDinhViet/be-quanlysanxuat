@@ -56,6 +56,7 @@ import {
   PurchaseRequestStatus,
   QualityInspectionStatus,
   QualityInspectionType,
+  ReceiptStockKind,
   qualityInspectionResults,
   qualityInspections,
   supplierReturns,
@@ -552,6 +553,7 @@ export class ReportsService {
       inventoryRequisitionsCount,
       outboundOrdersCount,
       inventoryReceiptsToPostCount,
+      finishedGoodsReceiptsToPostCount,
       paymentRequestsToSubmitCount,
       paymentRequestsPendingCount,
       ncrsPendingCount,
@@ -589,7 +591,8 @@ export class ReportsService {
         : 0,
       canApprove('outbound:approve') ? this.getOutboundOrdersPendingCount() : 0,
       // Việc chờ của Kho — theo yêu cầu khách mọi người dùng đều thấy, không gate theo quyền.
-      this.getInventoryReceiptsToPostCount(),
+      this.getInventoryReceiptsToPostCount(ReceiptStockKind.MATERIAL),
+      this.getInventoryReceiptsToPostCount(ReceiptStockKind.FINISHED_GOODS),
       // YCTT: cả số xanh lẫn số đỏ đều cho mọi người dùng thấy; menu tự ẩn với người không vào được màn.
       this.getPaymentRequestsToSubmitCount(),
       this.getPaymentRequestsPendingCount(),
@@ -627,6 +630,7 @@ export class ReportsService {
         inventoryRequisitions: inventoryRequisitionsCount,
         outboundOrders: outboundOrdersCount,
         inventoryReceiptsToPost: inventoryReceiptsToPostCount,
+        finishedGoodsReceiptsToPost: finishedGoodsReceiptsToPostCount,
         paymentRequestsToSubmit: paymentRequestsToSubmitCount,
         paymentRequestsPending: paymentRequestsPendingCount,
         ncrsPending: ncrsPendingCount,
@@ -664,15 +668,20 @@ export class ReportsService {
 
   // Phiếu nhập chờ kho ghi sổ: `IQC_COMPLETED` (đã xong IQC) và `PENDING_RECEIPT` (đã xác nhận, không
   // qua IQC). `PENDING_IQC` còn nằm ở IQC nên không tính.
-  private async getInventoryReceiptsToPostCount(): Promise<number> {
+  private async getInventoryReceiptsToPostCount(
+    stockKind: ReceiptStockKind,
+  ): Promise<number> {
     const [row] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
       .from(inventoryReceipts)
       .where(
-        inArray(inventoryReceipts.status, [
-          InventoryDocumentStatus.IQC_COMPLETED,
-          InventoryDocumentStatus.PENDING_RECEIPT,
-        ]),
+        and(
+          eq(inventoryReceipts.stockKind, stockKind),
+          inArray(inventoryReceipts.status, [
+            InventoryDocumentStatus.IQC_COMPLETED,
+            InventoryDocumentStatus.PENDING_RECEIPT,
+          ]),
+        ),
       );
 
     return row.count;

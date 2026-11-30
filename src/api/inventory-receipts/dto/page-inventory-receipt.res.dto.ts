@@ -4,6 +4,7 @@ import {
   InventoryDocumentStatus,
   InventoryReceiptAssetType,
   InventoryReceiptType,
+  ReceiptStockKind,
 } from '../../../database/schemas';
 import {
   BooleanField,
@@ -37,6 +38,10 @@ export class PageInventoryReceiptResDto {
   @Expose()
   @EnumField(() => InventoryReceiptType)
   receiptType!: InventoryReceiptType;
+
+  @Expose()
+  @EnumField(() => ReceiptStockKind)
+  stockKind!: ReceiptStockKind;
 
   @Expose()
   @EnumField(() => InventoryReceiptAssetType)

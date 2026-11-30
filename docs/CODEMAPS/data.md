@@ -57,7 +57,7 @@ purchase_requests (PR) --< purchase_request_items
  purchase_orders (DMH) --< purchase_order_items (purchase_request_item_id)
         |        \--< payment_requests --< payment_request_logs, payment_request_files
         v
- inventory_receipts (type PURCHASE; purchase_order_id, purchase_request_id)
+ inventory_receipts (type PURCHASE; stock_kind MATERIAL|FINISHED_GOODS; purchase_order_id, purchase_request_id)
    --< inventory_receipt_items (purchase_order_item_id)
    <-- quality_inspections (IQC; origin_type INVENTORY_RECEIPT + origin_id, purchase_order_id)
    --> on POSTED: inventory_transactions --> inventory_balances

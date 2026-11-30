@@ -41,6 +41,7 @@ import {
   InventoryTransactionType,
   items,
   items as itemsTable,
+  ItemType,
   productionJobs,
   ProductionJobLogAction,
   productionJobLogs,
@@ -57,6 +58,7 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
+  ReceiptStockKind,
   suppliers,
   units,
 } from '../../database/schemas';
@@ -166,9 +168,11 @@ export class InventoryReceiptsService {
 
   async getInventoryReceipts(
     reqDto: GetInventoryReceiptsReqDto,
+    stockKind: ReceiptStockKind,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
     const where = and(
+      eq(inventoryReceipts.stockKind, stockKind),
       // Tìm theo mã phiếu hoặc mã/tên vật tư trong các dòng của phiếu. `inArray` + subquery độc lập
       // (không tương quan) vì relational query đặt alias cho bảng chính, `exists` tương quan sẽ vỡ.
       keyword
@@ -302,7 +306,10 @@ export class InventoryReceiptsService {
    * tiên chưa huỷ, Xác nhận nhập kho = người ghi sổ (`post`). "PO / Lý do" dùng chung quy tắc với
    * cột của danh sách (`resolvePoOrReason`). Phiếu không có NCC/khách (nhập thành phẩm) thì ẩn khối
    * đơn vị giao. */
-  async exportInventoryReceiptPdf(receiptId: string): Promise<StreamableFile> {
+  async exportInventoryReceiptPdf(
+    receiptId: string,
+    stockKind: ReceiptStockKind,
+  ): Promise<StreamableFile> {
     const [
       receipt,
       receiptLines,
@@ -310,7 +317,10 @@ export class InventoryReceiptsService {
       receiptInspection,
     ] = await Promise.all([
       this.db.query.inventoryReceipts.findFirst({
-        where: eq(inventoryReceipts.id, receiptId),
+        where: and(
+          eq(inventoryReceipts.id, receiptId),
+          eq(inventoryReceipts.stockKind, stockKind),
+        ),
         with: {
           supplier: true,
           client: true,
@@ -428,9 +438,13 @@ export class InventoryReceiptsService {
 
   async getInventoryReceipt(
     receiptId: string,
+    stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptResDto> {
     const inventoryReceipt = await this.db.query.inventoryReceipts.findFirst({
-      where: eq(inventoryReceipts.id, receiptId),
+      where: and(
+        eq(inventoryReceipts.id, receiptId),
+        eq(inventoryReceipts.stockKind, stockKind),
+      ),
       with: {
         supplier: true,
         client: true,
@@ -544,7 +558,10 @@ export class InventoryReceiptsService {
     reqDto: CreateInventoryReceiptReqDto,
     userId: string,
   ): Promise<InventoryReceiptResDto> {
-    const baseUnitByItemId = await this.ensureItemsValid(reqDto.items);
+    const { baseUnitByItemId, stockKind } = await this.ensureItemsValid(
+      reqDto.items,
+      reqDto.receiptType,
+    );
     await this.ensureReferencesValid(reqDto);
     this.ensureSupplierClientExclusive(reqDto);
     this.ensureProductionJobRequired(
@@ -570,6 +587,7 @@ export class InventoryReceiptsService {
         .values({
           ...receiptFields,
           reason: this.effectiveReason(reqDto.receiptType, reqDto.reason),
+          stockKind,
           code,
           createdBy: userId,
         })
@@ -591,16 +609,23 @@ export class InventoryReceiptsService {
       return inventoryReceipt.id;
     });
 
-    return this.getInventoryReceipt(receiptId);
+    return this.getInventoryReceipt(receiptId, stockKind);
   }
 
   async updateInventoryReceipt(
     receiptId: string,
     reqDto: UpdateInventoryReceiptReqDto,
+    currentStockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptResDto> {
-    const inventoryReceipt = await this.ensureReceiptDraft(receiptId);
+    const inventoryReceipt = await this.ensureReceiptDraft(
+      receiptId,
+      currentStockKind,
+    );
 
-    const baseUnitByItemId = await this.ensureItemsValid(reqDto.items);
+    const { baseUnitByItemId, stockKind } = await this.ensureItemsValid(
+      reqDto.items,
+      reqDto.receiptType ?? inventoryReceipt.receiptType,
+    );
     await this.ensureReferencesValid(reqDto);
     this.ensureSupplierClientExclusive({
       supplierId: reqDto.supplierId ?? inventoryReceipt.supplierId,
@@ -639,6 +664,7 @@ export class InventoryReceiptsService {
         .set({
           ...receiptFields,
           reason: this.effectiveReason(effective.receiptType, effective.reason),
+          stockKind,
         })
         .where(eq(inventoryReceipts.id, receiptId));
 
@@ -660,7 +686,7 @@ export class InventoryReceiptsService {
       );
     });
 
-    return this.getInventoryReceipt(receiptId);
+    return this.getInventoryReceipt(receiptId, stockKind);
   }
 
   /**
@@ -674,6 +700,7 @@ export class InventoryReceiptsService {
   async updateInventoryReceiptFiles(
     receiptId: string,
     reqDto: UpdateDocumentFilesReqDto,
+    stockKind: ReceiptStockKind,
   ): Promise<void> {
     const fileIds = [...new Set(reqDto.fileIds)];
     await this.filesService.linkFiles(fileIds);
@@ -682,6 +709,7 @@ export class InventoryReceiptsService {
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
         tx,
         receiptId,
+        stockKind,
       );
 
       if (inventoryReceipt.status === InventoryDocumentStatus.CANCELLED) {
@@ -706,8 +734,11 @@ export class InventoryReceiptsService {
     });
   }
 
-  async deleteInventoryReceipt(receiptId: string): Promise<void> {
-    await this.ensureReceiptDraft(receiptId);
+  async deleteInventoryReceipt(
+    receiptId: string,
+    stockKind: ReceiptStockKind,
+  ): Promise<void> {
+    await this.ensureReceiptDraft(receiptId, stockKind);
 
     await this.db
       .delete(inventoryReceipts)
@@ -719,11 +750,13 @@ export class InventoryReceiptsService {
   async confirmInventoryReceipt(
     receiptId: string,
     userId: string,
+    stockKind: ReceiptStockKind,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
         tx,
         receiptId,
+        stockKind,
       );
 
       if (inventoryReceipt.status !== InventoryDocumentStatus.DRAFT) {
@@ -800,11 +833,16 @@ export class InventoryReceiptsService {
    *   (tự sinh yêu cầu thanh toán khi PO vừa `COMPLETED`).
    *
    * See `docs/CODEMAPS/inventory.md`. */
-  async postInventoryReceipt(receiptId: string, userId: string): Promise<void> {
+  async postInventoryReceipt(
+    receiptId: string,
+    userId: string,
+    stockKind: ReceiptStockKind,
+  ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
         tx,
         receiptId,
+        stockKind,
       );
 
       if (
@@ -1018,11 +1056,15 @@ export class InventoryReceiptsService {
 
   /** Phiếu chưa ghi sổ -> `CANCELLED`, kéo theo huỷ các phiếu IQC (và phiếu trả NCC nháp) sinh từ
    * phiếu này (`cancelReceiptInspections`). Chưa chạm kho nên không có bút toán nào để đảo. */
-  async cancelInventoryReceipt(receiptId: string): Promise<void> {
+  async cancelInventoryReceipt(
+    receiptId: string,
+    stockKind: ReceiptStockKind,
+  ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
         tx,
         receiptId,
+        stockKind,
       );
 
       if (inventoryReceipt.status === InventoryDocumentStatus.CANCELLED) {
@@ -1044,14 +1086,19 @@ export class InventoryReceiptsService {
   }
 
   /** Mặt hàng của mỗi dòng phải tồn tại (`E100`). Không kiểm loại kho <-> loại hàng, cố ý. Trả về
-   * `itemId -> unitId gốc` để mặc định `unitId` khi payload không gửi. */
+   * `itemId -> unitId gốc` để mặc định `unitId` khi payload không gửi, và `stockKind` của phiếu:
+   * thành phẩm khi là phiếu `PRODUCTION` hoặc có dòng mặt hàng `FG`, còn lại là vật tư. */
   private async ensureItemsValid(
     itemsToValidate: InventoryReceiptItemReqDto[],
-  ): Promise<Map<string, string>> {
+    receiptType: InventoryReceiptType,
+  ): Promise<{
+    baseUnitByItemId: Map<string, string>;
+    stockKind: ReceiptStockKind;
+  }> {
     const itemIds = [...new Set(itemsToValidate.map((item) => item.itemId))];
 
     const found = await this.db.query.items.findMany({
-      columns: { id: true, unitId: true },
+      columns: { id: true, unitId: true, type: true },
       where: and(inArray(items.id, itemIds), isNull(items.deletedAt)),
     });
     const foundIds = new Set(found.map((item) => item.id));
@@ -1062,7 +1109,15 @@ export class InventoryReceiptsService {
       }
     }
 
-    return new Map(found.map((item) => [item.id, item.unitId]));
+    const hasFinishedGoods = found.some((item) => item.type === ItemType.FG);
+
+    return {
+      baseUnitByItemId: new Map(found.map((item) => [item.id, item.unitId])),
+      stockKind:
+        receiptType === InventoryReceiptType.PRODUCTION || hasFinishedGoods
+          ? ReceiptStockKind.FINISHED_GOODS
+          : ReceiptStockKind.MATERIAL,
+    };
   }
 
   private async ensureReferencesValid(reqDto: {
@@ -1498,11 +1553,17 @@ export class InventoryReceiptsService {
   private async getInventoryReceiptForUpdate(
     tx: DbTransaction,
     receiptId: string,
+    stockKind: ReceiptStockKind,
   ) {
     const [inventoryReceipt] = await tx
       .select()
       .from(inventoryReceipts)
-      .where(eq(inventoryReceipts.id, receiptId))
+      .where(
+        and(
+          eq(inventoryReceipts.id, receiptId),
+          eq(inventoryReceipts.stockKind, stockKind),
+        ),
+      )
       .for('update');
 
     if (!inventoryReceipt) {
@@ -1512,9 +1573,15 @@ export class InventoryReceiptsService {
     return inventoryReceipt;
   }
 
-  private async ensureReceiptExists(receiptId: string) {
+  private async ensureReceiptExists(
+    receiptId: string,
+    stockKind: ReceiptStockKind,
+  ) {
     const existing = await this.db.query.inventoryReceipts.findFirst({
-      where: eq(inventoryReceipts.id, receiptId),
+      where: and(
+        eq(inventoryReceipts.id, receiptId),
+        eq(inventoryReceipts.stockKind, stockKind),
+      ),
     });
 
     if (!existing) {
@@ -1524,8 +1591,14 @@ export class InventoryReceiptsService {
     return existing;
   }
 
-  private async ensureReceiptDraft(receiptId: string) {
-    const inventoryReceipt = await this.ensureReceiptExists(receiptId);
+  private async ensureReceiptDraft(
+    receiptId: string,
+    stockKind: ReceiptStockKind,
+  ) {
+    const inventoryReceipt = await this.ensureReceiptExists(
+      receiptId,
+      stockKind,
+    );
 
     if (inventoryReceipt.status !== InventoryDocumentStatus.DRAFT) {
       throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);

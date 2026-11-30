@@ -13,6 +13,12 @@ export class GetInventoryIssuesReqDto extends PageOptionsDto {
   @EnumFieldOptional(() => InventoryIssueType)
   readonly issueType?: InventoryIssueType;
 
+  @EnumFieldOptional(() => InventoryIssueType, {
+    description:
+      'Loại trừ một loại phiếu xuất (vd. SALES cho màn "Xuất kho vật tư")',
+  })
+  readonly excludeIssueType?: InventoryIssueType;
+
   @EnumFieldOptional(() => InventoryDocumentStatus)
   readonly status?: InventoryDocumentStatus;
 

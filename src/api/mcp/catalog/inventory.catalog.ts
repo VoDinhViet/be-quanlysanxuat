@@ -1,5 +1,6 @@
 import { InventoryAdjustmentsController } from '../../inventory-adjustments/inventory-adjustments.controller';
 import { InventoryDirectsController } from '../../inventory-directs/inventory-directs.controller';
+import { FinishedGoodsReceiptsController } from '../../inventory-receipts/finished-goods-receipts.controller';
 import { InventoryIssuesController } from '../../inventory-issues/inventory-issues.controller';
 import { InventoryProductsController } from '../../inventory-products/inventory-products.controller';
 import { InventoryReceiptsController } from '../../inventory-receipts/inventory-receipts.controller';
@@ -61,7 +62,7 @@ export const INVENTORY_TOOLS = [
   defineMcpTool({
     name: 'inventory_receipt_list',
     title: 'Danh sách phiếu nhập kho',
-    hint: 'Goods receipts filtered by receipt type, status, supplier, customer, LSX/JOB or DMH',
+    hint: 'Material goods receipts filtered by receipt type, status, supplier, customer, LSX/JOB or DMH; finished-goods receipts are in finished_goods_receipt_list',
     controller: InventoryReceiptsController,
     method: 'getInventoryReceipts',
   }),
@@ -85,6 +86,30 @@ export const INVENTORY_TOOLS = [
     hint: 'Notes written along the purchasing chain of one goods receipt',
     controller: InventoryReceiptsController,
     method: 'getRelatedNotes',
+  }),
+  defineMcpTool({
+    name: 'finished_goods_receipt_list',
+    domain: 'inventory',
+    title: 'Danh sách phiếu nhập kho thành phẩm',
+    hint: 'Finished-goods receipts (from OQC or other sources) filtered by receipt type, status, LSX/JOB; material receipts are in inventory_receipt_list',
+    controller: FinishedGoodsReceiptsController,
+    method: 'getFinishedGoodsReceipts',
+  }),
+  defineMcpTool({
+    name: 'finished_goods_receipt_status_stats',
+    domain: 'inventory',
+    title: 'Số phiếu nhập kho thành phẩm theo loại và trạng thái',
+    hint: 'Finished-goods receipt counts by receipt type and status over a receipt date range',
+    controller: FinishedGoodsReceiptsController,
+    method: 'getFinishedGoodsReceiptStatusStats',
+  }),
+  defineMcpTool({
+    name: 'finished_goods_receipt_get',
+    domain: 'inventory',
+    title: 'Chi tiết phiếu nhập kho thành phẩm',
+    hint: 'One finished-goods receipt by receiptId, with its lines',
+    controller: FinishedGoodsReceiptsController,
+    method: 'getFinishedGoodsReceipt',
   }),
   defineMcpTool({
     name: 'inventory_issue_list',

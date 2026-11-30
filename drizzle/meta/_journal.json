@@ -1758,6 +1758,13 @@
       "when": 1794383327315,
       "tag": "0250_order_item_price_4_decimals",
       "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1794384327315,
+      "tag": "0251_receipt_stock_kind_and_finished_goods_receipt_permissions",
+      "breakpoints": true
     }
   ]
 }

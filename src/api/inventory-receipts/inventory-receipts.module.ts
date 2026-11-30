@@ -7,6 +7,7 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { IqcModule } from '../iqc/iqc.module';
 import { PaymentRequestsModule } from '../payment-requests/payment-requests.module';
 import { PurchaseNotesModule } from '../purchase-notes/purchase-notes.module';
+import { FinishedGoodsReceiptsController } from './finished-goods-receipts.controller';
 import { InventoryReceiptsController } from './inventory-receipts.controller';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
 import { InventoryReceiptsService } from './inventory-receipts.service';
@@ -21,7 +22,7 @@ import { InventoryReceiptsService } from './inventory-receipts.service';
     PurchaseNotesModule,
     TemplatesModule,
   ],
-  controllers: [InventoryReceiptsController],
+  controllers: [InventoryReceiptsController, FinishedGoodsReceiptsController],
   providers: [InventoryReceiptsService, InventoryReceiptsSummaryService],
 })
 export class InventoryReceiptsModule {}

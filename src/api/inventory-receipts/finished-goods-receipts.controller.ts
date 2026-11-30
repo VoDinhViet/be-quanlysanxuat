@@ -1,0 +1,202 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpStatus,
+  Patch,
+  Post,
+  Query,
+  StreamableFile,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { CurrentUser } from '../../decorators/current-user.decorator';
+import { ApiAuth } from '../../decorators/http.decorators';
+import { UUIDParam } from '../../decorators/param.decorators';
+import { Permissions } from '../../decorators/permissions.decorator';
+import { ReceiptStockKind } from '../../database/schemas';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto';
+import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto';
+import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
+import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto';
+import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
+import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
+import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto';
+import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
+import { InventoryReceiptsService } from './inventory-receipts.service';
+
+@ApiTags('Finished Goods Receipts')
+@Controller('finished-goods-receipts')
+export class FinishedGoodsReceiptsController {
+  constructor(
+    private readonly inventoryReceiptsService: InventoryReceiptsService,
+    private readonly inventoryReceiptsSummaryService: InventoryReceiptsSummaryService,
+  ) {}
+
+  @Get()
+  @Permissions('finished-goods-receipts:read')
+  @ApiAuth({
+    type: PageInventoryReceiptResDto,
+    summary: 'List finished-goods receipts (phiếu nhập kho thành phẩm)',
+    isPaginated: true,
+  })
+  getFinishedGoodsReceipts(
+    @Query() reqDto: GetInventoryReceiptsReqDto,
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
+    return this.inventoryReceiptsService.getInventoryReceipts(
+      reqDto,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  // Khai trước ':receiptId' để 'status-stats' không bị bắt nhầm thành id.
+  @Get('status-stats')
+  @Permissions('finished-goods-receipts:read')
+  @ApiAuth({
+    type: InventoryReceiptStatusStatResDto,
+    isArray: true,
+    summary: 'Finished-goods receipt counts by receipt type and status',
+  })
+  getFinishedGoodsReceiptStatusStats(
+    @Query() reqDto: GetInventoryReceiptStatusStatsReqDto,
+  ): Promise<InventoryReceiptStatusStatResDto[]> {
+    return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
+      reqDto,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Get(':receiptId')
+  @Permissions('finished-goods-receipts:read')
+  @ApiAuth({
+    type: InventoryReceiptResDto,
+    summary: 'Get finished-goods receipt detail',
+  })
+  getFinishedGoodsReceipt(
+    @UUIDParam('receiptId') receiptId: string,
+  ): Promise<InventoryReceiptResDto> {
+    return this.inventoryReceiptsService.getInventoryReceipt(
+      receiptId,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Patch(':receiptId')
+  @Permissions('finished-goods-receipts:update')
+  @ApiAuth({
+    type: InventoryReceiptResDto,
+    summary: 'Update a finished-goods receipt — only while DRAFT',
+  })
+  updateFinishedGoodsReceipt(
+    @UUIDParam('receiptId') receiptId: string,
+    @Body() reqDto: UpdateInventoryReceiptReqDto,
+  ): Promise<InventoryReceiptResDto> {
+    return this.inventoryReceiptsService.updateInventoryReceipt(
+      receiptId,
+      reqDto,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Patch(':receiptId/files')
+  @Permissions('finished-goods-receipts:update')
+  @ApiAuth({
+    summary:
+      'Thay danh sách ảnh/file đính kèm của phiếu nhập thành phẩm — mọi trạng thái trừ CANCELLED',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  updateFinishedGoodsReceiptFiles(
+    @UUIDParam('receiptId') receiptId: string,
+    @Body() reqDto: UpdateDocumentFilesReqDto,
+  ): Promise<void> {
+    return this.inventoryReceiptsService.updateInventoryReceiptFiles(
+      receiptId,
+      reqDto,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Delete(':receiptId')
+  @Permissions('finished-goods-receipts:delete')
+  @ApiAuth({
+    summary: 'Delete a finished-goods receipt — only while DRAFT',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  deleteFinishedGoodsReceipt(
+    @UUIDParam('receiptId') receiptId: string,
+  ): Promise<void> {
+    return this.inventoryReceiptsService.deleteInventoryReceipt(
+      receiptId,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Post(':receiptId/confirm')
+  @Permissions('finished-goods-receipts:update')
+  @ApiAuth({
+    summary: 'Confirm a DRAFT finished-goods receipt — DRAFT → PENDING_RECEIPT',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  confirmFinishedGoodsReceipt(
+    @UUIDParam('receiptId') receiptId: string,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.inventoryReceiptsService.confirmInventoryReceipt(
+      receiptId,
+      payload.userId,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Post(':receiptId/post')
+  @Permissions('finished-goods-receipts:update')
+  @ApiAuth({
+    summary:
+      'Post a finished-goods receipt — PENDING_RECEIPT → POSTED, sinh bút toán + cập nhật tồn, sau đó phiếu bất biến',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  postFinishedGoodsReceipt(
+    @UUIDParam('receiptId') receiptId: string,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.inventoryReceiptsService.postInventoryReceipt(
+      receiptId,
+      payload.userId,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Post(':receiptId/cancel')
+  @Permissions('finished-goods-receipts:update')
+  @ApiAuth({
+    summary:
+      'Huỷ phiếu nhập thành phẩm chưa ghi sổ; phiếu đã ghi sổ không huỷ được (E289)',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  cancelFinishedGoodsReceipt(
+    @UUIDParam('receiptId') receiptId: string,
+  ): Promise<void> {
+    return this.inventoryReceiptsService.cancelInventoryReceipt(
+      receiptId,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
+  @Get(':receiptId/export-pdf')
+  @Permissions('finished-goods-receipts:read')
+  @ApiAuth({
+    summary: 'Xuất PDF Phiếu nhập kho thành phẩm (BM 09-01)',
+    fileType: 'application/pdf',
+  })
+  exportFinishedGoodsReceiptPdf(
+    @UUIDParam('receiptId') receiptId: string,
+  ): Promise<StreamableFile> {
+    return this.inventoryReceiptsService.exportInventoryReceiptPdf(
+      receiptId,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+}

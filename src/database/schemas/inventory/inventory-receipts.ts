@@ -45,6 +45,21 @@ export const inventoryReceiptTypeEnum = pgEnum('inventory_receipt_type', [
   InventoryReceiptType.OTHER,
 ]);
 
+/**
+ * Phân loại kho của phiếu (cột `stock_kind`): quyết định phiếu hiện ở menu "Nhập kho" (vật tư) hay
+ * "Nhập kho thành phẩm" và cần quyền `inventory:*` hay `finished-goods-receipts:*`. `PRODUCTION`
+ * luôn là thành phẩm; phiếu khác là thành phẩm khi có dòng mặt hàng `FG`.
+ */
+export enum ReceiptStockKind {
+  MATERIAL = 'MATERIAL',
+  FINISHED_GOODS = 'FINISHED_GOODS',
+}
+
+export const receiptStockKindEnum = pgEnum('receipt_stock_kind', [
+  ReceiptStockKind.MATERIAL,
+  ReceiptStockKind.FINISHED_GOODS,
+]);
+
 export enum InventoryReceiptAssetType {
   COMPANY = 'COMPANY',
   CLIENT = 'CLIENT',
@@ -68,6 +83,9 @@ export const inventoryReceipts = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     receiptType: inventoryReceiptTypeEnum('receipt_type').notNull(),
+    stockKind: receiptStockKindEnum('stock_kind')
+      .notNull()
+      .default(ReceiptStockKind.MATERIAL),
     status: inventoryDocumentStatusEnum('status')
       .notNull()
       .default(InventoryDocumentStatus.DRAFT),
@@ -133,6 +151,7 @@ export const inventoryReceipts = pgTable(
   (table) => [
     index('idx_inventory_receipts_status').on(table.status),
     index('idx_inventory_receipts_receipt_type').on(table.receiptType),
+    index('idx_inventory_receipts_stock_kind').on(table.stockKind),
     index('idx_inventory_receipts_receipt_date').on(table.receiptDate),
     index('idx_inventory_receipts_supplier_id').on(table.supplierId),
     index('idx_inventory_receipts_client_id').on(table.clientId),

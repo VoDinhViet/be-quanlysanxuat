@@ -14,6 +14,7 @@ import {
   items,
   productionJobs,
   QualityInspectionOriginType,
+  ReceiptStockKind,
 } from '../../database/schemas';
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query';
 
@@ -116,6 +117,7 @@ export async function createProductionReceiptForJob(
     .values({
       code,
       receiptType: InventoryReceiptType.PRODUCTION,
+      stockKind: ReceiptStockKind.FINISHED_GOODS,
       receiptDate,
       productionJobId,
       productionOrderId: job.productionOrderId,

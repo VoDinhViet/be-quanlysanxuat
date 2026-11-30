@@ -10,6 +10,7 @@ import {
   inArray,
   isNull,
   lt,
+  ne,
   or,
 } from 'drizzle-orm';
 
@@ -147,6 +148,9 @@ export class InventoryIssuesService {
         : undefined,
       reqDto.issueType
         ? eq(inventoryIssues.issueType, reqDto.issueType)
+        : undefined,
+      reqDto.excludeIssueType
+        ? ne(inventoryIssues.issueType, reqDto.excludeIssueType)
         : undefined,
       reqDto.status ? eq(inventoryIssues.status, reqDto.status) : undefined,
       reqDto.productionOrderId
