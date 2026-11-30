@@ -5,4 +5,5 @@ export const PAYMENT_TERM_LABELS: Record<PaymentTerm, string> = {
   [PaymentTerm.NET_15]: 'Net 15 ngày',
   [PaymentTerm.NET_30]: 'Net 30 ngày',
   [PaymentTerm.NET_60]: 'Net 60 ngày',
+  [PaymentTerm.NET_90]: 'Net 90 ngày',
 };

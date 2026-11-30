@@ -1744,6 +1744,13 @@
       "when": 1794381327315,
       "tag": "0248_magical_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1794382327315,
+      "tag": "0249_payment_term_net_90",
+      "breakpoints": true
     }
   ]
 }

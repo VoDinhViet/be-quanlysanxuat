@@ -26,6 +26,7 @@ export enum PaymentTerm {
   NET_15 = 'NET_15',
   NET_30 = 'NET_30',
   NET_60 = 'NET_60',
+  NET_90 = 'NET_90',
 }
 
 export const paymentTermEnum = pgEnum('payment_term', [
@@ -33,6 +34,7 @@ export const paymentTermEnum = pgEnum('payment_term', [
   PaymentTerm.NET_15,
   PaymentTerm.NET_30,
   PaymentTerm.NET_60,
+  PaymentTerm.NET_90,
 ]);
 
 /** 1-1 with suppliers: always created alongside the supplier row (see SuppliersService.createSupplier). */

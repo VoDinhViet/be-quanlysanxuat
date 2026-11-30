@@ -78,6 +78,7 @@ const PAYMENT_TERM_DAYS: Record<PaymentTerm, number> = {
   [PaymentTerm.NET_15]: 15,
   [PaymentTerm.NET_30]: 30,
   [PaymentTerm.NET_60]: 60,
+  [PaymentTerm.NET_90]: 90,
 };
 
 /** Trạng thái người mua còn được sửa phát sinh và (re)gửi đề nghị thanh toán (PH-134). */
