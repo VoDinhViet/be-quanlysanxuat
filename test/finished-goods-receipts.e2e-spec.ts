@@ -40,22 +40,26 @@ describe('Finished-goods receipts split from material receipts (e2e)', () => {
   let adminToken: string;
   let materialReceiptId: string;
   let finishedGoodsReceiptId: string;
+  let finishedGoodsReadOnlyToken: string;
+  let directItemId: string;
+  let finishedGoodsItemId: string;
   const fixtureSuffix = Date.now();
   const fixtureRoleCodes = [
     `FGR-ONLY-${fixtureSuffix}`,
     `MAT-ONLY-${fixtureSuffix}`,
+    `FGR-CREATE-${fixtureSuffix}`,
   ];
 
   const asToken = (
     token: string,
-    method: 'get' | 'post' | 'delete',
+    method: 'get' | 'post' | 'patch' | 'delete',
     path: string,
   ) =>
     request(app.getHttpServer())
       [method](path)
       .set('Authorization', `Bearer ${token}`);
 
-  const asAdmin = (method: 'get' | 'post' | 'delete', path: string) =>
+  const asAdmin = (method: 'get' | 'post' | 'patch' | 'delete', path: string) =>
     asToken(adminToken, method, path);
 
   const loginAs = async (username: string) => {
@@ -99,17 +103,32 @@ describe('Finished-goods receipts split from material receipts (e2e)', () => {
     return loginAs(username);
   };
 
-  const createReceipt = async (itemId: string) => {
-    const response = await asAdmin('post', '/api/inventory-receipts')
-      .send({
-        receiptType: InventoryReceiptType.OTHER,
-        receiptDate: '2026-11-30',
-        reason: 'Kiểm thử tách phiếu nhập thành phẩm',
-        items: [{ itemId, quantity: 1 }],
-      })
-      .expect(201);
-    return response.body as ReceiptSummary;
-  };
+  const materialReceiptPayload = (itemId: string) => ({
+    receiptType: InventoryReceiptType.OTHER,
+    receiptDate: '2026-11-30',
+    reason: 'Kiểm thử tách phiếu nhập thành phẩm',
+    items: [{ itemId, quantity: 1 }],
+  });
+
+  const finishedGoodsReceiptPayload = (itemId: string) => ({
+    receiptDate: '2026-11-30',
+    reason: 'Kiểm thử nhập thành phẩm thủ công',
+    items: [{ itemId, quantity: 1 }],
+  });
+
+  const createMaterialReceipt = async (itemId: string) =>
+    (
+      await asAdmin('post', '/api/inventory-receipts')
+        .send(materialReceiptPayload(itemId))
+        .expect(201)
+    ).body as ReceiptSummary;
+
+  const createFinishedGoodsReceipt = async (itemId: string) =>
+    (
+      await asAdmin('post', '/api/finished-goods-receipts')
+        .send(finishedGoodsReceiptPayload(itemId))
+        .expect(201)
+    ).body as ReceiptSummary;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -146,13 +165,21 @@ describe('Finished-goods receipts split from material receipts (e2e)', () => {
       .where(eq(items.type, ItemType.FG))
       .limit(1);
 
-    const materialReceipt = await createReceipt(directItem.id);
-    const finishedGoodsReceipt = await createReceipt(finishedGoodsItem.id);
+    directItemId = directItem.id;
+    finishedGoodsItemId = finishedGoodsItem.id;
+
+    const materialReceipt = await createMaterialReceipt(directItemId);
+    const finishedGoodsReceipt =
+      await createFinishedGoodsReceipt(finishedGoodsItemId);
     materialReceiptId = materialReceipt.id;
     finishedGoodsReceiptId = finishedGoodsReceipt.id;
     expect(materialReceipt.stockKind).toBe(ReceiptStockKind.MATERIAL);
     expect(finishedGoodsReceipt.stockKind).toBe(
       ReceiptStockKind.FINISHED_GOODS,
+    );
+    finishedGoodsReadOnlyToken = await createUserWithPermissions(
+      fixtureRoleCodes[0],
+      ['finished-goods-receipts:read'],
     );
   });
 
@@ -264,32 +291,28 @@ describe('Finished-goods receipts split from material receipts (e2e)', () => {
   });
 
   it('gates each endpoint with its own permission', async () => {
-    const finishedGoodsOnlyToken = await createUserWithPermissions(
-      fixtureRoleCodes[0],
-      ['finished-goods-receipts:read'],
-    );
     const materialOnlyToken = await createUserWithPermissions(
       fixtureRoleCodes[1],
       ['inventory:read'],
     );
 
     await asToken(
-      finishedGoodsOnlyToken,
+      finishedGoodsReadOnlyToken,
       'get',
       '/api/finished-goods-receipts',
     ).expect(200);
     await asToken(
-      finishedGoodsOnlyToken,
+      finishedGoodsReadOnlyToken,
       'get',
       `/api/finished-goods-receipts/${finishedGoodsReceiptId}`,
     ).expect(200);
     await asToken(
-      finishedGoodsOnlyToken,
+      finishedGoodsReadOnlyToken,
       'get',
       '/api/inventory-receipts',
     ).expect(403);
     await asToken(
-      finishedGoodsOnlyToken,
+      finishedGoodsReadOnlyToken,
       'delete',
       `/api/finished-goods-receipts/${finishedGoodsReceiptId}`,
     ).expect(403);
@@ -327,5 +350,118 @@ describe('Finished-goods receipts split from material receipts (e2e)', () => {
     expect(issuePage.data.some((issue) => issue.issueType === 'SALES')).toBe(
       false,
     );
+  });
+
+  it('creates, edits and confirms a manual finished-goods receipt without IQC', async () => {
+    const created = await createFinishedGoodsReceipt(finishedGoodsItemId);
+    expect(created.stockKind).toBe(ReceiptStockKind.FINISHED_GOODS);
+
+    await asAdmin('patch', `/api/finished-goods-receipts/${created.id}`)
+      .send({
+        reason: 'Đã sửa lý do',
+        items: [{ itemId: finishedGoodsItemId, quantity: 3 }],
+      })
+      .expect(200)
+      .expect((response) => {
+        const detail = response.body as {
+          reason: string;
+          items: { quantity: string | number }[];
+        };
+        expect(detail.reason).toBe('Đã sửa lý do');
+        expect(Number(detail.items[0].quantity)).toBe(3);
+      });
+    await asAdmin('patch', `/api/finished-goods-receipts/${created.id}`)
+      .send({
+        reason: null,
+        items: [{ itemId: finishedGoodsItemId, quantity: 3 }],
+      })
+      .expect(400)
+      .expect((response) =>
+        expect((response.body as { errorCode: string }).errorCode).toBe(
+          'inventory_receipt.error.other_reason_required',
+        ),
+      );
+
+    await asAdmin(
+      'post',
+      `/api/finished-goods-receipts/${created.id}/confirm`,
+    ).expect(204);
+    await asAdmin('get', `/api/finished-goods-receipts/${created.id}`)
+      .expect(200)
+      .expect((response) =>
+        expect((response.body as { status: string }).status).toBe(
+          'PENDING_RECEIPT',
+        ),
+      );
+
+    await asAdmin(
+      'post',
+      `/api/finished-goods-receipts/${created.id}/cancel`,
+    ).expect(204);
+  });
+
+  it('rejects mixing material and finished goods in one receipt', async () => {
+    const expectItemTypeMismatch = (response: request.Response) =>
+      expect((response.body as { errorCode: string }).errorCode).toBe(
+        'inventory_receipt.error.item_type_mismatch',
+      );
+
+    await asAdmin('post', '/api/finished-goods-receipts')
+      .send(finishedGoodsReceiptPayload(directItemId))
+      .expect(400)
+      .expect(expectItemTypeMismatch);
+    await asAdmin('post', '/api/finished-goods-receipts')
+      .send({
+        ...finishedGoodsReceiptPayload(finishedGoodsItemId),
+        items: [
+          { itemId: finishedGoodsItemId, quantity: 1 },
+          { itemId: directItemId, quantity: 1 },
+        ],
+      })
+      .expect(400)
+      .expect(expectItemTypeMismatch);
+    await asAdmin('post', '/api/inventory-receipts')
+      .send(materialReceiptPayload(finishedGoodsItemId))
+      .expect(400)
+      .expect(expectItemTypeMismatch);
+    await asAdmin(
+      'patch',
+      `/api/finished-goods-receipts/${finishedGoodsReceiptId}`,
+    )
+      .send({ items: [{ itemId: directItemId, quantity: 1 }] })
+      .expect(400)
+      .expect(expectItemTypeMismatch);
+    await asAdmin('patch', `/api/inventory-receipts/${materialReceiptId}`)
+      .send({ items: [{ itemId: finishedGoodsItemId, quantity: 1 }] })
+      .expect(400)
+      .expect(expectItemTypeMismatch);
+  });
+
+  it('requires finished-goods-receipts:create to create a finished-goods receipt', async () => {
+    const creatorToken = await createUserWithPermissions(fixtureRoleCodes[2], [
+      'finished-goods-receipts:create',
+    ]);
+    const payload = finishedGoodsReceiptPayload(finishedGoodsItemId);
+
+    await asToken(
+      finishedGoodsReadOnlyToken,
+      'post',
+      '/api/finished-goods-receipts',
+    )
+      .send(payload)
+      .expect(403);
+    await asToken(creatorToken, 'post', '/api/inventory-receipts')
+      .send(materialReceiptPayload(directItemId))
+      .expect(403);
+    const created = (
+      await asToken(creatorToken, 'post', '/api/finished-goods-receipts')
+        .send(payload)
+        .expect(201)
+    ).body as ReceiptSummary;
+
+    await asAdmin(
+      'delete',
+      `/api/finished-goods-receipts/${created.id}`,
+    ).expect(204);
   });
 });

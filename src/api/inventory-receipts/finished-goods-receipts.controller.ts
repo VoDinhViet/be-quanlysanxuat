@@ -16,15 +16,16 @@ import { CurrentUser } from '../../decorators/current-user.decorator';
 import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
-import { ReceiptStockKind } from '../../database/schemas';
+import { InventoryReceiptType, ReceiptStockKind } from '../../database/schemas';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
 import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto';
+import { CreateFinishedGoodsReceiptReqDto } from './dto/create-finished-goods-receipt.req.dto';
 import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto';
 import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
 import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto';
 import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
 import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
-import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto';
+import { UpdateFinishedGoodsReceiptReqDto } from './dto/update-finished-goods-receipt.req.dto';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
 import { InventoryReceiptsService } from './inventory-receipts.service';
 
@@ -84,6 +85,28 @@ export class FinishedGoodsReceiptsController {
     );
   }
 
+  @Post()
+  @Permissions('finished-goods-receipts:create')
+  @ApiAuth({
+    type: InventoryReceiptResDto,
+    summary:
+      'Create a manual finished-goods receipt (nhập từ khác) — always DRAFT, no IQC, does not touch stock',
+    statusCode: HttpStatus.CREATED,
+  })
+  createFinishedGoodsReceipt(
+    @Body() reqDto: CreateFinishedGoodsReceiptReqDto,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<InventoryReceiptResDto> {
+    return this.inventoryReceiptsService.createInventoryReceipt(
+      {
+        ...reqDto,
+        receiptType: InventoryReceiptType.OTHER,
+      },
+      payload.userId,
+      ReceiptStockKind.FINISHED_GOODS,
+    );
+  }
+
   @Patch(':receiptId')
   @Permissions('finished-goods-receipts:update')
   @ApiAuth({
@@ -92,7 +115,7 @@ export class FinishedGoodsReceiptsController {
   })
   updateFinishedGoodsReceipt(
     @UUIDParam('receiptId') receiptId: string,
-    @Body() reqDto: UpdateInventoryReceiptReqDto,
+    @Body() reqDto: UpdateFinishedGoodsReceiptReqDto,
   ): Promise<InventoryReceiptResDto> {
     return this.inventoryReceiptsService.updateInventoryReceipt(
       receiptId,

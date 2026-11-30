@@ -102,6 +102,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.createInventoryReceipt(
       reqDto,
       payload.userId,
+      ReceiptStockKind.MATERIAL,
     );
   }
 

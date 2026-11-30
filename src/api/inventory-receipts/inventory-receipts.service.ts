@@ -557,10 +557,12 @@ export class InventoryReceiptsService {
   async createInventoryReceipt(
     reqDto: CreateInventoryReceiptReqDto,
     userId: string,
+    stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptResDto> {
-    const { baseUnitByItemId, stockKind } = await this.ensureItemsValid(
+    const baseUnitByItemId = await this.ensureItemsValid(
       reqDto.items,
       reqDto.receiptType,
+      stockKind,
     );
     await this.ensureReferencesValid(reqDto);
     this.ensureSupplierClientExclusive(reqDto);
@@ -615,16 +617,17 @@ export class InventoryReceiptsService {
   async updateInventoryReceipt(
     receiptId: string,
     reqDto: UpdateInventoryReceiptReqDto,
-    currentStockKind: ReceiptStockKind,
+    stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptResDto> {
     const inventoryReceipt = await this.ensureReceiptDraft(
       receiptId,
-      currentStockKind,
+      stockKind,
     );
 
-    const { baseUnitByItemId, stockKind } = await this.ensureItemsValid(
+    const baseUnitByItemId = await this.ensureItemsValid(
       reqDto.items,
       reqDto.receiptType ?? inventoryReceipt.receiptType,
+      stockKind,
     );
     await this.ensureReferencesValid(reqDto);
     this.ensureSupplierClientExclusive({
@@ -664,7 +667,6 @@ export class InventoryReceiptsService {
         .set({
           ...receiptFields,
           reason: this.effectiveReason(effective.receiptType, effective.reason),
-          stockKind,
         })
         .where(eq(inventoryReceipts.id, receiptId));
 
@@ -1085,16 +1087,14 @@ export class InventoryReceiptsService {
     });
   }
 
-  /** Mặt hàng của mỗi dòng phải tồn tại (`E100`). Không kiểm loại kho <-> loại hàng, cố ý. Trả về
-   * `itemId -> unitId gốc` để mặc định `unitId` khi payload không gửi, và `stockKind` của phiếu:
-   * thành phẩm khi là phiếu `PRODUCTION` hoặc có dòng mặt hàng `FG`, còn lại là vật tư. */
+  /** Mặt hàng của mỗi dòng phải tồn tại (`E100`) và đúng loại kho của phiếu (`E331`): phiếu thành
+   * phẩm chỉ chứa mặt hàng `FG`; phiếu vật tư không chứa `FG` và không phải loại `PRODUCTION`. Trả
+   * về `itemId -> unitId gốc` để mặc định `unitId` khi payload không gửi. */
   private async ensureItemsValid(
     itemsToValidate: InventoryReceiptItemReqDto[],
     receiptType: InventoryReceiptType,
-  ): Promise<{
-    baseUnitByItemId: Map<string, string>;
-    stockKind: ReceiptStockKind;
-  }> {
+    stockKind: ReceiptStockKind,
+  ): Promise<Map<string, string>> {
     const itemIds = [...new Set(itemsToValidate.map((item) => item.itemId))];
 
     const found = await this.db.query.items.findMany({
@@ -1109,15 +1109,20 @@ export class InventoryReceiptsService {
       }
     }
 
-    const hasFinishedGoods = found.some((item) => item.type === ItemType.FG);
+    const isFinishedGoodsReceipt =
+      stockKind === ReceiptStockKind.FINISHED_GOODS;
+    const matchesStockKind = found.every(
+      (item) => (item.type === ItemType.FG) === isFinishedGoodsReceipt,
+    );
+    const isProductionInMaterialReceipt =
+      receiptType === InventoryReceiptType.PRODUCTION &&
+      !isFinishedGoodsReceipt;
 
-    return {
-      baseUnitByItemId: new Map(found.map((item) => [item.id, item.unitId])),
-      stockKind:
-        receiptType === InventoryReceiptType.PRODUCTION || hasFinishedGoods
-          ? ReceiptStockKind.FINISHED_GOODS
-          : ReceiptStockKind.MATERIAL,
-    };
+    if (!matchesStockKind || isProductionInMaterialReceipt) {
+      throw new AppException(ErrorCode.E331, HttpStatus.BAD_REQUEST);
+    }
+
+    return new Map(found.map((item) => [item.id, item.unitId]));
   }
 
   private async ensureReferencesValid(reqDto: {
