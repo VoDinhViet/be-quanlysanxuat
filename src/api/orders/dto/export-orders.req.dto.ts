@@ -1,6 +1,12 @@
 import { Transform } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsDefined } from 'class-validator';
-import { UUIDField } from '../../../decorators/field.decorators';
+import { ArrayMinSize, IsArray } from 'class-validator';
+import { OrderStatus } from '../../../database/schemas';
+import {
+  DateFieldOptional,
+  EnumFieldOptional,
+  StringFieldOptional,
+  UUIDFieldOptional,
+} from '../../../decorators/field.decorators';
 
 export class ExportOrdersReqDto {
   @Transform(({ value }: { value: unknown }) => {
@@ -15,16 +21,35 @@ export class ExportOrdersReqDto {
     }
     return value;
   })
-  @IsDefined({
-    message: 'Vui lòng chọn ít nhất một đơn hàng để xuất.',
-  })
   @IsArray({ message: 'Danh sách đơn hàng không hợp lệ.' })
   @ArrayMinSize(1, {
     message: 'Vui lòng chọn ít nhất một đơn hàng để xuất.',
   })
-  @UUIDField({
+  @UUIDFieldOptional({
     each: true,
-    description: 'Danh sách ID đơn hàng cần xuất (bắt buộc)',
+    description:
+      'Danh sách ID đơn hàng cần xuất; bỏ trống thì xuất mọi đơn khớp bộ lọc bên dưới',
   })
-  readonly orderIds: string[];
+  readonly orderIds?: string[];
+
+  @StringFieldOptional({
+    description:
+      'Bộ lọc như danh sách đơn hàng: mã đơn, PO khách, khách hàng, sản phẩm',
+  })
+  readonly q?: string;
+
+  @UUIDFieldOptional({ description: 'Bộ lọc: khách hàng' })
+  readonly clientId?: string;
+
+  @UUIDFieldOptional({ description: 'Bộ lọc: nhân viên kinh doanh (users)' })
+  readonly assignedUserId?: string;
+
+  @EnumFieldOptional(() => OrderStatus)
+  readonly status?: OrderStatus;
+
+  @DateFieldOptional({ description: 'Bộ lọc: dueDate >= startDate' })
+  readonly startDate?: Date;
+
+  @DateFieldOptional({ description: 'Bộ lọc: dueDate <= endDate' })
+  readonly endDate?: Date;
 }

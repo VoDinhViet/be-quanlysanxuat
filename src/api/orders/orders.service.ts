@@ -18,6 +18,7 @@ import {
   ne,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -71,6 +72,7 @@ import { AppException } from '../../exceptions/app.exception';
 import { FilesService } from '../files/files.service';
 import { ProductionOrdersService } from '../production-orders/production-orders.service';
 import { CreateOrderReqDto } from './dto/create-order.req.dto';
+import { ExportOrdersSummaryPdfReqDto } from './dto/export-orders-summary-pdf.req.dto';
 import { ExportOrdersReqDto } from './dto/export-orders.req.dto';
 import { GetOrdersReqDto } from './dto/get-orders.req.dto';
 import { OrderItemReqDto } from './dto/order-item.req.dto';
@@ -97,6 +99,7 @@ import {
 @Injectable()
 export class OrdersService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
+  private static readonly MAX_SUMMARY_PDF_ORDERS = 1_000;
 
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
@@ -207,9 +210,55 @@ export class OrdersService {
    * `findOrderItemTrackings`. Tách riêng khỏi `getOrders` dù bộ lọc trông giống nhau — hai route
    * độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportOrdersExcel(reqDto: ExportOrdersReqDto): Promise<StreamableFile> {
-    const orderItemTrackings = await this.findOrderItemTrackings(
-      reqDto.orderIds,
-    );
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const exportedOrders = reqDto.orderIds
+      ? inArray(orders.id, reqDto.orderIds)
+      : and(
+          keyword
+            ? or(
+                unaccentILike(orders.code, keyword),
+                unaccentILike(orders.buyerPoNo, keyword),
+                exists(
+                  this.db
+                    .select({ one: sql`1` })
+                    .from(clients)
+                    .where(
+                      and(
+                        eq(clients.id, orders.clientId),
+                        or(
+                          unaccentILike(clients.name, keyword),
+                          unaccentILike(clients.code, keyword),
+                        ),
+                      ),
+                    ),
+                ),
+                exists(
+                  this.db
+                    .select({ one: sql`1` })
+                    .from(orderItems)
+                    .innerJoin(items, eq(items.id, orderItems.itemId))
+                    .where(
+                      and(
+                        eq(orderItems.orderId, orders.id),
+                        or(
+                          unaccentILike(items.name, keyword),
+                          unaccentILike(items.code, keyword),
+                        ),
+                      ),
+                    ),
+                ),
+              )
+            : undefined,
+          reqDto.status ? eq(orders.status, reqDto.status) : undefined,
+          reqDto.clientId ? eq(orders.clientId, reqDto.clientId) : undefined,
+          reqDto.assignedUserId
+            ? eq(orders.assignedUserId, reqDto.assignedUserId)
+            : undefined,
+          reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
+          reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
+        );
+    const orderItemTrackings =
+      await this.findOrderItemTrackings(exportedOrders);
 
     const buffer = await buildXlsxFromTemplate({
       template: await readFile(ORDER_TRACKING_TEMPLATE_PATH),
@@ -234,10 +283,10 @@ export class OrdersService {
    * - Dòng coi là đã giao khi SL xuất thật >= SL đặt; giao một phần vẫn là chưa giao. SL xuất lấy
    *   từ sổ kho (`issuedQuantityByOrderItemIdSubquery`), không từ trạng thái phiếu giao.
    * - Hoá đơn lấy từ phiếu giao `DELIVERED` đã xuất hoá đơn (`invoicesByOrderItemIdSubquery`).
-   * - Cắt im lặng ở `MAX_EXPORT_ROWS` dòng hàng, không báo lỗi khi vượt trần.
+   * - Vượt `MAX_EXPORT_ROWS` dòng hàng thì báo `E330`, không cắt im lặng.
    */
-  private findOrderItemTrackings(
-    orderIds: string[],
+  private async findOrderItemTrackings(
+    exportedOrders: SQL | undefined,
   ): Promise<OrderItemTracking[]> {
     const issuedByItem = issuedQuantityByOrderItemIdSubquery(this.db);
     const invoicesByItem = invoicesByOrderItemIdSubquery(this.db);
@@ -246,7 +295,7 @@ export class OrdersService {
     const lineTotalVnd = sql<number>`round(${orderItems.lineTotal} * ${orders.exchangeRate}, 0)`;
     const isFullyDelivered = sql<boolean>`coalesce(${issuedByItem.issuedQty}, 0) >= ${orderItems.quantity}`;
 
-    return this.db
+    const orderItemTrackings = await this.db
       .select({
         itemCode: items.code,
         buyerPoNo: orders.buyerPoNo,
@@ -276,7 +325,7 @@ export class OrdersService {
       .where(
         and(
           isNull(orders.deletedAt),
-          inArray(orders.id, orderIds),
+          exportedOrders,
           ne(orderItems.status, OrderItemStatus.CANCELLED),
         ),
       )
@@ -286,7 +335,13 @@ export class OrdersService {
         asc(orderItems.sortOrder),
         asc(orderItems.createdAt),
       )
-      .limit(OrdersService.MAX_EXPORT_ROWS);
+      .limit(OrdersService.MAX_EXPORT_ROWS + 1);
+
+    if (orderItemTrackings.length > OrdersService.MAX_EXPORT_ROWS) {
+      throw new AppException(ErrorCode.E330, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    return orderItemTrackings;
   }
 
   /** `expiredTrendCount` so "trễ hạn cách đây 1 tuần" với *trạng thái hôm nay*, không phải trạng
@@ -527,12 +582,61 @@ export class OrdersService {
     });
   }
 
-  /** Xuất PDF danh sách tổng hợp nhiều đơn hàng bán đã chọn — mỗi dòng là 1 đơn, không phải dòng
-   * sản phẩm. Số tiền/VAT/tổng tiền đọc thẳng từ cột đã lưu trên từng `orders`, không tính lại. */
+  /** Xuất PDF danh sách tổng hợp các đơn hàng bán đã chọn, hoặc mọi đơn khớp bộ lọc (tối đa
+   * `MAX_SUMMARY_PDF_ORDERS`) — mỗi dòng là 1 đơn, không phải dòng sản phẩm. Số tiền/VAT/tổng tiền
+   * đọc thẳng từ cột đã lưu trên từng `orders`, không tính lại. */
   async exportOrdersSummaryPdf(
-    reqDto: ExportOrdersReqDto,
+    reqDto: ExportOrdersSummaryPdfReqDto,
     userId: string,
   ): Promise<StreamableFile> {
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const exportedOrders = reqDto.orderIds
+      ? inArray(orders.id, reqDto.orderIds)
+      : and(
+          keyword
+            ? or(
+                unaccentILike(orders.code, keyword),
+                unaccentILike(orders.buyerPoNo, keyword),
+                exists(
+                  this.db
+                    .select({ one: sql`1` })
+                    .from(clients)
+                    .where(
+                      and(
+                        eq(clients.id, orders.clientId),
+                        or(
+                          unaccentILike(clients.name, keyword),
+                          unaccentILike(clients.code, keyword),
+                        ),
+                      ),
+                    ),
+                ),
+                exists(
+                  this.db
+                    .select({ one: sql`1` })
+                    .from(orderItems)
+                    .innerJoin(items, eq(items.id, orderItems.itemId))
+                    .where(
+                      and(
+                        eq(orderItems.orderId, orders.id),
+                        or(
+                          unaccentILike(items.name, keyword),
+                          unaccentILike(items.code, keyword),
+                        ),
+                      ),
+                    ),
+                ),
+              )
+            : undefined,
+          reqDto.status ? eq(orders.status, reqDto.status) : undefined,
+          reqDto.clientId ? eq(orders.clientId, reqDto.clientId) : undefined,
+          reqDto.assignedUserId
+            ? eq(orders.assignedUserId, reqDto.assignedUserId)
+            : undefined,
+          reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
+          reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
+        );
+
     const orderRows = await this.db
       .select({
         code: orders.code,
@@ -546,11 +650,15 @@ export class OrdersService {
       })
       .from(orders)
       .leftJoin(clients, eq(clients.id, orders.clientId))
-      .where(and(isNull(orders.deletedAt), inArray(orders.id, reqDto.orderIds)))
-      .orderBy(asc(orders.orderDate));
+      .where(and(isNull(orders.deletedAt), exportedOrders))
+      .orderBy(asc(orders.orderDate))
+      .limit(OrdersService.MAX_SUMMARY_PDF_ORDERS + 1);
 
     if (orderRows.length === 0) {
       throw new AppException(ErrorCode.E057, HttpStatus.NOT_FOUND);
+    }
+    if (orderRows.length > OrdersService.MAX_SUMMARY_PDF_ORDERS) {
+      throw new AppException(ErrorCode.E330, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     const [preparer] = await this.db

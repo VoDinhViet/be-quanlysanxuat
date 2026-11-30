@@ -19,6 +19,7 @@ import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import { CreateOrderReqDto } from './dto/create-order.req.dto';
+import { ExportOrdersSummaryPdfReqDto } from './dto/export-orders-summary-pdf.req.dto';
 import { ExportOrdersReqDto } from './dto/export-orders.req.dto';
 import { GetOrderProgressReqDto } from './dto/get-order-progress.req.dto';
 import { GetOrderTopValueReqDto } from './dto/get-order-top-value.req.dto';
@@ -130,7 +131,8 @@ export class OrdersController {
   @Get('export-excel')
   @Permissions('orders:read')
   @ApiAuth({
-    summary: 'Xuất Excel danh sách đơn hàng đã chọn',
+    summary:
+      'Xuất Excel danh sách đơn hàng: theo `orderIds` đã chọn, hoặc theo bộ lọc khi bỏ trống `orderIds` (tối đa 10.000 dòng hàng, quá thì E330)',
     fileType: XLSX_MIME,
   })
   exportOrdersExcel(
@@ -153,11 +155,12 @@ export class OrdersController {
   @Get('export-summary-pdf')
   @Permissions('orders:read')
   @ApiAuth({
-    summary: 'Xuất PDF danh sách tổng hợp nhiều đơn hàng bán đã chọn',
+    summary:
+      'Xuất PDF danh sách tổng hợp đơn hàng bán: theo `orderIds` đã chọn, hoặc theo bộ lọc khi bỏ trống `orderIds` (tối đa 1.000 đơn, quá thì E330)',
     fileType: 'application/pdf',
   })
   exportOrdersSummaryPdf(
-    @Query() reqDto: ExportOrdersReqDto,
+    @Query() reqDto: ExportOrdersSummaryPdfReqDto,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<StreamableFile> {
     return this.ordersService.exportOrdersSummaryPdf(reqDto, payload.userId);

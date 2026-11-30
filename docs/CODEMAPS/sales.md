@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-09 | Files scanned: 33 | Token estimate: ~3500 -->
+<!-- Generated: 2026-11-30 | Files scanned: 33 | Token estimate: ~3500 -->
 # Sales codemap
 
 Conventions: controllers check permissions, services do not; routes are under global prefix `api`. Create/update mostly return 204 (void) except `POST /orders`. Paths below: `O`=`src/api/orders`, `B`=`src/api/outbound-orders`, `C`=`src/api/clients`, `S`=`src/database/schemas`.
@@ -20,8 +20,8 @@ Orders (18), `@Controller('orders')`; static routes are declared before `:orderI
 | GET /orders/top-value | orders:read | :98 -> `getOrderTopValue` (:98): largest single orders by `total`; same date/status/`excludeRejected`/`minTotal`/`maxTotal` filters; `limit` default 10 | - |
 | GET /orders/overdue | orders:read | :112 -> `getOverdueOrders` (:135): `statuses` (CSV, default AWAITING_PRODUCTION + IN_PROGRESS), `dueWithinDays` 0-30 (0 = already past `dueDate`, N adds orders due within N days), `limit` default 20 | - |
 | GET /orders/progress | orders:read | :126 -> `getOrderProgress` (:167): per SO `jobCount` and `completedJobCount` over the ORDER-type LSX only (NCR secondary LSX excluded); `orderCode` returns that SO whatever its status, else `status` (default AWAITING_PRODUCTION + IN_PROGRESS), `limit` default 20 | - |
-| GET /orders/export-excel and /orders/export (alias) | orders:read | :138, :150 -> `exportOrdersExcel` (:208; one Excel row per non-cancelled order line via `findOrderItemTrackings`:238, VND, cap 10,000 lines; filled into the template by `buildXlsxFromTemplate`) | - |
-| GET /orders/export-summary-pdf | orders:read | :161 -> `exportOrdersSummaryPdf` (:517) | - |
+| GET /orders/export-excel and /orders/export (alias) | orders:read | :131, :143 -> `exportOrdersExcel` (:212; `orderIds` or the list filters `q`/`status`/`clientId`/`assignedUserId`/`startDate`/`endDate`; one Excel row per non-cancelled order line via `findOrderItemTrackings`:288, VND, over 10,000 lines -> E330 `order.error.export_too_many`; filled into the template by `buildXlsxFromTemplate`) | - |
+| GET /orders/export-summary-pdf | orders:read | :155 -> `exportOrdersSummaryPdf` (:588; `orderIds` or the same list filters, none found -> E057, over 1,000 orders -> E330) | - |
 | GET /orders/:orderId | orders:read | :174 -> `getOrder` (:361) | - |
 | GET /orders/:orderId/export-pdf | orders:read | :184 -> `exportOrderPdf` (:418): PDF BM 10-03 A4 landscape; signatures = assigned sales user (order date) + approver | - |
 | GET /orders/:orderId/items | orders:read | :197 -> `getOrderItems` (:603) | - |
