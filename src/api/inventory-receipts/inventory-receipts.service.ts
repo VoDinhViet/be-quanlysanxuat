@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import {
   and,
   asc,
@@ -22,7 +22,7 @@ import {
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { vnZone } from '../../common/utils/time';
+import { vnToday, vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -134,6 +134,9 @@ const RECEIPT_TYPES_WITH_REASON: ReadonlySet<InventoryReceiptType> = new Set([
   InventoryReceiptType.OTHER,
   InventoryReceiptType.RETURN,
 ]);
+
+/** Số ngày được lùi ngày chứng từ của phiếu nhập so với hôm nay (giờ VN). */
+const MAX_RECEIPT_BACKDATE_DAYS = 7;
 
 type ReceiptPartner = {
   name: string;
@@ -703,6 +706,7 @@ export class InventoryReceiptsService {
     const quotationUnitPurchaseOrderItemIds =
       await this.ensurePurchaseOrderItemsValid(reqDto.items);
     this.ensureOtherReceiptShape(reqDto, reqDto.items);
+    this.ensureReceiptDateAllowed(reqDto.receiptDate);
 
     const { items: itemsToCreate, ...receiptFields } = reqDto;
     await this.ensureReceiptQuantitiesWithinOrdered(this.db, itemsToCreate);
@@ -777,6 +781,12 @@ export class InventoryReceiptsService {
         reqDto.productionJobId ?? inventoryReceipt.productionJobId,
     };
     this.ensureOtherReceiptShape(effective, reqDto.items);
+    if (
+      reqDto.receiptDate &&
+      reqDto.receiptDate.getTime() !== inventoryReceipt.receiptDate.getTime()
+    ) {
+      this.ensureReceiptDateAllowed(reqDto.receiptDate);
+    }
 
     const { items: itemsToReplace, ...receiptFields } = reqDto;
     await this.ensureReceiptQuantitiesWithinOrdered(this.db, itemsToReplace);
@@ -1442,6 +1452,26 @@ export class InventoryReceiptsService {
     return RECEIPT_TYPES_WITH_REASON.has(receiptType)
       ? (reason?.trim() ?? null)
       : null;
+  }
+
+  /**
+   * Ngày chứng từ chỉ nằm trong `MAX_RECEIPT_BACKDATE_DAYS` ngày gần nhất tính đến hôm nay (giờ VN).
+   *
+   * Rules:
+   * - Khi sửa, chỉ kiểm tra lúc ngày bị đổi để phiếu nháp cũ vẫn lưu được các thay đổi khác.
+   * - Phiếu PRODUCTION tự tạo (`createProductionReceiptForJob`) không đi qua đây.
+   */
+  private ensureReceiptDateAllowed(receiptDate: Date): void {
+    const receiptDay = Date.UTC(
+      receiptDate.getUTCFullYear(),
+      receiptDate.getUTCMonth(),
+      receiptDate.getUTCDate(),
+    );
+    const today = vnToday();
+    const earliestDay = addDays(today, -MAX_RECEIPT_BACKDATE_DAYS).getTime();
+    if (receiptDay < earliestDay || receiptDay > today.getTime()) {
+      throw new AppException(ErrorCode.E335, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
   }
 
   /** `receiptType = OTHER` ("Nhập từ khác"): bắt buộc `reason` (`E293`); không có đối tác nên cấm

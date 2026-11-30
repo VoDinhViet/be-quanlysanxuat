@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { vnToday } from '../src/common/utils/time';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../src/api/purchase-orders/purchase-orders.query';
 import { DRIZZLE } from '../src/database/database.module';
 import type { Database } from '../src/database/database.type';
@@ -117,7 +118,7 @@ describe('One receipt with lines of several purchase orders (e2e)', () => {
     extra: Record<string, unknown> = {},
   ) => ({
     receiptType: InventoryReceiptType.PURCHASE,
-    receiptDate: '2026-11-30',
+    receiptDate: vnToday().toISOString().slice(0, 10),
     supplierId,
     ...extra,
     items: lines.map((line) => ({

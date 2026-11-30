@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { vnToday } from '../src/common/utils/time';
 import { DRIZZLE } from '../src/database/database.module';
 import type { Database } from '../src/database/database.type';
 import {
@@ -105,13 +106,13 @@ describe('Finished-goods receipts split from material receipts (e2e)', () => {
 
   const materialReceiptPayload = (itemId: string) => ({
     receiptType: InventoryReceiptType.OTHER,
-    receiptDate: '2026-11-30',
+    receiptDate: vnToday().toISOString().slice(0, 10),
     reason: 'Kiểm thử tách phiếu nhập thành phẩm',
     items: [{ itemId, quantity: 1 }],
   });
 
   const finishedGoodsReceiptPayload = (itemId: string) => ({
-    receiptDate: '2026-11-30',
+    receiptDate: vnToday().toISOString().slice(0, 10),
     reason: 'Kiểm thử nhập thành phẩm thủ công',
     items: [{ itemId, quantity: 1 }],
   });
