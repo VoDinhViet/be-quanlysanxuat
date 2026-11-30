@@ -1,0 +1,77 @@
+import { Test } from '@nestjs/testing';
+
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
+import { InventoryController } from './inventory.controller';
+import { InventorySummaryService } from './inventory-summary.service';
+import { InventoryService } from './inventory.service';
+
+describe('InventoryController', () => {
+  let controller: InventoryController;
+  let inventoryService: {
+    getInventoryBalances: jest.Mock;
+    getInventoryTransactions: jest.Mock;
+  };
+  let inventorySummaryService: { getStockRanking: jest.Mock };
+
+  beforeEach(async () => {
+    inventoryService = {
+      getInventoryBalances: jest.fn(),
+      getInventoryTransactions: jest.fn(),
+    };
+    inventorySummaryService = { getStockRanking: jest.fn() };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [InventoryController],
+      providers: [
+        { provide: InventoryService, useValue: inventoryService },
+        { provide: InventorySummaryService, useValue: inventorySummaryService },
+      ],
+    }).compile();
+    controller = moduleRef.get(InventoryController);
+  });
+
+  it('passes the query of each route to its service and returns the result', async () => {
+    const query = { limit: 5 } as never;
+    inventoryService.getInventoryBalances.mockResolvedValue('balances');
+    inventoryService.getInventoryTransactions.mockResolvedValue('transactions');
+    inventorySummaryService.getStockRanking.mockResolvedValue('ranking');
+
+    expect(await controller.getInventoryBalances(query)).toBe('balances');
+    expect(await controller.getInventoryTransactions(query)).toBe(
+      'transactions',
+    );
+    expect(await controller.getStockRanking(query)).toBe('ranking');
+
+    expect(inventoryService.getInventoryBalances).toHaveBeenCalledWith(query);
+    expect(inventoryService.getInventoryTransactions).toHaveBeenCalledWith(
+      query,
+    );
+    expect(inventorySummaryService.getStockRanking).toHaveBeenCalledWith(query);
+  });
+
+  it.each([
+    ['getInventoryBalances', ['inventory:read']],
+    ['getInventoryTransactions', ['inventory:read']],
+    ['getStockRanking', ['inventory:read']],
+  ] as const)('guards %s with %j', (handler, permissions) => {
+    expect(
+      Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        InventoryController.prototype[handler],
+      ),
+    ).toEqual(permissions);
+  });
+
+  it.each([
+    'getInventoryBalances',
+    'getInventoryTransactions',
+    'getStockRanking',
+  ] as const)('keeps %s behind a JWT', (handler) => {
+    expect(
+      Reflect.getMetadata(
+        IS_PUBLIC_KEY,
+        InventoryController.prototype[handler],
+      ),
+    ).toBeUndefined();
+  });
+});
