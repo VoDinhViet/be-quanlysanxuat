@@ -1,0 +1,402 @@
+import { HttpStatus } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+
+import { ErrorCode } from '../../constants/error-code.constant';
+import { DRIZZLE } from '../../database/database.module';
+import {
+  ItemOperationLogAction,
+  itemOperationLogs,
+  ItemType,
+  OperationType,
+  routingOperations,
+} from '../../database/schemas';
+import { AppException } from '../../exceptions/app.exception';
+import { chainable } from '../../test-utils/chainable-mock';
+import { BomsService } from '../boms/boms.service';
+import { RoutingsService } from './routings.service';
+
+// `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
+const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
+
+const itemId = 'item-id';
+const bomId = 'bom-id';
+const stepId = 'step-id';
+const operationId = 'operation-id';
+const userId = 'user-id';
+
+type RecordedWrite = {
+  kind: 'insert' | 'update';
+  table: unknown;
+  values: unknown;
+};
+
+const storedStep = {
+  id: stepId,
+  operationId,
+  operationCode: 'HAN',
+  operationName: 'Hàn',
+  type: OperationType.INHOUSE,
+  sortOrder: 4,
+  note: null,
+};
+
+const stepWithOperation = {
+  id: stepId,
+  type: OperationType.OUTSOURCE,
+  sortOrder: 0,
+  note: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+  operation: {
+    id: operationId,
+    code: 'HAN',
+    name: 'Hàn',
+    type: OperationType.OUTSOURCE,
+  },
+};
+
+describe('RoutingsService', () => {
+  let service: RoutingsService;
+  let writes: RecordedWrite[];
+  let mockDb: {
+    query: {
+      routingOperations: { findMany: jest.Mock; findFirst: jest.Mock };
+    };
+    select: jest.Mock;
+    transaction: jest.Mock;
+  };
+  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
+  let bomsService: {
+    ensureItemExists: jest.Mock;
+    getOrCreateBomId: jest.Mock;
+  };
+
+  const queueSelects = (select: jest.Mock, ...resultsInOrder: unknown[]) => {
+    resultsInOrder.forEach((selectResult) =>
+      select.mockReturnValueOnce(chainable(selectResult)),
+    );
+  };
+
+  const recordingWriter = (kind: RecordedWrite['kind']) =>
+    jest.fn((table: unknown) => {
+      const record = (values: unknown) => {
+        writes.push({ kind, table, values });
+        return chained([
+          {
+            id: stepId,
+            operationId,
+            type: OperationType.OUTSOURCE,
+            sortOrder: 0,
+            note: null,
+          },
+        ]);
+      };
+      return kind === 'insert' ? { values: record } : { set: record };
+    });
+
+  const writesTo = (kind: RecordedWrite['kind'], table: unknown) =>
+    writes.filter((write) => write.kind === kind && write.table === table);
+
+  const stubOperation = (type = OperationType.OUTSOURCE) =>
+    queueSelects(mockDb.select, [
+      { id: operationId, code: 'HAN', name: 'Hàn', type },
+    ]);
+
+  beforeEach(async () => {
+    writes = [];
+    mockDb = {
+      query: {
+        routingOperations: {
+          findMany: jest.fn().mockResolvedValue([]),
+          findFirst: jest.fn().mockResolvedValue(stepWithOperation),
+        },
+      },
+      select: jest.fn(),
+      transaction: jest.fn(),
+    };
+    tx = {
+      select: jest.fn(),
+      insert: recordingWriter('insert'),
+      update: recordingWriter('update'),
+    };
+    mockDb.transaction.mockImplementation((work: (tx: unknown) => unknown) =>
+      work(tx),
+    );
+    bomsService = {
+      ensureItemExists: jest
+        .fn()
+        .mockResolvedValue({ id: itemId, type: ItemType.FG }),
+      getOrCreateBomId: jest.fn().mockResolvedValue({ bomId }),
+    };
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        RoutingsService,
+        { provide: DRIZZLE, useValue: mockDb },
+        { provide: BomsService, useValue: bomsService },
+      ],
+    }).compile();
+    service = moduleRef.get(RoutingsService);
+  });
+
+  describe('getOperations', () => {
+    const query = { limit: 10, page: 1, offset: 0 } as never;
+
+    it('answers 404 E007 for a missing product', async () => {
+      bomsService.ensureItemExists.mockRejectedValue(
+        new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND),
+      );
+
+      await expect(service.getOperations(itemId, query)).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E007 },
+      });
+    });
+
+    it('returns an empty page, not an error, when the product has no header yet', async () => {
+      queueSelects(mockDb.select, []);
+
+      const page = await service.getOperations(itemId, query);
+
+      expect(page.data).toEqual([]);
+      expect(page.pagination.totalRecords).toBe(0);
+      expect(mockDb.query.routingOperations.findMany).not.toHaveBeenCalled();
+    });
+
+    it('asks for the requested page and totals the matching steps', async () => {
+      queueSelects(mockDb.select, [{ id: bomId }], [{ total: 12 }]);
+      mockDb.query.routingOperations.findMany.mockResolvedValue([
+        stepWithOperation,
+      ]);
+
+      const page = await service.getOperations(itemId, {
+        limit: 5,
+        page: 3,
+        offset: 10,
+      });
+
+      const findArgs = mockDb.query.routingOperations.findMany.mock
+        .calls[0] as unknown[];
+      expect(findArgs[0]).toMatchObject({ limit: 5, offset: 10 });
+      expect(page.data).toHaveLength(1);
+      expect(page.pagination).toMatchObject({
+        currentPage: 3,
+        totalRecords: 12,
+        totalPages: 3,
+      });
+    });
+  });
+
+  describe('createOperation', () => {
+    const body = { operationId, sortOrder: 2, note: 'ghi chú' };
+
+    it('answers 404 E007 for a missing product before reading anything', async () => {
+      bomsService.ensureItemExists.mockRejectedValue(
+        new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND),
+      );
+
+      await expect(
+        service.createOperation(itemId, body, userId),
+      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
+      expect(mockDb.select).not.toHaveBeenCalled();
+    });
+
+    it('rejects a routing on a DIRECT item with 400 E111 before looking up the operation', async () => {
+      bomsService.ensureItemExists.mockResolvedValue({
+        id: itemId,
+        type: ItemType.DIRECT,
+      });
+
+      await expect(
+        service.createOperation(itemId, body, userId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        response: { errorCode: ErrorCode.E111 },
+      });
+      expect(mockDb.select).not.toHaveBeenCalled();
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 E046 for an unknown or deleted operation without opening a transaction', async () => {
+      queueSelects(mockDb.select, []);
+
+      await expect(
+        service.createOperation(itemId, body, userId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E046 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+      expect(bomsService.getOrCreateBomId).not.toHaveBeenCalled();
+    });
+
+    it('gets or creates the header inside the transaction and anchors the step on it', async () => {
+      stubOperation();
+      queueSelects(mockDb.select, [{ id: 'known-bom-id' }]);
+
+      await service.createOperation(itemId, body, userId);
+
+      expect(bomsService.getOrCreateBomId).toHaveBeenCalledWith(
+        tx,
+        itemId,
+        'known-bom-id',
+        userId,
+      );
+      expect(writesTo('insert', routingOperations)[0].values).toEqual({
+        bomId,
+        operationId,
+        type: OperationType.OUTSOURCE,
+        sortOrder: 2,
+        note: 'ghi chú',
+        createdBy: userId,
+      });
+    });
+
+    it('passes no known header when the product has none yet and defaults the order to 0', async () => {
+      stubOperation(OperationType.INHOUSE);
+      queueSelects(mockDb.select, []);
+
+      await service.createOperation(itemId, { operationId }, userId);
+
+      expect(bomsService.getOrCreateBomId).toHaveBeenCalledWith(
+        tx,
+        itemId,
+        undefined,
+        userId,
+      );
+      expect(writesTo('insert', routingOperations)[0].values).toMatchObject({
+        sortOrder: 0,
+        type: OperationType.INHOUSE,
+      });
+    });
+
+    it('logs CREATED on Level 0 in the same transaction', async () => {
+      stubOperation();
+      queueSelects(mockDb.select, []);
+
+      await service.createOperation(itemId, body, userId);
+
+      const log = writesTo('insert', itemOperationLogs)[0].values as {
+        action: ItemOperationLogAction;
+        itemId: string;
+        content: string;
+        performedBy: string;
+      };
+      expect(log).toMatchObject({
+        action: ItemOperationLogAction.CREATED,
+        itemId,
+        performedBy: userId,
+      });
+      expect(log.content).toContain('vào Cấp 0');
+      expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('updateOperation', () => {
+    it('answers 404 E007 for a missing product', async () => {
+      bomsService.ensureItemExists.mockRejectedValue(
+        new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND),
+      );
+
+      await expect(
+        service.updateOperation(itemId, stepId, {}, userId),
+      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 E109 and writes nothing when the step is not an active step of this product', async () => {
+      tx.select.mockReturnValueOnce(chainable([]));
+
+      await expect(
+        service.updateOperation(itemId, stepId, { sortOrder: 1 }, userId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E109 },
+      });
+      expect(writes).toHaveLength(0);
+    });
+
+    it('writes the sent fields and logs the change', async () => {
+      tx.select.mockReturnValueOnce(chainable([storedStep]));
+
+      await service.updateOperation(
+        itemId,
+        stepId,
+        { sortOrder: 1, type: OperationType.OUTSOURCE },
+        userId,
+      );
+
+      expect(writesTo('update', routingOperations)[0].values).toEqual({
+        sortOrder: 1,
+        type: OperationType.OUTSOURCE,
+      });
+      const log = writesTo('insert', itemOperationLogs)[0].values as {
+        action: ItemOperationLogAction;
+        content: string;
+      };
+      expect(log.action).toBe(ItemOperationLogAction.UPDATED);
+      expect(log.content).toContain('STT 4 → 1');
+      expect(log.content).toContain('loại INHOUSE → OUTSOURCE');
+    });
+
+    it('writes the update but no log when nothing changes', async () => {
+      tx.select.mockReturnValueOnce(chainable([storedStep]));
+
+      await service.updateOperation(
+        itemId,
+        stepId,
+        { sortOrder: 4, type: OperationType.INHOUSE },
+        userId,
+      );
+
+      expect(writesTo('update', routingOperations)).toHaveLength(1);
+      expect(writesTo('insert', itemOperationLogs)).toHaveLength(0);
+    });
+  });
+
+  describe('deleteOperation', () => {
+    it('answers 404 E109 and writes nothing for an unknown or already deleted step', async () => {
+      tx.select.mockReturnValueOnce(chainable([]));
+
+      await expect(
+        service.deleteOperation(itemId, stepId, userId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E109 },
+      });
+      expect(writes).toHaveLength(0);
+    });
+
+    it('answers 404 E007 for a missing product before the transaction', async () => {
+      bomsService.ensureItemExists.mockRejectedValue(
+        new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND),
+      );
+
+      await expect(
+        service.deleteOperation(itemId, stepId, userId),
+      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('logs DELETED, then soft-deletes the step with the caller and a timestamp', async () => {
+      tx.select.mockReturnValueOnce(chainable([storedStep]));
+
+      await service.deleteOperation(itemId, stepId, userId);
+
+      expect(writes.map((write) => write.table)).toEqual([
+        itemOperationLogs,
+        routingOperations,
+      ]);
+      const log = writesTo('insert', itemOperationLogs)[0].values as {
+        action: ItemOperationLogAction;
+      };
+      expect(log.action).toBe(ItemOperationLogAction.DELETED);
+      const softDelete = writesTo('update', routingOperations)[0].values as {
+        deletedAt: Date;
+        deletedBy: string;
+      };
+      expect(softDelete.deletedBy).toBe(userId);
+      expect(softDelete.deletedAt).toBeInstanceOf(Date);
+    });
+  });
+});

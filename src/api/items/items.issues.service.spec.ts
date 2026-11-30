@@ -1,0 +1,212 @@
+// Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
+// trước thì `PickType` nhận class chưa khai báo.
+import './dto/item-ref.res.dto';
+
+import { HttpStatus } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+
+import { ErrorCode } from '../../constants/error-code.constant';
+import { DRIZZLE } from '../../database/database.module';
+import { BomType } from '../../database/schemas';
+import { chainable } from '../../test-utils/chainable-mock';
+import { FilesService } from '../files/files.service';
+import { ItemsService } from './items.service';
+
+const itemId = 'finished-good-id';
+
+const component = (id: string, parentId: string | null, quantity: number) => ({
+  id,
+  parentId,
+  itemId: null,
+  quantity,
+  type: BomType.COMPONENT,
+});
+const direct = (
+  id: string,
+  parentId: string | null,
+  materialId: string,
+  quantity: number,
+) => ({ id, parentId, itemId: materialId, quantity, type: BomType.DIRECT });
+
+const materialRow = (materialId: string, code: string) => ({
+  itemId: materialId,
+  code,
+  revision: 'R01',
+  name: `Vật tư ${code}`,
+  unit: { id: 'unit-id', code: 'CAI', name: 'Cái' },
+  image: null,
+});
+
+describe('ItemsService.getItemIssues', () => {
+  let service: ItemsService;
+  let mockDb: { select: jest.Mock; query: { items: { findFirst: jest.Mock } } };
+
+  /** Ba lần `db.select` theo thứ tự service gọi: header BOM, cây node, rồi thông tin vật tư. */
+  const stubBom = (
+    treeNodes: unknown[],
+    materialRows: unknown[] = [],
+    bomRows: { id: string }[] = [{ id: 'bom-id' }],
+  ) => {
+    mockDb.select
+      .mockReturnValueOnce(chainable(bomRows))
+      .mockReturnValueOnce(chainable(treeNodes))
+      .mockReturnValueOnce(chainable(materialRows));
+  };
+
+  const page = { limit: 20, page: 1, offset: 0 } as never;
+
+  beforeEach(async () => {
+    mockDb = {
+      select: jest.fn(),
+      query: {
+        items: { findFirst: jest.fn().mockResolvedValue({ id: itemId }) },
+      },
+    };
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        ItemsService,
+        { provide: DRIZZLE, useValue: mockDb },
+        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+      ],
+    }).compile();
+    service = moduleRef.get(ItemsService);
+  });
+
+  it('answers 404 E007 when the item does not exist and reads no BOM', async () => {
+    mockDb.query.items.findFirst.mockResolvedValue(undefined);
+
+    await expect(service.getItemIssues(itemId, page)).rejects.toMatchObject({
+      status: HttpStatus.NOT_FOUND,
+      response: { errorCode: ErrorCode.E007 },
+    });
+    expect(mockDb.select).not.toHaveBeenCalled();
+  });
+
+  it('returns an empty page for an item without a BOM header', async () => {
+    mockDb.select.mockReturnValueOnce(chainable([]));
+
+    const issues = await service.getItemIssues(itemId, page);
+
+    expect(issues.data).toEqual([]);
+    expect(issues.pagination.totalRecords).toBe(0);
+    expect(mockDb.select).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns an empty page when the BOM holds no DIRECT node, without reading item rows', async () => {
+    mockDb.select
+      .mockReturnValueOnce(chainable([{ id: 'bom-id' }]))
+      .mockReturnValueOnce(chainable([component('c1', null, 2)]));
+
+    const issues = await service.getItemIssues(itemId, page);
+
+    expect(issues.data).toEqual([]);
+    expect(issues.pagination.totalRecords).toBe(0);
+    expect(mockDb.select).toHaveBeenCalledTimes(2);
+  });
+
+  it('multiplies the quantity down the chain of parents', async () => {
+    stubBom(
+      [
+        component('c1', null, 2),
+        component('c2', 'c1', 3),
+        direct('d1', 'c2', 'bolt-id', 4),
+      ],
+      [materialRow('bolt-id', 'BL-01')],
+    );
+
+    const issues = await service.getItemIssues(itemId, page);
+
+    expect(issues.data).toHaveLength(1);
+    expect(issues.data[0]).toMatchObject({
+      itemId: 'bolt-id',
+      code: 'BL-01',
+      revision: 'R01',
+      requiredQty: 24,
+      unit: { id: 'unit-id', code: 'CAI', name: 'Cái' },
+      image: null,
+    });
+  });
+
+  it('takes a DIRECT directly under Level 0 at its own quantity', async () => {
+    stubBom(
+      [direct('d1', null, 'bolt-id', 2.5)],
+      [materialRow('bolt-id', 'BL-01')],
+    );
+
+    const issues = await service.getItemIssues(itemId, page);
+
+    expect(issues.data[0].requiredQty).toBe(2.5);
+  });
+
+  it('sums one material found at several places of the tree into a single row', async () => {
+    stubBom(
+      [
+        component('c1', null, 2),
+        component('c2', null, 5),
+        direct('d1', 'c1', 'bolt-id', 3),
+        direct('d2', 'c2', 'bolt-id', 1),
+        direct('d3', 'c2', 'nut-id', 2),
+      ],
+      [materialRow('bolt-id', 'BL-01'), materialRow('nut-id', 'DAI-01')],
+    );
+
+    const issues = await service.getItemIssues(itemId, page);
+
+    expect(
+      issues.data.map(({ itemId: materialId, requiredQty }) => [
+        materialId,
+        requiredQty,
+      ]),
+    ).toEqual([
+      ['bolt-id', 11],
+      ['nut-id', 10],
+    ]);
+    expect(issues.pagination.totalRecords).toBe(2);
+  });
+
+  it('rounds each step to 6 decimals so floating-point noise never reaches the response', async () => {
+    stubBom(
+      [
+        component('c1', null, 3),
+        direct('d1', 'c1', 'bolt-id', 0.1),
+        direct('d2', 'c1', 'bolt-id', 0.2),
+      ],
+      [materialRow('bolt-id', 'BL-01')],
+    );
+
+    const issues = await service.getItemIssues(itemId, page);
+
+    // 3 x 0.1 + 3 x 0.2 cộng thô ra 0.9000000000000001.
+    expect(issues.data[0].requiredQty).toBe(0.9);
+  });
+
+  it('pages the merged list, counting the merged rows rather than the tree nodes', async () => {
+    stubBom(
+      [
+        direct('d1', null, 'a-id', 1),
+        direct('d2', null, 'b-id', 1),
+        direct('d3', null, 'b-id', 1),
+        direct('d4', null, 'c-id', 1),
+      ],
+      [
+        materialRow('a-id', 'A'),
+        materialRow('b-id', 'B'),
+        materialRow('c-id', 'C'),
+      ],
+    );
+
+    const issues = await service.getItemIssues(itemId, {
+      limit: 2,
+      page: 2,
+      offset: 2,
+    });
+
+    expect(issues.data.map((issue) => issue.code)).toEqual(['C']);
+    expect(issues.pagination).toMatchObject({
+      totalRecords: 3,
+      totalPages: 2,
+      currentPage: 2,
+      previousPage: 1,
+    });
+  });
+});
