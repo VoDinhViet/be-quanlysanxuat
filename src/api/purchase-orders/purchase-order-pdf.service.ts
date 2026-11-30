@@ -13,6 +13,7 @@ import {
   purchaseOrderItems,
   purchaseOrders,
   purchaseRequestItems,
+  purchaseRequests,
   supplierRepresentatives,
   units,
 } from '../../database/schemas';
@@ -55,6 +56,7 @@ export class PurchaseOrderPdfService {
             unitPrice: purchaseOrderItems.unitPrice,
             quotationUnit: purchaseOrderItems.quotationUnit,
             quotationQuantity: purchaseOrderItems.quotationQuantity,
+            purchaseRequestCode: purchaseRequests.code,
           })
           .from(purchaseOrderItems)
           .innerJoin(
@@ -63,6 +65,10 @@ export class PurchaseOrderPdfService {
               purchaseRequestItems.id,
               purchaseOrderItems.purchaseRequestItemId,
             ),
+          )
+          .innerJoin(
+            purchaseRequests,
+            eq(purchaseRequests.id, purchaseRequestItems.purchaseRequestId),
           )
           .innerJoin(items, eq(items.id, purchaseRequestItems.itemId))
           .innerJoin(units, eq(units.id, items.unitId))
@@ -108,6 +114,11 @@ export class PurchaseOrderPdfService {
       payment_term: purchaseOrder.paymentTerm
         ? PAYMENT_TERM_LABELS[purchaseOrder.paymentTerm]
         : '',
+      source_purchase_request_codes: [
+        ...new Set(orderLines.map((line) => line.purchaseRequestCode)),
+      ]
+        .sort()
+        .join(', '),
       note: purchaseOrder.note ?? '',
       order_items: orderLines.map((line, index) => ({
         stt: index + 1,
