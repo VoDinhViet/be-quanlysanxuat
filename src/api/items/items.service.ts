@@ -51,8 +51,10 @@ import {
   ItemType,
   operations,
   orderItems,
+  orders,
   productionJobs,
   productionOrderItems,
+  productionOrders,
   routingOperations,
   suppliers,
   units,
@@ -606,27 +608,60 @@ export class ItemsService {
       .where(eq(items.id, itemId));
   }
 
-  /** Chặn xoá khi item đã gắn Đơn hàng hoặc Lệnh sản xuất — không chặn theo BOM (component của
-   * item khác vẫn xoá được, xoá mềm không phá cấu trúc BOM đã có). */
+  /**
+   * Chặn xoá khi item còn nằm trong Đơn hàng, Lệnh sản xuất hoặc Job, và trả mã các chứng từ đang
+   * chặn để người dùng biết phải gỡ chứng từ nào.
+   *
+   * Rules:
+   * - Đơn hàng đã xoá mềm không chặn; đơn đã huỷ vẫn chặn. LSX và Job không có xoá mềm nên luôn chặn.
+   * - Không chặn theo BOM: xoá mềm item không phá cấu trúc BOM của item khác.
+   * - Mỗi loại chỉ lấy `maxCodesPerKind` mã để thông báo lỗi không quá dài.
+   */
   private async ensureItemNotInUse(itemId: string): Promise<void> {
-    const referencingTables = [
-      orderItems,
-      productionOrderItems,
-      productionJobs,
-    ];
-
-    const references = await Promise.all(
-      referencingTables.map((table) =>
+    const maxCodesPerKind = 5;
+    const [blockingOrders, blockingProductionOrders, blockingProductionJobs] =
+      await Promise.all([
         this.db
-          .select({ id: table.id })
-          .from(table)
-          .where(eq(table.itemId, itemId))
-          .limit(1),
-      ),
-    );
+          .selectDistinct({ code: orders.code })
+          .from(orderItems)
+          .innerJoin(orders, eq(orders.id, orderItems.orderId))
+          .where(and(eq(orderItems.itemId, itemId), isNull(orders.deletedAt)))
+          .limit(maxCodesPerKind),
+        this.db
+          .selectDistinct({ code: productionOrders.code })
+          .from(productionOrderItems)
+          .innerJoin(
+            productionOrders,
+            eq(productionOrders.id, productionOrderItems.productionOrderId),
+          )
+          .where(eq(productionOrderItems.itemId, itemId))
+          .limit(maxCodesPerKind),
+        this.db
+          .select({ code: productionJobs.code })
+          .from(productionJobs)
+          .where(eq(productionJobs.itemId, itemId))
+          .limit(maxCodesPerKind),
+      ]);
 
-    if (references.some((rows) => rows.length > 0)) {
-      throw new AppException(ErrorCode.E255, HttpStatus.CONFLICT);
+    const details: ErrorDetailDto[] = [
+      { property: 'orders', documents: blockingOrders },
+      { property: 'productionOrders', documents: blockingProductionOrders },
+      { property: 'productionJobs', documents: blockingProductionJobs },
+    ]
+      .filter(({ documents }) => documents.length > 0)
+      .map(({ property, documents }) => ({
+        property,
+        code: ErrorCode.E255,
+        message: documents.map((document) => document.code).join(', '),
+      }));
+
+    if (details.length > 0) {
+      throw new AppException(
+        ErrorCode.E255,
+        HttpStatus.CONFLICT,
+        undefined,
+        details,
+      );
     }
   }
 

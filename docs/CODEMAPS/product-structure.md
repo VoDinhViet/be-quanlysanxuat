@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-09 | Files scanned: 34 | Token estimate: ~3270 -->
+<!-- Generated: 2026-11-30 | Files scanned: 34 | Token estimate: ~3270 -->
 # Product structure codemap
 
 Paths under `src/`. Only controllers check permissions; services do not.
@@ -139,7 +139,7 @@ Snapshot into a JOB (production-jobs, not at start):
 - E008 duplicate (code,revision): items.service.ts validateCodeRevisionUniqueness :931, plus 23505 backstop :316,:471,:554,:794.
 - E111 no BOM/routing on DIRECT: boms.service.ts:199, routings.service.ts:96.
 - E276 DIRECT needs a user-set `code` (:268, copy :806); E277 FG copy needs `revision` :816; E295 FG needs `clientId` :279 (422).
-- E255 item used by order_items / production_order_items / production_jobs blocks delete: items.service.ts:590 (BOM usage does not).
+- E255 item used by order_items (orders not soft-deleted) / production_order_items / production_jobs blocks delete: items.service.ts:622; `details` lists up to 5 document codes per kind (`orders`, `productionOrders`, `productionJobs`); BOM usage does not block.
 - E291/E292 import file / rows invalid: items.service.ts:479,:458.
 - E050 bom node/BOM not found: boms.service.ts:495,:535,:555; E051 node not in this item's BOM: :515,:521.
 - E052 parent is DIRECT leaf (no children): boms.service.ts:405; E273 attach DIRECT beside a COMPONENT sibling (unless isOffStructure): :431.
