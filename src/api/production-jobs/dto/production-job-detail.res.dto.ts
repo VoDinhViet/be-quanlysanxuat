@@ -8,7 +8,7 @@ import { ClientBaseResDto } from '../../clients/dto/client-base.res.dto';
 import { ItemFileResDto } from '../../items/dto/item-file.res.dto';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
-import { OrderBaseResDto } from '../../orders/dto/order-base.res.dto';
+import { OrderSummaryResDto } from '../../orders/dto/order-summary.res.dto';
 import {
   ClassField,
   ClassFieldOptional,
@@ -38,8 +38,8 @@ export class ProductionJobDetailResDto {
   productionOrderId!: string;
 
   @Expose()
-  @ClassField(() => OrderBaseResDto)
-  order!: OrderBaseResDto;
+  @ClassField(() => OrderSummaryResDto)
+  order!: OrderSummaryResDto;
 
   @Expose()
   @ClassFieldOptional(() => ClientBaseResDto, { nullable: true })

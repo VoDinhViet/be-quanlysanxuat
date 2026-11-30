@@ -13,7 +13,7 @@ import {
   UUIDField,
   UUIDFieldOptional,
 } from '../../../decorators/field.decorators';
-import { OrderBaseResDto } from '../../orders/dto/order-base.res.dto';
+import { OrderSummaryResDto } from '../../orders/dto/order-summary.res.dto';
 import { FileResDto } from '../../files/dto/file.res.dto';
 import { ProductionOrderItemResDto } from './production-order-item.res.dto';
 
@@ -61,8 +61,8 @@ export class ProductionOrderDetailResDto {
   approvedAt!: Date | null;
 
   @Expose()
-  @ClassField(() => OrderBaseResDto)
-  order!: OrderBaseResDto;
+  @ClassField(() => OrderSummaryResDto)
+  order!: OrderSummaryResDto;
 
   @Expose()
   @ClassFieldOptional(() => FileResDto, {

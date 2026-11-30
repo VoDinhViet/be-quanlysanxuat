@@ -4,7 +4,7 @@ import {
   ProductionOrderSourceType,
   ProductionOrderStatus,
 } from '../../../database/schemas';
-import { OrderBaseResDto } from '../../orders/dto/order-base.res.dto';
+import { OrderSummaryResDto } from '../../orders/dto/order-summary.res.dto';
 import {
   ClassField,
   EnumField,
@@ -29,8 +29,8 @@ export class ProductionOrderResDto {
   code!: string | null;
 
   @Expose()
-  @ClassField(() => OrderBaseResDto)
-  order!: OrderBaseResDto;
+  @ClassField(() => OrderSummaryResDto)
+  order!: OrderSummaryResDto;
 
   @Expose()
   @EnumField(() => ProductionOrderStatus)
