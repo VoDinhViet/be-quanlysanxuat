@@ -1,0 +1,65 @@
+import { Test } from '@nestjs/testing';
+
+import { QueryMockArgs } from '../../test-utils/chainable-mock';
+import { DRIZZLE } from '../../database/database.module';
+import { CountriesService } from './countries.service';
+
+describe('CountriesService', () => {
+  let service: CountriesService;
+  let mockDb: { query: { countries: { findMany: jest.Mock } } };
+
+  beforeEach(async () => {
+    mockDb = { query: { countries: { findMany: jest.fn() } } };
+    const moduleRef = await Test.createTestingModule({
+      providers: [CountriesService, { provide: DRIZZLE, useValue: mockDb }],
+    }).compile();
+    service = moduleRef.get(CountriesService);
+  });
+
+  it('returns every country without a filter when no keyword is sent', async () => {
+    mockDb.query.countries.findMany.mockResolvedValue([
+      { id: 'country-1', code: 'VN', name: 'Việt Nam', logoUrl: null },
+    ]);
+
+    const countries = await service.getCountries({});
+
+    const [queryArgs] = mockDb.query.countries.findMany.mock
+      .calls[0] as QueryMockArgs[];
+    expect(queryArgs.where).toBeUndefined();
+    expect(queryArgs.orderBy).toBeDefined();
+    expect(countries).toEqual([
+      { id: 'country-1', code: 'VN', name: 'Việt Nam', logoUrl: null },
+    ]);
+  });
+
+  it('filters by the keyword when one is sent', async () => {
+    mockDb.query.countries.findMany.mockResolvedValue([]);
+
+    await service.getCountries({ q: 'viet' });
+
+    const [queryArgs] = mockDb.query.countries.findMany.mock
+      .calls[0] as QueryMockArgs[];
+    expect(queryArgs.where).toBeDefined();
+  });
+
+  it('drops columns the response DTO does not expose', async () => {
+    mockDb.query.countries.findMany.mockResolvedValue([
+      {
+        id: 'country-1',
+        code: 'VN',
+        name: 'Việt Nam',
+        logoUrl: 'https://flag/vn.png',
+        createdAt: new Date(),
+      },
+    ]);
+
+    const [country] = await service.getCountries({});
+
+    expect(Object.keys(country).sort()).toEqual([
+      'code',
+      'id',
+      'logoUrl',
+      'name',
+    ]);
+  });
+});

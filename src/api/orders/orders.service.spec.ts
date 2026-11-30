@@ -1,0 +1,736 @@
+import { HttpStatus } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+
+import { ErrorCode } from '../../constants/error-code.constant';
+import { DRIZZLE } from '../../database/database.module';
+import {
+  Currency,
+  OrderDiscountType,
+  orderFiles,
+  orderItems,
+  orders,
+  OrderStatus,
+  productionOrders,
+} from '../../database/schemas';
+import { chainable } from '../../test-utils/chainable-mock';
+import { FilesService } from '../files/files.service';
+import { ProductionOrdersService } from '../production-orders/production-orders.service';
+import { OrdersService } from './orders.service';
+import { PdfRendererService } from '../../templates/pdf-renderer.service';
+import { generateDocumentCode } from '../../common/utils/document-sequence';
+
+// `chainable` trả `any` vì không thể kiểu hoá chuỗi vô hạn; ép về `unknown` để lint không báo rò.
+const chain = (queryRecords: unknown): unknown => chainable(queryRecords);
+
+// puppeteer chỉ có bản ESM nên jest không nạp được.
+jest.mock('../../templates/pdf-renderer.service', () => ({
+  PdfRendererService: class PdfRendererService {},
+}));
+jest.mock('../../common/utils/document-sequence', () => ({
+  ...jest.requireActual<object>('../../common/utils/document-sequence'),
+  generateDocumentCode: jest.fn(),
+}));
+
+const orderId = 'order-id';
+const userId = 'caller-user-id';
+const clientId = 'client-id';
+const itemId = 'item-id';
+
+type Write = {
+  operation: 'insert' | 'update' | 'delete';
+  table: unknown;
+  values?: Record<string, unknown> | Record<string, unknown>[];
+};
+
+describe('OrdersService (create, update, delete)', () => {
+  let service: OrdersService;
+  let writes: Write[];
+  let mockDb: {
+    query: {
+      orders: { findFirst: jest.Mock };
+      clients: { findFirst: jest.Mock };
+      clientContacts: { findFirst: jest.Mock };
+      users: { findFirst: jest.Mock };
+      items: { findMany: jest.Mock };
+      productionOrders: { findFirst: jest.Mock };
+    };
+    select: jest.Mock;
+    update: jest.Mock;
+    transaction: jest.Mock;
+  };
+  let transaction: { execute: jest.Mock };
+  let filesService: { linkFiles: jest.Mock };
+
+  const record = (operation: Write['operation'], table: unknown) => ({
+    values: jest.fn((values: Write['values']) => {
+      writes.push({ operation, table, values });
+      return chain([{ id: orderId }]);
+    }),
+    set: jest.fn((values: Write['values']) => {
+      writes.push({ operation, table, values });
+      return chain(undefined);
+    }),
+    where: jest.fn(() => {
+      writes.push({ operation, table });
+      return chain(undefined);
+    }),
+  });
+
+  const writesTo = (table: unknown, operation: Write['operation']) =>
+    writes.filter(
+      (write) => write.table === table && write.operation === operation,
+    );
+
+  /** Dòng tổng hợp mà câu `UPDATE ... RETURNING` của `recalculateTotals` trả về. */
+  const totalsReturned = (
+    subtotal: string,
+    discountAmount: string,
+    status: OrderStatus = OrderStatus.DRAFT,
+  ) =>
+    transaction.execute
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce([
+        { subtotal, discount_amount: discountAmount, status },
+      ]);
+
+  const storedOrder = (overrides: Record<string, unknown> = {}) => ({
+    id: orderId,
+    status: OrderStatus.DRAFT,
+    currency: Currency.VND,
+    clientId,
+    ...overrides,
+  });
+
+  beforeEach(async () => {
+    writes = [];
+    transaction = { execute: jest.fn() };
+    const transactionDb = {
+      ...transaction,
+      insert: jest.fn((table: unknown) => record('insert', table)),
+      update: jest.fn((table: unknown) => record('update', table)),
+      delete: jest.fn((table: unknown) => record('delete', table)),
+    };
+    mockDb = {
+      query: {
+        orders: { findFirst: jest.fn() },
+        clients: { findFirst: jest.fn() },
+        clientContacts: { findFirst: jest.fn() },
+        users: { findFirst: jest.fn() },
+        items: { findMany: jest.fn() },
+        productionOrders: { findFirst: jest.fn() },
+      },
+      select: jest.fn(),
+      update: jest.fn((table: unknown) => record('update', table)),
+      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+        callback(transactionDb),
+      ),
+    };
+    transaction.execute = transactionDb.execute;
+    filesService = { linkFiles: jest.fn().mockResolvedValue(undefined) };
+    (generateDocumentCode as jest.Mock).mockResolvedValue('SO0042');
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        OrdersService,
+        { provide: DRIZZLE, useValue: mockDb },
+        { provide: FilesService, useValue: filesService },
+        { provide: ProductionOrdersService, useValue: {} },
+        { provide: PdfRendererService, useValue: {} },
+      ],
+    }).compile();
+    service = moduleRef.get(OrdersService);
+  });
+
+  describe('createOrder', () => {
+    const newOrder = {
+      orderDate: new Date('2026-11-30'),
+      dueDate: new Date('2026-12-30'),
+    };
+
+    beforeEach(() => {
+      mockDb.query.clients.findFirst.mockResolvedValue({ id: clientId });
+      mockDb.query.items.findMany.mockResolvedValue([{ id: itemId }]);
+      totalsReturned('100.00', '0.00');
+      // `getOrder` đọc lại đơn vừa tạo: câu đầu là đơn, câu hai là file đính kèm.
+      mockDb.select
+        .mockReturnValueOnce(chain([{ id: orderId, code: 'SO0042' }]))
+        .mockReturnValueOnce(chain([]));
+    });
+
+    it('inserts the order with a generated code, DRAFT status and the caller as creator', async () => {
+      await service.createOrder(newOrder, userId);
+
+      const [insertOrder] = writesTo(orders, 'insert');
+      expect(insertOrder.values).toMatchObject({
+        code: 'SO0042',
+        status: OrderStatus.DRAFT,
+        createdBy: userId,
+        assignedUserId: userId,
+      });
+    });
+
+    it('keeps the sales staff the caller chose instead of defaulting to the caller', async () => {
+      mockDb.query.users.findFirst.mockResolvedValue({ id: 'sales-user-id' });
+
+      await service.createOrder(
+        { ...newOrder, assignedUserId: 'sales-user-id' },
+        userId,
+      );
+
+      const [insertOrder] = writesTo(orders, 'insert');
+      expect(insertOrder.values).toMatchObject({
+        assignedUserId: 'sales-user-id',
+      });
+    });
+
+    it('forces the exchange rate of a VND order to 1 whatever the client sent', async () => {
+      await service.createOrder(
+        { ...newOrder, currency: Currency.VND, exchangeRate: 25000 },
+        userId,
+      );
+
+      const [insertOrder] = writesTo(orders, 'insert');
+      expect(insertOrder.values).toMatchObject({ exchangeRate: 1 });
+    });
+
+    it('defaults to VND with rate 1 when no currency is sent', async () => {
+      await service.createOrder({ ...newOrder, exchangeRate: 3 }, userId);
+
+      const [insertOrder] = writesTo(orders, 'insert');
+      expect(insertOrder.values).toMatchObject({ exchangeRate: 1 });
+    });
+
+    it('keeps the exchange rate of a foreign currency order', async () => {
+      await service.createOrder(
+        { ...newOrder, currency: Currency.USD, exchangeRate: 25000 },
+        userId,
+      );
+
+      const [insertOrder] = writesTo(orders, 'insert');
+      expect(insertOrder.values).toMatchObject({ exchangeRate: 25000 });
+    });
+
+    it('inserts the lines and the attachments with the new order id and recalculates in the same transaction', async () => {
+      await service.createOrder(
+        {
+          ...newOrder,
+          items: [{ itemId, quantity: 2, unitPrice: 50 }],
+          fileIds: ['file-1', 'file-2'],
+        },
+        userId,
+      );
+
+      expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+      expect(writesTo(orderItems, 'insert')[0].values).toEqual([
+        { itemId, quantity: 2, unitPrice: 50, orderId },
+      ]);
+      expect(writesTo(orderFiles, 'insert')[0].values).toEqual([
+        { orderId, fileId: 'file-1' },
+        { orderId, fileId: 'file-2' },
+      ]);
+      expect(transaction.execute).toHaveBeenCalledTimes(2);
+      expect(filesService.linkFiles).toHaveBeenCalledWith(['file-1', 'file-2']);
+    });
+
+    it('does not insert lines or attachments when none are sent', async () => {
+      await service.createOrder(newOrder, userId);
+
+      expect(writesTo(orderItems, 'insert')).toHaveLength(0);
+      expect(writesTo(orderFiles, 'insert')).toHaveLength(0);
+    });
+
+    it('accepts the same item on several lines', async () => {
+      await service.createOrder(
+        {
+          ...newOrder,
+          items: [
+            { itemId, quantity: 1 },
+            { itemId, quantity: 2 },
+          ],
+        },
+        userId,
+      );
+
+      expect(writesTo(orderItems, 'insert')[0].values).toHaveLength(2);
+    });
+
+    it('rejects a missing client with 404 E059 before anything is written', async () => {
+      mockDb.query.clients.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.createOrder({ ...newOrder, clientId }, userId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E059 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+      expect(filesService.linkFiles).not.toHaveBeenCalled();
+    });
+
+    it('checks the client before the contact', async () => {
+      mockDb.query.clients.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.createOrder(
+          { ...newOrder, clientId, clientContactId: 'contact-id' },
+          userId,
+        ),
+      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E059 } });
+      expect(mockDb.query.clientContacts.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rejects a contact that does not belong to the client with 422 E275', async () => {
+      mockDb.query.clientContacts.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.createOrder(
+          { ...newOrder, clientId, clientContactId: 'contact-id' },
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E275 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a contact on an order without a client with 422 E275', async () => {
+      await expect(
+        service.createOrder(
+          { ...newOrder, clientContactId: 'contact-id' },
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E275 },
+      });
+      expect(mockDb.query.clientContacts.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing sales staff with 404 E060', async () => {
+      mockDb.query.users.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.createOrder(
+          { ...newOrder, assignedUserId: 'ghost-user-id' },
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E060 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing item with 404 E061', async () => {
+      mockDb.query.items.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.createOrder(
+          { ...newOrder, items: [{ itemId, quantity: 1 }] },
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E061 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([OrderStatus.AWAITING_PRODUCTION, OrderStatus.REJECTED] as const)(
+      'rejects creating an order straight in %s with 400 E075 before linking files',
+      async (status) => {
+        await expect(
+          service.createOrder(
+            { ...newOrder, status, fileIds: ['file-1'] },
+            userId,
+          ),
+        ).rejects.toMatchObject({
+          status: HttpStatus.BAD_REQUEST,
+          response: { errorCode: ErrorCode.E075 },
+        });
+        expect(filesService.linkFiles).not.toHaveBeenCalled();
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      OrderStatus.DRAFT,
+      OrderStatus.PENDING_CONFIRMATION,
+      OrderStatus.IN_PROGRESS,
+      OrderStatus.COMPLETED,
+      OrderStatus.CANCELLED,
+    ] as const)('lets a new order start in %s', async (status) => {
+      await service.createOrder({ ...newOrder, status }, userId);
+
+      expect(writesTo(orders, 'insert')[0].values).toMatchObject({ status });
+    });
+
+    it('rejects a discount larger than the subtotal with 422 E327', async () => {
+      transaction.execute.mockReset();
+      totalsReturned('100.00', '100.01');
+
+      await expect(service.createOrder(newOrder, userId)).rejects.toMatchObject(
+        {
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          response: { errorCode: ErrorCode.E327 },
+        },
+      );
+    });
+
+    it('accepts a discount equal to the subtotal', async () => {
+      transaction.execute.mockReset();
+      totalsReturned('100.00', '100.00');
+
+      await expect(
+        service.createOrder(newOrder, userId),
+      ).resolves.toBeDefined();
+    });
+  });
+
+  describe('updateOrder', () => {
+    beforeEach(() => {
+      mockDb.query.orders.findFirst.mockResolvedValue(storedOrder());
+      mockDb.query.clients.findFirst.mockResolvedValue({ id: clientId });
+      mockDb.query.items.findMany.mockResolvedValue([{ id: itemId }]);
+      mockDb.query.productionOrders.findFirst.mockResolvedValue(undefined);
+      totalsReturned('100.00', '0.00');
+    });
+
+    it('rejects an unknown order with 404 E057 and writes nothing', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.updateOrder(orderId, { note: 'x' }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E057 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('updates the header and recalculates the totals even when no line is sent', async () => {
+      await service.updateOrder(orderId, { shippingFee: 5 });
+
+      expect(writesTo(orders, 'update')[0].values).toMatchObject({
+        shippingFee: 5,
+      });
+      expect(writesTo(orderItems, 'delete')).toHaveLength(0);
+      expect(transaction.execute).toHaveBeenCalledTimes(2);
+    });
+
+    it('replaces every line when items are sent', async () => {
+      await service.updateOrder(orderId, {
+        items: [{ itemId, quantity: 4 }],
+      });
+
+      expect(writesTo(orderItems, 'delete')).toHaveLength(1);
+      expect(writesTo(orderItems, 'insert')[0].values).toEqual([
+        { itemId, quantity: 4, orderId },
+      ]);
+    });
+
+    it('clears every line when an empty items list is sent', async () => {
+      await service.updateOrder(orderId, { items: [] });
+
+      expect(writesTo(orderItems, 'delete')).toHaveLength(1);
+      expect(writesTo(orderItems, 'insert')).toHaveLength(0);
+    });
+
+    it('replaces the attachments only when fileIds are sent', async () => {
+      await service.updateOrder(orderId, { fileIds: ['file-1'] });
+
+      expect(writesTo(orderFiles, 'delete')).toHaveLength(1);
+      expect(writesTo(orderFiles, 'insert')[0].values).toEqual([
+        { orderId, fileId: 'file-1' },
+      ]);
+    });
+
+    it('leaves the attachments alone when fileIds are not sent', async () => {
+      await service.updateOrder(orderId, { note: 'x' });
+
+      expect(writesTo(orderFiles, 'delete')).toHaveLength(0);
+    });
+
+    it('rejects an order that already has a production order when items are sent with 409 E080', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({ id: 'lsx' });
+
+      await expect(
+        service.updateOrder(orderId, {
+          items: [{ itemId, quantity: 1 }],
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E080 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('does not look for a production order when no items are sent', async () => {
+      await service.updateOrder(orderId, { note: 'x' });
+
+      expect(mockDb.query.productionOrders.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing client with 404 E059', async () => {
+      mockDb.query.clients.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.updateOrder(orderId, { clientId: 'other-client' }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E059 },
+      });
+    });
+
+    it('checks the contact against the stored client when the client is not changed', async () => {
+      mockDb.query.clientContacts.findFirst.mockResolvedValue({ id: 'c' });
+
+      await service.updateOrder(orderId, {
+        clientContactId: 'contact-id',
+      });
+
+      expect(mockDb.query.clientContacts.findFirst).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a contact of another client with 422 E275', async () => {
+      mockDb.query.clientContacts.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.updateOrder(orderId, {
+          clientContactId: 'contact-id',
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E275 },
+      });
+    });
+
+    it('rejects a contact on an order with no client with 422 E275', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(
+        storedOrder({ clientId: null }),
+      );
+
+      await expect(
+        service.updateOrder(orderId, {
+          clientContactId: 'contact-id',
+        }),
+      ).rejects.toMatchObject({
+        response: { errorCode: ErrorCode.E275 },
+      });
+    });
+
+    it('rejects a missing sales staff with 404 E060', async () => {
+      mockDb.query.users.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.updateOrder(orderId, { assignedUserId: 'ghost' }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E060 },
+      });
+    });
+
+    it('rejects a missing item with 404 E061', async () => {
+      mockDb.query.items.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.updateOrder(orderId, {
+          items: [{ itemId, quantity: 1 }],
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E061 },
+      });
+    });
+
+    it('clears the contact when the client changes and no new contact is chosen', async () => {
+      await service.updateOrder(orderId, { clientId: 'other-client' });
+
+      expect(writesTo(orders, 'update')[0].values).toMatchObject({
+        clientContactId: null,
+      });
+    });
+
+    it('keeps the contact when the client is sent unchanged', async () => {
+      await service.updateOrder(orderId, { clientId });
+
+      expect(writesTo(orders, 'update')[0].values).not.toHaveProperty(
+        'clientContactId',
+      );
+    });
+
+    it('forces the rate to 1 when the stored currency is VND and the request leaves the currency alone', async () => {
+      await service.updateOrder(orderId, { exchangeRate: 9 });
+
+      expect(writesTo(orders, 'update')[0].values).toMatchObject({
+        exchangeRate: 1,
+      });
+    });
+
+    it('keeps the rate when the stored currency is foreign', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(
+        storedOrder({ currency: Currency.USD }),
+      );
+
+      await service.updateOrder(orderId, { exchangeRate: 25000 });
+
+      expect(writesTo(orders, 'update')[0].values).toMatchObject({
+        exchangeRate: 25000,
+      });
+    });
+
+    it('rejects a discount larger than the subtotal with 422 E327', async () => {
+      transaction.execute.mockReset();
+      totalsReturned('50.00', '60.00');
+
+      await expect(
+        service.updateOrder(orderId, {
+          discountType: OrderDiscountType.AMOUNT,
+          discountValue: 60,
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E327 },
+      });
+    });
+
+    it('still lets a cancelled order through when its stale discount exceeds the subtotal', async () => {
+      transaction.execute.mockReset();
+      totalsReturned('50.00', '60.00', OrderStatus.CANCELLED);
+
+      await expect(
+        service.updateOrder(orderId, {
+          status: OrderStatus.CANCELLED,
+        }),
+      ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('updateOrderBuyerPo', () => {
+    it('writes only the buyer PO number', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(
+        storedOrder({ status: OrderStatus.IN_PROGRESS }),
+      );
+
+      await service.updateOrderBuyerPo(orderId, { buyerPoNo: 'PO-9' });
+
+      expect(writesTo(orders, 'update')[0].values).toEqual({
+        buyerPoNo: 'PO-9',
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('works on an approved order', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(
+        storedOrder({ status: OrderStatus.AWAITING_PRODUCTION }),
+      );
+
+      await expect(
+        service.updateOrderBuyerPo(orderId, { buyerPoNo: 'PO-9' }),
+      ).resolves.toBeUndefined();
+    });
+
+    it('rejects an unknown order with 404 E057', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.updateOrderBuyerPo(orderId, { buyerPoNo: 'PO-9' }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E057 },
+      });
+    });
+
+    it.each([OrderStatus.COMPLETED, OrderStatus.CANCELLED] as const)(
+      'rejects a %s order with 409 E065 and writes nothing',
+      async (status) => {
+        mockDb.query.orders.findFirst.mockResolvedValue(
+          storedOrder({ status }),
+        );
+
+        await expect(
+          service.updateOrderBuyerPo(orderId, { buyerPoNo: 'PO-9' }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.CONFLICT,
+          response: { errorCode: ErrorCode.E065 },
+        });
+        expect(writes).toHaveLength(0);
+      },
+    );
+
+    it('rejects a PENDING_CONFIRMATION order with 409 E090 and writes nothing', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(
+        storedOrder({ status: OrderStatus.PENDING_CONFIRMATION }),
+      );
+
+      await expect(
+        service.updateOrderBuyerPo(orderId, { buyerPoNo: 'PO-9' }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E090 },
+      });
+      expect(writes).toHaveLength(0);
+    });
+  });
+
+  describe('getOrder', () => {
+    it('rejects an unknown order with 404 E057', async () => {
+      mockDb.select
+        .mockReturnValueOnce(chain([]))
+        .mockReturnValueOnce(chain([]));
+
+      await expect(service.getOrder(orderId)).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E057 },
+      });
+    });
+  });
+
+  describe('getOrderItems', () => {
+    it('rejects an unknown order with 404 E057 before reading the lines', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(undefined);
+
+      await expect(service.getOrderItems(orderId)).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E057 },
+      });
+      expect(mockDb.select).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('cancelling through updateOrder', () => {
+    beforeEach(() => {
+      mockDb.query.orders.findFirst.mockResolvedValue(storedOrder());
+      totalsReturned('0.00', '0.00', OrderStatus.CANCELLED);
+    });
+
+    it('deletes a pending production order in the same transaction', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue(undefined);
+
+      await service.updateOrder(orderId, {
+        status: OrderStatus.CANCELLED,
+      });
+
+      expect(writesTo(productionOrders, 'delete')).toHaveLength(1);
+      expect(writesTo(orders, 'update')[0].values).toMatchObject({
+        status: OrderStatus.CANCELLED,
+      });
+    });
+
+    it('rejects the cancel with 409 E236 when the production order is approved and writes nothing', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({ id: 'lsx' });
+
+      await expect(
+        service.updateOrder(orderId, {
+          status: OrderStatus.CANCELLED,
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E236 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+      expect(writes).toHaveLength(0);
+    });
+  });
+});
