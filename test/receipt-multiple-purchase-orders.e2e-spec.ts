@@ -41,11 +41,11 @@ type FixturePurchaseOrder = {
 type ReceiptDetail = {
   id: string;
   status: InventoryDocumentStatus;
-  purchaseOrder: { id: string; code: string } | null;
   purchaseOrders: { id: string; code: string }[];
   items: {
     id: string;
     purchaseOrderItem: { id: string } | null;
+    purchaseOrder: { id: string; code: string } | null;
     returnedQuantity: number;
     actualQuantity: number;
   }[];
@@ -287,7 +287,9 @@ describe('One receipt with lines of several purchase orders (e2e)', () => {
     expect(
       receipt.purchaseOrders.map((purchaseOrder) => purchaseOrder.id).sort(),
     ).toEqual([sameSupplierFirst.id, sameSupplierSecond.id].sort());
-    expect(receipt.purchaseOrder?.id).toBe(receipt.purchaseOrders[0].id);
+    expect(receipt.items.map((line) => line.purchaseOrder?.id).sort()).toEqual(
+      [sameSupplierFirst.id, sameSupplierSecond.id].sort(),
+    );
   });
 
   it('rejects lines of purchase orders from different suppliers', async () => {

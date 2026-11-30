@@ -130,6 +130,7 @@ Supplier return: IQC confirm with SORT/RETURN disposition (iqc.service.ts:840) -
 
 ## 5. Cross-domain links
 
+- Receipt responses expose `purchaseOrders[]` (derived from lines); the detail line DTO also carries `purchaseOrder` (the line's PO). There is no header PO.
 - purchase-orders: receipts need PO ORDERED; received qty = POSTED receipt lines (`getReceivedQuantityByPurchaseOrderItemId`, purchase-orders.query.ts:130); PO cancel cancels DRAFT receipts (`cancelLinkedDocuments`, purchase-orders.service.ts:773); payment-requests.service.ts:631 on post.
 - iqc/oqc: IQC created at confirm; `getJobQcCoverage` (oqc.query.ts:213) and `getPassedOqcQuantityByJobId` (:173) gate PRODUCTION receipts. `IqcModule` imports `SupplierReturnsModule`; IQC/OQC avoid importing `InventoryReceiptsModule` (hence plain functions).
 - production-jobs/orders/ncrs: `production_job_issues` = BOM demand for requisitions; receipt post closes JOB, LSX, NCR.

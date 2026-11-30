@@ -9,6 +9,7 @@ import {
   UUIDField,
 } from '../../../decorators/field.decorators';
 import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto';
+import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto';
 import { PurchaseOrderItemRefResDto } from '../../purchase-orders/dto/purchase-order-item-ref.res.dto';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
 
@@ -63,6 +64,13 @@ export class InventoryReceiptItemResDto {
   @Expose()
   @ClassFieldOptional(() => PurchaseOrderItemRefResDto, { nullable: true })
   purchaseOrderItem!: PurchaseOrderItemRefResDto | null;
+
+  @Expose()
+  @ClassFieldOptional(() => PurchaseOrderRefResDto, {
+    nullable: true,
+    description: 'PO của dòng PO nguồn; null khi dòng không đến từ PO',
+  })
+  purchaseOrder!: PurchaseOrderRefResDto | null;
 
   @Expose()
   @NumberField({ description: 'Tồn thực tế (gộp mọi kho), đọc lúc gọi API' })

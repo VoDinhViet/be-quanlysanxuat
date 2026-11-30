@@ -94,14 +94,6 @@ export class InventoryReceiptResDto {
   purchaseOrders!: PurchaseOrderRefResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => PurchaseOrderRefResDto, {
-    nullable: true,
-    description:
-      'PO đầu tiên trong `purchaseOrders`; giữ tới khi giao diện chuyển sang mảng',
-  })
-  purchaseOrder!: PurchaseOrderRefResDto | null;
-
-  @Expose()
   @StringFieldOptional({ nullable: true })
   note!: string | null;
 

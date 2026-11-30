@@ -283,7 +283,6 @@ export class InventoryReceiptsService {
           return {
             ...entity,
             purchaseOrders: receiptPurchaseOrders,
-            purchaseOrder: receiptPurchaseOrders[0] ?? null,
             poOrReason: this.resolvePoOrReason(
               entity,
               purchaseSources.get(entity.id),
@@ -542,7 +541,6 @@ export class InventoryReceiptsService {
       {
         ...inventoryReceipt,
         purchaseOrders: receiptPurchaseOrders,
-        purchaseOrder: receiptPurchaseOrders[0] ?? null,
         items: lines,
         files: inventoryReceipt.files.map((receiptFile) => receiptFile.file),
       },
@@ -647,6 +645,7 @@ export class InventoryReceiptsService {
           imageFile: getTableColumns(files),
           unit: getTableColumns(units),
           purchaseOrderItem: getTableColumns(purchaseOrderItems),
+          purchaseOrder: getTableColumns(purchaseOrders),
           quotationUnit: purchaseOrderItems.quotationUnit,
           ...itemStockColumns(balance, demand),
           available: available.availableQuantity,
@@ -659,7 +658,10 @@ export class InventoryReceiptsService {
           purchaseOrderItems,
           eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
         )
-
+        .leftJoin(
+          purchaseOrders,
+          eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
+        )
         .leftJoin(balance, eq(balance.itemId, items.id))
         .leftJoin(demand, eq(demand.itemId, items.id))
         .innerJoin(available, eq(available.itemId, items.id))
