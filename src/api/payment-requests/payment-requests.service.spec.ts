@@ -1,0 +1,544 @@
+import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Workbook } from 'exceljs';
+
+import { XLSX_MIME } from '../../common/utils/excel';
+import { ErrorCode } from '../../constants/error-code.constant';
+import { DRIZZLE } from '../../database/database.module';
+import {
+  PaymentRequestLogAction,
+  PaymentRequestStatus,
+  paymentRequestFiles,
+} from '../../database/schemas';
+import { AppException } from '../../exceptions/app.exception';
+import { chainable } from '../../test-utils/chainable-mock';
+import { FilesService } from '../files/files.service';
+import {
+  getBilledQuotationQuantityByPurchaseOrderItemId,
+  getReceivedQuantityByPurchaseOrderItemId,
+} from '../purchase-orders/purchase-orders.query';
+import { PaymentRequestsService } from './payment-requests.service';
+
+jest.mock('../purchase-orders/purchase-orders.query', () => ({
+  ...jest.requireActual<object>('../purchase-orders/purchase-orders.query'),
+  getBilledQuotationQuantityByPurchaseOrderItemId: jest.fn(),
+  getReceivedQuantityByPurchaseOrderItemId: jest.fn(),
+}));
+
+const paymentRequestId = 'payment-request-id';
+
+describe('PaymentRequestsService reads and files', () => {
+  let service: PaymentRequestsService;
+  let mockDb: {
+    select: jest.Mock;
+    transaction: jest.Mock;
+    query: {
+      paymentRequests: { findFirst: jest.Mock };
+      paymentRequestLogs: { findMany: jest.Mock };
+    };
+  };
+  let tx: {
+    select: jest.Mock;
+    delete: jest.Mock;
+    insert: jest.Mock;
+  };
+  let deleteWhere: jest.Mock;
+  let insertedValues: jest.Mock;
+  let linkFiles: jest.Mock;
+  const received = jest.mocked(getReceivedQuantityByPurchaseOrderItemId);
+  const billed = jest.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
+
+  const errorOf = async (promise: Promise<unknown>) => {
+    try {
+      await promise;
+    } catch (error) {
+      const exception = error as AppException;
+      return {
+        status: exception.getStatus(),
+        errorCode: (exception.getResponse() as { errorCode?: string })
+          .errorCode,
+      };
+    }
+    throw new Error('expected the call to throw');
+  };
+  const argOf = (mock: jest.Mock, callIndex = 0) =>
+    (mock.mock.calls[callIndex] as unknown[])[0];
+
+  beforeEach(async () => {
+    deleteWhere = jest.fn(() => Promise.resolve(undefined));
+    insertedValues = jest.fn(() => ({
+      onConflictDoNothing: () => Promise.resolve(undefined),
+    }));
+    tx = {
+      select: jest.fn(),
+      delete: jest.fn(() => ({ where: deleteWhere })),
+      insert: jest.fn(() => ({ values: insertedValues })),
+    };
+    mockDb = {
+      select: jest.fn(),
+      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+        callback(tx),
+      ),
+      query: {
+        paymentRequests: { findFirst: jest.fn() },
+        paymentRequestLogs: { findMany: jest.fn() },
+      },
+    };
+    linkFiles = jest.fn(() => Promise.resolve());
+    received.mockResolvedValue(new Map());
+    billed.mockResolvedValue(new Map());
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        PaymentRequestsService,
+        { provide: DRIZZLE, useValue: mockDb },
+        { provide: FilesService, useValue: { linkFiles } },
+      ],
+    }).compile();
+    service = moduleRef.get(PaymentRequestsService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('getPaymentRequests', () => {
+    const listedRow = {
+      id: paymentRequestId,
+      code: 'YCTT-00001',
+      purchaseOrder: {
+        id: 'purchase-order-id',
+        code: 'DMH-00001',
+        orderDate: new Date('2026-11-30'),
+        paymentTerm: 'NET_30',
+        expectedDate: null,
+        assignedUser: null,
+        note: 'must not leak',
+      },
+      supplier: {
+        id: 'supplier-id',
+        code: 'NCC001',
+        name: 'Nhà cung cấp A',
+        phoneNumber: null,
+        email: null,
+        address: 'HCM',
+        internalNote: 'must not leak',
+      },
+      purchaseOrderTotalAmount: 16000,
+      advancePaymentAmount: 0,
+      requestedAmount: 16000,
+      extraCost: 0,
+      extraCostNote: null,
+      supplierInvoiceNo: null,
+      isUrgent: false,
+      status: PaymentRequestStatus.DRAFT,
+      createdAt: new Date('2026-11-30T03:00:00Z'),
+    };
+
+    it('returns only the exposed fields of each request, with the pagination of the count', async () => {
+      mockDb.select
+        .mockReturnValueOnce(chainable([listedRow]))
+        .mockReturnValueOnce(chainable([{ total: 5 }]));
+
+      const page = await service.getPaymentRequests({
+        limit: 2,
+        page: 2,
+        offset: 2,
+      });
+
+      expect(page.data).toHaveLength(1);
+      expect(page.data[0]).toMatchObject({
+        id: paymentRequestId,
+        code: 'YCTT-00001',
+        requestedAmount: 16000,
+        purchaseOrder: { code: 'DMH-00001' },
+        supplier: { name: 'Nhà cung cấp A' },
+      });
+      expect(page.data[0].purchaseOrder).not.toHaveProperty('note');
+      expect(page.data[0].supplier).not.toHaveProperty('internalNote');
+      expect(page.pagination).toMatchObject({
+        totalRecords: 5,
+        totalPages: 3,
+        currentPage: 2,
+        limit: 2,
+      });
+    });
+
+    it('runs the page query and the count query together', async () => {
+      mockDb.select
+        .mockReturnValueOnce(chainable([]))
+        .mockReturnValueOnce(chainable([{ total: 0 }]));
+
+      const page = await service.getPaymentRequests({
+        limit: 20,
+        page: 1,
+        offset: 0,
+      });
+
+      expect(mockDb.select).toHaveBeenCalledTimes(2);
+      expect(page.data).toEqual([]);
+      expect(page.pagination.totalRecords).toBe(0);
+    });
+  });
+
+  describe('getPaymentRequest', () => {
+    const paymentRequestRow = (
+      lines: Record<string, unknown>[],
+      overrides: Record<string, unknown> = {},
+    ) => ({
+      id: paymentRequestId,
+      code: 'YCTT-00001',
+      status: PaymentRequestStatus.DRAFT,
+      requestedAmount: 12500,
+      advancePaymentAmount: 6000,
+      extraCost: 2500,
+      purchaseOrder: {
+        id: 'purchase-order-id',
+        code: 'DMH-00001',
+        vatPercent: 10,
+        otherCost: 5000,
+        note: 'Ghi chú đơn mua',
+        advancePaymentNote: null,
+        otherCostNote: null,
+        supplier: { id: 'supplier-id', code: 'NCC001', name: 'NCC A' },
+        assignedUser: null,
+        items: lines,
+      },
+      files: [],
+      ...overrides,
+    });
+    const line = (overrides: Record<string, unknown> = {}) => ({
+      id: 'line-1',
+      quantity: 10,
+      unitPrice: 1000,
+      quotationUnit: null,
+      quotationQuantity: null,
+      purchaseRequestItem: {
+        item: { code: 'VT001', name: 'Vật tư 1', unit: { name: 'Bộ' } },
+      },
+      ...overrides,
+    });
+
+    it('rejects an unknown request with 404 E157', async () => {
+      mockDb.query.paymentRequests.findFirst.mockResolvedValue(undefined);
+
+      expect(
+        await errorOf(service.getPaymentRequest(paymentRequestId)),
+      ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E157 });
+    });
+
+    it('derives the order total from the stored figures and the lines from the posted receipts', async () => {
+      mockDb.query.paymentRequests.findFirst.mockResolvedValue(
+        paymentRequestRow([line()]),
+      );
+      received.mockResolvedValue(new Map([['line-1', 10]]));
+
+      const detail = await service.getPaymentRequest(paymentRequestId);
+
+      expect(detail.purchaseOrderTotalAmount).toBe(16000);
+      expect(detail.subtotal).toBe(10000);
+      expect(detail.vatAmount).toBe(1000);
+      expect(detail.purchaseOrderNote).toBe('Ghi chú đơn mua');
+      expect(detail.items).toEqual([
+        expect.objectContaining({
+          directCode: 'VT001',
+          directName: 'Vật tư 1',
+          unit: 'Bộ',
+          orderedQty: 10,
+          receivedQty: 10,
+          receivedQuotationQty: null,
+          unitPrice: 1000,
+          lineTotal: 10000,
+        }),
+      ]);
+    });
+
+    it('prices a quotation-unit line by the billed quotation quantity', async () => {
+      mockDb.query.paymentRequests.findFirst.mockResolvedValue(
+        paymentRequestRow([
+          line({
+            unitPrice: 40000,
+            quotationUnit: 'kg',
+            quotationQuantity: 2.5,
+          }),
+        ]),
+      );
+      received.mockResolvedValue(new Map([['line-1', 10]]));
+      billed.mockResolvedValue(new Map([['line-1', 2]]));
+
+      const detail = await service.getPaymentRequest(paymentRequestId);
+
+      expect(detail.items[0]).toMatchObject({
+        receivedQty: 10,
+        quotationUnit: 'kg',
+        orderedQuotationQty: 2.5,
+        receivedQuotationQty: 2,
+        lineTotal: 80000,
+      });
+    });
+
+    it('counts a line without a price or a receipt as zero', async () => {
+      mockDb.query.paymentRequests.findFirst.mockResolvedValue(
+        paymentRequestRow([line({ unitPrice: null })]),
+      );
+
+      const detail = await service.getPaymentRequest(paymentRequestId);
+
+      expect(detail.items[0]).toMatchObject({
+        receivedQty: 0,
+        unitPrice: 0,
+        lineTotal: 0,
+      });
+    });
+
+    it('lists the attached files and the people behind each step', async () => {
+      mockDb.query.paymentRequests.findFirst.mockResolvedValue(
+        paymentRequestRow([line()], {
+          files: [{ file: { id: 'file-id', originalName: 'a.png' } }],
+          sentByUser: { id: 'sender-id', code: 'NV1', fullName: 'Người gửi' },
+          creatorBy: null,
+        }),
+      );
+
+      const detail = await service.getPaymentRequest(paymentRequestId);
+
+      expect(detail.files).toHaveLength(1);
+      expect(detail.sentBy).toMatchObject({ id: 'sender-id' });
+      expect(detail.createdBy).toBeNull();
+    });
+  });
+
+  describe('getPaymentRequestLogs', () => {
+    it('rejects an unknown request with 404 E157 before reading logs', async () => {
+      mockDb.select.mockReturnValueOnce(chainable([]));
+
+      expect(
+        await errorOf(
+          service.getPaymentRequestLogs(paymentRequestId, {
+            limit: 20,
+            page: 1,
+            offset: 0,
+          }),
+        ),
+      ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E157 });
+      expect(mockDb.query.paymentRequestLogs.findMany).not.toHaveBeenCalled();
+    });
+
+    it('pages the logs newest first and counts them', async () => {
+      mockDb.select
+        .mockReturnValueOnce(chainable([{ id: paymentRequestId }]))
+        .mockReturnValueOnce(chainable([{ total: 7 }]));
+      mockDb.query.paymentRequestLogs.findMany.mockResolvedValue([
+        {
+          id: 'log-id',
+          action: PaymentRequestLogAction.SENT,
+          content: 'Đề nghị thanh toán',
+          performerBy: { id: 'user-id', code: 'NV1', fullName: 'Người gửi' },
+          createdAt: new Date('2026-11-30T03:00:00Z'),
+          paymentRequestId: 'must not leak',
+        },
+      ]);
+
+      const page = await service.getPaymentRequestLogs(paymentRequestId, {
+        limit: 5,
+        page: 2,
+        offset: 5,
+      });
+
+      const queryArgs = argOf(mockDb.query.paymentRequestLogs.findMany) as {
+        limit: number;
+        offset: number;
+        with: unknown;
+      };
+      expect(queryArgs).toMatchObject({
+        limit: 5,
+        offset: 5,
+        with: { performerBy: true },
+      });
+      expect(page.data).toEqual([
+        expect.objectContaining({
+          id: 'log-id',
+          action: PaymentRequestLogAction.SENT,
+          performerBy: expect.objectContaining({ id: 'user-id' }) as unknown,
+        }),
+      ]);
+      expect(page.data[0]).not.toHaveProperty('paymentRequestId');
+      expect(page.pagination).toMatchObject({
+        totalRecords: 7,
+        totalPages: 2,
+        currentPage: 2,
+      });
+    });
+  });
+
+  describe('updatePaymentRequestFiles', () => {
+    const lockStatus = (status: PaymentRequestStatus | null) =>
+      tx.select.mockReturnValueOnce(chainable(status ? [{ status }] : []));
+
+    it('links the files once each before opening the transaction', async () => {
+      lockStatus(PaymentRequestStatus.DRAFT);
+
+      await service.updatePaymentRequestFiles(paymentRequestId, {
+        fileIds: ['file-a', 'file-b', 'file-a'],
+      });
+
+      expect(linkFiles).toHaveBeenCalledWith(['file-a', 'file-b']);
+      expect(linkFiles.mock.invocationCallOrder[0]).toBeLessThan(
+        mockDb.transaction.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('stops before the transaction when a file does not exist', async () => {
+      linkFiles.mockRejectedValue(
+        new AppException(ErrorCode.E042, HttpStatus.NOT_FOUND),
+      );
+
+      expect(
+        await errorOf(
+          service.updatePaymentRequestFiles(paymentRequestId, {
+            fileIds: ['missing-file'],
+          }),
+        ),
+      ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E042 });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown request with 404 E157 and changes no link', async () => {
+      lockStatus(null);
+
+      expect(
+        await errorOf(
+          service.updatePaymentRequestFiles(paymentRequestId, {
+            fileIds: ['file-a'],
+          }),
+        ),
+      ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E157 });
+      expect(tx.delete).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cancelled request with 409 E158 and changes no link', async () => {
+      lockStatus(PaymentRequestStatus.CANCELLED);
+
+      expect(
+        await errorOf(
+          service.updatePaymentRequestFiles(paymentRequestId, {
+            fileIds: ['file-a'],
+          }),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E158 });
+      expect(tx.delete).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      PaymentRequestStatus.DRAFT,
+      PaymentRequestStatus.PENDING,
+      PaymentRequestStatus.REJECTED,
+      PaymentRequestStatus.PAID,
+    ])(
+      'on a %s request drops the files left out and adds the new ones',
+      async (status) => {
+        lockStatus(status);
+
+        await service.updatePaymentRequestFiles(paymentRequestId, {
+          fileIds: ['file-a', 'file-b'],
+        });
+
+        expect(tx.delete).toHaveBeenCalledWith(paymentRequestFiles);
+        expect(deleteWhere).toHaveBeenCalledTimes(1);
+        expect(tx.insert).toHaveBeenCalledWith(paymentRequestFiles);
+        expect(argOf(insertedValues)).toEqual([
+          { paymentRequestId, fileId: 'file-a' },
+          { paymentRequestId, fileId: 'file-b' },
+        ]);
+      },
+    );
+
+    it('removes every file and inserts nothing for an empty list', async () => {
+      lockStatus(PaymentRequestStatus.DRAFT);
+
+      await service.updatePaymentRequestFiles(paymentRequestId, {
+        fileIds: [],
+      });
+
+      expect(tx.delete).toHaveBeenCalledWith(paymentRequestFiles);
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('exportPaymentRequests', () => {
+    let limit: jest.Mock;
+
+    beforeEach(() => {
+      limit = jest.fn(() => Promise.resolve([]));
+      const chain: Record<string, jest.Mock> = {};
+      for (const name of [
+        'from',
+        'innerJoin',
+        'leftJoin',
+        'where',
+        'orderBy',
+      ]) {
+        chain[name] = jest.fn(() => chain);
+      }
+      chain.limit = limit;
+      mockDb.select.mockReturnValue(chain);
+    });
+
+    it('caps the file at 10000 requests without paging', async () => {
+      await service.exportPaymentRequests({});
+
+      expect(limit).toHaveBeenCalledWith(10_000);
+    });
+
+    it('answers an Excel file named after the export time', async () => {
+      const file = await service.exportPaymentRequests({});
+
+      expect(file).toBeInstanceOf(StreamableFile);
+      expect(file.getHeaders()).toMatchObject({
+        type: XLSX_MIME,
+        disposition: expect.stringMatching(
+          /^attachment; filename="yeu-cau-thanh-toan-.+\.xlsx"$/,
+        ) as string,
+      });
+    });
+
+    it('writes one worksheet row per request under the header', async () => {
+      limit.mockResolvedValue([
+        {
+          code: 'YCTT-00001',
+          poCode: 'DMH-00001',
+          supplier: { name: 'NCC A', code: 'NCC001' },
+          requestedAmount: 16000,
+          extraCost: 0,
+          extraCostNote: null,
+          dueDate: new Date('2026-12-30T00:00:00Z'),
+          status: PaymentRequestStatus.PAID,
+          paidAt: new Date('2026-12-01T03:00:00Z'),
+          cancellationReason: null,
+          supplierInvoiceNo: 'HD-1',
+          isUrgent: true,
+          note: null,
+          creatorName: null,
+          createdAt: new Date('2026-11-30T03:00:00Z'),
+        },
+      ]);
+
+      const file = await service.exportPaymentRequests({});
+
+      const workbook = new Workbook();
+      const chunks: Buffer[] = [];
+      for await (const chunk of file.getStream()) {
+        chunks.push(chunk as Buffer);
+      }
+      await workbook.xlsx.load(Buffer.concat(chunks) as never);
+      const worksheet = workbook.worksheets[0];
+      expect(worksheet.name).toBe('Yêu cầu thanh toán');
+      expect(worksheet.rowCount).toBe(2);
+      expect(worksheet.getRow(2).getCell(1).value).toBe('YCTT-00001');
+      expect(worksheet.getRow(2).getCell(10).value).toBe('Gấp');
+      expect(worksheet.getRow(2).getCell(11).value).toBe('Đã thanh toán');
+    });
+  });
+});

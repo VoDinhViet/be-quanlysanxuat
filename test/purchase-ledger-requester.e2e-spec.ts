@@ -18,16 +18,13 @@ type LedgerPage = {
   pagination: { totalRecords: number };
 };
 
-type PurchaseRequestListItem = {
-  id: string;
-  requesterBy: { id: string } | null;
-};
+type PurchaseRequestDetail = { requesterBy: { id: string } | null };
 
 describe('Purchase ledger requester filter (e2e)', () => {
   let app: INestApplication<App>;
   let accessToken: string;
   let requesterId: string;
-  let requesterIdByPurchaseRequestId: Map<string, string | undefined>;
+  const requesterIdByPurchaseRequestId = new Map<string, string | undefined>();
 
   const getLedger = async (query: Record<string, string>) => {
     const response = await request(app.getHttpServer())
@@ -56,6 +53,21 @@ describe('Purchase ledger requester filter (e2e)', () => {
     return workbook.worksheets[0].rowCount;
   };
 
+  // Đọc theo id thay vì lấy 50 đề xuất đầu danh sách: dữ liệu mới của file khác đẩy chúng ra ngoài.
+  const readRequesterId = async (purchaseRequestId: string) => {
+    if (!requesterIdByPurchaseRequestId.has(purchaseRequestId)) {
+      const response = await request(app.getHttpServer())
+        .get(`/api/purchase-requests/${purchaseRequestId}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+      requesterIdByPurchaseRequestId.set(
+        purchaseRequestId,
+        (response.body as PurchaseRequestDetail).requesterBy?.id,
+      );
+    }
+    return requesterIdByPurchaseRequestId.get(purchaseRequestId);
+  };
+
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -70,23 +82,8 @@ describe('Purchase ledger requester filter (e2e)', () => {
       .expect(200);
     accessToken = (login.body as { accessToken: string }).accessToken;
 
-    const purchaseRequests = await request(app.getHttpServer())
-      .get('/api/purchase-requests')
-      .query({ limit: 50 })
-      .set('Authorization', `Bearer ${accessToken}`)
-      .expect(200);
-    requesterIdByPurchaseRequestId = new Map(
-      (purchaseRequests.body as { data: PurchaseRequestListItem[] }).data.map(
-        (purchaseRequest) => [
-          purchaseRequest.id,
-          purchaseRequest.requesterBy?.id,
-        ],
-      ),
-    );
     const allLines = await getLedger({});
-    requesterId = requesterIdByPurchaseRequestId.get(
-      allLines.data[0].purchaseRequest.id,
-    )!;
+    requesterId = (await readRequesterId(allLines.data[0].purchaseRequest.id))!;
     expect(requesterId).toBeDefined();
   });
 
@@ -98,12 +95,15 @@ describe('Purchase ledger requester filter (e2e)', () => {
     const requesterLines = await getLedger({ requesterId });
 
     expect(requesterLines.pagination.totalRecords).toBeGreaterThan(0);
-    for (const line of requesterLines.data) {
-      expect(requesterIdByPurchaseRequestId.get(line.purchaseRequest.id)).toBe(
-        requesterId,
-      );
+    const purchaseRequestIds = [
+      ...new Set(requesterLines.data.map((line) => line.purchaseRequest.id)),
+    ];
+    const requesterIds: (string | undefined)[] = [];
+    for (const purchaseRequestId of purchaseRequestIds) {
+      requesterIds.push(await readRequesterId(purchaseRequestId));
     }
-  });
+    expect(requesterIds.every((id) => id === requesterId)).toBe(true);
+  }, 30_000);
 
   it('exports as many fewer rows as the list shows for the requester', async () => {
     const allLines = await getLedger({});
