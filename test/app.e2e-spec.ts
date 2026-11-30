@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { HttpStatus, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
@@ -22,6 +22,13 @@ describe('Auth (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+      }),
+    );
     await app.init();
   });
 
@@ -32,6 +39,13 @@ describe('Auth (e2e)', () => {
   it('rejects requests without a token', () => {
     return request(app.getHttpServer())
       .get('/api/users/me/permissions')
+      .expect(401);
+  });
+
+  it('rejects a wrong password', () => {
+    return request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ identifier: 'admin', password: 'wrong-password' })
       .expect(401);
   });
 

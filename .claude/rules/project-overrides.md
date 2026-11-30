@@ -6,8 +6,9 @@ These rules win over anything in `.claude/rules/ecc/` when they conflict. `ecc/`
 
 ## Not done in this project
 
-- No spec files: do not write unit or integration specs unless the user asks in that request.
-  `ecc:tdd-guide` is never used, and the ECC TDD and 80% coverage requirements do not apply.
+- Tests follow `testing.md` (e2e on `qlsx_test` first, unit for pure logic). `ecc:tdd-guide` is never used,
+  and the ECC TDD and 80% coverage requirements do not apply. Do not add spec files to a fix or feature
+  unless the user asks in that request; the test batches are their own work.
 - After finishing each PH ticket, run an end-to-end check of the whole affected flow on the local stack
   (Playwright MCP or `ecc:browser-qa`, `DEMO-*` data, request, response and error path), and report
   what passed and failed. The user asked for this on 2026-10-24.
@@ -17,7 +18,7 @@ These rules win over anything in `.claude/rules/ecc/` when they conflict. `ecc/`
 
 ## When a bug report arrives
 
-A bug report is a PH row (Google Sheet "Tổng hợp") or a user message describing a wrong result. Use the existing ECC skills (`ecc:browser-qa`, `ecc:verification-loop`, `ecc:orch-fix-defect`) in this order. No spec files are written (see above), so the "failing test" step of `orch-fix-defect` is replaced by reproducing in the browser.
+A bug report is a PH row (Google Sheet "Tổng hợp") or a user message describing a wrong result. Use the existing ECC skills (`ecc:browser-qa`, `ecc:verification-loop`, `ecc:orch-fix-defect`) in this order. No spec file is added to a bug fix unless the user asks, so the "failing test" step of `orch-fix-defect` is replaced by reproducing in the browser.
 
 1. Read the report: screen, steps, expected vs actual result, ticket ID.
 2. Reproduce on the **local** stack only (Postgres 5433, BE + web dev servers) with `ecc:browser-qa` or the Playwright MCP, and note the request and response. If the reporter's data is not in the local DB, create `DEMO-*` records; never touch a remote DB.
@@ -47,7 +48,7 @@ How to run them:
 
 ## Hard rules
 
-- **Verify with** `npx tsc --noEmit` and `pnpm lint`. Run existing specs only when they cover the code you touched. A spec that imports `PdfRendererService` must `jest.mock(...)` it (puppeteer is ESM-only).
+- **Verify with** `npx tsc --noEmit` and `pnpm lint`. Run the e2e file and specs of the domain you touched (`pnpm test:e2e test/<domain>`, `npx jest <spec>`). A spec that imports `PdfRendererService` must `jest.mock(...)` it (puppeteer is ESM-only).
 - **Never run destructive scripts or `pnpm db:migrate`** against the remote dev/prod databases without approval. `drizzle-kit` is interactive: ask the user to run it.
 
 ## Project deltas to ECC rules
@@ -76,7 +77,7 @@ Each bullet replaces the matching part of the ECC file named in bold.
     uses cryptography.
   - An ordinary Drizzle read or write inside an existing, guarded route is not a trigger on its own.
   - MEDIUM findings are listed for the user, not fixed unasked.
-  - No coverage gate (see "Not done in this project").
+  - No coverage gate (see `testing.md`).
 - **agents.md**: pass `model` on every Agent call per `model-routing.md`; `ecc:tdd-guide` is never used;
   the agents to run after code are in "After implementing code" above.
 - **git-workflow.md**: commit as `feat(scope): description (PH-xxx)` in English. `includeCoAuthoredBy`
