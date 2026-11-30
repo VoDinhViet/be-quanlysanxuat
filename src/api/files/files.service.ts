@@ -84,6 +84,11 @@ export class FilesService {
     'application/x-tar',
     'application/gzip',
     'application/x-bzip2',
+
+    // Video (MP4, MOV, WebM) — trình duyệt phát trực tiếp từ link tệp; cùng mức dung lượng với tài liệu.
+    'video/mp4',
+    'video/quicktime',
+    'video/webm',
   ];
 
   // `EVIDENCE` = ảnh ∪ tài liệu — bằng chứng IQC vừa có ảnh chụp thực tế vừa có tài liệu đo
