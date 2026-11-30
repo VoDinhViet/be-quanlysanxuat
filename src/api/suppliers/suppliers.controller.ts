@@ -7,16 +7,19 @@ import {
   Patch,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { XLSX_MIME } from '../../common/utils/excel';
 import { CurrentUser } from '../../decorators/current-user.decorator';
 import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import { CreateSupplierReqDto } from './dto/create-supplier.req.dto';
+import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto';
 import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto';
 import { PageSupplierResDto } from './dto/page-supplier.res.dto';
 import { SupplierResDto } from './dto/supplier.res.dto';
@@ -40,6 +43,20 @@ export class SuppliersController {
     @Query() reqDto: GetSuppliersReqDto,
   ): Promise<OffsetPaginatedDto<PageSupplierResDto>> {
     return this.suppliersService.getSuppliers(reqDto);
+  }
+
+  // Khai trước ':supplierId' để 'export' không bị bắt nhầm thành id — cùng lý do 'stats' bên dưới.
+  @Get('export')
+  @Permissions('suppliers:read')
+  @ApiAuth({
+    summary:
+      'Xuất Excel danh sách nhà cung cấp — cùng bộ lọc GET /suppliers, không phân trang (tối đa 10.000 dòng, quá thì E336)',
+    fileType: XLSX_MIME,
+  })
+  exportSuppliers(
+    @Query() reqDto: ExportSuppliersReqDto,
+  ): Promise<StreamableFile> {
+    return this.suppliersService.exportSuppliers(reqDto);
   }
 
   @Get('stats')

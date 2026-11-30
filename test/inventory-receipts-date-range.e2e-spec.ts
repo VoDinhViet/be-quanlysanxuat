@@ -1,18 +1,15 @@
 import { HttpStatus, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { addDays } from 'date-fns';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { vnToday } from '../src/common/utils/time';
 import { DRIZZLE } from '../src/database/database.module';
 import type { Database } from '../src/database/database.type';
 import {
-  inventoryReceiptItems,
   inventoryReceipts,
   InventoryReceiptType,
-  ItemType,
-  items,
 } from '../src/database/schemas';
 import { AppModule } from './../src/app.module';
 
@@ -30,7 +27,7 @@ const receiptDateOutOfRange =
 const dayFromToday = (offsetDays: number): string =>
   addDays(vnToday(), offsetDays).toISOString().slice(0, 10);
 
-describe('Receipt date allowed range (e2e)', () => {
+describe('Inventory receipts date range (e2e)', () => {
   let app: INestApplication<App>;
   let db: Database;
   let adminToken: string;
@@ -78,33 +75,20 @@ describe('Receipt date allowed range (e2e)', () => {
       .expect(200);
     adminToken = (login.body as { accessToken: string }).accessToken;
 
-    const [directItem] = await db
-      .select()
-      .from(items)
-      .where(eq(items.type, ItemType.DIRECT))
-      .limit(1);
-    const [testItem] = await db
-      .insert(items)
-      .values({
-        code: `E2E-DATE-ITEM-${Date.now()}`,
-        name: 'E2E receipt date item',
-        type: ItemType.DIRECT,
-        unitId: directItem.unitId,
-      })
-      .returning({ id: items.id });
-    itemId = testItem.id;
+    const directs = await request(app.getHttpServer())
+      .get('/api/inventory-directs?limit=1')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    itemId = (directs.body as { data: { id: string }[] }).data[0].id;
   });
 
   afterAll(async () => {
-    if (createdReceiptIds.length > 0) {
-      await db
-        .delete(inventoryReceiptItems)
-        .where(inArray(inventoryReceiptItems.receiptId, createdReceiptIds));
-      await db
-        .delete(inventoryReceipts)
-        .where(inArray(inventoryReceipts.id, createdReceiptIds));
+    for (const receiptId of createdReceiptIds) {
+      await request(app.getHttpServer())
+        .delete(`/api/inventory-receipts/${receiptId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(204);
     }
-    await db.delete(items).where(eq(items.id, itemId));
     await app.close();
   });
 
@@ -144,7 +128,8 @@ describe('Receipt date allowed range (e2e)', () => {
         ),
       );
 
-    // Phiếu nháp cũ (ngày đã quá hạn) vẫn lưu được thay đổi khác khi giữ nguyên ngày.
+    // API không cho tạo phiếu quá hạn nên lùi ngày thẳng trong DB để dựng một phiếu nháp cũ.
+    // Phiếu nháp cũ vẫn lưu được thay đổi khác khi giữ nguyên ngày.
     await db
       .update(inventoryReceipts)
       .set({ receiptDate: addDays(vnToday(), -20) })

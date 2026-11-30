@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -14,7 +14,14 @@ import {
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import {
+  buildXlsxBuffer,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+  XLSX_MIME,
+} from '../../common/utils/excel';
 import { unaccentILike } from '../../common/utils/search';
+import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
@@ -38,11 +45,13 @@ import {
   balanceByItemSubquery,
   stockStatusCondition,
 } from '../inventory/inventory.query';
+import { ExportInventoryDirectsReqDto } from './dto/export-inventory-directs.req.dto';
 import { GetInventoryDirectsReqDto } from './dto/get-inventory-directs.req.dto';
 import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto';
 import { HeldRequisitionResDto } from './dto/held-requisition.res.dto';
 import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto';
 import { InventoryDirectResDto } from './dto/inventory-direct.res.dto';
+import { INVENTORY_DIRECT_EXPORT_COLUMNS } from './inventory-directs.export';
 
 /** Tồn kho vật tư (DIRECT). Thành phẩm FG nằm ở `inventory-products`, hai nhánh không đọc chéo
  * nhau (`docs/CODEMAPS/inventory.md`). Chưa có sổ cái/thẻ kho riêng cho DIRECT. */
@@ -125,6 +134,70 @@ export class InventoryDirectsService {
       }),
       new OffsetPaginationDto(total, reqDto),
     );
+  }
+
+  /** Dùng chung `stockSqlFragments` với `getInventoryDirects` để số tồn trong file khớp màn hình. */
+  async exportInventoryDirects(
+    reqDto: ExportInventoryDirectsReqDto,
+  ): Promise<StreamableFile> {
+    const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
+    const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
+    const bomRemaining = remainingBomDemandByItemSubquery(this.db);
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+
+    const { onHandSql, reservedSql, bomDemandSql, availableSql } =
+      stockSqlFragments(stock, requisitionHeld, bomRemaining);
+
+    const where = and(
+      isNull(items.deletedAt),
+      eq(items.status, ItemStatus.ACTIVE),
+      eq(items.type, ItemType.DIRECT),
+      keyword
+        ? or(
+            unaccentILike(items.code, keyword),
+            unaccentILike(items.name, keyword),
+          )
+        : undefined,
+      reqDto.supplierId ? eq(items.supplierId, reqDto.supplierId) : undefined,
+      reqDto.itemCategoryId
+        ? eq(items.itemCategoryId, reqDto.itemCategoryId)
+        : undefined,
+      reqDto.status
+        ? stockStatusCondition(availableSql, reqDto.status)
+        : undefined,
+    );
+
+    const inventoryDirectExports = await this.db
+      .select({
+        code: items.code,
+        name: items.name,
+        unitName: units.name,
+        minStock: items.minStock,
+        onHand: onHandSql().mapWith(Number).as('on_hand'),
+        reserved: reservedSql().mapWith(Number).as('reserved'),
+        bomDemand: bomDemandSql().mapWith(Number).as('bom_demand'),
+        available: availableSql().mapWith(Number).as('available'),
+      })
+      .from(items)
+      .innerJoin(units, eq(units.id, items.unitId))
+      .leftJoin(stock, eq(stock.itemId, items.id))
+      .leftJoin(requisitionHeld, eq(requisitionHeld.itemId, items.id))
+      .leftJoin(bomRemaining, eq(bomRemaining.itemId, items.id))
+      .where(where)
+      .orderBy(asc(items.code))
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(inventoryDirectExports.length);
+
+    const buffer = await buildXlsxBuffer(
+      'Tồn kho vật tư',
+      INVENTORY_DIRECT_EXPORT_COLUMNS,
+      inventoryDirectExports,
+    );
+
+    return new StreamableFile(buffer, {
+      type: XLSX_MIME,
+      disposition: `attachment; filename="inventory-directs-${getFileTimestamp()}.xlsx"`,
+    });
   }
 
   /** Luật "phiếu nào đang giữ" nằm ở `heldRequisitionLinesSubquery`, cùng hằng với số "Đã giữ" của

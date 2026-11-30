@@ -12,6 +12,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { XLSX_MIME } from '../../common/utils/excel';
 import { CurrentUser } from '../../decorators/current-user.decorator';
 import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
@@ -20,6 +21,7 @@ import { PermissionsService } from '../auth/permissions.service';
 import { SUPER_PERMISSION } from '../../constants/permission.constant';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
 import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto';
+import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto';
 import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto';
 import { InventoryIssueResDto } from './dto/inventory-issue.res.dto';
 import { PostInventoryIssueReqDto } from './dto/post-inventory-issue.req.dto';
@@ -46,6 +48,20 @@ export class InventoryIssuesController {
     @Query() reqDto: GetInventoryIssuesReqDto,
   ): Promise<OffsetPaginatedDto<PageInventoryIssueResDto>> {
     return this.inventoryIssuesService.getInventoryIssues(reqDto);
+  }
+
+  // Khai trước ':issueId' để 'export' không bị bắt nhầm thành id.
+  @Get('export')
+  @Permissions('inventory:read')
+  @ApiAuth({
+    summary:
+      'Xuất Excel danh sách phiếu xuất kho — cùng bộ lọc GET /inventory-issues, không phân trang (tối đa 10.000 dòng, quá thì E336)',
+    fileType: XLSX_MIME,
+  })
+  exportInventoryIssues(
+    @Query() reqDto: ExportInventoryIssuesReqDto,
+  ): Promise<StreamableFile> {
+    return this.inventoryIssuesService.exportInventoryIssues(reqDto);
   }
 
   @Get(':issueId')

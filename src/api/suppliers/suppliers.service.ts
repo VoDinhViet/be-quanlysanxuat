@@ -1,10 +1,27 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  or,
+} from 'drizzle-orm';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
+import {
+  buildXlsxBuffer,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+  XLSX_MIME,
+} from '../../common/utils/excel';
 import { unaccentILike } from '../../common/utils/search';
+import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -25,11 +42,13 @@ import {
 import { AppException } from '../../exceptions/app.exception';
 import { FilesService } from '../files/files.service';
 import { CreateSupplierReqDto } from './dto/create-supplier.req.dto';
+import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto';
 import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto';
 import { PageSupplierResDto } from './dto/page-supplier.res.dto';
 import { SupplierResDto } from './dto/supplier.res.dto';
 import { SupplierStatsResDto } from './dto/supplier-stats.res.dto';
 import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto';
+import { SUPPLIER_EXPORT_COLUMNS, SupplierExport } from './suppliers.export';
 
 @Injectable()
 export class SuppliersService {
@@ -91,6 +110,97 @@ export class SuppliersService {
       }),
       new OffsetPaginationDto(total, reqDto),
     );
+  }
+
+  async exportSuppliers(
+    reqDto: ExportSuppliersReqDto,
+  ): Promise<StreamableFile> {
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const where = and(
+      isNull(suppliers.deletedAt),
+      keyword
+        ? or(
+            unaccentILike(suppliers.code, keyword),
+            unaccentILike(suppliers.name, keyword),
+            unaccentILike(suppliers.taxCode, keyword),
+            inArray(
+              suppliers.id,
+              this.db
+                .select({ id: supplierRepresentatives.supplierId })
+                .from(supplierRepresentatives)
+                .where(unaccentILike(supplierRepresentatives.name, keyword)),
+            ),
+          )
+        : undefined,
+      reqDto.status ? eq(suppliers.status, reqDto.status) : undefined,
+      reqDto.supplierGroupId
+        ? eq(suppliers.supplierGroupId, reqDto.supplierGroupId)
+        : undefined,
+      reqDto.countryId ? eq(suppliers.countryId, reqDto.countryId) : undefined,
+    );
+
+    const listedSuppliers = await this.db
+      .select({
+        id: suppliers.id,
+        code: suppliers.code,
+        name: suppliers.name,
+        groupName: supplierGroups.name,
+        taxCode: suppliers.taxCode,
+        phoneNumber: suppliers.phoneNumber,
+        status: suppliers.status,
+      })
+      .from(suppliers)
+      .leftJoin(
+        supplierGroups,
+        eq(supplierGroups.id, suppliers.supplierGroupId),
+      )
+      .where(where)
+      .orderBy(desc(suppliers.createdAt))
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(listedSuppliers.length);
+
+    // Người đại diện chính, không có thì người đầu tiên — cùng cách màn hình danh sách chọn.
+    const primaryRepresentatives = await this.db
+      .selectDistinctOn([supplierRepresentatives.supplierId], {
+        supplierId: supplierRepresentatives.supplierId,
+        name: supplierRepresentatives.name,
+      })
+      .from(supplierRepresentatives)
+      .where(
+        inArray(
+          supplierRepresentatives.supplierId,
+          listedSuppliers.map((supplier) => supplier.id),
+        ),
+      )
+      .orderBy(
+        supplierRepresentatives.supplierId,
+        desc(supplierRepresentatives.isPrimary),
+        asc(supplierRepresentatives.createdAt),
+      );
+    const representativeNameBySupplierId = new Map(
+      primaryRepresentatives.map((representative) => [
+        representative.supplierId,
+        representative.name,
+      ]),
+    );
+
+    const supplierExports: SupplierExport[] = listedSuppliers.map(
+      (supplier) => ({
+        ...supplier,
+        representativeName:
+          representativeNameBySupplierId.get(supplier.id) ?? null,
+      }),
+    );
+    const buffer = await buildXlsxBuffer(
+      'Nhà cung cấp',
+      SUPPLIER_EXPORT_COLUMNS,
+      supplierExports,
+    );
+
+    return new StreamableFile(buffer, {
+      type: XLSX_MIME,
+      disposition: `attachment; filename="suppliers-${getFileTimestamp()}.xlsx"`,
+    });
   }
 
   async getSupplierStats(): Promise<SupplierStatsResDto> {

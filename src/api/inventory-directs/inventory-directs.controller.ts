@@ -15,6 +15,7 @@ import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
+import { ExportInventoryDirectsReqDto } from './dto/export-inventory-directs.req.dto';
 import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto';
 import { GetInventoryDirectsReqDto } from './dto/get-inventory-directs.req.dto';
 import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto';
@@ -43,6 +44,19 @@ export class InventoryDirectsController {
     @Query() reqDto: GetInventoryDirectsReqDto,
   ): Promise<OffsetPaginatedDto<InventoryDirectResDto>> {
     return this.inventoryDirectsService.getInventoryDirects(reqDto);
+  }
+
+  @Get('export')
+  @Permissions('inventory:read')
+  @ApiAuth({
+    summary:
+      'Xuất Excel tồn kho vật tư — cùng bộ lọc GET /inventory-directs, không phân trang (tối đa 10.000 dòng, quá thì E336)',
+    fileType: XLSX_MIME,
+  })
+  exportInventoryDirects(
+    @Query() reqDto: ExportInventoryDirectsReqDto,
+  ): Promise<StreamableFile> {
+    return this.inventoryDirectsService.exportInventoryDirects(reqDto);
   }
 
   @Get(':itemId/held-requisitions')

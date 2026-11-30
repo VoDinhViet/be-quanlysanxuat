@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
+import { XLSX_MIME } from '../../common/utils/excel';
 import { ReceiptStockKind } from '../../database/schemas';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { CurrentUser } from '../../decorators/current-user.decorator';
@@ -22,6 +23,7 @@ import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.re
 import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
 import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto';
+import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto';
 import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto';
 import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
 import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto';
@@ -51,6 +53,23 @@ export class InventoryReceiptsController {
     @Query() reqDto: GetInventoryReceiptsReqDto,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
     return this.inventoryReceiptsService.getInventoryReceipts(
+      reqDto,
+      ReceiptStockKind.MATERIAL,
+    );
+  }
+
+  // Khai trước ':receiptId' để 'export' không bị bắt nhầm thành id — cùng lý do 'status-stats' bên dưới.
+  @Get('export')
+  @Permissions('inventory:read')
+  @ApiAuth({
+    summary:
+      'Xuất Excel danh sách phiếu nhập kho vật tư — cùng bộ lọc GET /inventory-receipts, không phân trang (tối đa 10.000 dòng, quá thì E336)',
+    fileType: XLSX_MIME,
+  })
+  exportInventoryReceipts(
+    @Query() reqDto: ExportInventoryReceiptsReqDto,
+  ): Promise<StreamableFile> {
+    return this.inventoryReceiptsService.exportInventoryReceipts(
       reqDto,
       ReceiptStockKind.MATERIAL,
     );

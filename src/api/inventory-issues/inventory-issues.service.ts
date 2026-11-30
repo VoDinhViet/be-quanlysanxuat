@@ -20,13 +20,20 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
+import {
+  buildXlsxBuffer,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+  XLSX_MIME,
+} from '../../common/utils/excel';
 import { unaccentILike } from '../../common/utils/search';
-import { vnZone } from '../../common/utils/time';
+import { getFileTimestamp, vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
+  clients,
   departments,
   InventoryDocumentStatus,
   InventoryIssueType,
@@ -41,6 +48,7 @@ import {
   items,
   ItemType,
   orderItems,
+  orders,
   outboundOrders,
   OutboundOrderStatus,
   productionJobs,
@@ -56,8 +64,13 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service';
 import { hasPendingIqcForItems } from '../iqc/iqc.query';
 import { FilesService } from '../files/files.service';
 import { InventoryPostingService } from '../inventory/inventory-posting.service';
+import {
+  INVENTORY_ISSUE_EXPORT_COLUMNS,
+  InventoryIssueExport,
+} from './inventory-issues.export';
 import { closeOrdersIfFullyDelivered } from '../outbound-orders/outbound-orders.query';
 import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto';
+import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto';
 import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto';
 import { InventoryIssueItemReqDto } from './dto/inventory-issue-item.req.dto';
 import { InventoryIssueResDto } from './dto/inventory-issue.res.dto';
@@ -228,6 +241,140 @@ export class InventoryIssuesService {
       ),
       new OffsetPaginationDto(total, reqDto),
     );
+  }
+
+  async exportInventoryIssues(
+    reqDto: ExportInventoryIssuesReqDto,
+  ): Promise<StreamableFile> {
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const where = and(
+      keyword
+        ? or(
+            unaccentILike(inventoryIssues.code, keyword),
+            unaccentILike(inventoryIssues.note, keyword),
+            inArray(
+              inventoryIssues.productionOrderId,
+              this.db
+                .select({ id: productionOrders.id })
+                .from(productionOrders)
+                .where(unaccentILike(productionOrders.code, keyword)),
+            ),
+            inArray(
+              inventoryIssues.productionJobId,
+              this.db
+                .select({ id: productionJobs.id })
+                .from(productionJobs)
+                .where(unaccentILike(productionJobs.code, keyword)),
+            ),
+            inArray(
+              inventoryIssues.id,
+              this.db
+                .select({ issueId: inventoryIssueItems.issueId })
+                .from(inventoryIssueItems)
+                .innerJoin(items, eq(items.id, inventoryIssueItems.itemId))
+                .where(
+                  or(
+                    unaccentILike(items.code, keyword),
+                    unaccentILike(items.name, keyword),
+                  ),
+                ),
+            ),
+          )
+        : undefined,
+      reqDto.issueType
+        ? eq(inventoryIssues.issueType, reqDto.issueType)
+        : undefined,
+      reqDto.excludeIssueType
+        ? ne(inventoryIssues.issueType, reqDto.excludeIssueType)
+        : undefined,
+      reqDto.status ? eq(inventoryIssues.status, reqDto.status) : undefined,
+      reqDto.productionOrderId
+        ? eq(inventoryIssues.productionOrderId, reqDto.productionOrderId)
+        : undefined,
+      reqDto.productionJobId
+        ? eq(inventoryIssues.productionJobId, reqDto.productionJobId)
+        : undefined,
+      reqDto.departmentId
+        ? eq(inventoryIssues.departmentId, reqDto.departmentId)
+        : undefined,
+      reqDto.startDate
+        ? gte(inventoryIssues.issueDate, reqDto.startDate)
+        : undefined,
+      // Cùng cận ngày kế tiếp (loại trừ) như danh sách: `endDate` là 0h UTC nên `lte` mất phiếu cùng ngày.
+      reqDto.endDate
+        ? lt(
+            inventoryIssues.issueDate,
+            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+          )
+        : undefined,
+    );
+
+    const listedIssues = await this.db
+      .select({
+        id: inventoryIssues.id,
+        code: inventoryIssues.code,
+        note: inventoryIssues.note,
+        outboundOrderCode: outboundOrders.code,
+        clientName: clients.name,
+        issueDate: inventoryIssues.issueDate,
+        issueType: inventoryIssues.issueType,
+        departmentName: departments.name,
+        productionJobCode: productionJobs.code,
+        productionOrderCode: productionOrders.code,
+        buyerPoNo: orders.buyerPoNo,
+        status: inventoryIssues.status,
+        creatorName: users.fullName,
+      })
+      .from(inventoryIssues)
+      .leftJoin(
+        outboundOrders,
+        eq(outboundOrders.id, inventoryIssues.outboundOrderId),
+      )
+      .leftJoin(clients, eq(clients.id, outboundOrders.clientId))
+      .leftJoin(departments, eq(departments.id, inventoryIssues.departmentId))
+      .leftJoin(
+        productionJobs,
+        eq(productionJobs.id, inventoryIssues.productionJobId),
+      )
+      .leftJoin(
+        productionOrders,
+        eq(productionOrders.id, inventoryIssues.productionOrderId),
+      )
+      .leftJoin(orders, eq(orders.id, productionOrders.orderId))
+      .leftJoin(users, eq(users.id, inventoryIssues.createdBy))
+      .where(where)
+      .orderBy(desc(inventoryIssues.issueDate), desc(inventoryIssues.createdAt))
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(listedIssues.length);
+
+    const requisitionByIssueId = await this.getRequisitionsByIssueIds(
+      listedIssues.map((issue) => issue.id),
+    );
+    const inventoryIssueExports: InventoryIssueExport[] = listedIssues.map(
+      (issue) => {
+        const requisition = requisitionByIssueId.get(issue.id) ?? null;
+
+        return {
+          ...issue,
+          requisitionCode: requisition?.code ?? null,
+          poOrReason: resolvePoOrReason(
+            requisition,
+            issue.buyerPoNo,
+            issue.note,
+          ),
+        };
+      },
+    );
+    const buffer = await buildXlsxBuffer(
+      'Phiếu xuất kho',
+      INVENTORY_ISSUE_EXPORT_COLUMNS,
+      inventoryIssueExports,
+    );
+
+    return new StreamableFile(buffer, {
+      type: XLSX_MIME,
+      disposition: `attachment; filename="inventory-issues-${getFileTimestamp()}.xlsx"`,
+    });
   }
 
   private async getRequisitionsByIssueIds(

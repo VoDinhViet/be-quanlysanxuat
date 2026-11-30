@@ -22,7 +22,13 @@ import {
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { vnToday, vnZone } from '../../common/utils/time';
+import {
+  buildXlsxBuffer,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+  XLSX_MIME,
+} from '../../common/utils/excel';
+import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -105,9 +111,14 @@ import {
   receiptIdsOfPurchaseOrder,
 } from './inventory-receipts.query';
 import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto';
+import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto';
 import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
 import { InventoryReceiptItemReqDto } from './dto/inventory-receipt-item.req.dto';
 import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
+import {
+  INVENTORY_RECEIPT_EXPORT_COLUMNS,
+  InventoryReceiptExport,
+} from './inventory-receipts.export';
 import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto';
 import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
 import { PostFinishedGoodsReceiptLineReqDto } from './dto/post-finished-goods-receipt.req.dto';
@@ -296,6 +307,120 @@ export class InventoryReceiptsService {
       ),
       new OffsetPaginationDto(total, reqDto),
     );
+  }
+
+  /** `stockKind` do route gọi truyền vào nên phiếu thành phẩm không lọt vào file của vật tư. */
+  async exportInventoryReceipts(
+    reqDto: ExportInventoryReceiptsReqDto,
+    stockKind: ReceiptStockKind,
+  ): Promise<StreamableFile> {
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const where = and(
+      eq(inventoryReceipts.stockKind, stockKind),
+      keyword
+        ? or(
+            unaccentILike(inventoryReceipts.code, keyword),
+            inArray(
+              inventoryReceipts.id,
+              this.db
+                .select({ receiptId: inventoryReceiptItems.receiptId })
+                .from(inventoryReceiptItems)
+                .innerJoin(
+                  itemsTable,
+                  eq(itemsTable.id, inventoryReceiptItems.itemId),
+                )
+                .where(
+                  or(
+                    unaccentILike(itemsTable.code, keyword),
+                    unaccentILike(itemsTable.name, keyword),
+                  ),
+                ),
+            ),
+          )
+        : undefined,
+      reqDto.receiptType
+        ? eq(inventoryReceipts.receiptType, reqDto.receiptType)
+        : undefined,
+      reqDto.status ? eq(inventoryReceipts.status, reqDto.status) : undefined,
+      reqDto.supplierId
+        ? eq(inventoryReceipts.supplierId, reqDto.supplierId)
+        : undefined,
+      reqDto.clientId
+        ? eq(inventoryReceipts.clientId, reqDto.clientId)
+        : undefined,
+      reqDto.productionOrderId
+        ? eq(inventoryReceipts.productionOrderId, reqDto.productionOrderId)
+        : undefined,
+      reqDto.productionJobId
+        ? eq(inventoryReceipts.productionJobId, reqDto.productionJobId)
+        : undefined,
+      reqDto.purchaseOrderId
+        ? inArray(
+            inventoryReceipts.id,
+            receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
+          )
+        : undefined,
+      reqDto.startDate
+        ? gte(inventoryReceipts.receiptDate, reqDto.startDate)
+        : undefined,
+      reqDto.endDate
+        ? lt(
+            inventoryReceipts.receiptDate,
+            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+          )
+        : undefined,
+    );
+
+    const receipts = await this.db.query.inventoryReceipts.findMany({
+      where,
+      limit: EXPORT_ROW_LIMIT + 1,
+      orderBy: [
+        desc(inventoryReceipts.receiptDate),
+        desc(inventoryReceipts.createdAt),
+      ],
+      with: {
+        supplier: true,
+        purchaseRequest: {
+          with: { productionOrder: { with: { order: true } } },
+        },
+        productionOrder: { with: { order: true } },
+      },
+    });
+    ensureExportWithinLimit(receipts.length);
+
+    const receiptIds = receipts.map((receipt) => receipt.id);
+    const [purchaseSourcesByReceiptId, purchaseOrdersByReceiptId] =
+      await Promise.all([
+        getPurchaseSourcesByReceiptId(this.db, receiptIds),
+        this.getPurchaseOrdersByReceiptId(receiptIds),
+      ]);
+
+    const receiptExports: InventoryReceiptExport[] = receipts.map(
+      (receipt) => ({
+        code: receipt.code,
+        purchaseOrderCodes: (
+          purchaseOrdersByReceiptId.get(receipt.id) ?? []
+        ).map((purchaseOrder) => purchaseOrder.code),
+        poOrReason: this.resolvePoOrReason(
+          receipt,
+          purchaseSourcesByReceiptId.get(receipt.id),
+        ),
+        receiptDate: receipt.receiptDate,
+        receiptType: receipt.receiptType,
+        supplierName: receipt.supplier?.name ?? null,
+        status: receipt.status,
+      }),
+    );
+    const buffer = await buildXlsxBuffer(
+      'Phiếu nhập kho',
+      INVENTORY_RECEIPT_EXPORT_COLUMNS,
+      receiptExports,
+    );
+
+    return new StreamableFile(buffer, {
+      type: XLSX_MIME,
+      disposition: `attachment; filename="inventory-receipts-${getFileTimestamp()}.xlsx"`,
+    });
   }
 
   /** PO (id, mã) của từng phiếu, suy từ các dòng phiếu và sắp theo id PO để thứ tự ổn định. */

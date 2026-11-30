@@ -57,7 +57,7 @@ payment-requests (15) -> PYS:
 
 supplier-returns summary: `GET /supplier-returns/summary` (inventory:read, tool `inventory_supplier_return_summary`) is documented in `inventory.md`; its service `supplier-returns-summary.service.ts` is one of the five summary services of this chain.
 
-suppliers (6) -> SUS, perm `suppliers:<x>`: GET / read :41; GET /stats read :96; GET /:id read :119; POST / create :142 and PATCH /:id update :191 (both return SupplierResDto; write suppliers, supplier_payment_info, supplier_files, supplier_representatives); DELETE /:id delete :241 (soft, 204).
+suppliers (7) -> SUS, perm `suppliers:<x>`: GET / read :41; GET /export read (`exportSuppliers`, list filters, no paging, Excel, max 10.000 rows else `E336`, declared before `/:id`); GET /stats read :96; GET /:id read :119; POST / create :142 and PATCH /:id update :191 (both return SupplierResDto; write suppliers, supplier_payment_info, supplier_files, supplier_representatives); DELETE /:id delete :241 (soft, 204).
 supplier-groups (1): GET / -> `supplier-groups/supplier-groups.service.ts:18`; `@ApiPublic` applies `@Public()` (`src/decorators/http.decorators.ts:95`): no JWT, no permission.
 
 ## 3. State flows

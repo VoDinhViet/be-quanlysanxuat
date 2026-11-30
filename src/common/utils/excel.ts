@@ -1,7 +1,24 @@
+import { HttpStatus } from '@nestjs/common';
 import { Workbook } from 'exceljs';
+
+import { ErrorCode } from '../../constants/error-code.constant';
+import { AppException } from '../../exceptions/app.exception';
 
 export const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Trần số dòng của export báo `E336` thay vì cắt im lặng. */
+export const EXPORT_ROW_LIMIT = 10_000;
+
+/**
+ * Truy vấn export lấy `EXPORT_ROW_LIMIT + 1` dòng rồi truyền số dòng nhận được vào đây, để phân
+ * biệt "đúng bằng trần" (cho qua) với "vượt trần" (`E336`).
+ */
+export function ensureExportWithinLimit(rowCount: number): void {
+  if (rowCount > EXPORT_ROW_LIMIT) {
+    throw new AppException(ErrorCode.E336, HttpStatus.UNPROCESSABLE_ENTITY);
+  }
+}
 
 export interface ExcelColumn<T> {
   header: string;
