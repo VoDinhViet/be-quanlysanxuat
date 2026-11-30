@@ -11,12 +11,10 @@ import {
   IsEnum,
   IsIn,
   IsInt,
-  IsJWT,
   IsNumber,
   IsOptional,
   IsPositive,
   IsString,
-  IsUrl,
   IsUUID,
   Matches,
   Max,
@@ -64,7 +62,6 @@ interface IEnumFieldOptions extends IFieldOptions {
 }
 
 type IBooleanFieldOptions = IFieldOptions;
-type ITokenFieldOptions = IFieldOptions;
 
 interface IClassFieldOptions extends IFieldOptions {
   minItems?: number;
@@ -180,32 +177,6 @@ export function StringField(
 
   if (options.toUpperCase) {
     decorators.push(ToUpperCase());
-  }
-
-  return applyDecorators(...decorators);
-}
-
-export function TokenField(
-  options: Omit<ApiPropertyOptions, 'type'> & ITokenFieldOptions = {},
-): PropertyDecorator {
-  const decorators = [Type(() => String), IsJWT({ each: options.each })];
-
-  if (options.nullable) {
-    decorators.push(IsNullable({ each: options.each }));
-  } else {
-    decorators.push(NotEquals(null, { each: options.each }));
-  }
-
-  if (options.swagger !== false) {
-    const { required = true, ...restOptions } = options;
-    decorators.push(
-      ApiProperty({
-        type: String,
-        required: !!required,
-        ...restOptions,
-        isArray: options.each,
-      }),
-    );
   }
 
   return applyDecorators(...decorators);
@@ -371,29 +342,6 @@ export function UUIDFieldOptional(
   return applyDecorators(
     IsOptional({ each: options.each }),
     UUIDField({ required: false, ...options }),
-  );
-}
-
-export function URLField(
-  options: Omit<ApiPropertyOptions, 'type'> & IStringFieldOptions = {},
-): PropertyDecorator {
-  const decorators = [StringField(options), IsUrl({}, { each: true })];
-
-  if (options.nullable) {
-    decorators.push(IsNullable({ each: options.each }));
-  } else {
-    decorators.push(NotEquals(null, { each: options.each }));
-  }
-
-  return applyDecorators(...decorators);
-}
-
-export function URLFieldOptional(
-  options: Omit<ApiPropertyOptions, 'type'> & IStringFieldOptions = {},
-): PropertyDecorator {
-  return applyDecorators(
-    IsOptional({ each: options.each }),
-    URLField({ required: false, ...options }),
   );
 }
 

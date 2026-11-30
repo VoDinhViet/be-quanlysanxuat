@@ -96,10 +96,3 @@ export function dateRangeAndStatusConditions(
 export function equalsText(column: AnyColumn | SQL, value: string): SQL {
   return sql`${column}::text = ${value}`;
 }
-
-export function inTexts(column: AnyColumn | SQL, values: string[]): SQL {
-  return sql`${column}::text IN (${sql.join(
-    values.map((value) => sql`${value}`),
-    sql`, `,
-  )})`;
-}

@@ -33,7 +33,7 @@ export const qualityInspectionEvidences = pgTable(
       .notNull()
       .references(() => qualityInspectionResults.id, { onDelete: 'cascade' }),
     // `restrict`, không `cascade` — file là bằng chứng QC đã confirm, xoá `files` không được kéo
-    // theo mất dấu vết. `FilesService.deleteFile`/`deleteFileById` phải tự kiểm trước khi xoá cứng.
+    // theo mất dấu vết. `FilesService.deleteFile` phải tự kiểm trước khi xoá cứng.
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),

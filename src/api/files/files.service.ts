@@ -202,17 +202,6 @@ export class FilesService {
     await this.deleteRowThenBytes(file);
   }
 
-  /** Không check uploader/`system:manage` — dành cho service tiêu thụ (vd `BomsService`) thay một
-   * link `*FileId` mà quyền route của chính nó đã cho phép. `deleteFile` mới là route
-   * `DELETE /files/:id` trực tiếp, nơi caller tự quyết định xoá nên bắt buộc phải check. */
-  async deleteFileById(fileId: string): Promise<void> {
-    const file = await this.ensureFileExists(fileId);
-
-    await this.ensureFileNotLinkedToQcEvidence(fileId);
-
-    await this.deleteRowThenBytes(file);
-  }
-
   /** Xoá dòng `files` trước: các bảng đính kèm trỏ tới bằng `restrict`, nên file còn gắn phiếu thì
    * dừng ở đây và byte vẫn nguyên. Đảo thứ tự sẽ mất byte mà dòng và liên kết vẫn còn (file vỡ). */
   private async deleteRowThenBytes(file: FileSelect): Promise<void> {
