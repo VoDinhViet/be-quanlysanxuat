@@ -38,7 +38,8 @@ export const paymentRequestStatusEnum = pgEnum('payment_request_status', [
  * Yêu cầu thanh toán — bảng phẳng, 1 dòng = đúng 1 PO (`purchaseOrderId` unique), không có bảng
  * con item — dòng vật tư ở chi tiết đọc lại từ `purchase_order_items` của PO đó, không lưu trùng.
  * Tự sinh khi PO đạt tiến độ COMPLETED (`PaymentRequestsService.createIfOrderCompleted`, gọi từ
- * `InventoryReceiptsService.postInventoryReceipt`) — không có route tạo tay
+ * `InventoryReceiptsService.postInventoryReceipt`); không có route tạo mới, chỉ có
+ * `PaymentRequestsService.recreatePaymentRequest` đưa phiếu đã huỷ về nháp
  * (`docs/CODEMAPS/purchasing.md`).
  */
 export const paymentRequests = pgTable(

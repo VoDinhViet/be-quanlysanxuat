@@ -721,6 +721,10 @@ export enum ErrorCode {
   E326 = 'file.error.in_use',
   // Chiết khấu đơn (% > 100 hoặc số tiền) lớn hơn tạm tính — tổng thanh toán sẽ âm.
   E327 = 'order.error.discount_exceeds_subtotal',
+  // Số đề nghị thanh toán (tiền hàng còn phải trả + chi phí phát sinh) thành âm — phiếu ghi `request_value >= 0`.
+  E328 = 'payment_request.error.requested_amount_negative',
+  // Tạo lại yêu cầu thanh toán khi PO không còn `ORDERED` hoặc chưa nhận đủ hàng.
+  E329 = 'payment_request.error.purchase_order_not_eligible',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

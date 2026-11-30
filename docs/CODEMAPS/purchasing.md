@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-09 | Files scanned: 57 | Token estimate: ~3300 -->
+<!-- Generated: 2026-11-30 | Files scanned: 57 | Token estimate: ~3300 -->
 # Purchasing codemap
 
 Paths relative to `src/api/` unless starting `src/`. Abbreviations: PRS=`purchase-requests/purchase-requests.service.ts`, PQS=`purchase-quotations/purchase-quotations.service.ts`, POS=`purchase-orders/purchase-orders.service.ts`, PYS=`payment-requests/payment-requests.service.ts`, PLS=`purchase-ledger/purchase-ledger.service.ts`, PNS=`purchase-notes/purchase-notes.service.ts`, SUS=`suppliers/suppliers.service.ts`. Purchase-requests, purchase-quotations, purchase-orders, payment-requests (and supplier-returns, see `inventory.md`) each have a `*-summary.service.ts` with read-only queries for the summary routes (section 2); they run on the global `DRIZZLE` db, return plain arrays (no paging, `limit` max 50, default 20) and are MCP tools (`mcp.md`). "Today" is Asia/Ho_Chi_Minh; shared helpers are in `src/common/summary/`.
@@ -50,8 +50,8 @@ payment-requests (15) -> PYS:
 - GET /overdue read: `getOverduePaymentRequests` (ctrl:84) -> `PaymentRequestsSummaryService.getOverduePaymentRequests` (`payment-requests-summary.service.ts:36`): DRAFT, PENDING or REJECTED with `dueDate` before today, oldest first; `limit`.
 - GET /value-summary read: `getPaymentRequestValueSummary` (ctrl:98) -> `getValueSummary` (summary svc:63): count and `requestedAmount` total per status; optional `status`, date range on `createdAt`. Both are declared before `/:id`.
 - GET / read :127; GET /export read :213 (cap 10,000); GET /:id read :292; GET /:id/logs read :600.
-- POST /:id/mark-paid approve :377; /send update :422; /reject approve :454; /cancel approve :406 [payment_requests, payment_request_logs].
-- PATCH /:id/invoice update :551; /note update :568; /urgency update :585 [payment_requests]; /extra-cost update :489 [+logs].
+- POST /:id/mark-paid approve :377; /send update :422; /reject approve :454; /cancel approve :406; /recreate approve `recreatePaymentRequest` :746 (CANCELLED -> DRAFT, 204) [payment_requests, payment_request_logs].
+- PATCH /:id/invoice update :551; /note update :568; /urgency update :585 [payment_requests]; /extra-cost update :508 (negative = deduction, E328 when requestedAmount < 0) [+logs].
 - PATCH /:id/files update `updatePaymentRequestFiles` [payment_request_files, files.linked_at]: body `{fileIds}` is the whole list (max 20), any status except CANCELLED (E158), UploadType PAYMENT_REQUEST_DOCUMENT; removing a file only unlinks it. Detail returns `files`.
 - No create route and no separate approve route: `mark-paid` is the accountant confirmation.
 
@@ -84,7 +84,8 @@ Payment request (`PaymentRequestStatus` `purchasing/payment-requests.ts:20`; log
   DRAFT|REJECTED --send PYS:422--> PENDING --mark-paid :377--> PAID
   PENDING --reject :454--> REJECTED (reason kept; buyer edits, resends)
   DRAFT|PENDING|REJECTED --cancel :406, cancelForOrder :930--> CANCELLED
-  Gates: extra-cost :489 only DRAFT/REJECTED (requestedAmount = balanceDue + extraCost; PH-131); urgency :585 on non-final states (PH-133); invoice :551 and note :568 on any state except CANCELLED (PH-130, PH-132); all transitions via `transitionStatus` :981 (conditional UPDATE, loser gets E158).
+  CANCELLED --recreate :746 (manual: PO must be ORDERED, paymentTerm set, fully received, else E329; same code, extraCost reset to 0, CREATED log with performer)--> DRAFT; auto path createIfOrderCompleted :701 shares `reviveCancelledPaymentRequest` and locks the row
+  Gates: extra-cost :508 only DRAFT/REJECTED (requestedAmount = balanceDue + extraCost, may be a negative extraCost but never < 0, E328, also checked in `applyAdvancePayment`; PH-131, PH-211); urgency :585 on non-final states (PH-133); invoice :551 and note :568 on any state except CANCELLED (PH-130, PH-132); all transitions via `transitionStatus` :981 (conditional UPDATE, loser gets E158).
   Amount `calculateSettledAmounts` :801: posted received qty (net of supplier returns; quotation-unit lines use billed quotation qty) x unitPrice + VAT + otherCost - advance (PH-135). Advance (PH-128): POS:603 -> `applyAdvancePayment` PYS:874.
   Ledger link: no FK; ledger and payment request both derive from purchase_order_items + posted receipts (`purchase-orders/purchase-orders.query.ts:74` vs `purchase-ledger/purchase-ledger.query.ts:41`).
 

@@ -251,6 +251,23 @@ export class PaymentRequestsController {
     );
   }
 
+  @Post(':paymentRequestId/recreate')
+  @Permissions('purchasing:approve')
+  @ApiAuth({
+    summary:
+      'Tạo lại yêu cầu thanh toán đã huỷ — CANCELLED → DRAFT khi PO còn ORDERED và đã nhận đủ hàng',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  recreatePaymentRequest(
+    @UUIDParam('paymentRequestId') paymentRequestId: string,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.paymentRequestsService.recreatePaymentRequest(
+      paymentRequestId,
+      payload.userId,
+    );
+  }
+
   @Post(':paymentRequestId/cancel')
   @Permissions('purchasing:approve')
   @ApiAuth({

@@ -44,7 +44,7 @@ export const PAYMENT_REQUEST_EXPORT_COLUMNS: ExcelColumn<PaymentRequestExport>[]
     {
       header: 'Chi phí phát sinh',
       value: (row) => row.extraCost,
-      numFmt: '#,##0',
+      numFmt: '#,##0;"− "#,##0" (Giảm trừ)"',
     },
     { header: 'Lý do phát sinh', value: (row) => row.extraCostNote ?? '' },
     {
