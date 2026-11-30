@@ -1,0 +1,608 @@
+import { HttpStatus } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+
+import {
+  DocumentType,
+  generateDocumentCode,
+} from '../../common/utils/document-sequence';
+import { ErrorCode } from '../../constants/error-code.constant';
+import { DRIZZLE } from '../../database/database.module';
+import {
+  OutsourcingOrderStatus,
+  outsourcingReceiptItems,
+  outsourcingReceipts,
+  OutsourcingReceiptStatus,
+} from '../../database/schemas';
+import { AppException } from '../../exceptions/app.exception';
+import { chainable } from '../../test-utils/chainable-mock';
+import { IqcService } from '../iqc/iqc.service';
+import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query';
+import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query';
+import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query';
+import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
+
+jest.mock('../../common/utils/document-sequence', () => ({
+  ...jest.requireActual<object>('../../common/utils/document-sequence'),
+  generateDocumentCode: jest.fn(),
+}));
+jest.mock('../iqc/iqc.service', () => ({ IqcService: class {} }));
+jest.mock('../outsourcing-orders/outsourcing-orders.query', () => ({
+  ...jest.requireActual<object>(
+    '../outsourcing-orders/outsourcing-orders.query',
+  ),
+  recomputeOutsourcingOrderStatus: jest.fn(),
+}));
+jest.mock('../production-jobs/production-jobs.query', () => ({
+  recomputeOutsourcedOperationProgress: jest.fn(),
+}));
+jest.mock('./outsourcing-receipts.query', () => ({
+  ...jest.requireActual<object>('./outsourcing-receipts.query'),
+  getReceivedQuantityByOrderItemIds: jest.fn(),
+}));
+
+const supplierId = 'supplier-id';
+const userId = 'user-id';
+const receiptId = 'outsourcing-receipt-id';
+const receiptDate = new Date('2026-12-05T00:00:00Z');
+const now = new Date('2026-11-30T05:00:00Z');
+
+// Dòng OS-OUT nguồn kèm phiếu cha, đúng dạng `findMany` với `with: { outsourcingOrder }`.
+const orderItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 'order-item-1',
+  outsourcingOrderId: 'order-1',
+  itemCode: 'CT-1',
+  itemName: 'Chi tiết 1',
+  itemId: null as string | null,
+  quantity: 10,
+  weight: 20 as number | null,
+  area: 1.5 as number | null,
+  productionJobId: 'job-1' as string | null,
+  productionJobOperationId: 'job-operation-1' as string | null,
+  outsourcingOrder: { status: OutsourcingOrderStatus.SENT, supplierId },
+  ...overrides,
+});
+
+const receiptLine = (overrides: Record<string, unknown> = {}) => ({
+  outsourcingOrderItemId: 'order-item-1',
+  quantity: 4,
+  ...overrides,
+});
+
+const receiptBody = (
+  lines: unknown[] = [receiptLine()],
+  overrides: Record<string, unknown> = {},
+) =>
+  ({
+    supplierId,
+    receiptDate,
+    items: lines,
+    ...overrides,
+  }) as never;
+
+const errorOf = async (promise: Promise<unknown>) => {
+  try {
+    await promise;
+  } catch (error) {
+    const exception = error as AppException;
+    return {
+      status: exception.getStatus(),
+      errorCode: (exception.getResponse() as { errorCode?: string }).errorCode,
+    };
+  }
+  throw new Error('expected the call to throw');
+};
+
+describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
+  let service: OutsourcingReceiptsService;
+  let mockDb: {
+    query: { outsourcingOrderItems: { findMany: jest.Mock } };
+    transaction: jest.Mock;
+  };
+  let tx: { insert: jest.Mock };
+  let insertValues: jest.Mock;
+  let createInspections: jest.Mock;
+  let callOrder: string[];
+
+  const create = (body: unknown) =>
+    service.createOutsourcingReceipt(body as never, userId);
+  const sourceItems = (...sourceOrderItems: unknown[]) =>
+    mockDb.query.outsourcingOrderItems.findMany.mockResolvedValue(
+      sourceOrderItems,
+    );
+  const insertedItems = () =>
+    (insertValues.mock.calls[1] as unknown[][])[0] as Record<string, unknown>[];
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({
+      now,
+      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+    });
+    callOrder = [];
+    const insertedReceipt = {
+      id: receiptId,
+      supplierId,
+      requiresIqc: false,
+    };
+    insertValues = jest.fn();
+    insertValues
+      .mockImplementationOnce((): unknown => {
+        callOrder.push('insert receipt');
+        return chainable([insertedReceipt]);
+      })
+      .mockImplementationOnce((values: unknown): unknown => {
+        callOrder.push('insert items');
+        return chainable(
+          (values as unknown[]).map((_, index) => ({
+            id: `receipt-item-${index + 1}`,
+            itemId: null,
+            itemCode: `CT-${index + 1}`,
+            itemName: `Chi tiết ${index + 1}`,
+            quantity: 4,
+          })),
+        );
+      });
+    tx = { insert: jest.fn(() => ({ values: insertValues })) };
+    mockDb = {
+      query: {
+        outsourcingOrderItems: {
+          findMany: jest.fn().mockResolvedValue([orderItem()]),
+        },
+      },
+      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+        callback(tx),
+      ),
+    };
+    createInspections = jest.fn((): Promise<void> => {
+      callOrder.push('create inspections');
+      return Promise.resolve();
+    });
+    jest.mocked(generateDocumentCode).mockResolvedValue('OS-IN-0001');
+    jest.mocked(getReceivedQuantityByOrderItemIds).mockResolvedValue(new Map());
+    jest.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
+      callOrder.push('recompute order');
+      return Promise.resolve();
+    });
+    jest.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
+      callOrder.push('recompute progress');
+      return Promise.resolve();
+    });
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        OutsourcingReceiptsService,
+        { provide: DRIZZLE, useValue: mockDb },
+        {
+          provide: IqcService,
+          useValue: {
+            createInspectionsFromOutsourcingReceipt: createInspections,
+          },
+        },
+      ],
+    }).compile();
+    service = moduleRef.get(OutsourcingReceiptsService);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  describe('checks before the transaction', () => {
+    it('rejects a body without lines with 400 E185 and reads nothing', async () => {
+      expect(await errorOf(create(receiptBody([])))).toEqual({
+        status: HttpStatus.BAD_REQUEST,
+        errorCode: ErrorCode.E185,
+      });
+      expect(
+        mockDb.query.outsourcingOrderItems.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects the same source line twice with 400 E186 and reads nothing', async () => {
+      expect(
+        await errorOf(create(receiptBody([receiptLine(), receiptLine()]))),
+      ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E186 });
+      expect(
+        mockDb.query.outsourcingOrderItems.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a source line that does not exist with 404 E165', async () => {
+      sourceItems();
+
+      expect(await errorOf(create(receiptBody()))).toEqual({
+        status: HttpStatus.NOT_FOUND,
+        errorCode: ErrorCode.E165,
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      OutsourcingOrderStatus.DRAFT,
+      OutsourcingOrderStatus.PENDING_APPROVAL,
+      OutsourcingOrderStatus.APPROVED,
+      OutsourcingOrderStatus.REJECTED,
+      OutsourcingOrderStatus.CANCELLED,
+    ])(
+      'rejects a source order in %s with 409 E171 because the goods were never sent',
+      async (status) => {
+        sourceItems(orderItem({ outsourcingOrder: { status, supplierId } }));
+
+        expect(await errorOf(create(receiptBody()))).toEqual({
+          status: HttpStatus.CONFLICT,
+          errorCode: ErrorCode.E171,
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      OutsourcingOrderStatus.SENT,
+      OutsourcingOrderStatus.PARTIAL,
+      OutsourcingOrderStatus.WAITING_QC,
+      OutsourcingOrderStatus.COMPLETED,
+    ])('accepts a source order in %s', async (status) => {
+      sourceItems(orderItem({ outsourcingOrder: { status, supplierId } }));
+
+      await create(receiptBody());
+
+      expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a source order of another supplier with 400 E187', async () => {
+      sourceItems(
+        orderItem({
+          outsourcingOrder: {
+            status: OutsourcingOrderStatus.SENT,
+            supplierId: 'other-supplier-id',
+          },
+        }),
+      );
+
+      expect(await errorOf(create(receiptBody()))).toEqual({
+        status: HttpStatus.BAD_REQUEST,
+        errorCode: ErrorCode.E187,
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('reports the first failing line in the order sent, not a later missing line', async () => {
+      sourceItems(
+        orderItem({
+          outsourcingOrder: {
+            status: OutsourcingOrderStatus.SENT,
+            supplierId: 'other-supplier-id',
+          },
+        }),
+      );
+      const body = receiptBody([
+        receiptLine(),
+        receiptLine({ outsourcingOrderItemId: 'missing-item' }),
+      ]);
+
+      expect(await errorOf(create(body))).toMatchObject({
+        errorCode: ErrorCode.E187,
+      });
+    });
+
+    it('asks for the quantity already received on exactly the requested lines', async () => {
+      await create(receiptBody());
+
+      expect(getReceivedQuantityByOrderItemIds).toHaveBeenCalledWith(mockDb, [
+        'order-item-1',
+      ]);
+    });
+
+    describe('quantity against what was sent', () => {
+      it('rejects a quantity that goes over the remaining quantity with 400 E172', async () => {
+        jest
+          .mocked(getReceivedQuantityByOrderItemIds)
+          .mockResolvedValue(new Map([['order-item-1', 7]]));
+
+        expect(
+          await errorOf(create(receiptBody([receiptLine({ quantity: 4 })]))),
+        ).toEqual({
+          status: HttpStatus.BAD_REQUEST,
+          errorCode: ErrorCode.E172,
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+      });
+
+      it('accepts a quantity that exactly fills the remaining quantity', async () => {
+        jest
+          .mocked(getReceivedQuantityByOrderItemIds)
+          .mockResolvedValue(new Map([['order-item-1', 7]]));
+
+        await create(receiptBody([receiptLine({ quantity: 3 })]));
+
+        expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+      });
+
+      it('rejects a first receipt larger than the sent quantity', async () => {
+        expect(
+          await errorOf(create(receiptBody([receiptLine({ quantity: 10.5 })]))),
+        ).toMatchObject({ errorCode: ErrorCode.E172 });
+      });
+
+      it('fails the whole receipt when only one of two lines is over', async () => {
+        sourceItems(
+          orderItem(),
+          orderItem({ id: 'order-item-2', quantity: 2 }),
+        );
+        const body = receiptBody([
+          receiptLine(),
+          receiptLine({ outsourcingOrderItemId: 'order-item-2', quantity: 3 }),
+        ]);
+
+        expect(await errorOf(create(body))).toMatchObject({
+          errorCode: ErrorCode.E172,
+        });
+        expect(generateDocumentCode).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('what is written', () => {
+    it('inserts an OS-IN header already POSTED with a code and the caller as creator and poster', async () => {
+      await create(receiptBody([receiptLine()], { note: 'Nhận đợt 1' }));
+
+      expect(generateDocumentCode).toHaveBeenCalledWith(
+        tx,
+        DocumentType.OUTSOURCING_RECEIPT,
+      );
+      expect(tx.insert).toHaveBeenNthCalledWith(1, outsourcingReceipts);
+      expect(insertValues.mock.calls[0]).toEqual([
+        {
+          supplierId,
+          receiptDate,
+          note: 'Nhận đợt 1',
+          code: 'OS-IN-0001',
+          createdBy: userId,
+          status: OutsourcingReceiptStatus.POSTED,
+          postedBy: userId,
+          postedAt: now,
+        },
+      ]);
+    });
+
+    it('inserts the lines under the new receipt in the order sent, copying the source line snapshot', async () => {
+      await create(receiptBody([receiptLine({ note: 'Đạt' })]));
+
+      expect(tx.insert).toHaveBeenNthCalledWith(2, outsourcingReceiptItems);
+      expect(insertedItems()).toEqual([
+        {
+          outsourcingOrderItemId: 'order-item-1',
+          outsourcingOrderId: 'order-1',
+          itemCode: 'CT-1',
+          itemName: 'Chi tiết 1',
+          itemId: null,
+          quantity: 4,
+          weight: 20,
+          area: 1.5,
+          note: 'Đạt',
+          outsourcingReceiptId: receiptId,
+          sortOrder: 0,
+        },
+      ]);
+    });
+
+    it('does not write the job and operation of the source line onto the receipt line', async () => {
+      await create(receiptBody());
+
+      expect(insertedItems()[0]).not.toHaveProperty('productionJobId');
+      expect(insertedItems()[0]).not.toHaveProperty('productionJobOperationId');
+    });
+
+    it('takes weight and area from the source line unless the client sends them', async () => {
+      sourceItems(
+        orderItem(),
+        orderItem({ id: 'order-item-2', weight: 5, area: null }),
+      );
+      await create(
+        receiptBody([
+          receiptLine({ weight: 8, area: 0.5 }),
+          receiptLine({ outsourcingOrderItemId: 'order-item-2' }),
+        ]),
+      );
+
+      expect(insertedItems()).toMatchObject([
+        { weight: 8, area: 0.5, sortOrder: 0 },
+        { weight: 5, area: null, note: null, sortOrder: 1 },
+      ]);
+    });
+
+    it('keeps a zero weight the client sent instead of falling back to the source line', async () => {
+      await create(receiptBody([receiptLine({ weight: 0 })]));
+
+      expect(insertedItems()[0]).toMatchObject({ weight: 0 });
+    });
+  });
+
+  describe('IQC', () => {
+    it('creates no IQC when the receipt does not ask for QC', async () => {
+      await create(receiptBody());
+
+      expect(createInspections).not.toHaveBeenCalled();
+    });
+
+    it('creates one IQC line per receipt line, anchored to the job operation of its source line', async () => {
+      sourceItems(
+        orderItem(),
+        orderItem({
+          id: 'order-item-2',
+          productionJobId: null,
+          productionJobOperationId: null,
+        }),
+      );
+      insertValues.mockReset();
+      insertValues
+        .mockImplementationOnce((): unknown =>
+          chainable([{ id: receiptId, supplierId, requiresIqc: true }]),
+        )
+        .mockImplementationOnce((): unknown =>
+          chainable([
+            {
+              id: 'receipt-item-1',
+              itemId: null,
+              itemCode: 'CT-1',
+              itemName: 'Chi tiết 1',
+              quantity: 4,
+            },
+            {
+              id: 'receipt-item-2',
+              itemId: 'item-9',
+              itemCode: 'CT-2',
+              itemName: 'Chi tiết 2',
+              quantity: 2,
+            },
+          ]),
+        );
+
+      await create(
+        receiptBody(
+          [
+            receiptLine(),
+            receiptLine({
+              outsourcingOrderItemId: 'order-item-2',
+              quantity: 2,
+            }),
+          ],
+          { requiresIqc: true },
+        ),
+      );
+
+      expect(createInspections).toHaveBeenCalledWith(tx, {
+        outsourcingReceiptId: receiptId,
+        supplierId,
+        inspectionDate: now,
+        userId,
+        lines: [
+          {
+            outsourcingReceiptItemId: 'receipt-item-1',
+            itemId: null,
+            itemCode: 'CT-1',
+            itemName: 'Chi tiết 1',
+            quantity: 4,
+            productionJobId: 'job-1',
+            productionJobOperationId: 'job-operation-1',
+          },
+          {
+            outsourcingReceiptItemId: 'receipt-item-2',
+            itemId: 'item-9',
+            itemCode: 'CT-2',
+            itemName: 'Chi tiết 2',
+            quantity: 2,
+            productionJobId: null,
+            productionJobOperationId: null,
+          },
+        ],
+      });
+    });
+  });
+
+  describe('effects on the OS-OUT and on the job operation', () => {
+    it('recomputes each source order once, even when several lines come from it', async () => {
+      sourceItems(
+        orderItem(),
+        orderItem({ id: 'order-item-2', productionJobOperationId: null }),
+        orderItem({
+          id: 'order-item-3',
+          outsourcingOrderId: 'order-2',
+          productionJobOperationId: 'job-operation-3',
+        }),
+      );
+
+      await create(
+        receiptBody([
+          receiptLine(),
+          receiptLine({ outsourcingOrderItemId: 'order-item-2' }),
+          receiptLine({ outsourcingOrderItemId: 'order-item-3' }),
+        ]),
+      );
+
+      expect(
+        jest
+          .mocked(recomputeOutsourcingOrderStatus)
+          .mock.calls.map((call) => call[1]),
+      ).toEqual(['order-1', 'order-2']);
+      expect(recomputeOutsourcingOrderStatus).toHaveBeenCalledWith(
+        tx,
+        'order-1',
+      );
+    });
+
+    it('recomputes the progress of each distinct job operation and skips lines with none', async () => {
+      sourceItems(
+        orderItem(),
+        orderItem({ id: 'order-item-2', productionJobOperationId: null }),
+        orderItem({ id: 'order-item-3' }),
+      );
+
+      await create(
+        receiptBody([
+          receiptLine(),
+          receiptLine({ outsourcingOrderItemId: 'order-item-2' }),
+          receiptLine({ outsourcingOrderItemId: 'order-item-3' }),
+        ]),
+      );
+
+      expect(
+        jest
+          .mocked(recomputeOutsourcedOperationProgress)
+          .mock.calls.map((call) => call[1]),
+      ).toEqual(['job-operation-1']);
+      expect(recomputeOutsourcedOperationProgress).toHaveBeenCalledWith(
+        tx,
+        'job-operation-1',
+      );
+    });
+
+    it('writes the lines first, then the IQC, then the order status, then the operation progress', async () => {
+      insertValues.mockReset();
+      insertValues
+        .mockImplementationOnce((): unknown => {
+          callOrder.push('insert receipt');
+          return chainable([{ id: receiptId, supplierId, requiresIqc: true }]);
+        })
+        .mockImplementationOnce((): unknown => {
+          callOrder.push('insert items');
+          return chainable([
+            {
+              id: 'receipt-item-1',
+              itemId: null,
+              itemCode: 'CT-1',
+              itemName: 'Chi tiết 1',
+              quantity: 4,
+            },
+          ]);
+        });
+
+      await create(receiptBody([receiptLine()], { requiresIqc: true }));
+
+      expect(callOrder).toEqual([
+        'insert receipt',
+        'insert items',
+        'create inspections',
+        'recompute order',
+        'recompute progress',
+      ]);
+    });
+
+    it('touches no order status and no progress when a check fails', async () => {
+      sourceItems(
+        orderItem({
+          outsourcingOrder: {
+            status: OutsourcingOrderStatus.DRAFT,
+            supplierId,
+          },
+        }),
+      );
+
+      await errorOf(create(receiptBody()));
+
+      expect(recomputeOutsourcingOrderStatus).not.toHaveBeenCalled();
+      expect(recomputeOutsourcedOperationProgress).not.toHaveBeenCalled();
+      expect(createInspections).not.toHaveBeenCalled();
+    });
+  });
+});

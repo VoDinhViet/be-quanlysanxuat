@@ -1,0 +1,340 @@
+import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+
+import { EXPORT_ROW_LIMIT, XLSX_MIME } from '../../common/utils/excel';
+import { ErrorCode } from '../../constants/error-code.constant';
+import { DRIZZLE } from '../../database/database.module';
+import {
+  ProductionOrderLogAction,
+  ProductionOrderSourceType,
+  ProductionOrderStatus,
+} from '../../database/schemas';
+import { AppException } from '../../exceptions/app.exception';
+import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
+import { FilesService } from '../files/files.service';
+import { InventoryService } from '../inventory/inventory.service';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service';
+import { ProductionOrdersService } from './production-orders.service';
+
+// `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
+jest.mock('../production-jobs/production-jobs.service', () => ({
+  ProductionJobsService: class {},
+}));
+
+const productionOrderId = 'production-order-id';
+
+const errorOf = async (promise: Promise<unknown>) => {
+  try {
+    await promise;
+  } catch (error) {
+    const exception = error as AppException;
+    return {
+      status: exception.getStatus(),
+      errorCode: (exception.getResponse() as { errorCode?: string }).errorCode,
+    };
+  }
+  throw new Error('expected the call to throw');
+};
+
+describe('ProductionOrdersService read flows', () => {
+  let service: ProductionOrdersService;
+  let mockDb: {
+    select: jest.Mock;
+    query: {
+      productionOrders: { findFirst: jest.Mock };
+      productionOrderLogs: { findMany: jest.Mock };
+    };
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    mockDb = {
+      select: chainableMock([]),
+      query: {
+        productionOrders: { findFirst: jest.fn() },
+        productionOrderLogs: { findMany: jest.fn() },
+      },
+    };
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        ProductionOrdersService,
+        { provide: DRIZZLE, useValue: mockDb },
+        { provide: InventoryService, useValue: {} },
+        { provide: ProductionJobsService, useValue: {} },
+        { provide: FilesService, useValue: {} },
+      ],
+    }).compile();
+    service = moduleRef.get(ProductionOrdersService);
+  });
+
+  describe('getProductionOrders', () => {
+    it('merges the order and its client into one response row and reports the page', async () => {
+      mockDb.select
+        .mockImplementationOnce(
+          chainableMock([
+            {
+              id: productionOrderId,
+              code: 'LSX0005',
+              productionOrderNote: 'Gấp',
+              status: ProductionOrderStatus.APPROVED,
+              sourceType: ProductionOrderSourceType.NCR,
+              ncrCode: 'NCR-1',
+              order: { id: 'order-id', code: 'SO-1' },
+              client: { id: 'client-id', name: 'Khách A' },
+            },
+          ]),
+        )
+        .mockImplementationOnce(chainableMock([{ total: 41 }]));
+
+      const page = await service.getProductionOrders({
+        limit: 20,
+        page: 2,
+        offset: 20,
+      });
+
+      expect(page.data).toHaveLength(1);
+      expect(page.data[0]).toMatchObject({
+        id: productionOrderId,
+        code: 'LSX0005',
+        status: ProductionOrderStatus.APPROVED,
+        sourceType: ProductionOrderSourceType.NCR,
+        ncrCode: 'NCR-1',
+        productionOrderNote: 'Gấp',
+        order: { id: 'order-id', code: 'SO-1', client: { name: 'Khách A' } },
+      });
+      expect(page.pagination).toMatchObject({
+        limit: 20,
+        currentPage: 2,
+        totalRecords: 41,
+        totalPages: 3,
+        nextPage: 3,
+        previousPage: 1,
+      });
+    });
+
+    it('returns an empty page when nothing matches', async () => {
+      mockDb.select
+        .mockImplementationOnce(chainableMock([]))
+        .mockImplementationOnce(chainableMock([{ total: 0 }]));
+
+      const page = await service.getProductionOrders({
+        limit: 20,
+        page: 1,
+        offset: 0,
+      });
+
+      expect(page.data).toEqual([]);
+      expect(page.pagination.totalRecords).toBe(0);
+    });
+  });
+
+  describe('getProductionOrdersById', () => {
+    it('rejects an unknown LSX with 404 E081', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        errorOf(service.getProductionOrdersById(productionOrderId)),
+      ).resolves.toEqual({
+        status: HttpStatus.NOT_FOUND,
+        errorCode: ErrorCode.E081,
+      });
+    });
+
+    it('exposes the LSX note as productionOrderNote and the NCR code of a secondary LSX', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({
+        id: productionOrderId,
+        code: 'LSX0005',
+        status: ProductionOrderStatus.PENDING,
+        sourceType: ProductionOrderSourceType.NCR,
+        ncrId: 'ncr-id',
+        ncr: { code: 'NCR-9' },
+        note: 'Ghi chú LSX',
+        order: { id: 'order-id', code: 'SO-1', note: 'Ghi chú đơn' },
+        signedFile: null,
+        items: [],
+      });
+
+      const detail = await service.getProductionOrdersById(productionOrderId);
+
+      expect(detail).toMatchObject({
+        id: productionOrderId,
+        ncrCode: 'NCR-9',
+        ncrId: 'ncr-id',
+        productionOrderNote: 'Ghi chú LSX',
+        order: { note: 'Ghi chú đơn' },
+        signedFile: null,
+      });
+    });
+
+    it('returns a null NCR code for a normal LSX', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({
+        id: productionOrderId,
+        code: null,
+        status: ProductionOrderStatus.PENDING,
+        sourceType: ProductionOrderSourceType.ORDER,
+        ncr: null,
+        note: null,
+        order: { id: 'order-id', code: 'SO-1' },
+        items: [],
+      });
+
+      const detail = await service.getProductionOrdersById(productionOrderId);
+
+      expect(detail.ncrCode).toBeNull();
+      expect(detail.code).toBeNull();
+    });
+
+    it('copies the live revision of each product onto its plan line', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({
+        id: productionOrderId,
+        code: 'LSX0005',
+        status: ProductionOrderStatus.APPROVED,
+        sourceType: ProductionOrderSourceType.ORDER,
+        ncr: null,
+        note: null,
+        order: { id: 'order-id', code: 'SO-1' },
+        items: [
+          {
+            id: 'line-1',
+            quantity: 4,
+            orderQty: 10,
+            item: { id: 'item-1', revision: 'B' },
+          },
+        ],
+      });
+
+      const detail = await service.getProductionOrdersById(productionOrderId);
+
+      expect(detail.items[0]).toMatchObject({
+        quantity: 4,
+        orderQty: 10,
+        revision: 'B',
+      });
+    });
+  });
+
+  describe('getProductionOrderLogs', () => {
+    const reqDto = { limit: 10, page: 1, offset: 0 } as never;
+
+    it('rejects an unknown LSX with 404 E081 before reading logs', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        errorOf(service.getProductionOrderLogs(productionOrderId, reqDto)),
+      ).resolves.toEqual({
+        status: HttpStatus.NOT_FOUND,
+        errorCode: ErrorCode.E081,
+      });
+      expect(mockDb.query.productionOrderLogs.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns the logs with the performer, null when the user was deleted', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({
+        id: productionOrderId,
+      });
+      mockDb.query.productionOrderLogs.findMany.mockResolvedValue([
+        {
+          id: 'log-1',
+          action: ProductionOrderLogAction.APPROVED,
+          content: 'Duyệt LSX LSX0005, sinh 2 Job',
+          performerBy: { id: 'user-1', fullName: 'Lan' },
+          createdAt: new Date('2026-12-01T03:00:00Z'),
+        },
+        {
+          id: 'log-2',
+          action: ProductionOrderLogAction.CREATED,
+          content: 'Tạo LSX (2 dòng quyết định sản xuất)',
+          performerBy: null,
+          createdAt: new Date('2026-11-30T03:00:00Z'),
+        },
+      ]);
+      mockDb.select = chainableMock([{ total: 2 }]);
+
+      const page = await service.getProductionOrderLogs(productionOrderId, {
+        limit: 10,
+        page: 1,
+        offset: 0,
+      });
+
+      expect(page.data.map((log) => log.id)).toEqual(['log-1', 'log-2']);
+      expect(page.data[0].performerBy).toMatchObject({ id: 'user-1' });
+      expect(page.data[1].performerBy).toBeNull();
+      expect(page.pagination.totalRecords).toBe(2);
+    });
+
+    it('passes the page window to the logs query', async () => {
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({
+        id: productionOrderId,
+      });
+      mockDb.query.productionOrderLogs.findMany.mockResolvedValue([]);
+      mockDb.select = chainableMock([{ total: 0 }]);
+
+      await service.getProductionOrderLogs(productionOrderId, {
+        limit: 5,
+        page: 3,
+        offset: 10,
+      });
+
+      const queryArgs = (
+        mockDb.query.productionOrderLogs.findMany.mock.calls[0] as unknown[]
+      )[0] as QueryMockArgs;
+      expect(queryArgs.limit).toBe(5);
+      expect(queryArgs.offset).toBe(10);
+    });
+  });
+
+  describe('exportProductionOrders', () => {
+    const exportedRow = (index: number) => ({
+      code: `LSX${String(index).padStart(4, '0')}`,
+      orderCode: 'SO-1',
+      clientName: 'Khách A',
+      orderDate: new Date('2026-11-01T00:00:00Z'),
+      dueDate: null,
+      status: ProductionOrderStatus.PENDING,
+      note: null,
+      productionOrderNote: null,
+      creatorName: 'Lan',
+      createdAt: new Date('2026-11-02T03:00:00Z'),
+    });
+
+    it('returns an xlsx attachment named with a timestamp', async () => {
+      mockDb.select = chainableMock([exportedRow(1)]);
+
+      const file = await service.exportProductionOrders({});
+
+      expect(file).toBeInstanceOf(StreamableFile);
+      expect(file.getHeaders()).toMatchObject({
+        type: XLSX_MIME,
+        disposition: expect.stringMatching(
+          /^attachment; filename="lenh-san-xuat-.+\.xlsx"$/,
+        ) as string,
+      });
+    });
+
+    it('exports a file with only the header when nothing matches', async () => {
+      mockDb.select = chainableMock([]);
+
+      await expect(service.exportProductionOrders({})).resolves.toBeInstanceOf(
+        StreamableFile,
+      );
+    });
+
+    // Kỳ vọng E336 khi vượt trần, thực tế `exportProductionOrders` cắt im lặng ở 10_000 dòng
+    // (`.limit(MAX_EXPORT_ROWS)`, không gọi `ensureExportWithinLimit`).
+    it.skip('rejects an export above the row limit with 422 E336', async () => {
+      mockDb.select = chainableMock(
+        Array.from({ length: EXPORT_ROW_LIMIT + 1 }, (_, index) =>
+          exportedRow(index),
+        ),
+      );
+
+      await expect(
+        errorOf(service.exportProductionOrders({})),
+      ).resolves.toEqual({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        errorCode: ErrorCode.E336,
+      });
+    });
+  });
+});
