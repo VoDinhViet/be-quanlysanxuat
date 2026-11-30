@@ -6,7 +6,7 @@ These rules win over anything in `.claude/rules/ecc/` when they conflict. `ecc/`
 
 ## Not done in this project
 
-- Tests follow `testing.md` (e2e on `qlsx_test` first, unit for pure logic). `ecc:tdd-guide` is never used,
+- Tests follow `testing.md` (unit specs next to the code, no e2e). `ecc:tdd-guide` is never used,
   and the ECC TDD and 80% coverage requirements do not apply. Do not add spec files to a fix or feature
   unless the user asks in that request; the test batches are their own work.
 - After finishing each PH ticket, run an end-to-end check of the whole affected flow on the local stack
@@ -48,7 +48,7 @@ How to run them:
 
 ## Hard rules
 
-- **Verify with** `npx tsc --noEmit` and `pnpm lint`. Run the e2e file and specs of the domain you touched (`pnpm test:e2e test/<domain>`, `npx jest <spec>`). A spec that imports `PdfRendererService` must `jest.mock(...)` it (puppeteer is ESM-only).
+- **Verify with** `npx tsc --noEmit` and `pnpm lint`. Run the specs of the domain you touched (`npx jest src/api/<domain> --forceExit`). A spec that imports `PdfRendererService` must `jest.mock(...)` it (puppeteer is ESM-only).
 - **Never run destructive scripts or `pnpm db:migrate`** against the remote dev/prod databases without approval. `drizzle-kit` is interactive: ask the user to run it.
 
 ## Project deltas to ECC rules

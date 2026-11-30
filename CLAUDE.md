@@ -9,9 +9,7 @@ pnpm start:dev          # API at http://localhost:$PORT/api, Swagger at /api-doc
 pnpm build              # nest build (output in dist/src/main)
 pnpm lint               # eslint --fix
 npx tsc --noEmit        # type check; run with lint after coding
-npx jest path/to/file.spec.ts
-pnpm test:db:prepare   # rebuild DB qlsx_test (full copy of qlsx + migrations)
-pnpm test:e2e           # e2e on qlsx_test; one file: pnpm test:e2e test/<domain>
+npx jest path/to/file.spec.ts --forceExit   # unit specs next to the code; no DB needed
 pnpm db:generate | db:migrate | db:check-drift
 ```
 
