@@ -1,0 +1,69 @@
+import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
+
+const DEFAULT_CAP = 95 * 1024 * 1024;
+
+// Cấu hình đọc env lúc nạp module nên mỗi ca phải nạp lại module.
+const loadMulterOptions = (
+  env: Record<string, string | undefined>,
+): MulterOptions => {
+  const original = {
+    image: process.env.UPLOAD_MAX_IMAGE_SIZE,
+    document: process.env.UPLOAD_MAX_DOCUMENT_SIZE,
+  };
+  restoreEnv('UPLOAD_MAX_IMAGE_SIZE', env.image);
+  restoreEnv('UPLOAD_MAX_DOCUMENT_SIZE', env.document);
+  jest.resetModules();
+  try {
+    return jest.requireActual<typeof import('./multer.config')>(
+      './multer.config',
+    ).multerOptions;
+  } finally {
+    restoreEnv('UPLOAD_MAX_IMAGE_SIZE', original.image);
+    restoreEnv('UPLOAD_MAX_DOCUMENT_SIZE', original.document);
+  }
+};
+
+const restoreEnv = (name: string, value: string | undefined) => {
+  if (value === undefined) {
+    delete process.env[name];
+  } else {
+    process.env[name] = value;
+  }
+};
+
+describe('multerOptions', () => {
+  it('buffers the upload in memory so nothing reaches disk before validation', () => {
+    const options = loadMulterOptions({});
+
+    expect(options.storage).toBeDefined();
+    expect(Object.getPrototypeOf(options.storage as object)).toHaveProperty(
+      '_handleFile',
+    );
+  });
+
+  it('decodes file names as utf8 to keep Vietnamese diacritics', () => {
+    const options = loadMulterOptions({});
+
+    expect(options.defParamCharset).toBe('utf8');
+  });
+
+  it('defaults the coarse size ceiling to 95MB', () => {
+    const options = loadMulterOptions({});
+
+    expect(options.limits?.fileSize).toBe(DEFAULT_CAP);
+  });
+
+  it('uses the larger of the image and document caps', () => {
+    const documentLarger = loadMulterOptions({
+      image: '1000',
+      document: '5000',
+    });
+    const imageLarger = loadMulterOptions({
+      image: '9000',
+      document: '2000',
+    });
+
+    expect(documentLarger.limits?.fileSize).toBe(5000);
+    expect(imageLarger.limits?.fileSize).toBe(9000);
+  });
+});
