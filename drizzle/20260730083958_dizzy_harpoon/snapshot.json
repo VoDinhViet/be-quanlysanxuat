@@ -1,0 +1,921 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df6125e1-c08a-402d-80a3-d37bf64376fa",
+  "prevIds": [
+    "40ac0c7a-67bb-45b2-b1a8-e0512ae99a33"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_job_log_action",
+        "n|enum|public.production_job_log_action",
+        "e|enum|public.production_job_log_action",
+        "n|type|public.production_job_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_status"
+      ],
+      "writes": [
+        "s|enum|public.production_job_status",
+        "n|enum|public.production_job_status",
+        "e|enum|public.production_job_status",
+        "n|type|public.production_job_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_logs"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_logs",
+        "n|tbl|public.production_job_logs",
+        "e|tbl|public.production_job_logs",
+        "n|rel|public.production_job_logs",
+        "n|type|public.production_job_logs",
+        "n|rel|public.production_job_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.production_job_log_action"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.status",
+        "n|col|public.production_jobs.status",
+        "e|col|public.production_jobs.status"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|enum|public.production_job_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "produced_qty"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.produced_qty",
+        "n|col|public.production_jobs.produced_qty",
+        "e|col|public.production_jobs.produced_qty"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "rejected_qty"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.rejected_qty",
+        "n|col|public.production_jobs.rejected_qty",
+        "e|col|public.production_jobs.rejected_qty"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "started_by"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.started_by",
+        "n|col|public.production_jobs.started_by",
+        "e|col|public.production_jobs.started_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "started_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.started_at",
+        "n|col|public.production_jobs.started_at",
+        "e|col|public.production_jobs.started_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "completed_by"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.completed_by",
+        "n|col|public.production_jobs.completed_by",
+        "e|col|public.production_jobs.completed_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "completed_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.completed_at",
+        "n|col|public.production_jobs.completed_at",
+        "e|col|public.production_jobs.completed_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "cancelled_by"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.cancelled_by",
+        "n|col|public.production_jobs.cancelled_by",
+        "e|col|public.production_jobs.cancelled_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "cancelled_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.cancelled_at",
+        "n|col|public.production_jobs.cancelled_at",
+        "e|col|public.production_jobs.cancelled_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "cancel_reason"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.cancel_reason",
+        "n|col|public.production_jobs.cancel_reason",
+        "e|col|public.production_jobs.cancel_reason"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_logs",
+        "idx_production_job_logs_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_logs_job_id",
+        "n|idx|public.idx_production_job_logs_job_id",
+        "e|idx|public.idx_production_job_logs_job_id",
+        "n|rel|public.idx_production_job_logs_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|col|public.production_job_logs.job_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_jobs",
+        "idx_production_jobs_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_jobs_status",
+        "n|idx|public.idx_production_jobs_status",
+        "e|idx|public.idx_production_jobs_status",
+        "n|rel|public.idx_production_jobs_status"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_logs.production_job_logs_job_id_production_jobs_id_fk",
+        "n|fk|public.production_job_logs.production_job_logs_job_id_production_jobs_id_fk",
+        "e|fk|public.production_job_logs.production_job_logs_job_id_production_jobs_id_fk",
+        "n|con|public.production_job_logs.production_job_logs_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_job_logs.job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_logs.production_job_logs_performed_by_credentials_id_fk",
+        "n|fk|public.production_job_logs.production_job_logs_performed_by_credentials_id_fk",
+        "e|fk|public.production_job_logs.production_job_logs_performed_by_credentials_id_fk",
+        "n|con|public.production_job_logs.production_job_logs_performed_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.production_job_logs.performed_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_started_by_credentials_id_fk",
+        "n|fk|public.production_jobs.production_jobs_started_by_credentials_id_fk",
+        "e|fk|public.production_jobs.production_jobs_started_by_credentials_id_fk",
+        "n|con|public.production_jobs.production_jobs_started_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.production_jobs.started_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_completed_by_credentials_id_fk",
+        "n|fk|public.production_jobs.production_jobs_completed_by_credentials_id_fk",
+        "e|fk|public.production_jobs.production_jobs_completed_by_credentials_id_fk",
+        "n|con|public.production_jobs.production_jobs_completed_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.production_jobs.completed_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk",
+        "n|fk|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk",
+        "e|fk|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk",
+        "n|con|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.production_jobs.cancelled_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_report_qty",
+        "n|ck|public.production_jobs.chk_production_jobs_report_qty",
+        "e|ck|public.production_jobs.chk_production_jobs_report_qty",
+        "n|con|public.production_jobs.chk_production_jobs_report_qty"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.produced_qty",
+        "n|col|public.production_jobs.rejected_qty",
+        "n|col|public.production_jobs.quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_status_fields",
+        "n|ck|public.production_jobs.chk_production_jobs_status_fields",
+        "e|ck|public.production_jobs.chk_production_jobs_status_fields",
+        "n|con|public.production_jobs.chk_production_jobs_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status",
+        "n|col|public.production_jobs.started_at",
+        "n|col|public.production_jobs.completed_at",
+        "n|col|public.production_jobs.cancelled_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_log_action",
+        "values": [
+          "STARTED",
+          "REPORTED",
+          "PAUSED",
+          "RESUMED",
+          "COMPLETED",
+          "CANCELLED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_status",
+        "values": [
+          "PENDING",
+          "IN_PROGRESS",
+          "PAUSED",
+          "COMPLETED",
+          "CANCELLED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "action",
+        "type": "production_job_log_action",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "content",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "performed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "status",
+        "type": "production_job_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PENDING'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "produced_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "rejected_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "started_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "started_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "completed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "completed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "cancelled_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "cancelled_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "cancel_reason",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "idx_production_job_logs_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "idx_production_jobs_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "production_job_logs_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "production_job_logs_performed_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "performed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "production_jobs_started_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "started_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "production_jobs_completed_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "completed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "production_jobs_cancelled_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "cancelled_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "production_job_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "chk_production_jobs_report_qty",
+        "value": "produced_qty >= 0 AND rejected_qty >= 0 AND produced_qty + rejected_qty <= quantity",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "chk_production_jobs_status_fields",
+        "value": "(status = 'PENDING' AND started_at IS NULL AND completed_at IS NULL AND cancelled_at IS NULL)\n          OR (status = 'IN_PROGRESS')\n          OR (status = 'PAUSED')\n          OR (status = 'COMPLETED' AND completed_at IS NOT NULL)\n          OR (status = 'CANCELLED' AND cancelled_at IS NOT NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

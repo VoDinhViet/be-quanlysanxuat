@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d96508e2-cc12-4198-b00a-fba033429873",
+  "prevIds": [
+    "5b47466d-9be2-4b2e-bf49-585d7f910a6e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "client_contact_id"
+      ],
+      "writes": [
+        "s|col|public.orders.client_contact_id",
+        "n|col|public.orders.client_contact_id",
+        "e|col|public.orders.client_contact_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_client_contact_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_client_contact_id",
+        "n|idx|public.idx_orders_client_contact_id",
+        "e|idx|public.idx_orders_client_contact_id",
+        "n|rel|public.idx_orders_client_contact_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.client_contact_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_client_contact_id_client_contacts_id_fk",
+        "n|fk|public.orders.orders_client_contact_id_client_contacts_id_fk",
+        "e|fk|public.orders.orders_client_contact_id_client_contacts_id_fk",
+        "n|con|public.orders.orders_client_contact_id_client_contacts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.client_contacts",
+        "n|sch|public",
+        "n|col|public.orders.client_contact_id",
+        "n|col|public.client_contacts.id",
+        "e|uniqueness|public.client_contacts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "client_contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "idx_orders_client_contact_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_contact_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_client_contact_id_client_contacts_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "client_contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "client_contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

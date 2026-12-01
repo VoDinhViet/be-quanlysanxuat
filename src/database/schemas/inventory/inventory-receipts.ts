@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -16,14 +15,13 @@ import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
 } from './inventory-documents';
-import { inventoryReceiptFiles } from './inventory-receipt-files';
-import { inventoryReceiptItems } from './inventory-receipt-items';
 import { clients } from '../clients/clients';
 import { productionJobs } from '../production/production-jobs';
 import { productionOrders } from '../production/production-orders';
 import { purchaseRequests } from '../purchase-requests/purchase-requests';
 import { suppliers } from '../suppliers/suppliers';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Nguồn nhập (cột `receipt_type`). `OTHER` = "Nhập từ khác": không có đối tác bên ngoài (không PO,
@@ -79,7 +77,7 @@ export const inventoryReceiptAssetTypeEnum = pgEnum(
 export const inventoryReceipts = pgTable(
   'inventory_receipts',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     receiptType: inventoryReceiptTypeEnum('receipt_type').notNull(),
     stockKind: receiptStockKindEnum('stock_kind')
@@ -135,11 +133,7 @@ export const inventoryReceipts = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_inventory_receipts_status').on(table.status),
@@ -163,46 +157,6 @@ export const inventoryReceipts = pgTable(
       sql`NOT (supplier_id IS NOT NULL AND client_id IS NOT NULL)`,
     ),
   ],
-);
-
-export const inventoryReceiptsRelations = relations(
-  inventoryReceipts,
-  ({ one, many }) => ({
-    supplier: one(suppliers, {
-      fields: [inventoryReceipts.supplierId],
-      references: [suppliers.id],
-    }),
-    client: one(clients, {
-      fields: [inventoryReceipts.clientId],
-      references: [clients.id],
-    }),
-    purchaseRequest: one(purchaseRequests, {
-      fields: [inventoryReceipts.purchaseRequestId],
-      references: [purchaseRequests.id],
-    }),
-    productionOrder: one(productionOrders, {
-      fields: [inventoryReceipts.productionOrderId],
-      references: [productionOrders.id],
-    }),
-    productionJob: one(productionJobs, {
-      fields: [inventoryReceipts.productionJobId],
-      references: [productionJobs.id],
-    }),
-    confirmerBy: one(users, {
-      fields: [inventoryReceipts.confirmedBy],
-      references: [users.id],
-    }),
-    posterBy: one(users, {
-      fields: [inventoryReceipts.postedBy],
-      references: [users.id],
-    }),
-    creatorBy: one(users, {
-      fields: [inventoryReceipts.createdBy],
-      references: [users.id],
-    }),
-    items: many(inventoryReceiptItems),
-    files: many(inventoryReceiptFiles),
-  }),
 );
 
 export type InventoryReceiptSelect = typeof inventoryReceipts.$inferSelect;

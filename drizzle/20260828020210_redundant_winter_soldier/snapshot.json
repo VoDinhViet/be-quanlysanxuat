@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6277b5cb-2a59-4261-9fd3-d439fb7dfe54",
+  "prevIds": [
+    "f3d68990-3d87-46c8-bc56-6f23420633f5"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_requests"
+      ],
+      "writes": [
+        "s|ck|public.qc_requests.chk_qc_requests_incoming_supplier",
+        "n|ck|public.qc_requests.chk_qc_requests_incoming_supplier",
+        "e|ck|public.qc_requests.chk_qc_requests_incoming_supplier",
+        "n|con|public.qc_requests.chk_qc_requests_incoming_supplier"
+      ],
+      "reads": [
+        "n|tbl|public.qc_requests",
+        "n|sch|public",
+        "e|col|public.qc_requests.kind",
+        "e|col|public.qc_requests.supplier_id",
+        "e|col|public.qc_requests.client_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_requests\",\"chk_qc_requests_incoming_supplier\"]"
+    }
+  ]
+}

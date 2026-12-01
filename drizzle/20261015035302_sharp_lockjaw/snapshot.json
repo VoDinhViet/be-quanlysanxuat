@@ -1,0 +1,437 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e26ea8f8-0817-43df-b821-874f8de15531",
+  "prevIds": [
+    "e0f77942-da36-418e-9004-b31b6ea6dc4b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_request_status"
+      ],
+      "writes": [
+        "s|enum|public.payment_request_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_request_log_action"
+      ],
+      "writes": [
+        "s|enum|public.payment_request_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "sent_by"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.sent_by",
+        "n|col|public.payment_requests.sent_by",
+        "e|col|public.payment_requests.sent_by"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "sent_at"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.sent_at",
+        "n|col|public.payment_requests.sent_at",
+        "e|col|public.payment_requests.sent_at"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "rejected_by"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.rejected_by",
+        "n|col|public.payment_requests.rejected_by",
+        "e|col|public.payment_requests.rejected_by"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "rejected_at"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.rejected_at",
+        "n|col|public.payment_requests.rejected_at",
+        "e|col|public.payment_requests.rejected_at"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "rejection_reason"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.rejection_reason",
+        "n|col|public.payment_requests.rejection_reason",
+        "e|col|public.payment_requests.rejection_reason"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|public.payment_requests.status.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.status",
+        "n|enum|public.payment_request_status"
+      ],
+      "sqlHash": "49319f8f5743e094"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_requests",
+        "idx_payment_requests_sent_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_payment_requests_sent_by",
+        "n|idx|public.idx_payment_requests_sent_by",
+        "e|idx|public.idx_payment_requests_sent_by",
+        "n|rel|public.idx_payment_requests_sent_by"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.sent_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_requests",
+        "idx_payment_requests_rejected_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_payment_requests_rejected_by",
+        "n|idx|public.idx_payment_requests_rejected_by",
+        "e|idx|public.idx_payment_requests_rejected_by",
+        "n|rel|public.idx_payment_requests_rejected_by"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.rejected_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_requests"
+      ],
+      "writes": [
+        "s|fk|public.payment_requests.payment_requests_sent_by_users_id_fk",
+        "n|fk|public.payment_requests.payment_requests_sent_by_users_id_fk",
+        "e|fk|public.payment_requests.payment_requests_sent_by_users_id_fk",
+        "n|con|public.payment_requests.payment_requests_sent_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.payment_requests.sent_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_requests"
+      ],
+      "writes": [
+        "s|fk|public.payment_requests.payment_requests_rejected_by_users_id_fk",
+        "n|fk|public.payment_requests.payment_requests_rejected_by_users_id_fk",
+        "e|fk|public.payment_requests.payment_requests_rejected_by_users_id_fk",
+        "n|con|public.payment_requests.payment_requests_rejected_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.payment_requests.rejected_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "sent_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "sent_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "rejected_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "rejected_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "rejection_reason",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "idx_payment_requests_sent_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sent_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "idx_payment_requests_rejected_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "rejected_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "payment_requests_sent_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "sent_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "payment_requests_rejected_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "rejected_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_request_status\"]",
+      "set": {
+        "values": [
+          "DRAFT",
+          "PENDING",
+          "REJECTED",
+          "PAID",
+          "CANCELLED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_request_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "PAID",
+          "CANCELLED",
+          "ADVANCE_PAYMENT_UPDATED",
+          "EXTRA_COST_UPDATED",
+          "SENT",
+          "REJECTED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_requests\",\"status\"]",
+      "set": {
+        "default": "'DRAFT'"
+      }
+    }
+  ]
+}

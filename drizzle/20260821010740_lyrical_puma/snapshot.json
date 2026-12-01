@@ -1,0 +1,1071 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1a20babb-914b-465f-9f70-1ab0fde4b6fe",
+  "prevIds": [
+    "d9daed2b-3fdf-4f9f-8bf2-f06737c00fce"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_items"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_items",
+        "n|tbl|public.production_job_items",
+        "e|tbl|public.production_job_items",
+        "n|rel|public.production_job_items",
+        "n|type|public.production_job_items",
+        "n|rel|public.production_job_items_pkey",
+        "n|rel|public.uq_production_job_items_item_code_name"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_units"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_units",
+        "n|tbl|public.production_job_units",
+        "e|tbl|public.production_job_units",
+        "n|rel|public.production_job_units",
+        "n|type|public.production_job_units",
+        "n|rel|public.production_job_units_pkey",
+        "n|rel|public.uq_production_job_units_unit_code_name"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_issues",
+        "n|tbl|public.production_job_issues",
+        "e|tbl|public.production_job_issues",
+        "n|rel|public.production_job_issues",
+        "n|type|public.production_job_issues",
+        "n|rel|public.production_job_issues_pkey",
+        "n|rel|public.uq_production_job_issues_job_item"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_materials",
+        "n|tbl|public.production_job_materials",
+        "e|tbl|public.production_job_materials",
+        "n|rel|public.production_job_materials",
+        "n|type|public.production_job_materials"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_issues",
+        "idx_production_job_issues_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_issues_item_id",
+        "n|idx|public.idx_production_job_issues_item_id",
+        "e|idx|public.idx_production_job_issues_item_id",
+        "n|rel|public.idx_production_job_issues_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|col|public.production_job_issues.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_issues",
+        "idx_production_job_issues_production_job_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_issues_production_job_item_id",
+        "n|idx|public.idx_production_job_issues_production_job_item_id",
+        "e|idx|public.idx_production_job_issues_production_job_item_id",
+        "n|rel|public.idx_production_job_issues_production_job_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|col|public.production_job_issues.production_job_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_issues",
+        "idx_production_job_issues_production_job_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_issues_production_job_unit_id",
+        "n|idx|public.idx_production_job_issues_production_job_unit_id",
+        "e|idx|public.idx_production_job_issues_production_job_unit_id",
+        "n|rel|public.idx_production_job_issues_production_job_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|col|public.production_job_issues.production_job_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_issues",
+        "idx_production_job_issues_image_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_issues_image_file_id",
+        "n|idx|public.idx_production_job_issues_image_file_id",
+        "e|idx|public.idx_production_job_issues_image_file_id",
+        "n|rel|public.idx_production_job_issues_image_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|col|public.production_job_issues.image_file_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_items.production_job_items_item_id_items_id_fk",
+        "n|fk|public.production_job_items.production_job_items_item_id_items_id_fk",
+        "e|fk|public.production_job_items.production_job_items_item_id_items_id_fk",
+        "n|con|public.production_job_items.production_job_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.production_job_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_units"
+      ],
+      "writes": [
+        "s|fk|public.production_job_units.production_job_units_unit_id_units_id_fk",
+        "n|fk|public.production_job_units.production_job_units_unit_id_units_id_fk",
+        "e|fk|public.production_job_units.production_job_units_unit_id_units_id_fk",
+        "n|con|public.production_job_units.production_job_units_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_units",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.production_job_units.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|fk|public.production_job_issues.production_job_issues_production_job_id_production_jobs_id_fk",
+        "n|fk|public.production_job_issues.production_job_issues_production_job_id_production_jobs_id_fk",
+        "e|fk|public.production_job_issues.production_job_issues_production_job_id_production_jobs_id_fk",
+        "n|con|public.production_job_issues.production_job_issues_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_job_issues.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|fk|public.production_job_issues.production_job_issues_item_id_items_id_fk",
+        "n|fk|public.production_job_issues.production_job_issues_item_id_items_id_fk",
+        "e|fk|public.production_job_issues.production_job_issues_item_id_items_id_fk",
+        "n|con|public.production_job_issues.production_job_issues_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.production_job_issues.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|fk|public.production_job_issues.production_job_issues_production_job_item_id_production_job_ite",
+        "n|fk|public.production_job_issues.production_job_issues_production_job_item_id_production_job_ite",
+        "e|fk|public.production_job_issues.production_job_issues_production_job_item_id_production_job_ite",
+        "n|con|public.production_job_issues.production_job_issues_production_job_item_id_production_job_ite"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|tbl|public.production_job_items",
+        "n|sch|public",
+        "n|col|public.production_job_issues.production_job_item_id",
+        "n|col|public.production_job_items.id",
+        "e|uniqueness|public.production_job_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|fk|public.production_job_issues.production_job_issues_production_job_unit_id_production_job_uni",
+        "n|fk|public.production_job_issues.production_job_issues_production_job_unit_id_production_job_uni",
+        "e|fk|public.production_job_issues.production_job_issues_production_job_unit_id_production_job_uni",
+        "n|con|public.production_job_issues.production_job_issues_production_job_unit_id_production_job_uni"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|tbl|public.production_job_units",
+        "n|sch|public",
+        "n|col|public.production_job_issues.production_job_unit_id",
+        "n|col|public.production_job_units.id",
+        "e|uniqueness|public.production_job_units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fk",
+        "n|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fk",
+        "e|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fk",
+        "n|con|public.production_job_issues.production_job_issues_image_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.production_job_issues.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_issues",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "image_file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "unit_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "required_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "idx_production_job_issues_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "idx_production_job_issues_production_job_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "idx_production_job_issues_production_job_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "idx_production_job_issues_image_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "image_file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "production_job_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "production_job_units_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_issues_production_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_issues_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_issues_production_job_item_id_production_job_ite",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_issues_production_job_unit_id_production_job_uni",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_issues_image_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "image_file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "production_job_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "production_job_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "production_job_issues_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_items",
+        "name": "uq_production_job_items_item_code_name",
+        "nameExplicit": true,
+        "columns": [
+          "item_id",
+          "code",
+          "name"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_units",
+        "name": "uq_production_job_units_unit_code_name",
+        "nameExplicit": true,
+        "columns": [
+          "unit_id",
+          "code",
+          "name"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "uq_production_job_issues_job_item",
+        "nameExplicit": true,
+        "columns": [
+          "production_job_id",
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_issues",
+        "name": "chk_production_job_issues_qty",
+        "value": "(unit_qty IS NULL OR unit_qty > 0) AND required_qty > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"production_job_materials\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"production_job_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"unit_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"required_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"material_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"material_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"unit_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"unit_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"image_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_job_materials_image_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_job_materials_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_materials\",\"production_job_materials_production_job_id_production_jobs_id_f\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_materials\",\"production_job_materials_image_file_id_files_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_materials\",\"production_job_materials_item_id_items_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"production_job_materials\",\"production_job_materials_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"production_job_materials\",\"uq_production_job_materials_job_item\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_job_materials\",\"chk_production_job_materials_qty\"]"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3fb7dfb9-9bcf-4732-8d3b-e889a7cbfc69",
+  "prevIds": [
+    "77680dd1-7f93-4647-8368-66bb99581e5e"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_order_items"
+      ],
+      "writes": [
+        "s|uq|public.outsourcing_order_items.uq_outsourcing_order_items_order_operation",
+        "n|uq|public.outsourcing_order_items.uq_outsourcing_order_items_order_operation",
+        "e|uq|public.outsourcing_order_items.uq_outsourcing_order_items_order_operation",
+        "n|con|public.outsourcing_order_items.uq_outsourcing_order_items_order_operation",
+        "n|rel|public.uq_outsourcing_order_items_order_operation"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public",
+        "e|col|public.outsourcing_order_items.outsourcing_order_id",
+        "e|col|public.outsourcing_order_items.production_job_operation_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.outsourcing_order_items.outsourcing_order_id.production_job_operation_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"outsourcing_order_items\",\"uq_outsourcing_order_items_order_operation\"]"
+    }
+  ]
+}

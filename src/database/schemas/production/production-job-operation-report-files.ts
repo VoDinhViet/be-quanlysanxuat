@@ -1,8 +1,8 @@
-import { relations } from 'drizzle-orm';
-import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { productionJobOperationReports } from './production-job-operation-reports';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Ảnh đính kèm của một lần báo cáo (`production_job_operation_reports`), nhiều ảnh mỗi lần.
@@ -12,7 +12,7 @@ import { productionJobOperationReports } from './production-job-operation-report
 export const productionJobOperationReportFiles = pgTable(
   'production_job_operation_report_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     reportId: uuid('report_id')
       .notNull()
       .references(() => productionJobOperationReports.id, {
@@ -21,7 +21,7 @@ export const productionJobOperationReportFiles = pgTable(
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_production_job_operation_report_files_report_id').on(
@@ -29,20 +29,6 @@ export const productionJobOperationReportFiles = pgTable(
     ),
     index('idx_production_job_operation_report_files_file_id').on(table.fileId),
   ],
-);
-
-export const productionJobOperationReportFilesRelations = relations(
-  productionJobOperationReportFiles,
-  ({ one }) => ({
-    report: one(productionJobOperationReports, {
-      fields: [productionJobOperationReportFiles.reportId],
-      references: [productionJobOperationReports.id],
-    }),
-    file: one(files, {
-      fields: [productionJobOperationReportFiles.fileId],
-      references: [files.id],
-    }),
-  }),
 );
 
 export type ProductionJobOperationReportFileSelect =

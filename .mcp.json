@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "drizzle": {
+      "command": "pnpm",
+      "args": ["exec", "drizzle-kit", "mcp"]
+    }
+  }
+}

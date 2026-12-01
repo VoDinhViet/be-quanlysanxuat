@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -76,10 +76,10 @@ export class InventoryPostingService {
     document: ReverseDocumentInput,
   ): Promise<void> {
     const originalTransactions = await tx.query.inventoryTransactions.findMany({
-      where: and(
-        eq(inventoryTransactions.referenceType, document.referenceType),
-        eq(inventoryTransactions.referenceId, document.referenceId),
-      ),
+      where: {
+        referenceType: document.referenceType,
+        referenceId: document.referenceId,
+      },
     });
 
     // Cùng lý do với `postDocument`: khoá theo thứ tự `itemId`, không theo thứ tự bút toán.

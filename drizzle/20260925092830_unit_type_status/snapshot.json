@@ -1,0 +1,143 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cf14065c-1dfb-404a-9fa6-0d78fce030e1",
+  "prevIds": [
+    "c3476f3d-d9dc-4867-8dbf-579a6c06cb9c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "unit_status"
+      ],
+      "writes": [
+        "s|enum|public.unit_status",
+        "n|enum|public.unit_status",
+        "e|enum|public.unit_status",
+        "n|type|public.unit_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "unit_type"
+      ],
+      "writes": [
+        "s|enum|public.unit_type",
+        "n|enum|public.unit_type",
+        "e|enum|public.unit_type",
+        "n|type|public.unit_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "units",
+        "type"
+      ],
+      "writes": [
+        "s|col|public.units.type",
+        "n|col|public.units.type",
+        "e|col|public.units.type"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|enum|public.unit_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "units",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.units.status",
+        "n|col|public.units.status",
+        "e|col|public.units.status"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|enum|public.unit_status"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "unit_status",
+        "values": [
+          "ACTIVE",
+          "INACTIVE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "unit_type",
+        "values": [
+          "QUANTITY",
+          "WEIGHT",
+          "LENGTH",
+          "VOLUME"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "type",
+        "type": "unit_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'QUANTITY'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "status",
+        "type": "unit_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ACTIVE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

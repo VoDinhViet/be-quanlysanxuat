@@ -1,0 +1,506 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "40ac0c7a-67bb-45b2-b1a8-e0512ae99a33",
+  "prevIds": [
+    "f04cad5b-4148-4da9-b94d-e7f0a0e1706b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "stock_receipt_subject"
+      ],
+      "writes": [
+        "s|enum|public.stock_receipt_subject",
+        "n|enum|public.stock_receipt_subject",
+        "e|enum|public.stock_receipt_subject",
+        "n|type|public.stock_receipt_subject"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "stock_receipt_reason"
+      ],
+      "writes": [
+        "s|enum|public.stock_receipt_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "materials",
+        "min_stock"
+      ],
+      "writes": [
+        "s|col|public.materials.min_stock",
+        "n|col|public.materials.min_stock",
+        "e|col|public.materials.min_stock"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "materials",
+        "supplier_id"
+      ],
+      "writes": [
+        "s|col|public.materials.supplier_id",
+        "n|col|public.materials.supplier_id",
+        "e|col|public.materials.supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_receipt_items",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.stock_receipt_items.material_id",
+        "n|col|public.stock_receipt_items.material_id",
+        "e|col|public.stock_receipt_items.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_receipts",
+        "subject"
+      ],
+      "writes": [
+        "s|col|public.stock_receipts.subject",
+        "n|col|public.stock_receipts.subject",
+        "e|col|public.stock_receipts.subject"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipts",
+        "n|sch|public",
+        "n|enum|public.stock_receipt_subject"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_receipt_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|colprop|public.stock_receipt_items.product_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipt_items",
+        "n|sch|public",
+        "n|col|public.stock_receipt_items.product_id"
+      ],
+      "sqlHash": "fa6e89b1388af549"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "materials",
+        "idx_materials_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_materials_supplier_id",
+        "n|idx|public.idx_materials_supplier_id",
+        "e|idx|public.idx_materials_supplier_id",
+        "n|rel|public.idx_materials_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.materials.supplier_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_receipt_items",
+        "idx_stock_receipt_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_stock_receipt_items_material_id",
+        "n|idx|public.idx_stock_receipt_items_material_id",
+        "e|idx|public.idx_stock_receipt_items_material_id",
+        "n|rel|public.idx_stock_receipt_items_material_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipt_items",
+        "n|sch|public",
+        "n|col|public.stock_receipt_items.material_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_receipts",
+        "idx_stock_receipts_subject"
+      ],
+      "writes": [
+        "s|idx|public.idx_stock_receipts_subject",
+        "n|idx|public.idx_stock_receipts_subject",
+        "e|idx|public.idx_stock_receipts_subject",
+        "n|rel|public.idx_stock_receipts_subject"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipts",
+        "n|sch|public",
+        "n|col|public.stock_receipts.subject"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_supplier_id_suppliers_id_fk",
+        "n|fk|public.materials.materials_supplier_id_suppliers_id_fk",
+        "e|fk|public.materials.materials_supplier_id_suppliers_id_fk",
+        "n|con|public.materials.materials_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.materials.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipt_items"
+      ],
+      "writes": [
+        "s|fk|public.stock_receipt_items.stock_receipt_items_material_id_materials_id_fk",
+        "n|fk|public.stock_receipt_items.stock_receipt_items_material_id_materials_id_fk",
+        "e|fk|public.stock_receipt_items.stock_receipt_items_material_id_materials_id_fk",
+        "n|con|public.stock_receipt_items.stock_receipt_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipt_items",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.stock_receipt_items.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipt_items"
+      ],
+      "writes": [
+        "s|ck|public.stock_receipt_items.chk_stock_receipt_items_target",
+        "n|ck|public.stock_receipt_items.chk_stock_receipt_items_target",
+        "e|ck|public.stock_receipt_items.chk_stock_receipt_items_target",
+        "n|con|public.stock_receipt_items.chk_stock_receipt_items_target"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipt_items",
+        "n|sch|public",
+        "n|col|public.stock_receipt_items.product_id",
+        "n|col|public.stock_receipt_items.material_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipts"
+      ],
+      "writes": [
+        "s|ck|public.stock_receipts.chk_stock_receipts_reason_type"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipts",
+        "n|sch|public",
+        "n|col|public.stock_receipts.subject",
+        "n|col|public.stock_receipts.type",
+        "n|col|public.stock_receipts.reason",
+        "e|col|public.stock_receipts.type",
+        "e|col|public.stock_receipts.reason"
+      ],
+      "sqlHash": "44b9f1243f31e7d2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stock_receipt_subject",
+        "values": [
+          "FINISHED_GOOD",
+          "MATERIAL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "min_stock",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_receipt_items",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_receipts",
+        "name": "subject",
+        "type": "stock_receipt_subject",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'FINISHED_GOOD'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "idx_materials_supplier_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_receipt_items",
+        "name": "idx_stock_receipt_items_material_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_receipts",
+        "name": "idx_stock_receipts_subject",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "subject",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_receipt_items",
+        "name": "stock_receipt_items_material_id_materials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_receipt_items",
+        "name": "chk_stock_receipt_items_target",
+        "value": "(product_id IS NOT NULL AND material_id IS NULL) OR (product_id IS NULL AND material_id IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"stock_receipt_reason\"]",
+      "set": {
+        "values": [
+          "PRODUCTION",
+          "OPENING",
+          "STOCKTAKE",
+          "DELIVERY",
+          "OTHER",
+          "PURCHASE",
+          "PRODUCTION_ISSUE"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"product_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"stock_receipts\",\"chk_stock_receipts_reason_type\"]",
+      "set": {
+        "value": "(subject = 'FINISHED_GOOD' AND type = 'IN' AND reason IN ('PRODUCTION', 'OPENING', 'STOCKTAKE', 'OTHER'))\n          OR (subject = 'FINISHED_GOOD' AND type = 'OUT' AND reason IN ('DELIVERY', 'STOCKTAKE', 'OTHER'))\n          OR (subject = 'MATERIAL' AND type = 'IN' AND reason IN ('PURCHASE', 'OPENING', 'STOCKTAKE', 'OTHER'))\n          OR (subject = 'MATERIAL' AND type = 'OUT' AND reason IN ('PRODUCTION_ISSUE', 'STOCKTAKE', 'OTHER'))"
+      }
+    }
+  ]
+}

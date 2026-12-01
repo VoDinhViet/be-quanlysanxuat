@@ -1,0 +1,173 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2b502034-68a4-43de-bf88-70c2f3bb3575",
+  "prevIds": [
+    "31b8f655-b64f-4556-8ee6-c0b208f6c6a7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "vat_percent"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.vat_percent",
+        "n|col|public.purchase_orders.vat_percent",
+        "e|col|public.purchase_orders.vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "other_cost"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.other_cost",
+        "n|col|public.purchase_orders.other_cost",
+        "e|col|public.purchase_orders.other_cost"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "other_cost_note"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.other_cost_note",
+        "n|col|public.purchase_orders.other_cost_note",
+        "e|col|public.purchase_orders.other_cost_note"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_orders"
+      ],
+      "writes": [
+        "s|ck|public.purchase_orders.chk_purchase_orders_vat_percent",
+        "n|ck|public.purchase_orders.chk_purchase_orders_vat_percent",
+        "e|ck|public.purchase_orders.chk_purchase_orders_vat_percent",
+        "n|con|public.purchase_orders.chk_purchase_orders_vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.vat_percent"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_orders"
+      ],
+      "writes": [
+        "s|ck|public.purchase_orders.chk_purchase_orders_other_cost",
+        "n|ck|public.purchase_orders.chk_purchase_orders_other_cost",
+        "e|ck|public.purchase_orders.chk_purchase_orders_other_cost",
+        "n|con|public.purchase_orders.chk_purchase_orders_other_cost"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.other_cost"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "vat_percent",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "other_cost",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "other_cost_note",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "chk_purchase_orders_vat_percent",
+        "value": "vat_percent >= 0 AND vat_percent <= 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "chk_purchase_orders_other_cost",
+        "value": "other_cost >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

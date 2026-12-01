@@ -1,11 +1,10 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   integer,
   numeric,
   pgTable,
-  timestamp,
   unique,
   uuid,
   varchar,
@@ -14,6 +13,7 @@ import {
 import { items } from '../items/items';
 import { units } from '../units/units';
 import { inventoryRequisitions } from './inventory-requisitions';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /** Một dòng phiếu lãnh vật tư — luôn DIRECT (service-enforced, `E229`). Unique
  * `(requisitionId, itemId)` bắt buộc: phép SUM "Đã giữ"/"Đã lãnh"
@@ -23,7 +23,7 @@ import { inventoryRequisitions } from './inventory-requisitions';
 export const inventoryRequisitionItems = pgTable(
   'inventory_requisition_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     requisitionId: uuid('requisition_id')
       .notNull()
       .references(() => inventoryRequisitions.id, { onDelete: 'cascade' }),
@@ -40,11 +40,7 @@ export const inventoryRequisitionItems = pgTable(
     }).notNull(),
     sortOrder: integer('sort_order').notNull().default(0),
     note: varchar('note', { length: 500 }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_inventory_requisition_items_requisition_id').on(
@@ -61,24 +57,6 @@ export const inventoryRequisitionItems = pgTable(
       sql`quantity > 0`,
     ),
   ],
-);
-
-export const inventoryRequisitionItemsRelations = relations(
-  inventoryRequisitionItems,
-  ({ one }) => ({
-    requisition: one(inventoryRequisitions, {
-      fields: [inventoryRequisitionItems.requisitionId],
-      references: [inventoryRequisitions.id],
-    }),
-    item: one(items, {
-      fields: [inventoryRequisitionItems.itemId],
-      references: [items.id],
-    }),
-    unit: one(units, {
-      fields: [inventoryRequisitionItems.unitId],
-      references: [units.id],
-    }),
-  }),
 );
 
 export type InventoryRequisitionItemSelect =

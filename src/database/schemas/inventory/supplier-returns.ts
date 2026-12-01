@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   date,
@@ -19,7 +19,6 @@ import { inventoryReceiptItems } from './inventory-receipt-items';
 import { inventoryReceipts } from './inventory-receipts';
 import { outsourcingReceiptItems } from './outsourcing-receipt-items';
 import { outsourcingReceipts } from './outsourcing-receipts';
-import { supplierReturnFiles } from './supplier-return-files';
 import { items } from '../items/items';
 import { purchaseOrders } from '../purchasing/purchase-orders';
 import { qualityInspectionTypeEnum } from '../quality/quality-enums';
@@ -27,6 +26,7 @@ import { qualityInspectionResults } from '../quality/quality-inspection-results'
 import { qualityInspections } from '../quality/quality-inspections';
 import { suppliers } from '../suppliers/suppliers';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Phiếu trả NCC — bảng phẳng, 1 phiếu = đúng 1 dòng vật tư (không có bảng con). Chỉ sinh `DRAFT`
@@ -38,7 +38,7 @@ import { users } from '../identity-access/users';
 export const supplierReturns = pgTable(
   'supplier_returns',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -97,11 +97,7 @@ export const supplierReturns = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_supplier_returns_supplier_id').on(table.supplierId),
@@ -151,53 +147,6 @@ export const supplierReturns = pgTable(
       name: 'fk_supplier_returns_quality_inspection_result_id_type',
     }).onDelete('set null'),
   ],
-);
-
-export const supplierReturnsRelations = relations(
-  supplierReturns,
-  ({ one, many }) => ({
-    supplier: one(suppliers, {
-      fields: [supplierReturns.supplierId],
-      references: [suppliers.id],
-    }),
-    item: one(items, {
-      fields: [supplierReturns.itemId],
-      references: [items.id],
-    }),
-    purchaseOrder: one(purchaseOrders, {
-      fields: [supplierReturns.purchaseOrderId],
-      references: [purchaseOrders.id],
-    }),
-    inventoryReceipt: one(inventoryReceipts, {
-      fields: [supplierReturns.inventoryReceiptId],
-      references: [inventoryReceipts.id],
-    }),
-    outsourcingReceipt: one(outsourcingReceipts, {
-      fields: [supplierReturns.outsourcingReceiptId],
-      references: [outsourcingReceipts.id],
-    }),
-    outsourcingReceiptItem: one(outsourcingReceiptItems, {
-      fields: [supplierReturns.outsourcingReceiptItemId],
-      references: [outsourcingReceiptItems.id],
-    }),
-    qualityInspection: one(qualityInspections, {
-      fields: [supplierReturns.qualityInspectionId],
-      references: [qualityInspections.id],
-    }),
-    qualityInspectionResult: one(qualityInspectionResults, {
-      fields: [supplierReturns.qualityInspectionResultId],
-      references: [qualityInspectionResults.id],
-    }),
-    creatorBy: one(users, {
-      fields: [supplierReturns.createdBy],
-      references: [users.id],
-    }),
-    posterBy: one(users, {
-      fields: [supplierReturns.postedBy],
-      references: [users.id],
-    }),
-    files: many(supplierReturnFiles),
-  }),
 );
 
 export type SupplierReturnSelect = typeof supplierReturns.$inferSelect;

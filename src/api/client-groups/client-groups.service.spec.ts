@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { DRIZZLE } from '../../database/database.module';
 import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
@@ -62,6 +63,9 @@ describe('ClientGroupsService', () => {
 
     const [queryArgs] = mockDb.query.clientGroups.findMany.mock
       .calls[0] as QueryMockArgs[];
-    expect(queryArgs.where !== undefined).toBe(filtered);
+    const where = queryArgs.where as { RAW: (table: object) => unknown };
+    expect(where.RAW({ code: 'code', name: 'name' }) !== EmptyFilter).toBe(
+      filtered,
+    );
   });
 });

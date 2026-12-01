@@ -1,0 +1,46 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c185e5a3-210b-474c-b20a-e093949df762",
+  "prevIds": [
+    "be48305b-6929-4125-836e-bea6b9fecd49"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "bom_node_type"
+      ],
+      "writes": [
+        "s|enum|public.bom_node_type",
+        "n|enum|public.bom_node_type",
+        "e|enum|public.bom_node_type",
+        "n|type|public.bom_node_type",
+        "s|colprop|public.bom_items.type.type",
+        "s|colprop|public.bom_items.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type"
+      ],
+      "sqlHash": "a901067638c02170"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"bom_node_type\"]",
+      "set": {
+        "values": [
+          "COMPONENT",
+          "CONSUMABLE"
+        ]
+      }
+    }
+  ]
+}

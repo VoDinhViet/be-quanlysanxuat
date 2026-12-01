@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ba390532-01e9-45d4-85c3-da4ea27b6a32",
+  "prevIds": [
+    "57b498ee-c169-4d12-9b4f-d1b8f74f9932"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credentials",
+        "credential_enabled"
+      ],
+      "writes": [
+        "s|col|public.credentials.credential_enabled",
+        "n|col|public.credentials.credential_enabled",
+        "e|col|public.credentials.credential_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credentials",
+        "name": "credential_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

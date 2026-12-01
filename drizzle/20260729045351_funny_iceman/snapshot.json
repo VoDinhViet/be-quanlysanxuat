@@ -1,0 +1,313 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ea33a23c-618f-4fd3-9097-088cbb0cc1e5",
+  "prevIds": [
+    "1a2ce69f-dc69-4586-b67c-d9dfaf51e567"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "approved_by"
+      ],
+      "writes": [
+        "s|col|public.orders.approved_by",
+        "n|col|public.orders.approved_by",
+        "e|col|public.orders.approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "approved_at"
+      ],
+      "writes": [
+        "s|col|public.orders.approved_at",
+        "n|col|public.orders.approved_at",
+        "e|col|public.orders.approved_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "rejected_by"
+      ],
+      "writes": [
+        "s|col|public.orders.rejected_by",
+        "n|col|public.orders.rejected_by",
+        "e|col|public.orders.rejected_by"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "rejected_at"
+      ],
+      "writes": [
+        "s|col|public.orders.rejected_at",
+        "n|col|public.orders.rejected_at",
+        "e|col|public.orders.rejected_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "rejection_reason"
+      ],
+      "writes": [
+        "s|col|public.orders.rejection_reason",
+        "n|col|public.orders.rejection_reason",
+        "e|col|public.orders.rejection_reason"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "order_status"
+      ],
+      "writes": [
+        "s|enum|public.order_status",
+        "n|enum|public.order_status",
+        "e|enum|public.order_status",
+        "n|type|public.order_status",
+        "s|colprop|public.orders.status.type",
+        "s|colprop|public.orders.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status"
+      ],
+      "sqlHash": "3b0cdf1c491567d9"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_approved_by_credentials_id_fk",
+        "n|fk|public.orders.orders_approved_by_credentials_id_fk",
+        "e|fk|public.orders.orders_approved_by_credentials_id_fk",
+        "n|con|public.orders.orders_approved_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.orders.approved_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_rejected_by_credentials_id_fk",
+        "n|fk|public.orders.orders_rejected_by_credentials_id_fk",
+        "e|fk|public.orders.orders_rejected_by_credentials_id_fk",
+        "n|con|public.orders.orders_rejected_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.orders.rejected_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "rejected_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "rejected_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "rejection_reason",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_approved_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_rejected_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "rejected_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"order_status\"]",
+      "set": {
+        "values": [
+          "DRAFT",
+          "PENDING_CONFIRMATION",
+          "AWAITING_PRODUCTION",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"status\"]",
+      "set": {
+        "default": "'DRAFT'"
+      }
+    }
+  ]
+}

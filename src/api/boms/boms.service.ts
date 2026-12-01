@@ -491,7 +491,7 @@ export class BomsService {
   ): Promise<{ id: string; type: ItemType }> {
     const existing = await this.db.query.items.findFirst({
       columns: { id: true, type: true },
-      where: and(eq(items.id, itemId), isNull(items.deletedAt)),
+      where: { id: itemId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -674,16 +674,13 @@ export class BomsService {
     const bomItem = await this.db.query.bomItems.findFirst({
       columns: { id: true, bomId: true },
       with: { bom: { columns: { itemId: true } } },
-      where: and(eq(bomItems.id, bomItemId), isNull(bomItems.deletedAt)),
+      where: { id: bomItemId, deletedAt: { isNull: true } },
     });
 
     if (!bomItem) {
       throw new AppException(ErrorCode.E051, HttpStatus.NOT_FOUND);
     }
-    // `bomId` là FK bắt buộc, đúng 1 dòng — Drizzle suy sai kiểu `bom` thành one|many sau khi
-    // schema có thêm nhiều quan hệ trỏ `users`, ép lại cho đúng thực tế thay vì đổi logic.
-    const bom = bomItem.bom;
-    if (bom.itemId !== itemId) {
+    if (bomItem.bom.itemId !== itemId) {
       throw new AppException(ErrorCode.E051, HttpStatus.NOT_FOUND);
     }
 

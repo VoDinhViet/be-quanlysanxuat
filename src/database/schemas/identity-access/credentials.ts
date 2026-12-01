@@ -1,9 +1,8 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
   pgTable,
-  timestamp,
   uniqueIndex,
   uuid,
   varchar,
@@ -11,6 +10,7 @@ import {
 
 import { roles } from './roles';
 import { users } from './users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Login credentials only — personal/HR info (name, gender, DOB, phone) lives on `users`. Mỗi
@@ -30,7 +30,7 @@ import { users } from './users';
 export const credentials = pgTable(
   'credentials',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     userId: uuid('user_id')
       .notNull()
       .unique()
@@ -45,11 +45,7 @@ export const credentials = pgTable(
     }),
     credentialEnabled: boolean('credential_enabled').default(true).notNull(),
     isProtected: boolean('is_protected').notNull().default(false),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_credentials_role_id').on(table.roleId),
@@ -58,16 +54,5 @@ export const credentials = pgTable(
     ),
   ],
 );
-
-export const credentialsRelations = relations(credentials, ({ one }) => ({
-  role: one(roles, {
-    fields: [credentials.roleId],
-    references: [roles.id],
-  }),
-  user: one(users, {
-    fields: [credentials.userId],
-    references: [users.id],
-  }),
-}));
 
 export type CredentialSelect = typeof credentials.$inferSelect;

@@ -1,0 +1,75 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "119e97af-10da-43bd-b817-8a846e6bfcd7",
+  "prevIds": [
+    "2efd56dc-3b59-4eb1-819f-5b9ce2bc1789"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_logs"
+      ],
+      "writes": [
+        "s|tbl|public.material_logs",
+        "n|tbl|public.material_logs",
+        "e|tbl|public.material_logs",
+        "n|rel|public.material_logs",
+        "n|type|public.material_logs"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"material_logs\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_logs\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_logs\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_logs\",\"action\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_logs\",\"changes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_logs\",\"changed_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_logs\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_material_logs_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"material_logs\",\"material_logs_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"material_logs\",\"material_logs_changed_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"material_logs\",\"material_logs_pkey\"]"
+    }
+  ]
+}

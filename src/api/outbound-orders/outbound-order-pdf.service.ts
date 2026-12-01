@@ -12,7 +12,6 @@ import {
   orderItems,
   orders,
   outboundOrderItems,
-  outboundOrders,
   units,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
@@ -43,7 +42,7 @@ export class OutboundOrderPdfService {
   ): Promise<StreamableFile> {
     const [outboundOrder, deliveryLines] = await Promise.all([
       this.db.query.outboundOrders.findFirst({
-        where: eq(outboundOrders.id, outboundOrderId),
+        where: { id: outboundOrderId },
         with: { client: true, creatorBy: true, approverBy: true },
       }),
       this.db

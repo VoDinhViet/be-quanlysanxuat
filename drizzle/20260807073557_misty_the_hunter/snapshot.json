@@ -1,0 +1,269 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a12cd406-246b-4ffb-a370-101ecce615d3",
+  "prevIds": [
+    "edc17d81-f997-4a26-9f7e-4de9cfc063ad"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_staff_id_users_id_fk",
+        "n|fk|public.orders.orders_staff_id_users_id_fk",
+        "e|fk|public.orders.orders_staff_id_users_id_fk",
+        "n|con|public.orders.orders_staff_id_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.staff_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_staff_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_staff_id",
+        "n|idx|public.idx_orders_staff_id",
+        "e|idx|public.idx_orders_staff_id",
+        "n|rel|public.idx_orders_staff_id"
+      ],
+      "reads": [
+        "e|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.staff_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "assigned_user_id"
+      ],
+      "writes": [
+        "s|col|public.orders.assigned_user_id",
+        "n|col|public.orders.assigned_user_id",
+        "e|col|public.orders.assigned_user_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "contact_name"
+      ],
+      "writes": [
+        "s|col|public.orders.contact_name",
+        "n|col|public.orders.contact_name",
+        "e|col|public.orders.contact_name"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "contact_phone"
+      ],
+      "writes": [
+        "s|col|public.orders.contact_phone",
+        "n|col|public.orders.contact_phone",
+        "e|col|public.orders.contact_phone"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "contact_email"
+      ],
+      "writes": [
+        "s|col|public.orders.contact_email",
+        "n|col|public.orders.contact_email",
+        "e|col|public.orders.contact_email"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "staff_id"
+      ],
+      "writes": [
+        "s|col|public.orders.staff_id",
+        "n|col|public.orders.staff_id",
+        "e|col|public.orders.staff_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_assigned_user_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_assigned_user_id",
+        "n|idx|public.idx_orders_assigned_user_id",
+        "e|idx|public.idx_orders_assigned_user_id",
+        "n|rel|public.idx_orders_assigned_user_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.assigned_user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_assigned_user_id_users_id_fk",
+        "n|fk|public.orders.orders_assigned_user_id_users_id_fk",
+        "e|fk|public.orders.orders_assigned_user_id_users_id_fk",
+        "n|con|public.orders.orders_assigned_user_id_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.orders.assigned_user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "assigned_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "idx_orders_assigned_user_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "assigned_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_assigned_user_id_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "assigned_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"contact_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"contact_phone\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"contact_email\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"staff_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_orders_staff_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"orders\",\"orders_staff_id_users_id_fk\"]"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f3778a62-77d7-4806-9c02-c531c1fab5d2",
+  "prevIds": [
+    "2b502034-68a4-43de-bf88-70c2f3bb3575"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "purchase_quotation_status"
+      ],
+      "writes": [
+        "s|enum|public.purchase_quotation_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"purchase_quotation_status\"]",
+      "set": {
+        "values": [
+          "DRAFT",
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "REJECTED",
+          "CANCELLED"
+        ]
+      }
+    }
+  ]
+}

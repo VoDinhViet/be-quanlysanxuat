@@ -1,0 +1,123 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "167e0fed-1327-4e08-96c9-9853581a690a",
+  "prevIds": [
+    "8d3007ef-43f6-4624-a08e-41e791a00c21"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "uq_items_code_active"
+      ],
+      "writes": [
+        "s|idx|public.uq_items_code_active",
+        "n|idx|public.uq_items_code_active",
+        "e|idx|public.uq_items_code_active",
+        "n|rel|public.uq_items_code_active"
+      ],
+      "reads": [
+        "e|tbl|public.items",
+        "n|sch|public",
+        "e|col|public.items.code"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "revision"
+      ],
+      "writes": [
+        "s|col|public.items.revision",
+        "n|col|public.items.revision",
+        "e|col|public.items.revision"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "uq_items_code_revision_active"
+      ],
+      "writes": [
+        "s|idx|public.uq_items_code_revision_active",
+        "n|idx|public.uq_items_code_revision_active",
+        "e|idx|public.uq_items_code_revision_active",
+        "n|rel|public.uq_items_code_revision_active"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.code",
+        "n|col|public.items.revision"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "revision",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'R01'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "uq_items_code_revision_active",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "revision",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"uq_items_code_active\"]"
+    }
+  ]
+}

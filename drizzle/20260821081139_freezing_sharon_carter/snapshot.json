@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "99f5e918-0dbd-4290-9f9a-aa7f8bf477cf",
+  "prevIds": [
+    "3867937c-5db6-4f9f-8e95-21df71088cce"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_orders.warehouse_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "n|col|public.outsourcing_orders.warehouse_id"
+      ],
+      "sqlHash": "187d6643bcb0b4a5"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_orders\",\"warehouse_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

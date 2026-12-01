@@ -1,0 +1,69 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "728e9d2b-ea9c-4fa6-a618-4b794c7799e8",
+  "prevIds": [
+    "66475675-203b-4861-b646-39cff05ac024"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "total"
+      ],
+      "writes": [
+        "s|col|public.orders.total",
+        "n|col|public.orders.total",
+        "e|col|public.orders.total"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "total_amount"
+      ],
+      "writes": [
+        "s|col|public.orders.total_amount",
+        "n|col|public.orders.total_amount",
+        "e|col|public.orders.total_amount"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "total",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"total_amount\"]"
+    }
+  ]
+}

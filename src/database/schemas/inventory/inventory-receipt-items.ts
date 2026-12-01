@@ -1,10 +1,9 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   numeric,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -13,6 +12,7 @@ import { inventoryReceipts } from './inventory-receipts';
 import { items } from '../items/items';
 import { purchaseOrderItems } from '../purchasing/purchase-order-items';
 import { units } from '../units/units';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /** Một dòng phiếu nhập. `quantity` luôn dương — dấu chỉ có ở bút toán sinh ra lúc `post`.
  * `purchaseOrderItemId` là nguồn để tính "SL đã nhập" theo từng dòng đơn mua (chặn vượt lúc
@@ -21,7 +21,7 @@ import { units } from '../units/units';
 export const inventoryReceiptItems = pgTable(
   'inventory_receipt_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     receiptId: uuid('receipt_id')
       .notNull()
       .references(() => inventoryReceipts.id, { onDelete: 'cascade' }),
@@ -53,11 +53,7 @@ export const inventoryReceiptItems = pgTable(
       mode: 'number',
     }),
     note: varchar('note', { length: 500 }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_inventory_receipt_items_receipt_id').on(table.receiptId),
@@ -76,28 +72,6 @@ export const inventoryReceiptItems = pgTable(
       sql`unit_price IS NULL OR unit_price >= 0`,
     ),
   ],
-);
-
-export const inventoryReceiptItemsRelations = relations(
-  inventoryReceiptItems,
-  ({ one }) => ({
-    receipt: one(inventoryReceipts, {
-      fields: [inventoryReceiptItems.receiptId],
-      references: [inventoryReceipts.id],
-    }),
-    item: one(items, {
-      fields: [inventoryReceiptItems.itemId],
-      references: [items.id],
-    }),
-    purchaseOrderItem: one(purchaseOrderItems, {
-      fields: [inventoryReceiptItems.purchaseOrderItemId],
-      references: [purchaseOrderItems.id],
-    }),
-    unit: one(units, {
-      fields: [inventoryReceiptItems.unitId],
-      references: [units.id],
-    }),
-  }),
 );
 
 export type InventoryReceiptItemSelect =

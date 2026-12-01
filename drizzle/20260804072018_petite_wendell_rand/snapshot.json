@@ -1,0 +1,710 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d443ac7e-388a-4e5a-b309-17efd58504b2",
+  "prevIds": [
+    "a09dd14d-f4f9-47df-b1ca-eac5957eca39"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_item_materials"
+      ],
+      "writes": [
+        "s|tbl|public.bom_item_materials",
+        "n|tbl|public.bom_item_materials",
+        "e|tbl|public.bom_item_materials",
+        "n|rel|public.bom_item_materials",
+        "n|type|public.bom_item_materials",
+        "n|rel|public.bom_item_materials_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_material_id_materials_id_fk",
+        "n|fk|public.bom_items.bom_items_material_id_materials_id_fk",
+        "e|fk|public.bom_items.bom_items_material_id_materials_id_fk",
+        "n|con|public.bom_items.bom_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_item_type_target",
+        "n|ck|public.bom_items.chk_bom_items_item_type_target",
+        "e|ck|public.bom_items.chk_bom_items_item_type_target",
+        "n|con|public.bom_items.chk_bom_items_item_type_target"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.item_type",
+        "e|col|public.bom_items.product_id",
+        "e|col|public.bom_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "idx_bom_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_items_material_id",
+        "n|idx|public.idx_bom_items_material_id",
+        "e|idx|public.idx_bom_items_material_id",
+        "n|rel|public.idx_bom_items_material_id"
+      ],
+      "reads": [
+        "e|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|public.bom_items.item_type",
+        "n|col|public.bom_items.item_type",
+        "e|col|public.bom_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.bom_items.material_id",
+        "n|col|public.bom_items.material_id",
+        "e|col|public.bom_items.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|colprop|public.bom_items.product_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.product_id"
+      ],
+      "sqlHash": "89d165f34b512192"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_item_materials",
+        "idx_bom_item_materials_bom_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_item_materials_bom_id",
+        "n|idx|public.idx_bom_item_materials_bom_id",
+        "e|idx|public.idx_bom_item_materials_bom_id",
+        "n|rel|public.idx_bom_item_materials_bom_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.bom_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_item_materials",
+        "idx_bom_item_materials_bom_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_item_materials_bom_item_id",
+        "n|idx|public.idx_bom_item_materials_bom_item_id",
+        "e|idx|public.idx_bom_item_materials_bom_item_id",
+        "n|rel|public.idx_bom_item_materials_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.bom_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_item_materials",
+        "idx_bom_item_materials_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_item_materials_material_id",
+        "n|idx|public.idx_bom_item_materials_material_id",
+        "e|idx|public.idx_bom_item_materials_material_id",
+        "n|rel|public.idx_bom_item_materials_material_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.material_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_item_materials",
+        "idx_bom_item_materials_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_item_materials_created_by",
+        "n|idx|public.idx_bom_item_materials_created_by",
+        "e|idx|public.idx_bom_item_materials_created_by",
+        "n|rel|public.idx_bom_item_materials_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_item_materials"
+      ],
+      "writes": [
+        "s|fk|public.bom_item_materials.bom_item_materials_bom_id_boms_id_fk",
+        "n|fk|public.bom_item_materials.bom_item_materials_bom_id_boms_id_fk",
+        "e|fk|public.bom_item_materials.bom_item_materials_bom_id_boms_id_fk",
+        "n|con|public.bom_item_materials.bom_item_materials_bom_id_boms_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.bom_id",
+        "n|col|public.boms.id",
+        "e|uniqueness|public.boms.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_item_materials"
+      ],
+      "writes": [
+        "s|fk|public.bom_item_materials.bom_item_materials_bom_item_id_bom_items_id_fk",
+        "n|fk|public.bom_item_materials.bom_item_materials_bom_item_id_bom_items_id_fk",
+        "e|fk|public.bom_item_materials.bom_item_materials_bom_item_id_bom_items_id_fk",
+        "n|con|public.bom_item_materials.bom_item_materials_bom_item_id_bom_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.bom_item_id",
+        "n|col|public.bom_items.id",
+        "e|uniqueness|public.bom_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_item_materials"
+      ],
+      "writes": [
+        "s|fk|public.bom_item_materials.bom_item_materials_material_id_materials_id_fk",
+        "n|fk|public.bom_item_materials.bom_item_materials_material_id_materials_id_fk",
+        "e|fk|public.bom_item_materials.bom_item_materials_material_id_materials_id_fk",
+        "n|con|public.bom_item_materials.bom_item_materials_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_item_materials"
+      ],
+      "writes": [
+        "s|fk|public.bom_item_materials.bom_item_materials_created_by_users_id_fk",
+        "n|fk|public.bom_item_materials.bom_item_materials_created_by_users_id_fk",
+        "e|fk|public.bom_item_materials.bom_item_materials_created_by_users_id_fk",
+        "n|con|public.bom_item_materials.bom_item_materials_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_item_materials",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bom_item_materials.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bom_item_materials",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "bom_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "bom_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "quantity",
+        "type": "numeric(12,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "idx_bom_item_materials_bom_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "idx_bom_item_materials_bom_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "idx_bom_item_materials_material_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "idx_bom_item_materials_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "bom_item_materials_bom_id_boms_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "bom_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "boms",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "bom_item_materials_bom_item_id_bom_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "bom_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bom_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "bom_item_materials_material_id_materials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "bom_item_materials_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "bom_item_materials_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_item_materials",
+        "name": "chk_bom_item_materials_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"item_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_items_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_items\",\"bom_items_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"bom_items\",\"chk_bom_items_item_type_target\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"product_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

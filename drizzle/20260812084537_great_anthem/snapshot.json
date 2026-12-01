@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6f9c4f09-1db4-42d9-a001-7820bcb12866",
+  "prevIds": [
+    "bebadb97-e11c-4f69-9e9e-629ce22f66ca"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "resolved_by"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.resolved_by",
+        "n|col|public.iqc_inspections.resolved_by",
+        "e|col|public.iqc_inspections.resolved_by"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "resolved_at"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.resolved_at",
+        "n|col|public.iqc_inspections.resolved_at",
+        "e|col|public.iqc_inspections.resolved_at"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.iqc_inspections.iqc_inspections_resolved_by_users_id_fk",
+        "n|fk|public.iqc_inspections.iqc_inspections_resolved_by_users_id_fk",
+        "e|fk|public.iqc_inspections.iqc_inspections_resolved_by_users_id_fk",
+        "n|con|public.iqc_inspections.iqc_inspections_resolved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.resolved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "resolved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "resolved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_resolved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "resolved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

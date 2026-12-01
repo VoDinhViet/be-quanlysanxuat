@@ -1,0 +1,1167 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "94760235-09e1-447e-b6da-639c6ed6de78",
+  "prevIds": [
+    "9a9024ed-a5ad-4c5b-a5df-ea8e4cad48e2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "iqc_disposition"
+      ],
+      "writes": [
+        "s|enum|public.iqc_disposition",
+        "n|enum|public.iqc_disposition",
+        "e|enum|public.iqc_disposition",
+        "n|type|public.iqc_disposition"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "iqc_result"
+      ],
+      "writes": [
+        "s|enum|public.iqc_result",
+        "n|enum|public.iqc_result",
+        "e|enum|public.iqc_result",
+        "n|type|public.iqc_result"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "iqc_status"
+      ],
+      "writes": [
+        "s|enum|public.iqc_status",
+        "n|enum|public.iqc_status",
+        "e|enum|public.iqc_status",
+        "n|type|public.iqc_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "order_status"
+      ],
+      "writes": [
+        "s|enum|public.order_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|tbl|public.iqc_inspections",
+        "n|tbl|public.iqc_inspections",
+        "e|tbl|public.iqc_inspections",
+        "n|rel|public.iqc_inspections",
+        "n|type|public.iqc_inspections",
+        "n|rel|public.iqc_inspections_pkey",
+        "n|rel|public.iqc_inspections_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.iqc_result",
+        "n|enum|public.iqc_disposition",
+        "n|enum|public.iqc_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "iqc_id"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.iqc_id",
+        "n|col|public.supplier_returns.iqc_id",
+        "e|col|public.supplier_returns.iqc_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "iqc_code"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.iqc_code",
+        "n|col|public.supplier_returns.iqc_code",
+        "e|col|public.supplier_returns.iqc_code"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_inventory_receipt_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_inventory_receipt_id",
+        "n|idx|public.idx_iqc_inspections_inventory_receipt_id",
+        "e|idx|public.idx_iqc_inspections_inventory_receipt_id",
+        "n|rel|public.idx_iqc_inspections_inventory_receipt_id"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.inventory_receipt_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_purchase_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_purchase_order_id",
+        "n|idx|public.idx_iqc_inspections_purchase_order_id",
+        "e|idx|public.idx_iqc_inspections_purchase_order_id",
+        "n|rel|public.idx_iqc_inspections_purchase_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.purchase_order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_supplier_id",
+        "n|idx|public.idx_iqc_inspections_supplier_id",
+        "e|idx|public.idx_iqc_inspections_supplier_id",
+        "n|rel|public.idx_iqc_inspections_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.supplier_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_item_id",
+        "n|idx|public.idx_iqc_inspections_item_id",
+        "e|idx|public.idx_iqc_inspections_item_id",
+        "n|rel|public.idx_iqc_inspections_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_status",
+        "n|idx|public.idx_iqc_inspections_status",
+        "e|idx|public.idx_iqc_inspections_status",
+        "n|rel|public.idx_iqc_inspections_status"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_result"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_result",
+        "n|idx|public.idx_iqc_inspections_result",
+        "e|idx|public.idx_iqc_inspections_result",
+        "n|rel|public.idx_iqc_inspections_result"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.result"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_inspection_date"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_inspection_date",
+        "n|idx|public.idx_iqc_inspections_inspection_date",
+        "e|idx|public.idx_iqc_inspections_inspection_date",
+        "n|rel|public.idx_iqc_inspections_inspection_date"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.inspection_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "iqc_inspections",
+        "idx_iqc_inspections_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_iqc_inspections_created_by",
+        "n|idx|public.idx_iqc_inspections_created_by",
+        "e|idx|public.idx_iqc_inspections_created_by",
+        "n|rel|public.idx_iqc_inspections_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_iqc_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_iqc_id",
+        "n|idx|public.idx_supplier_returns_iqc_id",
+        "e|idx|public.idx_supplier_returns_iqc_id",
+        "n|rel|public.idx_supplier_returns_iqc_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.iqc_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.iqc_inspections.iqc_inspections_inventory_receipt_id_inventory_receipts_id_fk",
+        "n|fk|public.iqc_inspections.iqc_inspections_inventory_receipt_id_inventory_receipts_id_fk",
+        "e|fk|public.iqc_inspections.iqc_inspections_inventory_receipt_id_inventory_receipts_id_fk",
+        "n|con|public.iqc_inspections.iqc_inspections_inventory_receipt_id_inventory_receipts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.inventory_receipt_id",
+        "n|col|public.inventory_receipts.id",
+        "e|uniqueness|public.inventory_receipts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.iqc_inspections.iqc_inspections_purchase_order_id_purchase_orders_id_fk",
+        "n|fk|public.iqc_inspections.iqc_inspections_purchase_order_id_purchase_orders_id_fk",
+        "e|fk|public.iqc_inspections.iqc_inspections_purchase_order_id_purchase_orders_id_fk",
+        "n|con|public.iqc_inspections.iqc_inspections_purchase_order_id_purchase_orders_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.purchase_order_id",
+        "n|col|public.purchase_orders.id",
+        "e|uniqueness|public.purchase_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.iqc_inspections.iqc_inspections_supplier_id_suppliers_id_fk",
+        "n|fk|public.iqc_inspections.iqc_inspections_supplier_id_suppliers_id_fk",
+        "e|fk|public.iqc_inspections.iqc_inspections_supplier_id_suppliers_id_fk",
+        "n|con|public.iqc_inspections.iqc_inspections_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.iqc_inspections.iqc_inspections_item_id_items_id_fk",
+        "n|fk|public.iqc_inspections.iqc_inspections_item_id_items_id_fk",
+        "e|fk|public.iqc_inspections.iqc_inspections_item_id_items_id_fk",
+        "n|con|public.iqc_inspections.iqc_inspections_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.iqc_inspections.iqc_inspections_created_by_users_id_fk",
+        "n|fk|public.iqc_inspections.iqc_inspections_created_by_users_id_fk",
+        "e|fk|public.iqc_inspections.iqc_inspections_created_by_users_id_fk",
+        "n|con|public.iqc_inspections.iqc_inspections_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_iqc_id_iqc_inspections_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_iqc_id_iqc_inspections_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_iqc_id_iqc_inspections_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_iqc_id_iqc_inspections_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.supplier_returns.iqc_id",
+        "n|col|public.iqc_inspections.id",
+        "e|uniqueness|public.iqc_inspections.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "iqc_inspections",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "iqc_disposition",
+        "values": [
+          "CONCESSION",
+          "SORT",
+          "RETURN"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "iqc_result",
+        "values": [
+          "PASS",
+          "FAIL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "iqc_status",
+        "values": [
+          "PENDING",
+          "WAITING_RETURN",
+          "COMPLETED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "inventory_receipt_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "purchase_order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "inspection_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "result",
+        "type": "iqc_result",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "disposition",
+        "type": "iqc_disposition",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "status",
+        "type": "iqc_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PENDING'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "reason",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "iqc_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_inventory_receipt_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inventory_receipt_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_purchase_order_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "purchase_order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_supplier_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_result",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "result",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_inspection_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inspection_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "idx_iqc_inspections_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_iqc_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "iqc_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_inventory_receipt_id_inventory_receipts_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "inventory_receipt_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inventory_receipts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_purchase_order_id_purchase_orders_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "purchase_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "purchase_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_iqc_id_iqc_inspections_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "iqc_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "iqc_inspections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "chk_iqc_inspections_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "chk_iqc_inspections_disposition_requires_fail",
+        "value": "disposition IS NULL OR result = 'FAIL'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_returns\",\"iqc_code\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"order_status\"]",
+      "set": {
+        "values": [
+          "DRAFT",
+          "PENDING_CONFIRMATION",
+          "REJECTED",
+          "AWAITING_PRODUCTION",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      }
+    }
+  ]
+}

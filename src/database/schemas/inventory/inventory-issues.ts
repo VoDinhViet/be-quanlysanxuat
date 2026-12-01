@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   date,
   index,
@@ -9,17 +8,16 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { departments } from '../departments';
+import { departments } from '../core/departments';
 import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
 } from './inventory-documents';
-import { inventoryIssueItems } from './inventory-issue-items';
-import { inventoryIssueFiles } from './inventory-issue-files';
 import { outboundOrders } from './outbound-orders';
 import { productionJobs } from '../production/production-jobs';
 import { productionOrders } from '../production/production-orders';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum InventoryIssueType {
   PRODUCTION = 'PRODUCTION',
@@ -41,7 +39,7 @@ export const inventoryIssueTypeEnum = pgEnum('inventory_issue_type', [
 export const inventoryIssues = pgTable(
   'inventory_issues',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     issueType: inventoryIssueTypeEnum('issue_type').notNull(),
     status: inventoryDocumentStatusEnum('status')
@@ -81,11 +79,7 @@ export const inventoryIssues = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_inventory_issues_status').on(table.status),
@@ -101,42 +95,6 @@ export const inventoryIssues = pgTable(
     index('idx_inventory_issues_requested_by').on(table.requestedBy),
     index('idx_inventory_issues_posted_by').on(table.postedBy),
   ],
-);
-
-export const inventoryIssuesRelations = relations(
-  inventoryIssues,
-  ({ one, many }) => ({
-    productionOrder: one(productionOrders, {
-      fields: [inventoryIssues.productionOrderId],
-      references: [productionOrders.id],
-    }),
-    productionJob: one(productionJobs, {
-      fields: [inventoryIssues.productionJobId],
-      references: [productionJobs.id],
-    }),
-    outboundOrder: one(outboundOrders, {
-      fields: [inventoryIssues.outboundOrderId],
-      references: [outboundOrders.id],
-    }),
-    department: one(departments, {
-      fields: [inventoryIssues.departmentId],
-      references: [departments.id],
-    }),
-    requesterBy: one(users, {
-      fields: [inventoryIssues.requestedBy],
-      references: [users.id],
-    }),
-    posterBy: one(users, {
-      fields: [inventoryIssues.postedBy],
-      references: [users.id],
-    }),
-    creatorBy: one(users, {
-      fields: [inventoryIssues.createdBy],
-      references: [users.id],
-    }),
-    items: many(inventoryIssueItems),
-    files: many(inventoryIssueFiles),
-  }),
 );
 
 export type InventoryIssueSelect = typeof inventoryIssues.$inferSelect;

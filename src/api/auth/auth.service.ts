@@ -12,7 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { compare } from 'bcryptjs';
 import type { Cache } from 'cache-manager';
 import { plainToInstance } from 'class-transformer';
-import { eq, or, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import ms from 'ms';
 
 import { AllConfigType } from '../../config/config.type';
@@ -20,7 +20,7 @@ import { CacheKey } from '../../constants/cache.constant';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
-import { credentials, users, UserStatus } from '../../database/schemas';
+import { credentials, UserStatus } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { createCacheKey } from '../../utils/cache';
 import { LoginReqDto } from './dto/login.req.dto';
@@ -45,10 +45,15 @@ export class AuthService {
 
   async login(reqDto: LoginReqDto): Promise<LoginResDto> {
     const credential = await this.db.query.credentials.findFirst({
-      where: or(
-        eq(sql`lower(${credentials.username})`, reqDto.identifier),
-        eq(credentials.email, reqDto.identifier),
-      ),
+      where: {
+        OR: [
+          {
+            RAW: (table) =>
+              eq(sql`lower(${table.username})`, reqDto.identifier),
+          },
+          { email: reqDto.identifier },
+        ],
+      },
     });
 
     if (!credential) {
@@ -90,7 +95,7 @@ export class AuthService {
     }
 
     const credential = await this.db.query.credentials.findFirst({
-      where: eq(credentials.id, storedSession.credentialId),
+      where: { id: storedSession.credentialId },
     });
 
     if (!credential) {
@@ -185,7 +190,7 @@ export class AuthService {
     }
 
     const user = await this.db.query.users.findFirst({
-      where: eq(users.id, credential.userId),
+      where: { id: credential.userId },
       columns: { status: true },
     });
 

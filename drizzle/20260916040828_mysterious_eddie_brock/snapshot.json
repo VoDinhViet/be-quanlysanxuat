@@ -1,0 +1,170 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dcb5054c-82ae-4531-a23a-a5409db9b49f",
+  "prevIds": [
+    "167e0fed-1327-4e08-96c9-9853581a690a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "bom_node_type"
+      ],
+      "writes": [
+        "s|enum|public.bom_node_type",
+        "n|enum|public.bom_node_type",
+        "e|enum|public.bom_node_type",
+        "n|type|public.bom_node_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "type"
+      ],
+      "writes": [
+        "s|col|public.bom_items.type",
+        "n|col|public.bom_items.type",
+        "e|col|public.bom_items.type"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|enum|public.bom_node_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "code"
+      ],
+      "writes": [
+        "s|col|public.bom_items.code",
+        "n|col|public.bom_items.code",
+        "e|col|public.bom_items.code"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.bom_items.name",
+        "n|col|public.bom_items.name",
+        "e|col|public.bom_items.name"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|colprop|public.bom_items.item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.item_id"
+      ],
+      "sqlHash": "f81393c46b2167dd"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bom_node_type",
+        "values": [
+          "PART",
+          "RM"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "type",
+        "type": "bom_node_type",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"item_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

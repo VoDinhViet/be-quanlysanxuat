@@ -1,0 +1,429 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bebadb97-e11c-4f69-9e9e-629ce22f66ca",
+  "prevIds": [
+    "94760235-09e1-447e-b6da-639c6ed6de78"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "iqc_inspection_level"
+      ],
+      "writes": [
+        "s|enum|public.iqc_inspection_level",
+        "n|enum|public.iqc_inspection_level",
+        "e|enum|public.iqc_inspection_level",
+        "n|type|public.iqc_inspection_level"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "iqc_status"
+      ],
+      "writes": [
+        "s|enum|public.iqc_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "inspection_level"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.inspection_level",
+        "n|col|public.iqc_inspections.inspection_level",
+        "e|col|public.iqc_inspections.inspection_level"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|enum|public.iqc_inspection_level"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "aql_level"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.aql_level",
+        "n|col|public.iqc_inspections.aql_level",
+        "e|col|public.iqc_inspections.aql_level"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "sample_size"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.sample_size",
+        "n|col|public.iqc_inspections.sample_size",
+        "e|col|public.iqc_inspections.sample_size"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "defect_qty"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.defect_qty",
+        "n|col|public.iqc_inspections.defect_qty",
+        "e|col|public.iqc_inspections.defect_qty"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "confirmed_by"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.confirmed_by",
+        "n|col|public.iqc_inspections.confirmed_by",
+        "e|col|public.iqc_inspections.confirmed_by"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "confirmed_at"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.confirmed_at",
+        "n|col|public.iqc_inspections.confirmed_at",
+        "e|col|public.iqc_inspections.confirmed_at"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "result"
+      ],
+      "writes": [
+        "s|colprop|public.iqc_inspections.result.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.result"
+      ],
+      "sqlHash": "f7e80e8d0976debf"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.iqc_inspections.iqc_inspections_confirmed_by_users_id_fk",
+        "n|fk|public.iqc_inspections.iqc_inspections_confirmed_by_users_id_fk",
+        "e|fk|public.iqc_inspections.iqc_inspections_confirmed_by_users_id_fk",
+        "n|con|public.iqc_inspections.iqc_inspections_confirmed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.confirmed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|ck|public.iqc_inspections.chk_iqc_inspections_sample_size_positive",
+        "n|ck|public.iqc_inspections.chk_iqc_inspections_sample_size_positive",
+        "e|ck|public.iqc_inspections.chk_iqc_inspections_sample_size_positive",
+        "n|con|public.iqc_inspections.chk_iqc_inspections_sample_size_positive"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.sample_size"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|ck|public.iqc_inspections.chk_iqc_inspections_defect_qty_non_negative",
+        "n|ck|public.iqc_inspections.chk_iqc_inspections_defect_qty_non_negative",
+        "e|ck|public.iqc_inspections.chk_iqc_inspections_defect_qty_non_negative",
+        "n|con|public.iqc_inspections.chk_iqc_inspections_defect_qty_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.defect_qty"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "iqc_inspections"
+      ],
+      "writes": [
+        "s|ck|public.iqc_inspections.chk_iqc_inspections_aql_level_valid",
+        "n|ck|public.iqc_inspections.chk_iqc_inspections_aql_level_valid",
+        "e|ck|public.iqc_inspections.chk_iqc_inspections_aql_level_valid",
+        "n|con|public.iqc_inspections.chk_iqc_inspections_aql_level_valid"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.aql_level"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "iqc_inspection_level",
+        "values": [
+          "I",
+          "II",
+          "III"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "inspection_level",
+        "type": "iqc_inspection_level",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "aql_level",
+        "type": "numeric(4,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "sample_size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "defect_qty",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "confirmed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "confirmed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "iqc_inspections_confirmed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "confirmed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "chk_iqc_inspections_sample_size_positive",
+        "value": "sample_size IS NULL OR sample_size > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "chk_iqc_inspections_defect_qty_non_negative",
+        "value": "defect_qty IS NULL OR defect_qty >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "chk_iqc_inspections_aql_level_valid",
+        "value": "aql_level IS NULL OR aql_level = ANY(ARRAY[0.65,1.0,1.5,2.5,4.0,6.5])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"iqc_status\"]",
+      "set": {
+        "values": [
+          "NOT_INSPECTED",
+          "PENDING",
+          "WAITING_RETURN",
+          "COMPLETED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"iqc_inspections\",\"result\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

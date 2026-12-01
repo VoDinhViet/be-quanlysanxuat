@@ -162,7 +162,10 @@ jobs:
           # Tunnel là một kết nối riêng (không dùng chung master) để nó sống suốt lúc migrate.
           ssh -o ControlMaster=no -o ControlPath=none -o ExitOnForwardFailure=yes \
             -f -N -L "15432:127.0.0.1:${db[3]}" vps
-          DATABASE_URL="postgresql://${db[0]}:${db[1]}@127.0.0.1:15432/${db[2]}" pnpm db:migrate
+          export DATABASE_URL="postgresql://${db[0]}:${db[1]}@127.0.0.1:15432/${db[2]}"
+          # Chỉ đọc: dừng với danh sách rõ ràng nếu lịch sử migration còn dòng mồ côi (xem docs/CODEMAPS/data.md).
+          pnpm db:history-orphans
+          pnpm db:migrate
         env:
           NODE_ENV: production
 

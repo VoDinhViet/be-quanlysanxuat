@@ -1,0 +1,287 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8c27c54f-bb7c-4077-b164-1e05f51b3078",
+  "prevIds": [
+    "7c7bde86-3844-4d6b-8cb3-1fd6cf2bce25"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipt_items"
+      ],
+      "writes": [
+        "s|fk|public.stock_receipt_items.stock_receipt_items_receipt_id_stock_receipts_id_fk",
+        "n|fk|public.stock_receipt_items.stock_receipt_items_receipt_id_stock_receipts_id_fk",
+        "e|fk|public.stock_receipt_items.stock_receipt_items_receipt_id_stock_receipts_id_fk",
+        "n|con|public.stock_receipt_items.stock_receipt_items_receipt_id_stock_receipts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipt_items",
+        "n|sch|public",
+        "e|col|public.stock_receipt_items.receipt_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipt_items"
+      ],
+      "writes": [
+        "s|tbl|public.stock_receipt_items",
+        "n|tbl|public.stock_receipt_items",
+        "e|tbl|public.stock_receipt_items",
+        "n|rel|public.stock_receipt_items",
+        "n|type|public.stock_receipt_items"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipts"
+      ],
+      "writes": [
+        "s|tbl|public.stock_receipts",
+        "n|tbl|public.stock_receipts",
+        "e|tbl|public.stock_receipts",
+        "n|rel|public.stock_receipts",
+        "n|type|public.stock_receipts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "stock_receipt_reason"
+      ],
+      "writes": [
+        "s|enum|public.stock_receipt_reason",
+        "n|enum|public.stock_receipt_reason",
+        "e|enum|public.stock_receipt_reason",
+        "n|type|public.stock_receipt_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "stock_receipt_type"
+      ],
+      "writes": [
+        "s|enum|public.stock_receipt_type",
+        "n|enum|public.stock_receipt_type",
+        "e|enum|public.stock_receipt_type",
+        "n|type|public.stock_receipt_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "stock_receipt_subject"
+      ],
+      "writes": [
+        "s|enum|public.stock_receipt_subject",
+        "n|enum|public.stock_receipt_subject",
+        "e|enum|public.stock_receipt_subject",
+        "n|type|public.stock_receipt_subject"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"stock_receipt_items\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"stock_receipts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"stock_receipt_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"stock_receipt_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"stock_receipt_subject\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"receipt_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"quantity\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"order_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"receipt_date\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipt_items\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_receipts\",\"subject\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_stock_receipt_items_receipt_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_stock_receipt_items_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_stock_receipt_items_order_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_stock_receipts_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_stock_receipts_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_stock_receipt_items_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_stock_receipts_subject\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_receipt_items\",\"stock_receipt_items_receipt_id_stock_receipts_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_receipt_items\",\"stock_receipt_items_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_receipt_items\",\"stock_receipt_items_order_item_id_order_items_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_receipt_items\",\"stock_receipt_items_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_receipts\",\"stock_receipts_created_by_users_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"stock_receipt_items\",\"stock_receipt_items_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"stock_receipts\",\"stock_receipts_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"stock_receipts\",\"stock_receipts_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"stock_receipt_items\",\"chk_stock_receipt_items_quantity_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"stock_receipts\",\"chk_stock_receipts_reason_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"stock_receipt_items\",\"chk_stock_receipt_items_target\"]"
+    }
+  ]
+}

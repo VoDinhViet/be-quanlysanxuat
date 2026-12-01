@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
@@ -10,10 +10,9 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items';
-import { purchaseOrderItems } from '../purchasing/purchase-order-items';
-import { purchaseQuotationItemAllocations } from '../purchasing/purchase-quotation-item-allocations';
 import { users } from '../identity-access/users';
 import { purchaseRequests } from './purchase-requests';
+import { idColumn } from '../_shared/columns';
 
 /**
  * Một dòng vật tư của đề xuất mua hàng — luôn `type = DIRECT`, sửa/xoá qua
@@ -24,7 +23,7 @@ import { purchaseRequests } from './purchase-requests';
 export const purchaseRequestItems = pgTable(
   'purchase_request_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     purchaseRequestId: uuid('purchase_request_id')
       .notNull()
       .references(() => purchaseRequests.id, { onDelete: 'cascade' }),
@@ -60,26 +59,6 @@ export const purchaseRequestItems = pgTable(
     index('idx_purchase_request_items_cancelled_by').on(table.cancelledBy),
     check('chk_purchase_request_items_quantity_positive', sql`quantity > 0`),
   ],
-);
-
-export const purchaseRequestItemsRelations = relations(
-  purchaseRequestItems,
-  ({ one, many }) => ({
-    purchaseRequest: one(purchaseRequests, {
-      fields: [purchaseRequestItems.purchaseRequestId],
-      references: [purchaseRequests.id],
-    }),
-    item: one(items, {
-      fields: [purchaseRequestItems.itemId],
-      references: [items.id],
-    }),
-    cancellerBy: one(users, {
-      fields: [purchaseRequestItems.cancelledBy],
-      references: [users.id],
-    }),
-    quotationAllocations: many(purchaseQuotationItemAllocations),
-    orderItems: many(purchaseOrderItems),
-  }),
 );
 
 export type PurchaseRequestItemSelect =

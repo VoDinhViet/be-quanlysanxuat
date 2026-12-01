@@ -1,0 +1,794 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cfc13778-ae4f-40bf-8560-d13847841c7f",
+  "prevIds": [
+    "2a21727f-dfc9-4ea1-b3ee-fd4679729fe4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_bom_item_type"
+      ],
+      "writes": [
+        "s|enum|public.production_job_bom_item_type",
+        "n|enum|public.production_job_bom_item_type",
+        "e|enum|public.production_job_bom_item_type",
+        "n|type|public.production_job_bom_item_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "uq_production_job_bom_items_final_assembly"
+      ],
+      "writes": [
+        "s|idx|public.uq_production_job_bom_items_final_assembly",
+        "n|idx|public.uq_production_job_bom_items_final_assembly",
+        "e|idx|public.uq_production_job_bom_items_final_assembly",
+        "n|rel|public.uq_production_job_bom_items_final_assembly"
+      ],
+      "reads": [
+        "e|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.production_job_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "item_code"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.item_code",
+        "n|col|public.quality_inspections.item_code",
+        "e|col|public.quality_inspections.item_code"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "item_name"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.item_name",
+        "n|col|public.quality_inspections.item_name",
+        "e|col|public.quality_inspections.item_name"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "item_code"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.item_code",
+        "n|col|public.supplier_returns.item_code",
+        "e|col|public.supplier_returns.item_code"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "item_name"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.item_name",
+        "n|col|public.supplier_returns.item_name",
+        "e|col|public.supplier_returns.item_name"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "outsourcing_receipt_item_id"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.outsourcing_receipt_item_id",
+        "n|col|public.supplier_returns.outsourcing_receipt_item_id",
+        "e|col|public.supplier_returns.outsourcing_receipt_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_order_items",
+        "production_job_bom_item_id"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_order_items.production_job_bom_item_id",
+        "n|col|public.outsourcing_order_items.production_job_bom_item_id",
+        "e|col|public.outsourcing_order_items.production_job_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_order_items",
+        "item_code"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_order_items.item_code",
+        "n|col|public.outsourcing_order_items.item_code",
+        "e|col|public.outsourcing_order_items.item_code"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_order_items",
+        "item_name"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_order_items.item_name",
+        "n|col|public.outsourcing_order_items.item_name",
+        "e|col|public.outsourcing_order_items.item_name"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_receipt_items",
+        "item_code"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_receipt_items.item_code",
+        "n|col|public.outsourcing_receipt_items.item_code",
+        "e|col|public.outsourcing_receipt_items.item_code"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_receipt_items",
+        "item_name"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_receipt_items.item_name",
+        "n|col|public.outsourcing_receipt_items.item_name",
+        "e|col|public.outsourcing_receipt_items.item_name"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_bom_items.item_type.type",
+        "s|colprop|public.production_job_bom_items.item_type.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type",
+        "n|enum|public.production_job_bom_item_type"
+      ],
+      "sqlHash": "5a10ceb3c9c48443"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "item_id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_returns.item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.item_id"
+      ],
+      "sqlHash": "97a8c710b6e6258a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_order_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_order_items.item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public",
+        "n|col|public.outsourcing_order_items.item_id"
+      ],
+      "sqlHash": "488ae8f56f3a7470"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_receipt_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_receipt_items.item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipt_items",
+        "n|sch|public",
+        "n|col|public.outsourcing_receipt_items.item_id"
+      ],
+      "sqlHash": "7cbb4fe0edfc6a9c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "item_id"
+      ],
+      "writes": [
+        "s|colprop|public.quality_inspections.item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.item_id"
+      ],
+      "sqlHash": "8f81ae218950a8ee"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_outsourcing_receipt_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_outsourcing_receipt_item_id",
+        "n|idx|public.idx_supplier_returns_outsourcing_receipt_item_id",
+        "e|idx|public.idx_supplier_returns_outsourcing_receipt_item_id",
+        "n|rel|public.idx_supplier_returns_outsourcing_receipt_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.outsourcing_receipt_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outsourcing_order_items",
+        "idx_outsourcing_order_items_production_job_bom_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outsourcing_order_items_production_job_bom_item_id",
+        "n|idx|public.idx_outsourcing_order_items_production_job_bom_item_id",
+        "e|idx|public.idx_outsourcing_order_items_production_job_bom_item_id",
+        "n|rel|public.idx_outsourcing_order_items_production_job_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public",
+        "n|col|public.outsourcing_order_items.production_job_bom_item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_outsourcing_receipt_item_id_outsourcing_receip",
+        "n|fk|public.supplier_returns.supplier_returns_outsourcing_receipt_item_id_outsourcing_receip",
+        "e|fk|public.supplier_returns.supplier_returns_outsourcing_receipt_item_id_outsourcing_receip",
+        "n|con|public.supplier_returns.supplier_returns_outsourcing_receipt_item_id_outsourcing_receip"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.outsourcing_receipt_items",
+        "n|sch|public",
+        "n|col|public.supplier_returns.outsourcing_receipt_item_id",
+        "n|col|public.outsourcing_receipt_items.id",
+        "e|uniqueness|public.outsourcing_receipt_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_order_items"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_order_items.outsourcing_order_items_production_job_bom_item_id_production_j",
+        "n|fk|public.outsourcing_order_items.outsourcing_order_items_production_job_bom_item_id_production_j",
+        "e|fk|public.outsourcing_order_items.outsourcing_order_items_production_job_bom_item_id_production_j",
+        "n|con|public.outsourcing_order_items.outsourcing_order_items_production_job_bom_item_id_production_j"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public",
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.outsourcing_order_items.production_job_bom_item_id",
+        "n|col|public.production_job_bom_items.id",
+        "e|uniqueness|public.production_job_bom_items.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_order_items"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_order_items.outsourcing_order_items_item_id_items_id_fk",
+        "n|fk|public.outsourcing_order_items.outsourcing_order_items_item_id_items_id_fk",
+        "e|fk|public.outsourcing_order_items.outsourcing_order_items_item_id_items_id_fk",
+        "n|con|public.outsourcing_order_items.outsourcing_order_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.outsourcing_order_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ],
+      "sqlHash": "8c09e8cbae1379b4"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_receipt_items"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_receipt_items.outsourcing_receipt_items_item_id_items_id_fk",
+        "n|fk|public.outsourcing_receipt_items.outsourcing_receipt_items_item_id_items_id_fk",
+        "e|fk|public.outsourcing_receipt_items.outsourcing_receipt_items_item_id_items_id_fk",
+        "n|con|public.outsourcing_receipt_items.outsourcing_receipt_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipt_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.outsourcing_receipt_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ],
+      "sqlHash": "9351e4029febe333"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type",
+        "e|col|public.production_job_bom_items.item_type"
+      ],
+      "sqlHash": "d92bbe4a80418f5d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_bom_item_type",
+        "values": [
+          "FG",
+          "PART",
+          "RM"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "item_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "item_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "item_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "item_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "outsourcing_receipt_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_order_items",
+        "name": "production_job_bom_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_order_items",
+        "name": "item_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_order_items",
+        "name": "item_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_receipt_items",
+        "name": "item_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_receipt_items",
+        "name": "item_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_outsourcing_receipt_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outsourcing_receipt_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_order_items",
+        "name": "idx_outsourcing_order_items_production_job_bom_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_bom_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_outsourcing_receipt_item_id_outsourcing_receip",
+        "nameExplicit": false,
+        "columns": [
+          "outsourcing_receipt_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outsourcing_receipt_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_order_items",
+        "name": "outsourcing_order_items_production_job_bom_item_id_production_j",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_bom_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_bom_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"uq_production_job_bom_items_final_assembly\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_bom_items\",\"item_type\"]",
+      "set": {
+        "type": "production_job_bom_item_type"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_returns\",\"item_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_order_items\",\"item_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_receipt_items\",\"item_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"item_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"outsourcing_order_items\",\"outsourcing_order_items_item_id_items_id_fk\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"outsourcing_receipt_items\",\"outsourcing_receipt_items_item_id_items_id_fk\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_job_bom_items\",\"chk_production_job_bom_items_item_type\"]",
+      "set": {
+        "value": "item_type IN ('FG', 'PART', 'RM')"
+      }
+    }
+  ]
+}

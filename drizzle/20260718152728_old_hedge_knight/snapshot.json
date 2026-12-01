@@ -1,0 +1,46 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9211ce1e-c4da-4f64-92a5-5a67b70b3fb1",
+  "prevIds": [
+    "f4c2cef1-e100-4652-9043-0c60d3d4b5c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "material_type"
+      ],
+      "writes": [
+        "s|enum|public.material_type",
+        "n|enum|public.material_type",
+        "e|enum|public.material_type",
+        "n|type|public.material_type",
+        "s|colprop|public.materials.type.type",
+        "s|colprop|public.materials.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.materials.type"
+      ],
+      "sqlHash": "56809d516b97fb3c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"material_type\"]",
+      "set": {
+        "values": [
+          "INTERNAL",
+          "CLIENT"
+        ]
+      }
+    }
+  ]
+}

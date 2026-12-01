@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   boolean,
@@ -8,17 +8,21 @@ import {
   numeric,
   pgEnum,
   pgTable,
-  timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { boms } from './boms';
-import { files } from '../files';
+import { files } from '../core/files';
 import { items } from './items';
 import { units } from '../units/units';
 import { users } from '../identity-access/users';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 /**
  * `COMPONENT` — node cấu trúc con (thay cho WIP cũ): không trỏ
@@ -55,7 +59,7 @@ export const bomTypeEnum = pgEnum('bom_node_type', [
 export const bomItems = pgTable(
   'bom_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     bomId: uuid('bom_id')
       .notNull()
       .references(() => boms.id, { onDelete: 'cascade' }),
@@ -100,12 +104,9 @@ export const bomItems = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
     deletedBy: uuid('deleted_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -142,26 +143,3 @@ export const bomItems = pgTable(
 );
 
 export type BomItemSelect = typeof bomItems.$inferSelect;
-
-export const bomItemsRelations = relations(bomItems, ({ one }) => ({
-  bom: one(boms, {
-    fields: [bomItems.bomId],
-    references: [boms.id],
-  }),
-  item: one(items, {
-    fields: [bomItems.itemId],
-    references: [items.id],
-  }),
-  unit: one(units, {
-    fields: [bomItems.unitId],
-    references: [units.id],
-  }),
-  imageFile: one(files, {
-    fields: [bomItems.imageFileId],
-    references: [files.id],
-  }),
-  creatorBy: one(users, {
-    fields: [bomItems.createdBy],
-    references: [users.id],
-  }),
-}));

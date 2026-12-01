@@ -1,16 +1,17 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  integer,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, integer, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { boms } from './boms';
-import { operations, OperationType, operationTypeEnum } from '../operations';
+import {
+  operations,
+  OperationType,
+  operationTypeEnum,
+} from '../core/operations';
 import { users } from '../identity-access/users';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 /**
  * Công đoạn as-used của Cấp 0 (chính sản phẩm gốc, không phải một node `bom_items`) — gắn thẳng
@@ -25,7 +26,7 @@ import { users } from '../identity-access/users';
 export const routingOperations = pgTable(
   'routing_operations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     bomId: uuid('bom_id')
       .notNull()
       .references(() => boms.id, { onDelete: 'cascade' }),
@@ -40,12 +41,9 @@ export const routingOperations = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
     deletedBy: uuid('deleted_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -55,24 +53,6 @@ export const routingOperations = pgTable(
     index('idx_routing_operations_operation_id').on(table.operationId),
     index('idx_routing_operations_created_by').on(table.createdBy),
   ],
-);
-
-export const routingOperationsRelations = relations(
-  routingOperations,
-  ({ one }) => ({
-    bom: one(boms, {
-      fields: [routingOperations.bomId],
-      references: [boms.id],
-    }),
-    operation: one(operations, {
-      fields: [routingOperations.operationId],
-      references: [operations.id],
-    }),
-    creatorBy: one(users, {
-      fields: [routingOperations.createdBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type RoutingOperationSelect = typeof routingOperations.$inferSelect;

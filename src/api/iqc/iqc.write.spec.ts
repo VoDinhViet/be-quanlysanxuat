@@ -204,13 +204,12 @@ describe('completeIqcAfterSupplierReturn', () => {
     );
 
     const [findArgs] = tx.query.qualityInspections.findFirst.mock.calls[0] as [
-      { where: SQL },
+      { where: unknown },
     ];
-    const { where } = findArgs;
-    expect(sqlParamsOf(where).params).toEqual([
-      QualityInspectionType.IQC,
-      iqcId,
-    ]);
+    expect(findArgs.where).toEqual({
+      inspectionType: QualityInspectionType.IQC,
+      id: iqcId,
+    });
   });
 
   it('completes a waiting-return inspection by changing only its status', async () => {

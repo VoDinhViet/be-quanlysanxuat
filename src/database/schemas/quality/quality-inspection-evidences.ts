@@ -1,15 +1,8 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  pgEnum,
-  pgTable,
-  timestamp,
-  unique,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { index, pgEnum, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { qualityInspectionResults } from './quality-inspection-results';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Hai bộ file đính kèm mỗi lần kiểm (`quality_inspection_results`): bằng chứng kiểm tra
@@ -28,7 +21,7 @@ export const qualityEvidenceKindEnum = pgEnum('quality_evidence_kind', [
 export const qualityInspectionEvidences = pgTable(
   'quality_inspection_evidences',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     qualityInspectionResultId: uuid('quality_inspection_result_id')
       .notNull()
       .references(() => qualityInspectionResults.id, { onDelete: 'cascade' }),
@@ -38,7 +31,7 @@ export const qualityInspectionEvidences = pgTable(
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
     kind: qualityEvidenceKindEnum('kind').notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_quality_inspection_evidences_file_id').on(table.fileId),
@@ -52,20 +45,6 @@ export const qualityInspectionEvidences = pgTable(
       table.kind,
     ),
   ],
-);
-
-export const qualityInspectionEvidencesRelations = relations(
-  qualityInspectionEvidences,
-  ({ one }) => ({
-    result: one(qualityInspectionResults, {
-      fields: [qualityInspectionEvidences.qualityInspectionResultId],
-      references: [qualityInspectionResults.id],
-    }),
-    file: one(files, {
-      fields: [qualityInspectionEvidences.fileId],
-      references: [files.id],
-    }),
-  }),
 );
 
 export type QualityInspectionEvidenceSelect =

@@ -32,6 +32,7 @@ import {
   QualityInspectionOriginType,
   QualityInspectionStatus,
 } from './quality-enums';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Phiếu kiểm tra chất lượng — IQC (hàng nhập) và OQC (công đoạn của Job) dùng chung bảng qua
@@ -44,7 +45,7 @@ import {
 export const qualityInspections = pgTable(
   'quality_inspections',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     inspectionNo: varchar('inspection_no', { length: 50 }).notNull().unique(),
     inspectionType: qualityInspectionTypeEnum('inspection_type').notNull(),
 
@@ -131,11 +132,7 @@ export const qualityInspections = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_quality_inspections_origin').on(

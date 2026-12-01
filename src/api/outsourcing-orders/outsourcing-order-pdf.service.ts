@@ -10,7 +10,6 @@ import type { Database } from '../../database/database.type';
 import {
   items,
   outsourcingOrderItems,
-  outsourcingOrders,
   productionJobs,
   units,
 } from '../../database/schemas';
@@ -36,7 +35,7 @@ export class OutsourcingOrderPdfService {
   ): Promise<StreamableFile> {
     const [outsourcingOrder, orderLines] = await Promise.all([
       this.db.query.outsourcingOrders.findFirst({
-        where: eq(outsourcingOrders.id, outsourcingOrderId),
+        where: { id: outsourcingOrderId },
         with: { supplier: true, creatorBy: true, approverBy: true },
       }),
       this.db

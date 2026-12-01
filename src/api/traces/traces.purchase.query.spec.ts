@@ -130,7 +130,7 @@ describe('findPurchaseRequestsOfJobs', () => {
 
     const rendered = renderSql(calls.where[0] as SQL);
     expect(rendered.sql).toMatch(
-      /"production_job_id" in \(\$1\) or .*"production_order_id" in \(\$2\)/,
+      /"production_job_id" in \(\$1\)\)? or .*"production_order_id" in \(\$2\)/,
     );
     expect(rendered.params).toEqual(['job-1', 'lsx-1']);
   });

@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "59b59ed7-a63a-469b-b2ab-29cf61bfabf6",
+  "prevIds": [
+    "398ffa84-56c3-466e-97b0-ab28b7819d1d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "positions",
+        "department_id"
+      ],
+      "writes": [
+        "s|col|public.positions.department_id",
+        "n|col|public.positions.department_id",
+        "e|col|public.positions.department_id"
+      ],
+      "reads": [
+        "n|tbl|public.positions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "positions",
+        "idx_positions_department_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_positions_department_id",
+        "n|idx|public.idx_positions_department_id",
+        "e|idx|public.idx_positions_department_id",
+        "n|rel|public.idx_positions_department_id"
+      ],
+      "reads": [
+        "n|tbl|public.positions",
+        "n|sch|public",
+        "n|col|public.positions.department_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "positions"
+      ],
+      "writes": [
+        "s|fk|public.positions.positions_department_id_departments_id_fk",
+        "n|fk|public.positions.positions_department_id_departments_id_fk",
+        "e|fk|public.positions.positions_department_id_departments_id_fk",
+        "n|con|public.positions.positions_department_id_departments_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.positions",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.positions.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "positions",
+        "name": "department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "positions",
+        "name": "idx_positions_department_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "department_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "positions",
+        "name": "positions_department_id_departments_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

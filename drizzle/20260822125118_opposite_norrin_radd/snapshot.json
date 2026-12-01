@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "59d2ef6d-51e9-40a2-944e-4d5b3b0a0146",
+  "prevIds": [
+    "f9ea1f35-ad21-4c0a-a6ef-307da3220000"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.roles.name.type",
+        "s|colprop|public.roles.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.roles.name"
+      ],
+      "sqlHash": "40faf84d856f9f8f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"roles\",\"name\"]",
+      "set": {
+        "type": "varchar(255)"
+      }
+    }
+  ]
+}

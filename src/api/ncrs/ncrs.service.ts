@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -71,25 +72,26 @@ export class NcrsService {
   ) {}
 
   async getNcrs(reqDto: GetNcrsReqDto): Promise<OffsetPaginatedDto<NcrResDto>> {
-    const where = and(
-      reqDto.q ? unaccentILike(ncrs.code, `%${reqDto.q}%`) : undefined,
-      reqDto.status ? eq(ncrs.status, reqDto.status) : undefined,
-      reqDto.type ? eq(ncrs.type, reqDto.type) : undefined,
-      reqDto.departmentId
-        ? eq(ncrs.departmentId, reqDto.departmentId)
-        : undefined,
-      reqDto.clientId ? eq(ncrs.clientId, reqDto.clientId) : undefined,
-    );
+    const filtersOf = (table: typeof ncrs) =>
+      and(
+        reqDto.q ? unaccentILike(table.code, `%${reqDto.q}%`) : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.type ? eq(table.type, reqDto.type) : undefined,
+        reqDto.departmentId
+          ? eq(table.departmentId, reqDto.departmentId)
+          : undefined,
+        reqDto.clientId ? eq(table.clientId, reqDto.clientId) : undefined,
+      );
 
     const [pagedNcrs, [{ total }]] = await Promise.all([
       this.db.query.ncrs.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         with: ncrListRelations,
-        orderBy: desc(ncrs.createdAt),
+        orderBy: { createdAt: 'desc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(ncrs).where(where),
+      this.db.select({ total: count() }).from(ncrs).where(filtersOf(ncrs)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -100,13 +102,13 @@ export class NcrsService {
 
   async getNcr(ncrId: string): Promise<NcrDetailResDto> {
     const ncr = await this.db.query.ncrs.findFirst({
-      where: eq(ncrs.id, ncrId),
+      where: { id: ncrId },
       with: {
         ...ncrListRelations,
         item: { with: { imageFile: true } },
-        costLines: { orderBy: ncrCostLines.sortOrder },
+        costLines: { orderBy: { sortOrder: 'asc' } },
         productionOrders: true,
-        logs: { with: { performerBy: true }, orderBy: desc(ncrLogs.createdAt) },
+        logs: { with: { performerBy: true }, orderBy: { createdAt: 'desc' } },
       },
     });
     if (!ncr) {
@@ -555,7 +557,7 @@ export class NcrsService {
 
   private async ensureNcrExists(ncrId: string): Promise<NcrSelect> {
     const ncr = await this.db.query.ncrs.findFirst({
-      where: eq(ncrs.id, ncrId),
+      where: { id: ncrId },
     });
     if (!ncr) {
       throw new AppException(ErrorCode.E300, HttpStatus.NOT_FOUND);

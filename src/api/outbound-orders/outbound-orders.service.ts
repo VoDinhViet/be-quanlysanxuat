@@ -268,7 +268,7 @@ export class OutboundOrdersService {
     outboundOrderId: string,
   ): Promise<OutboundOrderResDto> {
     const outboundOrder = await this.db.query.outboundOrders.findFirst({
-      where: eq(outboundOrders.id, outboundOrderId),
+      where: { id: outboundOrderId },
       with: {
         client: true,
         creatorBy: true,
@@ -605,7 +605,7 @@ export class OutboundOrdersService {
   ): Promise<void> {
     const outboundOrder = await this.db.query.outboundOrders.findFirst({
       columns: { status: true },
-      where: eq(outboundOrders.id, outboundOrderId),
+      where: { id: outboundOrderId },
     });
 
     if (!outboundOrder) {
@@ -928,7 +928,7 @@ export class OutboundOrdersService {
   ): Promise<void> {
     const existing = await this.db.query.outboundOrders.findFirst({
       columns: { id: true },
-      where: eq(outboundOrders.id, outboundOrderId),
+      where: { id: outboundOrderId },
     });
 
     if (!existing) {
@@ -939,7 +939,7 @@ export class OutboundOrdersService {
   private async ensureClientExists(clientId: string): Promise<void> {
     const existing = await this.db.query.clients.findFirst({
       columns: { id: true },
-      where: and(eq(clients.id, clientId), isNull(clients.deletedAt)),
+      where: { id: clientId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {

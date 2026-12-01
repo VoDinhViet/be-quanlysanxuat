@@ -1,16 +1,16 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   numeric,
   pgTable,
-  timestamp,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 import { units } from '../units/units';
 import { items } from './items';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Đơn vị phụ của một item + hệ số quy đổi ra đơn vị gốc (`items.unitId`, hệ số 1 ngầm định, không
@@ -20,7 +20,7 @@ import { items } from './items';
 export const itemUnits = pgTable(
   'item_units',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
@@ -32,11 +32,7 @@ export const itemUnits = pgTable(
       scale: 6,
       mode: 'number',
     }).notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_item_units_item_id').on(table.itemId),
@@ -48,16 +44,5 @@ export const itemUnits = pgTable(
     ),
   ],
 );
-
-export const itemUnitsRelations = relations(itemUnits, ({ one }) => ({
-  item: one(items, {
-    fields: [itemUnits.itemId],
-    references: [items.id],
-  }),
-  unit: one(units, {
-    fields: [itemUnits.unitId],
-    references: [units.id],
-  }),
-}));
 
 export type ItemUnitSelect = typeof itemUnits.$inferSelect;

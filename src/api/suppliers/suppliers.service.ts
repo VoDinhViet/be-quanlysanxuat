@@ -1,16 +1,7 @@
 import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  ne,
-  or,
-} from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -27,7 +18,6 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
-  countries,
   outsourcingOrders,
   outsourcingReceipts,
   purchaseOrders,
@@ -62,36 +52,36 @@ export class SuppliersService {
     reqDto: GetSuppliersReqDto,
   ): Promise<OffsetPaginatedDto<PageSupplierResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      isNull(suppliers.deletedAt),
-      keyword
-        ? or(
-            unaccentILike(suppliers.code, keyword),
-            unaccentILike(suppliers.name, keyword),
-            unaccentILike(suppliers.taxCode, keyword),
-            inArray(
-              suppliers.id,
-              this.db
-                .select({ id: supplierRepresentatives.supplierId })
-                .from(supplierRepresentatives)
-                .where(unaccentILike(supplierRepresentatives.name, keyword)),
-            ),
-          )
-        : undefined,
-      reqDto.status ? eq(suppliers.status, reqDto.status) : undefined,
-      reqDto.supplierGroupId
-        ? eq(suppliers.supplierGroupId, reqDto.supplierGroupId)
-        : undefined,
-      reqDto.countryId ? eq(suppliers.countryId, reqDto.countryId) : undefined,
-    );
-    const orderBy = desc(suppliers.createdAt);
+    const filtersOf = (table: typeof suppliers) =>
+      and(
+        isNull(table.deletedAt),
+        keyword
+          ? or(
+              unaccentILike(table.code, keyword),
+              unaccentILike(table.name, keyword),
+              unaccentILike(table.taxCode, keyword),
+              inArray(
+                table.id,
+                this.db
+                  .select({ id: supplierRepresentatives.supplierId })
+                  .from(supplierRepresentatives)
+                  .where(unaccentILike(supplierRepresentatives.name, keyword)),
+              ),
+            )
+          : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.supplierGroupId
+          ? eq(table.supplierGroupId, reqDto.supplierGroupId)
+          : undefined,
+        reqDto.countryId ? eq(table.countryId, reqDto.countryId) : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.suppliers.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy,
+        orderBy: { createdAt: 'desc' },
         with: {
           group: true,
           creatorBy: true,
@@ -102,7 +92,10 @@ export class SuppliersService {
           payment: true,
         },
       }),
-      this.db.select({ total: count() }).from(suppliers).where(where),
+      this.db
+        .select({ total: count() })
+        .from(suppliers)
+        .where(filtersOf(suppliers)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -229,7 +222,7 @@ export class SuppliersService {
 
   async getSupplier(supplierId: string): Promise<SupplierResDto> {
     const supplier = await this.db.query.suppliers.findFirst({
-      where: and(eq(suppliers.id, supplierId), isNull(suppliers.deletedAt)),
+      where: { id: supplierId, deletedAt: { isNull: true } },
       with: {
         group: true,
         creatorBy: true,
@@ -442,7 +435,7 @@ export class SuppliersService {
 
   private async ensureSupplierExists(supplierId: string) {
     const existing = await this.db.query.suppliers.findFirst({
-      where: and(eq(suppliers.id, supplierId), isNull(suppliers.deletedAt)),
+      where: { id: supplierId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -456,13 +449,12 @@ export class SuppliersService {
     code: string,
     ignoredSupplierId?: string,
   ): Promise<void> {
-    const where = ignoredSupplierId
-      ? and(eq(suppliers.code, code), ne(suppliers.id, ignoredSupplierId))
-      : eq(suppliers.code, code);
-
     const existing = await this.db.query.suppliers.findFirst({
       columns: { id: true },
-      where,
+      where: {
+        code,
+        id: ignoredSupplierId ? { ne: ignoredSupplierId } : EmptyFilter,
+      },
     });
 
     if (existing) {
@@ -474,13 +466,12 @@ export class SuppliersService {
     taxCode: string,
     ignoredSupplierId?: string,
   ): Promise<void> {
-    const where = ignoredSupplierId
-      ? and(eq(suppliers.taxCode, taxCode), ne(suppliers.id, ignoredSupplierId))
-      : eq(suppliers.taxCode, taxCode);
-
     const existing = await this.db.query.suppliers.findFirst({
       columns: { id: true },
-      where,
+      where: {
+        taxCode,
+        id: ignoredSupplierId ? { ne: ignoredSupplierId } : EmptyFilter,
+      },
     });
 
     if (existing) {
@@ -493,7 +484,7 @@ export class SuppliersService {
   ): Promise<void> {
     const existing = await this.db.query.supplierGroups.findFirst({
       columns: { id: true },
-      where: eq(supplierGroups.id, supplierGroupId),
+      where: { id: supplierGroupId },
     });
 
     if (!existing) {
@@ -504,7 +495,7 @@ export class SuppliersService {
   private async ensureCountryExists(countryId: string): Promise<void> {
     const existing = await this.db.query.countries.findFirst({
       columns: { id: true },
-      where: eq(countries.id, countryId),
+      where: { id: countryId },
     });
 
     if (!existing) {

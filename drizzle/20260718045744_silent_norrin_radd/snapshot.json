@@ -1,0 +1,707 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d55a2c04-baab-4a60-8116-e39cb5df5cbb",
+  "prevIds": [
+    "5be42a6b-de81-43f6-9cd1-842c1fc73915"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "countries"
+      ],
+      "writes": [
+        "s|tbl|public.countries",
+        "n|tbl|public.countries",
+        "e|tbl|public.countries",
+        "n|rel|public.countries",
+        "n|type|public.countries",
+        "n|rel|public.countries_pkey",
+        "n|rel|public.countries_code_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_payment_info"
+      ],
+      "writes": [
+        "s|tbl|public.supplier_payment_info",
+        "n|tbl|public.supplier_payment_info",
+        "e|tbl|public.supplier_payment_info",
+        "n|rel|public.supplier_payment_info",
+        "n|type|public.supplier_payment_info",
+        "n|rel|public.supplier_payment_info_pkey",
+        "n|rel|public.supplier_payment_info_supplier_id_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.payment_method",
+        "n|enum|public.payment_term"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "country_id"
+      ],
+      "writes": [
+        "s|col|public.suppliers.country_id",
+        "n|col|public.suppliers.country_id",
+        "e|col|public.suppliers.country_id"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_attachments",
+        "idx_supplier_attachments_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_attachments_supplier_id",
+        "n|idx|public.idx_supplier_attachments_supplier_id",
+        "e|idx|public.idx_supplier_attachments_supplier_id",
+        "n|rel|public.idx_supplier_attachments_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public",
+        "n|col|public.supplier_attachments.supplier_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "suppliers",
+        "idx_suppliers_supplier_group_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_suppliers_supplier_group_id",
+        "n|idx|public.idx_suppliers_supplier_group_id",
+        "e|idx|public.idx_suppliers_supplier_group_id",
+        "n|rel|public.idx_suppliers_supplier_group_id"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.supplier_group_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "suppliers",
+        "idx_suppliers_country_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_suppliers_country_id",
+        "n|idx|public.idx_suppliers_country_id",
+        "e|idx|public.idx_suppliers_country_id",
+        "n|rel|public.idx_suppliers_country_id"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.country_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "suppliers",
+        "idx_suppliers_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_suppliers_status",
+        "n|idx|public.idx_suppliers_status",
+        "e|idx|public.idx_suppliers_status",
+        "n|rel|public.idx_suppliers_status"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_payment_info"
+      ],
+      "writes": [
+        "s|fk|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk",
+        "n|fk|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk",
+        "e|fk|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk",
+        "n|con|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_payment_info",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.supplier_payment_info.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|fk|public.suppliers.suppliers_country_id_countries_id_fk",
+        "n|fk|public.suppliers.suppliers_country_id_countries_id_fk",
+        "e|fk|public.suppliers.suppliers_country_id_countries_id_fk",
+        "n|con|public.suppliers.suppliers_country_id_countries_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|tbl|public.countries",
+        "n|sch|public",
+        "n|col|public.suppliers.country_id",
+        "n|col|public.countries.id",
+        "e|uniqueness|public.countries.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "countries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "supplier_payment_info",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "code",
+        "type": "varchar(10)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "logo_url",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "bank_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "bank_account_number",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "bank_account_holder",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "bank_branch",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "default_payment_method",
+        "type": "payment_method",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "default_payment_term",
+        "type": "payment_term",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "credit_limit",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "credit_limit_start_date",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "country_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_attachments",
+        "name": "idx_supplier_attachments_supplier_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "idx_suppliers_supplier_group_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_group_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "idx_suppliers_country_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "country_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "idx_suppliers_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "supplier_payment_info_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "suppliers_country_id_countries_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "country_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "countries",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "countries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "supplier_payment_info_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "countries",
+        "name": "countries_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "supplier_payment_info_supplier_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

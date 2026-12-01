@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   check,
@@ -13,16 +13,14 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { clients } from '../clients/clients';
-import { departments } from '../departments';
+import { departments } from '../core/departments';
 import { users } from '../identity-access/users';
 import { inventoryReceipts } from '../inventory/inventory-receipts';
 import { items } from '../items/items';
 import { orders } from '../orders/orders';
 import { productionJobs } from '../production/production-jobs';
-import { productionOrders } from '../production/production-orders';
-import { ncrCostLines } from './ncr-cost-lines';
-import { ncrLogs } from './ncr-logs';
 import { qualityInspections } from './quality-inspections';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /** `INTERNAL` = NCR-NB (lỗi nội bộ, sinh từ OQC sàng lọc hoặc tạo tay); `CUSTOMER` = NCR-KH
  * (khách hàng phản hồi, chỉ tạo tay). */
@@ -83,7 +81,7 @@ export const ncrStatusEnum = pgEnum('ncr_status', [
 export const ncrs = pgTable(
   'ncrs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     type: ncrTypeEnum('type').notNull(),
     originType: ncrOriginTypeEnum('origin_type').notNull(),
@@ -153,11 +151,7 @@ export const ncrs = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_ncrs_status').on(table.status),
@@ -181,31 +175,5 @@ export const ncrs = pgTable(
     ),
   ],
 );
-
-export const ncrsRelations = relations(ncrs, ({ one, many }) => ({
-  logs: many(ncrLogs),
-  costLines: many(ncrCostLines),
-  productionOrders: many(productionOrders),
-  qualityInspection: one(qualityInspections, {
-    fields: [ncrs.qualityInspectionId],
-    references: [qualityInspections.id],
-  }),
-  productionJob: one(productionJobs, {
-    fields: [ncrs.productionJobId],
-    references: [productionJobs.id],
-  }),
-  item: one(items, { fields: [ncrs.itemId], references: [items.id] }),
-  client: one(clients, { fields: [ncrs.clientId], references: [clients.id] }),
-  order: one(orders, { fields: [ncrs.orderId], references: [orders.id] }),
-  department: one(departments, {
-    fields: [ncrs.departmentId],
-    references: [departments.id],
-  }),
-  creatorBy: one(users, { fields: [ncrs.createdBy], references: [users.id] }),
-  approverBy: one(users, {
-    fields: [ncrs.approvedBy],
-    references: [users.id],
-  }),
-}));
 
 export type NcrSelect = typeof ncrs.$inferSelect;

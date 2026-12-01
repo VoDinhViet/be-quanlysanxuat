@@ -213,8 +213,10 @@ describe('BomOperationsService', () => {
 
       const { where } = (
         mockDb.query.bomOperations.findMany.mock.calls[0] as unknown[]
-      )[0] as { where: SQL };
-      const { sql, params } = new PgDialect().sqlToQuery(where);
+      )[0] as { where: { RAW: (table: typeof bomOperations) => SQL } };
+      const { sql, params } = new PgDialect().sqlToQuery(
+        where.RAW(bomOperations),
+      );
       expect(sql).toContain(
         '"bom_operations"."operation_id" in (select "id" from "operations" where',
       );

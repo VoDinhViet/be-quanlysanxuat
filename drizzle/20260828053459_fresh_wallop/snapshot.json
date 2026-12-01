@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a344e6e4-4c13-4a7d-b049-ee49f692095b",
+  "prevIds": [
+    "ae84c4cb-2fe4-43b8-9e4d-1d9f678cf41e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "delivery_address"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.delivery_address",
+        "n|col|public.outbound_orders.delivery_address",
+        "e|col|public.outbound_orders.delivery_address"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "receiver_name"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.receiver_name",
+        "n|col|public.outbound_orders.receiver_name",
+        "e|col|public.outbound_orders.receiver_name"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "receiver_phone"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.receiver_phone",
+        "n|col|public.outbound_orders.receiver_phone",
+        "e|col|public.outbound_orders.receiver_phone"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "vehicle"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.vehicle",
+        "n|col|public.outbound_orders.vehicle",
+        "e|col|public.outbound_orders.vehicle"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "delivery_address",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "receiver_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "receiver_phone",
+        "type": "varchar(30)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "vehicle",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

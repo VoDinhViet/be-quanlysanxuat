@@ -1,8 +1,8 @@
-import { relations } from 'drizzle-orm';
-import { index, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { productionJobs } from './production-jobs';
 import { users } from '../identity-access/users';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Ghi chú tự do của một Job — người dùng chủ động viết (vd trao đổi yêu cầu khách hàng, ưu tiên
@@ -12,7 +12,7 @@ import { users } from '../identity-access/users';
 export const productionJobNotes = pgTable(
   'production_job_notes',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -20,7 +20,7 @@ export const productionJobNotes = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_production_job_notes_production_job_id').on(
@@ -28,20 +28,6 @@ export const productionJobNotes = pgTable(
     ),
     index('idx_production_job_notes_created_by').on(table.createdBy),
   ],
-);
-
-export const productionJobNotesRelations = relations(
-  productionJobNotes,
-  ({ one }) => ({
-    productionJob: one(productionJobs, {
-      fields: [productionJobNotes.productionJobId],
-      references: [productionJobs.id],
-    }),
-    creatorBy: one(users, {
-      fields: [productionJobNotes.createdBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type ProductionJobNoteSelect = typeof productionJobNotes.$inferSelect;

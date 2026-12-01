@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "02ab8db5-326a-45eb-b207-42c24a95945a",
+  "prevIds": [
+    "6f7e4e0c-6b0c-4bd3-b4e4-a14fd52ebb47"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_document_status"
+      ],
+      "writes": [
+        "s|enum|public.inventory_document_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"inventory_document_status\"]",
+      "set": {
+        "values": [
+          "DRAFT",
+          "PENDING_IQC",
+          "IQC_COMPLETED",
+          "PENDING_RECEIPT",
+          "POSTED",
+          "CANCELLED"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3345af16-d00f-4c95-8630-0fcde10e8f9b",
+  "prevIds": [
+    "d443ac7e-388a-4e5a-b309-17efd58504b2"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_attachments"
+      ],
+      "writes": [
+        "s|tbl|public.product_attachments",
+        "n|tbl|public.product_attachments",
+        "e|tbl|public.product_attachments",
+        "n|rel|public.product_attachments",
+        "n|type|public.product_attachments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"product_attachments\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_attachments\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_attachments\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_attachments\",\"file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_attachments\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_attachments_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_attachments_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_attachments\",\"product_attachments_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_attachments\",\"product_attachments_file_id_files_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"product_attachments\",\"product_attachments_pkey\"]"
+    }
+  ]
+}

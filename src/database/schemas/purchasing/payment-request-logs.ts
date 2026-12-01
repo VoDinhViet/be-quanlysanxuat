@@ -1,15 +1,8 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  pgEnum,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users';
 import { paymentRequests } from './payment-requests';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /** Mốc ghi log của một yêu cầu thanh toán — 1 dòng đời chỉ rời PENDING đúng 1 lần (PAID hoặc
  * CANCELLED), cộng mốc CREATED lúc tự sinh và mỗi lần PO đổi tiền tạm ứng khi còn PENDING. */
@@ -46,7 +39,7 @@ export const paymentRequestLogActionEnum = pgEnum(
 export const paymentRequestLogs = pgTable(
   'payment_request_logs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     paymentRequestId: uuid('payment_request_id')
       .notNull()
       .references(() => paymentRequests.id, { onDelete: 'cascade' }),
@@ -55,7 +48,7 @@ export const paymentRequestLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_payment_request_logs_payment_request_id').on(
@@ -63,20 +56,6 @@ export const paymentRequestLogs = pgTable(
     ),
     index('idx_payment_request_logs_performed_by').on(table.performedBy),
   ],
-);
-
-export const paymentRequestLogsRelations = relations(
-  paymentRequestLogs,
-  ({ one }) => ({
-    paymentRequest: one(paymentRequests, {
-      fields: [paymentRequestLogs.paymentRequestId],
-      references: [paymentRequests.id],
-    }),
-    performerBy: one(users, {
-      fields: [paymentRequestLogs.performedBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type PaymentRequestLogSelect = typeof paymentRequestLogs.$inferSelect;

@@ -159,10 +159,7 @@ async function findJobIssue(
   const issue = await tx.query.productionJobIssues.findFirst({
     columns: { id: true, requiredQty: true },
     with: { jobItem: { columns: { code: true } } },
-    where: and(
-      eq(productionJobIssues.id, issueId),
-      eq(productionJobIssues.productionJobId, jobId),
-    ),
+    where: { id: issueId, productionJobId: jobId },
   });
   if (!issue) {
     throw new AppException(ErrorCode.E282, HttpStatus.NOT_FOUND);

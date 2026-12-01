@@ -1,0 +1,27 @@
+import { index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
+
+import { departments } from './departments';
+import { idColumn, timestampColumns } from '../_shared/columns';
+
+/**
+ * A chức vụ (position) always belongs to exactly one phòng ban (department) — e.g. "NV Kinh
+ * doanh" only makes sense within "Phòng Kinh doanh". `users.positionId` must reference a row here
+ * whose `departmentId` matches `users.departmentId` (validated in `UsersService`, not a DB
+ * constraint).
+ */
+export const positions = pgTable(
+  'positions',
+  {
+    ...idColumn,
+    code: varchar('code', { length: 50 }).notNull().unique(),
+    name: varchar('name', { length: 255 }).notNull(),
+    description: varchar('description', { length: 500 }),
+    departmentId: uuid('department_id')
+      .notNull()
+      .references(() => departments.id, { onDelete: 'restrict' }),
+    ...timestampColumns,
+  },
+  (table) => [index('idx_positions_department_id').on(table.departmentId)],
+);
+
+export type PositionSelect = typeof positions.$inferSelect;

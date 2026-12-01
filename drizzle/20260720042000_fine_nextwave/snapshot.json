@@ -1,0 +1,604 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7173e0c8-5b1c-4d20-81a2-f105cf55cc09",
+  "prevIds": [
+    "119e97af-10da-43bd-b817-8a846e6bfcd7"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_attachments"
+      ],
+      "writes": [
+        "s|fk|public.supplier_attachments.supplier_attachments_supplier_id_suppliers_id_fk",
+        "n|fk|public.supplier_attachments.supplier_attachments_supplier_id_suppliers_id_fk",
+        "e|fk|public.supplier_attachments.supplier_attachments_supplier_id_suppliers_id_fk",
+        "n|con|public.supplier_attachments.supplier_attachments_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public",
+        "e|col|public.supplier_attachments.supplier_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|fk|public.suppliers.suppliers_supplier_group_id_supplier_groups_id_fk",
+        "n|fk|public.suppliers.suppliers_supplier_group_id_supplier_groups_id_fk",
+        "e|fk|public.suppliers.suppliers_supplier_group_id_supplier_groups_id_fk",
+        "n|con|public.suppliers.suppliers_supplier_group_id_supplier_groups_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "e|col|public.suppliers.supplier_group_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_payment_info"
+      ],
+      "writes": [
+        "s|fk|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk",
+        "n|fk|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk",
+        "e|fk|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk",
+        "n|con|public.supplier_payment_info.supplier_payment_info_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_payment_info",
+        "n|sch|public",
+        "e|col|public.supplier_payment_info.supplier_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_representatives"
+      ],
+      "writes": [
+        "s|fk|public.supplier_representatives.supplier_representatives_supplier_id_suppliers_id_fk",
+        "n|fk|public.supplier_representatives.supplier_representatives_supplier_id_suppliers_id_fk",
+        "e|fk|public.supplier_representatives.supplier_representatives_supplier_id_suppliers_id_fk",
+        "n|con|public.supplier_representatives.supplier_representatives_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_representatives",
+        "n|sch|public",
+        "e|col|public.supplier_representatives.supplier_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_preferred_supplier_id_suppliers_id_fk",
+        "n|fk|public.materials.materials_preferred_supplier_id_suppliers_id_fk",
+        "e|fk|public.materials.materials_preferred_supplier_id_suppliers_id_fk",
+        "n|con|public.materials.materials_preferred_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "e|col|public.materials.preferred_supplier_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_groups"
+      ],
+      "writes": [
+        "s|tbl|public.supplier_groups",
+        "n|tbl|public.supplier_groups",
+        "e|tbl|public.supplier_groups",
+        "n|rel|public.supplier_groups",
+        "n|type|public.supplier_groups"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_attachments"
+      ],
+      "writes": [
+        "s|tbl|public.supplier_attachments",
+        "n|tbl|public.supplier_attachments",
+        "e|tbl|public.supplier_attachments",
+        "n|rel|public.supplier_attachments",
+        "n|type|public.supplier_attachments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|tbl|public.suppliers",
+        "n|tbl|public.suppliers",
+        "e|tbl|public.suppliers",
+        "n|rel|public.suppliers",
+        "n|type|public.suppliers"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_payment_info"
+      ],
+      "writes": [
+        "s|tbl|public.supplier_payment_info",
+        "n|tbl|public.supplier_payment_info",
+        "e|tbl|public.supplier_payment_info",
+        "n|rel|public.supplier_payment_info",
+        "n|type|public.supplier_payment_info"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_representatives"
+      ],
+      "writes": [
+        "s|tbl|public.supplier_representatives",
+        "n|tbl|public.supplier_representatives",
+        "e|tbl|public.supplier_representatives",
+        "n|rel|public.supplier_representatives",
+        "n|type|public.supplier_representatives"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "materials",
+        "preferred_supplier_id"
+      ],
+      "writes": [
+        "s|col|public.materials.preferred_supplier_id",
+        "n|col|public.materials.preferred_supplier_id",
+        "e|col|public.materials.preferred_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_method"
+      ],
+      "writes": [
+        "s|enum|public.payment_method",
+        "n|enum|public.payment_method",
+        "e|enum|public.payment_method",
+        "n|type|public.payment_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_term"
+      ],
+      "writes": [
+        "s|enum|public.payment_term",
+        "n|enum|public.payment_term",
+        "e|enum|public.payment_term",
+        "n|type|public.payment_term"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "supplier_status"
+      ],
+      "writes": [
+        "s|enum|public.supplier_status",
+        "n|enum|public.supplier_status",
+        "e|enum|public.supplier_status",
+        "n|type|public.supplier_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "supplier_type"
+      ],
+      "writes": [
+        "s|enum|public.supplier_type",
+        "n|enum|public.supplier_type",
+        "e|enum|public.supplier_type",
+        "n|type|public.supplier_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"supplier_groups\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"supplier_attachments\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"suppliers\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"supplier_payment_info\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"supplier_representatives\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"payment_method\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"payment_term\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"supplier_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"supplier_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_groups\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_groups\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_groups\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_groups\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_groups\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_groups\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"supplier_group_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"tax_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"phone_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"email\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"address\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"rating\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"internal_note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"bank_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"bank_account_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"bank_account_holder\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"bank_branch\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"default_payment_method\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"default_payment_term\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"credit_limit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"credit_limit_start_date\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"country_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_representatives\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_representatives\",\"supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_representatives\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_representatives\",\"phone_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_representatives\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_representatives\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"preferred_supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"logo_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_supplier_attachments_supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_suppliers_supplier_group_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_suppliers_country_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_suppliers_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_supplier_representatives_supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"supplier_attachments\",\"supplier_attachments_supplier_id_suppliers_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_supplier_group_id_supplier_groups_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"supplier_payment_info\",\"supplier_payment_info_supplier_id_suppliers_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_country_id_countries_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"supplier_representatives\",\"supplier_representatives_supplier_id_suppliers_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_preferred_supplier_id_suppliers_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"supplier_attachments\",\"supplier_attachments_file_id_files_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_logo_file_id_files_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"supplier_groups\",\"supplier_groups_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"supplier_attachments\",\"supplier_attachments_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"suppliers\",\"suppliers_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"supplier_payment_info\",\"supplier_payment_info_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"supplier_representatives\",\"supplier_representatives_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"supplier_groups\",\"supplier_groups_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"suppliers\",\"suppliers_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"suppliers\",\"suppliers_tax_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"supplier_payment_info\",\"supplier_payment_info_supplier_id_unique\"]"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4e4a31cc-ca59-4cc6-ae62-c09e8c714cd2",
+  "prevIds": [
+    "cf14065c-1dfb-404a-9fa6-0d78fce030e1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "last_reported_at"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.last_reported_at",
+        "n|col|public.production_job_operations.last_reported_at",
+        "e|col|public.production_job_operations.last_reported_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "last_reported_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

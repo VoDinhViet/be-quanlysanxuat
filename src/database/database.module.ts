@@ -2,7 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import * as schema from './schemas';
+import { relations } from './relations';
 import { AllConfigType } from '../config/config.type';
 
 export const DRIZZLE = 'DRIZZLE';
@@ -31,7 +31,7 @@ export const DRIZZLE = 'DRIZZLE';
           max,
           connection: { TimeZone: 'UTC' },
         });
-        return drizzle(queryClient, { schema });
+        return drizzle({ client: queryClient, relations });
       },
     },
   ],

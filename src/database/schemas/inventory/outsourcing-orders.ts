@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   date,
   index,
@@ -8,10 +7,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-
-import { outsourcingOrderItems } from './outsourcing-order-items';
 import { suppliers } from '../suppliers/suppliers';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Vừa là trạng thái chứng từ vừa là tiến độ nhận hàng, không tách cột `progress` riêng.
@@ -66,7 +64,7 @@ export const outsourcingOrderOriginEnum = pgEnum('outsourcing_order_origin', [
 export const outsourcingOrders = pgTable(
   'outsourcing_orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -100,11 +98,7 @@ export const outsourcingOrders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_outsourcing_orders_supplier_id').on(table.supplierId),
@@ -113,33 +107,6 @@ export const outsourcingOrders = pgTable(
     index('idx_outsourcing_orders_created_by').on(table.createdBy),
     index('idx_outsourcing_orders_posted_by').on(table.postedBy),
   ],
-);
-
-export const outsourcingOrdersRelations = relations(
-  outsourcingOrders,
-  ({ one, many }) => ({
-    supplier: one(suppliers, {
-      fields: [outsourcingOrders.supplierId],
-      references: [suppliers.id],
-    }),
-    creatorBy: one(users, {
-      fields: [outsourcingOrders.createdBy],
-      references: [users.id],
-    }),
-    posterBy: one(users, {
-      fields: [outsourcingOrders.postedBy],
-      references: [users.id],
-    }),
-    approverBy: one(users, {
-      fields: [outsourcingOrders.approvedBy],
-      references: [users.id],
-    }),
-    rejecterBy: one(users, {
-      fields: [outsourcingOrders.rejectedBy],
-      references: [users.id],
-    }),
-    items: many(outsourcingOrderItems),
-  }),
 );
 
 export type OutsourcingOrderSelect = typeof outsourcingOrders.$inferSelect;

@@ -1,0 +1,193 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7a27acee-ee3a-4696-9ba6-7f1249fef179",
+  "prevIds": [
+    "ca9235c5-5de3-490f-8a5d-edd7547b1223"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "files"
+      ],
+      "writes": [
+        "s|ck|public.files.chk_files_size_non_negative",
+        "n|ck|public.files.chk_files_size_non_negative",
+        "e|ck|public.files.chk_files_size_non_negative",
+        "n|con|public.files.chk_files_size_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.files.size"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|ck|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative",
+        "n|ck|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative",
+        "e|ck|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative",
+        "n|con|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|col|public.inventory_balances.reserved_quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_requests"
+      ],
+      "writes": [
+        "s|ck|public.qc_requests.chk_qc_requests_outgoing_no_incoming_fields",
+        "n|ck|public.qc_requests.chk_qc_requests_outgoing_no_incoming_fields",
+        "e|ck|public.qc_requests.chk_qc_requests_outgoing_no_incoming_fields",
+        "n|con|public.qc_requests.chk_qc_requests_outgoing_no_incoming_fields"
+      ],
+      "reads": [
+        "n|tbl|public.qc_requests",
+        "n|sch|public",
+        "n|col|public.qc_requests.kind",
+        "n|col|public.qc_requests.reason",
+        "n|col|public.qc_requests.inspection_standard",
+        "n|col|public.qc_requests.inspector_name",
+        "n|col|public.qc_requests.measuring_tools",
+        "n|col|public.qc_requests.qc_department_id",
+        "n|col|public.qc_requests.sort_ok_qty",
+        "n|col|public.qc_requests.sort_ng_qty"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_requests"
+      ],
+      "writes": [
+        "s|ck|public.qc_requests.chk_qc_requests_incoming_no_result_auto",
+        "n|ck|public.qc_requests.chk_qc_requests_incoming_no_result_auto",
+        "e|ck|public.qc_requests.chk_qc_requests_incoming_no_result_auto",
+        "n|con|public.qc_requests.chk_qc_requests_incoming_no_result_auto"
+      ],
+      "reads": [
+        "n|tbl|public.qc_requests",
+        "n|sch|public",
+        "n|col|public.qc_requests.kind",
+        "n|col|public.qc_requests.result_auto"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_requests"
+      ],
+      "writes": [
+        "s|ck|public.payment_requests.chk_payment_requests_request_value_non_negative",
+        "n|ck|public.payment_requests.chk_payment_requests_request_value_non_negative",
+        "e|ck|public.payment_requests.chk_payment_requests_request_value_non_negative",
+        "n|con|public.payment_requests.chk_payment_requests_request_value_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.request_value"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status",
+        "n|col|public.production_jobs.started_at",
+        "e|col|public.production_jobs.status",
+        "e|col|public.production_jobs.started_at"
+      ],
+      "sqlHash": "299af9102193192e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "files",
+        "name": "chk_files_size_non_negative",
+        "value": "size >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_balances",
+        "name": "chk_inventory_balances_reserved_quantity_non_negative",
+        "value": "reserved_quantity >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_requests",
+        "name": "chk_qc_requests_outgoing_no_incoming_fields",
+        "value": "kind <> 'OUTGOING' OR (\n        reason IS NULL AND inspection_standard IS NULL AND inspector_name IS NULL\n        AND measuring_tools IS NULL AND qc_department_id IS NULL\n        AND sort_ok_qty IS NULL AND sort_ng_qty IS NULL\n      )",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_requests",
+        "name": "chk_qc_requests_incoming_no_result_auto",
+        "value": "kind <> 'INCOMING' OR result_auto IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "chk_payment_requests_request_value_non_negative",
+        "value": "request_value >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_jobs\",\"chk_production_jobs_status_fields\"]",
+      "set": {
+        "value": "(status = 'PENDING' AND started_at IS NULL)\n          OR (status = 'IN_PROGRESS' AND started_at IS NOT NULL)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1bf97746-bfc0-4498-a389-10da0e12c646",
+  "prevIds": [
+    "189c81ca-6f28-4e57-9254-dec3c741401e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "image_file_id"
+      ],
+      "writes": [
+        "s|col|public.products.image_file_id",
+        "n|col|public.products.image_file_id",
+        "e|col|public.products.image_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_image_file_id_files_id_fk",
+        "n|fk|public.products.products_image_file_id_files_id_fk",
+        "e|fk|public.products.products_image_file_id_files_id_fk",
+        "n|con|public.products.products_image_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.products.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "image_file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_image_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "image_file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -1142,7 +1142,7 @@ export class OrdersService {
   private async ensureClientExists(clientId: string): Promise<void> {
     const existing = await this.db.query.clients.findFirst({
       columns: { id: true },
-      where: and(eq(clients.id, clientId), isNull(clients.deletedAt)),
+      where: { id: clientId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -1157,10 +1157,7 @@ export class OrdersService {
     const existing = clientId
       ? await this.db.query.clientContacts.findFirst({
           columns: { id: true },
-          where: and(
-            eq(clientContacts.id, clientContactId),
-            eq(clientContacts.clientId, clientId),
-          ),
+          where: { id: clientContactId, clientId },
         })
       : undefined;
 
@@ -1174,7 +1171,7 @@ export class OrdersService {
   ): Promise<void> {
     const existing = await this.db.query.users.findFirst({
       columns: { id: true },
-      where: eq(users.id, assignedUserId),
+      where: { id: assignedUserId },
     });
 
     if (!existing) {
@@ -1186,7 +1183,7 @@ export class OrdersService {
     const uniqueIds = [...new Set(itemIds)];
     const found = await this.db.query.items.findMany({
       columns: { id: true },
-      where: and(inArray(items.id, uniqueIds), isNull(items.deletedAt)),
+      where: { id: { in: uniqueIds }, deletedAt: { isNull: true } },
     });
 
     if (found.length !== uniqueIds.length) {
@@ -1202,10 +1199,7 @@ export class OrdersService {
   ): Promise<void> {
     const existingPo = await this.db.query.productionOrders.findFirst({
       columns: { id: true },
-      where: and(
-        eq(productionOrders.orderId, orderId),
-        eq(productionOrders.sourceType, ProductionOrderSourceType.ORDER),
-      ),
+      where: { orderId, sourceType: ProductionOrderSourceType.ORDER },
     });
 
     if (existingPo) {
@@ -1221,11 +1215,11 @@ export class OrdersService {
   ): Promise<void> {
     const approved = await this.db.query.productionOrders.findFirst({
       columns: { id: true },
-      where: and(
-        eq(productionOrders.orderId, orderId),
-        eq(productionOrders.sourceType, ProductionOrderSourceType.ORDER),
-        eq(productionOrders.status, ProductionOrderStatus.APPROVED),
-      ),
+      where: {
+        orderId,
+        sourceType: ProductionOrderSourceType.ORDER,
+        status: ProductionOrderStatus.APPROVED,
+      },
     });
 
     if (approved) {
@@ -1310,7 +1304,7 @@ export class OrdersService {
   }> {
     const existing = await this.db.query.orders.findFirst({
       columns: { id: true, status: true, currency: true, clientId: true },
-      where: and(eq(orders.id, orderId), isNull(orders.deletedAt)),
+      where: { id: orderId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {

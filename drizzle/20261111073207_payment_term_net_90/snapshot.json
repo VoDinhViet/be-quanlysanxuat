@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1a7bdbcb-5bc0-4079-93c5-294b7c7ec7ea",
+  "prevIds": [
+    "596805d1-66de-4c5b-bd8e-804fb67b9579"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_term"
+      ],
+      "writes": [
+        "s|enum|public.payment_term"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_term\"]",
+      "set": {
+        "values": [
+          "IMMEDIATE",
+          "NET_15",
+          "NET_30",
+          "NET_60",
+          "NET_90"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a9cf75a7-3e96-411b-b36c-ccfc9da36d67",
+  "prevIds": [
+    "a8472419-8324-466f-b957-7416893f1e45"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "is_protected"
+      ],
+      "writes": [
+        "s|col|public.roles.is_protected",
+        "n|col|public.roles.is_protected",
+        "e|col|public.roles.is_protected"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "is_protected",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

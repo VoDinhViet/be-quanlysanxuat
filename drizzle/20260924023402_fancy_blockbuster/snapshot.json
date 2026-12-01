@@ -1,0 +1,158 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b7ec2919-bb44-4a75-9718-fe48de1be09f",
+  "prevIds": [
+    "02ab8db5-326a-45eb-b207-42c24a95945a"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_payments"
+      ],
+      "writes": [
+        "s|tbl|public.order_payments",
+        "n|tbl|public.order_payments",
+        "e|tbl|public.order_payments",
+        "n|rel|public.order_payments",
+        "n|type|public.order_payments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "supplier_group_id"
+      ],
+      "writes": [
+        "s|colprop|public.suppliers.supplier_group_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.supplier_group_id"
+      ],
+      "sqlHash": "a749a341abd2a0f8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "tax_code"
+      ],
+      "writes": [
+        "s|colprop|public.suppliers.tax_code.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.tax_code"
+      ],
+      "sqlHash": "2fc368f83a83bf59"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "phone_number"
+      ],
+      "writes": [
+        "s|colprop|public.suppliers.phone_number.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.phone_number"
+      ],
+      "sqlHash": "6d02de6eb0f84589"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"order_payments\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_payments\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_payments\",\"order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_payments\",\"amount\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_payments\",\"paid_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_payments\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_payments\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_payments\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_order_payments_order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"order_payments\",\"order_payments_order_id_orders_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"order_payments\",\"order_payments_created_by_users_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"order_payments\",\"order_payments_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"order_payments\",\"chk_order_payments_amount_nonzero\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"supplier_group_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"tax_code\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"phone_number\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

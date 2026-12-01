@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import bwipjs from 'bwip-js';
 import { format } from 'date-fns';
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { readFile } from 'fs/promises';
 import { resolve, sep } from 'path';
 
@@ -29,7 +29,6 @@ import {
   productionJobIssues,
   productionJobItems,
   ProductionJobLogAction,
-  productionJobLogs,
   productionJobNotes,
   productionJobOperations,
   productionJobs,
@@ -291,10 +290,10 @@ export class ProductionJobPdfService {
         .orderBy(asc(productionJobItems.code), asc(productionJobIssues.id)),
       this.readImageDataUri(job.imageStorageKey, job.imageMimetype),
       this.db.query.productionJobLogs.findFirst({
-        where: and(
-          eq(productionJobLogs.productionJobId, jobId),
-          eq(productionJobLogs.action, ProductionJobLogAction.CREATED),
-        ),
+        where: {
+          productionJobId: jobId,
+          action: ProductionJobLogAction.CREATED,
+        },
         with: { performerBy: true },
       }),
     ]);

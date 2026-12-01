@@ -1,0 +1,299 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "148d25e3-a1ab-4534-9b18-96990fd346f3",
+  "prevIds": [
+    "6e8407e4-a847-4fd4-88b0-7c0abe96d413"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "outbound_order_invoice_status"
+      ],
+      "writes": [
+        "s|enum|public.outbound_order_invoice_status",
+        "n|enum|public.outbound_order_invoice_status",
+        "e|enum|public.outbound_order_invoice_status",
+        "n|type|public.outbound_order_invoice_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "invoice_status"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.invoice_status",
+        "n|col|public.outbound_orders.invoice_status",
+        "e|col|public.outbound_orders.invoice_status"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|enum|public.outbound_order_invoice_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "invoice_no"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.invoice_no",
+        "n|col|public.outbound_orders.invoice_no",
+        "e|col|public.outbound_orders.invoice_no"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "invoice_date"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.invoice_date",
+        "n|col|public.outbound_orders.invoice_date",
+        "e|col|public.outbound_orders.invoice_date"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "invoiced_by"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.invoiced_by",
+        "n|col|public.outbound_orders.invoiced_by",
+        "e|col|public.outbound_orders.invoiced_by"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "invoiced_at"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.invoiced_at",
+        "n|col|public.outbound_orders.invoiced_at",
+        "e|col|public.outbound_orders.invoiced_at"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_invoiced_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_invoiced_by",
+        "n|idx|public.idx_outbound_orders_invoiced_by",
+        "e|idx|public.idx_outbound_orders_invoiced_by",
+        "n|rel|public.idx_outbound_orders_invoiced_by"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.invoiced_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_orders"
+      ],
+      "writes": [
+        "s|fk|public.outbound_orders.outbound_orders_invoiced_by_users_id_fk",
+        "n|fk|public.outbound_orders.outbound_orders_invoiced_by_users_id_fk",
+        "e|fk|public.outbound_orders.outbound_orders_invoiced_by_users_id_fk",
+        "n|con|public.outbound_orders.outbound_orders_invoiced_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.outbound_orders.invoiced_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outbound_order_invoice_status",
+        "values": [
+          "NOT_ISSUED",
+          "ISSUED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "invoice_status",
+        "type": "outbound_order_invoice_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'NOT_ISSUED'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "invoice_no",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "invoice_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "invoiced_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "invoiced_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "idx_outbound_orders_invoiced_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "invoiced_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "outbound_orders_invoiced_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "invoiced_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "55c67dc3-6e04-47cb-884a-0b18f8c9339f",
+  "prevIds": [
+    "df6125e1-c08a-402d-80a3-d37bf64376fa"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_completed_by_credentials_id_fk",
+        "n|fk|public.production_jobs.production_jobs_completed_by_credentials_id_fk",
+        "e|fk|public.production_jobs.production_jobs_completed_by_credentials_id_fk",
+        "n|con|public.production_jobs.production_jobs_completed_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "e|col|public.production_jobs.completed_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk",
+        "n|fk|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk",
+        "e|fk|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk",
+        "n|con|public.production_jobs.production_jobs_cancelled_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "e|col|public.production_jobs.cancelled_by"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_job_log_action",
+        "n|enum|public.production_job_log_action",
+        "e|enum|public.production_job_log_action",
+        "n|type|public.production_job_log_action",
+        "s|colprop|public.production_job_logs.action.type",
+        "s|colprop|public.production_job_logs.action.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|col|public.production_job_logs.action"
+      ],
+      "sqlHash": "89541883fe3193a9"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_status"
+      ],
+      "writes": [
+        "s|enum|public.production_job_status",
+        "n|enum|public.production_job_status",
+        "e|enum|public.production_job_status",
+        "n|type|public.production_job_status",
+        "s|colprop|public.production_jobs.status.type",
+        "s|colprop|public.production_jobs.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status"
+      ],
+      "sqlHash": "0fb6712669b5604c"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "completed_by"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.completed_by",
+        "n|col|public.production_jobs.completed_by",
+        "e|col|public.production_jobs.completed_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "completed_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.completed_at",
+        "n|col|public.production_jobs.completed_at",
+        "e|col|public.production_jobs.completed_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "cancelled_by"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.cancelled_by",
+        "n|col|public.production_jobs.cancelled_by",
+        "e|col|public.production_jobs.cancelled_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "cancelled_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.cancelled_at",
+        "n|col|public.production_jobs.cancelled_at",
+        "e|col|public.production_jobs.cancelled_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "cancel_reason"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.cancel_reason",
+        "n|col|public.production_jobs.cancel_reason",
+        "e|col|public.production_jobs.cancel_reason"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_status_fields",
+        "n|ck|public.production_jobs.chk_production_jobs_status_fields",
+        "e|ck|public.production_jobs.chk_production_jobs_status_fields",
+        "n|con|public.production_jobs.chk_production_jobs_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status",
+        "n|col|public.production_jobs.started_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"completed_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"completed_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"cancelled_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"cancelled_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"cancel_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_jobs\",\"production_jobs_completed_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_jobs\",\"production_jobs_cancelled_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_log_action\"]",
+      "set": {
+        "values": [
+          "STARTED",
+          "REPORTED",
+          "WAITING",
+          "RESUMED",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_status\"]",
+      "set": {
+        "values": [
+          "PENDING",
+          "IN_PROGRESS",
+          "WAITING"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_jobs\",\"chk_production_jobs_status_fields\"]",
+      "set": {
+        "value": "status <> 'PENDING' OR started_at IS NULL"
+      }
+    }
+  ]
+}

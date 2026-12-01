@@ -1,0 +1,922 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9a9024ed-a5ad-4c5b-a5df-ea8e4cad48e2",
+  "prevIds": [
+    "2ec3479f-0a9f-4eb3-b6ed-a9ec00f08f0e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|tbl|public.supplier_returns",
+        "n|tbl|public.supplier_returns",
+        "e|tbl|public.supplier_returns",
+        "n|rel|public.supplier_returns",
+        "n|type|public.supplier_returns",
+        "n|rel|public.supplier_returns_pkey",
+        "n|rel|public.supplier_returns_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.inventory_document_status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_warehouse_id",
+        "n|idx|public.idx_supplier_returns_warehouse_id",
+        "e|idx|public.idx_supplier_returns_warehouse_id",
+        "n|rel|public.idx_supplier_returns_warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_supplier_id",
+        "n|idx|public.idx_supplier_returns_supplier_id",
+        "e|idx|public.idx_supplier_returns_supplier_id",
+        "n|rel|public.idx_supplier_returns_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.supplier_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_item_id",
+        "n|idx|public.idx_supplier_returns_item_id",
+        "e|idx|public.idx_supplier_returns_item_id",
+        "n|rel|public.idx_supplier_returns_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_purchase_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_purchase_order_id",
+        "n|idx|public.idx_supplier_returns_purchase_order_id",
+        "e|idx|public.idx_supplier_returns_purchase_order_id",
+        "n|rel|public.idx_supplier_returns_purchase_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.purchase_order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_inventory_receipt_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_inventory_receipt_id",
+        "n|idx|public.idx_supplier_returns_inventory_receipt_id",
+        "e|idx|public.idx_supplier_returns_inventory_receipt_id",
+        "n|rel|public.idx_supplier_returns_inventory_receipt_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.inventory_receipt_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_status",
+        "n|idx|public.idx_supplier_returns_status",
+        "e|idx|public.idx_supplier_returns_status",
+        "n|rel|public.idx_supplier_returns_status"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_return_date"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_return_date",
+        "n|idx|public.idx_supplier_returns_return_date",
+        "e|idx|public.idx_supplier_returns_return_date",
+        "n|rel|public.idx_supplier_returns_return_date"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.return_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_created_by",
+        "n|idx|public.idx_supplier_returns_created_by",
+        "e|idx|public.idx_supplier_returns_created_by",
+        "n|rel|public.idx_supplier_returns_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.warehouses",
+        "n|sch|public",
+        "n|col|public.supplier_returns.warehouse_id",
+        "n|col|public.warehouses.id",
+        "e|uniqueness|public.warehouses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_supplier_id_suppliers_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_supplier_id_suppliers_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_supplier_id_suppliers_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.supplier_returns.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_item_id_items_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_item_id_items_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_item_id_items_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.supplier_returns.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_purchase_order_id_purchase_orders_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_purchase_order_id_purchase_orders_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_purchase_order_id_purchase_orders_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_purchase_order_id_purchase_orders_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.supplier_returns.purchase_order_id",
+        "n|col|public.purchase_orders.id",
+        "e|uniqueness|public.purchase_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_inventory_receipt_id_inventory_receipts_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_inventory_receipt_id_inventory_receipts_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_inventory_receipt_id_inventory_receipts_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_inventory_receipt_id_inventory_receipts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.supplier_returns.inventory_receipt_id",
+        "n|col|public.inventory_receipts.id",
+        "e|uniqueness|public.inventory_receipts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_created_by_users_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_created_by_users_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_created_by_users_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.supplier_returns.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "supplier_returns",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "warehouse_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "purchase_order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "inventory_receipt_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "iqc_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "return_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "status",
+        "type": "inventory_document_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'DRAFT'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_warehouse_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_supplier_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_purchase_order_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "purchase_order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_inventory_receipt_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inventory_receipt_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_return_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "return_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_warehouse_id_warehouses_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "warehouse_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "warehouses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_purchase_order_id_purchase_orders_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "purchase_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "purchase_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_inventory_receipt_id_inventory_receipts_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "inventory_receipt_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inventory_receipts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "chk_supplier_returns_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

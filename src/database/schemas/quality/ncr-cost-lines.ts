@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -7,13 +7,13 @@ import {
   numeric,
   pgEnum,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items';
 import { ncrs } from './ncrs';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 export enum NcrCostKind {
   MATERIAL = 'MATERIAL',
@@ -34,7 +34,7 @@ export const ncrCostKindEnum = pgEnum('ncr_cost_kind', [
 export const ncrCostLines = pgTable(
   'ncr_cost_lines',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     ncrId: uuid('ncr_id')
       .notNull()
       .references(() => ncrs.id, { onDelete: 'cascade' }),
@@ -58,7 +58,7 @@ export const ncrCostLines = pgTable(
       .default(0),
     isSuggested: boolean('is_suggested').notNull().default(false),
     sortOrder: integer('sort_order').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_ncr_cost_lines_ncr_id').on(table.ncrId),
@@ -69,10 +69,5 @@ export const ncrCostLines = pgTable(
     ),
   ],
 );
-
-export const ncrCostLinesRelations = relations(ncrCostLines, ({ one }) => ({
-  ncr: one(ncrs, { fields: [ncrCostLines.ncrId], references: [ncrs.id] }),
-  item: one(items, { fields: [ncrCostLines.itemId], references: [items.id] }),
-}));
 
 export type NcrCostLineSelect = typeof ncrCostLines.$inferSelect;

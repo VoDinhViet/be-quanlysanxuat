@@ -1,15 +1,7 @@
+import { EmptyFilter } from 'drizzle-orm/relations';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  getTableColumns,
-  ne,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -118,7 +110,7 @@ export class PositionsService {
 
     const assignedUser = await this.db.query.users.findFirst({
       columns: { id: true },
-      where: eq(users.positionId, positionId),
+      where: { positionId },
     });
 
     if (assignedUser) {
@@ -130,7 +122,7 @@ export class PositionsService {
 
   private async ensurePositionExists(positionId: string) {
     const position = await this.db.query.positions.findFirst({
-      where: eq(positions.id, positionId),
+      where: { id: positionId },
     });
 
     if (!position) {
@@ -143,7 +135,7 @@ export class PositionsService {
   private async ensureDepartmentExists(departmentId: string): Promise<void> {
     const department = await this.db.query.departments.findFirst({
       columns: { id: true },
-      where: eq(departments.id, departmentId),
+      where: { id: departmentId },
     });
 
     if (!department) {
@@ -160,7 +152,7 @@ export class PositionsService {
   ): Promise<void> {
     const assignedUser = await this.db.query.users.findFirst({
       columns: { id: true },
-      where: eq(users.positionId, positionId),
+      where: { positionId },
     });
 
     if (assignedUser) {
@@ -174,10 +166,10 @@ export class PositionsService {
   ): Promise<void> {
     const positionWithSameCode = await this.db.query.positions.findFirst({
       columns: { id: true },
-      where: and(
-        eq(positions.code, code),
-        ignoredPositionId ? ne(positions.id, ignoredPositionId) : undefined,
-      ),
+      where: {
+        code,
+        id: ignoredPositionId ? { ne: ignoredPositionId } : EmptyFilter,
+      },
     });
 
     if (positionWithSameCode) {

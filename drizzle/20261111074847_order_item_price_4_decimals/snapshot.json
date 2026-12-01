@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f29180be-f2f5-4e5a-8264-b2dbf2e143f8",
+  "prevIds": [
+    "1a7bdbcb-5bc0-4079-93c5-294b7c7ec7ea"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "unit_price"
+      ],
+      "writes": [
+        "s|colprop|public.order_items.unit_price.type",
+        "s|colprop|public.order_items.unit_price.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.unit_price"
+      ],
+      "sqlHash": "66378a3629db68c1"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "line_total"
+      ],
+      "writes": [
+        "s|colprop|public.order_items.line_total.type",
+        "s|colprop|public.order_items.line_total.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.line_total"
+      ],
+      "sqlHash": "59ff0ed9b0613281"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_items\",\"unit_price\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_items\",\"line_total\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    }
+  ]
+}

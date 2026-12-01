@@ -1,0 +1,120 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6a0a9a2e-33a8-4485-900c-1a5e5649b0eb",
+  "prevIds": [
+    "f29180be-f2f5-4e5a-8264-b2dbf2e143f8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "receipt_stock_kind"
+      ],
+      "writes": [
+        "s|enum|public.receipt_stock_kind",
+        "n|enum|public.receipt_stock_kind",
+        "e|enum|public.receipt_stock_kind",
+        "n|type|public.receipt_stock_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "stock_kind"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.stock_kind",
+        "n|col|public.inventory_receipts.stock_kind",
+        "e|col|public.inventory_receipts.stock_kind"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|enum|public.receipt_stock_kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipts",
+        "idx_inventory_receipts_stock_kind"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipts_stock_kind",
+        "n|idx|public.idx_inventory_receipts_stock_kind",
+        "e|idx|public.idx_inventory_receipts_stock_kind",
+        "n|rel|public.idx_inventory_receipts_stock_kind"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.stock_kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "receipt_stock_kind",
+        "values": [
+          "MATERIAL",
+          "FINISHED_GOODS"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipts",
+        "name": "stock_kind",
+        "type": "receipt_stock_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'MATERIAL'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipts",
+        "name": "idx_inventory_receipts_stock_kind",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

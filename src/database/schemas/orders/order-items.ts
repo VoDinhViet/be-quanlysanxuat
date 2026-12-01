@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
@@ -6,13 +6,13 @@ import {
   numeric,
   pgEnum,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { orders } from './orders';
 import { items } from '../items/items';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /** "Bình thường" / "Đã hủy" on a single order line — a cancelled line is excluded from `subtotal`. */
 export enum OrderItemStatus {
@@ -38,7 +38,7 @@ export const orderItemStatusEnum = pgEnum('order_item_status', [
 export const orderItems = pgTable(
   'order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),
@@ -78,11 +78,7 @@ export const orderItems = pgTable(
     // STT — sibling order for drag-and-drop reordering on the UI; client-assigned, never
     // renumbered by the service.
     sortOrder: integer('sort_order').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_order_items_order_id').on(table.orderId),
@@ -94,16 +90,5 @@ export const orderItems = pgTable(
     ),
   ],
 );
-
-export const orderItemsRelations = relations(orderItems, ({ one }) => ({
-  order: one(orders, {
-    fields: [orderItems.orderId],
-    references: [orders.id],
-  }),
-  item: one(items, {
-    fields: [orderItems.itemId],
-    references: [items.id],
-  }),
-}));
 
 export type OrderItemSelect = typeof orderItems.$inferSelect;

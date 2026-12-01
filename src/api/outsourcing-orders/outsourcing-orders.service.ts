@@ -964,7 +964,7 @@ export class OutsourcingOrdersService {
   private async ensureSupplierExists(supplierId: string): Promise<void> {
     const existing = await this.db.query.suppliers.findFirst({
       columns: { id: true },
-      where: and(eq(suppliers.id, supplierId), isNull(suppliers.deletedAt)),
+      where: { id: supplierId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {

@@ -1,21 +1,22 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   index,
   integer,
   pgEnum,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { countries } from '../countries';
-import { files } from '../files';
-import { supplierFiles } from './supplier-files';
+import { countries } from '../core/countries';
+import { files } from '../core/files';
 import { supplierGroups } from './supplier-groups';
-import { supplierPaymentInfo } from './supplier-payment-info';
-import { supplierRepresentatives } from './supplier-representatives';
 import { users } from '../identity-access/users';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 export enum SupplierStatus {
   ACTIVE = 'ACTIVE',
@@ -44,7 +45,7 @@ export const supplierTypeEnum = pgEnum('supplier_type', [
 export const suppliers = pgTable(
   'suppliers',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     name: varchar('name', { length: 255 }).notNull(),
     supplierGroupId: uuid('supplier_group_id').references(
@@ -74,12 +75,9 @@ export const suppliers = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
   },
   (table) => [
     index('idx_suppliers_supplier_group_id').on(table.supplierGroupId),
@@ -91,30 +89,5 @@ export const suppliers = pgTable(
       .where(sql`deleted_at IS NULL`),
   ],
 );
-
-export const suppliersRelations = relations(suppliers, ({ one, many }) => ({
-  group: one(supplierGroups, {
-    fields: [suppliers.supplierGroupId],
-    references: [supplierGroups.id],
-  }),
-  country: one(countries, {
-    fields: [suppliers.countryId],
-    references: [countries.id],
-  }),
-  creatorBy: one(users, {
-    fields: [suppliers.createdBy],
-    references: [users.id],
-  }),
-  logoFile: one(files, {
-    fields: [suppliers.logoFileId],
-    references: [files.id],
-  }),
-  files: many(supplierFiles),
-  representatives: many(supplierRepresentatives),
-  payment: one(supplierPaymentInfo, {
-    fields: [suppliers.id],
-    references: [supplierPaymentInfo.supplierId],
-  }),
-}));
 
 export type SupplierSelect = typeof suppliers.$inferSelect;

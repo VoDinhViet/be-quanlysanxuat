@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { asc, or } from 'drizzle-orm';
+import { or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { unaccentILike } from '../../common/utils/search';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
-import { countries } from '../../database/schemas';
 import { CountryResDto } from './dto/country.res.dto';
 import { GetCountriesReqDto } from './dto/get-countries.req.dto';
 
@@ -17,14 +17,17 @@ export class CountriesService {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const entities = await this.db.query.countries.findMany({
-      where: keyword
-        ? or(
-            unaccentILike(countries.code, keyword),
-            unaccentILike(countries.name, keyword),
-          )
-        : undefined,
+      where: {
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.code, keyword),
+                unaccentILike(table.name, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
+      },
       // Alphabetical, because this list is rendered straight into a dropdown.
-      orderBy: asc(countries.name),
+      orderBy: { name: 'asc' },
     });
 
     return plainToInstance(CountryResDto, entities, {

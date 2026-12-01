@@ -1,23 +1,22 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   integer,
   numeric,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { outsourcingOrders } from './outsourcing-orders';
-import { outsourcingReceiptItems } from './outsourcing-receipt-items';
 import { items } from '../items/items';
-import { operations } from '../operations';
+import { operations } from '../core/operations';
 import { productionJobBomItems } from '../production/production-job-bom-items';
 import { productionJobOperations } from '../production/production-job-operations';
 import { productionJobs } from '../production/production-jobs';
 import { units } from '../units/units';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Dòng phiếu gửi gia công ngoài (OS-OUT) — client gửi đủ cột snapshot (`productionJobBomItemId`,
@@ -32,7 +31,7 @@ import { units } from '../units/units';
 export const outsourcingOrderItems = pgTable(
   'outsourcing_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     outsourcingOrderId: uuid('outsourcing_order_id')
       .notNull()
       .references(() => outsourcingOrders.id, { onDelete: 'cascade' }),
@@ -79,11 +78,7 @@ export const outsourcingOrderItems = pgTable(
     area: numeric('area', { precision: 12, scale: 3, mode: 'number' }),
     note: varchar('note', { length: 500 }),
     sortOrder: integer('sort_order').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_outsourcing_order_items_outsourcing_order_id').on(
@@ -108,37 +103,6 @@ export const outsourcingOrderItems = pgTable(
     ),
     check('chk_outsourcing_order_items_area', sql`area IS NULL OR area >= 0`),
   ],
-);
-
-export const outsourcingOrderItemsRelations = relations(
-  outsourcingOrderItems,
-  ({ one, many }) => ({
-    outsourcingOrder: one(outsourcingOrders, {
-      fields: [outsourcingOrderItems.outsourcingOrderId],
-      references: [outsourcingOrders.id],
-    }),
-    productionJob: one(productionJobs, {
-      fields: [outsourcingOrderItems.productionJobId],
-      references: [productionJobs.id],
-    }),
-    productionJobOperation: one(productionJobOperations, {
-      fields: [outsourcingOrderItems.productionJobOperationId],
-      references: [productionJobOperations.id],
-    }),
-    operation: one(operations, {
-      fields: [outsourcingOrderItems.operationId],
-      references: [operations.id],
-    }),
-    productionJobBomItem: one(productionJobBomItems, {
-      fields: [outsourcingOrderItems.productionJobBomItemId],
-      references: [productionJobBomItems.id],
-    }),
-    item: one(items, {
-      fields: [outsourcingOrderItems.itemId],
-      references: [items.id],
-    }),
-    receiptItems: many(outsourcingReceiptItems),
-  }),
 );
 
 export type OutsourcingOrderItemSelect =

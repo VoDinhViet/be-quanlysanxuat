@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2ec3479f-0a9f-4eb3-b6ed-a9ec00f08f0e",
+  "prevIds": [
+    "7ced91c6-9196-4d86-b911-f494ff0c358a"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|uq|public.items.items_code_unique",
+        "n|uq|public.items.items_code_unique",
+        "e|uq|public.items.items_code_unique",
+        "n|con|public.items.items_code_unique",
+        "n|rel|public.items_code_unique"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "e|col|public.items.code"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.items.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "uq_items_code_active"
+      ],
+      "writes": [
+        "s|idx|public.uq_items_code_active",
+        "n|idx|public.uq_items_code_active",
+        "e|idx|public.uq_items_code_active",
+        "n|rel|public.uq_items_code_active"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.code"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "uq_items_code_active",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"items\",\"items_code_unique\"]"
+    }
+  ]
+}

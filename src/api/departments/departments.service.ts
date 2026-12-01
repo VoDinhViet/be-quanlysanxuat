@@ -1,15 +1,7 @@
+import { EmptyFilter } from 'drizzle-orm/relations';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  getTableColumns,
-  ne,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -148,11 +140,11 @@ export class DepartmentsService {
     const [assignedPosition, assignedUser] = await Promise.all([
       this.db.query.positions.findFirst({
         columns: { id: true },
-        where: eq(positions.departmentId, departmentId),
+        where: { departmentId },
       }),
       this.db.query.users.findFirst({
         columns: { id: true },
-        where: eq(users.departmentId, departmentId),
+        where: { departmentId },
       }),
     ]);
 
@@ -166,7 +158,7 @@ export class DepartmentsService {
   private async ensureDepartmentExists(departmentId: string): Promise<void> {
     const department = await this.db.query.departments.findFirst({
       columns: { id: true },
-      where: eq(departments.id, departmentId),
+      where: { id: departmentId },
     });
 
     if (!department) {
@@ -180,12 +172,10 @@ export class DepartmentsService {
   ): Promise<void> {
     const departmentWithSameCode = await this.db.query.departments.findFirst({
       columns: { id: true },
-      where: and(
-        eq(departments.code, code),
-        ignoredDepartmentId
-          ? ne(departments.id, ignoredDepartmentId)
-          : undefined,
-      ),
+      where: {
+        code,
+        id: ignoredDepartmentId ? { ne: ignoredDepartmentId } : EmptyFilter,
+      },
     });
 
     if (departmentWithSameCode) {

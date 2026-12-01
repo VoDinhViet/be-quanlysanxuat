@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
@@ -11,6 +11,7 @@ import {
 
 import { purchaseRequestItems } from '../purchase-requests/purchase-request-items';
 import { purchaseQuotationItems } from './purchase-quotation-items';
+import { idColumn } from '../_shared/columns';
 
 /**
  * SL báo giá của một vật tư, phân bổ về từng dòng ĐXMH nguồn đã gộp vào đó — nguồn duy nhất của SL
@@ -20,7 +21,7 @@ import { purchaseQuotationItems } from './purchase-quotation-items';
 export const purchaseQuotationItemAllocations = pgTable(
   'purchase_quotation_item_allocations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     quotationItemId: uuid('quotation_item_id')
       .notNull()
       .references(() => purchaseQuotationItems.id, { onDelete: 'cascade' }),
@@ -53,20 +54,6 @@ export const purchaseQuotationItemAllocations = pgTable(
       sql`quantity > 0`,
     ),
   ],
-);
-
-export const purchaseQuotationItemAllocationsRelations = relations(
-  purchaseQuotationItemAllocations,
-  ({ one }) => ({
-    quotationItem: one(purchaseQuotationItems, {
-      fields: [purchaseQuotationItemAllocations.quotationItemId],
-      references: [purchaseQuotationItems.id],
-    }),
-    purchaseRequestItem: one(purchaseRequestItems, {
-      fields: [purchaseQuotationItemAllocations.purchaseRequestItemId],
-      references: [purchaseRequestItems.id],
-    }),
-  }),
 );
 
 export type PurchaseQuotationItemAllocationSelect =

@@ -1,7 +1,7 @@
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import * as schema from './schemas';
+import { relations } from './relations';
 
-export type Database = PostgresJsDatabase<typeof schema>;
+export type Database = PostgresJsDatabase<typeof relations>;
 
 /**
  * The handle drizzle passes to a `db.transaction(async (tx) => ...)` callback. Same query surface

@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c5050687-7c11-4317-9ed2-f663ef12bdc5",
+  "prevIds": [
+    "03c134b9-086b-4958-961a-4f49e7693bb0"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_receipts"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_receipts.outsourcing_receipts_warehouse_id_warehouses_id_fk",
+        "n|fk|public.outsourcing_receipts.outsourcing_receipts_warehouse_id_warehouses_id_fk",
+        "e|fk|public.outsourcing_receipts.outsourcing_receipts_warehouse_id_warehouses_id_fk",
+        "n|con|public.outsourcing_receipts.outsourcing_receipts_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipts",
+        "n|sch|public",
+        "e|col|public.outsourcing_receipts.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outsourcing_receipts",
+        "idx_outsourcing_receipts_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outsourcing_receipts_warehouse_id",
+        "n|idx|public.idx_outsourcing_receipts_warehouse_id",
+        "e|idx|public.idx_outsourcing_receipts_warehouse_id",
+        "n|rel|public.idx_outsourcing_receipts_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.outsourcing_receipts",
+        "n|sch|public",
+        "e|col|public.outsourcing_receipts.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_receipts",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_receipts.warehouse_id",
+        "n|col|public.outsourcing_receipts.warehouse_id",
+        "e|col|public.outsourcing_receipts.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outsourcing_receipts\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_outsourcing_receipts_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"outsourcing_receipts\",\"outsourcing_receipts_warehouse_id_warehouses_id_fk\"]"
+    }
+  ]
+}

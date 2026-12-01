@@ -1,8 +1,8 @@
-import { relations } from 'drizzle-orm';
-import { index, pgTable, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { suppliers } from './suppliers';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Join table onto the `files` registry, same shape as `order_files`/`qc_files`. It
@@ -14,14 +14,14 @@ import { suppliers } from './suppliers';
 export const supplierFiles = pgTable(
   'supplier_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     supplierId: uuid('supplier_id')
       .notNull()
       .references(() => suppliers.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'cascade' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_supplier_files_supplier_id').on(table.supplierId),
@@ -32,16 +32,5 @@ export const supplierFiles = pgTable(
     ),
   ],
 );
-
-export const supplierFilesRelations = relations(supplierFiles, ({ one }) => ({
-  supplier: one(suppliers, {
-    fields: [supplierFiles.supplierId],
-    references: [suppliers.id],
-  }),
-  file: one(files, {
-    fields: [supplierFiles.fileId],
-    references: [files.id],
-  }),
-}));
 
 export type SupplierFileSelect = typeof supplierFiles.$inferSelect;

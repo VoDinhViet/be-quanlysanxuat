@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   check,
@@ -12,10 +12,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { operationTypeEnum, operations } from '../operations';
+import { operationTypeEnum, operations } from '../core/operations';
 import { productionJobBomItems } from './production-job-bom-items';
-import { productionJobOperationReports } from './production-job-operation-reports';
 import { productionJobs } from './production-jobs';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Snapshot công đoạn as-used của từng node BOM trong một Job — copy `bom_operations` (khoá theo
@@ -41,7 +41,7 @@ import { productionJobs } from './production-jobs';
 export const productionJobOperations = pgTable(
   'production_job_operations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -78,11 +78,7 @@ export const productionJobOperations = pgTable(
     // Thời điểm server ghi lần báo cáo/cập nhật tiến độ gần nhất; null = chưa từng cập nhật.
     lastReportedAt: timestamp('last_reported_at'),
     dueDate: date('due_date', { mode: 'date' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_production_job_operations_production_job_id').on(
@@ -102,21 +98,6 @@ export const productionJobOperations = pgTable(
       sql`rejected_quantity >= 0`,
     ),
   ],
-);
-
-export const productionJobOperationsRelations = relations(
-  productionJobOperations,
-  ({ one, many }) => ({
-    productionJob: one(productionJobs, {
-      fields: [productionJobOperations.productionJobId],
-      references: [productionJobs.id],
-    }),
-    bomItem: one(productionJobBomItems, {
-      fields: [productionJobOperations.productionJobBomItemId],
-      references: [productionJobBomItems.id],
-    }),
-    reports: many(productionJobOperationReports),
-  }),
 );
 
 export type ProductionJobOperationSelect =

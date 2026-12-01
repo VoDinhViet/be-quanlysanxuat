@@ -1,0 +1,42 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dfb155ac-0a76-4bb7-93a2-2ea29a1e5c5b",
+  "prevIds": [
+    "d96508e2-cc12-4198-b00a-fba033429873"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.status",
+        "n|col|public.production_orders.approved_at",
+        "n|col|public.production_orders.code",
+        "e|col|public.production_orders.status",
+        "e|col|public.production_orders.code",
+        "e|col|public.production_orders.approved_at"
+      ],
+      "sqlHash": "3cf72dcba760b5be"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_orders\",\"chk_production_orders_status_fields\"]",
+      "set": {
+        "value": "(status = 'PENDING' AND approved_at IS NULL)\n          OR (status = 'APPROVED' AND code IS NOT NULL AND approved_at IS NOT NULL)\n          OR (status = 'COMPLETED' AND code IS NOT NULL AND approved_at IS NOT NULL)"
+      }
+    }
+  ]
+}

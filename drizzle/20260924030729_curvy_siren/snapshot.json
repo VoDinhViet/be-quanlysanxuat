@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5b47466d-9be2-4b2e-bf49-585d7f910a6e",
+  "prevIds": [
+    "b7ec2919-bb44-4a75-9718-fe48de1be09f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "buyer_po_no"
+      ],
+      "writes": [
+        "s|col|public.orders.buyer_po_no",
+        "n|col|public.orders.buyer_po_no",
+        "e|col|public.orders.buyer_po_no"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "buyer_po_no",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

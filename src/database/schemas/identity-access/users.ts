@@ -1,19 +1,20 @@
-import { relations } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   date,
   index,
   pgEnum,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-
-import { credentials } from './credentials';
-import { departments } from '../departments';
-import { files } from '../files';
-import { positions } from '../positions';
+import { departments } from '../core/departments';
+import { files } from '../core/files';
+import { positions } from '../core/positions';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 export enum UserGender {
   MALE = 'MALE',
@@ -40,7 +41,7 @@ export const userStatusEnum = pgEnum('user_status', [
 export const users = pgTable(
   'users',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     fullName: varchar('full_name', { length: 255 }).notNull(),
     gender: userGenderEnum('gender').notNull().default(UserGender.MALE),
@@ -68,12 +69,9 @@ export const users = pgTable(
     createdBy: uuid('created_by').references((): AnyPgColumn => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
   },
   (table) => [
     index('idx_users_department_id').on(table.departmentId),
@@ -82,31 +80,5 @@ export const users = pgTable(
     index('idx_users_created_by').on(table.createdBy),
   ],
 );
-
-export const usersRelations = relations(users, ({ one }) => ({
-  department: one(departments, {
-    fields: [users.departmentId],
-    references: [departments.id],
-  }),
-  position: one(positions, {
-    fields: [users.positionId],
-    references: [positions.id],
-  }),
-  creatorBy: one(users, {
-    fields: [users.createdBy],
-    references: [users.id],
-  }),
-  avatarFile: one(files, {
-    fields: [users.avatarFileId],
-    references: [files.id],
-  }),
-  // Chiều ngược của `credentialsRelations.user` — FK thật (`credentials.userId`) nằm bên
-  // `credentials`, khai `one()` ở cả hai phía cho quan hệ 1-1 là cách chuẩn của Drizzle khi FK
-  // không nằm trên bảng đang khai relation.
-  credential: one(credentials, {
-    fields: [users.id],
-    references: [credentials.userId],
-  }),
-}));
 
 export type UserSelect = typeof users.$inferSelect;

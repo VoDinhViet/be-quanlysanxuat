@@ -1,19 +1,19 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   numeric,
   pgTable,
-  timestamp,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { items } from '../items/items';
 import { productionJobItems } from './production-job-items';
 import { productionJobs } from './production-jobs';
 import { productionJobUnits } from './production-job-units';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Danh sách vật tư của một Job — gộp `production_job_bom_items.plannedQuantity` (đã nổ cấp) theo
@@ -48,7 +48,7 @@ import { productionJobUnits } from './production-job-units';
 export const productionJobIssues = pgTable(
   'production_job_issues',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -70,7 +70,7 @@ export const productionJobIssues = pgTable(
       scale: 6,
       mode: 'number',
     }).notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     unique('uq_production_job_issues_job_item').on(
@@ -90,28 +90,6 @@ export const productionJobIssues = pgTable(
       sql`(unit_qty IS NULL OR unit_qty > 0) AND required_qty > 0`,
     ),
   ],
-);
-
-export const productionJobIssuesRelations = relations(
-  productionJobIssues,
-  ({ one }) => ({
-    productionJob: one(productionJobs, {
-      fields: [productionJobIssues.productionJobId],
-      references: [productionJobs.id],
-    }),
-    item: one(items, {
-      fields: [productionJobIssues.itemId],
-      references: [items.id],
-    }),
-    jobItem: one(productionJobItems, {
-      fields: [productionJobIssues.productionJobItemId],
-      references: [productionJobItems.id],
-    }),
-    jobUnit: one(productionJobUnits, {
-      fields: [productionJobIssues.productionJobUnitId],
-      references: [productionJobUnits.id],
-    }),
-  }),
 );
 
 export type ProductionJobIssueSelect = typeof productionJobIssues.$inferSelect;

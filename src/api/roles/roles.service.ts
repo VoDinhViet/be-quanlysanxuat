@@ -6,7 +6,8 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -18,7 +19,7 @@ import {
 import type { PermissionCode } from '../../constants/permission.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
-import { credentials, roles } from '../../database/schemas';
+import { roles } from '../../database/schemas';
 import type { RoleSelect } from '../../database/schemas/identity-access/roles';
 import { AppException } from '../../exceptions/app.exception';
 import { PermissionsService } from '../auth/permissions.service';
@@ -71,17 +72,18 @@ export class RolesService implements OnModuleInit {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const visibleRoles = await this.db.query.roles.findMany({
-      where: and(
-        isNull(roles.deletedAt),
-        eq(roles.isProtected, false),
-        keyword
-          ? or(
-              unaccentILike(roles.code, keyword),
-              unaccentILike(roles.name, keyword),
-            )
-          : undefined,
-      ),
-      orderBy: desc(roles.createdAt),
+      where: {
+        deletedAt: { isNull: true },
+        isProtected: false,
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.code, keyword),
+                unaccentILike(table.name, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
+      },
+      orderBy: { createdAt: 'desc' },
     });
 
     return plainToInstance(RoleResDto, visibleRoles, {
@@ -146,7 +148,7 @@ export class RolesService implements OnModuleInit {
 
   private async ensureRoleExists(roleId: string): Promise<RoleSelect> {
     const existing = await this.db.query.roles.findFirst({
-      where: and(eq(roles.id, roleId), isNull(roles.deletedAt)),
+      where: { id: roleId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -165,7 +167,7 @@ export class RolesService implements OnModuleInit {
   private async ensureRoleNotInUse(roleId: string): Promise<void> {
     const assignedCredential = await this.db.query.credentials.findFirst({
       columns: { id: true },
-      where: eq(credentials.roleId, roleId),
+      where: { roleId },
     });
 
     if (assignedCredential) {
@@ -179,10 +181,10 @@ export class RolesService implements OnModuleInit {
   ): Promise<void> {
     const roleWithSameCode = await this.db.query.roles.findFirst({
       columns: { id: true },
-      where: and(
-        eq(roles.code, code),
-        ignoredRoleId ? ne(roles.id, ignoredRoleId) : undefined,
-      ),
+      where: {
+        code,
+        id: ignoredRoleId ? { ne: ignoredRoleId } : EmptyFilter,
+      },
     });
 
     if (roleWithSameCode) {

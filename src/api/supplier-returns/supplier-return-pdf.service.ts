@@ -1,13 +1,11 @@
 import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { format } from 'date-fns';
-import { eq } from 'drizzle-orm';
 
 import { vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
-import { supplierReturns, units } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import {
   FormTemplateType,
@@ -33,7 +31,7 @@ export class SupplierReturnPdfService {
     supplierReturnId: string,
   ): Promise<StreamableFile> {
     const supplierReturn = await this.db.query.supplierReturns.findFirst({
-      where: eq(supplierReturns.id, supplierReturnId),
+      where: { id: supplierReturnId },
       with: {
         item: { with: { unit: true } },
         supplier: true,
@@ -59,7 +57,7 @@ export class SupplierReturnPdfService {
     const componentUnit =
       !item && componentUnitId
         ? await this.db.query.units.findFirst({
-            where: eq(units.id, componentUnitId),
+            where: { id: componentUnitId },
           })
         : undefined;
 

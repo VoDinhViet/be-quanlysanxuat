@@ -1,0 +1,1525 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f4c2cef1-e100-4652-9043-0c60d3d4b5c0",
+  "prevIds": [
+    "ec91252d-a53a-4043-96e6-de0c39f6ea88"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "material_status"
+      ],
+      "writes": [
+        "s|enum|public.material_status",
+        "n|enum|public.material_status",
+        "e|enum|public.material_status",
+        "n|type|public.material_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "material_type"
+      ],
+      "writes": [
+        "s|enum|public.material_type",
+        "n|enum|public.material_type",
+        "e|enum|public.material_type",
+        "n|type|public.material_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_groups"
+      ],
+      "writes": [
+        "s|tbl|public.material_groups",
+        "n|tbl|public.material_groups",
+        "e|tbl|public.material_groups",
+        "n|rel|public.material_groups",
+        "n|type|public.material_groups",
+        "n|rel|public.material_groups_pkey",
+        "n|rel|public.material_groups_code_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_attachments"
+      ],
+      "writes": [
+        "s|tbl|public.material_attachments",
+        "n|tbl|public.material_attachments",
+        "e|tbl|public.material_attachments",
+        "n|rel|public.material_attachments",
+        "n|type|public.material_attachments",
+        "n|rel|public.material_attachments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_logs"
+      ],
+      "writes": [
+        "s|tbl|public.material_logs",
+        "n|tbl|public.material_logs",
+        "e|tbl|public.material_logs",
+        "n|rel|public.material_logs",
+        "n|type|public.material_logs",
+        "n|rel|public.material_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|tbl|public.materials",
+        "n|tbl|public.materials",
+        "e|tbl|public.materials",
+        "n|rel|public.materials",
+        "n|type|public.materials",
+        "n|rel|public.materials_pkey",
+        "n|rel|public.materials_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.material_type",
+        "n|enum|public.material_status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "material_attachments",
+        "idx_material_attachments_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_material_attachments_material_id",
+        "n|idx|public.idx_material_attachments_material_id",
+        "e|idx|public.idx_material_attachments_material_id",
+        "n|rel|public.idx_material_attachments_material_id"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public",
+        "n|col|public.material_attachments.material_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "material_logs",
+        "idx_material_logs_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_material_logs_material_id",
+        "n|idx|public.idx_material_logs_material_id",
+        "e|idx|public.idx_material_logs_material_id",
+        "n|rel|public.idx_material_logs_material_id"
+      ],
+      "reads": [
+        "n|tbl|public.material_logs",
+        "n|sch|public",
+        "n|col|public.material_logs.material_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "materials",
+        "idx_materials_material_group_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_materials_material_group_id",
+        "n|idx|public.idx_materials_material_group_id",
+        "e|idx|public.idx_materials_material_group_id",
+        "n|rel|public.idx_materials_material_group_id"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.materials.material_group_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "materials",
+        "idx_materials_client_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_materials_client_id",
+        "n|idx|public.idx_materials_client_id",
+        "e|idx|public.idx_materials_client_id",
+        "n|rel|public.idx_materials_client_id"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.materials.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "materials",
+        "idx_materials_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_materials_status",
+        "n|idx|public.idx_materials_status",
+        "e|idx|public.idx_materials_status",
+        "n|rel|public.idx_materials_status"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.materials.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "materials",
+        "idx_materials_type"
+      ],
+      "writes": [
+        "s|idx|public.idx_materials_type",
+        "n|idx|public.idx_materials_type",
+        "e|idx|public.idx_materials_type",
+        "n|rel|public.idx_materials_type"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.materials.type"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_attachments"
+      ],
+      "writes": [
+        "s|fk|public.material_attachments.material_attachments_material_id_materials_id_fk",
+        "n|fk|public.material_attachments.material_attachments_material_id_materials_id_fk",
+        "e|fk|public.material_attachments.material_attachments_material_id_materials_id_fk",
+        "n|con|public.material_attachments.material_attachments_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.material_attachments.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_logs"
+      ],
+      "writes": [
+        "s|fk|public.material_logs.material_logs_material_id_materials_id_fk",
+        "n|fk|public.material_logs.material_logs_material_id_materials_id_fk",
+        "e|fk|public.material_logs.material_logs_material_id_materials_id_fk",
+        "n|con|public.material_logs.material_logs_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.material_logs",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.material_logs.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_logs"
+      ],
+      "writes": [
+        "s|fk|public.material_logs.material_logs_changed_by_credentials_id_fk",
+        "n|fk|public.material_logs.material_logs_changed_by_credentials_id_fk",
+        "e|fk|public.material_logs.material_logs_changed_by_credentials_id_fk",
+        "n|con|public.material_logs.material_logs_changed_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.material_logs",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.material_logs.changed_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_unit_id_units_id_fk",
+        "n|fk|public.materials.materials_unit_id_units_id_fk",
+        "e|fk|public.materials.materials_unit_id_units_id_fk",
+        "n|con|public.materials.materials_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.materials.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_material_group_id_material_groups_id_fk",
+        "n|fk|public.materials.materials_material_group_id_material_groups_id_fk",
+        "e|fk|public.materials.materials_material_group_id_material_groups_id_fk",
+        "n|con|public.materials.materials_material_group_id_material_groups_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|tbl|public.material_groups",
+        "n|sch|public",
+        "n|col|public.materials.material_group_id",
+        "n|col|public.material_groups.id",
+        "e|uniqueness|public.material_groups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_client_id_clients_id_fk",
+        "n|fk|public.materials.materials_client_id_clients_id_fk",
+        "e|fk|public.materials.materials_client_id_clients_id_fk",
+        "n|con|public.materials.materials_client_id_clients_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.materials.client_id",
+        "n|col|public.clients.id",
+        "e|uniqueness|public.clients.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_preferred_supplier_id_suppliers_id_fk",
+        "n|fk|public.materials.materials_preferred_supplier_id_suppliers_id_fk",
+        "e|fk|public.materials.materials_preferred_supplier_id_suppliers_id_fk",
+        "n|con|public.materials.materials_preferred_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.materials.preferred_supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_created_by_credentials_id_fk",
+        "n|fk|public.materials.materials_created_by_credentials_id_fk",
+        "e|fk|public.materials.materials_created_by_credentials_id_fk",
+        "n|con|public.materials.materials_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.materials.created_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "material_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "material_attachments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "material_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "materials",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "material_status",
+        "values": [
+          "ACTIVE",
+          "INACTIVE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "material_type",
+        "values": [
+          "INTERNAL",
+          "CUSTOMER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "description",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "url",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "filename",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "mimetype",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "action",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "changes",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "changed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "material_group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "type",
+        "type": "material_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'INTERNAL'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "image_url",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "status",
+        "type": "material_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ACTIVE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "material_grade",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "technical_standard",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "dimensions",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "specific_weight",
+        "type": "numeric(12,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "color_surface",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "description",
+        "type": "varchar(2000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "origin",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "preferred_supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "lead_time",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "idx_material_attachments_material_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "idx_material_logs_material_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "idx_materials_material_group_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_group_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "idx_materials_client_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "idx_materials_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "idx_materials_type",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "material_attachments_material_id_materials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "material_logs_material_id_materials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "material_logs_changed_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "changed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_material_group_id_material_groups_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_group_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "material_groups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_client_id_clients_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "clients",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_preferred_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "preferred_supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_created_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "material_groups_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_attachments",
+        "name": "material_attachments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_logs",
+        "name": "material_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "material_groups",
+        "name": "material_groups_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

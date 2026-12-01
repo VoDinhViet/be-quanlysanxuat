@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "39b782e3-df09-42d6-b1c5-134d9af4bbfc",
+  "prevIds": [
+    "71f7167d-50d8-49ae-b504-e616c2d900aa"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "full_name"
+      ],
+      "writes": [
+        "s|col|public.users.full_name",
+        "n|col|public.users.full_name",
+        "e|col|public.users.full_name"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "date_of_birth"
+      ],
+      "writes": [
+        "s|col|public.users.date_of_birth",
+        "n|col|public.users.date_of_birth",
+        "e|col|public.users.date_of_birth"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "gender"
+      ],
+      "writes": [
+        "s|col|public.users.gender",
+        "n|col|public.users.gender",
+        "e|col|public.users.gender"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "phone_number"
+      ],
+      "writes": [
+        "s|col|public.users.phone_number",
+        "n|col|public.users.phone_number",
+        "e|col|public.users.phone_number"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"full_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"date_of_birth\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"gender\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"phone_number\"]"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "40b7b9b3-fcb7-4675-8ae4-600f982c21fc",
+  "prevIds": [
+    "7e8005f4-02bc-49b6-96ad-94ca661e64f4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "product_file_type"
+      ],
+      "writes": [
+        "s|enum|public.product_file_type",
+        "n|enum|public.product_file_type",
+        "e|enum|public.product_file_type",
+        "n|type|public.product_file_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_files",
+        "file_type"
+      ],
+      "writes": [
+        "s|col|public.product_files.file_type",
+        "n|col|public.product_files.file_type",
+        "e|col|public.product_files.file_type"
+      ],
+      "reads": [
+        "n|tbl|public.product_files",
+        "n|sch|public",
+        "n|enum|public.product_file_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "default_sale_price"
+      ],
+      "writes": [
+        "s|col|public.products.default_sale_price",
+        "n|col|public.products.default_sale_price",
+        "e|col|public.products.default_sale_price"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "orders_code_unique_idx"
+      ],
+      "writes": [
+        "s|idx|public.orders_code_unique_idx",
+        "n|idx|public.orders_code_unique_idx",
+        "e|idx|public.orders_code_unique_idx",
+        "n|rel|public.orders_code_unique_idx"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.code"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_file_type",
+        "values": [
+          "thumbnail",
+          "technical_attachment"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_files",
+        "name": "file_type",
+        "type": "product_file_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'thumbnail'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "default_sale_price",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_code_unique_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

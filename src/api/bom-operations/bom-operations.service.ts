@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, asc, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { BomsService } from '../boms/boms.service';
 import {
@@ -43,35 +44,39 @@ export class BomOperationsService {
     await this.bomsService.ensureBomItemInBom(itemId, bomItemId);
 
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      eq(bomOperations.bomItemId, bomItemId),
-      isNull(bomOperations.deletedAt),
-      // `findMany` không join `operations` (chỉ nạp qua `with`), nên lọc bằng truy vấn con trả về id.
-      keyword
-        ? inArray(
-            bomOperations.operationId,
-            this.db
-              .select({ id: operations.id })
-              .from(operations)
-              .where(
-                or(
-                  unaccentILike(operations.code, keyword),
-                  unaccentILike(operations.name, keyword),
+    const filtersOf = (table: typeof bomOperations) =>
+      and(
+        eq(table.bomItemId, bomItemId),
+        isNull(table.deletedAt),
+        // `findMany` không join `operations` (chỉ nạp qua `with`), nên lọc bằng truy vấn con trả về id.
+        keyword
+          ? inArray(
+              table.operationId,
+              this.db
+                .select({ id: operations.id })
+                .from(operations)
+                .where(
+                  or(
+                    unaccentILike(operations.code, keyword),
+                    unaccentILike(operations.name, keyword),
+                  ),
                 ),
-              ),
-          )
-        : undefined,
-    );
+            )
+          : undefined,
+      );
 
     const [bomSteps, [{ total }]] = await Promise.all([
       this.db.query.bomOperations.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         with: { operation: true },
-        orderBy: [asc(bomOperations.sortOrder), asc(bomOperations.createdAt)],
+        orderBy: { sortOrder: 'asc', createdAt: 'asc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(bomOperations).where(where),
+      this.db
+        .select({ total: count() })
+        .from(bomOperations)
+        .where(filtersOf(bomOperations)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -240,7 +245,7 @@ export class BomOperationsService {
 
   private async getBomOperation(stepId: string): Promise<BomOperationResDto> {
     const bomStep = await this.db.query.bomOperations.findFirst({
-      where: and(eq(bomOperations.id, stepId), isNull(bomOperations.deletedAt)),
+      where: { id: stepId, deletedAt: { isNull: true } },
       with: { operation: true },
     });
 
@@ -260,7 +265,7 @@ export class BomOperationsService {
   ): Promise<{ id: string; code: string; name: string; type: OperationType }> {
     const existing = await this.db.query.operations.findFirst({
       columns: { id: true, code: true, name: true, type: true },
-      where: and(eq(operations.id, operationId), isNull(operations.deletedAt)),
+      where: { id: operationId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {

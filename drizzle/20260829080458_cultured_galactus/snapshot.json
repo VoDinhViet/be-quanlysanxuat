@@ -1,0 +1,116 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1da0e9d7-a087-4425-a205-ba42ce905926",
+  "prevIds": [
+    "73e7d815-81bc-4d2d-801e-44466ac3cc20"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "quality_inspection_id"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.quality_inspection_id",
+        "n|col|public.supplier_returns.quality_inspection_id",
+        "e|col|public.supplier_returns.quality_inspection_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "quality_inspection_result_id"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.quality_inspection_result_id",
+        "n|col|public.supplier_returns.quality_inspection_result_id",
+        "e|col|public.supplier_returns.quality_inspection_result_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "qc_inspection_type"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.qc_inspection_type",
+        "n|col|public.supplier_returns.qc_inspection_type",
+        "e|col|public.supplier_returns.qc_inspection_type"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|enum|public.quality_inspection_type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "quality_inspection_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "quality_inspection_result_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "qc_inspection_type",
+        "type": "quality_inspection_type",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

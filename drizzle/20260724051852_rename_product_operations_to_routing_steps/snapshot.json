@@ -1,0 +1,634 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "398ffa84-56c3-466e-97b0-ab28b7819d1d",
+  "prevIds": [
+    "ab60f4a5-96bb-4af7-bddc-2a1de3722ca2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|tbl|public.routing_steps",
+        "n|tbl|public.routing_steps",
+        "e|tbl|public.routing_steps",
+        "n|rel|public.routing_steps",
+        "n|type|public.routing_steps",
+        "n|rel|public.routing_steps_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_operations"
+      ],
+      "writes": [
+        "s|tbl|public.product_operations",
+        "n|tbl|public.product_operations",
+        "e|tbl|public.product_operations",
+        "n|rel|public.product_operations",
+        "n|type|public.product_operations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_steps",
+        "idx_routing_steps_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_steps_product_id",
+        "n|idx|public.idx_routing_steps_product_id",
+        "e|idx|public.idx_routing_steps_product_id",
+        "n|rel|public.idx_routing_steps_product_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|col|public.routing_steps.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_steps",
+        "idx_routing_steps_bom_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_steps_bom_item_id",
+        "n|idx|public.idx_routing_steps_bom_item_id",
+        "e|idx|public.idx_routing_steps_bom_item_id",
+        "n|rel|public.idx_routing_steps_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|col|public.routing_steps.bom_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_steps",
+        "idx_routing_steps_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_steps_operation_id",
+        "n|idx|public.idx_routing_steps_operation_id",
+        "e|idx|public.idx_routing_steps_operation_id",
+        "n|rel|public.idx_routing_steps_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|col|public.routing_steps.operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_steps",
+        "idx_routing_steps_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_steps_created_by",
+        "n|idx|public.idx_routing_steps_created_by",
+        "e|idx|public.idx_routing_steps_created_by",
+        "n|rel|public.idx_routing_steps_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|col|public.routing_steps.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|fk|public.routing_steps.routing_steps_product_id_products_id_fk",
+        "n|fk|public.routing_steps.routing_steps_product_id_products_id_fk",
+        "e|fk|public.routing_steps.routing_steps_product_id_products_id_fk",
+        "n|con|public.routing_steps.routing_steps_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.routing_steps.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|fk|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk",
+        "n|fk|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk",
+        "e|fk|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk",
+        "n|con|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.routing_steps.bom_item_id",
+        "n|col|public.bom_items.id",
+        "e|uniqueness|public.bom_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|fk|public.routing_steps.routing_steps_operation_id_operations_id_fk",
+        "n|fk|public.routing_steps.routing_steps_operation_id_operations_id_fk",
+        "e|fk|public.routing_steps.routing_steps_operation_id_operations_id_fk",
+        "n|con|public.routing_steps.routing_steps_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.routing_steps.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|fk|public.routing_steps.routing_steps_created_by_credentials_id_fk",
+        "n|fk|public.routing_steps.routing_steps_created_by_credentials_id_fk",
+        "e|fk|public.routing_steps.routing_steps_created_by_credentials_id_fk",
+        "n|con|public.routing_steps.routing_steps_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.routing_steps.created_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "routing_steps",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "bom_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "idx_routing_steps_product_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "idx_routing_steps_bom_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "idx_routing_steps_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "idx_routing_steps_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "routing_steps_product_id_products_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "routing_steps_bom_item_id_bom_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "bom_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bom_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "routing_steps_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "routing_steps_created_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "routing_steps_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "chk_routing_steps_target",
+        "value": "(product_id IS NOT NULL AND bom_item_id IS NULL) OR (product_id IS NULL AND bom_item_id IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"product_operations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"operation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"sort_order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_operations_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_operations_operation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_operations_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_operations\",\"product_operations_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_operations\",\"product_operations_operation_id_operations_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_operations\",\"product_operations_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"product_operations\",\"product_operations_pkey\"]"
+    }
+  ]
+}

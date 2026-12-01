@@ -1,0 +1,203 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c749660f-4aea-40ea-b603-32e0b041837b",
+  "prevIds": [
+    "a5156d48-cf5e-4150-889d-0351c4eca93b"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_quotations"
+      ],
+      "writes": [
+        "s|fk|public.purchase_quotations.purchase_quotations_supplier_id_suppliers_id_fk",
+        "n|fk|public.purchase_quotations.purchase_quotations_supplier_id_suppliers_id_fk",
+        "e|fk|public.purchase_quotations.purchase_quotations_supplier_id_suppliers_id_fk",
+        "n|con|public.purchase_quotations.purchase_quotations_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotations",
+        "n|sch|public",
+        "e|col|public.purchase_quotations.supplier_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_quotations",
+        "idx_purchase_quotations_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_quotations_supplier_id",
+        "n|idx|public.idx_purchase_quotations_supplier_id",
+        "e|idx|public.idx_purchase_quotations_supplier_id",
+        "n|rel|public.idx_purchase_quotations_supplier_id"
+      ],
+      "reads": [
+        "e|tbl|public.purchase_quotations",
+        "n|sch|public",
+        "e|col|public.purchase_quotations.supplier_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_items",
+        "supplier_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_quotation_items.supplier_id",
+        "n|col|public.purchase_quotation_items.supplier_id",
+        "e|col|public.purchase_quotation_items.supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotations",
+        "supplier_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_quotations.supplier_id",
+        "n|col|public.purchase_quotations.supplier_id",
+        "e|col|public.purchase_quotations.supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_quotation_items",
+        "idx_purchase_quotation_items_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_quotation_items_supplier_id",
+        "n|idx|public.idx_purchase_quotation_items_supplier_id",
+        "e|idx|public.idx_purchase_quotation_items_supplier_id",
+        "n|rel|public.idx_purchase_quotation_items_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_items",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_items.supplier_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_quotation_items"
+      ],
+      "writes": [
+        "s|fk|public.purchase_quotation_items.purchase_quotation_items_supplier_id_suppliers_id_fk",
+        "n|fk|public.purchase_quotation_items.purchase_quotation_items_supplier_id_suppliers_id_fk",
+        "e|fk|public.purchase_quotation_items.purchase_quotation_items_supplier_id_suppliers_id_fk",
+        "n|con|public.purchase_quotation_items.purchase_quotation_items_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_items",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_items.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotation_items",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotation_items",
+        "name": "idx_purchase_quotation_items_supplier_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotation_items",
+        "name": "purchase_quotation_items_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchase_quotations\",\"supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_purchase_quotations_supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"purchase_quotations\",\"purchase_quotations_supplier_id_suppliers_id_fk\"]"
+    }
+  ]
+}

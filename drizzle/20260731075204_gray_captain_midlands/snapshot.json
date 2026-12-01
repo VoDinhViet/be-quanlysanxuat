@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "66e38eec-0872-44ab-b5c5-ff0cfb94b096",
+  "prevIds": [
+    "c7dd80d2-77ea-4755-a7ca-9d448413f641"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_report_qty",
+        "n|ck|public.production_jobs.chk_production_jobs_report_qty",
+        "e|ck|public.production_jobs.chk_production_jobs_report_qty",
+        "n|con|public.production_jobs.chk_production_jobs_report_qty"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "e|col|public.production_jobs.produced_qty",
+        "e|col|public.production_jobs.rejected_qty",
+        "e|col|public.production_jobs.quantity"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_status"
+      ],
+      "writes": [
+        "s|enum|public.production_job_status",
+        "n|enum|public.production_job_status",
+        "e|enum|public.production_job_status",
+        "n|type|public.production_job_status",
+        "s|colprop|public.production_jobs.status.type",
+        "s|colprop|public.production_jobs.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status"
+      ],
+      "sqlHash": "f485b06b5276cd8e"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "produced_qty"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.produced_qty",
+        "n|col|public.production_jobs.produced_qty",
+        "e|col|public.production_jobs.produced_qty"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "rejected_qty"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.rejected_qty",
+        "n|col|public.production_jobs.rejected_qty",
+        "e|col|public.production_jobs.rejected_qty"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"produced_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"rejected_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_jobs\",\"chk_production_jobs_report_qty\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_status\"]",
+      "set": {
+        "values": [
+          "PENDING",
+          "IN_PROGRESS"
+        ]
+      }
+    }
+  ]
+}

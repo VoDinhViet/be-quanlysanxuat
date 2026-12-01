@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3fca94b8-0d83-4f27-9afd-5bdd8dbc2d40",
+  "prevIds": [
+    "cfc13778-ae4f-40bf-8560-d13847841c7f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "uq_production_job_bom_items_final_assembly"
+      ],
+      "writes": [
+        "s|idx|public.uq_production_job_bom_items_final_assembly",
+        "n|idx|public.uq_production_job_bom_items_final_assembly",
+        "e|idx|public.uq_production_job_bom_items_final_assembly",
+        "n|rel|public.uq_production_job_bom_items_final_assembly"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.production_job_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "uq_production_job_bom_items_final_assembly",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "item_type = 'FG'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8d3007ef-43f6-4624-a08e-41e791a00c21",
+  "prevIds": [
+    "05205021-f8bb-4c51-b690-dc8ea80db2f3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "departments",
+        "is_active"
+      ],
+      "writes": [
+        "s|col|public.departments.is_active",
+        "n|col|public.departments.is_active",
+        "e|col|public.departments.is_active"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

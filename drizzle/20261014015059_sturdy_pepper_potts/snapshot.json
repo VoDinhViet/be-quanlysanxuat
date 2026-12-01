@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d96ecdd7-4717-4bce-9986-0445b60fcd21",
+  "prevIds": [
+    "943f48e0-cd6a-4d7e-966e-45ef84c52edf"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "supplier_invoice_no"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.supplier_invoice_no",
+        "n|col|public.payment_requests.supplier_invoice_no",
+        "e|col|public.payment_requests.supplier_invoice_no"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "supplier_invoice_no",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

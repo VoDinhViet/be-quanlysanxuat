@@ -1,0 +1,184 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e8a2bf1b-73b6-4789-8332-b79b2f4de3ac",
+  "prevIds": [
+    "64837d63-01d8-4c73-98de-2e72c5447184"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "client_id"
+      ],
+      "writes": [
+        "s|col|public.products.client_id",
+        "n|col|public.products.client_id",
+        "e|col|public.products.client_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_revisions",
+        "product_revisions_product_revision_no_unique_idx"
+      ],
+      "writes": [
+        "s|idx|public.product_revisions_product_revision_no_unique_idx",
+        "n|idx|public.product_revisions_product_revision_no_unique_idx",
+        "e|idx|public.product_revisions_product_revision_no_unique_idx",
+        "n|rel|public.product_revisions_product_revision_no_unique_idx"
+      ],
+      "reads": [
+        "n|tbl|public.product_revisions",
+        "n|sch|public",
+        "n|col|public.product_revisions.product_id",
+        "n|col|public.product_revisions.revision_no"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "products",
+        "products_code_unique_idx"
+      ],
+      "writes": [
+        "s|idx|public.products_code_unique_idx",
+        "n|idx|public.products_code_unique_idx",
+        "e|idx|public.products_code_unique_idx",
+        "n|rel|public.products_code_unique_idx"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_client_id_clients_id_fk",
+        "n|fk|public.products.products_client_id_clients_id_fk",
+        "e|fk|public.products.products_client_id_clients_id_fk",
+        "n|con|public.products.products_client_id_clients_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.products.client_id",
+        "n|col|public.clients.id",
+        "e|uniqueness|public.clients.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_revisions",
+        "name": "product_revisions_product_revision_no_unique_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "revision_no",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_code_unique_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_client_id_clients_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "clients",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

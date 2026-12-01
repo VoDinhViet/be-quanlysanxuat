@@ -1,16 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  ne,
-  or,
-} from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -22,7 +13,6 @@ import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
   clientContacts,
-  clientGroups,
   clients,
   ClientSelect,
   ClientStatus,
@@ -51,44 +41,47 @@ export class ClientsService {
     reqDto: GetClientsReqDto,
   ): Promise<OffsetPaginatedDto<PageClientResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      isNull(clients.deletedAt),
-      keyword
-        ? or(
-            unaccentILike(clients.code, keyword),
-            unaccentILike(clients.name, keyword),
-            unaccentILike(clients.taxCode, keyword),
-            unaccentILike(clients.email, keyword),
-            unaccentILike(clients.phoneNumber, keyword),
-            inArray(
-              clients.id,
-              this.db
-                .select({ id: clientContacts.clientId })
-                .from(clientContacts)
-                .where(unaccentILike(clientContacts.name, keyword)),
-            ),
-          )
-        : undefined,
-      reqDto.status ? eq(clients.status, reqDto.status) : undefined,
-      reqDto.clientGroupId
-        ? eq(clients.clientGroupId, reqDto.clientGroupId)
-        : undefined,
-    );
-    const orderBy = desc(clients.createdAt);
+    const filtersOf = (table: typeof clients) =>
+      and(
+        isNull(table.deletedAt),
+        keyword
+          ? or(
+              unaccentILike(table.code, keyword),
+              unaccentILike(table.name, keyword),
+              unaccentILike(table.taxCode, keyword),
+              unaccentILike(table.email, keyword),
+              unaccentILike(table.phoneNumber, keyword),
+              inArray(
+                table.id,
+                this.db
+                  .select({ id: clientContacts.clientId })
+                  .from(clientContacts)
+                  .where(unaccentILike(clientContacts.name, keyword)),
+              ),
+            )
+          : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.clientGroupId
+          ? eq(table.clientGroupId, reqDto.clientGroupId)
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.clients.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy,
+        orderBy: { createdAt: 'desc' },
         with: {
           group: true,
           creatorBy: true,
           contacts: true,
         },
       }),
-      this.db.select({ total: count() }).from(clients).where(where),
+      this.db
+        .select({ total: count() })
+        .from(clients)
+        .where(filtersOf(clients)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -105,19 +98,20 @@ export class ClientsService {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const entities = await this.db.query.clients.findMany({
-      where: and(
-        isNull(clients.deletedAt),
+      where: {
+        deletedAt: { isNull: true },
         // Narrower than `getClients`: only `code`/`name`, since those are the only fields this
         // DTO exposes — matching on taxCode/email/contact name would look like a wrong result.
-        keyword
-          ? or(
-              unaccentILike(clients.code, keyword),
-              unaccentILike(clients.name, keyword),
-            )
-          : undefined,
-      ),
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.code, keyword),
+                unaccentILike(table.name, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
+      },
       // Alphabetical, because this list is rendered straight into a dropdown.
-      orderBy: asc(clients.name),
+      orderBy: { name: 'asc' },
       limit: ClientsService.OPTIONS_LIMIT,
     });
 
@@ -128,7 +122,7 @@ export class ClientsService {
 
   async getClient(clientId: string): Promise<ClientResDto> {
     const client = await this.db.query.clients.findFirst({
-      where: and(eq(clients.id, clientId), isNull(clients.deletedAt)),
+      where: { id: clientId, deletedAt: { isNull: true } },
       with: {
         group: true,
         creatorBy: true,
@@ -149,9 +143,9 @@ export class ClientsService {
     await this.ensureClientExists(clientId);
 
     const entities = await this.db.query.clientContacts.findMany({
-      where: eq(clientContacts.clientId, clientId),
+      where: { clientId },
       // Primary contact first, then oldest first.
-      orderBy: [desc(clientContacts.isPrimary), asc(clientContacts.createdAt)],
+      orderBy: { isPrimary: 'desc', createdAt: 'asc' },
     });
 
     return plainToInstance(ClientContactResDto, entities, {
@@ -300,7 +294,7 @@ export class ClientsService {
 
   private async ensureClientExists(clientId: string) {
     const existing = await this.db.query.clients.findFirst({
-      where: and(eq(clients.id, clientId), isNull(clients.deletedAt)),
+      where: { id: clientId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -314,17 +308,13 @@ export class ClientsService {
     code: string,
     ignoredClientId?: string,
   ): Promise<void> {
-    const where = ignoredClientId
-      ? and(
-          eq(clients.code, code),
-          ne(clients.id, ignoredClientId),
-          isNull(clients.deletedAt),
-        )
-      : and(eq(clients.code, code), isNull(clients.deletedAt));
-
     const existing = await this.db.query.clients.findFirst({
       columns: { id: true },
-      where,
+      where: {
+        code,
+        deletedAt: { isNull: true },
+        id: ignoredClientId ? { ne: ignoredClientId } : EmptyFilter,
+      },
     });
 
     if (existing) {
@@ -336,13 +326,12 @@ export class ClientsService {
     taxCode: string,
     ignoredClientId?: string,
   ): Promise<void> {
-    const where = ignoredClientId
-      ? and(eq(clients.taxCode, taxCode), ne(clients.id, ignoredClientId))
-      : eq(clients.taxCode, taxCode);
-
     const existing = await this.db.query.clients.findFirst({
       columns: { id: true },
-      where,
+      where: {
+        taxCode,
+        id: ignoredClientId ? { ne: ignoredClientId } : EmptyFilter,
+      },
     });
 
     if (existing) {
@@ -353,7 +342,7 @@ export class ClientsService {
   private async ensureClientGroupExists(clientGroupId: string): Promise<void> {
     const existing = await this.db.query.clientGroups.findFirst({
       columns: { id: true },
-      where: eq(clientGroups.id, clientGroupId),
+      where: { id: clientGroupId },
     });
 
     if (!existing) {

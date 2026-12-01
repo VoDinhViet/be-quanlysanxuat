@@ -1,0 +1,437 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "46161245-8671-48e0-94d8-450ffea1edde",
+  "prevIds": [
+    "2b7b7b2e-11ac-484b-b567-8affd6473b25"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "outsourcing_order_status"
+      ],
+      "writes": [
+        "s|enum|public.outsourcing_order_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "submitted_by"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.submitted_by",
+        "n|col|public.outsourcing_orders.submitted_by",
+        "e|col|public.outsourcing_orders.submitted_by"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "submitted_at"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.submitted_at",
+        "n|col|public.outsourcing_orders.submitted_at",
+        "e|col|public.outsourcing_orders.submitted_at"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "approved_by"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.approved_by",
+        "n|col|public.outsourcing_orders.approved_by",
+        "e|col|public.outsourcing_orders.approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "approved_at"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.approved_at",
+        "n|col|public.outsourcing_orders.approved_at",
+        "e|col|public.outsourcing_orders.approved_at"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "rejected_by"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.rejected_by",
+        "n|col|public.outsourcing_orders.rejected_by",
+        "e|col|public.outsourcing_orders.rejected_by"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "rejected_at"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.rejected_at",
+        "n|col|public.outsourcing_orders.rejected_at",
+        "e|col|public.outsourcing_orders.rejected_at"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "rejection_reason"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.rejection_reason",
+        "n|col|public.outsourcing_orders.rejection_reason",
+        "e|col|public.outsourcing_orders.rejection_reason"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_orders.status.default"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "n|col|public.outsourcing_orders.status",
+        "n|enum|public.outsourcing_order_status"
+      ],
+      "sqlHash": "d651d756bab3e0df"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_orders"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_orders.outsourcing_orders_submitted_by_users_id_fk",
+        "n|fk|public.outsourcing_orders.outsourcing_orders_submitted_by_users_id_fk",
+        "e|fk|public.outsourcing_orders.outsourcing_orders_submitted_by_users_id_fk",
+        "n|con|public.outsourcing_orders.outsourcing_orders_submitted_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.outsourcing_orders.submitted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_orders"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_orders.outsourcing_orders_approved_by_users_id_fk",
+        "n|fk|public.outsourcing_orders.outsourcing_orders_approved_by_users_id_fk",
+        "e|fk|public.outsourcing_orders.outsourcing_orders_approved_by_users_id_fk",
+        "n|con|public.outsourcing_orders.outsourcing_orders_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.outsourcing_orders.approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_orders"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_orders.outsourcing_orders_rejected_by_users_id_fk",
+        "n|fk|public.outsourcing_orders.outsourcing_orders_rejected_by_users_id_fk",
+        "e|fk|public.outsourcing_orders.outsourcing_orders_rejected_by_users_id_fk",
+        "n|con|public.outsourcing_orders.outsourcing_orders_rejected_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.outsourcing_orders.rejected_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "submitted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "submitted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "rejected_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "rejected_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "rejection_reason",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "outsourcing_orders_submitted_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "submitted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "outsourcing_orders_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outsourcing_orders",
+        "name": "outsourcing_orders_rejected_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "rejected_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"outsourcing_order_status\"]",
+      "set": {
+        "values": [
+          "DRAFT",
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "REJECTED",
+          "SENT",
+          "PARTIAL",
+          "WAITING_QC",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_orders\",\"status\"]",
+      "set": {
+        "default": "'DRAFT'"
+      }
+    }
+  ]
+}

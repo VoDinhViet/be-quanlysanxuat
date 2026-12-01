@@ -1,0 +1,417 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "546594f6-597a-4725-8b5a-a6bcc8b0c0d6",
+  "prevIds": [
+    "4b33f170-a6ca-48d3-92df-163f2c92ea8d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_status"
+      ],
+      "writes": [
+        "s|enum|public.production_order_status",
+        "n|enum|public.production_order_status",
+        "e|enum|public.production_order_status",
+        "n|type|public.production_order_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_plans"
+      ],
+      "writes": [
+        "s|tbl|public.production_plans",
+        "n|tbl|public.production_plans",
+        "e|tbl|public.production_plans",
+        "n|rel|public.production_plans",
+        "n|type|public.production_plans"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_quantity_positive",
+        "n|ck|public.production_orders.chk_production_orders_quantity_positive",
+        "e|ck|public.production_orders.chk_production_orders_quantity_positive",
+        "n|con|public.production_orders.chk_production_orders_quantity_positive"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.quantity"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_from_stock_qty_non_negative",
+        "n|ck|public.production_orders.chk_production_orders_from_stock_qty_non_negative",
+        "e|ck|public.production_orders.chk_production_orders_from_stock_qty_non_negative",
+        "n|con|public.production_orders.chk_production_orders_from_stock_qty_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.from_stock_qty"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.production_orders.status",
+        "n|col|public.production_orders.status",
+        "e|col|public.production_orders.status"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|enum|public.production_order_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "created_by"
+      ],
+      "writes": [
+        "s|col|public.production_orders.created_by",
+        "n|col|public.production_orders.created_by",
+        "e|col|public.production_orders.created_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "code"
+      ],
+      "writes": [
+        "s|colprop|public.production_orders.code.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.code"
+      ],
+      "sqlHash": "53fed8c4cdc22a5b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "issued_at"
+      ],
+      "writes": [
+        "s|colprop|public.production_orders.issued_at.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.issued_at"
+      ],
+      "sqlHash": "76d4e543f2c679dc"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_created_by_credentials_id_fk",
+        "n|fk|public.production_orders.production_orders_created_by_credentials_id_fk",
+        "e|fk|public.production_orders.production_orders_created_by_credentials_id_fk",
+        "n|con|public.production_orders.production_orders_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.production_orders.created_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_quantity",
+        "n|ck|public.production_orders.chk_production_orders_quantity",
+        "e|ck|public.production_orders.chk_production_orders_quantity",
+        "n|con|public.production_orders.chk_production_orders_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.status",
+        "n|col|public.production_orders.quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_issued_fields",
+        "n|ck|public.production_orders.chk_production_orders_issued_fields",
+        "e|ck|public.production_orders.chk_production_orders_issued_fields",
+        "n|con|public.production_orders.chk_production_orders_issued_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.status",
+        "n|col|public.production_orders.code",
+        "n|col|public.production_orders.issued_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_order_status",
+        "values": [
+          "PENDING",
+          "ISSUED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "status",
+        "type": "production_order_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PENDING'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "production_orders_created_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "chk_production_orders_quantity",
+        "value": "(status = 'ISSUED' AND quantity > 0) OR (status = 'PENDING' AND quantity >= 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "chk_production_orders_issued_fields",
+        "value": "(status = 'ISSUED' AND code IS NOT NULL AND issued_at IS NOT NULL)\n          OR (status = 'PENDING' AND code IS NULL AND issued_at IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"production_plans\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"order_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"quantity\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"order_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"on_hand_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"available_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"from_stock_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_plans\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_plans_order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_plans\",\"production_plans_order_id_orders_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_plans\",\"production_plans_order_item_id_order_items_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_plans\",\"production_plans_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_plans\",\"production_plans_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"production_plans\",\"production_plans_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"production_plans\",\"production_plans_order_item_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_orders\",\"chk_production_orders_quantity_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_orders\",\"chk_production_orders_from_stock_qty_non_negative\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_plans\",\"chk_production_plans_quantity_non_negative\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_plans\",\"chk_production_plans_from_stock_qty_non_negative\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_orders\",\"code\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_orders\",\"issued_at\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

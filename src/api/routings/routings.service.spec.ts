@@ -211,8 +211,10 @@ describe('RoutingsService', () => {
 
       const { where } = (
         mockDb.query.routingOperations.findMany.mock.calls[0] as unknown[]
-      )[0] as { where: SQL };
-      const { sql, params } = new PgDialect().sqlToQuery(where);
+      )[0] as { where: { RAW: (table: typeof routingOperations) => SQL } };
+      const { sql, params } = new PgDialect().sqlToQuery(
+        where.RAW(routingOperations),
+      );
       expect(sql).toContain(
         '"routing_operations"."operation_id" in (select "id" from "operations" where',
       );

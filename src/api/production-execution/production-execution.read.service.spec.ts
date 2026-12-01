@@ -437,6 +437,7 @@ describe('ProductionExecutionService reads', () => {
   });
 
   describe('getJobOperationReports', () => {
+    // `findMany` bị mock nên chỉ câu đếm dựng truy vấn con: `select({ total })` chạy trước, truy vấn con sau.
     const storedReport = (overrides: Record<string, unknown> = {}) => ({
       id: 'report-1',
       productionJobOperationId: 'job-operation-1',
@@ -459,7 +460,7 @@ describe('ProductionExecutionService reads', () => {
 
     it('only asserts the operation filter when one is given', async () => {
       mockDb.query.productionJobOperationReports.findMany.mockResolvedValue([]);
-      queueSelects([], [{ total: 0 }]);
+      queueSelects([{ total: 0 }], []);
 
       await service.getJobOperationReports(
         productionJobId,
@@ -473,7 +474,7 @@ describe('ProductionExecutionService reads', () => {
     it('checks the operation filter against the allowed operations', async () => {
       operationAccess.getAllowedOperationIds.mockResolvedValue(['cutting']);
       mockDb.query.productionJobOperationReports.findMany.mockResolvedValue([]);
-      queueSelects([], [{ total: 0 }]);
+      queueSelects([{ total: 0 }], []);
 
       await service.getJobOperationReports(
         productionJobId,
@@ -509,7 +510,7 @@ describe('ProductionExecutionService reads', () => {
 
     it('pages the reports newest first with the requested limit and offset', async () => {
       mockDb.query.productionJobOperationReports.findMany.mockResolvedValue([]);
-      queueSelects([], [{ total: 0 }]);
+      queueSelects([{ total: 0 }], []);
 
       await service.getJobOperationReports(
         productionJobId,
@@ -526,7 +527,7 @@ describe('ProductionExecutionService reads', () => {
       mockDb.query.productionJobOperationReports.findMany.mockResolvedValue([
         storedReport(),
       ]);
-      queueSelects([], [{ total: 7 }]);
+      queueSelects([{ total: 7 }], []);
 
       const page = await service.getJobOperationReports(
         productionJobId,

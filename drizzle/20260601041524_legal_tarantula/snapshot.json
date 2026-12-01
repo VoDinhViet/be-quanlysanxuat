@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7e8005f4-02bc-49b6-96ad-94ca661e64f4",
+  "prevIds": [
+    "e8a2bf1b-73b6-4789-8332-b79b2f4de3ac"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_lines",
+        "sort_order"
+      ],
+      "writes": [
+        "s|col|public.bom_lines.sort_order",
+        "n|col|public.bom_lines.sort_order",
+        "e|col|public.bom_lines.sort_order"
+      ],
+      "reads": [
+        "n|tbl|public.bom_lines",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_lines",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

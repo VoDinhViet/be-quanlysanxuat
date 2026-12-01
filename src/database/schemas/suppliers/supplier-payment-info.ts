@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   numeric,
@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { suppliers } from './suppliers';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum PaymentMethod {
   CASH = 'CASH',
@@ -41,7 +42,7 @@ export const paymentTermEnum = pgEnum('payment_term', [
 export const supplierPaymentInfo = pgTable(
   'supplier_payment_info',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     supplierId: uuid('supplier_id')
       .notNull()
       .unique()
@@ -62,11 +63,7 @@ export const supplierPaymentInfo = pgTable(
       mode: 'number',
     }),
     creditLimitStartDate: timestamp('credit_limit_start_date'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   () => [
     check(
@@ -74,16 +71,6 @@ export const supplierPaymentInfo = pgTable(
       sql`credit_limit IS NULL OR credit_limit >= 0`,
     ),
   ],
-);
-
-export const supplierPaymentInfoRelations = relations(
-  supplierPaymentInfo,
-  ({ one }) => ({
-    supplier: one(suppliers, {
-      fields: [supplierPaymentInfo.supplierId],
-      references: [suppliers.id],
-    }),
-  }),
 );
 
 export type SupplierPaymentInfoSelect = typeof supplierPaymentInfo.$inferSelect;

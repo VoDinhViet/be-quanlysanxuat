@@ -1,0 +1,68 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "77680dd1-7f93-4647-8368-66bb99581e5e",
+  "prevIds": [
+    "59d2ef6d-51e9-40a2-944e-4d5b3b0a0146"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_payment_info",
+        "credit_limit"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_payment_info.credit_limit.type",
+        "s|colprop|public.supplier_payment_info.credit_limit.default"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_payment_info",
+        "n|sch|public",
+        "n|col|public.supplier_payment_info.credit_limit"
+      ],
+      "sqlHash": "402d50978d7c6f0b"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_payment_info"
+      ],
+      "writes": [
+        "s|ck|public.supplier_payment_info.chk_supplier_payment_info_credit_limit_non_negative",
+        "n|ck|public.supplier_payment_info.chk_supplier_payment_info_credit_limit_non_negative",
+        "e|ck|public.supplier_payment_info.chk_supplier_payment_info_credit_limit_non_negative",
+        "n|con|public.supplier_payment_info.chk_supplier_payment_info_credit_limit_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_payment_info",
+        "n|sch|public",
+        "n|col|public.supplier_payment_info.credit_limit"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_payment_info",
+        "name": "chk_supplier_payment_info_credit_limit_non_negative",
+        "value": "credit_limit IS NULL OR credit_limit >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"credit_limit\"]",
+      "set": {
+        "type": "numeric(18,2)"
+      }
+    }
+  ]
+}

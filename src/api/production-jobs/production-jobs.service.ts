@@ -28,7 +28,6 @@ import type { Database, DbTransaction } from '../../database/database.type';
 import {
   clients,
   files,
-  itemFiles,
   items,
   ncrs,
   orders,
@@ -334,9 +333,9 @@ export class ProductionJobsService {
     const [oqcRequestableQuantity, productFiles] = await Promise.all([
       getOqcRequestableQuantity(this.db, jobId),
       this.db.query.itemFiles.findMany({
-        where: eq(itemFiles.itemId, job.itemId),
+        where: { itemId: job.itemId },
         with: { file: true },
-        orderBy: [asc(itemFiles.createdAt), asc(itemFiles.id)],
+        orderBy: { createdAt: 'asc', id: 'asc' },
       }),
     ]);
 
@@ -716,20 +715,22 @@ export class ProductionJobsService {
   ): Promise<OffsetPaginatedDto<ProductionJobNoteResDto>> {
     await this.ensureJobExists(jobId);
 
-    const where = eq(productionJobNotes.productionJobId, jobId);
-    const [rows, [{ total }]] = await Promise.all([
+    const [notes, [{ total }]] = await Promise.all([
       this.db.query.productionJobNotes.findMany({
-        where,
+        where: { productionJobId: jobId },
         with: { creatorBy: true },
-        orderBy: asc(productionJobNotes.createdAt),
+        orderBy: { createdAt: 'asc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(productionJobNotes).where(where),
+      this.db
+        .select({ total: count() })
+        .from(productionJobNotes)
+        .where(eq(productionJobNotes.productionJobId, jobId)),
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionJobNoteResDto, rows, {
+      plainToInstance(ProductionJobNoteResDto, notes, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -742,20 +743,22 @@ export class ProductionJobsService {
   ): Promise<OffsetPaginatedDto<ProductionJobLogResDto>> {
     await this.ensureJobExists(jobId);
 
-    const where = eq(productionJobLogs.productionJobId, jobId);
-    const [rows, [{ total }]] = await Promise.all([
+    const [logs, [{ total }]] = await Promise.all([
       this.db.query.productionJobLogs.findMany({
-        where,
+        where: { productionJobId: jobId },
         with: { performerBy: true },
-        orderBy: desc(productionJobLogs.createdAt),
+        orderBy: { createdAt: 'desc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(productionJobLogs).where(where),
+      this.db
+        .select({ total: count() })
+        .from(productionJobLogs)
+        .where(eq(productionJobLogs.productionJobId, jobId)),
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionJobLogResDto, rows, {
+      plainToInstance(ProductionJobLogResDto, logs, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -1031,7 +1034,7 @@ export class ProductionJobsService {
         itemId: true,
         productionOrderId: true,
       },
-      where: eq(productionJobs.id, jobId),
+      where: { id: jobId },
     });
 
     if (!job) {

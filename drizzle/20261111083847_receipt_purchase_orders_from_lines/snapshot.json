@@ -1,0 +1,323 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b48a43d4-ac40-4e62-bbc3-cbe3ac35df7a",
+  "prevIds": [
+    "b198c070-740c-4582-8314-ae68bc0ea8d6"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipts"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipts.inventory_receipts_purchase_order_id_purchase_orders_id_fk",
+        "n|fk|public.inventory_receipts.inventory_receipts_purchase_order_id_purchase_orders_id_fk",
+        "e|fk|public.inventory_receipts.inventory_receipts_purchase_order_id_purchase_orders_id_fk",
+        "n|con|public.inventory_receipts.inventory_receipts_purchase_order_id_purchase_orders_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "e|col|public.inventory_receipts.purchase_order_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipts",
+        "idx_inventory_receipts_purchase_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipts_purchase_order_id",
+        "n|idx|public.idx_inventory_receipts_purchase_order_id",
+        "e|idx|public.idx_inventory_receipts_purchase_order_id",
+        "n|rel|public.idx_inventory_receipts_purchase_order_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "e|col|public.inventory_receipts.purchase_order_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "inventory_receipt_item_id"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.inventory_receipt_item_id",
+        "n|col|public.quality_inspections.inventory_receipt_item_id",
+        "e|col|public.quality_inspections.inventory_receipt_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "inventory_receipt_item_id"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.inventory_receipt_item_id",
+        "n|col|public.supplier_returns.inventory_receipt_item_id",
+        "e|col|public.supplier_returns.inventory_receipt_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "purchase_order_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.purchase_order_id",
+        "n|col|public.inventory_receipts.purchase_order_id",
+        "e|col|public.inventory_receipts.purchase_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_inventory_receipt_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_inventory_receipt_item_id",
+        "n|idx|public.idx_quality_inspections_inventory_receipt_item_id",
+        "e|idx|public.idx_quality_inspections_inventory_receipt_item_id",
+        "n|rel|public.idx_quality_inspections_inventory_receipt_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inventory_receipt_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_inventory_receipt_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_inventory_receipt_item_id",
+        "n|idx|public.idx_supplier_returns_inventory_receipt_item_id",
+        "e|idx|public.idx_supplier_returns_inventory_receipt_item_id",
+        "n|rel|public.idx_supplier_returns_inventory_receipt_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.inventory_receipt_item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_inventory_receipt_item_id_inventory_receipt",
+        "n|fk|public.quality_inspections.quality_inspections_inventory_receipt_item_id_inventory_receipt",
+        "e|fk|public.quality_inspections.quality_inspections_inventory_receipt_item_id_inventory_receipt",
+        "n|con|public.quality_inspections.quality_inspections_inventory_receipt_item_id_inventory_receipt"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inventory_receipt_item_id",
+        "n|col|public.inventory_receipt_items.id",
+        "e|uniqueness|public.inventory_receipt_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_inventory_receipt_item_id_inventory_receipt_it",
+        "n|fk|public.supplier_returns.supplier_returns_inventory_receipt_item_id_inventory_receipt_it",
+        "e|fk|public.supplier_returns.supplier_returns_inventory_receipt_item_id_inventory_receipt_it",
+        "n|con|public.supplier_returns.supplier_returns_inventory_receipt_item_id_inventory_receipt_it"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|col|public.supplier_returns.inventory_receipt_item_id",
+        "n|col|public.inventory_receipt_items.id",
+        "e|uniqueness|public.inventory_receipt_items.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "inventory_receipt_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "inventory_receipt_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_inventory_receipt_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inventory_receipt_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "idx_supplier_returns_inventory_receipt_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inventory_receipt_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_inventory_receipt_item_id_inventory_receipt",
+        "nameExplicit": false,
+        "columns": [
+          "inventory_receipt_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inventory_receipt_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_returns",
+        "name": "supplier_returns_inventory_receipt_item_id_inventory_receipt_it",
+        "nameExplicit": false,
+        "columns": [
+          "inventory_receipt_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inventory_receipt_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_receipts\",\"purchase_order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_receipts_purchase_order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_receipts\",\"inventory_receipts_purchase_order_id_purchase_orders_id_fk\"]"
+    }
+  ]
+}

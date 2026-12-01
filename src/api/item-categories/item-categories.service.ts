@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, asc, eq, ne, or } from 'drizzle-orm';
+import { and, eq, ne, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { extractPostgresError } from '../../common/utils/postgres-error';
 import { unaccentILike } from '../../common/utils/search';
@@ -24,14 +25,17 @@ export class ItemCategoriesService {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const foundItemCategories = await this.db.query.itemCategories.findMany({
-      where: keyword
-        ? or(
-            unaccentILike(itemCategories.code, keyword),
-            unaccentILike(itemCategories.name, keyword),
-          )
-        : undefined,
+      where: {
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.code, keyword),
+                unaccentILike(table.name, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
+      },
       // Sắp theo tên vì danh sách này đổ thẳng vào dropdown.
-      orderBy: asc(itemCategories.name),
+      orderBy: { name: 'asc' },
     });
 
     return plainToInstance(ItemCategoryResDto, foundItemCategories, {

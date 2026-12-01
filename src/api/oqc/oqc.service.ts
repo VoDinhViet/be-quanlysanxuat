@@ -442,13 +442,10 @@ export class OqcService {
   private async getLatestAttemptEvidences(qualityInspectionId: string) {
     const latestAttempt =
       await this.db.query.qualityInspectionResults.findFirst({
-        where: eq(
-          qualityInspectionResults.qualityInspectionId,
-          qualityInspectionId,
-        ),
+        where: { qualityInspectionId },
         columns: {},
         with: { evidences: { with: { file: true } } },
-        orderBy: desc(qualityInspectionResults.attemptNo),
+        orderBy: { attemptNo: 'desc' },
       });
 
     return latestAttempt?.evidences ?? [];
@@ -756,10 +753,7 @@ export class OqcService {
   async deleteOqc(oqcId: string): Promise<void> {
     const oqcInspection = await this.db.query.qualityInspections.findFirst({
       columns: { status: true },
-      where: and(
-        eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
-        eq(qualityInspections.id, oqcId),
-      ),
+      where: { inspectionType: QualityInspectionType.OQC, id: oqcId },
     });
 
     if (!oqcInspection) {
@@ -819,10 +813,7 @@ export class OqcService {
   ): Promise<{ quantity: number; requestedAt: Date }> {
     const oqcInspection = await this.db.query.qualityInspections.findFirst({
       columns: { quantity: true, requestedAt: true, status: true },
-      where: and(
-        eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
-        eq(qualityInspections.id, oqcId),
-      ),
+      where: { inspectionType: QualityInspectionType.OQC, id: oqcId },
     });
 
     if (!oqcInspection) {

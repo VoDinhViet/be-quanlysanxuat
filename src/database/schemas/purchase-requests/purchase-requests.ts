@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   date,
   index,
@@ -9,11 +8,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { departments } from '../departments';
+import { departments } from '../core/departments';
 import { productionJobs } from '../production/production-jobs';
 import { productionOrders } from '../production/production-orders';
-import { purchaseRequestItems } from './purchase-request-items';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum PurchaseRequestStatus {
   DRAFT = 'DRAFT',
@@ -37,7 +36,7 @@ export const purchaseRequestStatusEnum = pgEnum('purchase_request_status', [
 export const purchaseRequests = pgTable(
   'purchase_requests',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     neededDate: date('needed_date', { mode: 'date' }).notNull(),
     departmentId: uuid('department_id')
@@ -73,11 +72,7 @@ export const purchaseRequests = pgTable(
     }),
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_purchase_requests_department_id').on(table.departmentId),
@@ -92,41 +87,6 @@ export const purchaseRequests = pgTable(
     index('idx_purchase_requests_approved_by').on(table.approvedBy),
     index('idx_purchase_requests_rejected_by').on(table.rejectedBy),
   ],
-);
-
-export const purchaseRequestsRelations = relations(
-  purchaseRequests,
-  ({ one, many }) => ({
-    department: one(departments, {
-      fields: [purchaseRequests.departmentId],
-      references: [departments.id],
-    }),
-    productionOrder: one(productionOrders, {
-      fields: [purchaseRequests.productionOrderId],
-      references: [productionOrders.id],
-    }),
-    productionJob: one(productionJobs, {
-      fields: [purchaseRequests.productionJobId],
-      references: [productionJobs.id],
-    }),
-    requesterBy: one(users, {
-      fields: [purchaseRequests.createdBy],
-      references: [users.id],
-    }),
-    senderBy: one(users, {
-      fields: [purchaseRequests.sentBy],
-      references: [users.id],
-    }),
-    approverBy: one(users, {
-      fields: [purchaseRequests.approvedBy],
-      references: [users.id],
-    }),
-    rejecterBy: one(users, {
-      fields: [purchaseRequests.rejectedBy],
-      references: [users.id],
-    }),
-    items: many(purchaseRequestItems),
-  }),
 );
 
 export type PurchaseRequestSelect = typeof purchaseRequests.$inferSelect;

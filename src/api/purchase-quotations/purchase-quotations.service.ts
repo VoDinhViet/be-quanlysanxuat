@@ -3,7 +3,6 @@ import { plainToInstance } from 'class-transformer';
 import {
   and,
   count,
-  desc,
   eq,
   exists,
   getTableColumns,
@@ -15,6 +14,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -93,141 +93,147 @@ export class PurchaseQuotationsService {
 
     // `findMany` đặt bí danh cho bảng gốc nên điều kiện của ô tìm chung là các truy vấn con độc
     // lập trả về id báo giá, không dùng `exists` tương quan.
-    const keywordCondition = keyword
-      ? or(
-          unaccentILike(purchaseQuotations.code, keyword),
-          inArray(
-            purchaseQuotations.id,
-            this.db
-              .select({ id: purchaseQuotationItems.quotationId })
-              .from(purchaseQuotationItems)
-              .innerJoin(items, eq(items.id, purchaseQuotationItems.itemId))
-              .where(
-                or(
-                  unaccentILike(items.name, keyword),
-                  unaccentILike(items.code, keyword),
+    const keywordConditionOf = (table: typeof purchaseQuotations) =>
+      keyword
+        ? or(
+            unaccentILike(table.code, keyword),
+            inArray(
+              table.id,
+              this.db
+                .select({ id: purchaseQuotationItems.quotationId })
+                .from(purchaseQuotationItems)
+                .innerJoin(items, eq(items.id, purchaseQuotationItems.itemId))
+                .where(
+                  or(
+                    unaccentILike(items.name, keyword),
+                    unaccentILike(items.code, keyword),
+                  ),
                 ),
-              ),
-          ),
-          inArray(
-            purchaseQuotations.id,
-            this.db
-              .select({ id: purchaseQuotationItems.quotationId })
-              .from(purchaseQuotationItems)
-              .innerJoin(
-                purchaseQuotationItemAllocations,
-                eq(
-                  purchaseQuotationItemAllocations.quotationItemId,
-                  purchaseQuotationItems.id,
-                ),
-              )
-              .innerJoin(
-                purchaseRequestItems,
-                eq(
-                  purchaseRequestItems.id,
-                  purchaseQuotationItemAllocations.purchaseRequestItemId,
-                ),
-              )
-              .innerJoin(
-                purchaseRequests,
-                eq(purchaseRequests.id, purchaseRequestItems.purchaseRequestId),
-              )
-              .where(unaccentILike(purchaseRequests.code, keyword)),
-          ),
-        )
-      : undefined;
-
-    const where = and(
-      keywordCondition,
-      reqDto.status ? eq(purchaseQuotations.status, reqDto.status) : undefined,
-      reqDto.createdBy
-        ? eq(purchaseQuotations.createdBy, reqDto.createdBy)
-        : undefined,
-      reqDto.purchaseRequestId || reqDto.supplierId || directKeyword
-        ? inArray(
-            purchaseQuotations.id,
-            this.db
-              .select({ id: purchaseQuotationItems.quotationId })
-              .from(purchaseQuotationItems)
-              .innerJoin(items, eq(items.id, purchaseQuotationItems.itemId))
-              .where(
-                and(
-                  directKeyword
-                    ? or(
-                        unaccentILike(items.name, directKeyword),
-                        unaccentILike(items.code, directKeyword),
-                      )
-                    : undefined,
-                  reqDto.purchaseRequestId
-                    ? exists(
-                        this.db
-                          .select({ one: sql`1` })
-                          .from(purchaseQuotationItemAllocations)
-                          .innerJoin(
-                            purchaseRequestItems,
-                            eq(
-                              purchaseRequestItems.id,
-                              purchaseQuotationItemAllocations.purchaseRequestItemId,
-                            ),
-                          )
-                          .where(
-                            and(
-                              eq(
-                                purchaseQuotationItemAllocations.quotationItemId,
-                                purchaseQuotationItems.id,
-                              ),
-                              eq(
-                                purchaseRequestItems.purchaseRequestId,
-                                reqDto.purchaseRequestId,
-                              ),
-                            ),
-                          ),
-                      )
-                    : undefined,
-                  reqDto.supplierId
-                    ? exists(
-                        this.db
-                          .select({ one: sql`1` })
-                          .from(purchaseQuotationItemSuppliers)
-                          .where(
-                            and(
-                              eq(
-                                purchaseQuotationItemSuppliers.quotationItemId,
-                                purchaseQuotationItems.id,
-                              ),
-                              eq(
-                                purchaseQuotationItemSuppliers.supplierId,
-                                reqDto.supplierId,
-                              ),
-                            ),
-                          ),
-                      )
-                    : undefined,
-                ),
-              ),
+            ),
+            inArray(
+              table.id,
+              this.db
+                .select({ id: purchaseQuotationItems.quotationId })
+                .from(purchaseQuotationItems)
+                .innerJoin(
+                  purchaseQuotationItemAllocations,
+                  eq(
+                    purchaseQuotationItemAllocations.quotationItemId,
+                    purchaseQuotationItems.id,
+                  ),
+                )
+                .innerJoin(
+                  purchaseRequestItems,
+                  eq(
+                    purchaseRequestItems.id,
+                    purchaseQuotationItemAllocations.purchaseRequestItemId,
+                  ),
+                )
+                .innerJoin(
+                  purchaseRequests,
+                  eq(
+                    purchaseRequests.id,
+                    purchaseRequestItems.purchaseRequestId,
+                  ),
+                )
+                .where(unaccentILike(purchaseRequests.code, keyword)),
+            ),
           )
-        : undefined,
-      reqDto.startDate
-        ? gte(purchaseQuotations.createdAt, startOfVnDay(reqDto.startDate))
-        : undefined,
-      reqDto.endDate
-        ? lt(purchaseQuotations.createdAt, exclusiveEndOfDay(reqDto.endDate))
-        : undefined,
-    );
+        : undefined;
+
+    const filtersOf = (table: typeof purchaseQuotations) =>
+      and(
+        keywordConditionOf(table),
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.createdBy ? eq(table.createdBy, reqDto.createdBy) : undefined,
+        reqDto.purchaseRequestId || reqDto.supplierId || directKeyword
+          ? inArray(
+              table.id,
+              this.db
+                .select({ id: purchaseQuotationItems.quotationId })
+                .from(purchaseQuotationItems)
+                .innerJoin(items, eq(items.id, purchaseQuotationItems.itemId))
+                .where(
+                  and(
+                    directKeyword
+                      ? or(
+                          unaccentILike(items.name, directKeyword),
+                          unaccentILike(items.code, directKeyword),
+                        )
+                      : undefined,
+                    reqDto.purchaseRequestId
+                      ? exists(
+                          this.db
+                            .select({ one: sql`1` })
+                            .from(purchaseQuotationItemAllocations)
+                            .innerJoin(
+                              purchaseRequestItems,
+                              eq(
+                                purchaseRequestItems.id,
+                                purchaseQuotationItemAllocations.purchaseRequestItemId,
+                              ),
+                            )
+                            .where(
+                              and(
+                                eq(
+                                  purchaseQuotationItemAllocations.quotationItemId,
+                                  purchaseQuotationItems.id,
+                                ),
+                                eq(
+                                  purchaseRequestItems.purchaseRequestId,
+                                  reqDto.purchaseRequestId,
+                                ),
+                              ),
+                            ),
+                        )
+                      : undefined,
+                    reqDto.supplierId
+                      ? exists(
+                          this.db
+                            .select({ one: sql`1` })
+                            .from(purchaseQuotationItemSuppliers)
+                            .where(
+                              and(
+                                eq(
+                                  purchaseQuotationItemSuppliers.quotationItemId,
+                                  purchaseQuotationItems.id,
+                                ),
+                                eq(
+                                  purchaseQuotationItemSuppliers.supplierId,
+                                  reqDto.supplierId,
+                                ),
+                              ),
+                            ),
+                        )
+                      : undefined,
+                  ),
+                ),
+            )
+          : undefined,
+        reqDto.startDate
+          ? gte(table.createdAt, startOfVnDay(reqDto.startDate))
+          : undefined,
+        reqDto.endDate
+          ? lt(table.createdAt, exclusiveEndOfDay(reqDto.endDate))
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.purchaseQuotations.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: desc(purchaseQuotations.createdAt),
+        orderBy: { createdAt: 'desc' },
         with: {
           creatorBy: true,
           senderBy: true,
           approverBy: true,
         },
       }),
-      this.db.select({ total: count() }).from(purchaseQuotations).where(where),
+      this.db
+        .select({ total: count() })
+        .from(purchaseQuotations)
+        .where(filtersOf(purchaseQuotations)),
     ]);
 
     const itemCountRows = entities.length
@@ -264,7 +270,7 @@ export class PurchaseQuotationsService {
 
   async getQuotation(quotationId: string): Promise<QuotationResDto> {
     const quotation = await this.db.query.purchaseQuotations.findFirst({
-      where: eq(purchaseQuotations.id, quotationId),
+      where: { id: quotationId },
       with: {
         senderBy: true,
         approverBy: true,
@@ -286,7 +292,7 @@ export class PurchaseQuotationsService {
     quotationId: string,
   ): Promise<QuotationItemResDto[]> {
     const quotation = await this.db.query.purchaseQuotations.findFirst({
-      where: eq(purchaseQuotations.id, quotationId),
+      where: { id: quotationId },
       with: {
         items: {
           with: {
@@ -1123,7 +1129,7 @@ export class PurchaseQuotationsService {
   ): Promise<void> {
     const quotation = await this.db.query.purchaseQuotations.findFirst({
       columns: { id: true, status: true },
-      where: eq(purchaseQuotations.id, quotationId),
+      where: { id: quotationId },
     });
 
     if (!quotation) {

@@ -1,24 +1,26 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   index,
   numeric,
   pgEnum,
   pgTable,
-  timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { clients } from '../clients/clients';
-import { files } from '../files';
+import { files } from '../core/files';
 import { suppliers } from '../suppliers/suppliers';
 import { units } from '../units/units';
 import { users } from '../identity-access/users';
 import { itemCategories } from './item-categories';
-import { itemFiles } from './item-files';
-import { itemUnits } from './item-units';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 /**
  * FG (thành phẩm, gốc cây BOM của chính nó), DIRECT (vật tư, chỉ xuất hiện như node lá —
@@ -61,7 +63,7 @@ export const itemStatusEnum = pgEnum('item_status', [
 export const items = pgTable(
   'items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull(),
     revision: varchar('revision', { length: 50 }).notNull().default('R01'),
     name: varchar('name', { length: 255 }).notNull(),
@@ -116,12 +118,9 @@ export const items = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
   },
   (table) => [
     index('idx_items_client_id').on(table.clientId),
@@ -141,38 +140,5 @@ export const items = pgTable(
       .where(sql`deleted_at IS NULL`),
   ],
 );
-
-export const itemsRelations = relations(items, ({ one, many }) => ({
-  files: many(itemFiles),
-  units: many(itemUnits),
-  client: one(clients, {
-    fields: [items.clientId],
-    references: [clients.id],
-  }),
-  unit: one(units, {
-    fields: [items.unitId],
-    references: [units.id],
-  }),
-  supplier: one(suppliers, {
-    fields: [items.supplierId],
-    references: [suppliers.id],
-  }),
-  itemCategory: one(itemCategories, {
-    fields: [items.itemCategoryId],
-    references: [itemCategories.id],
-  }),
-  creatorBy: one(users, {
-    fields: [items.createdBy],
-    references: [users.id],
-  }),
-  imageFile: one(files, {
-    fields: [items.imageFileId],
-    references: [files.id],
-  }),
-  clonedFrom: one(items, {
-    fields: [items.clonedFromItemId],
-    references: [items.id],
-  }),
-}));
 
 export type ItemSelect = typeof items.$inferSelect;

@@ -1,0 +1,876 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d4e9b04a-5613-420b-ba32-e3363e65bd73",
+  "prevIds": [
+    "8ac2bd1f-2694-420a-867d-1d2f1580ccee"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "purchase_request_status"
+      ],
+      "writes": [
+        "s|enum|public.purchase_request_status",
+        "n|enum|public.purchase_request_status",
+        "e|enum|public.purchase_request_status",
+        "n|type|public.purchase_request_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|tbl|public.purchase_requests",
+        "n|tbl|public.purchase_requests",
+        "e|tbl|public.purchase_requests",
+        "n|rel|public.purchase_requests",
+        "n|type|public.purchase_requests",
+        "n|rel|public.purchase_requests_pkey",
+        "n|rel|public.purchase_requests_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.purchase_request_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_request_items"
+      ],
+      "writes": [
+        "s|tbl|public.purchase_request_items",
+        "n|tbl|public.purchase_request_items",
+        "e|tbl|public.purchase_request_items",
+        "n|rel|public.purchase_request_items",
+        "n|type|public.purchase_request_items",
+        "n|rel|public.purchase_request_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_requests",
+        "idx_purchase_requests_department_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_requests_department_id",
+        "n|idx|public.idx_purchase_requests_department_id",
+        "e|idx|public.idx_purchase_requests_department_id",
+        "n|rel|public.idx_purchase_requests_department_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_requests.department_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_requests",
+        "idx_purchase_requests_production_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_requests_production_order_id",
+        "n|idx|public.idx_purchase_requests_production_order_id",
+        "e|idx|public.idx_purchase_requests_production_order_id",
+        "n|rel|public.idx_purchase_requests_production_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_requests.production_order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_requests",
+        "idx_purchase_requests_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_requests_created_by",
+        "n|idx|public.idx_purchase_requests_created_by",
+        "e|idx|public.idx_purchase_requests_created_by",
+        "n|rel|public.idx_purchase_requests_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_requests.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_requests",
+        "idx_purchase_requests_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_requests_status",
+        "n|idx|public.idx_purchase_requests_status",
+        "e|idx|public.idx_purchase_requests_status",
+        "n|rel|public.idx_purchase_requests_status"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_requests.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_requests",
+        "idx_purchase_requests_needed_date"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_requests_needed_date",
+        "n|idx|public.idx_purchase_requests_needed_date",
+        "e|idx|public.idx_purchase_requests_needed_date",
+        "n|rel|public.idx_purchase_requests_needed_date"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_requests.needed_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_request_items",
+        "idx_purchase_request_items_purchase_request_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_request_items_purchase_request_id",
+        "n|idx|public.idx_purchase_request_items_purchase_request_id",
+        "e|idx|public.idx_purchase_request_items_purchase_request_id",
+        "n|rel|public.idx_purchase_request_items_purchase_request_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.purchase_request_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_request_items",
+        "idx_purchase_request_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_request_items_material_id",
+        "n|idx|public.idx_purchase_request_items_material_id",
+        "e|idx|public.idx_purchase_request_items_material_id",
+        "n|rel|public.idx_purchase_request_items_material_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.material_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|fk|public.purchase_requests.purchase_requests_department_id_departments_id_fk",
+        "n|fk|public.purchase_requests.purchase_requests_department_id_departments_id_fk",
+        "e|fk|public.purchase_requests.purchase_requests_department_id_departments_id_fk",
+        "n|con|public.purchase_requests.purchase_requests_department_id_departments_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.purchase_requests.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|fk|public.purchase_requests.purchase_requests_production_order_id_production_orders_id_fk",
+        "n|fk|public.purchase_requests.purchase_requests_production_order_id_production_orders_id_fk",
+        "e|fk|public.purchase_requests.purchase_requests_production_order_id_production_orders_id_fk",
+        "n|con|public.purchase_requests.purchase_requests_production_order_id_production_orders_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.purchase_requests.production_order_id",
+        "n|col|public.production_orders.id",
+        "e|uniqueness|public.production_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|fk|public.purchase_requests.purchase_requests_created_by_users_id_fk",
+        "n|fk|public.purchase_requests.purchase_requests_created_by_users_id_fk",
+        "e|fk|public.purchase_requests.purchase_requests_created_by_users_id_fk",
+        "n|con|public.purchase_requests.purchase_requests_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.purchase_requests.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_request_items"
+      ],
+      "writes": [
+        "s|fk|public.purchase_request_items.purchase_request_items_purchase_request_id_purchase_requests_id",
+        "n|fk|public.purchase_request_items.purchase_request_items_purchase_request_id_purchase_requests_id",
+        "e|fk|public.purchase_request_items.purchase_request_items_purchase_request_id_purchase_requests_id",
+        "n|con|public.purchase_request_items.purchase_request_items_purchase_request_id_purchase_requests_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.purchase_request_id",
+        "n|col|public.purchase_requests.id",
+        "e|uniqueness|public.purchase_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_request_items"
+      ],
+      "writes": [
+        "s|fk|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk",
+        "n|fk|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk",
+        "e|fk|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk",
+        "n|con|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "purchase_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "purchase_request_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "purchase_request_status",
+        "values": [
+          "DRAFT",
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "REJECTED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "needed_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "production_order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "status",
+        "type": "purchase_request_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'DRAFT'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "purchase_request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "idx_purchase_requests_department_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "department_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "idx_purchase_requests_production_order_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "idx_purchase_requests_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "idx_purchase_requests_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "idx_purchase_requests_needed_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "needed_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "idx_purchase_request_items_purchase_request_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "purchase_request_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "idx_purchase_request_items_material_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_department_id_departments_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_production_order_id_production_orders_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "purchase_request_items_purchase_request_id_purchase_requests_id",
+        "nameExplicit": false,
+        "columns": [
+          "purchase_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "purchase_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "purchase_request_items_material_id_materials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "purchase_request_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "chk_purchase_request_items_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

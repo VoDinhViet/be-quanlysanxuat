@@ -24,6 +24,9 @@
       }
     ]
   },
+  "permissions": {
+    "deny": ["mcp__drizzle__push", "mcp__drizzle__migrate"]
+  },
   "enabledPlugins": {
     "ecc@ecc": true
   },

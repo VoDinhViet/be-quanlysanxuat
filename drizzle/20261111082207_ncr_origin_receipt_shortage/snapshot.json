@@ -1,0 +1,158 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b198c070-740c-4582-8314-ae68bc0ea8d6",
+  "prevIds": [
+    "6a0a9a2e-33a8-4485-900c-1a5e5649b0eb"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_origin_type"
+      ],
+      "writes": [
+        "s|enum|public.ncr_origin_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "inventory_receipt_id"
+      ],
+      "writes": [
+        "s|col|public.ncrs.inventory_receipt_id",
+        "n|col|public.ncrs.inventory_receipt_id",
+        "e|col|public.ncrs.inventory_receipt_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_inventory_receipt_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_inventory_receipt_id",
+        "n|idx|public.idx_ncrs_inventory_receipt_id",
+        "e|idx|public.idx_ncrs_inventory_receipt_id",
+        "n|rel|public.idx_ncrs_inventory_receipt_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.inventory_receipt_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_inventory_receipt_id_inventory_receipts_id_fk",
+        "n|fk|public.ncrs.ncrs_inventory_receipt_id_inventory_receipts_id_fk",
+        "e|fk|public.ncrs.ncrs_inventory_receipt_id_inventory_receipts_id_fk",
+        "n|con|public.ncrs.ncrs_inventory_receipt_id_inventory_receipts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.ncrs.inventory_receipt_id",
+        "n|col|public.inventory_receipts.id",
+        "e|uniqueness|public.inventory_receipts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "inventory_receipt_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_inventory_receipt_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inventory_receipt_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_inventory_receipt_id_inventory_receipts_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "inventory_receipt_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inventory_receipts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"ncr_origin_type\"]",
+      "set": {
+        "values": [
+          "OQC",
+          "RECEIPT",
+          "MANUAL"
+        ]
+      }
+    }
+  ]
+}

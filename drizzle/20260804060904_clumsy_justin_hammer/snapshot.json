@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a09dd14d-f4f9-47df-b1ca-eac5957eca39",
+  "prevIds": [
+    "8c27c54f-bb7c-4077-b164-1e05f51b3078"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "production_job_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.production_job_id",
+        "n|col|public.purchase_requests.production_job_id",
+        "e|col|public.purchase_requests.production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_requests",
+        "idx_purchase_requests_production_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_requests_production_job_id",
+        "n|idx|public.idx_purchase_requests_production_job_id",
+        "e|idx|public.idx_purchase_requests_production_job_id",
+        "n|rel|public.idx_purchase_requests_production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_requests.production_job_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|fk|public.purchase_requests.purchase_requests_production_job_id_production_jobs_id_fk",
+        "n|fk|public.purchase_requests.purchase_requests_production_job_id_production_jobs_id_fk",
+        "e|fk|public.purchase_requests.purchase_requests_production_job_id_production_jobs_id_fk",
+        "n|con|public.purchase_requests.purchase_requests_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.purchase_requests.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "idx_purchase_requests_production_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_production_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

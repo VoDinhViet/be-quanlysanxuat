@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, asc, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { BomsService } from '../boms/boms.service';
 import {
@@ -57,38 +58,39 @@ export class RoutingsService {
     }
 
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      eq(routingOperations.bomId, bom.id),
-      isNull(routingOperations.deletedAt),
-      // `findMany` không join `operations` (chỉ nạp qua `with`), nên lọc bằng truy vấn con trả về id.
-      keyword
-        ? inArray(
-            routingOperations.operationId,
-            this.db
-              .select({ id: operations.id })
-              .from(operations)
-              .where(
-                or(
-                  unaccentILike(operations.code, keyword),
-                  unaccentILike(operations.name, keyword),
+    const filtersOf = (table: typeof routingOperations) =>
+      and(
+        eq(table.bomId, bom.id),
+        isNull(table.deletedAt),
+        // `findMany` không join `operations` (chỉ nạp qua `with`), nên lọc bằng truy vấn con trả về id.
+        keyword
+          ? inArray(
+              table.operationId,
+              this.db
+                .select({ id: operations.id })
+                .from(operations)
+                .where(
+                  or(
+                    unaccentILike(operations.code, keyword),
+                    unaccentILike(operations.name, keyword),
+                  ),
                 ),
-              ),
-          )
-        : undefined,
-    );
+            )
+          : undefined,
+      );
 
     const [routingSteps, [{ total }]] = await Promise.all([
       this.db.query.routingOperations.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         with: { operation: true },
-        orderBy: [
-          asc(routingOperations.sortOrder),
-          asc(routingOperations.createdAt),
-        ],
+        orderBy: { sortOrder: 'asc', createdAt: 'asc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(routingOperations).where(where),
+      this.db
+        .select({ total: count() })
+        .from(routingOperations)
+        .where(filtersOf(routingOperations)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -260,10 +262,7 @@ export class RoutingsService {
 
   private async getOperation(stepId: string): Promise<RoutingOperationResDto> {
     const routingStep = await this.db.query.routingOperations.findFirst({
-      where: and(
-        eq(routingOperations.id, stepId),
-        isNull(routingOperations.deletedAt),
-      ),
+      where: { id: stepId, deletedAt: { isNull: true } },
       with: { operation: true },
     });
 

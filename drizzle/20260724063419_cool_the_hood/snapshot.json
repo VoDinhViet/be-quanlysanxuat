@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1f787fd0-cfbe-4c42-8fd6-3ad33bbfaad7",
+  "prevIds": [
+    "59b59ed7-a63a-469b-b2ab-29cf61bfabf6"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "positions",
+        "department_id"
+      ],
+      "writes": [
+        "s|colprop|public.positions.department_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.positions",
+        "n|sch|public",
+        "n|col|public.positions.department_id"
+      ],
+      "sqlHash": "f0344c63df74519c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"positions\",\"department_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

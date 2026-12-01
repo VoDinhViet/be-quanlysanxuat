@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, or } from 'drizzle-orm';
+import { count, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -19,24 +20,25 @@ export class ClientGroupsService {
     reqDto: GetClientGroupsReqDto,
   ): Promise<OffsetPaginatedDto<ClientGroupResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
+    const filtersOf = (table: typeof clientGroups) =>
       keyword
         ? or(
-            unaccentILike(clientGroups.code, keyword),
-            unaccentILike(clientGroups.name, keyword),
+            unaccentILike(table.code, keyword),
+            unaccentILike(table.name, keyword),
           )
-        : undefined,
-    );
-    const orderBy = desc(clientGroups.createdAt);
+        : undefined;
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.clientGroups.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy,
+        orderBy: { createdAt: 'desc' },
       }),
-      this.db.select({ total: count() }).from(clientGroups).where(where),
+      this.db
+        .select({ total: count() })
+        .from(clientGroups)
+        .where(filtersOf(clientGroups)),
     ]);
 
     return new OffsetPaginatedDto(

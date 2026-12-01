@@ -1,0 +1,280 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "51224ed5-c09c-4701-8ae0-c074c690543c",
+  "prevIds": [
+    "e5c16ad4-ae6f-46a0-988b-cce82b6e69aa"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_issued_by_credentials_id_fk",
+        "n|fk|public.production_orders.production_orders_issued_by_credentials_id_fk",
+        "e|fk|public.production_orders.production_orders_issued_by_credentials_id_fk",
+        "n|con|public.production_orders.production_orders_issued_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.issued_by"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_issued_fields",
+        "n|ck|public.production_orders.chk_production_orders_issued_fields",
+        "e|ck|public.production_orders.chk_production_orders_issued_fields",
+        "n|con|public.production_orders.chk_production_orders_issued_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.status",
+        "e|col|public.production_orders.code",
+        "e|col|public.production_orders.issued_at"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "approved_by"
+      ],
+      "writes": [
+        "s|col|public.production_orders.approved_by",
+        "n|col|public.production_orders.approved_by",
+        "e|col|public.production_orders.approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "approved_at"
+      ],
+      "writes": [
+        "s|col|public.production_orders.approved_at",
+        "n|col|public.production_orders.approved_at",
+        "e|col|public.production_orders.approved_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_status"
+      ],
+      "writes": [
+        "s|enum|public.production_order_status",
+        "n|enum|public.production_order_status",
+        "e|enum|public.production_order_status",
+        "n|type|public.production_order_status",
+        "s|colprop|public.production_orders.status.type",
+        "s|colprop|public.production_orders.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.status"
+      ],
+      "sqlHash": "69a4591c46809c89"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "issued_by"
+      ],
+      "writes": [
+        "s|col|public.production_orders.issued_by",
+        "n|col|public.production_orders.issued_by",
+        "e|col|public.production_orders.issued_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "issued_at"
+      ],
+      "writes": [
+        "s|col|public.production_orders.issued_at",
+        "n|col|public.production_orders.issued_at",
+        "e|col|public.production_orders.issued_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_approved_by_credentials_id_fk",
+        "n|fk|public.production_orders.production_orders_approved_by_credentials_id_fk",
+        "e|fk|public.production_orders.production_orders_approved_by_credentials_id_fk",
+        "n|con|public.production_orders.production_orders_approved_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.production_orders.approved_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_status_fields",
+        "n|ck|public.production_orders.chk_production_orders_status_fields",
+        "e|ck|public.production_orders.chk_production_orders_status_fields",
+        "n|con|public.production_orders.chk_production_orders_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.status",
+        "n|col|public.production_orders.code",
+        "n|col|public.production_orders.approved_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "production_orders_approved_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "chk_production_orders_status_fields",
+        "value": "(status = 'PENDING' AND code IS NULL AND approved_at IS NULL)\n          OR (status = 'APPROVED' AND code IS NOT NULL AND approved_at IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_orders\",\"issued_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_orders\",\"issued_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_orders\",\"production_orders_issued_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_orders\",\"chk_production_orders_issued_fields\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_order_status\"]",
+      "set": {
+        "values": [
+          "PENDING",
+          "APPROVED"
+        ]
+      }
+    }
+  ]
+}

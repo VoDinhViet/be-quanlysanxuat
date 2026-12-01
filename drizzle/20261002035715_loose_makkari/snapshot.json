@@ -1,0 +1,36 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df35a8e4-1363-40e3-b1c5-ce3ab3cf6206",
+  "prevIds": [
+    "9d71339a-932b-48cb-aa28-e303962f79b0"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_status_in_use",
+        "n|ck|public.quality_inspections.chk_quality_inspections_status_in_use",
+        "e|ck|public.quality_inspections.chk_quality_inspections_status_in_use",
+        "n|con|public.quality_inspections.chk_quality_inspections_status_in_use"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.status"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_status_in_use\"]"
+    }
+  ]
+}

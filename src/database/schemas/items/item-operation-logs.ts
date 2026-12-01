@@ -1,17 +1,10 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { index, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 
 import { bomItems } from './bom-items';
 import { items } from './items';
-import { operations } from '../operations';
+import { operations } from '../core/operations';
 import { users } from '../identity-access/users';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /** `DELETED_WITH_PART` tách khỏi `DELETED` vì công đoạn mất theo Part (cascade), không phải do
  * người dùng bấm xoá chính nó. */
@@ -56,7 +49,7 @@ export const itemOperationStepLevelEnum = pgEnum('item_operation_step_level', [
 export const itemOperationLogs = pgTable(
   'item_operation_logs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
@@ -73,7 +66,7 @@ export const itemOperationLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_item_operation_logs_item_id').on(table.itemId),
@@ -82,28 +75,6 @@ export const itemOperationLogs = pgTable(
     index('idx_item_operation_logs_bom_item_id').on(table.bomItemId),
     index('idx_item_operation_logs_performed_by').on(table.performedBy),
   ],
-);
-
-export const itemOperationLogsRelations = relations(
-  itemOperationLogs,
-  ({ one }) => ({
-    item: one(items, {
-      fields: [itemOperationLogs.itemId],
-      references: [items.id],
-    }),
-    operation: one(operations, {
-      fields: [itemOperationLogs.operationId],
-      references: [operations.id],
-    }),
-    bomItem: one(bomItems, {
-      fields: [itemOperationLogs.bomItemId],
-      references: [bomItems.id],
-    }),
-    performerBy: one(users, {
-      fields: [itemOperationLogs.performedBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type ItemOperationLogSelect = typeof itemOperationLogs.$inferSelect;

@@ -499,33 +499,34 @@ export class ProductionExecutionService {
         : undefined,
     );
 
-    const reportWhere = inArray(
-      productionJobOperationReports.productionJobOperationId,
-      this.db
-        .select({ id: productionJobOperations.id })
-        .from(productionJobOperations)
-        .where(where),
-    );
+    const reportFiltersOf = (table: typeof productionJobOperationReports) =>
+      inArray(
+        table.productionJobOperationId,
+        this.db
+          .select({ id: productionJobOperations.id })
+          .from(productionJobOperations)
+          .where(where),
+      );
 
     const [reports, [{ total }]] = await Promise.all([
       this.db.query.productionJobOperationReports.findMany({
-        where: reportWhere,
+        where: { RAW: (table) => reportFiltersOf(table) },
         with: {
           creatorBy: { columns: { id: true, code: true, fullName: true } },
           files: { with: { file: true } },
           productionJobOperation: { with: { bomItem: true } },
         },
-        orderBy: desc(productionJobOperationReports.createdAt),
+        orderBy: { createdAt: 'desc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
       this.db
         .select({ total: count() })
         .from(productionJobOperationReports)
-        .where(reportWhere),
+        .where(reportFiltersOf(productionJobOperationReports)),
     ]);
 
-    const data = reports.map((report) =>
+    const reportDtos = reports.map((report) =>
       plainToInstance(
         ProductionExecutionReportResDto,
         {
@@ -539,7 +540,10 @@ export class ProductionExecutionService {
       ),
     );
 
-    return new OffsetPaginatedDto(data, new OffsetPaginationDto(total, reqDto));
+    return new OffsetPaginatedDto(
+      reportDtos,
+      new OffsetPaginationDto(total, reqDto),
+    );
   }
 
   /** Báo cáo sản lượng cộng dồn (không ghi đè). Xem `docs/CODEMAPS/production.md`. */
@@ -549,7 +553,7 @@ export class ProductionExecutionService {
     payload: JwtPayloadType,
   ): Promise<void> {
     const operation = await this.db.query.productionJobOperations.findFirst({
-      where: eq(productionJobOperations.id, jobOperationId),
+      where: { id: jobOperationId },
       with: { bomItem: true, productionJob: true },
     });
 

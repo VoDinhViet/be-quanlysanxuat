@@ -1,0 +1,355 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "50e33eda-483a-4862-9a2a-4015db5338c8",
+  "prevIds": [
+    "f044054a-8883-435d-9bfc-9870b766bdef"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_job_log_action",
+        "n|enum|public.production_job_log_action",
+        "e|enum|public.production_job_log_action",
+        "n|type|public.production_job_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_logs"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_logs",
+        "n|tbl|public.production_job_logs",
+        "e|tbl|public.production_job_logs",
+        "n|rel|public.production_job_logs",
+        "n|type|public.production_job_logs",
+        "n|rel|public.production_job_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.production_job_log_action"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_logs",
+        "idx_production_job_logs_production_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_logs_production_job_id",
+        "n|idx|public.idx_production_job_logs_production_job_id",
+        "e|idx|public.idx_production_job_logs_production_job_id",
+        "n|rel|public.idx_production_job_logs_production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|col|public.production_job_logs.production_job_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_logs",
+        "idx_production_job_logs_performed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_logs_performed_by",
+        "n|idx|public.idx_production_job_logs_performed_by",
+        "e|idx|public.idx_production_job_logs_performed_by",
+        "n|rel|public.idx_production_job_logs_performed_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|col|public.production_job_logs.performed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_logs.production_job_logs_production_job_id_production_jobs_id_fk",
+        "n|fk|public.production_job_logs.production_job_logs_production_job_id_production_jobs_id_fk",
+        "e|fk|public.production_job_logs.production_job_logs_production_job_id_production_jobs_id_fk",
+        "n|con|public.production_job_logs.production_job_logs_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_job_logs.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_logs.production_job_logs_performed_by_users_id_fk",
+        "n|fk|public.production_job_logs.production_job_logs_performed_by_users_id_fk",
+        "e|fk|public.production_job_logs.production_job_logs_performed_by_users_id_fk",
+        "n|con|public.production_job_logs.production_job_logs_performed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_job_logs.performed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_log_action",
+        "values": [
+          "CREATED",
+          "STARTED",
+          "WAITING_QC",
+          "WAITING_DELIVERY",
+          "COMPLETED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "action",
+        "type": "production_job_log_action",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "content",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "performed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "idx_production_job_logs_production_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "idx_production_job_logs_performed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "performed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "production_job_logs_production_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "production_job_logs_performed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "performed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_logs",
+        "name": "production_job_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

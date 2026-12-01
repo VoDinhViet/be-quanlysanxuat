@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   check,
@@ -12,12 +12,10 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { orders } from '../orders/orders';
-import { productionJobs } from './production-jobs';
-import { productionOrderItems } from './production-order-items';
-import { productionOrderLogs } from './production-order-logs';
 import { users } from '../identity-access/users';
 import { ncrs } from '../quality/ncrs';
-import { files } from '../files';
+import { files } from '../core/files';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * `PENDING` còn sửa số lượng từng dòng (`updateProductionOrder`); `APPROVED` đã chốt, hết sửa;
@@ -76,7 +74,7 @@ export const productionOrderNcrActionEnum = pgEnum(
 export const productionOrders = pgTable(
   'production_orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).unique(),
     orderId: uuid('order_id')
       .notNull()
@@ -103,11 +101,7 @@ export const productionOrders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_production_orders_approved_by').on(table.approvedBy),
@@ -131,35 +125,6 @@ export const productionOrders = pgTable(
           OR (status = 'COMPLETED' AND code IS NOT NULL AND approved_at IS NOT NULL)`,
     ),
   ],
-);
-
-export const productionOrdersRelations = relations(
-  productionOrders,
-  ({ one, many }) => ({
-    order: one(orders, {
-      fields: [productionOrders.orderId],
-      references: [orders.id],
-    }),
-    approverBy: one(users, {
-      fields: [productionOrders.approvedBy],
-      references: [users.id],
-    }),
-    signedFile: one(files, {
-      fields: [productionOrders.signedFileId],
-      references: [files.id],
-    }),
-    creatorBy: one(users, {
-      fields: [productionOrders.createdBy],
-      references: [users.id],
-    }),
-    ncr: one(ncrs, {
-      fields: [productionOrders.ncrId],
-      references: [ncrs.id],
-    }),
-    items: many(productionOrderItems),
-    jobs: many(productionJobs),
-    logs: many(productionOrderLogs),
-  }),
 );
 
 export type ProductionOrderSelect = typeof productionOrders.$inferSelect;

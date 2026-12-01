@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "189c81ca-6f28-4e57-9254-dec3c741401e",
+  "prevIds": [
+    "5e11379a-4964-49f8-ab67-6e165d862fd9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "upload_type"
+      ],
+      "writes": [
+        "s|enum|public.upload_type",
+        "n|enum|public.upload_type",
+        "e|enum|public.upload_type",
+        "n|type|public.upload_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "files",
+        "type"
+      ],
+      "writes": [
+        "s|col|public.files.type",
+        "n|col|public.files.type",
+        "e|col|public.files.type"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|enum|public.upload_type"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "image_url"
+      ],
+      "writes": [
+        "s|col|public.products.image_url",
+        "n|col|public.products.image_url",
+        "e|col|public.products.image_url"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "upload_type",
+        "values": [
+          "USER_AVATAR",
+          "MATERIAL_IMAGE",
+          "MATERIAL_DOCUMENT",
+          "PRODUCT_IMAGE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "files",
+        "name": "type",
+        "type": "upload_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"image_url\"]"
+    }
+  ]
+}

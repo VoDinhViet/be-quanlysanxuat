@@ -12,9 +12,9 @@ import {
   getTableColumns,
   inArray,
   isNull,
-  ne,
   or,
 } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -101,30 +101,31 @@ export class ItemsService {
     reqDto: GetItemsReqDto,
   ): Promise<OffsetPaginatedDto<PageItemResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      isNull(items.deletedAt),
-      keyword
-        ? or(
-            unaccentILike(items.code, keyword),
-            unaccentILike(items.revision, keyword),
-            unaccentILike(items.name, keyword),
-          )
-        : undefined,
-      reqDto.type?.length ? inArray(items.type, reqDto.type) : undefined,
-      reqDto.clientId ? eq(items.clientId, reqDto.clientId) : undefined,
-      reqDto.supplierId ? eq(items.supplierId, reqDto.supplierId) : undefined,
-      reqDto.itemCategoryId
-        ? eq(items.itemCategoryId, reqDto.itemCategoryId)
-        : undefined,
-      reqDto.status ? eq(items.status, reqDto.status) : undefined,
-    );
+    const filtersOf = (table: typeof items) =>
+      and(
+        isNull(table.deletedAt),
+        keyword
+          ? or(
+              unaccentILike(table.code, keyword),
+              unaccentILike(table.revision, keyword),
+              unaccentILike(table.name, keyword),
+            )
+          : undefined,
+        reqDto.type?.length ? inArray(table.type, reqDto.type) : undefined,
+        reqDto.clientId ? eq(table.clientId, reqDto.clientId) : undefined,
+        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
+        reqDto.itemCategoryId
+          ? eq(table.itemCategoryId, reqDto.itemCategoryId)
+          : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.items.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: desc(items.createdAt),
+        orderBy: { createdAt: 'desc' },
         with: {
           client: true,
           unit: true,
@@ -134,7 +135,7 @@ export class ItemsService {
           imageFile: true,
         },
       }),
-      this.db.select({ total: count() }).from(items).where(where),
+      this.db.select({ total: count() }).from(items).where(filtersOf(items)),
     ]);
 
     const onHandByItemId = reqDto.withOnHand
@@ -229,20 +230,21 @@ export class ItemsService {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const entities = await this.db.query.items.findMany({
-      where: and(
-        isNull(items.deletedAt),
-        eq(items.status, ItemStatus.ACTIVE),
-        keyword
-          ? or(
-              unaccentILike(items.code, keyword),
-              unaccentILike(items.revision, keyword),
-              unaccentILike(items.name, keyword),
-            )
-          : undefined,
-        reqDto.type ? eq(items.type, reqDto.type) : undefined,
-      ),
+      where: {
+        deletedAt: { isNull: true },
+        status: ItemStatus.ACTIVE,
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.code, keyword),
+                unaccentILike(table.revision, keyword),
+                unaccentILike(table.name, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
+        type: reqDto.type || EmptyFilter,
+      },
       // Alphabetical, because this list is rendered straight into a dropdown.
-      orderBy: asc(items.name),
+      orderBy: { name: 'asc' },
       // Trần cứng: `items` là dữ liệu người dùng tự tạo (thêm cả nhân bản qua `POST /:id/copy`),
       // không phải catalogue nhỏ cố định như units/countries.
       limit: 100,
@@ -255,7 +257,7 @@ export class ItemsService {
 
   async getItem(itemId: string): Promise<ItemResDto> {
     const item = await this.db.query.items.findFirst({
-      where: and(eq(items.id, itemId), isNull(items.deletedAt)),
+      where: { id: itemId, deletedAt: { isNull: true } },
       with: {
         client: true,
         unit: true,
@@ -916,8 +918,8 @@ export class ItemsService {
     if (!bom) return null;
 
     const bomItemsToCopy = await this.db.query.bomItems.findMany({
-      where: and(eq(bomItems.bomId, bom.id), isNull(bomItems.deletedAt)),
-      orderBy: [asc(bomItems.level), asc(bomItems.sortOrder)],
+      where: { bomId: bom.id, deletedAt: { isNull: true } },
+      orderBy: { level: 'asc', sortOrder: 'asc' },
     });
 
     return { bom, bomItems: bomItemsToCopy };
@@ -1105,7 +1107,7 @@ export class ItemsService {
 
   private async ensureItemExists(itemId: string) {
     const existing = await this.db.query.items.findFirst({
-      where: and(eq(items.id, itemId), isNull(items.deletedAt)),
+      where: { id: itemId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -1120,16 +1122,14 @@ export class ItemsService {
     revision: string,
     ignoredItemId?: string,
   ): Promise<void> {
-    const where = and(
-      eq(items.code, code),
-      eq(items.revision, revision),
-      isNull(items.deletedAt),
-      ignoredItemId ? ne(items.id, ignoredItemId) : undefined,
-    );
-
     const existing = await this.db.query.items.findFirst({
       columns: { id: true },
-      where,
+      where: {
+        code,
+        revision,
+        deletedAt: { isNull: true },
+        id: ignoredItemId ? { ne: ignoredItemId } : EmptyFilter,
+      },
     });
 
     if (existing) {
@@ -1140,7 +1140,7 @@ export class ItemsService {
   private async ensureUnitExists(unitId: string): Promise<void> {
     const existing = await this.db.query.units.findFirst({
       columns: { id: true },
-      where: eq(units.id, unitId),
+      where: { id: unitId },
     });
 
     if (!existing) {
@@ -1151,7 +1151,7 @@ export class ItemsService {
   private async ensureClientExists(clientId: string): Promise<void> {
     const existing = await this.db.query.clients.findFirst({
       columns: { id: true },
-      where: and(eq(clients.id, clientId), isNull(clients.deletedAt)),
+      where: { id: clientId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -1162,7 +1162,7 @@ export class ItemsService {
   private async ensureSupplierExists(supplierId: string): Promise<void> {
     const existing = await this.db.query.suppliers.findFirst({
       columns: { id: true },
-      where: and(eq(suppliers.id, supplierId), isNull(suppliers.deletedAt)),
+      where: { id: supplierId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {

@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   foreignKey,
@@ -13,7 +13,6 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users';
-import { qualityInspectionEvidences } from './quality-inspection-evidences';
 import {
   IqcDisposition,
   OqcDisposition,
@@ -23,6 +22,7 @@ import {
   qualityInspectionTypeEnum,
 } from './quality-enums';
 import { qualityInspections } from './quality-inspections';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Một lần kiểm (attempt) của `quality_inspections`, append-only; unique (`qualityInspectionId`,
@@ -31,7 +31,7 @@ import { qualityInspections } from './quality-inspections';
 export const qualityInspectionResults = pgTable(
   'quality_inspection_results',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     // Không dùng `.references()` — composite FK khai tường minh dưới constraint.
     qualityInspectionId: uuid('quality_inspection_id').notNull(),
     // Mirror của cha — không phải snapshot độc lập, composite FK dưới đảm bảo luôn khớp.
@@ -70,7 +70,7 @@ export const qualityInspectionResults = pgTable(
     inspectedBy: uuid('inspected_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     foreignKey({
@@ -136,21 +136,6 @@ export const qualityInspectionResults = pgTable(
       sql`decision IN ('PASS','FAIL')`,
     ),
   ],
-);
-
-export const qualityInspectionResultsRelations = relations(
-  qualityInspectionResults,
-  ({ one, many }) => ({
-    inspection: one(qualityInspections, {
-      fields: [qualityInspectionResults.qualityInspectionId],
-      references: [qualityInspections.id],
-    }),
-    evidences: many(qualityInspectionEvidences),
-    inspectorBy: one(users, {
-      fields: [qualityInspectionResults.inspectedBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type QualityInspectionResultSelect =

@@ -1,0 +1,58 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ab60f4a5-96bb-4af7-bddc-2a1de3722ca2",
+  "prevIds": [
+    "a6cd05ec-74ea-45eb-8e7d-a47d2a6d0249"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_sales_staff_id_users_id_fk",
+        "n|fk|public.orders.orders_sales_staff_id_users_id_fk",
+        "e|fk|public.orders.orders_sales_staff_id_users_id_fk",
+        "n|con|public.orders.orders_sales_staff_id_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.sales_staff_id"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "sales_staff_id"
+      ],
+      "writes": [
+        "s|col|public.orders.sales_staff_id",
+        "n|col|public.orders.sales_staff_id",
+        "e|col|public.orders.sales_staff_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"sales_staff_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"orders\",\"orders_sales_staff_id_users_id_fk\"]"
+    }
+  ]
+}

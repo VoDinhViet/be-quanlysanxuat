@@ -1,14 +1,6 @@
 import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  getTableColumns,
-  isNull,
-  sql,
-} from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -48,7 +40,6 @@ import {
   qualityInspections,
   type QualityInspectionSelect,
   suppliers,
-  supplierReturns,
   units,
   users,
 } from '../../database/schemas';
@@ -637,9 +628,9 @@ export class IqcService {
     const [latestAttempt, supplierReturn] = await Promise.all([
       this.getLatestAttempt(iqcId),
       this.db.query.supplierReturns.findFirst({
-        where: eq(supplierReturns.qualityInspectionId, iqcId),
+        where: { qualityInspectionId: iqcId },
         columns: { id: true, code: true, status: true },
-        orderBy: desc(supplierReturns.createdAt),
+        orderBy: { createdAt: 'desc' },
       }),
     ]);
 
@@ -666,11 +657,8 @@ export class IqcService {
 
   private async getLatestAttempt(qualityInspectionId: string) {
     return this.db.query.qualityInspectionResults.findFirst({
-      where: eq(
-        qualityInspectionResults.qualityInspectionId,
-        qualityInspectionId,
-      ),
-      orderBy: desc(qualityInspectionResults.attemptNo),
+      where: { qualityInspectionId },
+      orderBy: { attemptNo: 'desc' },
       with: { evidences: { with: { file: true } } },
     });
   }
@@ -860,7 +848,7 @@ export class IqcService {
           ? ((
               await tx.query.outsourcingReceiptItems.findFirst({
                 columns: { outsourcingReceiptId: true },
-                where: eq(outsourcingReceiptItems.id, outsourcingReceiptItemId),
+                where: { id: outsourcingReceiptItemId },
               })
             )?.outsourcingReceiptId ?? null)
           : null;
@@ -970,10 +958,7 @@ export class IqcService {
         itemName: true,
         productionJobId: true,
       },
-      where: and(
-        eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
-        eq(qualityInspections.id, iqcId),
-      ),
+      where: { inspectionType: QualityInspectionType.IQC, id: iqcId },
     });
 
     if (!inspection) {
@@ -996,10 +981,7 @@ export class IqcService {
   async deleteIqc(iqcId: string): Promise<void> {
     const inspection = await this.db.query.qualityInspections.findFirst({
       columns: { status: true, originType: true, originId: true },
-      where: and(
-        eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
-        eq(qualityInspections.id, iqcId),
-      ),
+      where: { inspectionType: QualityInspectionType.IQC, id: iqcId },
     });
 
     if (!inspection) {
@@ -1037,10 +1019,7 @@ export class IqcService {
   private async ensureIqcConfirmed(iqcId: string): Promise<void> {
     const inspection = await this.db.query.qualityInspections.findFirst({
       columns: { id: true, status: true },
-      where: and(
-        eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
-        eq(qualityInspections.id, iqcId),
-      ),
+      where: { inspectionType: QualityInspectionType.IQC, id: iqcId },
     });
 
     if (!inspection) {
@@ -1070,7 +1049,7 @@ export class IqcService {
   private async ensureSupplierExists(supplierId: string): Promise<void> {
     const existing = await this.db.query.suppliers.findFirst({
       columns: { id: true },
-      where: and(eq(suppliers.id, supplierId), isNull(suppliers.deletedAt)),
+      where: { id: supplierId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -1081,7 +1060,7 @@ export class IqcService {
   private async ensureItemExists(itemId: string): Promise<void> {
     const existing = await this.db.query.items.findFirst({
       columns: { id: true },
-      where: and(eq(items.id, itemId), isNull(items.deletedAt)),
+      where: { id: itemId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -1094,7 +1073,7 @@ export class IqcService {
   ): Promise<void> {
     const existing = await this.db.query.inventoryReceipts.findFirst({
       columns: { id: true },
-      where: eq(inventoryReceipts.id, inventoryReceiptId),
+      where: { id: inventoryReceiptId },
     });
 
     if (!existing) {
@@ -1107,7 +1086,7 @@ export class IqcService {
   ): Promise<void> {
     const existing = await this.db.query.purchaseOrders.findFirst({
       columns: { id: true },
-      where: eq(purchaseOrders.id, purchaseOrderId),
+      where: { id: purchaseOrderId },
     });
 
     if (!existing) {

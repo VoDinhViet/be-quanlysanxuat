@@ -41,10 +41,7 @@ export async function completeIqcAfterSupplierReturn(
       originType: true,
       originId: true,
     },
-    where: and(
-      eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
-      eq(qualityInspections.id, iqcId),
-    ),
+    where: { inspectionType: QualityInspectionType.IQC, id: iqcId },
   });
 
   if (!inspection) {

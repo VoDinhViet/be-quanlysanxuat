@@ -1,0 +1,161 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5e11379a-4964-49f8-ab67-6e165d862fd9",
+  "prevIds": [
+    "7173e0c8-5b1c-4d20-81a2-f105cf55cc09"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "unit_scope"
+      ],
+      "writes": [
+        "s|enum|public.unit_scope",
+        "n|enum|public.unit_scope",
+        "e|enum|public.unit_scope",
+        "n|type|public.unit_scope"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_scopes"
+      ],
+      "writes": [
+        "s|tbl|public.unit_scopes",
+        "n|tbl|public.unit_scopes",
+        "e|tbl|public.unit_scopes",
+        "n|rel|public.unit_scopes",
+        "n|type|public.unit_scopes",
+        "n|rel|public.unit_scopes_unit_id_scope_pk"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.unit_scope"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_scopes"
+      ],
+      "writes": [
+        "s|fk|public.unit_scopes.unit_scopes_unit_id_units_id_fk",
+        "n|fk|public.unit_scopes.unit_scopes_unit_id_units_id_fk",
+        "e|fk|public.unit_scopes.unit_scopes_unit_id_units_id_fk",
+        "n|con|public.unit_scopes.unit_scopes_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.unit_scopes",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.unit_scopes.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "unit_scopes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "unit_scope",
+        "values": [
+          "PRODUCT",
+          "MATERIAL",
+          "SEMI_FINISHED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_scopes",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_scopes",
+        "name": "scope",
+        "type": "unit_scope",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_scopes",
+        "name": "unit_scopes_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_scopes",
+        "name": "unit_scopes_unit_id_scope_pk",
+        "columns": [
+          "unit_id",
+          "scope"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

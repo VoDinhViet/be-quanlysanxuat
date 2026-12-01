@@ -1,0 +1,213 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0bc8b55b-b2fb-4fb6-9a8c-01807a727d1f",
+  "prevIds": [
+    "ba72da5e-6ff2-4513-8be4-f1729bdc2215"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oqc_inspections",
+        "operation_code"
+      ],
+      "writes": [
+        "s|col|public.oqc_inspections.operation_code",
+        "n|col|public.oqc_inspections.operation_code",
+        "e|col|public.oqc_inspections.operation_code"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oqc_inspections",
+        "operation_name"
+      ],
+      "writes": [
+        "s|col|public.oqc_inspections.operation_name",
+        "n|col|public.oqc_inspections.operation_name",
+        "e|col|public.oqc_inspections.operation_name"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oqc_inspections",
+        "part_code"
+      ],
+      "writes": [
+        "s|col|public.oqc_inspections.part_code",
+        "n|col|public.oqc_inspections.part_code",
+        "e|col|public.oqc_inspections.part_code"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oqc_inspections",
+        "part_name"
+      ],
+      "writes": [
+        "s|col|public.oqc_inspections.part_name",
+        "n|col|public.oqc_inspections.part_name",
+        "e|col|public.oqc_inspections.part_name"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oqc_inspections",
+        "production_job_id"
+      ],
+      "writes": [
+        "s|colprop|public.oqc_inspections.production_job_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public",
+        "n|col|public.oqc_inspections.production_job_id"
+      ],
+      "sqlHash": "53c7bac89df7a3f9"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oqc_inspections",
+        "production_job_operation_id"
+      ],
+      "writes": [
+        "s|colprop|public.oqc_inspections.production_job_operation_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public",
+        "n|col|public.oqc_inspections.production_job_operation_id"
+      ],
+      "sqlHash": "4a784e09e22a13fe"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "oqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.oqc_inspections.oqc_inspections_production_job_id_production_jobs_id_fk",
+        "n|fk|public.oqc_inspections.oqc_inspections_production_job_id_production_jobs_id_fk",
+        "e|fk|public.oqc_inspections.oqc_inspections_production_job_id_production_jobs_id_fk",
+        "n|con|public.oqc_inspections.oqc_inspections_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.oqc_inspections.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ],
+      "sqlHash": "8c1f89f17c4910c5"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "oqc_inspections"
+      ],
+      "writes": [
+        "s|fk|public.oqc_inspections.oqc_inspections_production_job_operation_id_production_job_oper",
+        "n|fk|public.oqc_inspections.oqc_inspections_production_job_operation_id_production_job_oper",
+        "e|fk|public.oqc_inspections.oqc_inspections_production_job_operation_id_production_job_oper",
+        "n|con|public.oqc_inspections.oqc_inspections_production_job_operation_id_production_job_oper"
+      ],
+      "reads": [
+        "n|tbl|public.oqc_inspections",
+        "n|sch|public",
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.oqc_inspections.production_job_operation_id",
+        "n|col|public.production_job_operations.id",
+        "e|uniqueness|public.production_job_operations.id"
+      ],
+      "sqlHash": "e5f2047f63e1a0fa"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oqc_inspections\",\"operation_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oqc_inspections\",\"operation_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oqc_inspections\",\"part_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oqc_inspections\",\"part_name\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"oqc_inspections\",\"production_job_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"oqc_inspections\",\"production_job_operation_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"oqc_inspections\",\"oqc_inspections_production_job_id_production_jobs_id_fk\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"oqc_inspections\",\"oqc_inspections_production_job_operation_id_production_job_oper\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    }
+  ]
+}

@@ -1,0 +1,2834 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "669eb842-1339-4d9e-b41c-db08bbbf48b2",
+  "prevIds": [
+    "f3778a62-77d7-4806-9c02-c531c1fab5d2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_origin_type"
+      ],
+      "writes": [
+        "s|enum|public.ncr_origin_type",
+        "n|enum|public.ncr_origin_type",
+        "e|enum|public.ncr_origin_type",
+        "n|type|public.ncr_origin_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_status"
+      ],
+      "writes": [
+        "s|enum|public.ncr_status",
+        "n|enum|public.ncr_status",
+        "e|enum|public.ncr_status",
+        "n|type|public.ncr_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_type"
+      ],
+      "writes": [
+        "s|enum|public.ncr_type",
+        "n|enum|public.ncr_type",
+        "e|enum|public.ncr_type",
+        "n|type|public.ncr_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_log_action"
+      ],
+      "writes": [
+        "s|enum|public.ncr_log_action",
+        "n|enum|public.ncr_log_action",
+        "e|enum|public.ncr_log_action",
+        "n|type|public.ncr_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_cost_kind"
+      ],
+      "writes": [
+        "s|enum|public.ncr_cost_kind",
+        "n|enum|public.ncr_cost_kind",
+        "e|enum|public.ncr_cost_kind",
+        "n|type|public.ncr_cost_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_ncr_action"
+      ],
+      "writes": [
+        "s|enum|public.production_order_ncr_action",
+        "n|enum|public.production_order_ncr_action",
+        "e|enum|public.production_order_ncr_action",
+        "n|type|public.production_order_ncr_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_source_type"
+      ],
+      "writes": [
+        "s|enum|public.production_order_source_type",
+        "n|enum|public.production_order_source_type",
+        "e|enum|public.production_order_source_type",
+        "n|type|public.production_order_source_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|tbl|public.ncrs",
+        "n|tbl|public.ncrs",
+        "e|tbl|public.ncrs",
+        "n|rel|public.ncrs",
+        "n|type|public.ncrs",
+        "n|rel|public.ncrs_pkey",
+        "n|rel|public.ncrs_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.ncr_type",
+        "n|enum|public.ncr_origin_type",
+        "n|enum|public.ncr_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_logs"
+      ],
+      "writes": [
+        "s|tbl|public.ncr_logs",
+        "n|tbl|public.ncr_logs",
+        "e|tbl|public.ncr_logs",
+        "n|rel|public.ncr_logs",
+        "n|type|public.ncr_logs",
+        "n|rel|public.ncr_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.ncr_log_action"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_cost_lines"
+      ],
+      "writes": [
+        "s|tbl|public.ncr_cost_lines",
+        "n|tbl|public.ncr_cost_lines",
+        "e|tbl|public.ncr_cost_lines",
+        "n|rel|public.ncr_cost_lines",
+        "n|type|public.ncr_cost_lines",
+        "n|rel|public.ncr_cost_lines_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.ncr_cost_kind"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|uq|public.production_orders.production_orders_order_id_unique",
+        "n|uq|public.production_orders.production_orders_order_id_unique",
+        "e|uq|public.production_orders.production_orders_order_id_unique",
+        "n|con|public.production_orders.production_orders_order_id_unique",
+        "n|rel|public.production_orders_order_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.order_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.production_orders.order_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "ncr_id"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.ncr_id",
+        "n|col|public.quality_inspections.ncr_id",
+        "e|col|public.quality_inspections.ncr_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "source_type"
+      ],
+      "writes": [
+        "s|col|public.production_orders.source_type",
+        "n|col|public.production_orders.source_type",
+        "e|col|public.production_orders.source_type"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|enum|public.production_order_source_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "ncr_id"
+      ],
+      "writes": [
+        "s|col|public.production_orders.ncr_id",
+        "n|col|public.production_orders.ncr_id",
+        "e|col|public.production_orders.ncr_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "ncr_action"
+      ],
+      "writes": [
+        "s|col|public.production_orders.ncr_action",
+        "n|col|public.production_orders.ncr_action",
+        "e|col|public.production_orders.ncr_action"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|enum|public.production_order_ncr_action"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_ncr_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_ncr_id",
+        "n|idx|public.idx_quality_inspections_ncr_id",
+        "e|idx|public.idx_quality_inspections_ncr_id",
+        "n|rel|public.idx_quality_inspections_ncr_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.ncr_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_status",
+        "n|idx|public.idx_ncrs_status",
+        "e|idx|public.idx_ncrs_status",
+        "n|rel|public.idx_ncrs_status"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_type"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_type",
+        "n|idx|public.idx_ncrs_type",
+        "e|idx|public.idx_ncrs_type",
+        "n|rel|public.idx_ncrs_type"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_quality_inspection_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_quality_inspection_id",
+        "n|idx|public.idx_ncrs_quality_inspection_id",
+        "e|idx|public.idx_ncrs_quality_inspection_id",
+        "n|rel|public.idx_ncrs_quality_inspection_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.quality_inspection_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_production_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_production_job_id",
+        "n|idx|public.idx_ncrs_production_job_id",
+        "e|idx|public.idx_ncrs_production_job_id",
+        "n|rel|public.idx_ncrs_production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.production_job_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_item_id",
+        "n|idx|public.idx_ncrs_item_id",
+        "e|idx|public.idx_ncrs_item_id",
+        "n|rel|public.idx_ncrs_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_client_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_client_id",
+        "n|idx|public.idx_ncrs_client_id",
+        "e|idx|public.idx_ncrs_client_id",
+        "n|rel|public.idx_ncrs_client_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_order_id",
+        "n|idx|public.idx_ncrs_order_id",
+        "e|idx|public.idx_ncrs_order_id",
+        "n|rel|public.idx_ncrs_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_department_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_department_id",
+        "n|idx|public.idx_ncrs_department_id",
+        "e|idx|public.idx_ncrs_department_id",
+        "n|rel|public.idx_ncrs_department_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.department_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_parent_ncr_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_parent_ncr_id",
+        "n|idx|public.idx_ncrs_parent_ncr_id",
+        "e|idx|public.idx_ncrs_parent_ncr_id",
+        "n|rel|public.idx_ncrs_parent_ncr_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.parent_ncr_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_created_at"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_created_at",
+        "n|idx|public.idx_ncrs_created_at",
+        "e|idx|public.idx_ncrs_created_at",
+        "n|rel|public.idx_ncrs_created_at"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncr_logs",
+        "idx_ncr_logs_ncr_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncr_logs_ncr_id",
+        "n|idx|public.idx_ncr_logs_ncr_id",
+        "e|idx|public.idx_ncr_logs_ncr_id",
+        "n|rel|public.idx_ncr_logs_ncr_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_logs",
+        "n|sch|public",
+        "n|col|public.ncr_logs.ncr_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncr_logs",
+        "idx_ncr_logs_performed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncr_logs_performed_by",
+        "n|idx|public.idx_ncr_logs_performed_by",
+        "e|idx|public.idx_ncr_logs_performed_by",
+        "n|rel|public.idx_ncr_logs_performed_by"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_logs",
+        "n|sch|public",
+        "n|col|public.ncr_logs.performed_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncr_cost_lines",
+        "idx_ncr_cost_lines_ncr_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncr_cost_lines_ncr_id",
+        "n|idx|public.idx_ncr_cost_lines_ncr_id",
+        "e|idx|public.idx_ncr_cost_lines_ncr_id",
+        "n|rel|public.idx_ncr_cost_lines_ncr_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.ncr_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncr_cost_lines",
+        "idx_ncr_cost_lines_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncr_cost_lines_item_id",
+        "n|idx|public.idx_ncr_cost_lines_item_id",
+        "e|idx|public.idx_ncr_cost_lines_item_id",
+        "n|rel|public.idx_ncr_cost_lines_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_orders",
+        "idx_production_orders_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_orders_order_id",
+        "n|idx|public.idx_production_orders_order_id",
+        "e|idx|public.idx_production_orders_order_id",
+        "n|rel|public.idx_production_orders_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_orders",
+        "uq_production_orders_order_id_source_order"
+      ],
+      "writes": [
+        "s|idx|public.uq_production_orders_order_id_source_order",
+        "n|idx|public.uq_production_orders_order_id_source_order",
+        "e|idx|public.uq_production_orders_order_id_source_order",
+        "n|rel|public.uq_production_orders_order_id_source_order"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_orders",
+        "uq_production_orders_ncr_action"
+      ],
+      "writes": [
+        "s|idx|public.uq_production_orders_ncr_action",
+        "n|idx|public.uq_production_orders_ncr_action",
+        "e|idx|public.uq_production_orders_ncr_action",
+        "n|rel|public.uq_production_orders_ncr_action"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.ncr_id",
+        "n|col|public.production_orders.ncr_action"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_ncr_id_ncrs_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_ncr_id_ncrs_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_ncr_id_ncrs_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_ncr_id_ncrs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.quality_inspections.ncr_id",
+        "n|col|public.ncrs.id",
+        "e|uniqueness|public.ncrs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_quality_inspection_id_quality_inspections_id_fk",
+        "n|fk|public.ncrs.ncrs_quality_inspection_id_quality_inspections_id_fk",
+        "e|fk|public.ncrs.ncrs_quality_inspection_id_quality_inspections_id_fk",
+        "n|con|public.ncrs.ncrs_quality_inspection_id_quality_inspections_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.ncrs.quality_inspection_id",
+        "n|col|public.quality_inspections.id",
+        "e|uniqueness|public.quality_inspections.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_production_job_id_production_jobs_id_fk",
+        "n|fk|public.ncrs.ncrs_production_job_id_production_jobs_id_fk",
+        "e|fk|public.ncrs.ncrs_production_job_id_production_jobs_id_fk",
+        "n|con|public.ncrs.ncrs_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.ncrs.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_parent_ncr_id_ncrs_id_fk",
+        "n|fk|public.ncrs.ncrs_parent_ncr_id_ncrs_id_fk",
+        "e|fk|public.ncrs.ncrs_parent_ncr_id_ncrs_id_fk",
+        "n|con|public.ncrs.ncrs_parent_ncr_id_ncrs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.parent_ncr_id",
+        "n|col|public.ncrs.id",
+        "e|uniqueness|public.ncrs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_item_id_items_id_fk",
+        "n|fk|public.ncrs.ncrs_item_id_items_id_fk",
+        "e|fk|public.ncrs.ncrs_item_id_items_id_fk",
+        "n|con|public.ncrs.ncrs_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.ncrs.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_client_id_clients_id_fk",
+        "n|fk|public.ncrs.ncrs_client_id_clients_id_fk",
+        "e|fk|public.ncrs.ncrs_client_id_clients_id_fk",
+        "n|con|public.ncrs.ncrs_client_id_clients_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.ncrs.client_id",
+        "n|col|public.clients.id",
+        "e|uniqueness|public.clients.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_order_id_orders_id_fk",
+        "n|fk|public.ncrs.ncrs_order_id_orders_id_fk",
+        "e|fk|public.ncrs.ncrs_order_id_orders_id_fk",
+        "n|con|public.ncrs.ncrs_order_id_orders_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.ncrs.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_department_id_departments_id_fk",
+        "n|fk|public.ncrs.ncrs_department_id_departments_id_fk",
+        "e|fk|public.ncrs.ncrs_department_id_departments_id_fk",
+        "n|con|public.ncrs.ncrs_department_id_departments_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.ncrs.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_submitted_by_users_id_fk",
+        "n|fk|public.ncrs.ncrs_submitted_by_users_id_fk",
+        "e|fk|public.ncrs.ncrs_submitted_by_users_id_fk",
+        "n|con|public.ncrs.ncrs_submitted_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.ncrs.submitted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_approved_by_users_id_fk",
+        "n|fk|public.ncrs.ncrs_approved_by_users_id_fk",
+        "e|fk|public.ncrs.ncrs_approved_by_users_id_fk",
+        "n|con|public.ncrs.ncrs_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.ncrs.approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_created_by_users_id_fk",
+        "n|fk|public.ncrs.ncrs_created_by_users_id_fk",
+        "e|fk|public.ncrs.ncrs_created_by_users_id_fk",
+        "n|con|public.ncrs.ncrs_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.ncrs.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_logs"
+      ],
+      "writes": [
+        "s|fk|public.ncr_logs.ncr_logs_ncr_id_ncrs_id_fk",
+        "n|fk|public.ncr_logs.ncr_logs_ncr_id_ncrs_id_fk",
+        "e|fk|public.ncr_logs.ncr_logs_ncr_id_ncrs_id_fk",
+        "n|con|public.ncr_logs.ncr_logs_ncr_id_ncrs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_logs",
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncr_logs.ncr_id",
+        "n|col|public.ncrs.id",
+        "e|uniqueness|public.ncrs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_logs"
+      ],
+      "writes": [
+        "s|fk|public.ncr_logs.ncr_logs_performed_by_users_id_fk",
+        "n|fk|public.ncr_logs.ncr_logs_performed_by_users_id_fk",
+        "e|fk|public.ncr_logs.ncr_logs_performed_by_users_id_fk",
+        "n|con|public.ncr_logs.ncr_logs_performed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.ncr_logs.performed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_cost_lines"
+      ],
+      "writes": [
+        "s|fk|public.ncr_cost_lines.ncr_cost_lines_ncr_id_ncrs_id_fk",
+        "n|fk|public.ncr_cost_lines.ncr_cost_lines_ncr_id_ncrs_id_fk",
+        "e|fk|public.ncr_cost_lines.ncr_cost_lines_ncr_id_ncrs_id_fk",
+        "n|con|public.ncr_cost_lines.ncr_cost_lines_ncr_id_ncrs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.ncr_id",
+        "n|col|public.ncrs.id",
+        "e|uniqueness|public.ncrs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_cost_lines"
+      ],
+      "writes": [
+        "s|fk|public.ncr_cost_lines.ncr_cost_lines_item_id_items_id_fk",
+        "n|fk|public.ncr_cost_lines.ncr_cost_lines_item_id_items_id_fk",
+        "e|fk|public.ncr_cost_lines.ncr_cost_lines_item_id_items_id_fk",
+        "n|con|public.ncr_cost_lines.ncr_cost_lines_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_ncr_id_ncrs_id_fk",
+        "n|fk|public.production_orders.production_orders_ncr_id_ncrs_id_fk",
+        "e|fk|public.production_orders.production_orders_ncr_id_ncrs_id_fk",
+        "n|con|public.production_orders.production_orders_ncr_id_ncrs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.production_orders.ncr_id",
+        "n|col|public.ncrs.id",
+        "e|uniqueness|public.ncrs.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_source_ncr",
+        "n|ck|public.production_orders.chk_production_orders_source_ncr",
+        "e|ck|public.production_orders.chk_production_orders_source_ncr",
+        "n|con|public.production_orders.chk_production_orders_source_ncr"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.source_type",
+        "n|col|public.production_orders.ncr_id",
+        "n|col|public.production_orders.ncr_action"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inspection_type",
+        "n|col|public.quality_inspections.reason",
+        "e|col|public.quality_inspections.inspection_type",
+        "e|col|public.quality_inspections.reason",
+        "e|col|public.quality_inspections.sort_ok_qty",
+        "e|col|public.quality_inspections.sort_ng_qty"
+      ],
+      "sqlHash": "82d78da49820e5bb"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncrs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_cost_lines",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_origin_type",
+        "values": [
+          "OQC",
+          "MANUAL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_status",
+        "values": [
+          "OPEN",
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "IN_PROGRESS",
+          "PENDING_QC",
+          "CLOSED",
+          "REJECTED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_type",
+        "values": [
+          "INTERNAL",
+          "CUSTOMER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_log_action",
+        "values": [
+          "CREATED",
+          "UPDATED",
+          "SUBMITTED",
+          "APPROVED",
+          "REJECTED",
+          "PRODUCTION_ORDER_CREATED",
+          "OQC_REQUESTED",
+          "PENDING_QC",
+          "CLOSED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_cost_kind",
+        "values": [
+          "MATERIAL",
+          "LABOR",
+          "OUTSOURCING",
+          "OTHER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_order_ncr_action",
+        "values": [
+          "REWORK",
+          "REMAKE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_order_source_type",
+        "values": [
+          "ORDER",
+          "NCR"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "ncr_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "type",
+        "type": "ncr_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "origin_type",
+        "type": "ncr_origin_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "status",
+        "type": "ncr_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'OPEN'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "quality_inspection_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "parent_ncr_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ng_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "rework_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "remake_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "rework_operation_ids",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "defect_description",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "root_cause",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "corrective_action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "preventive_action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "rejection_reason",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "submitted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "submitted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "closed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "ncr_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "action",
+        "type": "ncr_log_action",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "content",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "performed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "ncr_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "kind",
+        "type": "ncr_cost_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "description",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "unit_price",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "amount",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "is_suggested",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "source_type",
+        "type": "production_order_source_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ORDER'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "ncr_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "ncr_action",
+        "type": "production_order_ncr_action",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_ncr_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ncr_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_type",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_quality_inspection_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "quality_inspection_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_production_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_client_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_order_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_department_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "department_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_parent_ncr_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "parent_ncr_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_created_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "idx_ncr_logs_ncr_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ncr_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "idx_ncr_logs_performed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "performed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "idx_ncr_cost_lines_ncr_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ncr_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "idx_ncr_cost_lines_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "idx_production_orders_order_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "uq_production_orders_order_id_source_order",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "source_type = 'ORDER'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "uq_production_orders_ncr_action",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ncr_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ncr_action",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "ncr_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_ncr_id_ncrs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "ncr_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ncrs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_quality_inspection_id_quality_inspections_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "quality_inspection_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quality_inspections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_production_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_parent_ncr_id_ncrs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "parent_ncr_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ncrs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_client_id_clients_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "clients",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_order_id_orders_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_department_id_departments_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_submitted_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "submitted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "ncr_logs_ncr_id_ncrs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "ncr_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ncrs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "ncr_logs_performed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "performed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "ncr_cost_lines_ncr_id_ncrs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "ncr_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ncrs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "ncr_cost_lines_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "production_orders_ncr_id_ncrs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "ncr_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ncrs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_logs",
+        "name": "ncr_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "ncr_cost_lines_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "chk_ncrs_quantities",
+        "value": "ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND rework_qty + remake_qty <= ng_qty",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "chk_ncrs_customer_client",
+        "value": "type <> 'CUSTOMER' OR client_id IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_cost_lines",
+        "name": "chk_ncr_cost_lines_non_negative",
+        "value": "quantity >= 0 AND unit_price >= 0 AND amount >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "chk_production_orders_source_ncr",
+        "value": "(source_type = 'NCR') = (ncr_id IS NOT NULL AND ncr_action IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"production_orders\",\"production_orders_order_id_unique\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_oqc_no_iqc_fields\"]",
+      "set": {
+        "value": "inspection_type <> 'OQC' OR reason IS NULL"
+      }
+    }
+  ]
+}

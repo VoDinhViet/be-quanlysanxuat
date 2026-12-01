@@ -1,0 +1,117 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b84b966e-54b6-4fe7-bf3d-00167dceaa4d",
+  "prevIds": [
+    "2a407aae-dbfd-4119-a40e-5be39b9e33d6"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_orders"
+      ],
+      "writes": [
+        "s|fk|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk",
+        "n|fk|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk",
+        "e|fk|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk",
+        "n|con|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "e|col|public.outbound_orders.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_warehouse_id",
+        "n|idx|public.idx_outbound_orders_warehouse_id",
+        "e|idx|public.idx_outbound_orders_warehouse_id",
+        "n|rel|public.idx_outbound_orders_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.outbound_orders",
+        "n|sch|public",
+        "e|col|public.outbound_orders.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "delivery_method"
+      ],
+      "writes": [
+        "s|enum|public.delivery_method",
+        "n|enum|public.delivery_method",
+        "e|enum|public.delivery_method",
+        "n|type|public.delivery_method",
+        "s|colprop|public.outbound_orders.delivery_method.type",
+        "s|colprop|public.outbound_orders.delivery_method.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.delivery_method"
+      ],
+      "sqlHash": "4afaca2b2e21814b"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.warehouse_id",
+        "n|col|public.outbound_orders.warehouse_id",
+        "e|col|public.outbound_orders.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outbound_orders\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_outbound_orders_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"outbound_orders\",\"outbound_orders_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"delivery_method\"]",
+      "set": {
+        "values": [
+          "STANDARD",
+          "EXPRESS",
+          "PICKUP"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,380 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0f3791b9-67dc-46ef-9885-af72eeec902a",
+  "prevIds": [
+    "12179691-e406-45ba-b90a-be3b9465d436"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "submitted_by"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.submitted_by",
+        "n|col|public.purchase_requests.submitted_by",
+        "e|col|public.purchase_requests.submitted_by"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "submitted_at"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.submitted_at",
+        "n|col|public.purchase_requests.submitted_at",
+        "e|col|public.purchase_requests.submitted_at"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "approved_by"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.approved_by",
+        "n|col|public.purchase_requests.approved_by",
+        "e|col|public.purchase_requests.approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "approved_at"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.approved_at",
+        "n|col|public.purchase_requests.approved_at",
+        "e|col|public.purchase_requests.approved_at"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "rejected_by"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.rejected_by",
+        "n|col|public.purchase_requests.rejected_by",
+        "e|col|public.purchase_requests.rejected_by"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "rejected_at"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.rejected_at",
+        "n|col|public.purchase_requests.rejected_at",
+        "e|col|public.purchase_requests.rejected_at"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "rejection_reason"
+      ],
+      "writes": [
+        "s|col|public.purchase_requests.rejection_reason",
+        "n|col|public.purchase_requests.rejection_reason",
+        "e|col|public.purchase_requests.rejection_reason"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|fk|public.purchase_requests.purchase_requests_submitted_by_users_id_fk",
+        "n|fk|public.purchase_requests.purchase_requests_submitted_by_users_id_fk",
+        "e|fk|public.purchase_requests.purchase_requests_submitted_by_users_id_fk",
+        "n|con|public.purchase_requests.purchase_requests_submitted_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.purchase_requests.submitted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|fk|public.purchase_requests.purchase_requests_approved_by_users_id_fk",
+        "n|fk|public.purchase_requests.purchase_requests_approved_by_users_id_fk",
+        "e|fk|public.purchase_requests.purchase_requests_approved_by_users_id_fk",
+        "n|con|public.purchase_requests.purchase_requests_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.purchase_requests.approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_requests"
+      ],
+      "writes": [
+        "s|fk|public.purchase_requests.purchase_requests_rejected_by_users_id_fk",
+        "n|fk|public.purchase_requests.purchase_requests_rejected_by_users_id_fk",
+        "e|fk|public.purchase_requests.purchase_requests_rejected_by_users_id_fk",
+        "n|con|public.purchase_requests.purchase_requests_rejected_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.purchase_requests.rejected_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "submitted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "submitted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "rejected_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "rejected_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "rejection_reason",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_submitted_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "submitted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_requests",
+        "name": "purchase_requests_rejected_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "rejected_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

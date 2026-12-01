@@ -305,7 +305,7 @@ export class PaymentRequestsService {
     paymentRequestId: string,
   ): Promise<PaymentRequestResDto> {
     const paymentRequest = await this.db.query.paymentRequests.findFirst({
-      where: eq(paymentRequests.id, paymentRequestId),
+      where: { id: paymentRequestId },
       with: {
         purchaseOrder: {
           with: {
@@ -327,10 +327,7 @@ export class PaymentRequestsService {
         creatorBy: true,
         files: {
           with: { file: true },
-          orderBy: (requestFiles, { asc }) => [
-            asc(requestFiles.createdAt),
-            asc(requestFiles.id),
-          ],
+          orderBy: { createdAt: 'asc', id: 'asc' },
         },
       },
     });
@@ -525,7 +522,7 @@ export class PaymentRequestsService {
 
       const paymentRequest = await tx.query.paymentRequests.findFirst({
         columns: { status: true, advancePaymentAmount: true },
-        where: eq(paymentRequests.id, paymentRequestId),
+        where: { id: paymentRequestId },
         with: { purchaseOrder: { with: { items: true } } },
       });
 
@@ -674,16 +671,18 @@ export class PaymentRequestsService {
   ): Promise<OffsetPaginatedDto<PaymentRequestLogResDto>> {
     await this.ensurePaymentRequestExists(paymentRequestId);
 
-    const where = eq(paymentRequestLogs.paymentRequestId, paymentRequestId);
     const [requestLogs, [{ total }]] = await Promise.all([
       this.db.query.paymentRequestLogs.findMany({
-        where,
+        where: { paymentRequestId },
         with: { performerBy: true },
-        orderBy: desc(paymentRequestLogs.createdAt),
+        orderBy: { createdAt: 'desc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(paymentRequestLogs).where(where),
+      this.db
+        .select({ total: count() })
+        .from(paymentRequestLogs)
+        .where(eq(paymentRequestLogs.paymentRequestId, paymentRequestId)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -1074,7 +1073,7 @@ export class PaymentRequestsService {
   ): Promise<void> {
     const existing = await tx.query.paymentRequests.findFirst({
       columns: { id: true, status: true },
-      where: eq(paymentRequests.purchaseOrderId, purchaseOrderId),
+      where: { purchaseOrderId },
     });
 
     if (!existing || existing.status === PaymentRequestStatus.CANCELLED) {

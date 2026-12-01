@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fa9b615f-782b-4425-ae04-dd2c4e4c298d",
+  "prevIds": [
+    "a12cd406-246b-4ffb-a370-101ecce615d3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_request_items",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.purchase_request_items.note",
+        "n|col|public.purchase_request_items.note",
+        "e|col|public.purchase_request_items.note"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

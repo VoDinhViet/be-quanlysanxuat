@@ -1,9 +1,9 @@
-import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
 import { loadEnvFiles } from '../../config/env-files';
-import * as schema from '../schemas';
+import { Database } from '../database.type';
+import { relations } from '../relations';
 import { supplierGroups } from '../schemas/suppliers/supplier-groups';
 
 loadEnvFiles();
@@ -47,7 +47,7 @@ async function main() {
     max: 1,
     connection: { TimeZone: 'UTC' },
   });
-  const db = drizzle(client, { schema });
+  const db = drizzle({ client, relations });
 
   try {
     await seedSupplierGroups(db);
@@ -56,12 +56,10 @@ async function main() {
   }
 }
 
-async function seedSupplierGroups(
-  db: ReturnType<typeof drizzle<typeof schema>>,
-) {
+async function seedSupplierGroups(db: Database) {
   for (const group of SUPPLIER_GROUPS) {
     const existing = await db.query.supplierGroups.findFirst({
-      where: eq(supplierGroups.code, group.code),
+      where: { code: group.code },
     });
 
     if (existing) {

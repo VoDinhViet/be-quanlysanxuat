@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2be0dc72-be39-4820-987a-38026a6dc1a4",
+  "prevIds": [
+    "650137b1-cb4e-4048-bafa-2e6b8f249722"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_requests"
+      ],
+      "writes": [
+        "s|ck|public.qc_requests.chk_qc_requests_incoming_no_result_auto",
+        "n|ck|public.qc_requests.chk_qc_requests_incoming_no_result_auto",
+        "e|ck|public.qc_requests.chk_qc_requests_incoming_no_result_auto",
+        "n|con|public.qc_requests.chk_qc_requests_incoming_no_result_auto"
+      ],
+      "reads": [
+        "n|tbl|public.qc_requests",
+        "n|sch|public",
+        "e|col|public.qc_requests.kind",
+        "e|col|public.qc_requests.result_auto"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "qc_requests",
+        "result_auto"
+      ],
+      "writes": [
+        "s|col|public.qc_requests.result_auto",
+        "n|col|public.qc_requests.result_auto",
+        "e|col|public.qc_requests.result_auto"
+      ],
+      "reads": [
+        "n|tbl|public.qc_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "qc_inspections",
+        "result_auto"
+      ],
+      "writes": [
+        "s|col|public.qc_inspections.result_auto",
+        "n|col|public.qc_inspections.result_auto",
+        "e|col|public.qc_inspections.result_auto"
+      ],
+      "reads": [
+        "n|tbl|public.qc_inspections",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_requests\",\"result_auto\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_inspections\",\"result_auto\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_requests\",\"chk_qc_requests_incoming_no_result_auto\"]"
+    }
+  ]
+}

@@ -1,0 +1,633 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "291001bd-942f-4433-9c00-b4d295eb33ff",
+  "prevIds": [
+    "a40222aa-4106-4bb7-9397-658f84be1e0d"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "permissions",
+        "permissions_code_unique"
+      ],
+      "writes": [
+        "s|idx|public.permissions_code_unique",
+        "n|idx|public.permissions_code_unique",
+        "e|idx|public.permissions_code_unique",
+        "n|rel|public.permissions_code_unique"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public",
+        "e|col|public.permissions.code"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.permissions.code"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "permissions",
+        "permissions_module_resource_action_unique"
+      ],
+      "writes": [
+        "s|idx|public.permissions_module_resource_action_unique",
+        "n|idx|public.permissions_module_resource_action_unique",
+        "e|idx|public.permissions_module_resource_action_unique",
+        "n|rel|public.permissions_module_resource_action_unique"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public",
+        "e|col|public.permissions.module",
+        "e|col|public.permissions.resource",
+        "e|col|public.permissions.action"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.permissions.action.module.resource"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "roles",
+        "roles_code_unique"
+      ],
+      "writes": [
+        "s|idx|public.roles_code_unique",
+        "n|idx|public.roles_code_unique",
+        "e|idx|public.roles_code_unique",
+        "n|rel|public.roles_code_unique"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "e|col|public.roles.code"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.roles.code"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.permissions.name",
+        "n|col|public.permissions.name",
+        "e|col|public.permissions.name"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "group"
+      ],
+      "writes": [
+        "s|col|public.permissions.group",
+        "n|col|public.permissions.group",
+        "e|col|public.permissions.group"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "is_active"
+      ],
+      "writes": [
+        "s|col|public.roles.is_active",
+        "n|col|public.roles.is_active",
+        "e|col|public.roles.is_active"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "user_status"
+      ],
+      "writes": [
+        "s|enum|public.user_status",
+        "n|enum|public.user_status",
+        "e|enum|public.user_status",
+        "n|type|public.user_status",
+        "s|colprop|public.users.status.type",
+        "s|colprop|public.users.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.status"
+      ],
+      "sqlHash": "331574ee9a785eff"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "user_gender"
+      ],
+      "writes": [
+        "s|enum|public.user_gender",
+        "n|enum|public.user_gender",
+        "e|enum|public.user_gender",
+        "n|type|public.user_gender",
+        "s|colprop|public.users.gender.type",
+        "s|colprop|public.users.gender.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.gender"
+      ],
+      "sqlHash": "d434aa55ca925c84"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "module"
+      ],
+      "writes": [
+        "s|col|public.permissions.module",
+        "n|col|public.permissions.module",
+        "e|col|public.permissions.module"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "resource"
+      ],
+      "writes": [
+        "s|col|public.permissions.resource",
+        "n|col|public.permissions.resource",
+        "e|col|public.permissions.resource"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "action"
+      ],
+      "writes": [
+        "s|col|public.permissions.action",
+        "n|col|public.permissions.action",
+        "e|col|public.permissions.action"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "description"
+      ],
+      "writes": [
+        "s|col|public.permissions.description",
+        "n|col|public.permissions.description",
+        "e|col|public.permissions.description"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "is_active"
+      ],
+      "writes": [
+        "s|col|public.permissions.is_active",
+        "n|col|public.permissions.is_active",
+        "e|col|public.permissions.is_active"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.permissions.updated_at",
+        "n|col|public.permissions.updated_at",
+        "e|col|public.permissions.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "is_system"
+      ],
+      "writes": [
+        "s|col|public.roles.is_system",
+        "n|col|public.roles.is_system",
+        "e|col|public.roles.is_system"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.roles.status",
+        "n|col|public.roles.status",
+        "e|col|public.roles.status"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.roles.updated_at",
+        "n|col|public.roles.updated_at",
+        "e|col|public.roles.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "role_permissions",
+        "created_at"
+      ],
+      "writes": [
+        "s|col|public.role_permissions.created_at",
+        "n|col|public.role_permissions.created_at",
+        "e|col|public.role_permissions.created_at"
+      ],
+      "reads": [
+        "n|tbl|public.role_permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "permissions",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.permissions.created_at.type",
+        "s|colprop|public.permissions.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public",
+        "n|col|public.permissions.created_at"
+      ],
+      "sqlHash": "0cac4d63add236d3"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.roles.created_at.type",
+        "s|colprop|public.roles.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.roles.created_at"
+      ],
+      "sqlHash": "17e76f8b83642cf1"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "permissions"
+      ],
+      "writes": [
+        "s|uq|public.permissions.permissions_code_unique",
+        "n|uq|public.permissions.permissions_code_unique",
+        "e|uq|public.permissions.permissions_code_unique",
+        "n|con|public.permissions.permissions_code_unique",
+        "n|rel|public.permissions_code_unique"
+      ],
+      "reads": [
+        "n|tbl|public.permissions",
+        "n|sch|public",
+        "n|col|public.permissions.code"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "roles"
+      ],
+      "writes": [
+        "s|uq|public.roles.roles_code_unique",
+        "n|uq|public.roles.roles_code_unique",
+        "e|uq|public.roles.roles_code_unique",
+        "n|con|public.roles.roles_code_unique",
+        "n|rel|public.roles_code_unique"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.roles.code"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "role_status"
+      ],
+      "writes": [
+        "s|enum|public.role_status",
+        "n|enum|public.role_status",
+        "e|enum|public.role_status",
+        "n|type|public.role_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "permissions",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "permissions",
+        "name": "group",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "permissions",
+        "name": "permissions_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "roles_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"role_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"permissions\",\"module\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"permissions\",\"resource\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"permissions\",\"action\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"permissions\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"permissions\",\"is_active\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"permissions\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"role_permissions\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"roles\",\"is_system\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"roles\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"roles\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"permissions_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"permissions_module_resource_action_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"roles_code_unique\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"user_status\"]",
+      "set": {
+        "values": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"user_gender\"]",
+      "set": {
+        "values": [
+          "MALE",
+          "FEMALE",
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"status\"]",
+      "set": {
+        "default": "'ACTIVE'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"permissions\",\"created_at\"]",
+      "set": {
+        "type": "timestamp"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"roles\",\"created_at\"]",
+      "set": {
+        "type": "timestamp"
+      }
+    }
+  ]
+}

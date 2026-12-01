@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   boolean,
   date,
@@ -9,10 +8,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-
-import { outsourcingReceiptItems } from './outsourcing-receipt-items';
 import { suppliers } from '../suppliers/suppliers';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum OutsourcingReceiptStatus {
   POSTED = 'POSTED',
@@ -35,7 +33,7 @@ export const outsourcingReceiptStatusEnum = pgEnum(
 export const outsourcingReceipts = pgTable(
   'outsourcing_receipts',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -53,11 +51,7 @@ export const outsourcingReceipts = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_outsourcing_receipts_supplier_id').on(table.supplierId),
@@ -65,25 +59,6 @@ export const outsourcingReceipts = pgTable(
     index('idx_outsourcing_receipts_receipt_date').on(table.receiptDate),
     index('idx_outsourcing_receipts_created_by').on(table.createdBy),
   ],
-);
-
-export const outsourcingReceiptsRelations = relations(
-  outsourcingReceipts,
-  ({ one, many }) => ({
-    supplier: one(suppliers, {
-      fields: [outsourcingReceipts.supplierId],
-      references: [suppliers.id],
-    }),
-    creatorBy: one(users, {
-      fields: [outsourcingReceipts.createdBy],
-      references: [users.id],
-    }),
-    posterBy: one(users, {
-      fields: [outsourcingReceipts.postedBy],
-      references: [users.id],
-    }),
-    items: many(outsourcingReceiptItems),
-  }),
 );
 
 export type OutsourcingReceiptSelect = typeof outsourcingReceipts.$inferSelect;

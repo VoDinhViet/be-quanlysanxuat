@@ -1,0 +1,127 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ba1cb6a5-b7b8-434e-a287-50ebe77b5e0e",
+  "prevIds": [
+    "bb4e32e6-c01f-4d00-9eaf-ca3066d9c1f2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "outsourcing_order_status"
+      ],
+      "writes": [
+        "s|enum|public.outsourcing_order_status",
+        "n|enum|public.outsourcing_order_status",
+        "e|enum|public.outsourcing_order_status",
+        "n|type|public.outsourcing_order_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "outsourcing_receipt_status"
+      ],
+      "writes": [
+        "s|enum|public.outsourcing_receipt_status",
+        "n|enum|public.outsourcing_receipt_status",
+        "e|enum|public.outsourcing_receipt_status",
+        "n|type|public.outsourcing_receipt_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_orders.status.default",
+        "s|colprop|public.outsourcing_orders.status.type"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "n|col|public.outsourcing_orders.status",
+        "n|enum|public.outsourcing_order_status"
+      ],
+      "sqlHash": "5a0cfc448a0c9e5d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_receipts",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_receipts.status.default",
+        "s|colprop|public.outsourcing_receipts.status.type"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipts",
+        "n|sch|public",
+        "n|col|public.outsourcing_receipts.status",
+        "n|enum|public.outsourcing_receipt_status"
+      ],
+      "sqlHash": "34bb66309054a1c4"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outsourcing_order_status",
+        "values": [
+          "POSTED",
+          "CANCELLED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outsourcing_receipt_status",
+        "values": [
+          "POSTED",
+          "CANCELLED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_orders\",\"status\"]",
+      "set": {
+        "type": "outsourcing_order_status",
+        "default": "'POSTED'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_receipts\",\"status\"]",
+      "set": {
+        "type": "outsourcing_receipt_status",
+        "default": "'POSTED'"
+      }
+    }
+  ]
+}

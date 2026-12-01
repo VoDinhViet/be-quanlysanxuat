@@ -1,5 +1,6 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { buildXlsxBuffer, EXPORT_ROW_LIMIT } from '../../common/utils/excel';
 import { formatQuantity } from '../../common/utils/vnd';
@@ -8,6 +9,7 @@ import { DRIZZLE } from '../../database/database.module';
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
+  inventoryIssues,
   InventoryRequisitionType,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
@@ -126,7 +128,10 @@ describe('InventoryIssuesService read and export', () => {
         mockDb.query.inventoryIssues.findMany.mock.calls[0] as [QueryMockArgs]
       )[0];
       expect(findArgs).toMatchObject({ limit: 10, offset: 10 });
-      expect((findArgs.orderBy as unknown[]).length).toBe(2);
+      expect(findArgs.orderBy).toEqual({
+        issueDate: 'desc',
+        createdAt: 'desc',
+      });
     });
 
     it('builds no filter when the query has none, and one when it has', async () => {
@@ -140,9 +145,15 @@ describe('InventoryIssuesService read and export', () => {
 
       const [unfiltered, filtered] = (
         mockDb.query.inventoryIssues.findMany.mock.calls as [QueryMockArgs][]
-      ).map((call) => call[0].where);
-      expect(unfiltered).toBeUndefined();
-      expect(filtered).toBeDefined();
+      ).map((call) =>
+        (
+          call[0].where as {
+            RAW: (table: typeof inventoryIssues) => unknown;
+          }
+        ).RAW(inventoryIssues),
+      );
+      expect(unfiltered).toBe(EmptyFilter);
+      expect(filtered).not.toBe(EmptyFilter);
     });
 
     it('skips the requisition lookup when the page is empty', async () => {

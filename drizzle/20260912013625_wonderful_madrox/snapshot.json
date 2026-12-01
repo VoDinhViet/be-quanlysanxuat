@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05205021-f8bb-4c51-b690-dc8ea80db2f3",
+  "prevIds": [
+    "cabf4332-424f-43b3-a318-815786793215"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_operations",
+        "type"
+      ],
+      "writes": [
+        "s|col|public.bom_operations.type",
+        "n|col|public.bom_operations.type",
+        "e|col|public.bom_operations.type"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|enum|public.operation_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "routing_operations",
+        "type"
+      ],
+      "writes": [
+        "s|col|public.routing_operations.type",
+        "n|col|public.routing_operations.type",
+        "e|col|public.routing_operations.type"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|enum|public.operation_type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "type",
+        "type": "operation_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'INHOUSE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "type",
+        "type": "operation_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'INHOUSE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

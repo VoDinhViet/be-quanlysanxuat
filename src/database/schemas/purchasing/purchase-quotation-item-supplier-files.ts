@@ -1,8 +1,8 @@
-import { relations } from 'drizzle-orm';
 import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers';
+import { idColumn } from '../_shared/columns';
 
 /**
  * Join table: tệp đính kèm (catalogue, chứng chỉ, bảng giá PDF, ảnh mẫu) cho một dòng NCC
@@ -12,7 +12,7 @@ import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppli
 export const purchaseQuotationItemSupplierFiles = pgTable(
   'purchase_quotation_item_supplier_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     quotationItemSupplierId: uuid('quotation_item_supplier_id')
       .notNull()
       .references(() => purchaseQuotationItemSuppliers.id, {
@@ -34,20 +34,6 @@ export const purchaseQuotationItemSupplierFiles = pgTable(
       table.fileId,
     ),
   ],
-);
-
-export const purchaseQuotationItemSupplierFilesRelations = relations(
-  purchaseQuotationItemSupplierFiles,
-  ({ one }) => ({
-    quotationItemSupplier: one(purchaseQuotationItemSuppliers, {
-      fields: [purchaseQuotationItemSupplierFiles.quotationItemSupplierId],
-      references: [purchaseQuotationItemSuppliers.id],
-    }),
-    file: one(files, {
-      fields: [purchaseQuotationItemSupplierFiles.fileId],
-      references: [files.id],
-    }),
-  }),
 );
 
 export type PurchaseQuotationItemSupplierFileSelect =

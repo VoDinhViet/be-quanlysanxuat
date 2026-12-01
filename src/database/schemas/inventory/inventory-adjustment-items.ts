@@ -1,10 +1,9 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   numeric,
   pgTable,
-  timestamp,
   unique,
   uuid,
   varchar,
@@ -13,6 +12,7 @@ import {
 import { inventoryAdjustments } from './inventory-adjustments';
 import { items } from '../items/items';
 import { units } from '../units/units';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /** Một dòng phiếu điều chỉnh — `quantity` luôn dương, dấu suy từ `adjustmentType` của header lúc
  * `post` (cùng khuôn `inventory_receipt_items`). `unitId` chỉ để hiển thị, không quy đổi: mọi
@@ -20,7 +20,7 @@ import { units } from '../units/units';
 export const inventoryAdjustmentItems = pgTable(
   'inventory_adjustment_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     adjustmentId: uuid('adjustment_id')
       .notNull()
       .references(() => inventoryAdjustments.id, { onDelete: 'cascade' }),
@@ -36,11 +36,7 @@ export const inventoryAdjustmentItems = pgTable(
       mode: 'number',
     }).notNull(),
     note: varchar('note', { length: 500 }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_inventory_adjustment_items_adjustment_id').on(
@@ -57,24 +53,6 @@ export const inventoryAdjustmentItems = pgTable(
       sql`quantity > 0`,
     ),
   ],
-);
-
-export const inventoryAdjustmentItemsRelations = relations(
-  inventoryAdjustmentItems,
-  ({ one }) => ({
-    adjustment: one(inventoryAdjustments, {
-      fields: [inventoryAdjustmentItems.adjustmentId],
-      references: [inventoryAdjustments.id],
-    }),
-    item: one(items, {
-      fields: [inventoryAdjustmentItems.itemId],
-      references: [items.id],
-    }),
-    unit: one(units, {
-      fields: [inventoryAdjustmentItems.unitId],
-      references: [units.id],
-    }),
-  }),
 );
 
 export type InventoryAdjustmentItemSelect =

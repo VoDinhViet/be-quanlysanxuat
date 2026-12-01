@@ -1,8 +1,8 @@
-import { relations } from 'drizzle-orm';
-import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { inventoryIssues } from './inventory-issues';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Ảnh/file bằng chứng lúc kho xác nhận xuất (`post`) một phiếu xuất kho — cùng khuôn
@@ -12,33 +12,19 @@ import { inventoryIssues } from './inventory-issues';
 export const inventoryIssueFiles = pgTable(
   'inventory_issue_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     issueId: uuid('issue_id')
       .notNull()
       .references(() => inventoryIssues.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_inventory_issue_files_issue_id').on(table.issueId),
     index('idx_inventory_issue_files_file_id').on(table.fileId),
   ],
-);
-
-export const inventoryIssueFilesRelations = relations(
-  inventoryIssueFiles,
-  ({ one }) => ({
-    issue: one(inventoryIssues, {
-      fields: [inventoryIssueFiles.issueId],
-      references: [inventoryIssues.id],
-    }),
-    file: one(files, {
-      fields: [inventoryIssueFiles.fileId],
-      references: [files.id],
-    }),
-  }),
 );
 
 export type InventoryIssueFileSelect = typeof inventoryIssueFiles.$inferSelect;

@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { and, count, eq, gte, lt } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -21,7 +22,6 @@ import {
   InventoryTransactionType,
   inventoryAdjustmentItems,
   inventoryAdjustments,
-  items,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { InventoryPostingService } from '../inventory/inventory-posting.service';
@@ -75,37 +75,31 @@ export class InventoryAdjustmentsService {
   async getInventoryAdjustments(
     reqDto: GetInventoryAdjustmentsReqDto,
   ): Promise<OffsetPaginatedDto<PageInventoryAdjustmentResDto>> {
-    const where = and(
-      reqDto.adjustmentType
-        ? eq(inventoryAdjustments.adjustmentType, reqDto.adjustmentType)
-        : undefined,
-      reqDto.reason
-        ? eq(inventoryAdjustments.reason, reqDto.reason)
-        : undefined,
-      reqDto.status
-        ? eq(inventoryAdjustments.status, reqDto.status)
-        : undefined,
-      reqDto.startDate
-        ? gte(inventoryAdjustments.adjustmentDate, reqDto.startDate)
-        : undefined,
-      // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-      reqDto.endDate
-        ? lt(
-            inventoryAdjustments.adjustmentDate,
-            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
-          )
-        : undefined,
-    );
+    const filtersOf = (table: typeof inventoryAdjustments) =>
+      and(
+        reqDto.adjustmentType
+          ? eq(table.adjustmentType, reqDto.adjustmentType)
+          : undefined,
+        reqDto.reason ? eq(table.reason, reqDto.reason) : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.startDate
+          ? gte(table.adjustmentDate, reqDto.startDate)
+          : undefined,
+        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
+        reqDto.endDate
+          ? lt(
+              table.adjustmentDate,
+              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+            )
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryAdjustments.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: [
-          desc(inventoryAdjustments.adjustmentDate),
-          desc(inventoryAdjustments.createdAt),
-        ],
+        orderBy: { adjustmentDate: 'desc', createdAt: 'desc' },
         with: {
           items: { with: { item: true, unit: true } },
           creatorBy: true,
@@ -114,7 +108,7 @@ export class InventoryAdjustmentsService {
       this.db
         .select({ total: count() })
         .from(inventoryAdjustments)
-        .where(where),
+        .where(filtersOf(inventoryAdjustments)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -130,7 +124,7 @@ export class InventoryAdjustmentsService {
   ): Promise<InventoryAdjustmentResDto> {
     const inventoryAdjustment =
       await this.db.query.inventoryAdjustments.findFirst({
-        where: eq(inventoryAdjustments.id, adjustmentId),
+        where: { id: adjustmentId },
         with: {
           items: { with: { item: true, unit: true } },
           posterBy: true,
@@ -251,7 +245,7 @@ export class InventoryAdjustmentsService {
       }
 
       const itemsToPost = await tx.query.inventoryAdjustmentItems.findMany({
-        where: eq(inventoryAdjustmentItems.adjustmentId, adjustmentId),
+        where: { adjustmentId },
       });
 
       if (!itemsToPost.length) {
@@ -403,7 +397,7 @@ export class InventoryAdjustmentsService {
 
     const found = await this.db.query.items.findMany({
       columns: { id: true, unitId: true },
-      where: and(inArray(items.id, itemIds), isNull(items.deletedAt)),
+      where: { id: { in: itemIds }, deletedAt: { isNull: true } },
     });
 
     if (found.length !== itemIds.length) {
@@ -434,7 +428,7 @@ export class InventoryAdjustmentsService {
 
   private async ensureAdjustmentExists(adjustmentId: string) {
     const existing = await this.db.query.inventoryAdjustments.findFirst({
-      where: eq(inventoryAdjustments.id, adjustmentId),
+      where: { id: adjustmentId },
     });
 
     if (!existing) {

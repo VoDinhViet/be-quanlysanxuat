@@ -1,0 +1,305 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2efd56dc-3b59-4eb1-819f-5b9ce2bc1789",
+  "prevIds": [
+    "f0c9270b-d92b-4bd5-ae23-d3546472386d"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "avatar_url"
+      ],
+      "writes": [
+        "s|col|public.users.avatar_url",
+        "n|col|public.users.avatar_url",
+        "e|col|public.users.avatar_url"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_attachments",
+        "url"
+      ],
+      "writes": [
+        "s|col|public.supplier_attachments.url",
+        "n|col|public.supplier_attachments.url",
+        "e|col|public.supplier_attachments.url"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_attachments",
+        "filename"
+      ],
+      "writes": [
+        "s|col|public.supplier_attachments.filename",
+        "n|col|public.supplier_attachments.filename",
+        "e|col|public.supplier_attachments.filename"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_attachments",
+        "mimetype"
+      ],
+      "writes": [
+        "s|col|public.supplier_attachments.mimetype",
+        "n|col|public.supplier_attachments.mimetype",
+        "e|col|public.supplier_attachments.mimetype"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_attachments",
+        "size"
+      ],
+      "writes": [
+        "s|col|public.supplier_attachments.size",
+        "n|col|public.supplier_attachments.size",
+        "e|col|public.supplier_attachments.size"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "logo_url"
+      ],
+      "writes": [
+        "s|col|public.suppliers.logo_url",
+        "n|col|public.suppliers.logo_url",
+        "e|col|public.suppliers.logo_url"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "material_attachments",
+        "url"
+      ],
+      "writes": [
+        "s|col|public.material_attachments.url",
+        "n|col|public.material_attachments.url",
+        "e|col|public.material_attachments.url"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "material_attachments",
+        "filename"
+      ],
+      "writes": [
+        "s|col|public.material_attachments.filename",
+        "n|col|public.material_attachments.filename",
+        "e|col|public.material_attachments.filename"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "material_attachments",
+        "mimetype"
+      ],
+      "writes": [
+        "s|col|public.material_attachments.mimetype",
+        "n|col|public.material_attachments.mimetype",
+        "e|col|public.material_attachments.mimetype"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "material_attachments",
+        "size"
+      ],
+      "writes": [
+        "s|col|public.material_attachments.size",
+        "n|col|public.material_attachments.size",
+        "e|col|public.material_attachments.size"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "materials",
+        "image_url"
+      ],
+      "writes": [
+        "s|col|public.materials.image_url",
+        "n|col|public.materials.image_url",
+        "e|col|public.materials.image_url"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "material_attachments",
+        "file_id"
+      ],
+      "writes": [
+        "s|colprop|public.material_attachments.file_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public",
+        "n|col|public.material_attachments.file_id"
+      ],
+      "sqlHash": "5c68c153c9637685"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_attachments",
+        "file_id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_attachments.file_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public",
+        "n|col|public.supplier_attachments.file_id"
+      ],
+      "sqlHash": "727958a85e529295"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"avatar_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"filename\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"mimetype\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"size\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"logo_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"filename\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"mimetype\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"size\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"image_url\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"file_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_attachments\",\"file_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

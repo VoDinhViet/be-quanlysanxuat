@@ -186,8 +186,10 @@ describe('ClientsService', () => {
 
       const [queryArgs] = mockDb.query.clientContacts.findMany.mock
         .calls[0] as QueryMockArgs[];
-      expect(Array.isArray(queryArgs.orderBy)).toBe(true);
-      expect(queryArgs.orderBy).toHaveLength(2);
+      expect(Object.entries(queryArgs.orderBy as object)).toEqual([
+        ['isPrimary', 'desc'],
+        ['createdAt', 'asc'],
+      ]);
       expect(contacts).toHaveLength(1);
     });
   });

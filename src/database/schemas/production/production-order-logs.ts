@@ -1,15 +1,8 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  pgEnum,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { productionOrders } from './production-orders';
 import { users } from '../identity-access/users';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 export enum ProductionOrderLogAction {
   CREATED = 'CREATED',
@@ -49,7 +42,7 @@ export const productionOrderLogActionEnum = pgEnum(
 export const productionOrderLogs = pgTable(
   'production_order_logs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionOrderId: uuid('production_order_id')
       .notNull()
       .references(() => productionOrders.id, { onDelete: 'cascade' }),
@@ -58,7 +51,7 @@ export const productionOrderLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_production_order_logs_production_order_id').on(
@@ -66,20 +59,6 @@ export const productionOrderLogs = pgTable(
     ),
     index('idx_production_order_logs_performed_by').on(table.performedBy),
   ],
-);
-
-export const productionOrderLogsRelations = relations(
-  productionOrderLogs,
-  ({ one }) => ({
-    productionOrder: one(productionOrders, {
-      fields: [productionOrderLogs.productionOrderId],
-      references: [productionOrders.id],
-    }),
-    performerBy: one(users, {
-      fields: [productionOrderLogs.performedBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type ProductionOrderLogSelect = typeof productionOrderLogs.$inferSelect;

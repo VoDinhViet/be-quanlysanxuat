@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "be48305b-6929-4125-836e-bea6b9fecd49",
+  "prevIds": [
+    "c3411cce-a61f-457d-a335-b087610158b5"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "boms",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.boms.note",
+        "n|col|public.boms.note",
+        "e|col|public.boms.note"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"boms\",\"note\"]"
+    }
+  ]
+}

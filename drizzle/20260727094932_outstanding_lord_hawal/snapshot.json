@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "377ed5cb-dd2d-4a8d-bcac-c2c13fc1e414",
+  "prevIds": [
+    "9a66688b-ed63-4e60-9ecc-c9ca421157c6"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "client_id"
+      ],
+      "writes": [
+        "s|colprop|public.orders.client_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.client_id"
+      ],
+      "sqlHash": "7a074cd54b089c57"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"client_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

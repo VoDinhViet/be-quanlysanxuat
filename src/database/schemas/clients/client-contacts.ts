@@ -1,14 +1,7 @@
-import { relations } from 'drizzle-orm';
-import {
-  boolean,
-  index,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { boolean, index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { clients } from './clients';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /** 1-many with clients: a client can have multiple contacts, replace-all on update — no
  * `updatedAt`, a row is deleted and reinserted rather than mutated (cited as precedent by
@@ -16,7 +9,7 @@ import { clients } from './clients';
 export const clientContacts = pgTable(
   'client_contacts',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     clientId: uuid('client_id')
       .notNull()
       .references(() => clients.id, { onDelete: 'cascade' }),
@@ -26,16 +19,9 @@ export const clientContacts = pgTable(
     email: varchar('email', { length: 255 }),
     note: varchar('note', { length: 500 }),
     isPrimary: boolean('is_primary').notNull().default(false),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [index('idx_client_contacts_client_id').on(table.clientId)],
 );
-
-export const clientContactsRelations = relations(clientContacts, ({ one }) => ({
-  client: one(clients, {
-    fields: [clientContacts.clientId],
-    references: [clients.id],
-  }),
-}));
 
 export type ClientContactSelect = typeof clientContacts.$inferSelect;

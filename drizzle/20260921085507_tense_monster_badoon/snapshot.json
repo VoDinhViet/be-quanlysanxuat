@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6f7e4e0c-6b0c-4bd3-b4e4-a14fd52ebb47",
+  "prevIds": [
+    "0c086b51-16c2-4366-afc2-463400d1640e"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_scopes"
+      ],
+      "writes": [
+        "s|tbl|public.unit_scopes",
+        "n|tbl|public.unit_scopes",
+        "e|tbl|public.unit_scopes",
+        "n|rel|public.unit_scopes",
+        "n|type|public.unit_scopes"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "unit_scope"
+      ],
+      "writes": [
+        "s|enum|public.unit_scope",
+        "n|enum|public.unit_scope",
+        "e|enum|public.unit_scope",
+        "n|type|public.unit_scope"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"unit_scopes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"unit_scope\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_scopes\",\"unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_scopes\",\"scope\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_scopes\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"unit_scopes\",\"unit_scopes_unit_id_units_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"unit_scopes\",\"unit_scopes_unit_id_scope_pk\"]"
+    }
+  ]
+}

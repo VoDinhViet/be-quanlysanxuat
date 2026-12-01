@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "95a082cb-d804-4c06-a0ee-e1a2ee807382",
+  "prevIds": [
+    "202b7038-6f1a-42b5-aa69-77922b41af67"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_request_items",
+        "from_stock_qty"
+      ],
+      "writes": [
+        "s|col|public.purchase_request_items.from_stock_qty",
+        "n|col|public.purchase_request_items.from_stock_qty",
+        "e|col|public.purchase_request_items.from_stock_qty"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "from_stock_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

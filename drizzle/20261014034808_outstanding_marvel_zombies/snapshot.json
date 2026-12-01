@@ -1,0 +1,272 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d8d68df2-8589-453e-9c2b-2176ab701a7c",
+  "prevIds": [
+    "d96ecdd7-4717-4bce-9986-0445b60fcd21"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "quotation_quantity"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipt_items.quotation_quantity",
+        "n|col|public.inventory_receipt_items.quotation_quantity",
+        "e|col|public.inventory_receipt_items.quotation_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_item_suppliers",
+        "quotation_unit"
+      ],
+      "writes": [
+        "s|col|public.purchase_quotation_item_suppliers.quotation_unit",
+        "n|col|public.purchase_quotation_item_suppliers.quotation_unit",
+        "e|col|public.purchase_quotation_item_suppliers.quotation_unit"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_item_suppliers",
+        "quotation_quantity"
+      ],
+      "writes": [
+        "s|col|public.purchase_quotation_item_suppliers.quotation_quantity",
+        "n|col|public.purchase_quotation_item_suppliers.quotation_quantity",
+        "e|col|public.purchase_quotation_item_suppliers.quotation_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_order_items",
+        "quotation_unit"
+      ],
+      "writes": [
+        "s|col|public.purchase_order_items.quotation_unit",
+        "n|col|public.purchase_order_items.quotation_unit",
+        "e|col|public.purchase_order_items.quotation_unit"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_order_items",
+        "quotation_quantity"
+      ],
+      "writes": [
+        "s|col|public.purchase_order_items.quotation_quantity",
+        "n|col|public.purchase_order_items.quotation_quantity",
+        "e|col|public.purchase_order_items.quotation_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_items"
+      ],
+      "writes": [
+        "s|ck|public.inventory_receipt_items.chk_inventory_receipt_items_quotation_quantity",
+        "n|ck|public.inventory_receipt_items.chk_inventory_receipt_items_quotation_quantity",
+        "e|ck|public.inventory_receipt_items.chk_inventory_receipt_items_quotation_quantity",
+        "n|con|public.inventory_receipt_items.chk_inventory_receipt_items_quotation_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_items.quotation_quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_quotation_item_suppliers"
+      ],
+      "writes": [
+        "s|ck|public.purchase_quotation_item_suppliers.chk_purchase_quotation_item_suppliers_quotation_unit",
+        "n|ck|public.purchase_quotation_item_suppliers.chk_purchase_quotation_item_suppliers_quotation_unit",
+        "e|ck|public.purchase_quotation_item_suppliers.chk_purchase_quotation_item_suppliers_quotation_unit",
+        "n|con|public.purchase_quotation_item_suppliers.chk_purchase_quotation_item_suppliers_quotation_unit"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_suppliers",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_item_suppliers.quotation_unit",
+        "n|col|public.purchase_quotation_item_suppliers.quotation_quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_order_items"
+      ],
+      "writes": [
+        "s|ck|public.purchase_order_items.chk_purchase_order_items_quotation_unit",
+        "n|ck|public.purchase_order_items.chk_purchase_order_items_quotation_unit",
+        "e|ck|public.purchase_order_items.chk_purchase_order_items_quotation_unit",
+        "n|con|public.purchase_order_items.chk_purchase_order_items_quotation_unit"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public",
+        "n|col|public.purchase_order_items.quotation_unit",
+        "n|col|public.purchase_order_items.quotation_quantity"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "quotation_quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotation_item_suppliers",
+        "name": "quotation_unit",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotation_item_suppliers",
+        "name": "quotation_quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_order_items",
+        "name": "quotation_unit",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_order_items",
+        "name": "quotation_quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "chk_inventory_receipt_items_quotation_quantity",
+        "value": "quotation_quantity IS NULL OR quotation_quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotation_item_suppliers",
+        "name": "chk_purchase_quotation_item_suppliers_quotation_unit",
+        "value": "(quotation_unit IS NULL AND quotation_quantity IS NULL) OR (quotation_unit IS NOT NULL AND quotation_quantity > 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_order_items",
+        "name": "chk_purchase_order_items_quotation_unit",
+        "value": "(quotation_unit IS NULL AND quotation_quantity IS NULL) OR (quotation_unit IS NOT NULL AND quotation_quantity > 0)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

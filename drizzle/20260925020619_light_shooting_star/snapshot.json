@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "66f19b6e-fc24-4398-aed9-d518fcb61b87",
+  "prevIds": [
+    "dfb155ac-0a76-4bb7-93a2-2ea29a1e5c5b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "is_off_structure"
+      ],
+      "writes": [
+        "s|col|public.bom_items.is_off_structure",
+        "n|col|public.bom_items.is_off_structure",
+        "e|col|public.bom_items.is_off_structure"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_off_structure_consumable",
+        "n|ck|public.bom_items.chk_bom_items_off_structure_consumable",
+        "e|ck|public.bom_items.chk_bom_items_off_structure_consumable",
+        "n|con|public.bom_items.chk_bom_items_off_structure_consumable"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.is_off_structure",
+        "n|col|public.bom_items.type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "is_off_structure",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "chk_bom_items_off_structure_consumable",
+        "value": "NOT is_off_structure OR type = 'CONSUMABLE'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c111b862-83cc-4b6d-ae3f-1739474e5701",
+  "prevIds": [
+    "fd9771a9-bdfe-46b7-9814-e4467abf3ede"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "level"
+      ],
+      "writes": [
+        "s|col|public.production_job_bom_items.level",
+        "n|col|public.production_job_bom_items.level",
+        "e|col|public.production_job_bom_items.level"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "level",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

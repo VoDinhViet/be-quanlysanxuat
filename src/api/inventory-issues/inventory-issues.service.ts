@@ -1,18 +1,8 @@
 import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  lt,
-  ne,
-  or,
-} from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -48,7 +38,6 @@ import {
   InventoryTransactionType,
   items,
   ItemType,
-  orderItems,
   orders,
   outboundOrders,
   OutboundOrderStatus,
@@ -123,80 +112,74 @@ export class InventoryIssuesService {
     reqDto: GetInventoryIssuesReqDto,
   ): Promise<OffsetPaginatedDto<PageInventoryIssueResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      // Tìm theo mã phiếu, lý do/PO (note), mã LSX/Job hoặc mã/tên vật tư trong dòng phiếu. Dùng
-      // `inArray` + subquery độc lập: relational query đặt alias cho bảng chính nên `exists` tương
-      // quan sẽ vỡ SQL.
-      keyword
-        ? or(
-            unaccentILike(inventoryIssues.code, keyword),
-            unaccentILike(inventoryIssues.note, keyword),
-            inArray(
-              inventoryIssues.productionOrderId,
-              this.db
-                .select({ id: productionOrders.id })
-                .from(productionOrders)
-                .where(unaccentILike(productionOrders.code, keyword)),
-            ),
-            inArray(
-              inventoryIssues.productionJobId,
-              this.db
-                .select({ id: productionJobs.id })
-                .from(productionJobs)
-                .where(unaccentILike(productionJobs.code, keyword)),
-            ),
-            inArray(
-              inventoryIssues.id,
-              this.db
-                .select({ issueId: inventoryIssueItems.issueId })
-                .from(inventoryIssueItems)
-                .innerJoin(items, eq(items.id, inventoryIssueItems.itemId))
-                .where(
-                  or(
-                    unaccentILike(items.code, keyword),
-                    unaccentILike(items.name, keyword),
+    const filtersOf = (table: typeof inventoryIssues) =>
+      and(
+        // Tìm theo mã phiếu, lý do/PO (note), mã LSX/Job hoặc mã/tên vật tư trong dòng phiếu. Dùng
+        // `inArray` + subquery độc lập: relational query đặt alias cho bảng chính nên `exists` tương
+        // quan sẽ vỡ SQL.
+        keyword
+          ? or(
+              unaccentILike(table.code, keyword),
+              unaccentILike(table.note, keyword),
+              inArray(
+                table.productionOrderId,
+                this.db
+                  .select({ id: productionOrders.id })
+                  .from(productionOrders)
+                  .where(unaccentILike(productionOrders.code, keyword)),
+              ),
+              inArray(
+                table.productionJobId,
+                this.db
+                  .select({ id: productionJobs.id })
+                  .from(productionJobs)
+                  .where(unaccentILike(productionJobs.code, keyword)),
+              ),
+              inArray(
+                table.id,
+                this.db
+                  .select({ issueId: inventoryIssueItems.issueId })
+                  .from(inventoryIssueItems)
+                  .innerJoin(items, eq(items.id, inventoryIssueItems.itemId))
+                  .where(
+                    or(
+                      unaccentILike(items.code, keyword),
+                      unaccentILike(items.name, keyword),
+                    ),
                   ),
-                ),
-            ),
-          )
-        : undefined,
-      reqDto.issueType
-        ? eq(inventoryIssues.issueType, reqDto.issueType)
-        : undefined,
-      reqDto.excludeIssueType
-        ? ne(inventoryIssues.issueType, reqDto.excludeIssueType)
-        : undefined,
-      reqDto.status ? eq(inventoryIssues.status, reqDto.status) : undefined,
-      reqDto.productionOrderId
-        ? eq(inventoryIssues.productionOrderId, reqDto.productionOrderId)
-        : undefined,
-      reqDto.productionJobId
-        ? eq(inventoryIssues.productionJobId, reqDto.productionJobId)
-        : undefined,
-      reqDto.departmentId
-        ? eq(inventoryIssues.departmentId, reqDto.departmentId)
-        : undefined,
-      reqDto.startDate
-        ? gte(inventoryIssues.issueDate, reqDto.startDate)
-        : undefined,
-      // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-      reqDto.endDate
-        ? lt(
-            inventoryIssues.issueDate,
-            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
-          )
-        : undefined,
-    );
+              ),
+            )
+          : undefined,
+        reqDto.issueType ? eq(table.issueType, reqDto.issueType) : undefined,
+        reqDto.excludeIssueType
+          ? ne(table.issueType, reqDto.excludeIssueType)
+          : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.productionOrderId
+          ? eq(table.productionOrderId, reqDto.productionOrderId)
+          : undefined,
+        reqDto.productionJobId
+          ? eq(table.productionJobId, reqDto.productionJobId)
+          : undefined,
+        reqDto.departmentId
+          ? eq(table.departmentId, reqDto.departmentId)
+          : undefined,
+        reqDto.startDate ? gte(table.issueDate, reqDto.startDate) : undefined,
+        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
+        reqDto.endDate
+          ? lt(
+              table.issueDate,
+              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+            )
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryIssues.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: [
-          desc(inventoryIssues.issueDate),
-          desc(inventoryIssues.createdAt),
-        ],
+        orderBy: { issueDate: 'desc', createdAt: 'desc' },
         with: {
           productionOrder: {
             with: { order: { columns: { buyerPoNo: true } } },
@@ -213,7 +196,10 @@ export class InventoryIssuesService {
           items: { with: { item: true, unit: true } },
         },
       }),
-      this.db.select({ total: count() }).from(inventoryIssues).where(where),
+      this.db
+        .select({ total: count() })
+        .from(inventoryIssues)
+        .where(filtersOf(inventoryIssues)),
     ]);
 
     const requisitionByIssueId = await this.getRequisitionsByIssueIds(
@@ -403,7 +389,7 @@ export class InventoryIssuesService {
 
   async getInventoryIssue(issueId: string): Promise<InventoryIssueResDto> {
     const inventoryIssue = await this.db.query.inventoryIssues.findFirst({
-      where: eq(inventoryIssues.id, issueId),
+      where: { id: issueId },
       with: {
         productionOrder: true,
         productionJob: true,
@@ -418,10 +404,7 @@ export class InventoryIssuesService {
         items: { with: { item: true, unit: true } },
         files: {
           with: { file: true },
-          orderBy: (issueFiles, { asc }) => [
-            asc(issueFiles.createdAt),
-            asc(issueFiles.id),
-          ],
+          orderBy: { createdAt: 'asc', id: 'asc' },
         },
       },
     });
@@ -451,7 +434,7 @@ export class InventoryIssuesService {
   async exportInventoryIssuePdf(issueId: string): Promise<StreamableFile> {
     const [inventoryIssue, requisition] = await Promise.all([
       this.db.query.inventoryIssues.findFirst({
-        where: eq(inventoryIssues.id, issueId),
+        where: { id: issueId },
         with: {
           productionOrder: {
             with: { order: { columns: { buyerPoNo: true } } },
@@ -463,12 +446,12 @@ export class InventoryIssuesService {
           posterBy: true,
           items: {
             with: { item: true, unit: true },
-            orderBy: (issueItems, { asc }) => [asc(issueItems.createdAt)],
+            orderBy: { createdAt: 'asc' },
           },
         },
       }),
       this.db.query.inventoryRequisitions.findFirst({
-        where: eq(inventoryRequisitions.inventoryIssueId, issueId),
+        where: { inventoryIssueId: issueId },
         with: { approverBy: true },
       }),
     ]);
@@ -657,7 +640,7 @@ export class InventoryIssuesService {
       }
 
       const itemsToPost = await tx.query.inventoryIssueItems.findMany({
-        where: eq(inventoryIssueItems.issueId, issueId),
+        where: { issueId },
       });
 
       if (inventoryIssue.issueType === InventoryIssueType.PRODUCTION) {
@@ -829,12 +812,12 @@ export class InventoryIssuesService {
     const [foundItems, foundOrderItems] = await Promise.all([
       this.db.query.items.findMany({
         columns: { id: true, type: true, unitId: true },
-        where: and(inArray(items.id, itemIds), isNull(items.deletedAt)),
+        where: { id: { in: itemIds }, deletedAt: { isNull: true } },
       }),
       orderItemIds.length
         ? this.db.query.orderItems.findMany({
             columns: { id: true, itemId: true },
-            where: inArray(orderItems.id, orderItemIds),
+            where: { id: { in: orderItemIds } },
           })
         : Promise.resolve<Array<{ id: string; itemId: string }>>([]),
     ]);
@@ -872,28 +855,25 @@ export class InventoryIssuesService {
         reqDto.productionOrderId
           ? this.db.query.productionOrders.findFirst({
               columns: { id: true },
-              where: eq(productionOrders.id, reqDto.productionOrderId),
+              where: { id: reqDto.productionOrderId },
             })
           : Promise.resolve(true),
         reqDto.productionJobId
           ? this.db.query.productionJobs.findFirst({
               columns: { id: true },
-              where: eq(productionJobs.id, reqDto.productionJobId),
+              where: { id: reqDto.productionJobId },
             })
           : Promise.resolve(true),
         reqDto.departmentId
           ? this.db.query.departments.findFirst({
               columns: { id: true },
-              where: eq(departments.id, reqDto.departmentId),
+              where: { id: reqDto.departmentId },
             })
           : Promise.resolve(true),
         reqDto.requestedBy
           ? this.db.query.users.findFirst({
               columns: { id: true },
-              where: and(
-                eq(users.id, reqDto.requestedBy),
-                isNull(users.deletedAt),
-              ),
+              where: { id: reqDto.requestedBy, deletedAt: { isNull: true } },
             })
           : Promise.resolve(true),
       ]);
@@ -941,7 +921,7 @@ export class InventoryIssuesService {
 
   private async ensureIssueExists(issueId: string) {
     const existing = await this.db.query.inventoryIssues.findFirst({
-      where: eq(inventoryIssues.id, issueId),
+      where: { id: issueId },
     });
 
     if (!existing) {

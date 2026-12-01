@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, count, eq, inArray, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -61,76 +62,75 @@ export class SupplierReturnsService {
 
     // `findMany` đặt bí danh cho bảng gốc nên các bộ lọc dùng truy vấn con độc lập trả về id,
     // không dùng `exists` tương quan với `supplierReturns`.
-    const where = and(
-      keyword ? unaccentILike(supplierReturns.code, keyword) : undefined,
-      reqDto.supplierId
-        ? eq(supplierReturns.supplierId, reqDto.supplierId)
-        : undefined,
-      reqDto.status ? eq(supplierReturns.status, reqDto.status) : undefined,
-      reqDto.iqcCode
-        ? inArray(
-            supplierReturns.qualityInspectionId,
-            this.db
-              .select({ id: qualityInspections.id })
-              .from(qualityInspections)
-              .where(
-                and(
-                  eq(
-                    qualityInspections.inspectionType,
-                    QualityInspectionType.IQC,
-                  ),
-                  unaccentILike(
-                    qualityInspections.inspectionNo,
-                    `%${reqDto.iqcCode}%`,
-                  ),
-                ),
-              ),
-          )
-        : undefined,
-      directKeyword
-        ? or(
-            unaccentILike(supplierReturns.itemCode, directKeyword),
-            unaccentILike(supplierReturns.itemName, directKeyword),
-            inArray(
-              supplierReturns.itemId,
+    const filtersOf = (table: typeof supplierReturns) =>
+      and(
+        keyword ? unaccentILike(table.code, keyword) : undefined,
+        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.iqcCode
+          ? inArray(
+              table.qualityInspectionId,
               this.db
-                .select({ id: items.id })
-                .from(items)
+                .select({ id: qualityInspections.id })
+                .from(qualityInspections)
                 .where(
-                  or(
-                    unaccentILike(items.name, directKeyword),
-                    unaccentILike(items.code, directKeyword),
+                  and(
+                    eq(
+                      qualityInspections.inspectionType,
+                      QualityInspectionType.IQC,
+                    ),
+                    unaccentILike(
+                      qualityInspections.inspectionNo,
+                      `%${reqDto.iqcCode}%`,
+                    ),
                   ),
                 ),
-            ),
-          )
-        : undefined,
-      poKeyword
-        ? inArray(
-            supplierReturns.purchaseOrderId,
-            this.db
-              .select({ id: purchaseOrders.id })
-              .from(purchaseOrders)
-              .where(unaccentILike(purchaseOrders.code, poKeyword)),
-          )
-        : undefined,
-      nkKeyword
-        ? inArray(
-            supplierReturns.inventoryReceiptId,
-            this.db
-              .select({ id: inventoryReceipts.id })
-              .from(inventoryReceipts)
-              .where(unaccentILike(inventoryReceipts.code, nkKeyword)),
-          )
-        : undefined,
-    );
+            )
+          : undefined,
+        directKeyword
+          ? or(
+              unaccentILike(table.itemCode, directKeyword),
+              unaccentILike(table.itemName, directKeyword),
+              inArray(
+                table.itemId,
+                this.db
+                  .select({ id: items.id })
+                  .from(items)
+                  .where(
+                    or(
+                      unaccentILike(items.name, directKeyword),
+                      unaccentILike(items.code, directKeyword),
+                    ),
+                  ),
+              ),
+            )
+          : undefined,
+        poKeyword
+          ? inArray(
+              table.purchaseOrderId,
+              this.db
+                .select({ id: purchaseOrders.id })
+                .from(purchaseOrders)
+                .where(unaccentILike(purchaseOrders.code, poKeyword)),
+            )
+          : undefined,
+        nkKeyword
+          ? inArray(
+              table.inventoryReceiptId,
+              this.db
+                .select({ id: inventoryReceipts.id })
+                .from(inventoryReceipts)
+                .where(unaccentILike(inventoryReceipts.code, nkKeyword)),
+            )
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.supplierReturns.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: desc(supplierReturns.createdAt),
+        orderBy: { createdAt: 'desc' },
         with: {
           item: { with: { unit: true } },
           supplier: true,
@@ -141,7 +141,10 @@ export class SupplierReturnsService {
           creatorBy: true,
         },
       }),
-      this.db.select({ total: count() }).from(supplierReturns).where(where),
+      this.db
+        .select({ total: count() })
+        .from(supplierReturns)
+        .where(filtersOf(supplierReturns)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -185,7 +188,7 @@ export class SupplierReturnsService {
     supplierReturnId: string,
   ): Promise<SupplierReturnResDto> {
     const supplierReturn = await this.db.query.supplierReturns.findFirst({
-      where: eq(supplierReturns.id, supplierReturnId),
+      where: { id: supplierReturnId },
       with: {
         item: { with: { unit: true } },
         supplier: true,
@@ -225,7 +228,7 @@ export class SupplierReturnsService {
     reqDto: UpdateSupplierReturnReqDto,
   ): Promise<SupplierReturnResDto> {
     const supplierReturn = await this.db.query.supplierReturns.findFirst({
-      where: eq(supplierReturns.id, supplierReturnId),
+      where: { id: supplierReturnId },
     });
 
     if (!supplierReturn) {
@@ -471,7 +474,7 @@ export class SupplierReturnsService {
 
     const inventoryReceipt = await tx.query.inventoryReceipts.findFirst({
       columns: { status: true },
-      where: eq(inventoryReceipts.id, supplierReturn.inventoryReceiptId),
+      where: { id: supplierReturn.inventoryReceiptId },
     });
 
     return inventoryReceipt?.status === InventoryDocumentStatus.POSTED;

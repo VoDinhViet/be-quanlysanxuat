@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2a407aae-dbfd-4119-a40e-5be39b9e33d6",
+  "prevIds": [
+    "ba1cb6a5-b7b8-434e-a287-50ebe77b5e0e"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_order_items",
+        "planned_quantity"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_order_items.planned_quantity",
+        "n|col|public.outsourcing_order_items.planned_quantity",
+        "e|col|public.outsourcing_order_items.planned_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_order_items",
+        "sent_before_quantity"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_order_items.sent_before_quantity",
+        "n|col|public.outsourcing_order_items.sent_before_quantity",
+        "e|col|public.outsourcing_order_items.sent_before_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outsourcing_order_items\",\"planned_quantity\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outsourcing_order_items\",\"sent_before_quantity\"]"
+    }
+  ]
+}

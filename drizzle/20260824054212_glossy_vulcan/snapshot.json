@@ -1,0 +1,224 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a3049a5e-751d-45bd-a1dc-667ec812bef8",
+  "prevIds": [
+    "0da09593-e713-4441-a19e-6546b8372e66"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "completed_by"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.completed_by",
+        "n|col|public.production_jobs.completed_by",
+        "e|col|public.production_jobs.completed_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "completed_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.completed_at",
+        "n|col|public.production_jobs.completed_at",
+        "e|col|public.production_jobs.completed_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_jobs",
+        "idx_production_jobs_completed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_jobs_completed_by",
+        "n|idx|public.idx_production_jobs_completed_by",
+        "e|idx|public.idx_production_jobs_completed_by",
+        "n|rel|public.idx_production_jobs_completed_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.completed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_completed_by_users_id_fk",
+        "n|fk|public.production_jobs.production_jobs_completed_by_users_id_fk",
+        "e|fk|public.production_jobs.production_jobs_completed_by_users_id_fk",
+        "n|con|public.production_jobs.production_jobs_completed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_jobs.completed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.status",
+        "n|col|public.production_orders.code",
+        "n|col|public.production_orders.approved_at",
+        "e|col|public.production_orders.status",
+        "e|col|public.production_orders.code",
+        "e|col|public.production_orders.approved_at"
+      ],
+      "sqlHash": "b42a242797726ef3"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status",
+        "n|col|public.production_jobs.started_at",
+        "n|col|public.production_jobs.completed_at",
+        "e|col|public.production_jobs.status",
+        "e|col|public.production_jobs.started_at"
+      ],
+      "sqlHash": "c05d63a8c259e664"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "completed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "completed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "idx_production_jobs_completed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "completed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "production_jobs_completed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "completed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_orders\",\"chk_production_orders_status_fields\"]",
+      "set": {
+        "value": "(status = 'PENDING' AND code IS NULL AND approved_at IS NULL)\n          OR (status = 'APPROVED' AND code IS NOT NULL AND approved_at IS NOT NULL)\n          OR (status = 'COMPLETED' AND code IS NOT NULL AND approved_at IS NOT NULL)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_jobs\",\"chk_production_jobs_status_fields\"]",
+      "set": {
+        "value": "(status = 'PENDING' AND started_at IS NULL AND completed_at IS NULL)\n          OR (status = 'IN_PROGRESS' AND started_at IS NOT NULL AND completed_at IS NULL)\n          OR (status = 'WAITING_QC' AND started_at IS NOT NULL AND completed_at IS NULL)\n          OR (status = 'WAITING_DELIVERY' AND started_at IS NOT NULL AND completed_at IS NULL)\n          OR (status = 'COMPLETED' AND started_at IS NOT NULL AND completed_at IS NOT NULL)"
+      }
+    }
+  ]
+}

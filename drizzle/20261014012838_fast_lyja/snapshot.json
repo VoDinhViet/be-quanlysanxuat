@@ -1,0 +1,144 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "71be57d6-cb61-4982-81ee-e4b99f65c9fa",
+  "prevIds": [
+    "669eb842-1339-4d9e-b41c-db08bbbf48b2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "advance_payment_amount"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.advance_payment_amount",
+        "n|col|public.purchase_orders.advance_payment_amount",
+        "e|col|public.purchase_orders.advance_payment_amount"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "advance_payment_note"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.advance_payment_note",
+        "n|col|public.purchase_orders.advance_payment_note",
+        "e|col|public.purchase_orders.advance_payment_note"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "advance_payment_amount"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.advance_payment_amount",
+        "n|col|public.payment_requests.advance_payment_amount",
+        "e|col|public.payment_requests.advance_payment_amount"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_orders"
+      ],
+      "writes": [
+        "s|ck|public.purchase_orders.chk_purchase_orders_advance_payment_amount",
+        "n|ck|public.purchase_orders.chk_purchase_orders_advance_payment_amount",
+        "e|ck|public.purchase_orders.chk_purchase_orders_advance_payment_amount",
+        "n|con|public.purchase_orders.chk_purchase_orders_advance_payment_amount"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.advance_payment_amount"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "advance_payment_amount",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "advance_payment_note",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "advance_payment_amount",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "chk_purchase_orders_advance_payment_amount",
+        "value": "advance_payment_amount >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

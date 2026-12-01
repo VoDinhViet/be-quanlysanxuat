@@ -1,15 +1,8 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  pgEnum,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { productionJobs } from './production-jobs';
 import { users } from '../identity-access/users';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /** `CREATED`/`STARTED` thay cho `PENDING`/`IN_PROGRESS` vì log ghi hành động, không ghi trạng
  * thái đích. */
@@ -42,7 +35,7 @@ export const productionJobLogActionEnum = pgEnum('production_job_log_action', [
 export const productionJobLogs = pgTable(
   'production_job_logs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -51,7 +44,7 @@ export const productionJobLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_production_job_logs_production_job_id').on(
@@ -59,20 +52,6 @@ export const productionJobLogs = pgTable(
     ),
     index('idx_production_job_logs_performed_by').on(table.performedBy),
   ],
-);
-
-export const productionJobLogsRelations = relations(
-  productionJobLogs,
-  ({ one }) => ({
-    productionJob: one(productionJobs, {
-      fields: [productionJobLogs.productionJobId],
-      references: [productionJobs.id],
-    }),
-    performerBy: one(users, {
-      fields: [productionJobLogs.performedBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type ProductionJobLogSelect = typeof productionJobLogs.$inferSelect;

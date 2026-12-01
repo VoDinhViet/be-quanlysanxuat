@@ -14,7 +14,6 @@ import {
   files,
   FileKind,
   FileSelect,
-  qualityInspectionEvidences,
   UploadType,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
@@ -236,7 +235,7 @@ export class FilesService {
 
     const found = await this.db.query.files.findMany({
       columns: { id: true },
-      where: inArray(files.id, uniqueIds),
+      where: { id: { in: uniqueIds } },
     });
 
     if (found.length !== uniqueIds.length) {
@@ -336,7 +335,7 @@ export class FilesService {
 
   private async ensureFileExists(fileId: string) {
     const file = await this.db.query.files.findFirst({
-      where: eq(files.id, fileId),
+      where: { id: fileId },
     });
 
     if (!file) {
@@ -351,7 +350,7 @@ export class FilesService {
   private async ensureFileNotLinkedToQcEvidence(fileId: string): Promise<void> {
     const linked = await this.db.query.qualityInspectionEvidences.findFirst({
       columns: { id: true },
-      where: eq(qualityInspectionEvidences.fileId, fileId),
+      where: { fileId },
     });
 
     if (linked) {

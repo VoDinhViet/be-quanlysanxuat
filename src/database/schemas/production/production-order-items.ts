@@ -1,16 +1,10 @@
-import { relations, sql } from 'drizzle-orm';
-import {
-  check,
-  index,
-  numeric,
-  pgTable,
-  timestamp,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, index, numeric, pgTable, uuid } from 'drizzle-orm/pg-core';
 
 import { orderItems } from '../orders/order-items';
 import { items } from '../items/items';
 import { productionOrders } from './production-orders';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Dòng "quyết định sản xuất" của một LSX thường — 1 dòng cho mỗi dòng SO (`order_items`) status
@@ -25,7 +19,7 @@ import { productionOrders } from './production-orders';
 export const productionOrderItems = pgTable(
   'production_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionOrderId: uuid('production_order_id')
       .notNull()
       .references(() => productionOrders.id, { onDelete: 'cascade' }),
@@ -64,11 +58,7 @@ export const productionOrderItems = pgTable(
       scale: 3,
       mode: 'number',
     }).notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_production_order_items_production_order_id').on(
@@ -77,24 +67,6 @@ export const productionOrderItems = pgTable(
     index('idx_production_order_items_item_id').on(table.itemId),
     check('chk_production_order_items_quantity', sql`quantity >= 0`),
   ],
-);
-
-export const productionOrderItemsRelations = relations(
-  productionOrderItems,
-  ({ one }) => ({
-    productionOrder: one(productionOrders, {
-      fields: [productionOrderItems.productionOrderId],
-      references: [productionOrders.id],
-    }),
-    orderItem: one(orderItems, {
-      fields: [productionOrderItems.orderItemId],
-      references: [orderItems.id],
-    }),
-    item: one(items, {
-      fields: [productionOrderItems.itemId],
-      references: [items.id],
-    }),
-  }),
 );
 
 export type ProductionOrderItemSelect =

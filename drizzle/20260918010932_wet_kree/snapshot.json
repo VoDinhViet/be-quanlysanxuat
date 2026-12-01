@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "37a9ee04-3c37-4ecf-a389-ddbd9637f2d7",
+  "prevIds": [
+    "665b39ee-3230-43c6-9e49-b20f6908a610"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "due_date"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.due_date",
+        "n|col|public.production_job_operations.due_date",
+        "e|col|public.production_job_operations.due_date"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "due_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

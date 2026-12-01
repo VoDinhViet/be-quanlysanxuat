@@ -1,15 +1,12 @@
-import { pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { pgTable, varchar } from 'drizzle-orm/pg-core';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export const clientGroups = pgTable('client_groups', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  ...idColumn,
   code: varchar('code', { length: 50 }).notNull().unique(),
   name: varchar('name', { length: 255 }).notNull(),
   description: varchar('description', { length: 500 }),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at')
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date()),
+  ...timestampColumns,
 });
 
 export type ClientGroupSelect = typeof clientGroups.$inferSelect;

@@ -1,0 +1,713 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4224f21a-4314-4831-b795-eaed292977c1",
+  "prevIds": [
+    "b48a43d4-ac40-4e62-bbc3-cbe3ac35df7a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "total"
+      ],
+      "writes": [
+        "s|colprop|public.orders.total.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.total"
+      ],
+      "sqlHash": "8a87fb7fd1e1a958"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "unit_price"
+      ],
+      "writes": [
+        "s|colprop|public.order_items.unit_price.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.unit_price"
+      ],
+      "sqlHash": "0fa11496f5db8dc3"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "discount_percent"
+      ],
+      "writes": [
+        "s|colprop|public.order_items.discount_percent.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.discount_percent"
+      ],
+      "sqlHash": "0339b7c38f32c50d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "line_total"
+      ],
+      "writes": [
+        "s|colprop|public.order_items.line_total.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.line_total"
+      ],
+      "sqlHash": "c11bd8aebc31a95d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "exchange_rate"
+      ],
+      "writes": [
+        "s|colprop|public.orders.exchange_rate.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.exchange_rate"
+      ],
+      "sqlHash": "ad7786423be712ed"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "subtotal"
+      ],
+      "writes": [
+        "s|colprop|public.orders.subtotal.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.subtotal"
+      ],
+      "sqlHash": "c3629de1536575a2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "discount_value"
+      ],
+      "writes": [
+        "s|colprop|public.orders.discount_value.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.discount_value"
+      ],
+      "sqlHash": "bf60f935f9074340"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "discount_amount"
+      ],
+      "writes": [
+        "s|colprop|public.orders.discount_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.discount_amount"
+      ],
+      "sqlHash": "6a2f11203210c942"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "vat_percent"
+      ],
+      "writes": [
+        "s|colprop|public.orders.vat_percent.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.vat_percent"
+      ],
+      "sqlHash": "97fe2c3b970dd501"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "vat_amount"
+      ],
+      "writes": [
+        "s|colprop|public.orders.vat_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.vat_amount"
+      ],
+      "sqlHash": "1739d7472b4bf9ab"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "shipping_fee"
+      ],
+      "writes": [
+        "s|colprop|public.orders.shipping_fee.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.shipping_fee"
+      ],
+      "sqlHash": "207b875199d3b5c4"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "completed_quantity"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_operations.completed_quantity.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.completed_quantity"
+      ],
+      "sqlHash": "7472d86ff864d982"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "quantity"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_balances.quantity.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|col|public.inventory_balances.quantity"
+      ],
+      "sqlHash": "ef5666bda445dafc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "min_stock"
+      ],
+      "writes": [
+        "s|colprop|public.items.min_stock.default"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.min_stock"
+      ],
+      "sqlHash": "16bedfccf7265c30"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "rejected_quantity"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_operations.rejected_quantity.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.rejected_quantity"
+      ],
+      "sqlHash": "e1a9f08faa68f2f3"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operation_reports",
+        "rejected_quantity_delta"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_operation_reports.rejected_quantity_delta.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_reports",
+        "n|sch|public",
+        "n|col|public.production_job_operation_reports.rejected_quantity_delta"
+      ],
+      "sqlHash": "d406615b72cc5e0d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_request_items",
+        "from_stock_qty"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_request_items.from_stock_qty.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.from_stock_qty"
+      ],
+      "sqlHash": "ec9aba3d9b4577df"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "vat_percent"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_orders.vat_percent.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.vat_percent"
+      ],
+      "sqlHash": "7d3834fed6666acf"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "other_cost"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_orders.other_cost.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.other_cost"
+      ],
+      "sqlHash": "bd8880752cc30234"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "ng_qty"
+      ],
+      "writes": [
+        "s|colprop|public.ncrs.ng_qty.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.ng_qty"
+      ],
+      "sqlHash": "7f3450c7e69d855f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "rework_qty"
+      ],
+      "writes": [
+        "s|colprop|public.ncrs.rework_qty.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.rework_qty"
+      ],
+      "sqlHash": "7947d23757952da9"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "remake_qty"
+      ],
+      "writes": [
+        "s|colprop|public.ncrs.remake_qty.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.remake_qty"
+      ],
+      "sqlHash": "bfa90839471b1336"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncr_cost_lines",
+        "quantity"
+      ],
+      "writes": [
+        "s|colprop|public.ncr_cost_lines.quantity.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.quantity"
+      ],
+      "sqlHash": "3057e04774928687"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncr_cost_lines",
+        "unit_price"
+      ],
+      "writes": [
+        "s|colprop|public.ncr_cost_lines.unit_price.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.unit_price"
+      ],
+      "sqlHash": "852addbfe3500212"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncr_cost_lines",
+        "amount"
+      ],
+      "writes": [
+        "s|colprop|public.ncr_cost_lines.amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.amount"
+      ],
+      "sqlHash": "ed72d225dd2ff346"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "advance_payment_amount"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_orders.advance_payment_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.advance_payment_amount"
+      ],
+      "sqlHash": "12ab71eb83400e35"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "advance_payment_amount"
+      ],
+      "writes": [
+        "s|colprop|public.payment_requests.advance_payment_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.advance_payment_amount"
+      ],
+      "sqlHash": "ea86b36b2c3e1c6f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "extra_cost"
+      ],
+      "writes": [
+        "s|colprop|public.payment_requests.extra_cost.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.extra_cost"
+      ],
+      "sqlHash": "9afb48958e0c8367"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"total\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_items\",\"unit_price\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_items\",\"discount_percent\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_items\",\"line_total\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"exchange_rate\"]",
+      "set": {
+        "default": "'1'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"subtotal\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"discount_value\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"discount_amount\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"vat_percent\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"vat_amount\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"shipping_fee\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_operations\",\"completed_quantity\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_balances\",\"quantity\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"items\",\"min_stock\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_operations\",\"rejected_quantity\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_operation_reports\",\"rejected_quantity_delta\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_request_items\",\"from_stock_qty\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"vat_percent\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"other_cost\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncrs\",\"ng_qty\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncrs\",\"rework_qty\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncrs\",\"remake_qty\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncr_cost_lines\",\"quantity\"]",
+      "set": {
+        "default": "'1'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncr_cost_lines\",\"unit_price\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncr_cost_lines\",\"amount\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"advance_payment_amount\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_requests\",\"advance_payment_amount\"]",
+      "set": {
+        "default": "'0'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_requests\",\"extra_cost\"]",
+      "set": {
+        "default": "'0'"
+      }
+    }
+  ]
+}

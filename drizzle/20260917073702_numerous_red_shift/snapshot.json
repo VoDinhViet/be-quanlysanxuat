@@ -1,0 +1,885 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a589713a-76ba-4c8e-9fe0-786e324b8c1b",
+  "prevIds": [
+    "1e0507a8-f170-4229-a3af-89ad810bf3c9"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_rules"
+      ],
+      "writes": [
+        "s|fk|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk",
+        "n|fk|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk",
+        "e|fk|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk",
+        "n|con|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_rules",
+        "n|sch|public",
+        "e|col|public.qc_aql_rules.aql_plan_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk",
+        "n|fk|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk",
+        "e|fk|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk",
+        "n|con|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.aql_plan_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk",
+        "n|fk|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk",
+        "e|fk|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk",
+        "n|con|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.aql_rule_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_rules"
+      ],
+      "writes": [
+        "s|tbl|public.qc_aql_rules",
+        "n|tbl|public.qc_aql_rules",
+        "e|tbl|public.qc_aql_rules",
+        "n|rel|public.qc_aql_rules",
+        "n|type|public.qc_aql_rules"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_plans"
+      ],
+      "writes": [
+        "s|tbl|public.qc_aql_plans",
+        "n|tbl|public.qc_aql_plans",
+        "e|tbl|public.qc_aql_plans",
+        "n|rel|public.qc_aql_plans",
+        "n|type|public.qc_aql_plans"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_sample_size_positive",
+        "n|ck|public.quality_inspections.chk_quality_inspections_sample_size_positive",
+        "e|ck|public.quality_inspections.chk_quality_inspections_sample_size_positive",
+        "n|con|public.quality_inspections.chk_quality_inspections_sample_size_positive"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.sample_size"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_defect_qty_non_negative",
+        "n|ck|public.quality_inspections.chk_quality_inspections_defect_qty_non_negative",
+        "e|ck|public.quality_inspections.chk_quality_inspections_defect_qty_non_negative",
+        "n|con|public.quality_inspections.chk_quality_inspections_defect_qty_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.defect_qty"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_aql_level_positive",
+        "n|ck|public.quality_inspections.chk_quality_inspections_aql_level_positive",
+        "e|ck|public.quality_inspections.chk_quality_inspections_aql_level_positive",
+        "n|con|public.quality_inspections.chk_quality_inspections_aql_level_positive"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.aql_level"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_sample_size_positive",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_sample_size_positive",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_sample_size_positive",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_sample_size_positive"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.sample_size"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_defect_qty_non_negative",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_defect_qty_non_negative",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_defect_qty_non_negative",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_defect_qty_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.defect_qty"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_aql_level_positive",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_aql_level_positive",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_aql_level_positive",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_aql_level_positive"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.aql_level"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_ac_re_pair",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_ac_re_pair",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_ac_re_pair",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_ac_re_pair"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.acceptance_number",
+        "e|col|public.quality_inspection_results.rejection_number"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_ac_re_order",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_ac_re_order",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_ac_re_order",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_ac_re_order"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.acceptance_number",
+        "e|col|public.quality_inspection_results.rejection_number"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_aql_rule_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_aql_rule_id",
+        "n|idx|public.idx_quality_inspection_results_aql_rule_id",
+        "e|idx|public.idx_quality_inspection_results_aql_rule_id",
+        "n|rel|public.idx_quality_inspection_results_aql_rule_id"
+      ],
+      "reads": [
+        "e|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.aql_rule_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_aql_plan_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_aql_plan_id",
+        "n|idx|public.idx_quality_inspection_results_aql_plan_id",
+        "e|idx|public.idx_quality_inspection_results_aql_plan_id",
+        "n|rel|public.idx_quality_inspection_results_aql_plan_id"
+      ],
+      "reads": [
+        "e|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.aql_plan_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "inspection_level"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.inspection_level",
+        "n|col|public.quality_inspections.inspection_level",
+        "e|col|public.quality_inspections.inspection_level"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "aql_level"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.aql_level",
+        "n|col|public.quality_inspections.aql_level",
+        "e|col|public.quality_inspections.aql_level"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "sample_size"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.sample_size",
+        "n|col|public.quality_inspections.sample_size",
+        "e|col|public.quality_inspections.sample_size"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "defect_qty"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.defect_qty",
+        "n|col|public.quality_inspections.defect_qty",
+        "e|col|public.quality_inspections.defect_qty"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "inspection_standard"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.inspection_standard",
+        "n|col|public.quality_inspections.inspection_standard",
+        "e|col|public.quality_inspections.inspection_standard"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "inspection_level"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.inspection_level",
+        "n|col|public.quality_inspection_results.inspection_level",
+        "e|col|public.quality_inspection_results.inspection_level"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "aql_level"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.aql_level",
+        "n|col|public.quality_inspection_results.aql_level",
+        "e|col|public.quality_inspection_results.aql_level"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "aql_plan_id"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.aql_plan_id",
+        "n|col|public.quality_inspection_results.aql_plan_id",
+        "e|col|public.quality_inspection_results.aql_plan_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "aql_rule_id"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.aql_rule_id",
+        "n|col|public.quality_inspection_results.aql_rule_id",
+        "e|col|public.quality_inspection_results.aql_rule_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "code_letter"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.code_letter",
+        "n|col|public.quality_inspection_results.code_letter",
+        "e|col|public.quality_inspection_results.code_letter"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "sample_size"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.sample_size",
+        "n|col|public.quality_inspection_results.sample_size",
+        "e|col|public.quality_inspection_results.sample_size"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "acceptance_number"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.acceptance_number",
+        "n|col|public.quality_inspection_results.acceptance_number",
+        "e|col|public.quality_inspection_results.acceptance_number"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "rejection_number"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.rejection_number",
+        "n|col|public.quality_inspection_results.rejection_number",
+        "e|col|public.quality_inspection_results.rejection_number"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "defect_qty"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.defect_qty",
+        "n|col|public.quality_inspection_results.defect_qty",
+        "e|col|public.quality_inspection_results.defect_qty"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "inspection_standard"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.inspection_standard",
+        "n|col|public.quality_inspection_results.inspection_standard",
+        "e|col|public.quality_inspection_results.inspection_standard"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields",
+        "n|ck|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields",
+        "e|ck|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields",
+        "n|con|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inspection_type",
+        "n|col|public.quality_inspections.reason",
+        "n|col|public.quality_inspections.inspector_name",
+        "n|col|public.quality_inspections.measuring_tools",
+        "n|col|public.quality_inspections.qc_department_id",
+        "n|col|public.quality_inspections.sort_ok_qty",
+        "n|col|public.quality_inspections.sort_ng_qty"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "qc_inspection_level"
+      ],
+      "writes": [
+        "s|enum|public.qc_inspection_level",
+        "n|enum|public.qc_inspection_level",
+        "e|enum|public.qc_inspection_level",
+        "n|type|public.qc_inspection_level"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"qc_aql_rules\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"qc_aql_plans\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"qc_inspection_level\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"aql_plan_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"code_letter\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"lot_size_min\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"lot_size_max\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"sample_size\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"acceptance_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"rejection_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_rules\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"standard\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"inspection_level\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"aql_level\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"is_active\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"inspection_level\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"aql_level\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"sample_size\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"defect_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"inspection_standard\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"inspection_level\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"aql_level\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"aql_plan_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"aql_rule_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"code_letter\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"sample_size\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"acceptance_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"rejection_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"defect_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"inspection_standard\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"uq_qc_aql_rules_plan_lot_min\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_qc_aql_rules_plan_id_lot_max\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_qc_aql_plans_is_active\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"uq_qc_aql_plans_level_aql_active\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_quality_inspection_results_aql_rule_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_quality_inspection_results_aql_plan_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"qc_aql_rules\",\"qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"qc_aql_plans\",\"qc_aql_plans_created_by_users_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"quality_inspection_results\",\"quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"quality_inspection_results\",\"quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"qc_aql_rules\",\"qc_aql_rules_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"qc_aql_plans\",\"qc_aql_plans_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"qc_aql_plans\",\"qc_aql_plans_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_aql_rules\",\"chk_qc_aql_rules_lot_size_min_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_aql_rules\",\"chk_qc_aql_rules_lot_size_range\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_aql_rules\",\"chk_qc_aql_rules_sample_size_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_aql_rules\",\"chk_qc_aql_rules_ac_non_negative\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_aql_rules\",\"chk_qc_aql_rules_re_gt_ac\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"qc_aql_plans\",\"chk_qc_aql_plans_aql_level_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_sample_size_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_defect_qty_non_negative\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_aql_level_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_sample_size_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_defect_qty_non_negative\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_aql_level_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_ac_re_pair\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_ac_re_order\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_oqc_no_iqc_fields\"]",
+      "set": {
+        "value": "inspection_type <> 'OQC' OR (\n        reason IS NULL AND inspector_name IS NULL\n        AND measuring_tools IS NULL AND qc_department_id IS NULL\n        AND sort_ok_qty IS NULL AND sort_ng_qty IS NULL\n      )"
+      }
+    }
+  ]
+}

@@ -1,0 +1,671 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "639bbda9-5105-402b-85f7-ca0cec291d6a",
+  "prevIds": [
+    "e821fc99-9028-4f26-a247-85e040a1d2f8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_operations"
+      ],
+      "writes": [
+        "s|tbl|public.product_operations",
+        "n|tbl|public.product_operations",
+        "e|tbl|public.product_operations",
+        "n|rel|public.product_operations",
+        "n|type|public.product_operations",
+        "n|rel|public.product_operations_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "source_product_id"
+      ],
+      "writes": [
+        "s|col|public.products.source_product_id",
+        "n|col|public.products.source_product_id",
+        "e|col|public.products.source_product_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "boms",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.boms.product_id",
+        "n|col|public.boms.product_id",
+        "e|col|public.boms.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|uq|public.boms.boms_product_id_unique",
+        "n|uq|public.boms.boms_product_id_unique",
+        "e|uq|public.boms.boms_product_id_unique",
+        "n|con|public.boms.boms_product_id_unique",
+        "n|rel|public.boms_product_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|col|public.boms.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "products",
+        "idx_products_source_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_products_source_product_id",
+        "n|idx|public.idx_products_source_product_id",
+        "e|idx|public.idx_products_source_product_id",
+        "n|rel|public.idx_products_source_product_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.source_product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_operations",
+        "idx_product_operations_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_product_operations_product_id",
+        "n|idx|public.idx_product_operations_product_id",
+        "e|idx|public.idx_product_operations_product_id",
+        "n|rel|public.idx_product_operations_product_id"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|col|public.product_operations.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_operations",
+        "idx_product_operations_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_product_operations_operation_id",
+        "n|idx|public.idx_product_operations_operation_id",
+        "e|idx|public.idx_product_operations_operation_id",
+        "n|rel|public.idx_product_operations_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|col|public.product_operations.operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_operations",
+        "idx_product_operations_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_product_operations_created_by",
+        "n|idx|public.idx_product_operations_created_by",
+        "e|idx|public.idx_product_operations_created_by",
+        "n|rel|public.idx_product_operations_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|col|public.product_operations.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_source_product_id_products_id_fk",
+        "n|fk|public.products.products_source_product_id_products_id_fk",
+        "e|fk|public.products.products_source_product_id_products_id_fk",
+        "n|con|public.products.products_source_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.source_product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|fk|public.boms.boms_product_id_products_id_fk",
+        "n|fk|public.boms.boms_product_id_products_id_fk",
+        "e|fk|public.boms.boms_product_id_products_id_fk",
+        "n|con|public.boms.boms_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.boms.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_operations"
+      ],
+      "writes": [
+        "s|fk|public.product_operations.product_operations_product_id_products_id_fk",
+        "n|fk|public.product_operations.product_operations_product_id_products_id_fk",
+        "e|fk|public.product_operations.product_operations_product_id_products_id_fk",
+        "n|con|public.product_operations.product_operations_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_operations.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_operations"
+      ],
+      "writes": [
+        "s|fk|public.product_operations.product_operations_operation_id_operations_id_fk",
+        "n|fk|public.product_operations.product_operations_operation_id_operations_id_fk",
+        "e|fk|public.product_operations.product_operations_operation_id_operations_id_fk",
+        "n|con|public.product_operations.product_operations_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.product_operations.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_operations"
+      ],
+      "writes": [
+        "s|fk|public.product_operations.product_operations_created_by_credentials_id_fk",
+        "n|fk|public.product_operations.product_operations_created_by_credentials_id_fk",
+        "e|fk|public.product_operations.product_operations_created_by_credentials_id_fk",
+        "n|con|public.product_operations.product_operations_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.product_operations.created_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_operations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "source_product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boms",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "idx_products_source_product_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source_product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "idx_product_operations_product_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "idx_product_operations_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "idx_product_operations_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_source_product_id_products_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "source_product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boms",
+        "name": "boms_product_id_products_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "product_operations_product_id_products_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "product_operations_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "product_operations_created_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_operations",
+        "name": "product_operations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boms",
+        "name": "boms_product_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

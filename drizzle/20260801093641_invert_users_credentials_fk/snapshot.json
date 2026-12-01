@@ -1,0 +1,1448 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0d115739-e4c1-449a-b537-87b63b748e18",
+  "prevIds": [
+    "5fa2300a-59e1-433b-b695-5982d8f708f6"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "files"
+      ],
+      "writes": [
+        "s|fk|public.files.files_uploaded_by_credentials_id_fk",
+        "n|fk|public.files.files_uploaded_by_credentials_id_fk",
+        "e|fk|public.files.files_uploaded_by_credentials_id_fk",
+        "n|con|public.files.files_uploaded_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public",
+        "e|col|public.files.uploaded_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_created_by_credentials_id_fk",
+        "n|fk|public.materials.materials_created_by_credentials_id_fk",
+        "e|fk|public.materials.materials_created_by_credentials_id_fk",
+        "n|con|public.materials.materials_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "e|col|public.materials.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "clients"
+      ],
+      "writes": [
+        "s|fk|public.clients.clients_created_by_credentials_id_fk",
+        "n|fk|public.clients.clients_created_by_credentials_id_fk",
+        "e|fk|public.clients.clients_created_by_credentials_id_fk",
+        "n|con|public.clients.clients_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "e|col|public.clients.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "operations"
+      ],
+      "writes": [
+        "s|fk|public.operations.operations_created_by_credentials_id_fk",
+        "n|fk|public.operations.operations_created_by_credentials_id_fk",
+        "e|fk|public.operations.operations_created_by_credentials_id_fk",
+        "n|con|public.operations.operations_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "e|col|public.operations.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_created_by_credentials_id_fk",
+        "n|fk|public.products.products_created_by_credentials_id_fk",
+        "e|fk|public.products.products_created_by_credentials_id_fk",
+        "n|con|public.products.products_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "e|col|public.products.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_created_by_credentials_id_fk",
+        "n|fk|public.bom_items.bom_items_created_by_credentials_id_fk",
+        "e|fk|public.bom_items.bom_items_created_by_credentials_id_fk",
+        "n|con|public.bom_items.bom_items_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|fk|public.boms.boms_created_by_credentials_id_fk",
+        "n|fk|public.boms.boms_created_by_credentials_id_fk",
+        "e|fk|public.boms.boms_created_by_credentials_id_fk",
+        "n|con|public.boms.boms_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "e|col|public.boms.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|fk|public.routing_steps.routing_steps_created_by_credentials_id_fk",
+        "n|fk|public.routing_steps.routing_steps_created_by_credentials_id_fk",
+        "e|fk|public.routing_steps.routing_steps_created_by_credentials_id_fk",
+        "n|con|public.routing_steps.routing_steps_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "e|col|public.routing_steps.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|fk|public.users.users_credential_id_credentials_id_fk",
+        "n|fk|public.users.users_credential_id_credentials_id_fk",
+        "e|fk|public.users.users_credential_id_credentials_id_fk",
+        "n|con|public.users.users_credential_id_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "e|col|public.users.credential_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|fk|public.users.users_created_by_credentials_id_fk",
+        "n|fk|public.users.users_created_by_credentials_id_fk",
+        "e|fk|public.users.users_created_by_credentials_id_fk",
+        "n|con|public.users.users_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "e|col|public.users.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|fk|public.suppliers.suppliers_created_by_credentials_id_fk",
+        "n|fk|public.suppliers.suppliers_created_by_credentials_id_fk",
+        "e|fk|public.suppliers.suppliers_created_by_credentials_id_fk",
+        "n|con|public.suppliers.suppliers_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "e|col|public.suppliers.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_created_by_credentials_id_fk",
+        "n|fk|public.orders.orders_created_by_credentials_id_fk",
+        "e|fk|public.orders.orders_created_by_credentials_id_fk",
+        "n|con|public.orders.orders_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_approved_by_credentials_id_fk",
+        "n|fk|public.orders.orders_approved_by_credentials_id_fk",
+        "e|fk|public.orders.orders_approved_by_credentials_id_fk",
+        "n|con|public.orders.orders_approved_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.approved_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_rejected_by_credentials_id_fk",
+        "n|fk|public.orders.orders_rejected_by_credentials_id_fk",
+        "e|fk|public.orders.orders_rejected_by_credentials_id_fk",
+        "n|con|public.orders.orders_rejected_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.rejected_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipts"
+      ],
+      "writes": [
+        "s|fk|public.stock_receipts.stock_receipts_created_by_credentials_id_fk",
+        "n|fk|public.stock_receipts.stock_receipts_created_by_credentials_id_fk",
+        "e|fk|public.stock_receipts.stock_receipts_created_by_credentials_id_fk",
+        "n|con|public.stock_receipts.stock_receipts_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipts",
+        "n|sch|public",
+        "e|col|public.stock_receipts.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_notes"
+      ],
+      "writes": [
+        "s|fk|public.production_job_notes.production_job_notes_created_by_credentials_id_fk",
+        "n|fk|public.production_job_notes.production_job_notes_created_by_credentials_id_fk",
+        "e|fk|public.production_job_notes.production_job_notes_created_by_credentials_id_fk",
+        "n|con|public.production_job_notes.production_job_notes_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_notes",
+        "n|sch|public",
+        "e|col|public.production_job_notes.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_started_by_credentials_id_fk",
+        "n|fk|public.production_jobs.production_jobs_started_by_credentials_id_fk",
+        "e|fk|public.production_jobs.production_jobs_started_by_credentials_id_fk",
+        "n|con|public.production_jobs.production_jobs_started_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "e|col|public.production_jobs.started_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_order_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_order_logs.production_order_logs_performed_by_credentials_id_fk",
+        "n|fk|public.production_order_logs.production_order_logs_performed_by_credentials_id_fk",
+        "e|fk|public.production_order_logs.production_order_logs_performed_by_credentials_id_fk",
+        "n|con|public.production_order_logs.production_order_logs_performed_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_logs",
+        "n|sch|public",
+        "e|col|public.production_order_logs.performed_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_created_by_credentials_id_fk",
+        "n|fk|public.production_orders.production_orders_created_by_credentials_id_fk",
+        "e|fk|public.production_orders.production_orders_created_by_credentials_id_fk",
+        "n|con|public.production_orders.production_orders_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.created_by"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_approved_by_credentials_id_fk",
+        "n|fk|public.production_orders.production_orders_approved_by_credentials_id_fk",
+        "e|fk|public.production_orders.production_orders_approved_by_credentials_id_fk",
+        "n|con|public.production_orders.production_orders_approved_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.approved_by"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "users",
+        "idx_users_credential_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_users_credential_id",
+        "n|idx|public.idx_users_credential_id",
+        "e|idx|public.idx_users_credential_id",
+        "n|rel|public.idx_users_credential_id"
+      ],
+      "reads": [
+        "e|tbl|public.users",
+        "n|sch|public",
+        "e|col|public.users.credential_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credentials",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.credentials.user_id",
+        "n|col|public.credentials.user_id",
+        "e|col|public.credentials.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "credential_id"
+      ],
+      "writes": [
+        "s|col|public.users.credential_id",
+        "n|col|public.users.credential_id",
+        "e|col|public.users.credential_id"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "credentials"
+      ],
+      "writes": [
+        "s|uq|public.credentials.credentials_user_id_unique",
+        "n|uq|public.credentials.credentials_user_id_unique",
+        "e|uq|public.credentials.credentials_user_id_unique",
+        "n|con|public.credentials.credentials_user_id_unique",
+        "n|rel|public.credentials_user_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.credentials.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credentials"
+      ],
+      "writes": [
+        "s|fk|public.credentials.credentials_user_id_users_id_fk",
+        "n|fk|public.credentials.credentials_user_id_users_id_fk",
+        "e|fk|public.credentials.credentials_user_id_users_id_fk",
+        "n|con|public.credentials.credentials_user_id_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.credentials.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "files"
+      ],
+      "writes": [
+        "s|fk|public.files.files_uploaded_by_users_id_fk",
+        "n|fk|public.files.files_uploaded_by_users_id_fk",
+        "e|fk|public.files.files_uploaded_by_users_id_fk",
+        "n|con|public.files.files_uploaded_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.files.uploaded_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_created_by_users_id_fk",
+        "n|fk|public.materials.materials_created_by_users_id_fk",
+        "e|fk|public.materials.materials_created_by_users_id_fk",
+        "n|con|public.materials.materials_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.materials.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "clients"
+      ],
+      "writes": [
+        "s|fk|public.clients.clients_created_by_users_id_fk",
+        "n|fk|public.clients.clients_created_by_users_id_fk",
+        "e|fk|public.clients.clients_created_by_users_id_fk",
+        "n|con|public.clients.clients_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.clients.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "operations"
+      ],
+      "writes": [
+        "s|fk|public.operations.operations_created_by_users_id_fk",
+        "n|fk|public.operations.operations_created_by_users_id_fk",
+        "e|fk|public.operations.operations_created_by_users_id_fk",
+        "n|con|public.operations.operations_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.operations.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_created_by_users_id_fk",
+        "n|fk|public.products.products_created_by_users_id_fk",
+        "e|fk|public.products.products_created_by_users_id_fk",
+        "n|con|public.products.products_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.products.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_created_by_users_id_fk",
+        "n|fk|public.bom_items.bom_items_created_by_users_id_fk",
+        "e|fk|public.bom_items.bom_items_created_by_users_id_fk",
+        "n|con|public.bom_items.bom_items_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bom_items.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|fk|public.boms.boms_created_by_users_id_fk",
+        "n|fk|public.boms.boms_created_by_users_id_fk",
+        "e|fk|public.boms.boms_created_by_users_id_fk",
+        "n|con|public.boms.boms_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.boms.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|fk|public.routing_steps.routing_steps_created_by_users_id_fk",
+        "n|fk|public.routing_steps.routing_steps_created_by_users_id_fk",
+        "e|fk|public.routing_steps.routing_steps_created_by_users_id_fk",
+        "n|con|public.routing_steps.routing_steps_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.routing_steps.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|fk|public.users.users_created_by_users_id_fk",
+        "n|fk|public.users.users_created_by_users_id_fk",
+        "e|fk|public.users.users_created_by_users_id_fk",
+        "n|con|public.users.users_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|fk|public.suppliers.suppliers_created_by_users_id_fk",
+        "n|fk|public.suppliers.suppliers_created_by_users_id_fk",
+        "e|fk|public.suppliers.suppliers_created_by_users_id_fk",
+        "n|con|public.suppliers.suppliers_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.suppliers.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_approved_by_users_id_fk",
+        "n|fk|public.orders.orders_approved_by_users_id_fk",
+        "e|fk|public.orders.orders_approved_by_users_id_fk",
+        "n|con|public.orders.orders_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.orders.approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_rejected_by_users_id_fk",
+        "n|fk|public.orders.orders_rejected_by_users_id_fk",
+        "e|fk|public.orders.orders_rejected_by_users_id_fk",
+        "n|con|public.orders.orders_rejected_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.orders.rejected_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_created_by_users_id_fk",
+        "n|fk|public.orders.orders_created_by_users_id_fk",
+        "e|fk|public.orders.orders_created_by_users_id_fk",
+        "n|con|public.orders.orders_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.orders.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_receipts"
+      ],
+      "writes": [
+        "s|fk|public.stock_receipts.stock_receipts_created_by_users_id_fk",
+        "n|fk|public.stock_receipts.stock_receipts_created_by_users_id_fk",
+        "e|fk|public.stock_receipts.stock_receipts_created_by_users_id_fk",
+        "n|con|public.stock_receipts.stock_receipts_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.stock_receipts",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.stock_receipts.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_notes"
+      ],
+      "writes": [
+        "s|fk|public.production_job_notes.production_job_notes_created_by_users_id_fk",
+        "n|fk|public.production_job_notes.production_job_notes_created_by_users_id_fk",
+        "e|fk|public.production_job_notes.production_job_notes_created_by_users_id_fk",
+        "n|con|public.production_job_notes.production_job_notes_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_notes",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_job_notes.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_started_by_users_id_fk",
+        "n|fk|public.production_jobs.production_jobs_started_by_users_id_fk",
+        "e|fk|public.production_jobs.production_jobs_started_by_users_id_fk",
+        "n|con|public.production_jobs.production_jobs_started_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_jobs.started_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_order_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_order_logs.production_order_logs_performed_by_users_id_fk",
+        "n|fk|public.production_order_logs.production_order_logs_performed_by_users_id_fk",
+        "e|fk|public.production_order_logs.production_order_logs_performed_by_users_id_fk",
+        "n|con|public.production_order_logs.production_order_logs_performed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_order_logs.performed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_approved_by_users_id_fk",
+        "n|fk|public.production_orders.production_orders_approved_by_users_id_fk",
+        "e|fk|public.production_orders.production_orders_approved_by_users_id_fk",
+        "n|con|public.production_orders.production_orders_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_orders.approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_created_by_users_id_fk",
+        "n|fk|public.production_orders.production_orders_created_by_users_id_fk",
+        "e|fk|public.production_orders.production_orders_created_by_users_id_fk",
+        "n|con|public.production_orders.production_orders_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_orders.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credentials",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credentials",
+        "name": "credentials_user_id_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "files",
+        "name": "files_uploaded_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "uploaded_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "materials",
+        "name": "materials_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "clients_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "operations",
+        "name": "operations_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "bom_items_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boms",
+        "name": "boms_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_steps",
+        "name": "routing_steps_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "suppliers_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_rejected_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "rejected_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_receipts",
+        "name": "stock_receipts_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_notes",
+        "name": "production_job_notes_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "production_jobs_started_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "started_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_logs",
+        "name": "production_order_logs_performed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "performed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "production_orders_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "production_orders_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credentials",
+        "name": "credentials_user_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"credential_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_users_credential_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"users\",\"users_credential_id_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"users\",\"users_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"clients\",\"clients_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"files\",\"files_uploaded_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"operations\",\"operations_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_items\",\"bom_items_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"boms\",\"boms_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"orders\",\"orders_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"routing_steps\",\"routing_steps_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_receipts\",\"stock_receipts_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"orders\",\"orders_approved_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"orders\",\"orders_rejected_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_orders\",\"production_orders_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_orders\",\"production_orders_approved_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_order_logs\",\"production_order_logs_performed_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_jobs\",\"production_jobs_started_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_notes\",\"production_job_notes_created_by_credentials_id_fk\"]"
+    }
+  ]
+}

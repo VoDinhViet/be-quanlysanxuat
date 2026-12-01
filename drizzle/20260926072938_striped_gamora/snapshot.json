@@ -1,0 +1,143 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "450bd255-6b06-4c22-859e-0a685df647d4",
+  "prevIds": [
+    "bf3312b6-aa16-4ddd-befc-990f04bce28b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "quantity"
+      ],
+      "writes": [
+        "s|colprop|public.bom_items.quantity.type",
+        "s|colprop|public.bom_items.quantity.default"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.quantity"
+      ],
+      "sqlHash": "51ad50d981c4d687"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "quantity"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_bom_items.quantity.type",
+        "s|colprop|public.production_job_bom_items.quantity.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.quantity"
+      ],
+      "sqlHash": "e309859c1e656d23"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_issues",
+        "unit_qty"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_issues.unit_qty.type",
+        "s|colprop|public.production_job_issues.unit_qty.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|col|public.production_job_issues.unit_qty"
+      ],
+      "sqlHash": "acf2634bac5c73e9"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_issues",
+        "required_qty"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_issues.required_qty.type",
+        "s|colprop|public.production_job_issues.required_qty.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|col|public.production_job_issues.required_qty"
+      ],
+      "sqlHash": "a96f710f2c770dbd"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "planned_quantity"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_bom_items.planned_quantity.type",
+        "s|colprop|public.production_job_bom_items.planned_quantity.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.planned_quantity"
+      ],
+      "sqlHash": "2ad8f8bb6129dc2d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"quantity\"]",
+      "set": {
+        "type": "numeric(12,6)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_bom_items\",\"quantity\"]",
+      "set": {
+        "type": "numeric(12,6)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_issues\",\"unit_qty\"]",
+      "set": {
+        "type": "numeric(18,6)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_issues\",\"required_qty\"]",
+      "set": {
+        "type": "numeric(18,6)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_bom_items\",\"planned_quantity\"]",
+      "set": {
+        "type": "numeric(18,6)"
+      }
+    }
+  ]
+}

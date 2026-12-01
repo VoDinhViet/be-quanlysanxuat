@@ -1,0 +1,182 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "665b39ee-3230-43c6-9e49-b20f6908a610",
+  "prevIds": [
+    "937b0ee7-06d6-47ba-83b2-f6493ad79f6d"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.qc_department_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk",
+        "n|fk|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk",
+        "e|fk|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk",
+        "n|con|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.qc_department_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_qc_department_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_qc_department_id",
+        "n|idx|public.idx_quality_inspections_qc_department_id",
+        "e|idx|public.idx_quality_inspections_qc_department_id",
+        "n|rel|public.idx_quality_inspections_qc_department_id"
+      ],
+      "reads": [
+        "e|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.qc_department_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_qc_department_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_qc_department_id",
+        "n|idx|public.idx_quality_inspection_results_qc_department_id",
+        "e|idx|public.idx_quality_inspection_results_qc_department_id",
+        "n|rel|public.idx_quality_inspection_results_qc_department_id"
+      ],
+      "reads": [
+        "e|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.qc_department_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "qc_department_id"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.qc_department_id",
+        "n|col|public.quality_inspections.qc_department_id",
+        "e|col|public.quality_inspections.qc_department_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "qc_department_id"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.qc_department_id",
+        "n|col|public.quality_inspection_results.qc_department_id",
+        "e|col|public.quality_inspection_results.qc_department_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields",
+        "n|ck|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields",
+        "e|ck|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields",
+        "n|con|public.quality_inspections.chk_quality_inspections_oqc_no_iqc_fields"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inspection_type",
+        "n|col|public.quality_inspections.reason",
+        "n|col|public.quality_inspections.sort_ok_qty",
+        "n|col|public.quality_inspections.sort_ng_qty"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"qc_department_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"qc_department_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_quality_inspections_qc_department_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_quality_inspection_results_qc_department_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"quality_inspections\",\"quality_inspections_qc_department_id_departments_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"quality_inspection_results\",\"quality_inspection_results_qc_department_id_departments_id_fk\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_oqc_no_iqc_fields\"]",
+      "set": {
+        "value": "inspection_type <> 'OQC' OR (\n        reason IS NULL AND sort_ok_qty IS NULL AND sort_ng_qty IS NULL\n      )"
+      }
+    }
+  ]
+}

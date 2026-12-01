@@ -1,0 +1,354 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8d3913e8-1338-47d9-bfc7-e3a1d752168a",
+  "prevIds": [
+    "511f6391-cdc6-4c06-b41f-c4dba7e995d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "revision_operations"
+      ],
+      "writes": [
+        "s|tbl|public.revision_operations",
+        "n|tbl|public.revision_operations",
+        "e|tbl|public.revision_operations",
+        "n|rel|public.revision_operations",
+        "n|type|public.revision_operations",
+        "n|rel|public.revision_operations_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "revision_operations",
+        "idx_revision_operations_revision_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_revision_operations_revision_id",
+        "n|idx|public.idx_revision_operations_revision_id",
+        "e|idx|public.idx_revision_operations_revision_id",
+        "n|rel|public.idx_revision_operations_revision_id"
+      ],
+      "reads": [
+        "n|tbl|public.revision_operations",
+        "n|sch|public",
+        "n|col|public.revision_operations.revision_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "revision_operations"
+      ],
+      "writes": [
+        "s|fk|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk",
+        "n|fk|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk",
+        "e|fk|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk",
+        "n|con|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.revision_operations",
+        "n|sch|public",
+        "n|tbl|public.product_revisions",
+        "n|sch|public",
+        "n|col|public.revision_operations.revision_id",
+        "n|col|public.product_revisions.id",
+        "e|uniqueness|public.product_revisions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "revision_operations"
+      ],
+      "writes": [
+        "s|fk|public.revision_operations.revision_operations_operation_id_operations_id_fk",
+        "n|fk|public.revision_operations.revision_operations_operation_id_operations_id_fk",
+        "e|fk|public.revision_operations.revision_operations_operation_id_operations_id_fk",
+        "n|con|public.revision_operations.revision_operations_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.revision_operations",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.revision_operations.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "revision_operations"
+      ],
+      "writes": [
+        "s|fk|public.revision_operations.revision_operations_created_by_credentials_id_fk",
+        "n|fk|public.revision_operations.revision_operations_created_by_credentials_id_fk",
+        "e|fk|public.revision_operations.revision_operations_created_by_credentials_id_fk",
+        "n|con|public.revision_operations.revision_operations_created_by_credentials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.revision_operations",
+        "n|sch|public",
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.revision_operations.created_by",
+        "n|col|public.credentials.id",
+        "e|uniqueness|public.credentials.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "revision_operations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "revision_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "idx_revision_operations_revision_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "revision_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "revision_operations_revision_id_product_revisions_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "revision_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_revisions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "revision_operations_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "revision_operations_created_by_credentials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credentials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revision_operations",
+        "name": "revision_operations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

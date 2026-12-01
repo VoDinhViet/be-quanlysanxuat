@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   index,
   pgEnum,
@@ -8,12 +7,12 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { departments } from '../departments';
+import { departments } from '../core/departments';
 import { productionJobs } from '../production/production-jobs';
 import { productionOrders } from '../production/production-orders';
 import { users } from '../identity-access/users';
 import { inventoryIssues } from './inventory-issues';
-import { inventoryRequisitionItems } from './inventory-requisition-items';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum InventoryRequisitionType {
   PRODUCTION = 'PRODUCTION',
@@ -55,7 +54,7 @@ export const inventoryRequisitionStatusEnum = pgEnum(
 export const inventoryRequisitions = pgTable(
   'inventory_requisitions',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     requisitionDate: timestamp('requisition_date').defaultNow().notNull(),
     type: inventoryRequisitionTypeEnum('type').notNull(),
@@ -102,11 +101,7 @@ export const inventoryRequisitions = pgTable(
       onDelete: 'set null',
     }),
     issuedAt: timestamp('issued_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_inventory_requisitions_department_id').on(table.departmentId),
@@ -130,49 +125,6 @@ export const inventoryRequisitions = pgTable(
     index('idx_inventory_requisitions_rejected_by').on(table.rejectedBy),
     index('idx_inventory_requisitions_issued_by').on(table.issuedBy),
   ],
-);
-
-export const inventoryRequisitionsRelations = relations(
-  inventoryRequisitions,
-  ({ one, many }) => ({
-    department: one(departments, {
-      fields: [inventoryRequisitions.departmentId],
-      references: [departments.id],
-    }),
-    productionOrder: one(productionOrders, {
-      fields: [inventoryRequisitions.productionOrderId],
-      references: [productionOrders.id],
-    }),
-    productionJob: one(productionJobs, {
-      fields: [inventoryRequisitions.productionJobId],
-      references: [productionJobs.id],
-    }),
-    inventoryIssue: one(inventoryIssues, {
-      fields: [inventoryRequisitions.inventoryIssueId],
-      references: [inventoryIssues.id],
-    }),
-    creatorBy: one(users, {
-      fields: [inventoryRequisitions.createdBy],
-      references: [users.id],
-    }),
-    senderBy: one(users, {
-      fields: [inventoryRequisitions.sentBy],
-      references: [users.id],
-    }),
-    approverBy: one(users, {
-      fields: [inventoryRequisitions.approvedBy],
-      references: [users.id],
-    }),
-    rejecterBy: one(users, {
-      fields: [inventoryRequisitions.rejectedBy],
-      references: [users.id],
-    }),
-    issuerBy: one(users, {
-      fields: [inventoryRequisitions.issuedBy],
-      references: [users.id],
-    }),
-    items: many(inventoryRequisitionItems),
-  }),
 );
 
 export type InventoryRequisitionSelect =

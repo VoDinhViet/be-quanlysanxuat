@@ -1,15 +1,8 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  pgEnum,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users';
 import { ncrs } from './ncrs';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 export enum NcrLogAction {
   CREATED = 'CREATED',
@@ -39,7 +32,7 @@ export const ncrLogActionEnum = pgEnum('ncr_log_action', [
 export const ncrLogs = pgTable(
   'ncr_logs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     ncrId: uuid('ncr_id')
       .notNull()
       .references(() => ncrs.id, { onDelete: 'cascade' }),
@@ -48,20 +41,12 @@ export const ncrLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_ncr_logs_ncr_id').on(table.ncrId),
     index('idx_ncr_logs_performed_by').on(table.performedBy),
   ],
 );
-
-export const ncrLogsRelations = relations(ncrLogs, ({ one }) => ({
-  ncr: one(ncrs, { fields: [ncrLogs.ncrId], references: [ncrs.id] }),
-  performerBy: one(users, {
-    fields: [ncrLogs.performedBy],
-    references: [users.id],
-  }),
-}));
 
 export type NcrLogSelect = typeof ncrLogs.$inferSelect;

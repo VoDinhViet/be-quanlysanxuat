@@ -1,0 +1,1027 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3319cda7-1dd6-4e1f-bbae-896840b5a2ef",
+  "prevIds": [
+    "0d115739-e4c1-449a-b537-87b63b748e18"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_bom_items",
+        "n|tbl|public.production_job_bom_items",
+        "e|tbl|public.production_job_bom_items",
+        "n|rel|public.production_job_bom_items",
+        "n|type|public.production_job_bom_items",
+        "n|rel|public.production_job_bom_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.bom_item_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "material_code"
+      ],
+      "writes": [
+        "s|col|public.production_job_materials.material_code",
+        "n|col|public.production_job_materials.material_code",
+        "e|col|public.production_job_materials.material_code"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "material_name"
+      ],
+      "writes": [
+        "s|col|public.production_job_materials.material_name",
+        "n|col|public.production_job_materials.material_name",
+        "e|col|public.production_job_materials.material_name"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "unit_code"
+      ],
+      "writes": [
+        "s|col|public.production_job_materials.unit_code",
+        "n|col|public.production_job_materials.unit_code",
+        "e|col|public.production_job_materials.unit_code"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "unit_name"
+      ],
+      "writes": [
+        "s|col|public.production_job_materials.unit_name",
+        "n|col|public.production_job_materials.unit_name",
+        "e|col|public.production_job_materials.unit_name"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "image_file_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_materials.image_file_id",
+        "n|col|public.production_job_materials.image_file_id",
+        "e|col|public.production_job_materials.image_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_steps",
+        "production_job_bom_item_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_steps.production_job_bom_item_id",
+        "n|col|public.production_job_steps.production_job_bom_item_id",
+        "e|col|public.production_job_steps.production_job_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_steps",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "material_id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_materials.material_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|col|public.production_job_materials.material_id"
+      ],
+      "sqlHash": "78c5c51652698137"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "idx_production_job_bom_items_production_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_bom_items_production_job_id",
+        "n|idx|public.idx_production_job_bom_items_production_job_id",
+        "e|idx|public.idx_production_job_bom_items_production_job_id",
+        "n|rel|public.idx_production_job_bom_items_production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.production_job_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "idx_production_job_bom_items_parent_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_bom_items_parent_id",
+        "n|idx|public.idx_production_job_bom_items_parent_id",
+        "e|idx|public.idx_production_job_bom_items_parent_id",
+        "n|rel|public.idx_production_job_bom_items_parent_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.parent_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "idx_production_job_bom_items_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_bom_items_product_id",
+        "n|idx|public.idx_production_job_bom_items_product_id",
+        "e|idx|public.idx_production_job_bom_items_product_id",
+        "n|rel|public.idx_production_job_bom_items_product_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "idx_production_job_bom_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_bom_items_material_id",
+        "n|idx|public.idx_production_job_bom_items_material_id",
+        "e|idx|public.idx_production_job_bom_items_material_id",
+        "n|rel|public.idx_production_job_bom_items_material_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.material_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_materials",
+        "idx_production_job_materials_image_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_materials_image_file_id",
+        "n|idx|public.idx_production_job_materials_image_file_id",
+        "e|idx|public.idx_production_job_materials_image_file_id",
+        "n|rel|public.idx_production_job_materials_image_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|col|public.production_job_materials.image_file_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_steps",
+        "idx_production_job_steps_production_job_bom_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_steps_production_job_bom_item_id",
+        "n|idx|public.idx_production_job_steps_production_job_bom_item_id",
+        "e|idx|public.idx_production_job_steps_production_job_bom_item_id",
+        "n|rel|public.idx_production_job_steps_production_job_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_steps",
+        "n|sch|public",
+        "n|col|public.production_job_steps.production_job_bom_item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_production_job_id_production_jobs_id_f",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_production_job_id_production_jobs_id_f",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_production_job_id_production_jobs_id_f",
+        "n|con|public.production_job_bom_items.production_job_bom_items_production_job_id_production_jobs_id_f"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_parent_id_production_job_bom_items_id_",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_parent_id_production_job_bom_items_id_",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_parent_id_production_job_bom_items_id_",
+        "n|con|public.production_job_bom_items.production_job_bom_items_parent_id_production_job_bom_items_id_"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.parent_id",
+        "n|col|public.production_job_bom_items.id",
+        "e|uniqueness|public.production_job_bom_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk",
+        "n|con|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk",
+        "n|con|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|fk|public.production_job_materials.production_job_materials_image_file_id_files_id_fk",
+        "n|fk|public.production_job_materials.production_job_materials_image_file_id_files_id_fk",
+        "e|fk|public.production_job_materials.production_job_materials_image_file_id_files_id_fk",
+        "n|con|public.production_job_materials.production_job_materials_image_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.production_job_materials.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_steps"
+      ],
+      "writes": [
+        "s|fk|public.production_job_steps.production_job_steps_production_job_bom_item_id_production_job_",
+        "n|fk|public.production_job_steps.production_job_steps_production_job_bom_item_id_production_job_",
+        "e|fk|public.production_job_steps.production_job_steps_production_job_bom_item_id_production_job_",
+        "n|con|public.production_job_steps.production_job_steps_production_job_bom_item_id_production_job_"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_steps",
+        "n|sch|public",
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_steps.production_job_bom_item_id",
+        "n|col|public.production_job_bom_items.id",
+        "e|uniqueness|public.production_job_bom_items.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "n|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "e|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "n|con|public.production_job_materials.production_job_materials_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.production_job_materials.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ],
+      "sqlHash": "a0cbe8e9dc275ef0"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_bom_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "parent_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "item_type",
+        "type": "bom_item_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "quantity",
+        "type": "numeric(12,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "material_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "material_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "unit_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "unit_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "image_file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "production_job_bom_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "idx_production_job_bom_items_production_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "idx_production_job_bom_items_parent_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "parent_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "idx_production_job_bom_items_product_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "idx_production_job_bom_items_material_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "idx_production_job_materials_image_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "image_file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "idx_production_job_steps_production_job_bom_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_bom_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "production_job_bom_items_production_job_id_production_jobs_id_f",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "production_job_bom_items_parent_id_production_job_bom_items_id_",
+        "nameExplicit": false,
+        "columns": [
+          "parent_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_bom_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "production_job_bom_items_product_id_products_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "production_job_bom_items_material_id_materials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "production_job_materials_image_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "image_file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "production_job_steps_production_job_bom_item_id_production_job_",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_bom_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_bom_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "production_job_bom_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "chk_production_job_bom_items_item_type_target",
+        "value": "(item_type = 'PRODUCT' AND product_id IS NOT NULL AND material_id IS NULL) OR (item_type = 'MATERIAL' AND material_id IS NOT NULL AND product_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "chk_production_job_bom_items_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"material_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"production_job_materials\",\"production_job_materials_material_id_materials_id_fk\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    }
+  ]
+}

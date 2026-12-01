@@ -1,0 +1,92 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0da09593-e713-4441-a19e-6546b8372e66",
+  "prevIds": [
+    "2a6c1b18-4cfe-4176-bf8e-867e40f83463"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_status"
+      ],
+      "writes": [
+        "s|enum|public.production_order_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_order_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_status"
+      ],
+      "writes": [
+        "s|enum|public.production_job_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_order_status\"]",
+      "set": {
+        "values": [
+          "PENDING",
+          "APPROVED",
+          "COMPLETED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_order_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "QUANTITY_UPDATED",
+          "APPROVED",
+          "NOTE_UPDATED",
+          "COMPLETED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_status\"]",
+      "set": {
+        "values": [
+          "PENDING",
+          "IN_PROGRESS",
+          "WAITING_QC",
+          "WAITING_DELIVERY",
+          "COMPLETED"
+        ]
+      }
+    }
+  ]
+}

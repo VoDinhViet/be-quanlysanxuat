@@ -1,0 +1,614 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c7dd80d2-77ea-4755-a7ca-9d448413f641",
+  "prevIds": [
+    "83ffe8d3-9081-4897-b3d8-7a36786f1eaf"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_materials",
+        "n|tbl|public.production_job_materials",
+        "e|tbl|public.production_job_materials",
+        "n|rel|public.production_job_materials",
+        "n|type|public.production_job_materials",
+        "n|rel|public.production_job_materials_pkey",
+        "n|rel|public.uq_production_job_materials_job_material"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_steps"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_steps",
+        "n|tbl|public.production_job_steps",
+        "e|tbl|public.production_job_steps",
+        "n|rel|public.production_job_steps",
+        "n|type|public.production_job_steps",
+        "n|rel|public.production_job_steps_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_materials",
+        "idx_production_job_materials_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_materials_material_id",
+        "n|idx|public.idx_production_job_materials_material_id",
+        "e|idx|public.idx_production_job_materials_material_id",
+        "n|rel|public.idx_production_job_materials_material_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|col|public.production_job_materials.material_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_steps",
+        "idx_production_job_steps_production_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_steps_production_job_id",
+        "n|idx|public.idx_production_job_steps_production_job_id",
+        "e|idx|public.idx_production_job_steps_production_job_id",
+        "n|rel|public.idx_production_job_steps_production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_steps",
+        "n|sch|public",
+        "n|col|public.production_job_steps.production_job_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_steps",
+        "idx_production_job_steps_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_steps_operation_id",
+        "n|idx|public.idx_production_job_steps_operation_id",
+        "e|idx|public.idx_production_job_steps_operation_id",
+        "n|rel|public.idx_production_job_steps_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_steps",
+        "n|sch|public",
+        "n|col|public.production_job_steps.operation_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|fk|public.production_job_materials.production_job_materials_production_job_id_production_jobs_id_f",
+        "n|fk|public.production_job_materials.production_job_materials_production_job_id_production_jobs_id_f",
+        "e|fk|public.production_job_materials.production_job_materials_production_job_id_production_jobs_id_f",
+        "n|con|public.production_job_materials.production_job_materials_production_job_id_production_jobs_id_f"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_job_materials.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "n|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "e|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "n|con|public.production_job_materials.production_job_materials_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "n|col|public.production_job_materials.material_id",
+        "n|col|public.materials.id",
+        "e|uniqueness|public.materials.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_steps"
+      ],
+      "writes": [
+        "s|fk|public.production_job_steps.production_job_steps_production_job_id_production_jobs_id_fk",
+        "n|fk|public.production_job_steps.production_job_steps_production_job_id_production_jobs_id_fk",
+        "e|fk|public.production_job_steps.production_job_steps_production_job_id_production_jobs_id_fk",
+        "n|con|public.production_job_steps.production_job_steps_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_steps",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_job_steps.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_steps"
+      ],
+      "writes": [
+        "s|fk|public.production_job_steps.production_job_steps_operation_id_operations_id_fk",
+        "n|fk|public.production_job_steps.production_job_steps_operation_id_operations_id_fk",
+        "e|fk|public.production_job_steps.production_job_steps_operation_id_operations_id_fk",
+        "n|con|public.production_job_steps.production_job_steps_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_steps",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.production_job_steps.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_materials",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_steps",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "unit_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "required_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "idx_production_job_materials_material_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "idx_production_job_steps_production_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "idx_production_job_steps_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "production_job_materials_production_job_id_production_jobs_id_f",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "production_job_materials_material_id_materials_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "production_job_steps_production_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "production_job_steps_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "production_job_materials_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_steps",
+        "name": "production_job_steps_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "uq_production_job_materials_job_material",
+        "nameExplicit": true,
+        "columns": [
+          "production_job_id",
+          "material_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "chk_production_job_materials_qty",
+        "value": "(unit_qty IS NULL OR unit_qty > 0) AND required_qty > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

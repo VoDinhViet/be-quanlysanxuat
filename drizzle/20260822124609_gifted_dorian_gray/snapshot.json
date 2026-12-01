@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ca9235c5-5de3-490f-8a5d-edd7547b1223",
+  "prevIds": [
+    "9b46ede7-54d2-4bcc-a2cc-bad7c1c735b3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "files",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.files.updated_at",
+        "n|col|public.files.updated_at",
+        "e|col|public.files.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "unit_scopes",
+        "created_at"
+      ],
+      "writes": [
+        "s|col|public.unit_scopes.created_at",
+        "n|col|public.unit_scopes.created_at",
+        "e|col|public.unit_scopes.created_at"
+      ],
+      "reads": [
+        "n|tbl|public.unit_scopes",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "files",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_scopes",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

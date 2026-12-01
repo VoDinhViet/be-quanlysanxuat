@@ -1,0 +1,141 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b064a996-6b6c-4d9c-8405-238b1e66b5f4",
+  "prevIds": [
+    "6f9c4f09-1db4-42d9-a001-7820bcb12866"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "inspection_standard"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.inspection_standard",
+        "n|col|public.iqc_inspections.inspection_standard",
+        "e|col|public.iqc_inspections.inspection_standard"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "inspector_name"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.inspector_name",
+        "n|col|public.iqc_inspections.inspector_name",
+        "e|col|public.iqc_inspections.inspector_name"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "measuring_tools"
+      ],
+      "writes": [
+        "s|col|public.iqc_inspections.measuring_tools",
+        "n|col|public.iqc_inspections.measuring_tools",
+        "e|col|public.iqc_inspections.measuring_tools"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "iqc_inspections",
+        "inspection_date"
+      ],
+      "writes": [
+        "s|colprop|public.iqc_inspections.inspection_date.type",
+        "s|colprop|public.iqc_inspections.inspection_date.default"
+      ],
+      "reads": [
+        "n|tbl|public.iqc_inspections",
+        "n|sch|public",
+        "n|col|public.iqc_inspections.inspection_date"
+      ],
+      "sqlHash": "74525f889511704a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "inspection_standard",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "inspector_name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "iqc_inspections",
+        "name": "measuring_tools",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"iqc_inspections\",\"inspection_date\"]",
+      "set": {
+        "type": "timestamp"
+      }
+    }
+  ]
+}

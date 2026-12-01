@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "684858b8-a8fe-406b-b166-3008135c54af",
+  "prevIds": [
+    "b35ea3fb-3078-4efa-86a6-84dac5f4401f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_revisions",
+        "source_revision_id"
+      ],
+      "writes": [
+        "s|col|public.product_revisions.source_revision_id",
+        "n|col|public.product_revisions.source_revision_id",
+        "e|col|public.product_revisions.source_revision_id"
+      ],
+      "reads": [
+        "n|tbl|public.product_revisions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_revisions"
+      ],
+      "writes": [
+        "s|fk|public.product_revisions.product_revisions_source_revision_id_product_revisions_id_fk",
+        "n|fk|public.product_revisions.product_revisions_source_revision_id_product_revisions_id_fk",
+        "e|fk|public.product_revisions.product_revisions_source_revision_id_product_revisions_id_fk",
+        "n|con|public.product_revisions.product_revisions_source_revision_id_product_revisions_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.product_revisions",
+        "n|sch|public",
+        "n|tbl|public.product_revisions",
+        "n|sch|public",
+        "n|col|public.product_revisions.source_revision_id",
+        "n|col|public.product_revisions.id",
+        "e|uniqueness|public.product_revisions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_revisions",
+        "name": "source_revision_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_revisions",
+        "name": "product_revisions_source_revision_id_product_revisions_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "source_revision_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_revisions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9a66688b-ed63-4e60-9ecc-c9ca421157c6",
+  "prevIds": [
+    "4de9b6fd-2ac0-4104-a333-4300e0bfcf66"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "order_status"
+      ],
+      "writes": [
+        "s|enum|public.order_status",
+        "n|enum|public.order_status",
+        "e|enum|public.order_status",
+        "n|type|public.order_status",
+        "s|colprop|public.orders.status.type",
+        "s|colprop|public.orders.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status"
+      ],
+      "sqlHash": "acc4c95159be25c9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"order_status\"]",
+      "set": {
+        "values": [
+          "CONFIRMED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"status\"]",
+      "set": {
+        "default": "'CONFIRMED'"
+      }
+    }
+  ]
+}

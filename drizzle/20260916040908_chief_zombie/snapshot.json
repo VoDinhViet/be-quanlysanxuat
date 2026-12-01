@@ -1,0 +1,70 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2a21727f-dfc9-4ea1-b3ee-fd4679729fe4",
+  "prevIds": [
+    "dcb5054c-82ae-4531-a23a-a5409db9b49f"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "type"
+      ],
+      "writes": [
+        "s|colprop|public.bom_items.type.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type"
+      ],
+      "sqlHash": "9ee3134e3adf8ece"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_node_shape",
+        "n|ck|public.bom_items.chk_bom_items_node_shape",
+        "e|ck|public.bom_items.chk_bom_items_node_shape",
+        "n|con|public.bom_items.chk_bom_items_node_shape"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type",
+        "n|col|public.bom_items.item_id",
+        "n|col|public.bom_items.code",
+        "n|col|public.bom_items.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "chk_bom_items_node_shape",
+        "value": "(type = 'RM' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL)\n        OR (type = 'PART' AND item_id IS NULL AND code IS NOT NULL AND name IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"type\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

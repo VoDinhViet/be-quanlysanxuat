@@ -1,0 +1,309 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c8755919-c0dd-4a38-9a39-04256f0f1e31",
+  "prevIds": [
+    "dc97b104-71f0-4149-8d6b-356ade40aa85"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "consumable_grade"
+      ],
+      "writes": [
+        "s|col|public.items.consumable_grade",
+        "n|col|public.items.consumable_grade",
+        "e|col|public.items.consumable_grade"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "unit_scope"
+      ],
+      "writes": [
+        "s|enum|public.unit_scope",
+        "n|enum|public.unit_scope",
+        "e|enum|public.unit_scope",
+        "n|type|public.unit_scope",
+        "s|colprop|public.unit_scopes.scope.type",
+        "s|colprop|public.unit_scopes.scope.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.unit_scopes",
+        "n|sch|public",
+        "n|col|public.unit_scopes.scope"
+      ],
+      "sqlHash": "9ed0ec5b3766f3b5"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "upload_type"
+      ],
+      "writes": [
+        "s|enum|public.upload_type",
+        "n|enum|public.upload_type",
+        "e|enum|public.upload_type",
+        "n|type|public.upload_type",
+        "s|colprop|public.files.type.type",
+        "s|colprop|public.files.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.files.type"
+      ],
+      "sqlHash": "fbf626c8f0193898"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_type"
+      ],
+      "writes": [
+        "s|enum|public.item_type",
+        "n|enum|public.item_type",
+        "e|enum|public.item_type",
+        "n|type|public.item_type",
+        "s|colprop|public.items.type.type",
+        "s|colprop|public.items.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.type"
+      ],
+      "sqlHash": "ab1955bc00ce359d"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "bom_node_type"
+      ],
+      "writes": [
+        "s|enum|public.bom_node_type",
+        "n|enum|public.bom_node_type",
+        "e|enum|public.bom_node_type",
+        "n|type|public.bom_node_type",
+        "s|colprop|public.bom_items.type.type",
+        "s|colprop|public.bom_items.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type"
+      ],
+      "sqlHash": "cbc51a9d8e8934f3"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_bom_item_type"
+      ],
+      "writes": [
+        "s|enum|public.production_job_bom_item_type",
+        "n|enum|public.production_job_bom_item_type",
+        "e|enum|public.production_job_bom_item_type",
+        "n|type|public.production_job_bom_item_type",
+        "s|colprop|public.production_job_bom_items.item_type.type",
+        "s|colprop|public.production_job_bom_items.item_type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type"
+      ],
+      "sqlHash": "1802d086e1d6b9bf"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "material_grade"
+      ],
+      "writes": [
+        "s|col|public.items.material_grade",
+        "n|col|public.items.material_grade",
+        "e|col|public.items.material_grade"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type",
+        "e|col|public.production_job_bom_items.item_type"
+      ],
+      "sqlHash": "d8defca3bb69c8be"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_node_shape"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type",
+        "n|col|public.bom_items.item_id",
+        "n|col|public.bom_items.code",
+        "n|col|public.bom_items.name",
+        "n|col|public.bom_items.parent_id",
+        "e|col|public.bom_items.type",
+        "e|col|public.bom_items.item_id",
+        "e|col|public.bom_items.code",
+        "e|col|public.bom_items.name",
+        "e|col|public.bom_items.parent_id"
+      ],
+      "sqlHash": "9391b379629c329b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "consumable_grade",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"items\",\"material_grade\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"unit_scope\"]",
+      "set": {
+        "values": [
+          "PRODUCT",
+          "CONSUMABLE",
+          "SEMI_FINISHED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"upload_type\"]",
+      "set": {
+        "values": [
+          "USER_AVATAR",
+          "CONSUMABLE_IMAGE",
+          "CONSUMABLE_DOCUMENT",
+          "PRODUCT_IMAGE",
+          "PRODUCT_DOCUMENT",
+          "SUPPLIER_LOGO",
+          "SUPPLIER_DOCUMENT",
+          "BOM_ITEM_DRAWING",
+          "ORDER_DOCUMENT",
+          "IQC_EVIDENCE",
+          "IQC_DISPOSITION_EVIDENCE",
+          "OQC_EVIDENCE",
+          "OQC_DISPOSITION_EVIDENCE",
+          "PRODUCTION_OPERATION_EVIDENCE",
+          "SUPPLIER_RETURN_EVIDENCE",
+          "ITEM_DOCUMENT"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"item_type\"]",
+      "set": {
+        "values": [
+          "FG",
+          "CONSUMABLE"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"bom_node_type\"]",
+      "set": {
+        "values": [
+          "COMPONENT",
+          "CONSUMABLE",
+          "ROOT"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_bom_item_type\"]",
+      "set": {
+        "values": [
+          "FG",
+          "COMPONENT",
+          "CONSUMABLE"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_job_bom_items\",\"chk_production_job_bom_items_item_type\"]",
+      "set": {
+        "value": "item_type IN ('FG', 'COMPONENT', 'CONSUMABLE')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"bom_items\",\"chk_bom_items_node_shape\"]",
+      "set": {
+        "value": "(type = 'CONSUMABLE' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL)\n        OR (type = 'COMPONENT' AND item_id IS NULL AND code IS NOT NULL AND name IS NOT NULL)\n        OR (type = 'ROOT' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL\n          AND parent_id IS NULL)"
+      }
+    }
+  ]
+}

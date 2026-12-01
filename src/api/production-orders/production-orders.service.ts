@@ -201,7 +201,7 @@ export class ProductionOrdersService {
     productionOrdersId: string,
   ): Promise<ProductionOrderDetailResDto> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
-      where: eq(productionOrders.id, productionOrdersId),
+      where: { id: productionOrdersId },
       with: {
         order: { with: { client: true } },
         ncr: { columns: { code: true } },
@@ -251,7 +251,7 @@ export class ProductionOrdersService {
   ): Promise<ProductionOrderDetailResDto> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
       columns: { id: true, status: true },
-      where: eq(productionOrders.id, productionOrdersId),
+      where: { id: productionOrdersId },
       with: {
         order: { columns: { deletedAt: true, status: true } },
         items: {
@@ -581,26 +581,28 @@ export class ProductionOrdersService {
   ): Promise<OffsetPaginatedDto<ProductionOrderLogResDto>> {
     const exists = await this.db.query.productionOrders.findFirst({
       columns: { id: true },
-      where: eq(productionOrders.id, productionOrdersId),
+      where: { id: productionOrdersId },
     });
     if (!exists) {
       throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);
     }
 
-    const where = eq(productionOrderLogs.productionOrderId, productionOrdersId);
-    const [rows, [{ total }]] = await Promise.all([
+    const [logs, [{ total }]] = await Promise.all([
       this.db.query.productionOrderLogs.findMany({
-        where,
+        where: { productionOrderId: productionOrdersId },
         with: { performerBy: true },
-        orderBy: desc(productionOrderLogs.createdAt),
+        orderBy: { createdAt: 'desc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(productionOrderLogs).where(where),
+      this.db
+        .select({ total: count() })
+        .from(productionOrderLogs)
+        .where(eq(productionOrderLogs.productionOrderId, productionOrdersId)),
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionOrderLogResDto, rows, {
+      plainToInstance(ProductionOrderLogResDto, logs, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -615,7 +617,7 @@ export class ProductionOrdersService {
   ): Promise<ProductionOrderDetailResDto> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
       columns: { id: true, code: true },
-      where: eq(productionOrders.id, productionOrdersId),
+      where: { id: productionOrdersId },
     });
     if (!productionOrder) {
       throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);
@@ -656,7 +658,7 @@ export class ProductionOrdersService {
   ): Promise<void> {
     const exists = await this.db.query.productionOrders.findFirst({
       columns: { id: true },
-      where: eq(productionOrders.id, productionOrdersId),
+      where: { id: productionOrdersId },
     });
     if (!exists) {
       throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);

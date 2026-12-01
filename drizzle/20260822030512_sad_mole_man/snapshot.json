@@ -1,0 +1,864 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9a94364f-6449-499c-adb0-7a46267f513b",
+  "prevIds": [
+    "f7f424b9-1c58-4994-b96c-7cb7e7419f60"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_rules"
+      ],
+      "writes": [
+        "s|tbl|public.qc_aql_rules",
+        "n|tbl|public.qc_aql_rules",
+        "e|tbl|public.qc_aql_rules",
+        "n|rel|public.qc_aql_rules",
+        "n|type|public.qc_aql_rules",
+        "n|rel|public.qc_aql_rules_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_plans"
+      ],
+      "writes": [
+        "s|tbl|public.qc_aql_plans",
+        "n|tbl|public.qc_aql_plans",
+        "e|tbl|public.qc_aql_plans",
+        "n|rel|public.qc_aql_plans",
+        "n|type|public.qc_aql_plans",
+        "n|rel|public.qc_aql_plans_pkey",
+        "n|rel|public.qc_aql_plans_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.qc_inspection_level"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "qc_aql_rules",
+        "uq_qc_aql_rules_plan_lot_min"
+      ],
+      "writes": [
+        "s|idx|public.uq_qc_aql_rules_plan_lot_min",
+        "n|idx|public.uq_qc_aql_rules_plan_lot_min",
+        "e|idx|public.uq_qc_aql_rules_plan_lot_min",
+        "n|rel|public.uq_qc_aql_rules_plan_lot_min"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_rules",
+        "n|sch|public",
+        "n|col|public.qc_aql_rules.aql_plan_id",
+        "n|col|public.qc_aql_rules.lot_size_min"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "qc_aql_rules",
+        "idx_qc_aql_rules_plan_id_lot_max"
+      ],
+      "writes": [
+        "s|idx|public.idx_qc_aql_rules_plan_id_lot_max",
+        "n|idx|public.idx_qc_aql_rules_plan_id_lot_max",
+        "e|idx|public.idx_qc_aql_rules_plan_id_lot_max",
+        "n|rel|public.idx_qc_aql_rules_plan_id_lot_max"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_rules",
+        "n|sch|public",
+        "n|col|public.qc_aql_rules.aql_plan_id",
+        "n|col|public.qc_aql_rules.lot_size_max"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "qc_aql_plans",
+        "idx_qc_aql_plans_is_active"
+      ],
+      "writes": [
+        "s|idx|public.idx_qc_aql_plans_is_active",
+        "n|idx|public.idx_qc_aql_plans_is_active",
+        "e|idx|public.idx_qc_aql_plans_is_active",
+        "n|rel|public.idx_qc_aql_plans_is_active"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public",
+        "n|col|public.qc_aql_plans.is_active"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "qc_aql_plans",
+        "uq_qc_aql_plans_level_aql_active"
+      ],
+      "writes": [
+        "s|idx|public.uq_qc_aql_plans_level_aql_active",
+        "n|idx|public.uq_qc_aql_plans_level_aql_active",
+        "e|idx|public.uq_qc_aql_plans_level_aql_active",
+        "n|rel|public.uq_qc_aql_plans_level_aql_active"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public",
+        "n|col|public.qc_aql_plans.inspection_level",
+        "n|col|public.qc_aql_plans.aql_level"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_rules"
+      ],
+      "writes": [
+        "s|fk|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk",
+        "n|fk|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk",
+        "e|fk|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk",
+        "n|con|public.qc_aql_rules.qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_rules",
+        "n|sch|public",
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public",
+        "n|col|public.qc_aql_rules.aql_plan_id",
+        "n|col|public.qc_aql_plans.id",
+        "e|uniqueness|public.qc_aql_plans.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_plans"
+      ],
+      "writes": [
+        "s|fk|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk",
+        "n|fk|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk",
+        "e|fk|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk",
+        "n|con|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.qc_aql_plans.approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_plans"
+      ],
+      "writes": [
+        "s|fk|public.qc_aql_plans.qc_aql_plans_created_by_users_id_fk",
+        "n|fk|public.qc_aql_plans.qc_aql_plans_created_by_users_id_fk",
+        "e|fk|public.qc_aql_plans.qc_aql_plans_created_by_users_id_fk",
+        "n|con|public.qc_aql_plans.qc_aql_plans_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.qc_aql_plans.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "qc_aql_rules",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "qc_aql_plans",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "aql_plan_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "code_letter",
+        "type": "varchar(2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "lot_size_min",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "lot_size_max",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "sample_size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "acceptance_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "rejection_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "standard",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "inspection_level",
+        "type": "qc_inspection_level",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "aql_level",
+        "type": "numeric(4,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "uq_qc_aql_rules_plan_lot_min",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "aql_plan_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lot_size_min",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "idx_qc_aql_rules_plan_id_lot_max",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "aql_plan_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lot_size_max",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "idx_qc_aql_plans_is_active",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "is_active",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "uq_qc_aql_plans_level_aql_active",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inspection_level",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "aql_level",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "is_active",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "qc_aql_rules_aql_plan_id_qc_aql_plans_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "aql_plan_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "qc_aql_plans",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "qc_aql_plans_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "qc_aql_plans_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "qc_aql_rules_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "qc_aql_plans_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "qc_aql_plans_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "chk_qc_aql_rules_lot_size_min_positive",
+        "value": "lot_size_min >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "chk_qc_aql_rules_lot_size_range",
+        "value": "lot_size_max IS NULL OR lot_size_max >= lot_size_min",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "chk_qc_aql_rules_sample_size_positive",
+        "value": "sample_size > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "chk_qc_aql_rules_ac_non_negative",
+        "value": "acceptance_number >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_rules",
+        "name": "chk_qc_aql_rules_re_gt_ac",
+        "value": "rejection_number > acceptance_number",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_aql_plans",
+        "name": "chk_qc_aql_plans_aql_level_positive",
+        "value": "aql_level > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

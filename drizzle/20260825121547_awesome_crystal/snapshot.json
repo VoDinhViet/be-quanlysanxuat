@@ -1,0 +1,82 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d54e5669-25dd-47e6-874e-20a7b3350af8",
+  "prevIds": [
+    "a4cc84db-8960-4257-83bf-b946dac2ddba"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "credentials"
+      ],
+      "writes": [
+        "s|uq|public.credentials.credentials_username_unique",
+        "n|uq|public.credentials.credentials_username_unique",
+        "e|uq|public.credentials.credentials_username_unique",
+        "n|con|public.credentials.credentials_username_unique",
+        "n|rel|public.credentials_username_unique"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "e|col|public.credentials.username"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.credentials.username"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "credentials",
+        "uq_credentials_username_lower"
+      ],
+      "writes": [
+        "s|idx|public.uq_credentials_username_lower",
+        "n|idx|public.uq_credentials_username_lower",
+        "e|idx|public.uq_credentials_username_lower",
+        "n|rel|public.uq_credentials_username_lower"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credentials",
+        "name": "uq_credentials_username_lower",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"username\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"credentials\",\"credentials_username_unique\"]"
+    }
+  ]
+}

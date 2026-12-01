@@ -4,8 +4,10 @@ import { Test } from '@nestjs/testing';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/postgres-js';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { DRIZZLE } from '../../database/database.module';
+import { supplierReturns } from '../../database/schemas';
 import { chainable } from '../../test-utils/chainable-mock';
 import { FilesService } from '../files/files.service';
 import { InventoryPostingService } from '../inventory/inventory-posting.service';
@@ -22,14 +24,17 @@ describe('SupplierReturnsService list filters', () => {
 
   const listQuery = (overrides: Partial<GetSupplierReturnsReqDto>) =>
     Object.assign(new GetSupplierReturnsReqDto(), overrides);
+  const filterOfFirstCall = () => {
+    const { where } = (findMany.mock.calls[0] as unknown[])[0] as {
+      where: { RAW: (table: typeof supplierReturns) => unknown };
+    };
+    return where.RAW(supplierReturns);
+  };
   const renderedFilter = async (
     overrides: Partial<GetSupplierReturnsReqDto>,
   ) => {
     await service.getSupplierReturns(listQuery(overrides));
-    const { where } = (findMany.mock.calls[0] as unknown[])[0] as {
-      where: unknown;
-    };
-    return renderSql(where);
+    return renderSql(filterOfFirstCall());
   };
 
   beforeEach(async () => {
@@ -95,9 +100,6 @@ describe('SupplierReturnsService list filters', () => {
   it('sends no condition at all when no filter is given', async () => {
     await service.getSupplierReturns(listQuery({}));
 
-    const { where } = (findMany.mock.calls[0] as unknown[])[0] as {
-      where: unknown;
-    };
-    expect(where).toBeUndefined();
+    expect(filterOfFirstCall()).toBe(EmptyFilter);
   });
 });

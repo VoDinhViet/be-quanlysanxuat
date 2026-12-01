@@ -1,0 +1,163 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05d924fd-14f3-4d02-9b0b-719b610b295c",
+  "prevIds": [
+    "1f787fd0-cfbe-4c42-8fd6-3ad33bbfaad7"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "upload_type"
+      ],
+      "writes": [
+        "s|enum|public.upload_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "drawing_file_id"
+      ],
+      "writes": [
+        "s|col|public.bom_items.drawing_file_id",
+        "n|col|public.bom_items.drawing_file_id",
+        "e|col|public.bom_items.drawing_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "idx_bom_items_drawing_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_items_drawing_file_id",
+        "n|idx|public.idx_bom_items_drawing_file_id",
+        "e|idx|public.idx_bom_items_drawing_file_id",
+        "n|rel|public.idx_bom_items_drawing_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.drawing_file_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_drawing_file_id_files_id_fk",
+        "n|fk|public.bom_items.bom_items_drawing_file_id_files_id_fk",
+        "e|fk|public.bom_items.bom_items_drawing_file_id_files_id_fk",
+        "n|con|public.bom_items.bom_items_drawing_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.bom_items.drawing_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "drawing_file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "idx_bom_items_drawing_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "drawing_file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "bom_items_drawing_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "drawing_file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"upload_type\"]",
+      "set": {
+        "values": [
+          "USER_AVATAR",
+          "MATERIAL_IMAGE",
+          "MATERIAL_DOCUMENT",
+          "PRODUCT_IMAGE",
+          "PRODUCT_DOCUMENT",
+          "SUPPLIER_LOGO",
+          "SUPPLIER_DOCUMENT",
+          "BOM_ITEM_DRAWING"
+        ]
+      }
+    }
+  ]
+}

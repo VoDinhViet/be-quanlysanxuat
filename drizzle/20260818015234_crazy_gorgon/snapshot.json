@@ -1,0 +1,1207 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bb4e32e6-c01f-4d00-9eaf-ca3066d9c1f2",
+  "prevIds": [
+    "c5050687-7c11-4317-9ed2-f663ef12bdc5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "delivery_method"
+      ],
+      "writes": [
+        "s|enum|public.delivery_method",
+        "n|enum|public.delivery_method",
+        "e|enum|public.delivery_method",
+        "n|type|public.delivery_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "outbound_order_status"
+      ],
+      "writes": [
+        "s|enum|public.outbound_order_status",
+        "n|enum|public.outbound_order_status",
+        "e|enum|public.outbound_order_status",
+        "n|type|public.outbound_order_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_orders"
+      ],
+      "writes": [
+        "s|tbl|public.outbound_orders",
+        "n|tbl|public.outbound_orders",
+        "e|tbl|public.outbound_orders",
+        "n|rel|public.outbound_orders",
+        "n|type|public.outbound_orders",
+        "n|rel|public.outbound_orders_pkey",
+        "n|rel|public.outbound_orders_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.delivery_method",
+        "n|enum|public.outbound_order_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_order_items"
+      ],
+      "writes": [
+        "s|tbl|public.outbound_order_items",
+        "n|tbl|public.outbound_order_items",
+        "e|tbl|public.outbound_order_items",
+        "n|rel|public.outbound_order_items",
+        "n|type|public.outbound_order_items",
+        "n|rel|public.outbound_order_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_client_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_client_id",
+        "n|idx|public.idx_outbound_orders_client_id",
+        "e|idx|public.idx_outbound_orders_client_id",
+        "n|rel|public.idx_outbound_orders_client_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_warehouse_id",
+        "n|idx|public.idx_outbound_orders_warehouse_id",
+        "e|idx|public.idx_outbound_orders_warehouse_id",
+        "n|rel|public.idx_outbound_orders_warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_status",
+        "n|idx|public.idx_outbound_orders_status",
+        "e|idx|public.idx_outbound_orders_status",
+        "n|rel|public.idx_outbound_orders_status"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_delivery_date"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_delivery_date",
+        "n|idx|public.idx_outbound_orders_delivery_date",
+        "e|idx|public.idx_outbound_orders_delivery_date",
+        "n|rel|public.idx_outbound_orders_delivery_date"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.delivery_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_created_by",
+        "n|idx|public.idx_outbound_orders_created_by",
+        "e|idx|public.idx_outbound_orders_created_by",
+        "n|rel|public.idx_outbound_orders_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_order_items",
+        "idx_outbound_order_items_outbound_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_order_items_outbound_order_id",
+        "n|idx|public.idx_outbound_order_items_outbound_order_id",
+        "e|idx|public.idx_outbound_order_items_outbound_order_id",
+        "n|rel|public.idx_outbound_order_items_outbound_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.outbound_order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_order_items",
+        "idx_outbound_order_items_order_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_order_items_order_item_id",
+        "n|idx|public.idx_outbound_order_items_order_item_id",
+        "e|idx|public.idx_outbound_order_items_order_item_id",
+        "n|rel|public.idx_outbound_order_items_order_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.order_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_order_items",
+        "idx_outbound_order_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_order_items_item_id",
+        "n|idx|public.idx_outbound_order_items_item_id",
+        "e|idx|public.idx_outbound_order_items_item_id",
+        "n|rel|public.idx_outbound_order_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_order_items",
+        "idx_outbound_order_items_production_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_order_items_production_job_id",
+        "n|idx|public.idx_outbound_order_items_production_job_id",
+        "e|idx|public.idx_outbound_order_items_production_job_id",
+        "n|rel|public.idx_outbound_order_items_production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.production_job_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_orders"
+      ],
+      "writes": [
+        "s|fk|public.outbound_orders.outbound_orders_client_id_clients_id_fk",
+        "n|fk|public.outbound_orders.outbound_orders_client_id_clients_id_fk",
+        "e|fk|public.outbound_orders.outbound_orders_client_id_clients_id_fk",
+        "n|con|public.outbound_orders.outbound_orders_client_id_clients_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.outbound_orders.client_id",
+        "n|col|public.clients.id",
+        "e|uniqueness|public.clients.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_orders"
+      ],
+      "writes": [
+        "s|fk|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk",
+        "n|fk|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk",
+        "e|fk|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk",
+        "n|con|public.outbound_orders.outbound_orders_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|tbl|public.warehouses",
+        "n|sch|public",
+        "n|col|public.outbound_orders.warehouse_id",
+        "n|col|public.warehouses.id",
+        "e|uniqueness|public.warehouses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_orders"
+      ],
+      "writes": [
+        "s|fk|public.outbound_orders.outbound_orders_created_by_users_id_fk",
+        "n|fk|public.outbound_orders.outbound_orders_created_by_users_id_fk",
+        "e|fk|public.outbound_orders.outbound_orders_created_by_users_id_fk",
+        "n|con|public.outbound_orders.outbound_orders_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.outbound_orders.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_order_items"
+      ],
+      "writes": [
+        "s|fk|public.outbound_order_items.outbound_order_items_outbound_order_id_outbound_orders_id_fk",
+        "n|fk|public.outbound_order_items.outbound_order_items_outbound_order_id_outbound_orders_id_fk",
+        "e|fk|public.outbound_order_items.outbound_order_items_outbound_order_id_outbound_orders_id_fk",
+        "n|con|public.outbound_order_items.outbound_order_items_outbound_order_id_outbound_orders_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.outbound_order_id",
+        "n|col|public.outbound_orders.id",
+        "e|uniqueness|public.outbound_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_order_items"
+      ],
+      "writes": [
+        "s|fk|public.outbound_order_items.outbound_order_items_order_item_id_order_items_id_fk",
+        "n|fk|public.outbound_order_items.outbound_order_items_order_item_id_order_items_id_fk",
+        "e|fk|public.outbound_order_items.outbound_order_items_order_item_id_order_items_id_fk",
+        "n|con|public.outbound_order_items.outbound_order_items_order_item_id_order_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.order_item_id",
+        "n|col|public.order_items.id",
+        "e|uniqueness|public.order_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_order_items"
+      ],
+      "writes": [
+        "s|fk|public.outbound_order_items.outbound_order_items_item_id_items_id_fk",
+        "n|fk|public.outbound_order_items.outbound_order_items_item_id_items_id_fk",
+        "e|fk|public.outbound_order_items.outbound_order_items_item_id_items_id_fk",
+        "n|con|public.outbound_order_items.outbound_order_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_order_items"
+      ],
+      "writes": [
+        "s|fk|public.outbound_order_items.outbound_order_items_production_job_id_production_jobs_id_fk",
+        "n|fk|public.outbound_order_items.outbound_order_items_production_job_id_production_jobs_id_fk",
+        "e|fk|public.outbound_order_items.outbound_order_items_production_job_id_production_jobs_id_fk",
+        "n|con|public.outbound_order_items.outbound_order_items_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outbound_orders",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outbound_order_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delivery_method",
+        "values": [
+          "ON_SITE",
+          "EXPRESS"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outbound_order_status",
+        "values": [
+          "DRAFT",
+          "PENDING_APPROVAL",
+          "PENDING_DELIVERY",
+          "DELIVERED",
+          "CANCELLED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "warehouse_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "delivery_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "delivery_method",
+        "type": "delivery_method",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "status",
+        "type": "outbound_order_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'DRAFT'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "outbound_order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "order_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "idx_outbound_orders_client_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "idx_outbound_orders_warehouse_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "idx_outbound_orders_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "idx_outbound_orders_delivery_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "delivery_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "idx_outbound_orders_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "idx_outbound_order_items_outbound_order_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outbound_order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "idx_outbound_order_items_order_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "idx_outbound_order_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "idx_outbound_order_items_production_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "outbound_orders_client_id_clients_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "clients",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "outbound_orders_warehouse_id_warehouses_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "warehouse_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "warehouses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "outbound_orders_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "outbound_order_items_outbound_order_id_outbound_orders_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "outbound_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outbound_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "outbound_order_items_order_item_id_order_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "order_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "order_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "outbound_order_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "outbound_order_items_production_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "outbound_orders_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "outbound_order_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "outbound_orders_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "chk_outbound_order_items_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

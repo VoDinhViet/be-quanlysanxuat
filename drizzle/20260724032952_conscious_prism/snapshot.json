@@ -1,0 +1,158 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a6cd05ec-74ea-45eb-8e7d-a47d2a6d0249",
+  "prevIds": [
+    "ebd02450-4b21-4bc7-a988-a6b8662f7bb8"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_sales_staff_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_sales_staff_id",
+        "n|idx|public.idx_orders_sales_staff_id",
+        "e|idx|public.idx_orders_sales_staff_id",
+        "n|rel|public.idx_orders_sales_staff_id"
+      ],
+      "reads": [
+        "e|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.sales_staff_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "staff_id"
+      ],
+      "writes": [
+        "s|col|public.orders.staff_id",
+        "n|col|public.orders.staff_id",
+        "e|col|public.orders.staff_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_staff_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_staff_id",
+        "n|idx|public.idx_orders_staff_id",
+        "e|idx|public.idx_orders_staff_id",
+        "n|rel|public.idx_orders_staff_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.staff_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_staff_id_users_id_fk",
+        "n|fk|public.orders.orders_staff_id_users_id_fk",
+        "e|fk|public.orders.orders_staff_id_users_id_fk",
+        "n|con|public.orders.orders_staff_id_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.orders.staff_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "staff_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "idx_orders_staff_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "staff_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_staff_id_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "staff_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_orders_sales_staff_id\"]"
+    }
+  ]
+}

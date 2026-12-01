@@ -1,0 +1,75 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c310128c-983c-4be9-8954-df9296233cfa",
+  "prevIds": [
+    "b6bf317b-c5be-4b9d-aa0c-18e6ba07d38a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_job_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "snapshot_edited_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.snapshot_edited_at",
+        "n|col|public.production_jobs.snapshot_edited_at",
+        "e|col|public.production_jobs.snapshot_edited_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "snapshot_edited_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "STARTED",
+          "WAITING_QC",
+          "WAITING_DELIVERY",
+          "COMPLETED",
+          "ITEMS_EDITED"
+        ]
+      }
+    }
+  ]
+}

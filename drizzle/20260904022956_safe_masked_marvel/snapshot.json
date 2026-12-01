@@ -1,0 +1,387 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cabf4332-424f-43b3-a318-815786793215",
+  "prevIds": [
+    "17cc4b58-322c-46aa-bced-b8e5fa9c7da9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_request_log_action"
+      ],
+      "writes": [
+        "s|enum|public.payment_request_log_action",
+        "n|enum|public.payment_request_log_action",
+        "e|enum|public.payment_request_log_action",
+        "n|type|public.payment_request_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_request_logs"
+      ],
+      "writes": [
+        "s|tbl|public.payment_request_logs",
+        "n|tbl|public.payment_request_logs",
+        "e|tbl|public.payment_request_logs",
+        "n|rel|public.payment_request_logs",
+        "n|type|public.payment_request_logs",
+        "n|rel|public.payment_request_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.payment_request_log_action"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "cancellation_reason"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.cancellation_reason",
+        "n|col|public.payment_requests.cancellation_reason",
+        "e|col|public.payment_requests.cancellation_reason"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_request_logs",
+        "idx_payment_request_logs_payment_request_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_payment_request_logs_payment_request_id",
+        "n|idx|public.idx_payment_request_logs_payment_request_id",
+        "e|idx|public.idx_payment_request_logs_payment_request_id",
+        "n|rel|public.idx_payment_request_logs_payment_request_id"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_logs",
+        "n|sch|public",
+        "n|col|public.payment_request_logs.payment_request_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_request_logs",
+        "idx_payment_request_logs_performed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_payment_request_logs_performed_by",
+        "n|idx|public.idx_payment_request_logs_performed_by",
+        "e|idx|public.idx_payment_request_logs_performed_by",
+        "n|rel|public.idx_payment_request_logs_performed_by"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_logs",
+        "n|sch|public",
+        "n|col|public.payment_request_logs.performed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_request_logs"
+      ],
+      "writes": [
+        "s|fk|public.payment_request_logs.payment_request_logs_payment_request_id_payment_requests_id_fk",
+        "n|fk|public.payment_request_logs.payment_request_logs_payment_request_id_payment_requests_id_fk",
+        "e|fk|public.payment_request_logs.payment_request_logs_payment_request_id_payment_requests_id_fk",
+        "n|con|public.payment_request_logs.payment_request_logs_payment_request_id_payment_requests_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_logs",
+        "n|sch|public",
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_request_logs.payment_request_id",
+        "n|col|public.payment_requests.id",
+        "e|uniqueness|public.payment_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_request_logs"
+      ],
+      "writes": [
+        "s|fk|public.payment_request_logs.payment_request_logs_performed_by_users_id_fk",
+        "n|fk|public.payment_request_logs.payment_request_logs_performed_by_users_id_fk",
+        "e|fk|public.payment_request_logs.payment_request_logs_performed_by_users_id_fk",
+        "n|con|public.payment_request_logs.payment_request_logs_performed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.payment_request_logs.performed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payment_request_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payment_request_log_action",
+        "values": [
+          "CREATED",
+          "PAID",
+          "CANCELLED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "cancellation_reason",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "payment_request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "action",
+        "type": "payment_request_log_action",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "content",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "performed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "idx_payment_request_logs_payment_request_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "payment_request_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "idx_payment_request_logs_performed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "performed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "payment_request_logs_payment_request_id_payment_requests_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "payment_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payment_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "payment_request_logs_performed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "performed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_logs",
+        "name": "payment_request_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   date,
@@ -13,9 +13,9 @@ import {
 
 import { paymentTermEnum } from '../suppliers/supplier-payment-info';
 import { suppliers } from '../suppliers/suppliers';
-import { purchaseOrderItems } from './purchase-order-items';
 import { purchaseQuotations } from './purchase-quotations';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum PurchaseOrderStatus {
   PENDING_CONFIRMATION = 'PENDING_CONFIRMATION',
@@ -38,7 +38,7 @@ export const purchaseOrderStatusEnum = pgEnum('purchase_order_status', [
 export const purchaseOrders = pgTable(
   'purchase_orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -101,11 +101,7 @@ export const purchaseOrders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_purchase_orders_supplier_id').on(table.supplierId),
@@ -126,41 +122,6 @@ export const purchaseOrders = pgTable(
       sql`advance_payment_amount >= 0`,
     ),
   ],
-);
-
-export const purchaseOrdersRelations = relations(
-  purchaseOrders,
-  ({ one, many }) => ({
-    supplier: one(suppliers, {
-      fields: [purchaseOrders.supplierId],
-      references: [suppliers.id],
-    }),
-    quotation: one(purchaseQuotations, {
-      fields: [purchaseOrders.quotationId],
-      references: [purchaseQuotations.id],
-    }),
-    assignedUser: one(users, {
-      fields: [purchaseOrders.assignedUserId],
-      references: [users.id],
-    }),
-    ordererBy: one(users, {
-      fields: [purchaseOrders.orderedBy],
-      references: [users.id],
-    }),
-    cancellerBy: one(users, {
-      fields: [purchaseOrders.cancelledBy],
-      references: [users.id],
-    }),
-    closerBy: one(users, {
-      fields: [purchaseOrders.closedBy],
-      references: [users.id],
-    }),
-    creatorBy: one(users, {
-      fields: [purchaseOrders.createdBy],
-      references: [users.id],
-    }),
-    items: many(purchaseOrderItems),
-  }),
 );
 
 export type PurchaseOrderSelect = typeof purchaseOrders.$inferSelect;

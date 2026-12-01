@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { QueryMockArgs } from '../../test-utils/chainable-mock';
 import { DRIZZLE } from '../../database/database.module';
@@ -25,7 +26,8 @@ describe('CountriesService', () => {
 
     const [queryArgs] = mockDb.query.countries.findMany.mock
       .calls[0] as QueryMockArgs[];
-    expect(queryArgs.where).toBeUndefined();
+    const where = queryArgs.where as { RAW: (table: object) => unknown };
+    expect(where.RAW({})).toBe(EmptyFilter);
     expect(queryArgs.orderBy).toBeDefined();
     expect(countries).toEqual([
       { id: 'country-1', code: 'VN', name: 'Việt Nam', logoUrl: null },

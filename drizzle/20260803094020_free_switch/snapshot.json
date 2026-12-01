@@ -1,0 +1,144 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8ac2bd1f-2694-420a-867d-1d2f1580ccee",
+  "prevIds": [
+    "c111b862-83cc-4b6d-ae3f-1739474e5701"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "completed_quantity"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.completed_quantity",
+        "n|col|public.production_job_operations.completed_quantity",
+        "e|col|public.production_job_operations.completed_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "completed_date"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.completed_date",
+        "n|col|public.production_job_operations.completed_date",
+        "e|col|public.production_job_operations.completed_date"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.updated_at",
+        "n|col|public.production_job_operations.updated_at",
+        "e|col|public.production_job_operations.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operations"
+      ],
+      "writes": [
+        "s|ck|public.production_job_operations.chk_production_job_operations_completed_quantity_non_negative",
+        "n|ck|public.production_job_operations.chk_production_job_operations_completed_quantity_non_negative",
+        "e|ck|public.production_job_operations.chk_production_job_operations_completed_quantity_non_negative",
+        "n|con|public.production_job_operations.chk_production_job_operations_completed_quantity_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.completed_quantity"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "completed_quantity",
+        "type": "numeric(12,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "completed_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "chk_production_job_operations_completed_quantity_non_negative",
+        "value": "completed_quantity >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

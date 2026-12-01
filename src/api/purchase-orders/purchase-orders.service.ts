@@ -42,7 +42,6 @@ import {
   purchaseRequestItems,
   purchaseRequests,
   PurchaseOrderStatus,
-  users,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query';
@@ -254,7 +253,7 @@ export class PurchaseOrdersService {
     // phần tử (mất kiểu cụ thể, sập về `any[]`).
     const entities = ids.length
       ? await this.db.query.purchaseOrders.findMany({
-          where: inArray(purchaseOrders.id, ids),
+          where: { id: { in: ids } },
           with: {
             supplier: true,
             quotation: true,
@@ -451,7 +450,7 @@ export class PurchaseOrdersService {
 
   private async findPurchaseOrderDetail(purchaseOrderId: string) {
     const order = await this.db.query.purchaseOrders.findFirst({
-      where: eq(purchaseOrders.id, purchaseOrderId),
+      where: { id: purchaseOrderId },
       with: {
         supplier: true,
         quotation: true,
@@ -624,7 +623,7 @@ export class PurchaseOrdersService {
             },
           },
         },
-        where: eq(purchaseOrders.id, purchaseOrderId),
+        where: { id: purchaseOrderId },
       });
 
       if (!purchaseOrder) {
@@ -676,10 +675,7 @@ export class PurchaseOrdersService {
 
     const item = await this.db.query.purchaseOrderItems.findFirst({
       columns: { id: true, quotationUnit: true },
-      where: and(
-        eq(purchaseOrderItems.id, purchaseOrderItemId),
-        eq(purchaseOrderItems.purchaseOrderId, purchaseOrderId),
-      ),
+      where: { id: purchaseOrderItemId, purchaseOrderId },
     });
 
     if (!item) {
@@ -713,7 +709,7 @@ export class PurchaseOrdersService {
         expectedDate: true,
         paymentTerm: true,
       },
-      where: eq(purchaseOrders.id, purchaseOrderId),
+      where: { id: purchaseOrderId },
     });
 
     if (!order?.expectedDate) {
@@ -725,7 +721,7 @@ export class PurchaseOrdersService {
 
     const orderItems = await this.db.query.purchaseOrderItems.findMany({
       columns: { unitPrice: true },
-      where: eq(purchaseOrderItems.purchaseOrderId, purchaseOrderId),
+      where: { purchaseOrderId },
     });
 
     if (orderItems.some((item) => item.unitPrice === null)) {
@@ -1128,7 +1124,7 @@ export class PurchaseOrdersService {
   ) {
     const order = await this.db.query.purchaseOrders.findFirst({
       columns: { id: true, status: true },
-      where: eq(purchaseOrders.id, purchaseOrderId),
+      where: { id: purchaseOrderId },
     });
 
     if (!order) {
@@ -1146,7 +1142,7 @@ export class PurchaseOrdersService {
     const order = await this.db.query.purchaseOrders.findFirst({
       columns: { id: true, status: true, code: true, quotationId: true },
       with: { quotation: { columns: { status: true } } },
-      where: eq(purchaseOrders.id, purchaseOrderId),
+      where: { id: purchaseOrderId },
     });
 
     if (!order) {
@@ -1165,7 +1161,7 @@ export class PurchaseOrdersService {
   ): Promise<void> {
     const existing = await this.db.query.users.findFirst({
       columns: { id: true },
-      where: eq(users.id, assignedUserId),
+      where: { id: assignedUserId },
     });
 
     if (!existing) {

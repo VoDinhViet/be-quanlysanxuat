@@ -1,0 +1,211 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b6af7a76-5161-4862-add8-fe7b4b16a7f4",
+  "prevIds": [
+    "d55a2c04-baab-4a60-8116-e39cb5df5cbb"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "country"
+      ],
+      "writes": [
+        "s|col|public.suppliers.country",
+        "n|col|public.suppliers.country",
+        "e|col|public.suppliers.country"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "bank_name"
+      ],
+      "writes": [
+        "s|col|public.suppliers.bank_name",
+        "n|col|public.suppliers.bank_name",
+        "e|col|public.suppliers.bank_name"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "bank_account_number"
+      ],
+      "writes": [
+        "s|col|public.suppliers.bank_account_number",
+        "n|col|public.suppliers.bank_account_number",
+        "e|col|public.suppliers.bank_account_number"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "bank_account_holder"
+      ],
+      "writes": [
+        "s|col|public.suppliers.bank_account_holder",
+        "n|col|public.suppliers.bank_account_holder",
+        "e|col|public.suppliers.bank_account_holder"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "bank_branch"
+      ],
+      "writes": [
+        "s|col|public.suppliers.bank_branch",
+        "n|col|public.suppliers.bank_branch",
+        "e|col|public.suppliers.bank_branch"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "default_payment_method"
+      ],
+      "writes": [
+        "s|col|public.suppliers.default_payment_method",
+        "n|col|public.suppliers.default_payment_method",
+        "e|col|public.suppliers.default_payment_method"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "default_payment_term"
+      ],
+      "writes": [
+        "s|col|public.suppliers.default_payment_term",
+        "n|col|public.suppliers.default_payment_term",
+        "e|col|public.suppliers.default_payment_term"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "credit_limit"
+      ],
+      "writes": [
+        "s|col|public.suppliers.credit_limit",
+        "n|col|public.suppliers.credit_limit",
+        "e|col|public.suppliers.credit_limit"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "credit_limit_start_date"
+      ],
+      "writes": [
+        "s|col|public.suppliers.credit_limit_start_date",
+        "n|col|public.suppliers.credit_limit_start_date",
+        "e|col|public.suppliers.credit_limit_start_date"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"country\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"bank_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"bank_account_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"bank_account_holder\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"bank_branch\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"default_payment_method\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"default_payment_term\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"credit_limit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"credit_limit_start_date\"]"
+    }
+  ]
+}

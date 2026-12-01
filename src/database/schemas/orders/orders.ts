@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   date,
   index,
@@ -12,13 +12,16 @@ import {
 
 import { clientContacts } from '../clients/client-contacts';
 import { clients } from '../clients/clients';
-import { orderFiles } from './order-files';
-import { orderItems } from './order-items';
 import {
   PaymentTerm,
   paymentTermEnum,
 } from '../suppliers/supplier-payment-info';
 import { users } from '../identity-access/users';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 /**
  * DRAFT is back (re-added 2026-07-29, reversing the 2026-07-27 "no DRAFT" decision): an order now
@@ -98,7 +101,7 @@ export const orderDiscountTypeEnum = pgEnum('order_discount_type', [
 export const orders = pgTable(
   'orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     // Nullable temporarily — see `CreateOrderReqDto.clientId`.
     clientId: uuid('client_id').references(() => clients.id, {
@@ -191,12 +194,9 @@ export const orders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
   },
   (table) => [
     index('idx_orders_client_id').on(table.clientId),
@@ -208,34 +208,5 @@ export const orders = pgTable(
       .where(sql`deleted_at IS NULL`),
   ],
 );
-
-export const ordersRelations = relations(orders, ({ one, many }) => ({
-  client: one(clients, {
-    fields: [orders.clientId],
-    references: [clients.id],
-  }),
-  clientContact: one(clientContacts, {
-    fields: [orders.clientContactId],
-    references: [clientContacts.id],
-  }),
-  assignedUser: one(users, {
-    fields: [orders.assignedUserId],
-    references: [users.id],
-  }),
-  creatorBy: one(users, {
-    fields: [orders.createdBy],
-    references: [users.id],
-  }),
-  approverBy: one(users, {
-    fields: [orders.approvedBy],
-    references: [users.id],
-  }),
-  rejecterBy: one(users, {
-    fields: [orders.rejectedBy],
-    references: [users.id],
-  }),
-  items: many(orderItems),
-  files: many(orderFiles),
-}));
 
 export type OrderSelect = typeof orders.$inferSelect;

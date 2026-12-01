@@ -1,11 +1,13 @@
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { DRIZZLE } from '../../database/database.module';
 import {
   InventoryReferenceType,
   InventoryTransactionType,
+  inventoryTransactions,
   ItemType,
 } from '../../database/schemas';
 import { chainableMock } from '../../test-utils/chainable-mock';
@@ -41,8 +43,16 @@ jest.mock('../outbound-orders/outbound-orders.query', () => ({
   })),
 }));
 
+// Bộ lọc của truy vấn quan hệ nằm trong `where.RAW`, gọi với bảng thật để lấy SQL.
+const rawWhere = (where: unknown) =>
+  (
+    where as {
+      RAW: (table: typeof inventoryTransactions) => SQL | typeof EmptyFilter;
+    }
+  ).RAW(inventoryTransactions);
+
 const renderWhere = (where: unknown) =>
-  new PgDialect().sqlToQuery(where as SQL);
+  new PgDialect().sqlToQuery(rawWhere(where) as SQL);
 
 describe('InventoryService', () => {
   let service: InventoryService;
@@ -137,7 +147,10 @@ describe('InventoryService', () => {
         offset: 10,
         with: { item: true, creatorBy: true },
       });
-      expect(findOptions().orderBy).toHaveLength(2);
+      expect(findOptions().orderBy).toEqual({
+        transactionDate: 'desc',
+        createdAt: 'desc',
+      });
     });
 
     it('returns the entries with the pagination of the total', async () => {
@@ -173,7 +186,7 @@ describe('InventoryService', () => {
     it('applies no filter when the query has none', async () => {
       await service.getInventoryTransactions(pageOf());
 
-      expect(findOptions().where).toBeUndefined();
+      expect(rawWhere(findOptions().where)).toBe(EmptyFilter);
     });
 
     it('filters by item, type and reference type', async () => {

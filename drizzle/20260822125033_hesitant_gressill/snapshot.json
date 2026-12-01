@@ -1,0 +1,87 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f9ea1f35-ad21-4c0a-a6ef-307da3220000",
+  "prevIds": [
+    "7a27acee-ee3a-4696-9ba6-7f1249fef179"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_attachments"
+      ],
+      "writes": [
+        "s|uq|public.supplier_attachments.uq_supplier_attachments_supplier_file",
+        "n|uq|public.supplier_attachments.uq_supplier_attachments_supplier_file",
+        "e|uq|public.supplier_attachments.uq_supplier_attachments_supplier_file",
+        "n|con|public.supplier_attachments.uq_supplier_attachments_supplier_file",
+        "n|rel|public.uq_supplier_attachments_supplier_file"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_attachments",
+        "n|sch|public",
+        "n|col|public.supplier_attachments.supplier_id",
+        "n|col|public.supplier_attachments.file_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_attachments"
+      ],
+      "writes": [
+        "s|uq|public.qc_attachments.uq_qc_attachments_inspection_file_kind",
+        "n|uq|public.qc_attachments.uq_qc_attachments_inspection_file_kind",
+        "e|uq|public.qc_attachments.uq_qc_attachments_inspection_file_kind",
+        "n|con|public.qc_attachments.uq_qc_attachments_inspection_file_kind",
+        "n|rel|public.uq_qc_attachments_inspection_file_kind"
+      ],
+      "reads": [
+        "n|tbl|public.qc_attachments",
+        "n|sch|public",
+        "n|col|public.qc_attachments.inspection_id",
+        "n|col|public.qc_attachments.file_id",
+        "n|col|public.qc_attachments.kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_attachments",
+        "name": "uq_supplier_attachments_supplier_file",
+        "nameExplicit": true,
+        "columns": [
+          "supplier_id",
+          "file_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qc_attachments",
+        "name": "uq_qc_attachments_inspection_file_kind",
+        "nameExplicit": true,
+        "columns": [
+          "inspection_id",
+          "file_id",
+          "kind"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

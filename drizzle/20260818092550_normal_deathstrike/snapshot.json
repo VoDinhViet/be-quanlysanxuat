@@ -1,0 +1,245 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "576d3f98-0161-4103-b5cd-fa83f0ca5158",
+  "prevIds": [
+    "b84b966e-54b6-4fe7-bf3d-00167dceaa4d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "fulfillment_type"
+      ],
+      "writes": [
+        "s|enum|public.fulfillment_type",
+        "n|enum|public.fulfillment_type",
+        "e|enum|public.fulfillment_type",
+        "n|type|public.fulfillment_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_delivery_date"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_delivery_date",
+        "n|idx|public.idx_outbound_orders_delivery_date",
+        "e|idx|public.idx_outbound_orders_delivery_date",
+        "n|rel|public.idx_outbound_orders_delivery_date"
+      ],
+      "reads": [
+        "e|tbl|public.outbound_orders",
+        "n|sch|public",
+        "e|col|public.outbound_orders.delivery_date"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "fulfillment_date"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.fulfillment_date",
+        "n|col|public.outbound_orders.fulfillment_date",
+        "e|col|public.outbound_orders.fulfillment_date"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "fulfillment_type"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.fulfillment_type",
+        "n|col|public.outbound_orders.fulfillment_type",
+        "e|col|public.outbound_orders.fulfillment_type"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|enum|public.fulfillment_type"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "delivery_date"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.delivery_date",
+        "n|col|public.outbound_orders.delivery_date",
+        "e|col|public.outbound_orders.delivery_date"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "delivery_method"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.delivery_method",
+        "n|col|public.outbound_orders.delivery_method",
+        "e|col|public.outbound_orders.delivery_method"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_fulfillment_date"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_fulfillment_date",
+        "n|idx|public.idx_outbound_orders_fulfillment_date",
+        "e|idx|public.idx_outbound_orders_fulfillment_date",
+        "n|rel|public.idx_outbound_orders_fulfillment_date"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.fulfillment_date"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "delivery_method"
+      ],
+      "writes": [
+        "s|enum|public.delivery_method",
+        "n|enum|public.delivery_method",
+        "e|enum|public.delivery_method",
+        "n|type|public.delivery_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "fulfillment_type",
+        "values": [
+          "STANDARD",
+          "EXPRESS",
+          "PICKUP"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "fulfillment_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "fulfillment_type",
+        "type": "fulfillment_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_orders",
+        "name": "idx_outbound_orders_fulfillment_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "fulfillment_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"delivery_method\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outbound_orders\",\"delivery_date\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outbound_orders\",\"delivery_method\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_outbound_orders_delivery_date\"]"
+    }
+  ]
+}

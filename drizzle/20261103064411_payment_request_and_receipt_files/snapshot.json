@@ -1,0 +1,627 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "94fe9b89-175a-49e9-8a2a-729cbd645766",
+  "prevIds": [
+    "7893e2b1-a1ac-49b3-8f03-67004b5c3bd3"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "upload_type"
+      ],
+      "writes": [
+        "s|enum|public.upload_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_files"
+      ],
+      "writes": [
+        "s|tbl|public.inventory_receipt_files",
+        "n|tbl|public.inventory_receipt_files",
+        "e|tbl|public.inventory_receipt_files",
+        "n|rel|public.inventory_receipt_files",
+        "n|type|public.inventory_receipt_files",
+        "n|rel|public.inventory_receipt_files_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_request_files"
+      ],
+      "writes": [
+        "s|tbl|public.payment_request_files",
+        "n|tbl|public.payment_request_files",
+        "e|tbl|public.payment_request_files",
+        "n|rel|public.payment_request_files",
+        "n|type|public.payment_request_files",
+        "n|rel|public.payment_request_files_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipt_files",
+        "uq_inventory_receipt_files_receipt_file"
+      ],
+      "writes": [
+        "s|idx|public.uq_inventory_receipt_files_receipt_file",
+        "n|idx|public.uq_inventory_receipt_files_receipt_file",
+        "e|idx|public.uq_inventory_receipt_files_receipt_file",
+        "n|rel|public.uq_inventory_receipt_files_receipt_file"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_files",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_files.receipt_id",
+        "n|col|public.inventory_receipt_files.file_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipt_files",
+        "idx_inventory_receipt_files_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipt_files_file_id",
+        "n|idx|public.idx_inventory_receipt_files_file_id",
+        "e|idx|public.idx_inventory_receipt_files_file_id",
+        "n|rel|public.idx_inventory_receipt_files_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_files",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_files.file_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_request_files",
+        "uq_payment_request_files_request_file"
+      ],
+      "writes": [
+        "s|idx|public.uq_payment_request_files_request_file",
+        "n|idx|public.uq_payment_request_files_request_file",
+        "e|idx|public.uq_payment_request_files_request_file",
+        "n|rel|public.uq_payment_request_files_request_file"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_files",
+        "n|sch|public",
+        "n|col|public.payment_request_files.payment_request_id",
+        "n|col|public.payment_request_files.file_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_request_files",
+        "idx_payment_request_files_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_payment_request_files_file_id",
+        "n|idx|public.idx_payment_request_files_file_id",
+        "e|idx|public.idx_payment_request_files_file_id",
+        "n|rel|public.idx_payment_request_files_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_files",
+        "n|sch|public",
+        "n|col|public.payment_request_files.file_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_files"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipt_files.inventory_receipt_files_receipt_id_inventory_receipts_id_fk",
+        "n|fk|public.inventory_receipt_files.inventory_receipt_files_receipt_id_inventory_receipts_id_fk",
+        "e|fk|public.inventory_receipt_files.inventory_receipt_files_receipt_id_inventory_receipts_id_fk",
+        "n|con|public.inventory_receipt_files.inventory_receipt_files_receipt_id_inventory_receipts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_files",
+        "n|sch|public",
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_files.receipt_id",
+        "n|col|public.inventory_receipts.id",
+        "e|uniqueness|public.inventory_receipts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_files"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipt_files.inventory_receipt_files_file_id_files_id_fk",
+        "n|fk|public.inventory_receipt_files.inventory_receipt_files_file_id_files_id_fk",
+        "e|fk|public.inventory_receipt_files.inventory_receipt_files_file_id_files_id_fk",
+        "n|con|public.inventory_receipt_files.inventory_receipt_files_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_files",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_files.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_request_files"
+      ],
+      "writes": [
+        "s|fk|public.payment_request_files.payment_request_files_payment_request_id_payment_requests_id_fk",
+        "n|fk|public.payment_request_files.payment_request_files_payment_request_id_payment_requests_id_fk",
+        "e|fk|public.payment_request_files.payment_request_files_payment_request_id_payment_requests_id_fk",
+        "n|con|public.payment_request_files.payment_request_files_payment_request_id_payment_requests_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_files",
+        "n|sch|public",
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_request_files.payment_request_id",
+        "n|col|public.payment_requests.id",
+        "e|uniqueness|public.payment_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_request_files"
+      ],
+      "writes": [
+        "s|fk|public.payment_request_files.payment_request_files_file_id_files_id_fk",
+        "n|fk|public.payment_request_files.payment_request_files_file_id_files_id_fk",
+        "e|fk|public.payment_request_files.payment_request_files_file_id_files_id_fk",
+        "n|con|public.payment_request_files.payment_request_files_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_files",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.payment_request_files.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "inventory_receipt_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payment_request_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "receipt_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "payment_request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "uq_inventory_receipt_files_receipt_file",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "receipt_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "idx_inventory_receipt_files_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "uq_payment_request_files_request_file",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "payment_request_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "idx_payment_request_files_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "inventory_receipt_files_receipt_id_inventory_receipts_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "receipt_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inventory_receipts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "inventory_receipt_files_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "payment_request_files_payment_request_id_payment_requests_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "payment_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payment_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "payment_request_files_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_files",
+        "name": "inventory_receipt_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_request_files",
+        "name": "payment_request_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"upload_type\"]",
+      "set": {
+        "values": [
+          "USER_AVATAR",
+          "DIRECT_IMAGE",
+          "DIRECT_DOCUMENT",
+          "PRODUCT_IMAGE",
+          "PRODUCT_DOCUMENT",
+          "SUPPLIER_LOGO",
+          "SUPPLIER_DOCUMENT",
+          "BOM_ITEM_DRAWING",
+          "ORDER_DOCUMENT",
+          "IQC_EVIDENCE",
+          "IQC_DISPOSITION_EVIDENCE",
+          "OQC_EVIDENCE",
+          "OQC_DISPOSITION_EVIDENCE",
+          "PRODUCTION_OPERATION_EVIDENCE",
+          "SUPPLIER_RETURN_EVIDENCE",
+          "ITEM_DOCUMENT",
+          "BOM_ITEM_IMAGE",
+          "PRODUCTION_ORDER_SIGNED_DOCUMENT",
+          "QUOTATION_SUPPLIER_EVIDENCE",
+          "INVENTORY_ISSUE_EVIDENCE",
+          "PAYMENT_REQUEST_DOCUMENT",
+          "INVENTORY_RECEIPT_DOCUMENT"
+        ]
+      }
+    }
+  ]
+}

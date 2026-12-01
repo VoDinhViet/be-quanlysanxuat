@@ -1,0 +1,3859 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "73e7d815-81bc-4d2d-801e-44466ac3cc20",
+  "prevIds": [
+    "a344e6e4-4c13-4a7d-b049-ee49f692095b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quality_disposition"
+      ],
+      "writes": [
+        "s|enum|public.quality_disposition",
+        "n|enum|public.quality_disposition",
+        "e|enum|public.quality_disposition",
+        "n|type|public.quality_disposition"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quality_inspection_decision"
+      ],
+      "writes": [
+        "s|enum|public.quality_inspection_decision",
+        "n|enum|public.quality_inspection_decision",
+        "e|enum|public.quality_inspection_decision",
+        "n|type|public.quality_inspection_decision"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quality_inspection_origin_type"
+      ],
+      "writes": [
+        "s|enum|public.quality_inspection_origin_type",
+        "n|enum|public.quality_inspection_origin_type",
+        "e|enum|public.quality_inspection_origin_type",
+        "n|type|public.quality_inspection_origin_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quality_inspection_status"
+      ],
+      "writes": [
+        "s|enum|public.quality_inspection_status",
+        "n|enum|public.quality_inspection_status",
+        "e|enum|public.quality_inspection_status",
+        "n|type|public.quality_inspection_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quality_inspection_type"
+      ],
+      "writes": [
+        "s|enum|public.quality_inspection_type",
+        "n|enum|public.quality_inspection_type",
+        "e|enum|public.quality_inspection_type",
+        "n|type|public.quality_inspection_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quality_evidence_kind"
+      ],
+      "writes": [
+        "s|enum|public.quality_evidence_kind",
+        "n|enum|public.quality_evidence_kind",
+        "e|enum|public.quality_evidence_kind",
+        "n|type|public.quality_evidence_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|tbl|public.quality_inspections",
+        "n|tbl|public.quality_inspections",
+        "e|tbl|public.quality_inspections",
+        "n|rel|public.quality_inspections",
+        "n|type|public.quality_inspections",
+        "n|rel|public.quality_inspections_pkey",
+        "n|rel|public.quality_inspections_inspection_no_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.quality_inspection_type",
+        "n|enum|public.quality_inspection_origin_type",
+        "n|enum|public.qc_inspection_level",
+        "n|enum|public.quality_inspection_decision",
+        "n|enum|public.quality_disposition",
+        "n|enum|public.quality_inspection_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|tbl|public.quality_inspection_results",
+        "n|tbl|public.quality_inspection_results",
+        "e|tbl|public.quality_inspection_results",
+        "n|rel|public.quality_inspection_results",
+        "n|type|public.quality_inspection_results",
+        "n|rel|public.quality_inspection_results_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.quality_inspection_type",
+        "n|enum|public.qc_inspection_level",
+        "n|enum|public.quality_inspection_decision",
+        "n|enum|public.quality_disposition",
+        "n|enum|public.quality_inspection_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_evidences"
+      ],
+      "writes": [
+        "s|tbl|public.quality_inspection_evidences",
+        "n|tbl|public.quality_inspection_evidences",
+        "e|tbl|public.quality_inspection_evidences",
+        "n|rel|public.quality_inspection_evidences",
+        "n|type|public.quality_inspection_evidences",
+        "n|rel|public.quality_inspection_evidences_pkey",
+        "n|rel|public.uq_quality_inspection_evidences_result_file_kind"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.quality_evidence_kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_origin"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_origin",
+        "n|idx|public.idx_quality_inspections_origin",
+        "e|idx|public.idx_quality_inspections_origin",
+        "n|rel|public.idx_quality_inspections_origin"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.origin_type",
+        "n|col|public.quality_inspections.origin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_purchase_order_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_purchase_order_id",
+        "n|idx|public.idx_quality_inspections_purchase_order_id",
+        "e|idx|public.idx_quality_inspections_purchase_order_id",
+        "n|rel|public.idx_quality_inspections_purchase_order_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.purchase_order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_supplier_id",
+        "n|idx|public.idx_quality_inspections_supplier_id",
+        "e|idx|public.idx_quality_inspections_supplier_id",
+        "n|rel|public.idx_quality_inspections_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.supplier_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_client_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_client_id",
+        "n|idx|public.idx_quality_inspections_client_id",
+        "e|idx|public.idx_quality_inspections_client_id",
+        "n|rel|public.idx_quality_inspections_client_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_production_job_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_production_job_id",
+        "n|idx|public.idx_quality_inspections_production_job_id",
+        "e|idx|public.idx_quality_inspections_production_job_id",
+        "n|rel|public.idx_quality_inspections_production_job_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.production_job_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_production_job_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_production_job_operation_id",
+        "n|idx|public.idx_quality_inspections_production_job_operation_id",
+        "e|idx|public.idx_quality_inspections_production_job_operation_id",
+        "n|rel|public.idx_quality_inspections_production_job_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.production_job_operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_item_id",
+        "n|idx|public.idx_quality_inspections_item_id",
+        "e|idx|public.idx_quality_inspections_item_id",
+        "n|rel|public.idx_quality_inspections_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_type"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_type",
+        "n|idx|public.idx_quality_inspections_type",
+        "e|idx|public.idx_quality_inspections_type",
+        "n|rel|public.idx_quality_inspections_type"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inspection_type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_status",
+        "n|idx|public.idx_quality_inspections_status",
+        "e|idx|public.idx_quality_inspections_status",
+        "n|rel|public.idx_quality_inspections_status"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_decision"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_decision",
+        "n|idx|public.idx_quality_inspections_decision",
+        "e|idx|public.idx_quality_inspections_decision",
+        "n|rel|public.idx_quality_inspections_decision"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.decision"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_disposition"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_disposition",
+        "n|idx|public.idx_quality_inspections_disposition",
+        "e|idx|public.idx_quality_inspections_disposition",
+        "n|rel|public.idx_quality_inspections_disposition"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.disposition"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_requested_at"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_requested_at",
+        "n|idx|public.idx_quality_inspections_requested_at",
+        "e|idx|public.idx_quality_inspections_requested_at",
+        "n|rel|public.idx_quality_inspections_requested_at"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.requested_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_created_by",
+        "n|idx|public.idx_quality_inspections_created_by",
+        "e|idx|public.idx_quality_inspections_created_by",
+        "n|rel|public.idx_quality_inspections_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_qc_department_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_qc_department_id",
+        "n|idx|public.idx_quality_inspections_qc_department_id",
+        "e|idx|public.idx_quality_inspections_qc_department_id",
+        "n|rel|public.idx_quality_inspections_qc_department_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.qc_department_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_inspected_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_inspected_by",
+        "n|idx|public.idx_quality_inspections_inspected_by",
+        "e|idx|public.idx_quality_inspections_inspected_by",
+        "n|rel|public.idx_quality_inspections_inspected_by"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inspected_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_approved_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_approved_by",
+        "n|idx|public.idx_quality_inspections_approved_by",
+        "e|idx|public.idx_quality_inspections_approved_by",
+        "n|rel|public.idx_quality_inspections_approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.approved_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "uq_quality_inspections_id_type"
+      ],
+      "writes": [
+        "s|idx|public.uq_quality_inspections_id_type",
+        "n|idx|public.uq_quality_inspections_id_type",
+        "e|idx|public.uq_quality_inspections_id_type",
+        "n|rel|public.uq_quality_inspections_id_type"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.id",
+        "n|col|public.quality_inspections.inspection_type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "uq_quality_inspections_id_type_quantity"
+      ],
+      "writes": [
+        "s|idx|public.uq_quality_inspections_id_type_quantity",
+        "n|idx|public.uq_quality_inspections_id_type_quantity",
+        "e|idx|public.uq_quality_inspections_id_type_quantity",
+        "n|rel|public.uq_quality_inspections_id_type_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.id",
+        "n|col|public.quality_inspections.inspection_type",
+        "n|col|public.quality_inspections.quantity"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "uq_quality_inspection_results_inspection_attempt"
+      ],
+      "writes": [
+        "s|idx|public.uq_quality_inspection_results_inspection_attempt",
+        "n|idx|public.uq_quality_inspection_results_inspection_attempt",
+        "e|idx|public.uq_quality_inspection_results_inspection_attempt",
+        "n|rel|public.uq_quality_inspection_results_inspection_attempt"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.quality_inspection_id",
+        "n|col|public.quality_inspection_results.attempt_no"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "uq_quality_inspection_results_id_type"
+      ],
+      "writes": [
+        "s|idx|public.uq_quality_inspection_results_id_type",
+        "n|idx|public.uq_quality_inspection_results_id_type",
+        "e|idx|public.uq_quality_inspection_results_id_type",
+        "n|rel|public.uq_quality_inspection_results_id_type"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.id",
+        "n|col|public.quality_inspection_results.inspection_type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_decision"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_decision",
+        "n|idx|public.idx_quality_inspection_results_decision",
+        "e|idx|public.idx_quality_inspection_results_decision",
+        "n|rel|public.idx_quality_inspection_results_decision"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.decision"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_disposition"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_disposition",
+        "n|idx|public.idx_quality_inspection_results_disposition",
+        "e|idx|public.idx_quality_inspection_results_disposition",
+        "n|rel|public.idx_quality_inspection_results_disposition"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.disposition"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_inspected_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_inspected_by",
+        "n|idx|public.idx_quality_inspection_results_inspected_by",
+        "e|idx|public.idx_quality_inspection_results_inspected_by",
+        "n|rel|public.idx_quality_inspection_results_inspected_by"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.inspected_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_aql_rule_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_aql_rule_id",
+        "n|idx|public.idx_quality_inspection_results_aql_rule_id",
+        "e|idx|public.idx_quality_inspection_results_aql_rule_id",
+        "n|rel|public.idx_quality_inspection_results_aql_rule_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.aql_rule_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_aql_plan_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_aql_plan_id",
+        "n|idx|public.idx_quality_inspection_results_aql_plan_id",
+        "e|idx|public.idx_quality_inspection_results_aql_plan_id",
+        "n|rel|public.idx_quality_inspection_results_aql_plan_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.aql_plan_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_qc_department_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_qc_department_id",
+        "n|idx|public.idx_quality_inspection_results_qc_department_id",
+        "e|idx|public.idx_quality_inspection_results_qc_department_id",
+        "n|rel|public.idx_quality_inspection_results_qc_department_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.qc_department_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_results",
+        "idx_quality_inspection_results_created_at"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_results_created_at",
+        "n|idx|public.idx_quality_inspection_results_created_at",
+        "e|idx|public.idx_quality_inspection_results_created_at",
+        "n|rel|public.idx_quality_inspection_results_created_at"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_evidences",
+        "idx_quality_inspection_evidences_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_evidences_file_id",
+        "n|idx|public.idx_quality_inspection_evidences_file_id",
+        "e|idx|public.idx_quality_inspection_evidences_file_id",
+        "n|rel|public.idx_quality_inspection_evidences_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_evidences",
+        "n|sch|public",
+        "n|col|public.quality_inspection_evidences.file_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspection_evidences",
+        "idx_quality_inspection_evidences_result_id_kind"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspection_evidences_result_id_kind",
+        "n|idx|public.idx_quality_inspection_evidences_result_id_kind",
+        "e|idx|public.idx_quality_inspection_evidences_result_id_kind",
+        "n|rel|public.idx_quality_inspection_evidences_result_id_kind"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_evidences",
+        "n|sch|public",
+        "n|col|public.quality_inspection_evidences.quality_inspection_result_id",
+        "n|col|public.quality_inspection_evidences.kind"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_purchase_order_id_purchase_orders_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_purchase_order_id_purchase_orders_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_purchase_order_id_purchase_orders_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_purchase_order_id_purchase_orders_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.quality_inspections.purchase_order_id",
+        "n|col|public.purchase_orders.id",
+        "e|uniqueness|public.purchase_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_supplier_id_suppliers_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_supplier_id_suppliers_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_supplier_id_suppliers_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.quality_inspections.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_client_id_clients_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_client_id_clients_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_client_id_clients_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_client_id_clients_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.quality_inspections.client_id",
+        "n|col|public.clients.id",
+        "e|uniqueness|public.clients.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_production_job_id_production_jobs_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_production_job_id_production_jobs_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_production_job_id_production_jobs_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_production_job_id_production_jobs_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.quality_inspections.production_job_id",
+        "n|col|public.production_jobs.id",
+        "e|uniqueness|public.production_jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_production_job_operation_id_production_job_",
+        "n|fk|public.quality_inspections.quality_inspections_production_job_operation_id_production_job_",
+        "e|fk|public.quality_inspections.quality_inspections_production_job_operation_id_production_job_",
+        "n|con|public.quality_inspections.quality_inspections_production_job_operation_id_production_job_"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.quality_inspections.production_job_operation_id",
+        "n|col|public.production_job_operations.id",
+        "e|uniqueness|public.production_job_operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_item_id_items_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_item_id_items_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_item_id_items_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.quality_inspections.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_inspected_by_users_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_inspected_by_users_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_inspected_by_users_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_inspected_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inspected_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_approved_by_users_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_approved_by_users_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_approved_by_users_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.quality_inspections.approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_qc_department_id_departments_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.quality_inspections.qc_department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspections.quality_inspections_created_by_users_id_fk",
+        "n|fk|public.quality_inspections.quality_inspections_created_by_users_id_fk",
+        "e|fk|public.quality_inspections.quality_inspections_created_by_users_id_fk",
+        "n|con|public.quality_inspections.quality_inspections_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.quality_inspections.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk",
+        "n|fk|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk",
+        "e|fk|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk",
+        "n|con|public.quality_inspection_results.quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.aql_plan_id",
+        "n|col|public.qc_aql_plans.id",
+        "e|uniqueness|public.qc_aql_plans.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk",
+        "n|fk|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk",
+        "e|fk|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk",
+        "n|con|public.quality_inspection_results.quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|tbl|public.qc_aql_rules",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.aql_rule_id",
+        "n|col|public.qc_aql_rules.id",
+        "e|uniqueness|public.qc_aql_rules.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk",
+        "n|fk|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk",
+        "e|fk|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk",
+        "n|con|public.quality_inspection_results.quality_inspection_results_qc_department_id_departments_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.qc_department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.quality_inspection_results_inspected_by_users_id_fk",
+        "n|fk|public.quality_inspection_results.quality_inspection_results_inspected_by_users_id_fk",
+        "e|fk|public.quality_inspection_results.quality_inspection_results_inspected_by_users_id_fk",
+        "n|con|public.quality_inspection_results.quality_inspection_results_inspected_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.inspected_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_results.fk_quality_inspection_results_inspection",
+        "n|fk|public.quality_inspection_results.fk_quality_inspection_results_inspection",
+        "e|fk|public.quality_inspection_results.fk_quality_inspection_results_inspection",
+        "n|con|public.quality_inspection_results.fk_quality_inspection_results_inspection"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.quality_inspection_id",
+        "n|col|public.quality_inspection_results.inspection_type",
+        "n|col|public.quality_inspection_results.quantity",
+        "n|col|public.quality_inspections.id",
+        "n|col|public.quality_inspections.inspection_type",
+        "n|col|public.quality_inspections.quantity",
+        "e|uniqueness|public.quality_inspections.id.inspection_type.quantity"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_evidences"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_evidences.quality_inspection_evidences_quality_inspection_result_id_quali",
+        "n|fk|public.quality_inspection_evidences.quality_inspection_evidences_quality_inspection_result_id_quali",
+        "e|fk|public.quality_inspection_evidences.quality_inspection_evidences_quality_inspection_result_id_quali",
+        "n|con|public.quality_inspection_evidences.quality_inspection_evidences_quality_inspection_result_id_quali"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_evidences",
+        "n|sch|public",
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_evidences.quality_inspection_result_id",
+        "n|col|public.quality_inspection_results.id",
+        "e|uniqueness|public.quality_inspection_results.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_evidences"
+      ],
+      "writes": [
+        "s|fk|public.quality_inspection_evidences.quality_inspection_evidences_file_id_files_id_fk",
+        "n|fk|public.quality_inspection_evidences.quality_inspection_evidences_file_id_files_id_fk",
+        "e|fk|public.quality_inspection_evidences.quality_inspection_evidences_file_id_files_id_fk",
+        "n|con|public.quality_inspection_evidences.quality_inspection_evidences_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_evidences",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.quality_inspection_evidences.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_inspections",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_inspection_results",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_inspection_evidences",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_disposition",
+        "values": [
+          "CONCESSION",
+          "SORT",
+          "RETURN",
+          "ACCEPT",
+          "REWORK",
+          "SCRAP"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_inspection_decision",
+        "values": [
+          "PENDING",
+          "PASS",
+          "FAIL",
+          "HOLD",
+          "PARTIAL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_inspection_origin_type",
+        "values": [
+          "INVENTORY_RECEIPT",
+          "OUTSOURCING_RECEIPT_ITEM",
+          "MANUAL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_inspection_status",
+        "values": [
+          "DRAFT",
+          "PENDING",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_inspection_type",
+        "values": [
+          "IQC",
+          "OQC"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quality_evidence_kind",
+        "values": [
+          "QC_EVIDENCE",
+          "DISPOSITION_EVIDENCE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "inspection_no",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "inspection_type",
+        "type": "quality_inspection_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "origin_type",
+        "type": "quality_inspection_origin_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'MANUAL'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "origin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "purchase_order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "production_job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "production_job_operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "requested_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "inspection_level",
+        "type": "qc_inspection_level",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "aql_level",
+        "type": "numeric(4,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "sample_size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "defect_qty",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "decision",
+        "type": "quality_inspection_decision",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "disposition",
+        "type": "quality_disposition",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "status",
+        "type": "quality_inspection_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'DRAFT'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "reason",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "decision_note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "disposition_note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "inspection_standard",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "inspector_name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "measuring_tools",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "inspected_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "started_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "completed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "qc_department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "sort_ok_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "sort_ng_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "attempt_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "quality_inspection_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "inspection_type",
+        "type": "quality_inspection_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "attempt_no",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "inspected_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "inspection_level",
+        "type": "qc_inspection_level",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "aql_level",
+        "type": "numeric(4,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "aql_plan_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "aql_rule_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "code_letter",
+        "type": "varchar(2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "sample_size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "acceptance_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "rejection_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "defect_qty",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "decision",
+        "type": "quality_inspection_decision",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "decision_note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "disposition",
+        "type": "quality_disposition",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "disposition_note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "sort_ok_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "sort_ng_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "inspection_standard",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "inspector_name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "measuring_tools",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "qc_department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "resulting_status",
+        "type": "quality_inspection_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "inspected_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "quality_inspection_result_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "kind",
+        "type": "quality_evidence_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_origin",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "origin_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "origin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_purchase_order_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "purchase_order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_supplier_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_client_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_production_job_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_production_job_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_type",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inspection_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_decision",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "decision",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_disposition",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "disposition",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_requested_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "requested_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_qc_department_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "qc_department_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_inspected_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inspected_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "idx_quality_inspections_approved_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "approved_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "uq_quality_inspections_id_type",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "inspection_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "uq_quality_inspections_id_type_quantity",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "inspection_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "quantity",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "uq_quality_inspection_results_inspection_attempt",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "quality_inspection_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "attempt_no",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "uq_quality_inspection_results_id_type",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "inspection_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "idx_quality_inspection_results_decision",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "decision",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "idx_quality_inspection_results_disposition",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "disposition",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "idx_quality_inspection_results_inspected_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inspected_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "idx_quality_inspection_results_aql_rule_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "aql_rule_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "idx_quality_inspection_results_aql_plan_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "aql_plan_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "idx_quality_inspection_results_qc_department_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "qc_department_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "idx_quality_inspection_results_created_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "idx_quality_inspection_evidences_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "idx_quality_inspection_evidences_result_id_kind",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "quality_inspection_result_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_purchase_order_id_purchase_orders_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "purchase_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "purchase_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_client_id_clients_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "clients",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_production_job_id_production_jobs_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_production_job_operation_id_production_job_",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_inspected_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "inspected_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_qc_department_id_departments_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "qc_department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "quality_inspection_results_aql_plan_id_qc_aql_plans_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "aql_plan_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "qc_aql_plans",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "quality_inspection_results_aql_rule_id_qc_aql_rules_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "aql_rule_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "qc_aql_rules",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "quality_inspection_results_qc_department_id_departments_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "qc_department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "quality_inspection_results_inspected_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "inspected_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "fk_quality_inspection_results_inspection",
+        "nameExplicit": true,
+        "columns": [
+          "quality_inspection_id",
+          "inspection_type",
+          "quantity"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quality_inspections",
+        "columnsTo": [
+          "id",
+          "inspection_type",
+          "quantity"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "quality_inspection_evidences_quality_inspection_result_id_quali",
+        "nameExplicit": false,
+        "columns": [
+          "quality_inspection_result_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quality_inspection_results",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "quality_inspection_evidences_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "quality_inspection_results_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "quality_inspection_evidences_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "quality_inspections_inspection_no_unique",
+        "nameExplicit": false,
+        "columns": [
+          "inspection_no"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_evidences",
+        "name": "uq_quality_inspection_evidences_result_file_kind",
+        "nameExplicit": true,
+        "columns": [
+          "quality_inspection_result_id",
+          "file_id",
+          "kind"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_sample_size_positive",
+        "value": "sample_size IS NULL OR sample_size > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_defect_qty_non_negative",
+        "value": "defect_qty IS NULL OR defect_qty >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_aql_level_positive",
+        "value": "aql_level IS NULL OR aql_level > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_disposition_requires_fail",
+        "value": "disposition IS NULL OR decision = 'FAIL'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_sort_qty_pair",
+        "value": "(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR (sort_ok_qty IS NOT NULL AND sort_ng_qty IS NOT NULL AND sort_ok_qty >= 0 AND sort_ng_qty >= 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_sort_qty_requires_sort",
+        "value": "(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR disposition = 'SORT'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_sort_qty_total",
+        "value": "sort_ok_qty IS NULL OR sort_ok_qty + sort_ng_qty = quantity",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_origin_id_pair",
+        "value": "(origin_type = 'MANUAL') = (origin_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_oqc_no_supplier",
+        "value": "inspection_type <> 'OQC' OR supplier_id IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_oqc_no_client",
+        "value": "inspection_type <> 'OQC' OR client_id IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_supplier_client_exclusive",
+        "value": "NOT (supplier_id IS NOT NULL AND client_id IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_oqc_no_iqc_fields",
+        "value": "inspection_type <> 'OQC' OR (\n        reason IS NULL AND inspection_standard IS NULL AND inspector_name IS NULL\n        AND measuring_tools IS NULL AND qc_department_id IS NULL\n        AND sort_ok_qty IS NULL AND sort_ng_qty IS NULL\n      )",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_oqc_job",
+        "value": "inspection_type <> 'OQC' OR (production_job_id IS NOT NULL AND production_job_operation_id IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_status_in_use",
+        "value": "status <> 'CANCELLED'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_decision_in_use",
+        "value": "decision IS NULL OR decision IN ('PASS','FAIL')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_attempt_count_non_negative",
+        "value": "attempt_count >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_attempt_no_positive",
+        "value": "attempt_no > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_sample_size_positive",
+        "value": "sample_size IS NULL OR sample_size > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_defect_qty_non_negative",
+        "value": "defect_qty IS NULL OR defect_qty >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_aql_level_positive",
+        "value": "aql_level IS NULL OR aql_level > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_ac_re_pair",
+        "value": "(acceptance_number IS NULL) = (rejection_number IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_ac_re_order",
+        "value": "acceptance_number IS NULL OR rejection_number > acceptance_number",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_disposition_requires_fail",
+        "value": "disposition IS NULL OR decision = 'FAIL'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_sort_qty_total",
+        "value": "sort_ok_qty IS NULL OR sort_ok_qty + sort_ng_qty = quantity",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_sort_qty_pair",
+        "value": "(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR (sort_ok_qty IS NOT NULL AND sort_ng_qty IS NOT NULL AND sort_ok_qty >= 0 AND sort_ng_qty >= 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_sort_qty_requires_sort",
+        "value": "(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR disposition = 'SORT'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_status_in_use",
+        "value": "resulting_status <> 'CANCELLED'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_decision_in_use",
+        "value": "decision IN ('PASS','FAIL')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -1,17 +1,19 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   index,
   pgEnum,
   pgTable,
-  timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-
-import { clientContacts } from './client-contacts';
 import { clientGroups } from './client-groups';
 import { users } from '../identity-access/users';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 export enum ClientStatus {
   ACTIVE = 'ACTIVE',
@@ -26,7 +28,7 @@ export const clientStatusEnum = pgEnum('client_status', [
 export const clients = pgTable(
   'clients',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     clientGroupId: uuid('client_group_id')
@@ -41,12 +43,9 @@ export const clients = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
   },
   (table) => [
     index('idx_clients_client_group_id').on(table.clientGroupId),
@@ -61,17 +60,5 @@ export const clients = pgTable(
       .where(sql`deleted_at IS NULL`),
   ],
 );
-
-export const clientsRelations = relations(clients, ({ one, many }) => ({
-  group: one(clientGroups, {
-    fields: [clients.clientGroupId],
-    references: [clientGroups.id],
-  }),
-  creatorBy: one(users, {
-    fields: [clients.createdBy],
-    references: [users.id],
-  }),
-  contacts: many(clientContacts),
-}));
 
 export type ClientSelect = typeof clients.$inferSelect;

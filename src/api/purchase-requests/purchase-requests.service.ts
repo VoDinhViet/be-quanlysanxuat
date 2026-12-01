@@ -5,7 +5,6 @@ import {
   and,
   asc,
   count,
-  desc,
   eq,
   getTableColumns,
   gte,
@@ -15,6 +14,7 @@ import {
   ne,
   or,
 } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -35,9 +35,7 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
-  departments,
   files,
-  inventoryReceipts,
   ItemType,
   items,
   orders,
@@ -128,81 +126,75 @@ export class PurchaseRequestsService {
 
     // Ô tìm chung khớp các cột người dùng thấy trên danh sách: mã PR, vật tư, người đề xuất,
     // PO khách (`buyerPoNo`), mã LSX và mã Job.
-    const keywordCondition = keyword
-      ? or(
-          unaccentILike(purchaseRequests.code, keyword),
-          inArray(purchaseRequests.id, purchaseRequestIdsWithItem(keyword)),
-          inArray(
-            purchaseRequests.createdBy,
-            this.db
-              .select({ id: users.id })
-              .from(users)
-              .where(unaccentILike(users.fullName, keyword)),
-          ),
-          inArray(
-            purchaseRequests.productionOrderId,
-            this.db
-              .select({ id: productionOrders.id })
-              .from(productionOrders)
-              .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-              .where(
-                or(
-                  unaccentILike(productionOrders.code, keyword),
-                  unaccentILike(orders.buyerPoNo, keyword),
+    const keywordConditionOf = (table: typeof purchaseRequests) =>
+      keyword
+        ? or(
+            unaccentILike(table.code, keyword),
+            inArray(table.id, purchaseRequestIdsWithItem(keyword)),
+            inArray(
+              table.createdBy,
+              this.db
+                .select({ id: users.id })
+                .from(users)
+                .where(unaccentILike(users.fullName, keyword)),
+            ),
+            inArray(
+              table.productionOrderId,
+              this.db
+                .select({ id: productionOrders.id })
+                .from(productionOrders)
+                .innerJoin(orders, eq(orders.id, productionOrders.orderId))
+                .where(
+                  or(
+                    unaccentILike(productionOrders.code, keyword),
+                    unaccentILike(orders.buyerPoNo, keyword),
+                  ),
                 ),
-              ),
-          ),
-          inArray(
-            purchaseRequests.productionJobId,
-            this.db
-              .select({ id: productionJobs.id })
-              .from(productionJobs)
-              .where(unaccentILike(productionJobs.code, keyword)),
-          ),
-        )
-      : undefined;
+            ),
+            inArray(
+              table.productionJobId,
+              this.db
+                .select({ id: productionJobs.id })
+                .from(productionJobs)
+                .where(unaccentILike(productionJobs.code, keyword)),
+            ),
+          )
+        : undefined;
 
-    const where = and(
-      keywordCondition,
-      directKeyword
-        ? inArray(
-            purchaseRequests.id,
-            purchaseRequestIdsWithItem(directKeyword),
-          )
-        : undefined,
-      reqDto.productionOrderId
-        ? eq(purchaseRequests.productionOrderId, reqDto.productionOrderId)
-        : undefined,
-      reqDto.productionJobId
-        ? eq(purchaseRequests.productionJobId, reqDto.productionJobId)
-        : undefined,
-      reqDto.requesterId
-        ? eq(purchaseRequests.createdBy, reqDto.requesterId)
-        : undefined,
-      reqDto.departmentId
-        ? eq(purchaseRequests.departmentId, reqDto.departmentId)
-        : undefined,
-      reqDto.status ? eq(purchaseRequests.status, reqDto.status) : undefined,
-      reqDto.neededDate
-        ? eq(purchaseRequests.neededDate, reqDto.neededDate)
-        : undefined,
-      reqDto.createdStartDate
-        ? gte(purchaseRequests.createdAt, startOfVnDay(reqDto.createdStartDate))
-        : undefined,
-      reqDto.createdEndDate
-        ? lt(
-            purchaseRequests.createdAt,
-            exclusiveEndOfDay(reqDto.createdEndDate),
-          )
-        : undefined,
-    );
+    const filtersOf = (table: typeof purchaseRequests) =>
+      and(
+        keywordConditionOf(table),
+        directKeyword
+          ? inArray(table.id, purchaseRequestIdsWithItem(directKeyword))
+          : undefined,
+        reqDto.productionOrderId
+          ? eq(table.productionOrderId, reqDto.productionOrderId)
+          : undefined,
+        reqDto.productionJobId
+          ? eq(table.productionJobId, reqDto.productionJobId)
+          : undefined,
+        reqDto.requesterId
+          ? eq(table.createdBy, reqDto.requesterId)
+          : undefined,
+        reqDto.departmentId
+          ? eq(table.departmentId, reqDto.departmentId)
+          : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.neededDate ? eq(table.neededDate, reqDto.neededDate) : undefined,
+        reqDto.createdStartDate
+          ? gte(table.createdAt, startOfVnDay(reqDto.createdStartDate))
+          : undefined,
+        reqDto.createdEndDate
+          ? lt(table.createdAt, exclusiveEndOfDay(reqDto.createdEndDate))
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.purchaseRequests.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: desc(purchaseRequests.createdAt),
+        orderBy: { createdAt: 'desc' },
         with: {
           department: true,
           requesterBy: true,
@@ -215,7 +207,10 @@ export class PurchaseRequestsService {
           productionJob: true,
         },
       }),
-      this.db.select({ total: count() }).from(purchaseRequests).where(where),
+      this.db
+        .select({ total: count() })
+        .from(purchaseRequests)
+        .where(filtersOf(purchaseRequests)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -234,7 +229,7 @@ export class PurchaseRequestsService {
     purchaseRequestId: string,
   ): Promise<PurchaseRequestResDto> {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
-      where: eq(purchaseRequests.id, purchaseRequestId),
+      where: { id: purchaseRequestId },
       with: {
         department: true,
         requesterBy: true,
@@ -256,8 +251,8 @@ export class PurchaseRequestsService {
         productionOrderId: purchaseRequest.productionOrderId,
       }),
       this.db.query.inventoryReceipts.findMany({
-        where: eq(inventoryReceipts.purchaseRequestId, purchaseRequestId),
-        orderBy: desc(inventoryReceipts.receiptDate),
+        where: { purchaseRequestId },
+        orderBy: { receiptDate: 'desc' },
       }),
     ]);
 
@@ -279,7 +274,7 @@ export class PurchaseRequestsService {
   ): Promise<StreamableFile> {
     const [purchaseRequest, requestLines] = await Promise.all([
       this.db.query.purchaseRequests.findFirst({
-        where: eq(purchaseRequests.id, purchaseRequestId),
+        where: { id: purchaseRequestId },
         with: {
           department: true,
           productionOrder: {
@@ -427,13 +422,10 @@ export class PurchaseRequestsService {
 
       const existing = await tx.query.purchaseRequestItems.findMany({
         columns: { itemId: true },
-        where: and(
-          eq(purchaseRequestItems.purchaseRequestId, purchaseRequestId),
-          inArray(
-            purchaseRequestItems.itemId,
-            reqDto.items.map((item) => item.itemId),
-          ),
-        ),
+        where: {
+          purchaseRequestId,
+          itemId: { in: reqDto.items.map((item) => item.itemId) },
+        },
       });
 
       if (existing.length) {
@@ -459,10 +451,7 @@ export class PurchaseRequestsService {
 
       const item = await tx.query.purchaseRequestItems.findFirst({
         columns: { id: true },
-        where: and(
-          eq(purchaseRequestItems.id, purchaseRequestItemId),
-          eq(purchaseRequestItems.purchaseRequestId, purchaseRequestId),
-        ),
+        where: { id: purchaseRequestItemId, purchaseRequestId },
       });
 
       if (!item) {
@@ -489,10 +478,7 @@ export class PurchaseRequestsService {
 
       const item = await tx.query.purchaseRequestItems.findFirst({
         columns: { id: true },
-        where: and(
-          eq(purchaseRequestItems.id, purchaseRequestItemId),
-          eq(purchaseRequestItems.purchaseRequestId, purchaseRequestId),
-        ),
+        where: { id: purchaseRequestItemId, purchaseRequestId },
       });
 
       if (!item) {
@@ -649,7 +635,7 @@ export class PurchaseRequestsService {
   ): Promise<void> {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true },
-      where: eq(purchaseRequests.id, purchaseRequestId),
+      where: { id: purchaseRequestId },
     });
     if (!purchaseRequest) {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
@@ -769,7 +755,7 @@ export class PurchaseRequestsService {
   private async ensurePurchaseRequestSendable(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true, status: true },
-      where: eq(purchaseRequests.id, purchaseRequestId),
+      where: { id: purchaseRequestId },
     });
 
     if (!purchaseRequest) {
@@ -795,7 +781,7 @@ export class PurchaseRequestsService {
   ) {
     const purchaseRequest = await tx.query.purchaseRequests.findFirst({
       columns: { id: true, status: true },
-      where: eq(purchaseRequests.id, purchaseRequestId),
+      where: { id: purchaseRequestId },
     });
 
     if (!purchaseRequest) {
@@ -825,7 +811,7 @@ export class PurchaseRequestsService {
   private async ensurePurchaseRequestDeletable(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true, status: true },
-      where: eq(purchaseRequests.id, purchaseRequestId),
+      where: { id: purchaseRequestId },
     });
 
     if (!purchaseRequest) {
@@ -846,7 +832,7 @@ export class PurchaseRequestsService {
   private async ensurePendingApproval(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true, status: true },
-      where: eq(purchaseRequests.id, purchaseRequestId),
+      where: { id: purchaseRequestId },
     });
 
     if (!purchaseRequest) {
@@ -896,7 +882,7 @@ export class PurchaseRequestsService {
   private async ensureDepartmentExists(departmentId: string): Promise<void> {
     const department = await this.db.query.departments.findFirst({
       columns: { id: true },
-      where: eq(departments.id, departmentId),
+      where: { id: departmentId },
     });
 
     if (!department) {
@@ -922,7 +908,7 @@ export class PurchaseRequestsService {
 
     const found = await this.db.query.items.findMany({
       columns: { id: true, type: true },
-      where: and(inArray(items.id, itemIds), isNull(items.deletedAt)),
+      where: { id: { in: itemIds }, deletedAt: { isNull: true } },
     });
 
     if (found.length !== itemIds.length) {

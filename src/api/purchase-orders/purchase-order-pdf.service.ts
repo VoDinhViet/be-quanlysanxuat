@@ -42,7 +42,7 @@ export class PurchaseOrderPdfService {
     const [purchaseOrder, orderLines, [primaryRepresentative]] =
       await Promise.all([
         this.db.query.purchaseOrders.findFirst({
-          where: eq(purchaseOrders.id, purchaseOrderId),
+          where: { id: purchaseOrderId },
           with: {
             supplier: true,
             quotation: { with: { creatorBy: true, approverBy: true } },

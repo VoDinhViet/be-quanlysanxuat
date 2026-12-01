@@ -1,0 +1,80 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bc6934ef-02f4-4f9a-a236-cd4a053449f1",
+  "prevIds": [
+    "3fb7dfb9-9bcf-4732-8d3b-e889a7cbfc69"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "qc_aql_plans"
+      ],
+      "writes": [
+        "s|fk|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk",
+        "n|fk|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk",
+        "e|fk|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk",
+        "n|con|public.qc_aql_plans.qc_aql_plans_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public",
+        "e|col|public.qc_aql_plans.approved_by"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "qc_aql_plans",
+        "approved_by"
+      ],
+      "writes": [
+        "s|col|public.qc_aql_plans.approved_by",
+        "n|col|public.qc_aql_plans.approved_by",
+        "e|col|public.qc_aql_plans.approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "qc_aql_plans",
+        "approved_at"
+      ],
+      "writes": [
+        "s|col|public.qc_aql_plans.approved_at",
+        "n|col|public.qc_aql_plans.approved_at",
+        "e|col|public.qc_aql_plans.approved_at"
+      ],
+      "reads": [
+        "n|tbl|public.qc_aql_plans",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"approved_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"qc_aql_plans\",\"approved_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"qc_aql_plans\",\"qc_aql_plans_approved_by_users_id_fk\"]"
+    }
+  ]
+}

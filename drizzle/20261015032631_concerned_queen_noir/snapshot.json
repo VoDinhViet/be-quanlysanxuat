@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e0f77942-da36-418e-9004-b31b6ea6dc4b",
+  "prevIds": [
+    "b99563d2-2292-4497-884e-38dd9ab831ed"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "is_urgent"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.is_urgent",
+        "n|col|public.payment_requests.is_urgent",
+        "e|col|public.payment_requests.is_urgent"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "is_urgent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

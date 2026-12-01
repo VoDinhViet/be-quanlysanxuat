@@ -69,7 +69,7 @@ client --HTTP--> helmet/compression/CORS (Express)
 3. Add an `ErrorCode` for each new business failure in `error-code.constant.ts` (next free `E###`).
 4. Put DB logic in the service (use `this.db` via `@Inject(DRIZZLE)`, `db.transaction` for multi-write) or `*.query.ts`/`*.write.ts` helpers; filter `deletedAt` where the table has it.
 5. Add the controller method with `@Permissions(...)` and `@ApiAuth({ type, summary, isPaginated? })`; register controller/provider in the domain module, and the module in `AppModule` if new.
-6. If a schema change is needed, edit `src/database/schemas/**`, export from `index.ts`, then ask the user to run `pnpm db:generate`.
+6. If a schema change is needed, edit `src/database/schemas/**`, export it from the domain folder's `index.ts`, add its relations in `src/database/relations/<domain>.relations.ts`, then ask the user to run `pnpm db:generate`.
 7. Verify with `npx tsc --noEmit` and `pnpm lint`. Project rules: no tests unless asked, no commit unless ordered.
 
 ## Deployment (visible in repo)

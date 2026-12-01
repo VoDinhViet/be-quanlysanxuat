@@ -1,0 +1,46 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bd76b684-0283-442c-8c75-a5a08f613539",
+  "prevIds": [
+    "3fca94b8-0d83-4f27-9afd-5bdd8dbc2d40"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_type"
+      ],
+      "writes": [
+        "s|enum|public.item_type",
+        "n|enum|public.item_type",
+        "e|enum|public.item_type",
+        "n|type|public.item_type",
+        "s|colprop|public.items.type.type",
+        "s|colprop|public.items.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.type"
+      ],
+      "sqlHash": "2841e9b4f5d0ab1e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"item_type\"]",
+      "set": {
+        "values": [
+          "FG",
+          "RM"
+        ]
+      }
+    }
+  ]
+}

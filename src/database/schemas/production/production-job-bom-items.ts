@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   check,
@@ -7,16 +7,15 @@ import {
   numeric,
   pgEnum,
   pgTable,
-  timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { items } from '../items/items';
-import { productionJobOperations } from './production-job-operations';
 import { productionJobs } from './production-jobs';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * `FG` — node "Cấp 0" đại diện chính thành phẩm (đúng 1 mỗi Job); `COMPONENT`/`DIRECT` — nhân bản
@@ -63,7 +62,7 @@ export const productionJobBomItemTypeEnum = pgEnum(
 export const productionJobBomItems = pgTable(
   'production_job_bom_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -93,7 +92,7 @@ export const productionJobBomItems = pgTable(
     imageFileId: uuid('image_file_id').references(() => files.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_production_job_bom_items_production_job_id').on(
@@ -114,21 +113,6 @@ export const productionJobBomItems = pgTable(
       .on(table.productionJobId)
       .where(sql`item_type = 'FG'`),
   ],
-);
-
-export const productionJobBomItemsRelations = relations(
-  productionJobBomItems,
-  ({ one, many }) => ({
-    productionJob: one(productionJobs, {
-      fields: [productionJobBomItems.productionJobId],
-      references: [productionJobs.id],
-    }),
-    imageFile: one(files, {
-      fields: [productionJobBomItems.imageFileId],
-      references: [files.id],
-    }),
-    operations: many(productionJobOperations),
-  }),
 );
 
 export type ProductionJobBomItemSelect =

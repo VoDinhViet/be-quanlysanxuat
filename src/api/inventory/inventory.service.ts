@@ -11,6 +11,7 @@ import {
   lt,
   sql,
 } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -98,50 +99,46 @@ export class InventoryService {
   async getInventoryTransactions(
     reqDto: GetInventoryTransactionsReqDto,
   ): Promise<OffsetPaginatedDto<InventoryTransactionResDto>> {
-    const where = and(
-      reqDto.itemType
-        ? inArray(
-            inventoryTransactions.itemId,
-            this.db
-              .select({ id: items.id })
-              .from(items)
-              .where(eq(items.type, reqDto.itemType)),
-          )
-        : undefined,
-      reqDto.itemId
-        ? eq(inventoryTransactions.itemId, reqDto.itemId)
-        : undefined,
-      reqDto.type ? eq(inventoryTransactions.type, reqDto.type) : undefined,
-      reqDto.referenceType
-        ? eq(inventoryTransactions.referenceType, reqDto.referenceType)
-        : undefined,
-      reqDto.startDate
-        ? gte(inventoryTransactions.transactionDate, reqDto.startDate)
-        : undefined,
-      // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-      reqDto.endDate
-        ? lt(
-            inventoryTransactions.transactionDate,
-            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
-          )
-        : undefined,
-    );
+    const filtersOf = (table: typeof inventoryTransactions) =>
+      and(
+        reqDto.itemType
+          ? inArray(
+              table.itemId,
+              this.db
+                .select({ id: items.id })
+                .from(items)
+                .where(eq(items.type, reqDto.itemType)),
+            )
+          : undefined,
+        reqDto.itemId ? eq(table.itemId, reqDto.itemId) : undefined,
+        reqDto.type ? eq(table.type, reqDto.type) : undefined,
+        reqDto.referenceType
+          ? eq(table.referenceType, reqDto.referenceType)
+          : undefined,
+        reqDto.startDate
+          ? gte(table.transactionDate, reqDto.startDate)
+          : undefined,
+        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
+        reqDto.endDate
+          ? lt(
+              table.transactionDate,
+              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+            )
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryTransactions.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: [
-          desc(inventoryTransactions.transactionDate),
-          desc(inventoryTransactions.createdAt),
-        ],
+        orderBy: { transactionDate: 'desc', createdAt: 'desc' },
         with: { item: true, creatorBy: true },
       }),
       this.db
         .select({ total: count() })
         .from(inventoryTransactions)
-        .where(where),
+        .where(filtersOf(inventoryTransactions)),
     ]);
 
     return new OffsetPaginatedDto(

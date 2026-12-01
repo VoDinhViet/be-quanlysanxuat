@@ -1,0 +1,2819 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4423e171-2cff-4225-824a-90c1381d14cd",
+  "prevIds": [
+    "0cdefda5-3bed-44df-9842-749ff4e7a887"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_adjustment_reason"
+      ],
+      "writes": [
+        "s|enum|public.inventory_adjustment_reason",
+        "n|enum|public.inventory_adjustment_reason",
+        "e|enum|public.inventory_adjustment_reason",
+        "n|type|public.inventory_adjustment_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_adjustment_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_adjustment_type",
+        "n|enum|public.inventory_adjustment_type",
+        "e|enum|public.inventory_adjustment_type",
+        "n|type|public.inventory_adjustment_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_reference_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_reference_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_units"
+      ],
+      "writes": [
+        "s|tbl|public.item_units",
+        "n|tbl|public.item_units",
+        "e|tbl|public.item_units",
+        "n|rel|public.item_units",
+        "n|type|public.item_units",
+        "n|rel|public.item_units_pkey",
+        "n|rel|public.uq_item_units_item_unit"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustments"
+      ],
+      "writes": [
+        "s|tbl|public.inventory_adjustments",
+        "n|tbl|public.inventory_adjustments",
+        "e|tbl|public.inventory_adjustments",
+        "n|rel|public.inventory_adjustments",
+        "n|type|public.inventory_adjustments",
+        "n|rel|public.inventory_adjustments_pkey",
+        "n|rel|public.inventory_adjustments_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.inventory_adjustment_type",
+        "n|enum|public.inventory_adjustment_reason",
+        "n|enum|public.inventory_document_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustment_items"
+      ],
+      "writes": [
+        "s|tbl|public.inventory_adjustment_items",
+        "n|tbl|public.inventory_adjustment_items",
+        "e|tbl|public.inventory_adjustment_items",
+        "n|rel|public.inventory_adjustment_items",
+        "n|type|public.inventory_adjustment_items",
+        "n|rel|public.inventory_adjustment_items_pkey",
+        "n|rel|public.uq_inventory_adjustment_items_adjustment_item"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipts"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipts.inventory_receipts_warehouse_id_warehouses_id_fk",
+        "n|fk|public.inventory_receipts.inventory_receipts_warehouse_id_warehouses_id_fk",
+        "e|fk|public.inventory_receipts.inventory_receipts_warehouse_id_warehouses_id_fk",
+        "n|con|public.inventory_receipts.inventory_receipts_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "e|col|public.inventory_receipts.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_issues"
+      ],
+      "writes": [
+        "s|fk|public.inventory_issues.inventory_issues_warehouse_id_warehouses_id_fk",
+        "n|fk|public.inventory_issues.inventory_issues_warehouse_id_warehouses_id_fk",
+        "e|fk|public.inventory_issues.inventory_issues_warehouse_id_warehouses_id_fk",
+        "n|con|public.inventory_issues.inventory_issues_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issues",
+        "n|sch|public",
+        "e|col|public.inventory_issues.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_transactions"
+      ],
+      "writes": [
+        "s|fk|public.inventory_transactions.inventory_transactions_warehouse_id_warehouses_id_fk",
+        "n|fk|public.inventory_transactions.inventory_transactions_warehouse_id_warehouses_id_fk",
+        "e|fk|public.inventory_transactions.inventory_transactions_warehouse_id_warehouses_id_fk",
+        "n|con|public.inventory_transactions.inventory_transactions_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|fk|public.inventory_balances.inventory_balances_warehouse_id_warehouses_id_fk",
+        "n|fk|public.inventory_balances.inventory_balances_warehouse_id_warehouses_id_fk",
+        "e|fk|public.inventory_balances.inventory_balances_warehouse_id_warehouses_id_fk",
+        "n|con|public.inventory_balances.inventory_balances_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_orders"
+      ],
+      "writes": [
+        "s|fk|public.purchase_orders.purchase_orders_receipt_warehouse_id_warehouses_id_fk",
+        "n|fk|public.purchase_orders.purchase_orders_receipt_warehouse_id_warehouses_id_fk",
+        "e|fk|public.purchase_orders.purchase_orders_receipt_warehouse_id_warehouses_id_fk",
+        "n|con|public.purchase_orders.purchase_orders_receipt_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "e|col|public.purchase_orders.receipt_warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|fk|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk",
+        "n|fk|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk",
+        "e|fk|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk",
+        "n|con|public.supplier_returns.supplier_returns_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "e|col|public.supplier_returns.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outsourcing_orders"
+      ],
+      "writes": [
+        "s|fk|public.outsourcing_orders.outsourcing_orders_warehouse_id_warehouses_id_fk",
+        "n|fk|public.outsourcing_orders.outsourcing_orders_warehouse_id_warehouses_id_fk",
+        "e|fk|public.outsourcing_orders.outsourcing_orders_warehouse_id_warehouses_id_fk",
+        "n|con|public.outsourcing_orders.outsourcing_orders_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "e|col|public.outsourcing_orders.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_requisitions"
+      ],
+      "writes": [
+        "s|fk|public.inventory_requisitions.inventory_requisitions_warehouse_id_warehouses_id_fk",
+        "n|fk|public.inventory_requisitions.inventory_requisitions_warehouse_id_warehouses_id_fk",
+        "e|fk|public.inventory_requisitions.inventory_requisitions_warehouse_id_warehouses_id_fk",
+        "n|con|public.inventory_requisitions.inventory_requisitions_warehouse_id_warehouses_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisitions",
+        "n|sch|public",
+        "e|col|public.inventory_requisitions.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "warehouses"
+      ],
+      "writes": [
+        "s|tbl|public.warehouses",
+        "n|tbl|public.warehouses",
+        "e|tbl|public.warehouses",
+        "n|rel|public.warehouses",
+        "n|type|public.warehouses"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|uq|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "n|uq|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "e|uq|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "n|con|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "n|rel|public.uq_inventory_balances_warehouse_item"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.warehouse_id",
+        "e|col|public.inventory_balances.item_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.inventory_balances.item_id.warehouse_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_returns"
+      ],
+      "writes": [
+        "s|ck|public.supplier_returns.chk_supplier_returns_warehouse_required",
+        "n|ck|public.supplier_returns.chk_supplier_returns_warehouse_required",
+        "e|ck|public.supplier_returns.chk_supplier_returns_warehouse_required",
+        "n|con|public.supplier_returns.chk_supplier_returns_warehouse_required"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "e|col|public.supplier_returns.warehouse_id",
+        "e|col|public.supplier_returns.outsourcing_receipt_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|ck|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative",
+        "n|ck|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative",
+        "e|ck|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative",
+        "n|con|public.inventory_balances.chk_inventory_balances_reserved_quantity_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.reserved_quantity"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipts",
+        "idx_inventory_receipts_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipts_warehouse_id",
+        "n|idx|public.idx_inventory_receipts_warehouse_id",
+        "e|idx|public.idx_inventory_receipts_warehouse_id",
+        "n|rel|public.idx_inventory_receipts_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "e|col|public.inventory_receipts.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_issues",
+        "idx_inventory_issues_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_issues_warehouse_id",
+        "n|idx|public.idx_inventory_issues_warehouse_id",
+        "e|idx|public.idx_inventory_issues_warehouse_id",
+        "n|rel|public.idx_inventory_issues_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_issues",
+        "n|sch|public",
+        "e|col|public.inventory_issues.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_warehouse_id",
+        "n|idx|public.idx_inventory_transactions_warehouse_id",
+        "e|idx|public.idx_inventory_transactions_warehouse_id",
+        "n|rel|public.idx_inventory_transactions_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_warehouse_item"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_warehouse_item",
+        "n|idx|public.idx_inventory_transactions_warehouse_item",
+        "e|idx|public.idx_inventory_transactions_warehouse_item",
+        "n|rel|public.idx_inventory_transactions_warehouse_item"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.warehouse_id",
+        "e|col|public.inventory_transactions.item_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_orders",
+        "idx_purchase_orders_receipt_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_orders_receipt_warehouse_id",
+        "n|idx|public.idx_purchase_orders_receipt_warehouse_id",
+        "e|idx|public.idx_purchase_orders_receipt_warehouse_id",
+        "n|rel|public.idx_purchase_orders_receipt_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.purchase_orders",
+        "n|sch|public",
+        "e|col|public.purchase_orders.receipt_warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "supplier_returns",
+        "idx_supplier_returns_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_supplier_returns_warehouse_id",
+        "n|idx|public.idx_supplier_returns_warehouse_id",
+        "e|idx|public.idx_supplier_returns_warehouse_id",
+        "n|rel|public.idx_supplier_returns_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.supplier_returns",
+        "n|sch|public",
+        "e|col|public.supplier_returns.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outsourcing_orders",
+        "idx_outsourcing_orders_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outsourcing_orders_warehouse_id",
+        "n|idx|public.idx_outsourcing_orders_warehouse_id",
+        "e|idx|public.idx_outsourcing_orders_warehouse_id",
+        "n|rel|public.idx_outsourcing_orders_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "e|col|public.outsourcing_orders.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_balances",
+        "idx_inventory_balances_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_balances_item_id",
+        "n|idx|public.idx_inventory_balances_item_id",
+        "e|idx|public.idx_inventory_balances_item_id",
+        "n|rel|public.idx_inventory_balances_item_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.item_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_requisitions",
+        "idx_inventory_requisitions_warehouse_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_requisitions_warehouse_id",
+        "n|idx|public.idx_inventory_requisitions_warehouse_id",
+        "e|idx|public.idx_inventory_requisitions_warehouse_id",
+        "n|rel|public.idx_inventory_requisitions_warehouse_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_requisitions",
+        "n|sch|public",
+        "e|col|public.inventory_requisitions.warehouse_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "confirmed_by"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.confirmed_by",
+        "n|col|public.inventory_receipts.confirmed_by",
+        "e|col|public.inventory_receipts.confirmed_by"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "confirmed_at"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.confirmed_at",
+        "n|col|public.inventory_receipts.confirmed_at",
+        "e|col|public.inventory_receipts.confirmed_at"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "unit_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipt_items.unit_id",
+        "n|col|public.inventory_receipt_items.unit_id",
+        "e|col|public.inventory_receipt_items.unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_items",
+        "unit_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_issue_items.unit_id",
+        "n|col|public.inventory_issue_items.unit_id",
+        "e|col|public.inventory_issue_items.unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_requisition_items",
+        "unit_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_requisition_items.unit_id",
+        "n|col|public.inventory_requisition_items.unit_id",
+        "e|col|public.inventory_requisition_items.unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisition_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_receipt_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_receipt_type",
+        "n|enum|public.inventory_receipt_type",
+        "e|enum|public.inventory_receipt_type",
+        "n|type|public.inventory_receipt_type",
+        "s|colprop|public.inventory_receipts.receipt_type.type",
+        "s|colprop|public.inventory_receipts.receipt_type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.receipt_type"
+      ],
+      "sqlHash": "a7a7e51d47998244"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_issue_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_issue_type",
+        "n|enum|public.inventory_issue_type",
+        "e|enum|public.inventory_issue_type",
+        "n|type|public.inventory_issue_type",
+        "s|colprop|public.inventory_issues.issue_type.type",
+        "s|colprop|public.inventory_issues.issue_type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.inventory_issues",
+        "n|sch|public",
+        "n|col|public.inventory_issues.issue_type"
+      ],
+      "sqlHash": "82adbce88bfbc140"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.warehouse_id",
+        "n|col|public.inventory_receipts.warehouse_id",
+        "e|col|public.inventory_receipts.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issues",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_issues.warehouse_id",
+        "n|col|public.inventory_issues.warehouse_id",
+        "e|col|public.inventory_issues.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issues",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_transactions",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_transactions.warehouse_id",
+        "n|col|public.inventory_transactions.warehouse_id",
+        "e|col|public.inventory_transactions.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_balances.warehouse_id",
+        "n|col|public.inventory_balances.warehouse_id",
+        "e|col|public.inventory_balances.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "reserved_quantity"
+      ],
+      "writes": [
+        "s|col|public.inventory_balances.reserved_quantity",
+        "n|col|public.inventory_balances.reserved_quantity",
+        "e|col|public.inventory_balances.reserved_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "receipt_warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.receipt_warehouse_id",
+        "n|col|public.purchase_orders.receipt_warehouse_id",
+        "e|col|public.purchase_orders.receipt_warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.supplier_returns.warehouse_id",
+        "n|col|public.supplier_returns.warehouse_id",
+        "e|col|public.supplier_returns.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.outsourcing_orders.warehouse_id",
+        "n|col|public.outsourcing_orders.warehouse_id",
+        "e|col|public.outsourcing_orders.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_requisitions",
+        "warehouse_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_requisitions.warehouse_id",
+        "n|col|public.inventory_requisitions.warehouse_id",
+        "e|col|public.inventory_requisitions.warehouse_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisitions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|uq|public.inventory_balances.inventory_balances_item_id_unique",
+        "n|uq|public.inventory_balances.inventory_balances_item_id_unique",
+        "e|uq|public.inventory_balances.inventory_balances_item_id_unique",
+        "n|con|public.inventory_balances.inventory_balances_item_id_unique",
+        "n|rel|public.inventory_balances_item_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|col|public.inventory_balances.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "item_units",
+        "idx_item_units_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_item_units_item_id",
+        "n|idx|public.idx_item_units_item_id",
+        "e|idx|public.idx_item_units_item_id",
+        "n|rel|public.idx_item_units_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.item_units",
+        "n|sch|public",
+        "n|col|public.item_units.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "item_units",
+        "idx_item_units_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_item_units_unit_id",
+        "n|idx|public.idx_item_units_unit_id",
+        "e|idx|public.idx_item_units_unit_id",
+        "n|rel|public.idx_item_units_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.item_units",
+        "n|sch|public",
+        "n|col|public.item_units.unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipts",
+        "idx_inventory_receipts_confirmed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipts_confirmed_by",
+        "n|idx|public.idx_inventory_receipts_confirmed_by",
+        "e|idx|public.idx_inventory_receipts_confirmed_by",
+        "n|rel|public.idx_inventory_receipts_confirmed_by"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.confirmed_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipt_items",
+        "idx_inventory_receipt_items_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipt_items_unit_id",
+        "n|idx|public.idx_inventory_receipt_items_unit_id",
+        "e|idx|public.idx_inventory_receipt_items_unit_id",
+        "n|rel|public.idx_inventory_receipt_items_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_items.unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_issue_items",
+        "idx_inventory_issue_items_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_issue_items_unit_id",
+        "n|idx|public.idx_inventory_issue_items_unit_id",
+        "e|idx|public.idx_inventory_issue_items_unit_id",
+        "n|rel|public.idx_inventory_issue_items_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "n|col|public.inventory_issue_items.unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustments",
+        "idx_inventory_adjustments_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustments_status",
+        "n|idx|public.idx_inventory_adjustments_status",
+        "e|idx|public.idx_inventory_adjustments_status",
+        "n|rel|public.idx_inventory_adjustments_status"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustments",
+        "idx_inventory_adjustments_adjustment_type"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustments_adjustment_type",
+        "n|idx|public.idx_inventory_adjustments_adjustment_type",
+        "e|idx|public.idx_inventory_adjustments_adjustment_type",
+        "n|rel|public.idx_inventory_adjustments_adjustment_type"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.adjustment_type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustments",
+        "idx_inventory_adjustments_adjustment_date"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustments_adjustment_date",
+        "n|idx|public.idx_inventory_adjustments_adjustment_date",
+        "e|idx|public.idx_inventory_adjustments_adjustment_date",
+        "n|rel|public.idx_inventory_adjustments_adjustment_date"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.adjustment_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustments",
+        "idx_inventory_adjustments_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustments_created_by",
+        "n|idx|public.idx_inventory_adjustments_created_by",
+        "e|idx|public.idx_inventory_adjustments_created_by",
+        "n|rel|public.idx_inventory_adjustments_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustments",
+        "idx_inventory_adjustments_posted_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustments_posted_by",
+        "n|idx|public.idx_inventory_adjustments_posted_by",
+        "e|idx|public.idx_inventory_adjustments_posted_by",
+        "n|rel|public.idx_inventory_adjustments_posted_by"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.posted_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustment_items",
+        "idx_inventory_adjustment_items_adjustment_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustment_items_adjustment_id",
+        "n|idx|public.idx_inventory_adjustment_items_adjustment_id",
+        "e|idx|public.idx_inventory_adjustment_items_adjustment_id",
+        "n|rel|public.idx_inventory_adjustment_items_adjustment_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.adjustment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustment_items",
+        "idx_inventory_adjustment_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustment_items_item_id",
+        "n|idx|public.idx_inventory_adjustment_items_item_id",
+        "e|idx|public.idx_inventory_adjustment_items_item_id",
+        "n|rel|public.idx_inventory_adjustment_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_adjustment_items",
+        "idx_inventory_adjustment_items_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_adjustment_items_unit_id",
+        "n|idx|public.idx_inventory_adjustment_items_unit_id",
+        "e|idx|public.idx_inventory_adjustment_items_unit_id",
+        "n|rel|public.idx_inventory_adjustment_items_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_requisition_items",
+        "idx_inventory_requisition_items_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_requisition_items_unit_id",
+        "n|idx|public.idx_inventory_requisition_items_unit_id",
+        "e|idx|public.idx_inventory_requisition_items_unit_id",
+        "n|rel|public.idx_inventory_requisition_items_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisition_items",
+        "n|sch|public",
+        "n|col|public.inventory_requisition_items.unit_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_units"
+      ],
+      "writes": [
+        "s|fk|public.item_units.item_units_item_id_items_id_fk",
+        "n|fk|public.item_units.item_units_item_id_items_id_fk",
+        "e|fk|public.item_units.item_units_item_id_items_id_fk",
+        "n|con|public.item_units.item_units_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.item_units",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.item_units.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_units"
+      ],
+      "writes": [
+        "s|fk|public.item_units.item_units_unit_id_units_id_fk",
+        "n|fk|public.item_units.item_units_unit_id_units_id_fk",
+        "e|fk|public.item_units.item_units_unit_id_units_id_fk",
+        "n|con|public.item_units.item_units_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.item_units",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.item_units.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipts"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipts.inventory_receipts_confirmed_by_users_id_fk",
+        "n|fk|public.inventory_receipts.inventory_receipts_confirmed_by_users_id_fk",
+        "e|fk|public.inventory_receipts.inventory_receipts_confirmed_by_users_id_fk",
+        "n|con|public.inventory_receipts.inventory_receipts_confirmed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.confirmed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipt_items.inventory_receipt_items_unit_id_units_id_fk",
+        "n|fk|public.inventory_receipt_items.inventory_receipt_items_unit_id_units_id_fk",
+        "e|fk|public.inventory_receipt_items.inventory_receipt_items_unit_id_units_id_fk",
+        "n|con|public.inventory_receipt_items.inventory_receipt_items_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_items.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_issue_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_issue_items.inventory_issue_items_unit_id_units_id_fk",
+        "n|fk|public.inventory_issue_items.inventory_issue_items_unit_id_units_id_fk",
+        "e|fk|public.inventory_issue_items.inventory_issue_items_unit_id_units_id_fk",
+        "n|con|public.inventory_issue_items.inventory_issue_items_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.inventory_issue_items.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustments"
+      ],
+      "writes": [
+        "s|fk|public.inventory_adjustments.inventory_adjustments_posted_by_users_id_fk",
+        "n|fk|public.inventory_adjustments.inventory_adjustments_posted_by_users_id_fk",
+        "e|fk|public.inventory_adjustments.inventory_adjustments_posted_by_users_id_fk",
+        "n|con|public.inventory_adjustments.inventory_adjustments_posted_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.posted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustments"
+      ],
+      "writes": [
+        "s|fk|public.inventory_adjustments.inventory_adjustments_created_by_users_id_fk",
+        "n|fk|public.inventory_adjustments.inventory_adjustments_created_by_users_id_fk",
+        "e|fk|public.inventory_adjustments.inventory_adjustments_created_by_users_id_fk",
+        "n|con|public.inventory_adjustments.inventory_adjustments_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustment_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_adjustment_items.inventory_adjustment_items_adjustment_id_inventory_adjustments_",
+        "n|fk|public.inventory_adjustment_items.inventory_adjustment_items_adjustment_id_inventory_adjustments_",
+        "e|fk|public.inventory_adjustment_items.inventory_adjustment_items_adjustment_id_inventory_adjustments_",
+        "n|con|public.inventory_adjustment_items.inventory_adjustment_items_adjustment_id_inventory_adjustments_"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.adjustment_id",
+        "n|col|public.inventory_adjustments.id",
+        "e|uniqueness|public.inventory_adjustments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustment_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_adjustment_items.inventory_adjustment_items_item_id_items_id_fk",
+        "n|fk|public.inventory_adjustment_items.inventory_adjustment_items_item_id_items_id_fk",
+        "e|fk|public.inventory_adjustment_items.inventory_adjustment_items_item_id_items_id_fk",
+        "n|con|public.inventory_adjustment_items.inventory_adjustment_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustment_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_adjustment_items.inventory_adjustment_items_unit_id_units_id_fk",
+        "n|fk|public.inventory_adjustment_items.inventory_adjustment_items_unit_id_units_id_fk",
+        "e|fk|public.inventory_adjustment_items.inventory_adjustment_items_unit_id_units_id_fk",
+        "n|con|public.inventory_adjustment_items.inventory_adjustment_items_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_requisition_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_requisition_items.inventory_requisition_items_unit_id_units_id_fk",
+        "n|fk|public.inventory_requisition_items.inventory_requisition_items_unit_id_units_id_fk",
+        "e|fk|public.inventory_requisition_items.inventory_requisition_items_unit_id_units_id_fk",
+        "n|con|public.inventory_requisition_items.inventory_requisition_items_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisition_items",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.inventory_requisition_items.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "warehouse_type"
+      ],
+      "writes": [
+        "s|enum|public.warehouse_type",
+        "n|enum|public.warehouse_type",
+        "e|enum|public.warehouse_type",
+        "n|type|public.warehouse_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "inventory_adjustments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "inventory_adjustment_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "inventory_adjustment_reason",
+        "values": [
+          "STOCKTAKE",
+          "DAMAGED",
+          "LOST",
+          "OTHER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "inventory_adjustment_type",
+        "values": [
+          "INCREASE",
+          "DECREASE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "conversion_factor",
+        "type": "numeric(18,6)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipts",
+        "name": "confirmed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipts",
+        "name": "confirmed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_issue_items",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "adjustment_type",
+        "type": "inventory_adjustment_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "reason",
+        "type": "inventory_adjustment_reason",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "adjustment_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "status",
+        "type": "inventory_document_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'DRAFT'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "posted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "posted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "adjustment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_requisition_items",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "idx_item_units_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "idx_item_units_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipts",
+        "name": "idx_inventory_receipts_confirmed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "confirmed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "idx_inventory_receipt_items_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_issue_items",
+        "name": "idx_inventory_issue_items_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "idx_inventory_adjustments_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "idx_inventory_adjustments_adjustment_type",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "adjustment_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "idx_inventory_adjustments_adjustment_date",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "adjustment_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "idx_inventory_adjustments_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "idx_inventory_adjustments_posted_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "posted_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "idx_inventory_adjustment_items_adjustment_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "adjustment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "idx_inventory_adjustment_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "idx_inventory_adjustment_items_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_requisition_items",
+        "name": "idx_inventory_requisition_items_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "item_units_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "item_units_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipts",
+        "name": "inventory_receipts_confirmed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "confirmed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "inventory_receipt_items_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_issue_items",
+        "name": "inventory_issue_items_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "inventory_adjustments_posted_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "posted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "inventory_adjustments_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "inventory_adjustment_items_adjustment_id_inventory_adjustments_",
+        "nameExplicit": false,
+        "columns": [
+          "adjustment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inventory_adjustments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "inventory_adjustment_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "inventory_adjustment_items_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_requisition_items",
+        "name": "inventory_requisition_items_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "item_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "inventory_adjustments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "inventory_adjustment_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "uq_item_units_item_unit",
+        "nameExplicit": true,
+        "columns": [
+          "item_id",
+          "unit_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustments",
+        "name": "inventory_adjustments_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "uq_inventory_adjustment_items_adjustment_item",
+        "nameExplicit": true,
+        "columns": [
+          "adjustment_id",
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_balances",
+        "name": "inventory_balances_item_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_units",
+        "name": "chk_item_units_conversion_factor_positive",
+        "value": "conversion_factor > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "chk_inventory_adjustment_items_quantity_positive",
+        "value": "quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"warehouses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"warehouse_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"warehouses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"warehouses\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"warehouses\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"warehouses\",\"type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"warehouses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"warehouses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_receipts\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_issues\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_transactions\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_balances\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_balances\",\"reserved_quantity\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"receipt_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"supplier_returns\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outsourcing_orders\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_requisitions\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_warehouses_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_receipts_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_issues_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_transactions_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_transactions_warehouse_item\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_purchase_orders_receipt_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_supplier_returns_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_outsourcing_orders_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_balances_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_requisitions_warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_receipts\",\"inventory_receipts_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_issues\",\"inventory_issues_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_transactions\",\"inventory_transactions_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_balances\",\"inventory_balances_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"purchase_orders\",\"purchase_orders_receipt_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"supplier_returns\",\"supplier_returns_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"outsourcing_orders\",\"outsourcing_orders_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_requisitions\",\"inventory_requisitions_warehouse_id_warehouses_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"warehouses\",\"warehouses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"warehouses\",\"warehouses_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"inventory_balances\",\"uq_inventory_balances_warehouse_item\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"supplier_returns\",\"chk_supplier_returns_warehouse_required\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"inventory_balances\",\"chk_inventory_balances_reserved_quantity_non_negative\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"inventory_receipt_type\"]",
+      "set": {
+        "values": [
+          "PURCHASE",
+          "PRODUCTION",
+          "RETURN"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"inventory_issue_type\"]",
+      "set": {
+        "values": [
+          "PRODUCTION",
+          "SALES",
+          "RETURN"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"inventory_reference_type\"]",
+      "set": {
+        "values": [
+          "INVENTORY_RECEIPT",
+          "INVENTORY_ISSUE",
+          "INVENTORY_ADJUSTMENT",
+          "SUPPLIER_RETURN",
+          "OUTSOURCING_ORDER",
+          "OUTSOURCING_RECEIPT"
+        ]
+      }
+    }
+  ]
+}

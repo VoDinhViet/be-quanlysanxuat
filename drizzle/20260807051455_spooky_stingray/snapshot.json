@@ -1,0 +1,5835 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "edc17d81-f997-4a26-9f7e-4de9cfc063ad",
+  "prevIds": [
+    "ba390532-01e9-45d4-85c3-da4ea27b6a32"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_status"
+      ],
+      "writes": [
+        "s|enum|public.item_status",
+        "n|enum|public.item_status",
+        "e|enum|public.item_status",
+        "n|type|public.item_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_type"
+      ],
+      "writes": [
+        "s|enum|public.item_type",
+        "n|enum|public.item_type",
+        "e|enum|public.item_type",
+        "n|type|public.item_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|tbl|public.items",
+        "n|tbl|public.items",
+        "e|tbl|public.items",
+        "n|rel|public.items",
+        "n|type|public.items",
+        "n|rel|public.items_pkey",
+        "n|rel|public.items_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.item_type",
+        "n|enum|public.item_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "routings"
+      ],
+      "writes": [
+        "s|tbl|public.routings",
+        "n|tbl|public.routings",
+        "e|tbl|public.routings",
+        "n|rel|public.routings",
+        "n|type|public.routings",
+        "n|rel|public.routings_pkey",
+        "n|rel|public.routings_item_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|tbl|public.routing_operations",
+        "n|tbl|public.routing_operations",
+        "e|tbl|public.routing_operations",
+        "n|rel|public.routing_operations",
+        "n|type|public.routing_operations",
+        "n|rel|public.routing_operations_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|fk|public.boms.boms_product_id_products_id_fk",
+        "n|fk|public.boms.boms_product_id_products_id_fk",
+        "e|fk|public.boms.boms_product_id_products_id_fk",
+        "n|con|public.boms.boms_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "e|col|public.boms.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_product_id_products_id_fk",
+        "n|fk|public.bom_items.bom_items_product_id_products_id_fk",
+        "e|fk|public.bom_items.bom_items_product_id_products_id_fk",
+        "n|con|public.bom_items.bom_items_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_items"
+      ],
+      "writes": [
+        "s|fk|public.order_items.order_items_product_id_products_id_fk",
+        "n|fk|public.order_items.order_items_product_id_products_id_fk",
+        "e|fk|public.order_items.order_items_product_id_products_id_fk",
+        "n|con|public.order_items.order_items_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "e|col|public.order_items.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipt_items.inventory_receipt_items_product_id_products_id_fk",
+        "n|fk|public.inventory_receipt_items.inventory_receipt_items_product_id_products_id_fk",
+        "e|fk|public.inventory_receipt_items.inventory_receipt_items_product_id_products_id_fk",
+        "n|con|public.inventory_receipt_items.inventory_receipt_items_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "e|col|public.inventory_receipt_items.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipt_items.inventory_receipt_items_material_id_materials_id_fk",
+        "n|fk|public.inventory_receipt_items.inventory_receipt_items_material_id_materials_id_fk",
+        "e|fk|public.inventory_receipt_items.inventory_receipt_items_material_id_materials_id_fk",
+        "n|con|public.inventory_receipt_items.inventory_receipt_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "e|col|public.inventory_receipt_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_issue_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_issue_items.inventory_issue_items_product_id_products_id_fk",
+        "n|fk|public.inventory_issue_items.inventory_issue_items_product_id_products_id_fk",
+        "e|fk|public.inventory_issue_items.inventory_issue_items_product_id_products_id_fk",
+        "n|con|public.inventory_issue_items.inventory_issue_items_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "e|col|public.inventory_issue_items.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_issue_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_issue_items.inventory_issue_items_material_id_materials_id_fk",
+        "n|fk|public.inventory_issue_items.inventory_issue_items_material_id_materials_id_fk",
+        "e|fk|public.inventory_issue_items.inventory_issue_items_material_id_materials_id_fk",
+        "n|con|public.inventory_issue_items.inventory_issue_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "e|col|public.inventory_issue_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_transactions"
+      ],
+      "writes": [
+        "s|fk|public.inventory_transactions.inventory_transactions_product_id_products_id_fk",
+        "n|fk|public.inventory_transactions.inventory_transactions_product_id_products_id_fk",
+        "e|fk|public.inventory_transactions.inventory_transactions_product_id_products_id_fk",
+        "n|con|public.inventory_transactions.inventory_transactions_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_transactions"
+      ],
+      "writes": [
+        "s|fk|public.inventory_transactions.inventory_transactions_material_id_materials_id_fk",
+        "n|fk|public.inventory_transactions.inventory_transactions_material_id_materials_id_fk",
+        "e|fk|public.inventory_transactions.inventory_transactions_material_id_materials_id_fk",
+        "n|con|public.inventory_transactions.inventory_transactions_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|fk|public.inventory_balances.inventory_balances_product_id_products_id_fk",
+        "n|fk|public.inventory_balances.inventory_balances_product_id_products_id_fk",
+        "e|fk|public.inventory_balances.inventory_balances_product_id_products_id_fk",
+        "n|con|public.inventory_balances.inventory_balances_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|fk|public.inventory_balances.inventory_balances_material_id_materials_id_fk",
+        "n|fk|public.inventory_balances.inventory_balances_material_id_materials_id_fk",
+        "e|fk|public.inventory_balances.inventory_balances_material_id_materials_id_fk",
+        "n|con|public.inventory_balances.inventory_balances_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_order_items"
+      ],
+      "writes": [
+        "s|fk|public.production_order_items.production_order_items_product_id_products_id_fk",
+        "n|fk|public.production_order_items.production_order_items_product_id_products_id_fk",
+        "e|fk|public.production_order_items.production_order_items_product_id_products_id_fk",
+        "n|con|public.production_order_items.production_order_items_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public",
+        "e|col|public.production_order_items.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_product_id_products_id_fk",
+        "n|fk|public.production_jobs.production_jobs_product_id_products_id_fk",
+        "e|fk|public.production_jobs.production_jobs_product_id_products_id_fk",
+        "n|con|public.production_jobs.production_jobs_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "e|col|public.production_jobs.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk",
+        "n|con|public.production_job_bom_items.production_job_bom_items_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk",
+        "n|con|public.production_job_bom_items.production_job_bom_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "n|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "e|fk|public.production_job_materials.production_job_materials_material_id_materials_id_fk",
+        "n|con|public.production_job_materials.production_job_materials_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "e|col|public.production_job_materials.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_request_items"
+      ],
+      "writes": [
+        "s|fk|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk",
+        "n|fk|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk",
+        "e|fk|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk",
+        "n|con|public.purchase_request_items.purchase_request_items_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "e|col|public.purchase_request_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_product_group_id_product_groups_id_fk",
+        "n|fk|public.products.products_product_group_id_product_groups_id_fk",
+        "e|fk|public.products.products_product_group_id_product_groups_id_fk",
+        "n|con|public.products.products_product_group_id_product_groups_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "e|col|public.products.product_group_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_attachments"
+      ],
+      "writes": [
+        "s|fk|public.material_attachments.material_attachments_material_id_materials_id_fk",
+        "n|fk|public.material_attachments.material_attachments_material_id_materials_id_fk",
+        "e|fk|public.material_attachments.material_attachments_material_id_materials_id_fk",
+        "n|con|public.material_attachments.material_attachments_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.material_attachments",
+        "n|sch|public",
+        "e|col|public.material_attachments.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|public.materials.materials_material_group_id_material_groups_id_fk",
+        "n|fk|public.materials.materials_material_group_id_material_groups_id_fk",
+        "e|fk|public.materials.materials_material_group_id_material_groups_id_fk",
+        "n|con|public.materials.materials_material_group_id_material_groups_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.materials",
+        "n|sch|public",
+        "e|col|public.materials.material_group_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_materials"
+      ],
+      "writes": [
+        "s|fk|public.bom_materials.bom_materials_material_id_materials_id_fk",
+        "n|fk|public.bom_materials.bom_materials_material_id_materials_id_fk",
+        "e|fk|public.bom_materials.bom_materials_material_id_materials_id_fk",
+        "n|con|public.bom_materials.bom_materials_material_id_materials_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_materials",
+        "n|sch|public",
+        "e|col|public.bom_materials.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_operations"
+      ],
+      "writes": [
+        "s|fk|public.product_operations.product_operations_product_id_products_id_fk",
+        "n|fk|public.product_operations.product_operations_product_id_products_id_fk",
+        "e|fk|public.product_operations.product_operations_product_id_products_id_fk",
+        "n|con|public.product_operations.product_operations_product_id_products_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "e|col|public.product_operations.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_groups"
+      ],
+      "writes": [
+        "s|tbl|public.product_groups",
+        "n|tbl|public.product_groups",
+        "e|tbl|public.product_groups",
+        "n|rel|public.product_groups",
+        "n|type|public.product_groups"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|tbl|public.products",
+        "n|tbl|public.products",
+        "e|tbl|public.products",
+        "n|rel|public.products",
+        "n|type|public.products"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_groups"
+      ],
+      "writes": [
+        "s|tbl|public.material_groups",
+        "n|tbl|public.material_groups",
+        "e|tbl|public.material_groups",
+        "n|rel|public.material_groups",
+        "n|type|public.material_groups"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "material_attachments"
+      ],
+      "writes": [
+        "s|tbl|public.material_attachments",
+        "n|tbl|public.material_attachments",
+        "e|tbl|public.material_attachments",
+        "n|rel|public.material_attachments",
+        "n|type|public.material_attachments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "materials"
+      ],
+      "writes": [
+        "s|tbl|public.materials",
+        "n|tbl|public.materials",
+        "e|tbl|public.materials",
+        "n|rel|public.materials",
+        "n|type|public.materials"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_materials"
+      ],
+      "writes": [
+        "s|tbl|public.bom_materials",
+        "n|tbl|public.bom_materials",
+        "e|tbl|public.bom_materials",
+        "n|rel|public.bom_materials",
+        "n|type|public.bom_materials"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_operations"
+      ],
+      "writes": [
+        "s|tbl|public.product_operations",
+        "n|tbl|public.product_operations",
+        "e|tbl|public.product_operations",
+        "n|rel|public.product_operations",
+        "n|type|public.product_operations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|uq|public.boms.boms_product_id_unique",
+        "n|uq|public.boms.boms_product_id_unique",
+        "e|uq|public.boms.boms_product_id_unique",
+        "n|con|public.boms.boms_product_id_unique",
+        "n|rel|public.boms_product_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "e|col|public.boms.product_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.boms.product_id"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|uq|public.production_jobs.uq_production_jobs_order_product",
+        "n|uq|public.production_jobs.uq_production_jobs_order_product",
+        "e|uq|public.production_jobs.uq_production_jobs_order_product",
+        "n|con|public.production_jobs.uq_production_jobs_order_product",
+        "n|rel|public.uq_production_jobs_order_product"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "e|col|public.production_jobs.production_order_id",
+        "e|col|public.production_jobs.product_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.production_jobs.product_id.production_order_id"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|uq|public.production_job_materials.uq_production_job_materials_job_material",
+        "n|uq|public.production_job_materials.uq_production_job_materials_job_material",
+        "e|uq|public.production_job_materials.uq_production_job_materials_job_material",
+        "n|con|public.production_job_materials.uq_production_job_materials_job_material",
+        "n|rel|public.uq_production_job_materials_job_material"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "e|col|public.production_job_materials.production_job_id",
+        "e|col|public.production_job_materials.material_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.production_job_materials.material_id.production_job_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type_target",
+        "n|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type_target",
+        "e|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type_target",
+        "n|con|public.production_job_bom_items.chk_production_job_bom_items_item_type_target"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.item_type",
+        "e|col|public.production_job_bom_items.product_id",
+        "e|col|public.production_job_bom_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_items"
+      ],
+      "writes": [
+        "s|ck|public.inventory_receipt_items.chk_inventory_receipt_items_target",
+        "n|ck|public.inventory_receipt_items.chk_inventory_receipt_items_target",
+        "e|ck|public.inventory_receipt_items.chk_inventory_receipt_items_target",
+        "n|con|public.inventory_receipt_items.chk_inventory_receipt_items_target"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "e|col|public.inventory_receipt_items.item_type",
+        "e|col|public.inventory_receipt_items.product_id",
+        "e|col|public.inventory_receipt_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_issue_items"
+      ],
+      "writes": [
+        "s|ck|public.inventory_issue_items.chk_inventory_issue_items_target",
+        "n|ck|public.inventory_issue_items.chk_inventory_issue_items_target",
+        "e|ck|public.inventory_issue_items.chk_inventory_issue_items_target",
+        "n|con|public.inventory_issue_items.chk_inventory_issue_items_target"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "e|col|public.inventory_issue_items.item_type",
+        "e|col|public.inventory_issue_items.product_id",
+        "e|col|public.inventory_issue_items.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_transactions"
+      ],
+      "writes": [
+        "s|ck|public.inventory_transactions.chk_inventory_transactions_target",
+        "n|ck|public.inventory_transactions.chk_inventory_transactions_target",
+        "e|ck|public.inventory_transactions.chk_inventory_transactions_target",
+        "n|con|public.inventory_transactions.chk_inventory_transactions_target"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.item_type",
+        "e|col|public.inventory_transactions.product_id",
+        "e|col|public.inventory_transactions.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|ck|public.inventory_balances.chk_inventory_balances_target",
+        "n|ck|public.inventory_balances.chk_inventory_balances_target",
+        "e|ck|public.inventory_balances.chk_inventory_balances_target",
+        "n|con|public.inventory_balances.chk_inventory_balances_target"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.item_type",
+        "e|col|public.inventory_balances.product_id",
+        "e|col|public.inventory_balances.material_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "idx_bom_items_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_items_product_id",
+        "n|idx|public.idx_bom_items_product_id",
+        "e|idx|public.idx_bom_items_product_id",
+        "n|rel|public.idx_bom_items_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order_items",
+        "idx_order_items_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_order_items_product_id",
+        "n|idx|public.idx_order_items_product_id",
+        "e|idx|public.idx_order_items_product_id",
+        "n|rel|public.idx_order_items_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.order_items",
+        "n|sch|public",
+        "e|col|public.order_items.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipt_items",
+        "idx_inventory_receipt_items_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipt_items_product_id",
+        "n|idx|public.idx_inventory_receipt_items_product_id",
+        "e|idx|public.idx_inventory_receipt_items_product_id",
+        "n|rel|public.idx_inventory_receipt_items_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "e|col|public.inventory_receipt_items.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipt_items",
+        "idx_inventory_receipt_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipt_items_material_id",
+        "n|idx|public.idx_inventory_receipt_items_material_id",
+        "e|idx|public.idx_inventory_receipt_items_material_id",
+        "n|rel|public.idx_inventory_receipt_items_material_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "e|col|public.inventory_receipt_items.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_issue_items",
+        "idx_inventory_issue_items_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_issue_items_product_id",
+        "n|idx|public.idx_inventory_issue_items_product_id",
+        "e|idx|public.idx_inventory_issue_items_product_id",
+        "n|rel|public.idx_inventory_issue_items_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "e|col|public.inventory_issue_items.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_issue_items",
+        "idx_inventory_issue_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_issue_items_material_id",
+        "n|idx|public.idx_inventory_issue_items_material_id",
+        "e|idx|public.idx_inventory_issue_items_material_id",
+        "n|rel|public.idx_inventory_issue_items_material_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "e|col|public.inventory_issue_items.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_product_id",
+        "n|idx|public.idx_inventory_transactions_product_id",
+        "e|idx|public.idx_inventory_transactions_product_id",
+        "n|rel|public.idx_inventory_transactions_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_material_id",
+        "n|idx|public.idx_inventory_transactions_material_id",
+        "e|idx|public.idx_inventory_transactions_material_id",
+        "n|rel|public.idx_inventory_transactions_material_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_warehouse_product"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_warehouse_product",
+        "n|idx|public.idx_inventory_transactions_warehouse_product",
+        "e|idx|public.idx_inventory_transactions_warehouse_product",
+        "n|rel|public.idx_inventory_transactions_warehouse_product"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.warehouse_id",
+        "e|col|public.inventory_transactions.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_warehouse_material"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_warehouse_material",
+        "n|idx|public.idx_inventory_transactions_warehouse_material",
+        "e|idx|public.idx_inventory_transactions_warehouse_material",
+        "n|rel|public.idx_inventory_transactions_warehouse_material"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "e|col|public.inventory_transactions.warehouse_id",
+        "e|col|public.inventory_transactions.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_order_items",
+        "idx_production_order_items_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_order_items_product_id",
+        "n|idx|public.idx_production_order_items_product_id",
+        "e|idx|public.idx_production_order_items_product_id",
+        "n|rel|public.idx_production_order_items_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.production_order_items",
+        "n|sch|public",
+        "e|col|public.production_order_items.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_jobs",
+        "idx_production_jobs_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_jobs_product_id",
+        "n|idx|public.idx_production_jobs_product_id",
+        "e|idx|public.idx_production_jobs_product_id",
+        "n|rel|public.idx_production_jobs_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.production_jobs",
+        "n|sch|public",
+        "e|col|public.production_jobs.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "idx_production_job_bom_items_product_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_bom_items_product_id",
+        "n|idx|public.idx_production_job_bom_items_product_id",
+        "e|idx|public.idx_production_job_bom_items_product_id",
+        "n|rel|public.idx_production_job_bom_items_product_id"
+      ],
+      "reads": [
+        "e|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "idx_production_job_bom_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_bom_items_material_id",
+        "n|idx|public.idx_production_job_bom_items_material_id",
+        "e|idx|public.idx_production_job_bom_items_material_id",
+        "n|rel|public.idx_production_job_bom_items_material_id"
+      ],
+      "reads": [
+        "e|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_materials",
+        "idx_production_job_materials_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_materials_material_id",
+        "n|idx|public.idx_production_job_materials_material_id",
+        "e|idx|public.idx_production_job_materials_material_id",
+        "n|rel|public.idx_production_job_materials_material_id"
+      ],
+      "reads": [
+        "e|tbl|public.production_job_materials",
+        "n|sch|public",
+        "e|col|public.production_job_materials.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_request_items",
+        "idx_purchase_request_items_material_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_request_items_material_id",
+        "n|idx|public.idx_purchase_request_items_material_id",
+        "e|idx|public.idx_purchase_request_items_material_id",
+        "n|rel|public.idx_purchase_request_items_material_id"
+      ],
+      "reads": [
+        "e|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "e|col|public.purchase_request_items.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_balances",
+        "uq_inventory_balances_product"
+      ],
+      "writes": [
+        "s|idx|public.uq_inventory_balances_product",
+        "n|idx|public.uq_inventory_balances_product",
+        "e|idx|public.uq_inventory_balances_product",
+        "n|rel|public.uq_inventory_balances_product"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.warehouse_id",
+        "e|col|public.inventory_balances.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_balances",
+        "uq_inventory_balances_material"
+      ],
+      "writes": [
+        "s|idx|public.uq_inventory_balances_material",
+        "n|idx|public.uq_inventory_balances_material",
+        "e|idx|public.uq_inventory_balances_material",
+        "n|rel|public.uq_inventory_balances_material"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.warehouse_id",
+        "e|col|public.inventory_balances.material_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "boms",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.boms.item_id",
+        "n|col|public.boms.item_id",
+        "e|col|public.boms.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.bom_items.item_id",
+        "n|col|public.bom_items.item_id",
+        "e|col|public.bom_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.order_items.item_id",
+        "n|col|public.order_items.item_id",
+        "e|col|public.order_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipt_items.item_id",
+        "n|col|public.inventory_receipt_items.item_id",
+        "e|col|public.inventory_receipt_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_issue_items.item_id",
+        "n|col|public.inventory_issue_items.item_id",
+        "e|col|public.inventory_issue_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_transactions",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_transactions.item_id",
+        "n|col|public.inventory_transactions.item_id",
+        "e|col|public.inventory_transactions.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_balances.item_id",
+        "n|col|public.inventory_balances.item_id",
+        "e|col|public.inventory_balances.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_order_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.production_order_items.item_id",
+        "n|col|public.production_order_items.item_id",
+        "e|col|public.production_order_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.item_id",
+        "n|col|public.production_jobs.item_id",
+        "e|col|public.production_jobs.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_bom_items.item_id",
+        "n|col|public.production_job_bom_items.item_id",
+        "e|col|public.production_job_bom_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_materials.item_id",
+        "n|col|public.production_job_materials.item_id",
+        "e|col|public.production_job_materials.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_request_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_request_items.item_id",
+        "n|col|public.purchase_request_items.item_id",
+        "e|col|public.purchase_request_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "warehouse_type"
+      ],
+      "writes": [
+        "s|enum|public.warehouse_type",
+        "n|enum|public.warehouse_type",
+        "e|enum|public.warehouse_type",
+        "n|type|public.warehouse_type",
+        "s|colprop|public.warehouses.type.type",
+        "s|colprop|public.warehouses.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.warehouses",
+        "n|sch|public",
+        "n|col|public.warehouses.type"
+      ],
+      "sqlHash": "f4cdfd45eab48183"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "boms",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.boms.product_id",
+        "n|col|public.boms.product_id",
+        "e|col|public.boms.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.bom_items.product_id",
+        "n|col|public.bom_items.product_id",
+        "e|col|public.bom_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.order_items.product_id",
+        "n|col|public.order_items.product_id",
+        "e|col|public.order_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipt_items.item_type",
+        "n|col|public.inventory_receipt_items.item_type",
+        "e|col|public.inventory_receipt_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipt_items.product_id",
+        "n|col|public.inventory_receipt_items.product_id",
+        "e|col|public.inventory_receipt_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipt_items.material_id",
+        "n|col|public.inventory_receipt_items.material_id",
+        "e|col|public.inventory_receipt_items.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|public.inventory_issue_items.item_type",
+        "n|col|public.inventory_issue_items.item_type",
+        "e|col|public.inventory_issue_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_issue_items.product_id",
+        "n|col|public.inventory_issue_items.product_id",
+        "e|col|public.inventory_issue_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_items",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_issue_items.material_id",
+        "n|col|public.inventory_issue_items.material_id",
+        "e|col|public.inventory_issue_items.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_transactions",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|public.inventory_transactions.item_type",
+        "n|col|public.inventory_transactions.item_type",
+        "e|col|public.inventory_transactions.item_type"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_transactions",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_transactions.product_id",
+        "n|col|public.inventory_transactions.product_id",
+        "e|col|public.inventory_transactions.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_transactions",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_transactions.material_id",
+        "n|col|public.inventory_transactions.material_id",
+        "e|col|public.inventory_transactions.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|public.inventory_balances.item_type",
+        "n|col|public.inventory_balances.item_type",
+        "e|col|public.inventory_balances.item_type"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_balances.product_id",
+        "n|col|public.inventory_balances.product_id",
+        "e|col|public.inventory_balances.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_balances.material_id",
+        "n|col|public.inventory_balances.material_id",
+        "e|col|public.inventory_balances.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_order_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.production_order_items.product_id",
+        "n|col|public.production_order_items.product_id",
+        "e|col|public.production_order_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.product_id",
+        "n|col|public.production_jobs.product_id",
+        "e|col|public.production_jobs.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_bom_items.product_id",
+        "n|col|public.production_job_bom_items.product_id",
+        "e|col|public.production_job_bom_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_bom_items.material_id",
+        "n|col|public.production_job_bom_items.material_id",
+        "e|col|public.production_job_bom_items.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_materials",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_materials.material_id",
+        "n|col|public.production_job_materials.material_id",
+        "e|col|public.production_job_materials.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_request_items",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_request_items.material_id",
+        "n|col|public.purchase_request_items.material_id",
+        "e|col|public.purchase_request_items.material_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_bom_items.item_type.type",
+        "s|colprop|public.production_job_bom_items.item_type.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type",
+        "n|enum|public.item_type"
+      ],
+      "sqlHash": "7232bf9367f7d18b"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|uq|public.boms.boms_item_id_unique",
+        "n|uq|public.boms.boms_item_id_unique",
+        "e|uq|public.boms.boms_item_id_unique",
+        "n|con|public.boms.boms_item_id_unique",
+        "n|rel|public.boms_item_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|col|public.boms.item_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|uq|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "n|uq|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "e|uq|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "n|con|public.inventory_balances.uq_inventory_balances_warehouse_item",
+        "n|rel|public.uq_inventory_balances_warehouse_item"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|col|public.inventory_balances.warehouse_id",
+        "n|col|public.inventory_balances.item_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|uq|public.production_jobs.uq_production_jobs_order_item",
+        "n|uq|public.production_jobs.uq_production_jobs_order_item",
+        "e|uq|public.production_jobs.uq_production_jobs_order_item",
+        "n|con|public.production_jobs.uq_production_jobs_order_item",
+        "n|rel|public.uq_production_jobs_order_item"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.production_order_id",
+        "n|col|public.production_jobs.item_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|uq|public.production_job_materials.uq_production_job_materials_job_item",
+        "n|uq|public.production_job_materials.uq_production_job_materials_job_item",
+        "e|uq|public.production_job_materials.uq_production_job_materials_job_item",
+        "n|con|public.production_job_materials.uq_production_job_materials_job_item",
+        "n|rel|public.uq_production_job_materials_job_item"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|col|public.production_job_materials.production_job_id",
+        "n|col|public.production_job_materials.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_client_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_client_id",
+        "n|idx|public.idx_items_client_id",
+        "e|idx|public.idx_items_client_id",
+        "n|rel|public.idx_items_client_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_unit_id",
+        "n|idx|public.idx_items_unit_id",
+        "e|idx|public.idx_items_unit_id",
+        "n|rel|public.idx_items_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_supplier_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_supplier_id",
+        "n|idx|public.idx_items_supplier_id",
+        "e|idx|public.idx_items_supplier_id",
+        "n|rel|public.idx_items_supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.supplier_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_cloned_from_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_cloned_from_item_id",
+        "n|idx|public.idx_items_cloned_from_item_id",
+        "e|idx|public.idx_items_cloned_from_item_id",
+        "n|rel|public.idx_items_cloned_from_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.cloned_from_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_created_by",
+        "n|idx|public.idx_items_created_by",
+        "e|idx|public.idx_items_created_by",
+        "n|rel|public.idx_items_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_image_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_image_file_id",
+        "n|idx|public.idx_items_image_file_id",
+        "e|idx|public.idx_items_image_file_id",
+        "n|rel|public.idx_items_image_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.image_file_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_type"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_type",
+        "n|idx|public.idx_items_type",
+        "e|idx|public.idx_items_type",
+        "n|rel|public.idx_items_type"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_status",
+        "n|idx|public.idx_items_status",
+        "e|idx|public.idx_items_status",
+        "n|rel|public.idx_items_status"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "idx_bom_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_items_item_id",
+        "n|idx|public.idx_bom_items_item_id",
+        "e|idx|public.idx_bom_items_item_id",
+        "n|rel|public.idx_bom_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routings",
+        "idx_routings_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_routings_created_by",
+        "n|idx|public.idx_routings_created_by",
+        "e|idx|public.idx_routings_created_by",
+        "n|rel|public.idx_routings_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.routings",
+        "n|sch|public",
+        "n|col|public.routings.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_operations",
+        "idx_routing_operations_routing_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_operations_routing_id",
+        "n|idx|public.idx_routing_operations_routing_id",
+        "e|idx|public.idx_routing_operations_routing_id",
+        "n|rel|public.idx_routing_operations_routing_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.routing_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_operations",
+        "idx_routing_operations_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_operations_operation_id",
+        "n|idx|public.idx_routing_operations_operation_id",
+        "e|idx|public.idx_routing_operations_operation_id",
+        "n|rel|public.idx_routing_operations_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_operations",
+        "idx_routing_operations_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_operations_created_by",
+        "n|idx|public.idx_routing_operations_created_by",
+        "e|idx|public.idx_routing_operations_created_by",
+        "n|rel|public.idx_routing_operations_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order_items",
+        "idx_order_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_order_items_item_id",
+        "n|idx|public.idx_order_items_item_id",
+        "e|idx|public.idx_order_items_item_id",
+        "n|rel|public.idx_order_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipt_items",
+        "idx_inventory_receipt_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipt_items_item_id",
+        "n|idx|public.idx_inventory_receipt_items_item_id",
+        "e|idx|public.idx_inventory_receipt_items_item_id",
+        "n|rel|public.idx_inventory_receipt_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_issue_items",
+        "idx_inventory_issue_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_issue_items_item_id",
+        "n|idx|public.idx_inventory_issue_items_item_id",
+        "e|idx|public.idx_inventory_issue_items_item_id",
+        "n|rel|public.idx_inventory_issue_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "n|col|public.inventory_issue_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_item_id",
+        "n|idx|public.idx_inventory_transactions_item_id",
+        "e|idx|public.idx_inventory_transactions_item_id",
+        "n|rel|public.idx_inventory_transactions_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "n|col|public.inventory_transactions.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_transactions",
+        "idx_inventory_transactions_warehouse_item"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_transactions_warehouse_item",
+        "n|idx|public.idx_inventory_transactions_warehouse_item",
+        "e|idx|public.idx_inventory_transactions_warehouse_item",
+        "n|rel|public.idx_inventory_transactions_warehouse_item"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "n|col|public.inventory_transactions.warehouse_id",
+        "n|col|public.inventory_transactions.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_order_items",
+        "idx_production_order_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_order_items_item_id",
+        "n|idx|public.idx_production_order_items_item_id",
+        "e|idx|public.idx_production_order_items_item_id",
+        "n|rel|public.idx_production_order_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public",
+        "n|col|public.production_order_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_jobs",
+        "idx_production_jobs_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_jobs_item_id",
+        "n|idx|public.idx_production_jobs_item_id",
+        "e|idx|public.idx_production_jobs_item_id",
+        "n|rel|public.idx_production_jobs_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_bom_items",
+        "idx_production_job_bom_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_bom_items_item_id",
+        "n|idx|public.idx_production_job_bom_items_item_id",
+        "e|idx|public.idx_production_job_bom_items_item_id",
+        "n|rel|public.idx_production_job_bom_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_materials",
+        "idx_production_job_materials_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_materials_item_id",
+        "n|idx|public.idx_production_job_materials_item_id",
+        "e|idx|public.idx_production_job_materials_item_id",
+        "n|rel|public.idx_production_job_materials_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|col|public.production_job_materials.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "purchase_request_items",
+        "idx_purchase_request_items_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_purchase_request_items_item_id",
+        "n|idx|public.idx_purchase_request_items_item_id",
+        "e|idx|public.idx_purchase_request_items_item_id",
+        "n|rel|public.idx_purchase_request_items_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_image_file_id_files_id_fk",
+        "n|fk|public.items.items_image_file_id_files_id_fk",
+        "e|fk|public.items.items_image_file_id_files_id_fk",
+        "n|con|public.items.items_image_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.items.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_cloned_from_item_id_items_id_fk",
+        "n|fk|public.items.items_cloned_from_item_id_items_id_fk",
+        "e|fk|public.items.items_cloned_from_item_id_items_id_fk",
+        "n|con|public.items.items_cloned_from_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.cloned_from_item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_client_id_clients_id_fk",
+        "n|fk|public.items.items_client_id_clients_id_fk",
+        "e|fk|public.items.items_client_id_clients_id_fk",
+        "n|con|public.items.items_client_id_clients_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.items.client_id",
+        "n|col|public.clients.id",
+        "e|uniqueness|public.clients.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_unit_id_units_id_fk",
+        "n|fk|public.items.items_unit_id_units_id_fk",
+        "e|fk|public.items.items_unit_id_units_id_fk",
+        "n|con|public.items.items_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.items.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_supplier_id_suppliers_id_fk",
+        "n|fk|public.items.items_supplier_id_suppliers_id_fk",
+        "e|fk|public.items.items_supplier_id_suppliers_id_fk",
+        "n|con|public.items.items_supplier_id_suppliers_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.items.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_created_by_users_id_fk",
+        "n|fk|public.items.items_created_by_users_id_fk",
+        "e|fk|public.items.items_created_by_users_id_fk",
+        "n|con|public.items.items_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.items.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|fk|public.boms.boms_item_id_items_id_fk",
+        "n|fk|public.boms.boms_item_id_items_id_fk",
+        "e|fk|public.boms.boms_item_id_items_id_fk",
+        "n|con|public.boms.boms_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.boms.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_item_id_items_id_fk",
+        "n|fk|public.bom_items.bom_items_item_id_items_id_fk",
+        "e|fk|public.bom_items.bom_items_item_id_items_id_fk",
+        "n|con|public.bom_items.bom_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.bom_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routings"
+      ],
+      "writes": [
+        "s|fk|public.routings.routings_item_id_items_id_fk",
+        "n|fk|public.routings.routings_item_id_items_id_fk",
+        "e|fk|public.routings.routings_item_id_items_id_fk",
+        "n|con|public.routings.routings_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routings",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.routings.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routings"
+      ],
+      "writes": [
+        "s|fk|public.routings.routings_created_by_users_id_fk",
+        "n|fk|public.routings.routings_created_by_users_id_fk",
+        "e|fk|public.routings.routings_created_by_users_id_fk",
+        "n|con|public.routings.routings_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routings",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.routings.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|fk|public.routing_operations.routing_operations_routing_id_routings_id_fk",
+        "n|fk|public.routing_operations.routing_operations_routing_id_routings_id_fk",
+        "e|fk|public.routing_operations.routing_operations_routing_id_routings_id_fk",
+        "n|con|public.routing_operations.routing_operations_routing_id_routings_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|tbl|public.routings",
+        "n|sch|public",
+        "n|col|public.routing_operations.routing_id",
+        "n|col|public.routings.id",
+        "e|uniqueness|public.routings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|fk|public.routing_operations.routing_operations_operation_id_operations_id_fk",
+        "n|fk|public.routing_operations.routing_operations_operation_id_operations_id_fk",
+        "e|fk|public.routing_operations.routing_operations_operation_id_operations_id_fk",
+        "n|con|public.routing_operations.routing_operations_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|fk|public.routing_operations.routing_operations_created_by_users_id_fk",
+        "n|fk|public.routing_operations.routing_operations_created_by_users_id_fk",
+        "e|fk|public.routing_operations.routing_operations_created_by_users_id_fk",
+        "n|con|public.routing_operations.routing_operations_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.routing_operations.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_items"
+      ],
+      "writes": [
+        "s|fk|public.order_items.order_items_item_id_items_id_fk",
+        "n|fk|public.order_items.order_items_item_id_items_id_fk",
+        "e|fk|public.order_items.order_items_item_id_items_id_fk",
+        "n|con|public.order_items.order_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.order_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipt_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_receipt_items.inventory_receipt_items_item_id_items_id_fk",
+        "n|fk|public.inventory_receipt_items.inventory_receipt_items_item_id_items_id_fk",
+        "e|fk|public.inventory_receipt_items.inventory_receipt_items_item_id_items_id_fk",
+        "n|con|public.inventory_receipt_items.inventory_receipt_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_issue_items"
+      ],
+      "writes": [
+        "s|fk|public.inventory_issue_items.inventory_issue_items_item_id_items_id_fk",
+        "n|fk|public.inventory_issue_items.inventory_issue_items_item_id_items_id_fk",
+        "e|fk|public.inventory_issue_items.inventory_issue_items_item_id_items_id_fk",
+        "n|con|public.inventory_issue_items.inventory_issue_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.inventory_issue_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_transactions"
+      ],
+      "writes": [
+        "s|fk|public.inventory_transactions.inventory_transactions_item_id_items_id_fk",
+        "n|fk|public.inventory_transactions.inventory_transactions_item_id_items_id_fk",
+        "e|fk|public.inventory_transactions.inventory_transactions_item_id_items_id_fk",
+        "n|con|public.inventory_transactions.inventory_transactions_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.inventory_transactions.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|fk|public.inventory_balances.inventory_balances_item_id_items_id_fk",
+        "n|fk|public.inventory_balances.inventory_balances_item_id_items_id_fk",
+        "e|fk|public.inventory_balances.inventory_balances_item_id_items_id_fk",
+        "n|con|public.inventory_balances.inventory_balances_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.inventory_balances.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_order_items"
+      ],
+      "writes": [
+        "s|fk|public.production_order_items.production_order_items_item_id_items_id_fk",
+        "n|fk|public.production_order_items.production_order_items_item_id_items_id_fk",
+        "e|fk|public.production_order_items.production_order_items_item_id_items_id_fk",
+        "n|con|public.production_order_items.production_order_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.production_order_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_item_id_items_id_fk",
+        "n|fk|public.production_jobs.production_jobs_item_id_items_id_fk",
+        "e|fk|public.production_jobs.production_jobs_item_id_items_id_fk",
+        "n|con|public.production_jobs.production_jobs_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.production_jobs.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_item_id_items_id_fk",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_item_id_items_id_fk",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_item_id_items_id_fk",
+        "n|con|public.production_job_bom_items.production_job_bom_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_materials"
+      ],
+      "writes": [
+        "s|fk|public.production_job_materials.production_job_materials_item_id_items_id_fk",
+        "n|fk|public.production_job_materials.production_job_materials_item_id_items_id_fk",
+        "e|fk|public.production_job_materials.production_job_materials_item_id_items_id_fk",
+        "n|con|public.production_job_materials.production_job_materials_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_materials",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.production_job_materials.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_request_items"
+      ],
+      "writes": [
+        "s|fk|public.purchase_request_items.purchase_request_items_item_id_items_id_fk",
+        "n|fk|public.purchase_request_items.purchase_request_items_item_id_items_id_fk",
+        "e|fk|public.purchase_request_items.purchase_request_items_item_id_items_id_fk",
+        "n|con|public.purchase_request_items.purchase_request_items_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type_leaf",
+        "n|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type_leaf",
+        "e|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type_leaf",
+        "n|con|public.production_job_bom_items.chk_production_job_bom_items_item_type_leaf"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "product_status"
+      ],
+      "writes": [
+        "s|enum|public.product_status",
+        "n|enum|public.product_status",
+        "e|enum|public.product_status",
+        "n|type|public.product_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "material_status"
+      ],
+      "writes": [
+        "s|enum|public.material_status",
+        "n|enum|public.material_status",
+        "e|enum|public.material_status",
+        "n|type|public.material_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "material_type"
+      ],
+      "writes": [
+        "s|enum|public.material_type",
+        "n|enum|public.material_type",
+        "e|enum|public.material_type",
+        "n|type|public.material_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "product_type"
+      ],
+      "writes": [
+        "s|enum|public.product_type",
+        "n|enum|public.product_type",
+        "e|enum|public.product_type",
+        "n|type|public.product_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "bom_item_type"
+      ],
+      "writes": [
+        "s|enum|public.bom_item_type",
+        "n|enum|public.bom_item_type",
+        "e|enum|public.bom_item_type",
+        "n|type|public.bom_item_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_item_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_item_type",
+        "n|enum|public.inventory_item_type",
+        "e|enum|public.inventory_item_type",
+        "n|type|public.inventory_item_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "routings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "routing_operations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_status",
+        "values": [
+          "ACTIVE",
+          "INACTIVE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_type",
+        "values": [
+          "FG",
+          "WIP",
+          "RM"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "type",
+        "type": "item_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'FG'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "image_file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "cloned_from_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "status",
+        "type": "item_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ACTIVE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "client_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "min_stock",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "material_grade",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "technical_standard",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "dimensions",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "specific_weight",
+        "type": "numeric(12,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "color_surface",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "description",
+        "type": "varchar(2000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "origin",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "lead_time",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "deleted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boms",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_issue_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_transactions",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_balances",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_client_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_supplier_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "supplier_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_cloned_from_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cloned_from_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_image_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "image_file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_type",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "idx_items_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "idx_bom_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "idx_routings_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "idx_routing_operations_routing_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "routing_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "idx_routing_operations_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "idx_routing_operations_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_items",
+        "name": "idx_order_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "idx_inventory_receipt_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_issue_items",
+        "name": "idx_inventory_issue_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_transactions",
+        "name": "idx_inventory_transactions_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_transactions",
+        "name": "idx_inventory_transactions_warehouse_item",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_items",
+        "name": "idx_production_order_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "idx_production_jobs_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "idx_production_job_bom_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "idx_production_job_materials_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "idx_purchase_request_items_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_image_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "image_file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_cloned_from_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "cloned_from_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_client_id_clients_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "client_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "clients",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_supplier_id_suppliers_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boms",
+        "name": "boms_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "bom_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "routings_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "routings_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_routing_id_routings_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "routing_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "routings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_items",
+        "name": "order_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "inventory_receipt_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_issue_items",
+        "name": "inventory_issue_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_transactions",
+        "name": "inventory_transactions_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_balances",
+        "name": "inventory_balances_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_items",
+        "name": "production_order_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "production_jobs_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "production_job_bom_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "production_job_materials_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_request_items",
+        "name": "purchase_request_items_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "routings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_code_unique",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boms",
+        "name": "boms_item_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routings",
+        "name": "routings_item_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_balances",
+        "name": "uq_inventory_balances_warehouse_item",
+        "nameExplicit": true,
+        "columns": [
+          "warehouse_id",
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "uq_production_jobs_order_item",
+        "nameExplicit": true,
+        "columns": [
+          "production_order_id",
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_materials",
+        "name": "uq_production_job_materials_job_item",
+        "nameExplicit": true,
+        "columns": [
+          "production_job_id",
+          "item_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_bom_items",
+        "name": "chk_production_job_bom_items_item_type_leaf",
+        "value": "item_type IN ('WIP', 'RM')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"product_groups\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"products\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"material_groups\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"material_attachments\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"materials\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"bom_materials\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"product_operations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"product_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"material_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"material_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"product_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"bom_item_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"inventory_item_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_groups\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_groups\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_groups\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_groups\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_groups\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_groups\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"client_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"product_group_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_groups\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_groups\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_groups\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_groups\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_groups\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_groups\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"material_group_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"client_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"material_grade\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"technical_standard\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"dimensions\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"specific_weight\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"color_surface\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"origin\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"lead_time\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"material_attachments\",\"file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"image_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"image_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"boms\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_order_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"min_stock\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"materials\",\"supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_materials\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_bom_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_bom_items\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchase_request_items\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_receipt_items\",\"item_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_receipt_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_receipt_items\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_issue_items\",\"item_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_issue_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_issue_items\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_transactions\",\"item_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_transactions\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_transactions\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_balances\",\"item_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_balances\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"inventory_balances\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"bom_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"quantity\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"sort_order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_materials\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"operation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"sort_order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"cloned_from_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_material_attachments_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_material_group_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_client_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_material_attachments_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_image_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_products_client_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_products_product_group_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_products_unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_products_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_products_image_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_items_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_order_items_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_jobs_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_order_items_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_materials_supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_job_materials_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_job_bom_items_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_job_bom_items_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_purchase_request_items_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_receipt_items_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_receipt_items_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_issue_items_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_issue_items_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_transactions_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_transactions_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_transactions_warehouse_product\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_transactions_warehouse_material\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"uq_inventory_balances_product\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"uq_inventory_balances_material\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_materials_bom_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_materials_material_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_materials_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_operations_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_operations_operation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_operations_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_products_cloned_from_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_client_id_clients_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_product_group_id_product_groups_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_unit_id_units_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"material_attachments\",\"material_attachments_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_unit_id_units_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_material_group_id_material_groups_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_client_id_clients_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"material_attachments\",\"material_attachments_file_id_files_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_image_file_id_files_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_image_file_id_files_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_items\",\"bom_items_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"boms\",\"boms_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"order_items\",\"order_items_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_jobs\",\"production_jobs_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_order_items\",\"production_order_items_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_supplier_id_suppliers_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_materials\",\"production_job_materials_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"materials\",\"materials_created_by_users_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_created_by_users_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_bom_items\",\"production_job_bom_items_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_bom_items\",\"production_job_bom_items_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"purchase_request_items\",\"purchase_request_items_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_receipt_items\",\"inventory_receipt_items_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_receipt_items\",\"inventory_receipt_items_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_issue_items\",\"inventory_issue_items_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_issue_items\",\"inventory_issue_items_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_transactions\",\"inventory_transactions_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_transactions\",\"inventory_transactions_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_balances\",\"inventory_balances_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"inventory_balances\",\"inventory_balances_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_materials\",\"bom_materials_bom_item_id_bom_items_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_materials\",\"bom_materials_material_id_materials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_materials\",\"bom_materials_created_by_users_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_operations\",\"product_operations_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_operations\",\"product_operations_operation_id_operations_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_operations\",\"product_operations_created_by_users_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_cloned_from_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"product_groups\",\"product_groups_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"products\",\"products_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"material_groups\",\"material_groups_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"material_attachments\",\"material_attachments_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"materials\",\"materials_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"bom_materials\",\"bom_materials_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"product_operations\",\"product_operations_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"product_groups\",\"product_groups_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"products\",\"products_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"material_groups\",\"material_groups_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"materials\",\"materials_code_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"boms\",\"boms_product_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"production_jobs\",\"uq_production_jobs_order_product\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"production_job_materials\",\"uq_production_job_materials_job_material\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_job_bom_items\",\"chk_production_job_bom_items_item_type_target\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"inventory_receipt_items\",\"chk_inventory_receipt_items_target\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"inventory_issue_items\",\"chk_inventory_issue_items_target\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"inventory_transactions\",\"chk_inventory_transactions_target\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"inventory_balances\",\"chk_inventory_balances_target\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"bom_materials\",\"chk_bom_materials_quantity_positive\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"warehouse_type\"]",
+      "set": {
+        "values": [
+          "RM",
+          "FG",
+          "WIP"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_bom_items\",\"item_type\"]",
+      "set": {
+        "type": "item_type"
+      }
+    }
+  ]
+}

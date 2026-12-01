@@ -1,8 +1,8 @@
-import { relations } from 'drizzle-orm';
-import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../files';
+import { files } from '../core/files';
 import { supplierReturns } from './supplier-returns';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * File đính kèm lúc xác nhận xuất trả (`post`) của một phiếu trả NCC — nhiều file/phiếu, cùng khuôn
@@ -13,14 +13,14 @@ import { supplierReturns } from './supplier-returns';
 export const supplierReturnFiles = pgTable(
   'supplier_return_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     supplierReturnId: uuid('supplier_return_id')
       .notNull()
       .references(() => supplierReturns.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_supplier_return_files_supplier_return_id').on(
@@ -28,20 +28,6 @@ export const supplierReturnFiles = pgTable(
     ),
     index('idx_supplier_return_files_file_id').on(table.fileId),
   ],
-);
-
-export const supplierReturnFilesRelations = relations(
-  supplierReturnFiles,
-  ({ one }) => ({
-    supplierReturn: one(supplierReturns, {
-      fields: [supplierReturnFiles.supplierReturnId],
-      references: [supplierReturns.id],
-    }),
-    file: one(files, {
-      fields: [supplierReturnFiles.fileId],
-      references: [files.id],
-    }),
-  }),
 );
 
 export type SupplierReturnFileSelect = typeof supplierReturnFiles.$inferSelect;

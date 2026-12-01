@@ -1,0 +1,201 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "794fe08f-6e49-4ff8-b23c-2dcb77e224e0",
+  "prevIds": [
+    "c185e5a3-210b-474c-b20a-e093949df762"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "upload_type"
+      ],
+      "writes": [
+        "s|enum|public.upload_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_order_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "signed_file_id"
+      ],
+      "writes": [
+        "s|col|public.production_orders.signed_file_id",
+        "n|col|public.production_orders.signed_file_id",
+        "e|col|public.production_orders.signed_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_orders",
+        "idx_production_orders_signed_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_orders_signed_file_id",
+        "n|idx|public.idx_production_orders_signed_file_id",
+        "e|idx|public.idx_production_orders_signed_file_id",
+        "n|rel|public.idx_production_orders_signed_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.signed_file_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_signed_file_id_files_id_fk",
+        "n|fk|public.production_orders.production_orders_signed_file_id_files_id_fk",
+        "e|fk|public.production_orders.production_orders_signed_file_id_files_id_fk",
+        "n|con|public.production_orders.production_orders_signed_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.production_orders.signed_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "signed_file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "idx_production_orders_signed_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "signed_file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "production_orders_signed_file_id_files_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "signed_file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"upload_type\"]",
+      "set": {
+        "values": [
+          "USER_AVATAR",
+          "CONSUMABLE_IMAGE",
+          "CONSUMABLE_DOCUMENT",
+          "PRODUCT_IMAGE",
+          "PRODUCT_DOCUMENT",
+          "SUPPLIER_LOGO",
+          "SUPPLIER_DOCUMENT",
+          "BOM_ITEM_DRAWING",
+          "ORDER_DOCUMENT",
+          "IQC_EVIDENCE",
+          "IQC_DISPOSITION_EVIDENCE",
+          "OQC_EVIDENCE",
+          "OQC_DISPOSITION_EVIDENCE",
+          "PRODUCTION_OPERATION_EVIDENCE",
+          "SUPPLIER_RETURN_EVIDENCE",
+          "ITEM_DOCUMENT",
+          "BOM_ITEM_IMAGE",
+          "PRODUCTION_ORDER_SIGNED_DOCUMENT"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_order_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "QUANTITY_UPDATED",
+          "APPROVED",
+          "NOTE_UPDATED",
+          "SIGNED_FILE_UPDATED",
+          "COMPLETED"
+        ]
+      }
+    }
+  ]
+}

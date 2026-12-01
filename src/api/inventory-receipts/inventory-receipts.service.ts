@@ -5,12 +5,10 @@ import {
   and,
   asc,
   count,
-  desc,
   eq,
   getTableColumns,
   gte,
   inArray,
-  isNotNull,
   isNull,
   lt,
   ne,
@@ -18,6 +16,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
@@ -64,7 +63,6 @@ import {
   QualityInspectionOriginType,
   QualityInspectionStatus,
   QualityInspectionType,
-  qualityInspections,
   ReceiptStockKind,
   suppliers,
   units,
@@ -196,74 +194,66 @@ export class InventoryReceiptsService {
     stockKind: ReceiptStockKind,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      eq(inventoryReceipts.stockKind, stockKind),
-      // Tìm theo mã phiếu hoặc mã/tên vật tư trong các dòng của phiếu. `inArray` + subquery độc lập
-      // (không tương quan) vì relational query đặt alias cho bảng chính, `exists` tương quan sẽ vỡ.
-      keyword
-        ? or(
-            unaccentILike(inventoryReceipts.code, keyword),
-            inArray(
-              inventoryReceipts.id,
-              this.db
-                .select({ receiptId: inventoryReceiptItems.receiptId })
-                .from(inventoryReceiptItems)
-                .innerJoin(
-                  itemsTable,
-                  eq(itemsTable.id, inventoryReceiptItems.itemId),
-                )
-                .where(
-                  or(
-                    unaccentILike(itemsTable.code, keyword),
-                    unaccentILike(itemsTable.name, keyword),
+    const filtersOf = (table: typeof inventoryReceipts) =>
+      and(
+        eq(table.stockKind, stockKind),
+        // Tìm theo mã phiếu hoặc mã/tên vật tư trong các dòng của phiếu. `inArray` + subquery độc lập
+        // (không tương quan) vì relational query đặt alias cho bảng chính, `exists` tương quan sẽ vỡ.
+        keyword
+          ? or(
+              unaccentILike(table.code, keyword),
+              inArray(
+                table.id,
+                this.db
+                  .select({ receiptId: inventoryReceiptItems.receiptId })
+                  .from(inventoryReceiptItems)
+                  .innerJoin(
+                    itemsTable,
+                    eq(itemsTable.id, inventoryReceiptItems.itemId),
+                  )
+                  .where(
+                    or(
+                      unaccentILike(itemsTable.code, keyword),
+                      unaccentILike(itemsTable.name, keyword),
+                    ),
                   ),
-                ),
-            ),
-          )
-        : undefined,
-      reqDto.receiptType
-        ? eq(inventoryReceipts.receiptType, reqDto.receiptType)
-        : undefined,
-      reqDto.status ? eq(inventoryReceipts.status, reqDto.status) : undefined,
-      reqDto.supplierId
-        ? eq(inventoryReceipts.supplierId, reqDto.supplierId)
-        : undefined,
-      reqDto.clientId
-        ? eq(inventoryReceipts.clientId, reqDto.clientId)
-        : undefined,
-      reqDto.productionOrderId
-        ? eq(inventoryReceipts.productionOrderId, reqDto.productionOrderId)
-        : undefined,
-      reqDto.productionJobId
-        ? eq(inventoryReceipts.productionJobId, reqDto.productionJobId)
-        : undefined,
-      reqDto.purchaseOrderId
-        ? inArray(
-            inventoryReceipts.id,
-            receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
-          )
-        : undefined,
-      reqDto.startDate
-        ? gte(inventoryReceipts.receiptDate, reqDto.startDate)
-        : undefined,
-      // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-      reqDto.endDate
-        ? lt(
-            inventoryReceipts.receiptDate,
-            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
-          )
-        : undefined,
-    );
+              ),
+            )
+          : undefined,
+        reqDto.receiptType
+          ? eq(table.receiptType, reqDto.receiptType)
+          : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
+        reqDto.clientId ? eq(table.clientId, reqDto.clientId) : undefined,
+        reqDto.productionOrderId
+          ? eq(table.productionOrderId, reqDto.productionOrderId)
+          : undefined,
+        reqDto.productionJobId
+          ? eq(table.productionJobId, reqDto.productionJobId)
+          : undefined,
+        reqDto.purchaseOrderId
+          ? inArray(
+              table.id,
+              receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
+            )
+          : undefined,
+        reqDto.startDate ? gte(table.receiptDate, reqDto.startDate) : undefined,
+        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
+        reqDto.endDate
+          ? lt(
+              table.receiptDate,
+              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+            )
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryReceipts.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: [
-          desc(inventoryReceipts.receiptDate),
-          desc(inventoryReceipts.createdAt),
-        ],
+        orderBy: { receiptDate: 'desc', createdAt: 'desc' },
         with: {
           supplier: true,
           client: true,
@@ -279,7 +269,10 @@ export class InventoryReceiptsService {
           items: { with: { item: { with: { imageFile: true } }, unit: true } },
         },
       }),
-      this.db.select({ total: count() }).from(inventoryReceipts).where(where),
+      this.db
+        .select({ total: count() })
+        .from(inventoryReceipts)
+        .where(filtersOf(inventoryReceipts)),
     ]);
 
     const receiptIds = entities.map((entity) => entity.id);
@@ -315,69 +308,61 @@ export class InventoryReceiptsService {
     stockKind: ReceiptStockKind,
   ): Promise<StreamableFile> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      eq(inventoryReceipts.stockKind, stockKind),
-      keyword
-        ? or(
-            unaccentILike(inventoryReceipts.code, keyword),
-            inArray(
-              inventoryReceipts.id,
-              this.db
-                .select({ receiptId: inventoryReceiptItems.receiptId })
-                .from(inventoryReceiptItems)
-                .innerJoin(
-                  itemsTable,
-                  eq(itemsTable.id, inventoryReceiptItems.itemId),
-                )
-                .where(
-                  or(
-                    unaccentILike(itemsTable.code, keyword),
-                    unaccentILike(itemsTable.name, keyword),
+    const filtersOf = (table: typeof inventoryReceipts) =>
+      and(
+        eq(table.stockKind, stockKind),
+        keyword
+          ? or(
+              unaccentILike(table.code, keyword),
+              inArray(
+                table.id,
+                this.db
+                  .select({ receiptId: inventoryReceiptItems.receiptId })
+                  .from(inventoryReceiptItems)
+                  .innerJoin(
+                    itemsTable,
+                    eq(itemsTable.id, inventoryReceiptItems.itemId),
+                  )
+                  .where(
+                    or(
+                      unaccentILike(itemsTable.code, keyword),
+                      unaccentILike(itemsTable.name, keyword),
+                    ),
                   ),
-                ),
-            ),
-          )
-        : undefined,
-      reqDto.receiptType
-        ? eq(inventoryReceipts.receiptType, reqDto.receiptType)
-        : undefined,
-      reqDto.status ? eq(inventoryReceipts.status, reqDto.status) : undefined,
-      reqDto.supplierId
-        ? eq(inventoryReceipts.supplierId, reqDto.supplierId)
-        : undefined,
-      reqDto.clientId
-        ? eq(inventoryReceipts.clientId, reqDto.clientId)
-        : undefined,
-      reqDto.productionOrderId
-        ? eq(inventoryReceipts.productionOrderId, reqDto.productionOrderId)
-        : undefined,
-      reqDto.productionJobId
-        ? eq(inventoryReceipts.productionJobId, reqDto.productionJobId)
-        : undefined,
-      reqDto.purchaseOrderId
-        ? inArray(
-            inventoryReceipts.id,
-            receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
-          )
-        : undefined,
-      reqDto.startDate
-        ? gte(inventoryReceipts.receiptDate, reqDto.startDate)
-        : undefined,
-      reqDto.endDate
-        ? lt(
-            inventoryReceipts.receiptDate,
-            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
-          )
-        : undefined,
-    );
+              ),
+            )
+          : undefined,
+        reqDto.receiptType
+          ? eq(table.receiptType, reqDto.receiptType)
+          : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
+        reqDto.clientId ? eq(table.clientId, reqDto.clientId) : undefined,
+        reqDto.productionOrderId
+          ? eq(table.productionOrderId, reqDto.productionOrderId)
+          : undefined,
+        reqDto.productionJobId
+          ? eq(table.productionJobId, reqDto.productionJobId)
+          : undefined,
+        reqDto.purchaseOrderId
+          ? inArray(
+              table.id,
+              receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
+            )
+          : undefined,
+        reqDto.startDate ? gte(table.receiptDate, reqDto.startDate) : undefined,
+        reqDto.endDate
+          ? lt(
+              table.receiptDate,
+              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+            )
+          : undefined,
+      );
 
     const receipts = await this.db.query.inventoryReceipts.findMany({
-      where,
+      where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
       limit: EXPORT_ROW_LIMIT + 1,
-      orderBy: [
-        desc(inventoryReceipts.receiptDate),
-        desc(inventoryReceipts.createdAt),
-      ],
+      orderBy: { receiptDate: 'desc', createdAt: 'desc' },
       with: {
         supplier: true,
         purchaseRequest: {
@@ -498,10 +483,7 @@ export class InventoryReceiptsService {
       receiptInspection,
     ] = await Promise.all([
       this.db.query.inventoryReceipts.findFirst({
-        where: and(
-          eq(inventoryReceipts.id, receiptId),
-          eq(inventoryReceipts.stockKind, stockKind),
-        ),
+        where: { id: receiptId, stockKind },
         with: {
           supplier: true,
           client: true,
@@ -538,17 +520,14 @@ export class InventoryReceiptsService {
         .orderBy(asc(inventoryReceiptItems.createdAt)),
       getPurchaseSourcesByReceiptId(this.db, [receiptId]),
       this.db.query.qualityInspections.findFirst({
-        where: and(
-          eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
-          eq(
-            qualityInspections.originType,
-            QualityInspectionOriginType.INVENTORY_RECEIPT,
-          ),
-          eq(qualityInspections.originId, receiptId),
-          ne(qualityInspections.status, QualityInspectionStatus.CANCELLED),
-          isNotNull(qualityInspections.inspectedBy),
-        ),
-        orderBy: asc(qualityInspections.requestedAt),
+        where: {
+          inspectionType: QualityInspectionType.IQC,
+          originType: QualityInspectionOriginType.INVENTORY_RECEIPT,
+          originId: receiptId,
+          status: { ne: QualityInspectionStatus.CANCELLED },
+          inspectedBy: { isNotNull: true },
+        },
+        orderBy: { requestedAt: 'asc' },
         with: { inspectorBy: true },
       }),
     ]);
@@ -620,10 +599,7 @@ export class InventoryReceiptsService {
     stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptResDto> {
     const inventoryReceipt = await this.db.query.inventoryReceipts.findFirst({
-      where: and(
-        eq(inventoryReceipts.id, receiptId),
-        eq(inventoryReceipts.stockKind, stockKind),
-      ),
+      where: { id: receiptId, stockKind },
       with: {
         supplier: true,
         client: true,
@@ -635,10 +611,7 @@ export class InventoryReceiptsService {
         creatorBy: true,
         files: {
           with: { file: true },
-          orderBy: (receiptFiles, { asc }) => [
-            asc(receiptFiles.createdAt),
-            asc(receiptFiles.id),
-          ],
+          orderBy: { createdAt: 'asc', id: 'asc' },
         },
       },
     });
@@ -649,7 +622,7 @@ export class InventoryReceiptsService {
 
     const purchaseRequest = inventoryReceipt.purchaseRequestId
       ? await this.db.query.purchaseRequests.findFirst({
-          where: eq(purchaseRequests.id, inventoryReceipt.purchaseRequestId),
+          where: { id: inventoryReceipt.purchaseRequestId },
           columns: { productionJobId: true },
         })
       : undefined;
@@ -1021,7 +994,7 @@ export class InventoryReceiptsService {
       }
 
       const itemsToConfirm = await tx.query.inventoryReceiptItems.findMany({
-        where: eq(inventoryReceiptItems.receiptId, receiptId),
+        where: { receiptId },
       });
 
       if (!itemsToConfirm.length) {
@@ -1162,7 +1135,7 @@ export class InventoryReceiptsService {
       );
 
       const itemsToPost = await tx.query.inventoryReceiptItems.findMany({
-        where: eq(inventoryReceiptItems.receiptId, receiptId),
+        where: { receiptId },
       });
 
       await this.inventoryPostingService.postDocument(tx, {
@@ -1232,7 +1205,7 @@ export class InventoryReceiptsService {
     }
 
     const receiptItems = await tx.query.inventoryReceiptItems.findMany({
-      where: eq(inventoryReceiptItems.receiptId, inventoryReceipt.id),
+      where: { receiptId: inventoryReceipt.id },
     });
     const receiptItemById = new Map(
       receiptItems.map((receiptItem) => [receiptItem.id, receiptItem]),
@@ -1474,7 +1447,7 @@ export class InventoryReceiptsService {
 
     const found = await this.db.query.items.findMany({
       columns: { id: true, unitId: true, type: true },
-      where: and(inArray(items.id, itemIds), isNull(items.deletedAt)),
+      where: { id: { in: itemIds }, deletedAt: { isNull: true } },
     });
     const foundIds = new Set(found.map((item) => item.id));
 
@@ -1764,10 +1737,10 @@ export class InventoryReceiptsService {
 
     const poItemIds = [...payloadByPoItemId.keys()];
 
-    const [orderedRows, receivedByPoItemId] = await Promise.all([
+    const [orderedPoItems, receivedByPoItemId] = await Promise.all([
       db.query.purchaseOrderItems.findMany({
         columns: { id: true, quantity: true },
-        where: inArray(purchaseOrderItems.id, poItemIds),
+        where: { id: { in: poItemIds } },
       }),
       getReceivedQuantityByPurchaseOrderItemId(db, {
         purchaseOrderItemIds: poItemIds,
@@ -1776,7 +1749,7 @@ export class InventoryReceiptsService {
     ]);
 
     const orderedByPoItemId = new Map(
-      orderedRows.map((row) => [row.id, row.quantity]),
+      orderedPoItems.map((poItem) => [poItem.id, poItem.quantity]),
     );
 
     for (const [poItemId, payloadQuantity] of payloadByPoItemId) {
@@ -1815,7 +1788,7 @@ export class InventoryReceiptsService {
 
     const job = await tx.query.productionJobs.findFirst({
       columns: { itemId: true, quantity: true },
-      where: eq(productionJobs.id, inventoryReceipt.productionJobId),
+      where: { id: inventoryReceipt.productionJobId },
     });
 
     if (!job) {
@@ -1997,10 +1970,7 @@ export class InventoryReceiptsService {
     stockKind: ReceiptStockKind,
   ) {
     const existing = await this.db.query.inventoryReceipts.findFirst({
-      where: and(
-        eq(inventoryReceipts.id, receiptId),
-        eq(inventoryReceipts.stockKind, stockKind),
-      ),
+      where: { id: receiptId, stockKind },
     });
 
     if (!existing) {

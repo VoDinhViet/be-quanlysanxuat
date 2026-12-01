@@ -1,0 +1,108 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b99563d2-2292-4497-884e-38dd9ab831ed",
+  "prevIds": [
+    "d8d68df2-8589-453e-9c2b-2176ab701a7c"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_request_log_action"
+      ],
+      "writes": [
+        "s|enum|public.payment_request_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "extra_cost"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.extra_cost",
+        "n|col|public.payment_requests.extra_cost",
+        "e|col|public.payment_requests.extra_cost"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "extra_cost_note"
+      ],
+      "writes": [
+        "s|col|public.payment_requests.extra_cost_note",
+        "n|col|public.payment_requests.extra_cost_note",
+        "e|col|public.payment_requests.extra_cost_note"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "extra_cost",
+        "type": "numeric(18,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_requests",
+        "name": "extra_cost_note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_request_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "PAID",
+          "CANCELLED",
+          "ADVANCE_PAYMENT_UPDATED",
+          "EXTRA_COST_UPDATED"
+        ]
+      }
+    }
+  ]
+}

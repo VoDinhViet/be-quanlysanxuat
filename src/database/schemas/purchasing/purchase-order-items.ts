@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
@@ -11,6 +11,7 @@ import {
 import { purchaseRequestItems } from '../purchase-requests/purchase-request-items';
 import { purchaseOrders } from './purchase-orders';
 import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers';
+import { idColumn } from '../_shared/columns';
 
 /**
  * Một dòng đơn mua — SL/giá đặt mua cho một dòng đề xuất. `quotationItemSupplierId` tuỳ chọn, trỏ
@@ -20,7 +21,7 @@ import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppli
 export const purchaseOrderItems = pgTable(
   'purchase_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     purchaseOrderId: uuid('purchase_order_id')
       .notNull()
       .references(() => purchaseOrders.id, { onDelete: 'cascade' }),
@@ -79,24 +80,6 @@ export const purchaseOrderItems = pgTable(
       sql`unit_price IS NULL OR unit_price >= 0`,
     ),
   ],
-);
-
-export const purchaseOrderItemsRelations = relations(
-  purchaseOrderItems,
-  ({ one }) => ({
-    purchaseOrder: one(purchaseOrders, {
-      fields: [purchaseOrderItems.purchaseOrderId],
-      references: [purchaseOrders.id],
-    }),
-    purchaseRequestItem: one(purchaseRequestItems, {
-      fields: [purchaseOrderItems.purchaseRequestItemId],
-      references: [purchaseRequestItems.id],
-    }),
-    quotationItemSupplier: one(purchaseQuotationItemSuppliers, {
-      fields: [purchaseOrderItems.quotationItemSupplierId],
-      references: [purchaseQuotationItemSuppliers.id],
-    }),
-  }),
 );
 
 export type PurchaseOrderItemSelect = typeof purchaseOrderItems.$inferSelect;

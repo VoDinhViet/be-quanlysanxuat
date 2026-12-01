@@ -1,12 +1,12 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { extractPostgresError } from '../../common/utils/postgres-error';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
-import { itemUnits, items, units } from '../../database/schemas';
+import { itemUnits } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { CreateItemUnitReqDto } from './dto/create-item-unit.req.dto';
 import { ItemUnitResDto } from './dto/item-unit.res.dto';
@@ -21,14 +21,16 @@ export class ItemUnitsService {
   async getItemUnits(itemId: string): Promise<ItemUnitResDto[]> {
     await this.ensureItemExists(itemId);
 
-    const rows = await this.db.query.itemUnits.findMany({
-      where: eq(itemUnits.itemId, itemId),
+    const foundItemUnits = await this.db.query.itemUnits.findMany({
+      where: { itemId },
       with: { unit: true },
-      orderBy: asc(itemUnits.createdAt),
+      orderBy: { createdAt: 'asc' },
     });
 
-    return rows.map((row) =>
-      plainToInstance(ItemUnitResDto, row, { excludeExtraneousValues: true }),
+    return foundItemUnits.map((itemUnit) =>
+      plainToInstance(ItemUnitResDto, itemUnit, {
+        excludeExtraneousValues: true,
+      }),
     );
   }
 
@@ -79,7 +81,7 @@ export class ItemUnitsService {
   private async ensureItemExists(itemId: string): Promise<{ unitId: string }> {
     const existing = await this.db.query.items.findFirst({
       columns: { unitId: true },
-      where: and(eq(items.id, itemId), isNull(items.deletedAt)),
+      where: { id: itemId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -94,7 +96,7 @@ export class ItemUnitsService {
   private async ensureUnitExists(unitId: string): Promise<void> {
     const existing = await this.db.query.units.findFirst({
       columns: { id: true },
-      where: eq(units.id, unitId),
+      where: { id: unitId },
     });
 
     if (!existing) {
@@ -108,7 +110,7 @@ export class ItemUnitsService {
   ): Promise<void> {
     const existing = await this.db.query.itemUnits.findFirst({
       columns: { itemId: true },
-      where: and(eq(itemUnits.itemId, itemId), eq(itemUnits.unitId, unitId)),
+      where: { itemId, unitId },
     });
 
     if (!existing) {

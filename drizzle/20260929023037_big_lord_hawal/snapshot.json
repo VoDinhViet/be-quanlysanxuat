@@ -1,0 +1,54 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6a6d3b42-fd6b-4f29-b442-9bb0d633689c",
+  "prevIds": [
+    "bd347a00-b60f-4458-83dd-ee519d386790"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "purchase_order_status"
+      ],
+      "writes": [
+        "s|enum|public.purchase_order_status",
+        "n|enum|public.purchase_order_status",
+        "e|enum|public.purchase_order_status",
+        "n|type|public.purchase_order_status",
+        "s|colprop|public.purchase_orders.status.type",
+        "s|colprop|public.purchase_orders.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.status"
+      ],
+      "sqlHash": "ff1a97eaa7450e52"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"purchase_order_status\"]",
+      "set": {
+        "values": [
+          "PENDING_CONFIRMATION",
+          "ORDERED",
+          "CANCELLED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"status\"]",
+      "set": {
+        "default": "'PENDING_CONFIRMATION'"
+      }
+    }
+  ]
+}

@@ -1,16 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import {
-  and,
-  desc,
-  count,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  lt,
-  or,
-} from 'drizzle-orm';
+import { and, count, eq, gte, inArray, lt, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -34,15 +25,12 @@ import {
   InventoryRequisitionSelect,
   InventoryRequisitionStatus,
   InventoryRequisitionType,
-  inventoryBalances,
   inventoryIssueItems,
   inventoryIssues,
   inventoryRequisitionItems,
   inventoryRequisitions,
-  items,
   ItemType,
   orders,
-  productionJobIssues,
   productionJobs,
   ProductionJobStatus,
   productionOrders,
@@ -80,61 +68,52 @@ export class InventoryRequisitionsService {
   ): Promise<OffsetPaginatedDto<PageInventoryRequisitionResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
-    const where = and(
-      keyword
-        ? or(
-            unaccentILike(inventoryRequisitions.code, keyword),
-            unaccentILike(inventoryRequisitions.reason, keyword),
-            inArray(
-              inventoryRequisitions.productionOrderId,
-              this.db
-                .select({ id: productionOrders.id })
-                .from(productionOrders)
-                .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-                .where(unaccentILike(orders.code, keyword)),
-            ),
-            inArray(
-              inventoryRequisitions.productionJobId,
-              this.db
-                .select({ id: productionJobs.id })
-                .from(productionJobs)
-                .where(unaccentILike(productionJobs.code, keyword)),
-            ),
-          )
-        : undefined,
-      reqDto.type ? eq(inventoryRequisitions.type, reqDto.type) : undefined,
-      reqDto.status
-        ? eq(inventoryRequisitions.status, reqDto.status)
-        : undefined,
-      reqDto.createdBy
-        ? eq(inventoryRequisitions.createdBy, reqDto.createdBy)
-        : undefined,
-      reqDto.productionOrderId
-        ? eq(inventoryRequisitions.productionOrderId, reqDto.productionOrderId)
-        : undefined,
-      reqDto.productionJobId
-        ? eq(inventoryRequisitions.productionJobId, reqDto.productionJobId)
-        : undefined,
-      reqDto.startDate
-        ? gte(
-            inventoryRequisitions.requisitionDate,
-            startOfVnDay(reqDto.startDate),
-          )
-        : undefined,
-      reqDto.endDate
-        ? lt(
-            inventoryRequisitions.requisitionDate,
-            exclusiveEndOfDay(reqDto.endDate),
-          )
-        : undefined,
-    );
+    const filtersOf = (table: typeof inventoryRequisitions) =>
+      and(
+        keyword
+          ? or(
+              unaccentILike(table.code, keyword),
+              unaccentILike(table.reason, keyword),
+              inArray(
+                table.productionOrderId,
+                this.db
+                  .select({ id: productionOrders.id })
+                  .from(productionOrders)
+                  .innerJoin(orders, eq(orders.id, productionOrders.orderId))
+                  .where(unaccentILike(orders.code, keyword)),
+              ),
+              inArray(
+                table.productionJobId,
+                this.db
+                  .select({ id: productionJobs.id })
+                  .from(productionJobs)
+                  .where(unaccentILike(productionJobs.code, keyword)),
+              ),
+            )
+          : undefined,
+        reqDto.type ? eq(table.type, reqDto.type) : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        reqDto.createdBy ? eq(table.createdBy, reqDto.createdBy) : undefined,
+        reqDto.productionOrderId
+          ? eq(table.productionOrderId, reqDto.productionOrderId)
+          : undefined,
+        reqDto.productionJobId
+          ? eq(table.productionJobId, reqDto.productionJobId)
+          : undefined,
+        reqDto.startDate
+          ? gte(table.requisitionDate, startOfVnDay(reqDto.startDate))
+          : undefined,
+        reqDto.endDate
+          ? lt(table.requisitionDate, exclusiveEndOfDay(reqDto.endDate))
+          : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryRequisitions.findMany({
-        where,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
         offset: reqDto.offset,
-        orderBy: desc(inventoryRequisitions.createdAt),
+        orderBy: { createdAt: 'desc' },
         with: {
           department: true,
           productionOrder: { with: { order: true } },
@@ -145,7 +124,7 @@ export class InventoryRequisitionsService {
       this.db
         .select({ total: count() })
         .from(inventoryRequisitions)
-        .where(where),
+        .where(filtersOf(inventoryRequisitions)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -161,7 +140,7 @@ export class InventoryRequisitionsService {
   ): Promise<InventoryRequisitionResDto> {
     const inventoryRequisition =
       await this.db.query.inventoryRequisitions.findFirst({
-        where: eq(inventoryRequisitions.id, requisitionId),
+        where: { id: requisitionId },
         with: {
           department: true,
           productionOrder: { with: { order: true } },
@@ -368,7 +347,7 @@ export class InventoryRequisitionsService {
 
       const itemsToApprove = await tx.query.inventoryRequisitionItems.findMany({
         columns: { itemId: true, quantity: true, unitId: true, note: true },
-        where: eq(inventoryRequisitionItems.requisitionId, requisitionId),
+        where: { requisitionId },
       });
 
       if (!itemsToApprove.length) {
@@ -582,7 +561,7 @@ export class InventoryRequisitionsService {
 
     const foundItems = await db.query.items.findMany({
       columns: { id: true, type: true, unitId: true },
-      where: and(inArray(items.id, itemIds), isNull(items.deletedAt)),
+      where: { id: { in: itemIds }, deletedAt: { isNull: true } },
     });
 
     if (foundItems.length !== itemIds.length) {
@@ -603,7 +582,7 @@ export class InventoryRequisitionsService {
       // Job `PENDING` đã có snapshot vật tư nhưng chưa "Xác nhận kế hoạch" — chưa được lãnh.
       const job = await db.query.productionJobs.findFirst({
         columns: { status: true },
-        where: eq(productionJobs.id, productionJobId),
+        where: { id: productionJobId },
       });
       if (job?.status === ProductionJobStatus.PENDING) {
         throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
@@ -611,12 +590,12 @@ export class InventoryRequisitionsService {
 
       const jobIssues = await db.query.productionJobIssues.findMany({
         columns: { itemId: true, requiredQty: true },
-        where: eq(productionJobIssues.productionJobId, productionJobId),
+        where: { productionJobId },
       });
 
-      for (const row of jobIssues) {
-        if (row.itemId) {
-          jobDemandByItemId.set(row.itemId, row.requiredQty);
+      for (const jobIssue of jobIssues) {
+        if (jobIssue.itemId) {
+          jobDemandByItemId.set(jobIssue.itemId, jobIssue.requiredQty);
         }
       }
 
@@ -625,19 +604,20 @@ export class InventoryRequisitionsService {
       }
     }
 
-    const [onHandRows, reservedByItemId, issuedByItemId] = await Promise.all([
-      db.query.inventoryBalances.findMany({
-        columns: { itemId: true, quantity: true },
-        where: inArray(inventoryBalances.itemId, itemIds),
-      }),
-      getReservedQuantities(db, { itemIds }),
-      productionJobId
-        ? getIssuedQuantities(db, { productionJobId, itemIds })
-        : Promise.resolve(new Map<string, number>()),
-    ]);
+    const [onHandBalances, reservedByItemId, issuedByItemId] =
+      await Promise.all([
+        db.query.inventoryBalances.findMany({
+          columns: { itemId: true, quantity: true },
+          where: { itemId: { in: itemIds } },
+        }),
+        getReservedQuantities(db, { itemIds }),
+        productionJobId
+          ? getIssuedQuantities(db, { productionJobId, itemIds })
+          : Promise.resolve(new Map<string, number>()),
+      ]);
 
     const onHandByItemId = new Map(
-      onHandRows.map((row) => [row.itemId, row.quantity]),
+      onHandBalances.map((balance) => [balance.itemId, balance.quantity]),
     );
 
     for (const item of params.itemsToValidate) {
@@ -718,7 +698,7 @@ export class InventoryRequisitionsService {
     const inventoryRequisition =
       await this.db.query.inventoryRequisitions.findFirst({
         columns: { status: true },
-        where: eq(inventoryRequisitions.id, requisitionId),
+        where: { id: requisitionId },
       });
 
     if (!inventoryRequisition) {

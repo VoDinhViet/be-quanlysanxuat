@@ -12,7 +12,6 @@ import {
   outsourcingOrderItems,
   outsourcingOrders,
   outsourcingReceiptItems,
-  outsourcingReceipts,
   productionJobs,
   QualityInspectionOriginType,
   QualityInspectionStatus,
@@ -49,7 +48,7 @@ export class OutsourcingReceiptPdfService {
     const [outsourcingReceipt, receiptLines, [firstInspection]] =
       await Promise.all([
         this.db.query.outsourcingReceipts.findFirst({
-          where: eq(outsourcingReceipts.id, outsourcingReceiptId),
+          where: { id: outsourcingReceiptId },
           with: { supplier: true, creatorBy: true, posterBy: true },
         }),
         this.db

@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "79fe3495-c825-4cd3-bc5b-da131d89440c",
+  "prevIds": [
+    "0857eda4-0f54-4197-a597-c879bff9be98"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "successor_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.successor_id",
+        "n|col|public.production_job_operations.successor_id",
+        "e|col|public.production_job_operations.successor_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_operations",
+        "idx_production_job_operations_successor_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_operations_successor_id",
+        "n|idx|public.idx_production_job_operations_successor_id",
+        "e|idx|public.idx_production_job_operations_successor_id",
+        "n|rel|public.idx_production_job_operations_successor_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.successor_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operations"
+      ],
+      "writes": [
+        "s|fk|public.production_job_operations.production_job_operations_successor_id_production_job_operation",
+        "n|fk|public.production_job_operations.production_job_operations_successor_id_production_job_operation",
+        "e|fk|public.production_job_operations.production_job_operations_successor_id_production_job_operation",
+        "n|con|public.production_job_operations.production_job_operations_successor_id_production_job_operation"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.successor_id",
+        "n|col|public.production_job_operations.id",
+        "e|uniqueness|public.production_job_operations.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "successor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "idx_production_job_operations_successor_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "successor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "production_job_operations_successor_id_production_job_operation",
+        "nameExplicit": false,
+        "columns": [
+          "successor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

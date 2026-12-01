@@ -1,0 +1,96 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "83ffe8d3-9081-4897-b3d8-7a36786f1eaf",
+  "prevIds": [
+    "55c67dc3-6e04-47cb-884a-0b18f8c9339f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_logs"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_logs",
+        "n|tbl|public.production_job_logs",
+        "e|tbl|public.production_job_logs",
+        "n|rel|public.production_job_logs",
+        "n|type|public.production_job_logs"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_job_log_action",
+        "n|enum|public.production_job_log_action",
+        "e|enum|public.production_job_log_action",
+        "n|type|public.production_job_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"production_job_logs\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"production_job_log_action\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_logs\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_logs\",\"job_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_logs\",\"action\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_logs\",\"content\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_logs\",\"performed_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"production_job_logs\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_production_job_logs_job_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_logs\",\"production_job_logs_job_id_production_jobs_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"production_job_logs\",\"production_job_logs_performed_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"production_job_logs\",\"production_job_logs_pkey\"]"
+    }
+  ]
+}

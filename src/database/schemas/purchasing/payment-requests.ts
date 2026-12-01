@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -13,8 +13,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users';
-import { paymentRequestFiles } from './payment-request-files';
 import { purchaseOrders } from './purchase-orders';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 // PH-134: DRAFT (người mua rà soát) → PENDING (đã đề nghị, chờ kế toán) → PAID; kế toán có thể trả về
 // REJECTED để người mua sửa rồi đề nghị lại; DRAFT/PENDING/REJECTED đều hủy được.
@@ -45,7 +45,7 @@ export const paymentRequestStatusEnum = pgEnum('payment_request_status', [
 export const paymentRequests = pgTable(
   'payment_requests',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     purchaseOrderId: uuid('purchase_order_id')
       .notNull()
@@ -107,11 +107,7 @@ export const paymentRequests = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_payment_requests_status').on(table.status),
@@ -125,37 +121,6 @@ export const paymentRequests = pgTable(
       sql`request_value >= 0`,
     ),
   ],
-);
-
-export const paymentRequestsRelations = relations(
-  paymentRequests,
-  ({ one, many }) => ({
-    purchaseOrder: one(purchaseOrders, {
-      fields: [paymentRequests.purchaseOrderId],
-      references: [purchaseOrders.id],
-    }),
-    sentByUser: one(users, {
-      fields: [paymentRequests.sentBy],
-      references: [users.id],
-    }),
-    rejectedByUser: one(users, {
-      fields: [paymentRequests.rejectedBy],
-      references: [users.id],
-    }),
-    paidByUser: one(users, {
-      fields: [paymentRequests.paidBy],
-      references: [users.id],
-    }),
-    cancelledByUser: one(users, {
-      fields: [paymentRequests.cancelledBy],
-      references: [users.id],
-    }),
-    creatorBy: one(users, {
-      fields: [paymentRequests.createdBy],
-      references: [users.id],
-    }),
-    files: many(paymentRequestFiles),
-  }),
 );
 
 export type PaymentRequestSelect = typeof paymentRequests.$inferSelect;

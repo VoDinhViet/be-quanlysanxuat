@@ -1,0 +1,53 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ccd17d47-6aee-4f44-aaf3-56145884f63d",
+  "prevIds": [
+    "8d3913e8-1338-47d9-bfc7-e3a1d752168a"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "product_type"
+      ],
+      "writes": [
+        "s|enum|public.product_type",
+        "n|enum|public.product_type",
+        "e|enum|public.product_type",
+        "n|type|public.product_type",
+        "s|colprop|public.products.type.type",
+        "s|colprop|public.products.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.type"
+      ],
+      "sqlHash": "6af0f50113cb8eaf"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"product_type\"]",
+      "set": {
+        "values": [
+          "FINISHED_GOOD",
+          "WORK_IN_PROGRESS"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"products\",\"type\"]",
+      "set": {
+        "default": "'FINISHED_GOOD'"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "596805d1-66de-4c5b-bd8e-804fb67b9579",
+  "prevIds": [
+    "ad95568e-7adc-4e9b-8aad-0386dec6720f"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_requisitions",
+        "requisition_date"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_requisitions.requisition_date.default",
+        "s|colprop|public.inventory_requisitions.requisition_date.type"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisitions",
+        "n|sch|public",
+        "n|col|public.inventory_requisitions.requisition_date"
+      ],
+      "sqlHash": "f96c23a244a23559"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_requisitions\",\"requisition_date\"]",
+      "set": {
+        "type": "timestamp",
+        "default": "now()"
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b125485d-0090-4832-bc31-479c738015c2",
+  "prevIds": [
+    "2cb75817-313d-42ce-a610-3b068274b985"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_drawing_file_id_files_id_fk",
+        "n|fk|public.bom_items.bom_items_drawing_file_id_files_id_fk",
+        "e|fk|public.bom_items.bom_items_drawing_file_id_files_id_fk",
+        "n|con|public.bom_items.bom_items_drawing_file_id_files_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.drawing_file_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "idx_bom_items_drawing_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_items_drawing_file_id",
+        "n|idx|public.idx_bom_items_drawing_file_id",
+        "e|idx|public.idx_bom_items_drawing_file_id",
+        "n|rel|public.idx_bom_items_drawing_file_id"
+      ],
+      "reads": [
+        "e|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.drawing_file_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "drawing_file_id"
+      ],
+      "writes": [
+        "s|col|public.bom_items.drawing_file_id",
+        "n|col|public.bom_items.drawing_file_id",
+        "e|col|public.bom_items.drawing_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"drawing_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_items_drawing_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_items\",\"bom_items_drawing_file_id_files_id_fk\"]"
+    }
+  ]
+}

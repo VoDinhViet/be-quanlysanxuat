@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   date,
   index,
@@ -8,10 +7,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-
-import { outboundOrderItems } from './outbound-order-items';
 import { clients } from '../clients/clients';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum FulfillmentType {
   STANDARD = 'STANDARD',
@@ -66,7 +64,7 @@ export const outboundOrderStatusEnum = pgEnum('outbound_order_status', [
 export const outboundOrders = pgTable(
   'outbound_orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     clientId: uuid('client_id')
       .notNull()
@@ -109,11 +107,7 @@ export const outboundOrders = pgTable(
       onDelete: 'set null',
     }),
     invoicedAt: timestamp('invoiced_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_outbound_orders_client_id').on(table.clientId),
@@ -125,37 +119,6 @@ export const outboundOrders = pgTable(
     index('idx_outbound_orders_rejected_by').on(table.rejectedBy),
     index('idx_outbound_orders_invoiced_by').on(table.invoicedBy),
   ],
-);
-
-export const outboundOrdersRelations = relations(
-  outboundOrders,
-  ({ one, many }) => ({
-    client: one(clients, {
-      fields: [outboundOrders.clientId],
-      references: [clients.id],
-    }),
-    creatorBy: one(users, {
-      fields: [outboundOrders.createdBy],
-      references: [users.id],
-    }),
-    senderBy: one(users, {
-      fields: [outboundOrders.sentBy],
-      references: [users.id],
-    }),
-    approverBy: one(users, {
-      fields: [outboundOrders.approvedBy],
-      references: [users.id],
-    }),
-    rejecterBy: one(users, {
-      fields: [outboundOrders.rejectedBy],
-      references: [users.id],
-    }),
-    invoicerBy: one(users, {
-      fields: [outboundOrders.invoicedBy],
-      references: [users.id],
-    }),
-    items: many(outboundOrderItems),
-  }),
 );
 
 export type OutboundOrderSelect = typeof outboundOrders.$inferSelect;

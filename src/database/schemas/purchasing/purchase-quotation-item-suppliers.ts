@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
@@ -15,7 +15,7 @@ import {
 import { suppliers } from '../suppliers/suppliers';
 import { users } from '../identity-access/users';
 import { purchaseQuotationItems } from './purchase-quotation-items';
-import { purchaseQuotationItemSupplierFiles } from './purchase-quotation-item-supplier-files';
+import { idColumn } from '../_shared/columns';
 
 /**
  * Giá một NCC báo cho một dòng vật tư. `unitPrice` nullable tới khi NCC được nhập giá. `selectedAt`
@@ -25,7 +25,7 @@ import { purchaseQuotationItemSupplierFiles } from './purchase-quotation-item-su
 export const purchaseQuotationItemSuppliers = pgTable(
   'purchase_quotation_item_suppliers',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     quotationItemId: uuid('quotation_item_id')
       .notNull()
       .references(() => purchaseQuotationItems.id, { onDelete: 'cascade' }),
@@ -81,25 +81,6 @@ export const purchaseQuotationItemSuppliers = pgTable(
       sql`(quotation_unit IS NULL AND quotation_quantity IS NULL) OR (quotation_unit IS NOT NULL AND quotation_quantity > 0)`,
     ),
   ],
-);
-
-export const purchaseQuotationItemSuppliersRelations = relations(
-  purchaseQuotationItemSuppliers,
-  ({ one, many }) => ({
-    quotationItem: one(purchaseQuotationItems, {
-      fields: [purchaseQuotationItemSuppliers.quotationItemId],
-      references: [purchaseQuotationItems.id],
-    }),
-    supplier: one(suppliers, {
-      fields: [purchaseQuotationItemSuppliers.supplierId],
-      references: [suppliers.id],
-    }),
-    selectorBy: one(users, {
-      fields: [purchaseQuotationItemSuppliers.selectedBy],
-      references: [users.id],
-    }),
-    files: many(purchaseQuotationItemSupplierFiles),
-  }),
 );
 
 export type PurchaseQuotationItemSupplierSelect =

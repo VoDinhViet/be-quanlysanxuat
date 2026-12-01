@@ -183,7 +183,7 @@ export class OutsourcingReceiptsService {
   ): Promise<OutsourcingReceiptResDto> {
     const outsourcingReceipt =
       await this.db.query.outsourcingReceipts.findFirst({
-        where: eq(outsourcingReceipts.id, outsourcingReceiptId),
+        where: { id: outsourcingReceiptId },
         with: { supplier: true, creatorBy: true, posterBy: true },
       });
 
@@ -583,11 +583,11 @@ export class OutsourcingReceiptsService {
 
   private async fetchOrderItemsById(orderItemIds: string[]) {
     const orderItems = await this.db.query.outsourcingOrderItems.findMany({
-      where: inArray(outsourcingOrderItems.id, orderItemIds),
+      where: { id: { in: orderItemIds } },
       with: { outsourcingOrder: true },
     });
 
-    return new Map(orderItems.map((row) => [row.id, row]));
+    return new Map(orderItems.map((orderItem) => [orderItem.id, orderItem]));
   }
 
   /** Dòng OS-OUT nguồn phải tồn tại (`E165`, dùng chung mã "không tìm thấy OS-OUT"), phiếu chưa
@@ -712,7 +712,7 @@ export class OutsourcingReceiptsService {
   ): Promise<void> {
     const existing = await this.db.query.outsourcingReceipts.findFirst({
       columns: { id: true },
-      where: eq(outsourcingReceipts.id, outsourcingReceiptId),
+      where: { id: outsourcingReceiptId },
     });
 
     if (!existing) {

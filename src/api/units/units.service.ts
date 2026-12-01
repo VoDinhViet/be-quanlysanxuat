@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, asc, eq, ne, or } from 'drizzle-orm';
+import { and, eq, ne, or } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { hasFields } from '../../common/utils/object';
 import { extractPostgresError } from '../../common/utils/postgres-error';
@@ -28,18 +29,19 @@ export class UnitsService {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const entities = await this.db.query.units.findMany({
-      where: and(
-        keyword
-          ? or(
-              unaccentILike(units.code, keyword),
-              unaccentILike(units.name, keyword),
-            )
-          : undefined,
-        reqDto.type ? eq(units.type, reqDto.type) : undefined,
-        reqDto.status ? eq(units.status, reqDto.status) : undefined,
-      ),
+      where: {
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.code, keyword),
+                unaccentILike(table.name, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
+        type: reqDto.type || EmptyFilter,
+        status: reqDto.status || EmptyFilter,
+      },
       // Alphabetical, because this list is rendered straight into a dropdown.
-      orderBy: asc(units.name),
+      orderBy: { name: 'asc' },
     });
 
     return plainToInstance(UnitResDto, entities, {
@@ -101,7 +103,7 @@ export class UnitsService {
 
   async ensureUnitExists(unitId: string) {
     const existing = await this.db.query.units.findFirst({
-      where: eq(units.id, unitId),
+      where: { id: unitId },
     });
 
     if (!existing) {

@@ -1,16 +1,17 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  integer,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, integer, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { bomItems } from './bom-items';
-import { operations, OperationType, operationTypeEnum } from '../operations';
+import {
+  operations,
+  OperationType,
+  operationTypeEnum,
+} from '../core/operations';
 import { users } from '../identity-access/users';
+import {
+  deletedAtColumn,
+  idColumn,
+  timestampColumns,
+} from '../_shared/columns';
 
 /**
  * Công đoạn as-used gắn thẳng vào một node `bom_items` COMPONENT (node DIRECT là lá, không
@@ -28,7 +29,7 @@ import { users } from '../identity-access/users';
 export const bomOperations = pgTable(
   'bom_operations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     bomItemId: uuid('bom_item_id')
       .notNull()
       .references(() => bomItems.id, { onDelete: 'cascade' }),
@@ -43,12 +44,9 @@ export const bomOperations = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-    deletedAt: timestamp('deleted_at'),
+    ...timestampColumns,
+
+    ...deletedAtColumn,
     deletedBy: uuid('deleted_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -59,20 +57,5 @@ export const bomOperations = pgTable(
     index('idx_bom_operations_created_by').on(table.createdBy),
   ],
 );
-
-export const bomOperationsRelations = relations(bomOperations, ({ one }) => ({
-  bomItem: one(bomItems, {
-    fields: [bomOperations.bomItemId],
-    references: [bomItems.id],
-  }),
-  operation: one(operations, {
-    fields: [bomOperations.operationId],
-    references: [operations.id],
-  }),
-  creatorBy: one(users, {
-    fields: [bomOperations.createdBy],
-    references: [users.id],
-  }),
-}));
 
 export type BomOperationSelect = typeof bomOperations.$inferSelect;

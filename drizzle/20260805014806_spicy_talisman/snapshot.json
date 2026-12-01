@@ -1,0 +1,606 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b88b7980-53dd-452d-94d7-abb726152f37",
+  "prevIds": [
+    "6459af1a-0f91-4588-adcf-c473785e8e6c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_operations"
+      ],
+      "writes": [
+        "s|tbl|public.bom_operations",
+        "n|tbl|public.bom_operations",
+        "e|tbl|public.bom_operations",
+        "n|rel|public.bom_operations",
+        "n|type|public.bom_operations",
+        "n|rel|public.bom_operations_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|fk|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk",
+        "n|fk|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk",
+        "e|fk|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk",
+        "n|con|public.routing_steps.routing_steps_bom_item_id_bom_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "e|col|public.routing_steps.bom_item_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_steps"
+      ],
+      "writes": [
+        "s|ck|public.routing_steps.chk_routing_steps_target",
+        "n|ck|public.routing_steps.chk_routing_steps_target",
+        "e|ck|public.routing_steps.chk_routing_steps_target",
+        "n|con|public.routing_steps.chk_routing_steps_target"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "e|col|public.routing_steps.product_id",
+        "e|col|public.routing_steps.bom_item_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "idx_bom_items_path"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_items_path",
+        "n|idx|public.idx_bom_items_path",
+        "e|idx|public.idx_bom_items_path",
+        "n|rel|public.idx_bom_items_path"
+      ],
+      "reads": [
+        "e|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.path"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_steps",
+        "idx_routing_steps_bom_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_steps_bom_item_id",
+        "n|idx|public.idx_routing_steps_bom_item_id",
+        "e|idx|public.idx_routing_steps_bom_item_id",
+        "n|rel|public.idx_routing_steps_bom_item_id"
+      ],
+      "reads": [
+        "e|tbl|public.routing_steps",
+        "n|sch|public",
+        "e|col|public.routing_steps.bom_item_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "path"
+      ],
+      "writes": [
+        "s|col|public.bom_items.path",
+        "n|col|public.bom_items.path",
+        "e|col|public.bom_items.path"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "routing_steps",
+        "bom_item_id"
+      ],
+      "writes": [
+        "s|col|public.routing_steps.bom_item_id",
+        "n|col|public.routing_steps.bom_item_id",
+        "e|col|public.routing_steps.bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "routing_steps",
+        "product_id"
+      ],
+      "writes": [
+        "s|colprop|public.routing_steps.product_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.routing_steps",
+        "n|sch|public",
+        "n|col|public.routing_steps.product_id"
+      ],
+      "sqlHash": "6a6a3f7f830c3fc6"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_operations",
+        "idx_bom_operations_bom_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_operations_bom_item_id",
+        "n|idx|public.idx_bom_operations_bom_item_id",
+        "e|idx|public.idx_bom_operations_bom_item_id",
+        "n|rel|public.idx_bom_operations_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|col|public.bom_operations.bom_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_operations",
+        "idx_bom_operations_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_operations_operation_id",
+        "n|idx|public.idx_bom_operations_operation_id",
+        "e|idx|public.idx_bom_operations_operation_id",
+        "n|rel|public.idx_bom_operations_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|col|public.bom_operations.operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_operations",
+        "idx_bom_operations_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_operations_created_by",
+        "n|idx|public.idx_bom_operations_created_by",
+        "e|idx|public.idx_bom_operations_created_by",
+        "n|rel|public.idx_bom_operations_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|col|public.bom_operations.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_operations"
+      ],
+      "writes": [
+        "s|fk|public.bom_operations.bom_operations_bom_item_id_bom_items_id_fk",
+        "n|fk|public.bom_operations.bom_operations_bom_item_id_bom_items_id_fk",
+        "e|fk|public.bom_operations.bom_operations_bom_item_id_bom_items_id_fk",
+        "n|con|public.bom_operations.bom_operations_bom_item_id_bom_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_operations.bom_item_id",
+        "n|col|public.bom_items.id",
+        "e|uniqueness|public.bom_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_operations"
+      ],
+      "writes": [
+        "s|fk|public.bom_operations.bom_operations_operation_id_operations_id_fk",
+        "n|fk|public.bom_operations.bom_operations_operation_id_operations_id_fk",
+        "e|fk|public.bom_operations.bom_operations_operation_id_operations_id_fk",
+        "n|con|public.bom_operations.bom_operations_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.bom_operations.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_operations"
+      ],
+      "writes": [
+        "s|fk|public.bom_operations.bom_operations_created_by_users_id_fk",
+        "n|fk|public.bom_operations.bom_operations_created_by_users_id_fk",
+        "e|fk|public.bom_operations.bom_operations_created_by_users_id_fk",
+        "n|con|public.bom_operations.bom_operations_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bom_operations.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bom_operations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "bom_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "idx_bom_operations_bom_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "idx_bom_operations_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "idx_bom_operations_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "bom_operations_bom_item_id_bom_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "bom_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bom_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "bom_operations_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "bom_operations_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "bom_operations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"path\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"routing_steps\",\"bom_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_items_path\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_routing_steps_bom_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"routing_steps\",\"routing_steps_bom_item_id_bom_items_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"routing_steps\",\"chk_routing_steps_target\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"routing_steps\",\"product_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

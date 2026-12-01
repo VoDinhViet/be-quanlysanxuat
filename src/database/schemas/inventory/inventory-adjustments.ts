@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   date,
   index,
@@ -13,8 +12,8 @@ import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
 } from './inventory-documents';
-import { inventoryAdjustmentItems } from './inventory-adjustment-items';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum InventoryAdjustmentType {
   INCREASE = 'INCREASE',
@@ -52,7 +51,7 @@ export const inventoryAdjustmentReasonEnum = pgEnum(
 export const inventoryAdjustments = pgTable(
   'inventory_adjustments',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     adjustmentType: inventoryAdjustmentTypeEnum('adjustment_type').notNull(),
     reason: inventoryAdjustmentReasonEnum('reason').notNull(),
@@ -68,11 +67,7 @@ export const inventoryAdjustments = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_inventory_adjustments_status').on(table.status),
@@ -81,21 +76,6 @@ export const inventoryAdjustments = pgTable(
     index('idx_inventory_adjustments_created_by').on(table.createdBy),
     index('idx_inventory_adjustments_posted_by').on(table.postedBy),
   ],
-);
-
-export const inventoryAdjustmentsRelations = relations(
-  inventoryAdjustments,
-  ({ one, many }) => ({
-    creatorBy: one(users, {
-      fields: [inventoryAdjustments.createdBy],
-      references: [users.id],
-    }),
-    posterBy: one(users, {
-      fields: [inventoryAdjustments.postedBy],
-      references: [users.id],
-    }),
-    items: many(inventoryAdjustmentItems),
-  }),
 );
 
 export type InventoryAdjustmentSelect =

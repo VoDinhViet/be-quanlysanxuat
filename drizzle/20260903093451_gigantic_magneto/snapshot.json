@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "17cc4b58-322c-46aa-bced-b8e5fa9c7da9",
+  "prevIds": [
+    "50e33eda-483a-4862-9a2a-4015db5338c8"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "clients"
+      ],
+      "writes": [
+        "s|uq|public.clients.clients_code_unique",
+        "n|uq|public.clients.clients_code_unique",
+        "e|uq|public.clients.clients_code_unique",
+        "n|con|public.clients.clients_code_unique",
+        "n|rel|public.clients_code_unique"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "e|col|public.clients.code"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.clients.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clients",
+        "uq_clients_code_active"
+      ],
+      "writes": [
+        "s|idx|public.uq_clients_code_active",
+        "n|idx|public.uq_clients_code_active",
+        "e|idx|public.uq_clients_code_active",
+        "n|rel|public.uq_clients_code_active"
+      ],
+      "reads": [
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.clients.code"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clients",
+        "name": "uq_clients_code_active",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"clients\",\"clients_code_unique\"]"
+    }
+  ]
+}

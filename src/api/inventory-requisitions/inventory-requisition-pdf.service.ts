@@ -9,7 +9,6 @@ import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
 import {
   inventoryRequisitionItems,
-  inventoryRequisitions,
   InventoryRequisitionType,
   items,
   units,
@@ -35,7 +34,7 @@ export class InventoryRequisitionPdfService {
   ): Promise<StreamableFile> {
     const [inventoryRequisition, requisitionLines] = await Promise.all([
       this.db.query.inventoryRequisitions.findFirst({
-        where: eq(inventoryRequisitions.id, requisitionId),
+        where: { id: requisitionId },
         with: {
           department: true,
           productionOrder: {

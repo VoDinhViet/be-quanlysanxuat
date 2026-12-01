@@ -1,0 +1,73 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "202b7038-6f1a-42b5-aa69-77922b41af67",
+  "prevIds": [
+    "df35a8e4-1363-40e3-b1c5-ce3ab3cf6206"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_receipt_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_receipt_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "reason"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.reason",
+        "n|col|public.inventory_receipts.reason",
+        "e|col|public.inventory_receipts.reason"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipts",
+        "name": "reason",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"inventory_receipt_type\"]",
+      "set": {
+        "values": [
+          "PURCHASE",
+          "PRODUCTION",
+          "RETURN",
+          "OTHER"
+        ]
+      }
+    }
+  ]
+}

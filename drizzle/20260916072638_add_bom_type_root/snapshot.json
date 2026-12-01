@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0b28d9c8-9e0c-4a41-b0a8-3ed256008ab4",
+  "prevIds": [
+    "bd76b684-0283-442c-8c75-a5a08f613539"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "bom_node_type"
+      ],
+      "writes": [
+        "s|enum|public.bom_node_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"bom_node_type\"]",
+      "set": {
+        "values": [
+          "PART",
+          "RM",
+          "ROOT"
+        ]
+      }
+    }
+  ]
+}

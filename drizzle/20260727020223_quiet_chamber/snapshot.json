@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "66475675-203b-4861-b646-39cff05ac024",
+  "prevIds": [
+    "05d924fd-14f3-4d02-9b0b-719b610b295c"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "payment_terms"
+      ],
+      "writes": [
+        "s|col|public.orders.payment_terms",
+        "n|col|public.orders.payment_terms",
+        "e|col|public.orders.payment_terms"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"orders\",\"payment_terms\"]"
+    }
+  ]
+}

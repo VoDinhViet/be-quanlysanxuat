@@ -1,0 +1,53 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "97e00c0d-b322-4cc0-abee-7016955970ba",
+  "prevIds": [
+    "291001bd-942f-4433-9c00-b4d295eb33ff"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "client_type"
+      ],
+      "writes": [
+        "s|enum|public.client_type",
+        "n|enum|public.client_type",
+        "e|enum|public.client_type",
+        "n|type|public.client_type",
+        "s|colprop|public.clients.client_type.type",
+        "s|colprop|public.clients.client_type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.clients",
+        "n|sch|public",
+        "n|col|public.clients.client_type"
+      ],
+      "sqlHash": "0f45b7d6e2da4cc4"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"client_type\"]",
+      "set": {
+        "values": [
+          "INDIVIDUAL",
+          "COMPANY"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"clients\",\"client_type\"]",
+      "set": {
+        "default": "'INDIVIDUAL'"
+      }
+    }
+  ]
+}

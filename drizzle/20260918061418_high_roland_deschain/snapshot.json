@@ -1,0 +1,576 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c3411cce-a61f-457d-a335-b087610158b5",
+  "prevIds": [
+    "0512aaa4-8fce-4cbd-be7c-a01d68d80768"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|tbl|public.routing_operations",
+        "n|tbl|public.routing_operations",
+        "e|tbl|public.routing_operations",
+        "n|rel|public.routing_operations",
+        "n|type|public.routing_operations",
+        "n|rel|public.routing_operations_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.operation_type"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_operations"
+      ],
+      "writes": [
+        "s|fk|public.bom_operations.bom_operations_bom_id_boms_id_fk",
+        "n|fk|public.bom_operations.bom_operations_bom_id_boms_id_fk",
+        "e|fk|public.bom_operations.bom_operations_bom_id_boms_id_fk",
+        "n|con|public.bom_operations.bom_operations_bom_id_boms_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "e|col|public.bom_operations.bom_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_operations"
+      ],
+      "writes": [
+        "s|ck|public.bom_operations.chk_bom_operations_anchor",
+        "n|ck|public.bom_operations.chk_bom_operations_anchor",
+        "e|ck|public.bom_operations.chk_bom_operations_anchor",
+        "n|con|public.bom_operations.chk_bom_operations_anchor"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "e|col|public.bom_operations.bom_id",
+        "e|col|public.bom_operations.bom_item_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_operations",
+        "idx_bom_operations_bom_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_operations_bom_id",
+        "n|idx|public.idx_bom_operations_bom_id",
+        "e|idx|public.idx_bom_operations_bom_id",
+        "n|rel|public.idx_bom_operations_bom_id"
+      ],
+      "reads": [
+        "e|tbl|public.bom_operations",
+        "n|sch|public",
+        "e|col|public.bom_operations.bom_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_operations",
+        "bom_id"
+      ],
+      "writes": [
+        "s|col|public.bom_operations.bom_id",
+        "n|col|public.bom_operations.bom_id",
+        "e|col|public.bom_operations.bom_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_operations",
+        "bom_item_id"
+      ],
+      "writes": [
+        "s|colprop|public.bom_operations.bom_item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|col|public.bom_operations.bom_item_id"
+      ],
+      "sqlHash": "a164802e338b8430"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_operations",
+        "idx_routing_operations_bom_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_operations_bom_id",
+        "n|idx|public.idx_routing_operations_bom_id",
+        "e|idx|public.idx_routing_operations_bom_id",
+        "n|rel|public.idx_routing_operations_bom_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.bom_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_operations",
+        "idx_routing_operations_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_operations_operation_id",
+        "n|idx|public.idx_routing_operations_operation_id",
+        "e|idx|public.idx_routing_operations_operation_id",
+        "n|rel|public.idx_routing_operations_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "routing_operations",
+        "idx_routing_operations_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_routing_operations_created_by",
+        "n|idx|public.idx_routing_operations_created_by",
+        "e|idx|public.idx_routing_operations_created_by",
+        "n|rel|public.idx_routing_operations_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|fk|public.routing_operations.routing_operations_bom_id_boms_id_fk",
+        "n|fk|public.routing_operations.routing_operations_bom_id_boms_id_fk",
+        "e|fk|public.routing_operations.routing_operations_bom_id_boms_id_fk",
+        "n|con|public.routing_operations.routing_operations_bom_id_boms_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|col|public.routing_operations.bom_id",
+        "n|col|public.boms.id",
+        "e|uniqueness|public.boms.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|fk|public.routing_operations.routing_operations_operation_id_operations_id_fk",
+        "n|fk|public.routing_operations.routing_operations_operation_id_operations_id_fk",
+        "e|fk|public.routing_operations.routing_operations_operation_id_operations_id_fk",
+        "n|con|public.routing_operations.routing_operations_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|fk|public.routing_operations.routing_operations_created_by_users_id_fk",
+        "n|fk|public.routing_operations.routing_operations_created_by_users_id_fk",
+        "e|fk|public.routing_operations.routing_operations_created_by_users_id_fk",
+        "n|con|public.routing_operations.routing_operations_created_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.routing_operations.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "routing_operations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "bom_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "type",
+        "type": "operation_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'INHOUSE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "note",
+        "type": "varchar(1000)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "idx_routing_operations_bom_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "idx_routing_operations_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "idx_routing_operations_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_bom_id_boms_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "bom_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "boms",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_created_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_operations\",\"bom_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_bom_operations_bom_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bom_operations\",\"bom_operations_bom_id_boms_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"bom_operations\",\"chk_bom_operations_anchor\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_operations\",\"bom_item_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

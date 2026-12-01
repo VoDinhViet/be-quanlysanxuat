@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   date,
@@ -6,13 +6,13 @@ import {
   numeric,
   pgEnum,
   pgTable,
-  timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items';
 import { orderItems } from '../orders/order-items';
 import { users } from '../identity-access/users';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /** `_IN`/`RECEIPT` cộng tồn, `_OUT`/`ISSUE` trừ tồn — dấu bắt buộc khớp `type` (DB CHECK
  * `chk_inventory_transactions_quantity_sign`). `TRANSFER_IN`/`TRANSFER_OUT` là chỗ cắm cho chuyển
@@ -75,7 +75,7 @@ export const inventoryReferenceTypeEnum = pgEnum('inventory_reference_type', [
 export const inventoryTransactions = pgTable(
   'inventory_transactions',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),
@@ -94,7 +94,7 @@ export const inventoryTransactions = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index('idx_inventory_transactions_item_id').on(table.itemId),
@@ -114,24 +114,6 @@ export const inventoryTransactions = pgTable(
           OR (type IN ('ISSUE', 'TRANSFER_OUT', 'PRODUCTION_OUT', 'ADJUSTMENT_OUT') AND quantity < 0)`,
     ),
   ],
-);
-
-export const inventoryTransactionsRelations = relations(
-  inventoryTransactions,
-  ({ one }) => ({
-    item: one(items, {
-      fields: [inventoryTransactions.itemId],
-      references: [items.id],
-    }),
-    orderItem: one(orderItems, {
-      fields: [inventoryTransactions.orderItemId],
-      references: [orderItems.id],
-    }),
-    creatorBy: one(users, {
-      fields: [inventoryTransactions.createdBy],
-      references: [users.id],
-    }),
-  }),
 );
 
 export type InventoryTransactionSelect =

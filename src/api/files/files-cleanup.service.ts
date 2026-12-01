@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { and, inArray, isNull, lt, or } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 
 import { AllConfigType } from '../../config/config.type';
 import { DRIZZLE } from '../../database/database.module';
@@ -46,13 +46,13 @@ export class FilesCleanupService {
 
     const orphans = await this.db.query.files.findMany({
       columns: { id: true, storageKey: true },
-      where: and(
-        isNull(files.linkedAt),
-        or(
-          and(isNull(files.draftExpiresAt), lt(files.createdAt, cutoff)),
-          lt(files.draftExpiresAt, now),
-        ),
-      ),
+      where: {
+        linkedAt: { isNull: true },
+        OR: [
+          { draftExpiresAt: { isNull: true }, createdAt: { lt: cutoff } },
+          { draftExpiresAt: { lt: now } },
+        ],
+      },
     });
 
     if (orphans.length === 0) {

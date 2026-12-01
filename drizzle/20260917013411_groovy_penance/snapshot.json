@@ -1,0 +1,167 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2cb75817-313d-42ce-a610-3b068274b985",
+  "prevIds": [
+    "c8755919-c0dd-4a38-9a39-04256f0f1e31"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "unit_id"
+      ],
+      "writes": [
+        "s|col|public.bom_items.unit_id",
+        "n|col|public.bom_items.unit_id",
+        "e|col|public.bom_items.unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "idx_bom_items_unit_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_bom_items_unit_id",
+        "n|idx|public.idx_bom_items_unit_id",
+        "e|idx|public.idx_bom_items_unit_id",
+        "n|rel|public.idx_bom_items_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.unit_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_unit_id_units_id_fk",
+        "n|fk|public.bom_items.bom_items_unit_id_units_id_fk",
+        "e|fk|public.bom_items.bom_items_unit_id_units_id_fk",
+        "n|con|public.bom_items.bom_items_unit_id_units_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.bom_items.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_node_shape"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type",
+        "n|col|public.bom_items.item_id",
+        "n|col|public.bom_items.code",
+        "n|col|public.bom_items.name",
+        "n|col|public.bom_items.unit_id",
+        "n|col|public.bom_items.parent_id",
+        "e|col|public.bom_items.type",
+        "e|col|public.bom_items.item_id",
+        "e|col|public.bom_items.code",
+        "e|col|public.bom_items.name",
+        "e|col|public.bom_items.parent_id"
+      ],
+      "sqlHash": "4180ec6cef1216cb"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "idx_bom_items_unit_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "bom_items_unit_id_units_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"bom_items\",\"chk_bom_items_node_shape\"]",
+      "set": {
+        "value": "(type = 'CONSUMABLE' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL\n          AND unit_id IS NULL)\n        OR (type = 'COMPONENT' AND item_id IS NULL AND code IS NOT NULL AND name IS NOT NULL)\n        OR (type = 'ROOT' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL\n          AND parent_id IS NULL AND unit_id IS NULL)"
+      }
+    }
+  ]
+}

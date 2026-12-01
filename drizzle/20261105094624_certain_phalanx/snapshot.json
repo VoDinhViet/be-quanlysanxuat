@@ -1,0 +1,1058 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ad95568e-7adc-4e9b-8aad-0386dec6720f",
+  "prevIds": [
+    "391cf707-d411-491c-a066-1a40a1e0178d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_operation_log_action"
+      ],
+      "writes": [
+        "s|enum|public.item_operation_log_action",
+        "n|enum|public.item_operation_log_action",
+        "e|enum|public.item_operation_log_action",
+        "n|type|public.item_operation_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_operation_step_level"
+      ],
+      "writes": [
+        "s|enum|public.item_operation_step_level",
+        "n|enum|public.item_operation_step_level",
+        "e|enum|public.item_operation_step_level",
+        "n|type|public.item_operation_step_level"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_operation_logs"
+      ],
+      "writes": [
+        "s|tbl|public.item_operation_logs",
+        "n|tbl|public.item_operation_logs",
+        "e|tbl|public.item_operation_logs",
+        "n|rel|public.item_operation_logs",
+        "n|type|public.item_operation_logs",
+        "n|rel|public.item_operation_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.item_operation_log_action",
+        "n|enum|public.item_operation_step_level"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "deleted_at"
+      ],
+      "writes": [
+        "s|col|public.bom_items.deleted_at",
+        "n|col|public.bom_items.deleted_at",
+        "e|col|public.bom_items.deleted_at"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "deleted_by"
+      ],
+      "writes": [
+        "s|col|public.bom_items.deleted_by",
+        "n|col|public.bom_items.deleted_by",
+        "e|col|public.bom_items.deleted_by"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_operations",
+        "deleted_at"
+      ],
+      "writes": [
+        "s|col|public.bom_operations.deleted_at",
+        "n|col|public.bom_operations.deleted_at",
+        "e|col|public.bom_operations.deleted_at"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_operations",
+        "deleted_by"
+      ],
+      "writes": [
+        "s|col|public.bom_operations.deleted_by",
+        "n|col|public.bom_operations.deleted_by",
+        "e|col|public.bom_operations.deleted_by"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "routing_operations",
+        "deleted_at"
+      ],
+      "writes": [
+        "s|col|public.routing_operations.deleted_at",
+        "n|col|public.routing_operations.deleted_at",
+        "e|col|public.routing_operations.deleted_at"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "routing_operations",
+        "deleted_by"
+      ],
+      "writes": [
+        "s|col|public.routing_operations.deleted_by",
+        "n|col|public.routing_operations.deleted_by",
+        "e|col|public.routing_operations.deleted_by"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "uq_bom_items_bom_parent_item"
+      ],
+      "writes": [
+        "s|idx|public.uq_bom_items_bom_parent_item",
+        "n|idx|public.uq_bom_items_bom_parent_item",
+        "e|idx|public.uq_bom_items_bom_parent_item",
+        "n|rel|public.uq_bom_items_bom_parent_item"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.bom_id",
+        "n|col|public.bom_items.parent_id",
+        "n|col|public.bom_items.item_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "ee32d50e47b3f60e"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "uq_bom_items_bom_item_no_parent"
+      ],
+      "writes": [
+        "s|idx|public.uq_bom_items_bom_item_no_parent",
+        "n|idx|public.uq_bom_items_bom_item_no_parent",
+        "e|idx|public.uq_bom_items_bom_item_no_parent",
+        "n|rel|public.uq_bom_items_bom_item_no_parent"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.bom_id",
+        "n|col|public.bom_items.item_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "8cca7b176399d558"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "item_operation_logs",
+        "idx_item_operation_logs_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_item_operation_logs_item_id",
+        "n|idx|public.idx_item_operation_logs_item_id",
+        "e|idx|public.idx_item_operation_logs_item_id",
+        "n|rel|public.idx_item_operation_logs_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "item_operation_logs",
+        "idx_item_operation_logs_step_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_item_operation_logs_step_id",
+        "n|idx|public.idx_item_operation_logs_step_id",
+        "e|idx|public.idx_item_operation_logs_step_id",
+        "n|rel|public.idx_item_operation_logs_step_id"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.step_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "item_operation_logs",
+        "idx_item_operation_logs_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_item_operation_logs_operation_id",
+        "n|idx|public.idx_item_operation_logs_operation_id",
+        "e|idx|public.idx_item_operation_logs_operation_id",
+        "n|rel|public.idx_item_operation_logs_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "item_operation_logs",
+        "idx_item_operation_logs_bom_item_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_item_operation_logs_bom_item_id",
+        "n|idx|public.idx_item_operation_logs_bom_item_id",
+        "e|idx|public.idx_item_operation_logs_bom_item_id",
+        "n|rel|public.idx_item_operation_logs_bom_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.bom_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "item_operation_logs",
+        "idx_item_operation_logs_performed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_item_operation_logs_performed_by",
+        "n|idx|public.idx_item_operation_logs_performed_by",
+        "e|idx|public.idx_item_operation_logs_performed_by",
+        "n|rel|public.idx_item_operation_logs_performed_by"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.performed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_deleted_by_users_id_fk",
+        "n|fk|public.bom_items.bom_items_deleted_by_users_id_fk",
+        "e|fk|public.bom_items.bom_items_deleted_by_users_id_fk",
+        "n|con|public.bom_items.bom_items_deleted_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bom_items.deleted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_operations"
+      ],
+      "writes": [
+        "s|fk|public.bom_operations.bom_operations_deleted_by_users_id_fk",
+        "n|fk|public.bom_operations.bom_operations_deleted_by_users_id_fk",
+        "e|fk|public.bom_operations.bom_operations_deleted_by_users_id_fk",
+        "n|con|public.bom_operations.bom_operations_deleted_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bom_operations.deleted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "routing_operations"
+      ],
+      "writes": [
+        "s|fk|public.routing_operations.routing_operations_deleted_by_users_id_fk",
+        "n|fk|public.routing_operations.routing_operations_deleted_by_users_id_fk",
+        "e|fk|public.routing_operations.routing_operations_deleted_by_users_id_fk",
+        "n|con|public.routing_operations.routing_operations_deleted_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.routing_operations.deleted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_operation_logs"
+      ],
+      "writes": [
+        "s|fk|public.item_operation_logs.item_operation_logs_item_id_items_id_fk",
+        "n|fk|public.item_operation_logs.item_operation_logs_item_id_items_id_fk",
+        "e|fk|public.item_operation_logs.item_operation_logs_item_id_items_id_fk",
+        "n|con|public.item_operation_logs.item_operation_logs_item_id_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_operation_logs"
+      ],
+      "writes": [
+        "s|fk|public.item_operation_logs.item_operation_logs_operation_id_operations_id_fk",
+        "n|fk|public.item_operation_logs.item_operation_logs_operation_id_operations_id_fk",
+        "e|fk|public.item_operation_logs.item_operation_logs_operation_id_operations_id_fk",
+        "n|con|public.item_operation_logs.item_operation_logs_operation_id_operations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.operation_id",
+        "n|col|public.operations.id",
+        "e|uniqueness|public.operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_operation_logs"
+      ],
+      "writes": [
+        "s|fk|public.item_operation_logs.item_operation_logs_bom_item_id_bom_items_id_fk",
+        "n|fk|public.item_operation_logs.item_operation_logs_bom_item_id_bom_items_id_fk",
+        "e|fk|public.item_operation_logs.item_operation_logs_bom_item_id_bom_items_id_fk",
+        "n|con|public.item_operation_logs.item_operation_logs_bom_item_id_bom_items_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.bom_item_id",
+        "n|col|public.bom_items.id",
+        "e|uniqueness|public.bom_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_operation_logs"
+      ],
+      "writes": [
+        "s|fk|public.item_operation_logs.item_operation_logs_performed_by_users_id_fk",
+        "n|fk|public.item_operation_logs.item_operation_logs_performed_by_users_id_fk",
+        "e|fk|public.item_operation_logs.item_operation_logs_performed_by_users_id_fk",
+        "n|con|public.item_operation_logs.item_operation_logs_performed_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.performed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_operation_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_operation_log_action",
+        "values": [
+          "CREATED",
+          "COPIED",
+          "UPDATED",
+          "DELETED",
+          "DELETED_WITH_PART"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_operation_step_level",
+        "values": [
+          "ROUTING",
+          "PART"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "deleted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "deleted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "deleted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "deleted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "deleted_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "deleted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "action",
+        "type": "item_operation_log_action",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "step_level",
+        "type": "item_operation_step_level",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "step_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "bom_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "performed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "idx_item_operation_logs_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "idx_item_operation_logs_step_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "step_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "idx_item_operation_logs_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "idx_item_operation_logs_bom_item_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "idx_item_operation_logs_performed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "performed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "bom_items_deleted_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "deleted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_operations",
+        "name": "bom_operations_deleted_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "deleted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "routing_operations",
+        "name": "routing_operations_deleted_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "deleted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "item_operation_logs_item_id_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "item_operation_logs_operation_id_operations_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "item_operation_logs_bom_item_id_bom_items_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "bom_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bom_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "item_operation_logs_performed_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "performed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "item_operation_logs",
+        "name": "item_operation_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"uq_bom_items_bom_parent_item\"]",
+      "set": {
+        "where": "parent_id IS NOT NULL AND deleted_at IS NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"uq_bom_items_bom_item_no_parent\"]",
+      "set": {
+        "where": "parent_id IS NULL AND deleted_at IS NULL"
+      }
+    }
+  ]
+}

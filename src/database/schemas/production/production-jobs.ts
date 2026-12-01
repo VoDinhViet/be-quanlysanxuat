@@ -1,4 +1,4 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
@@ -12,12 +12,9 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items';
-import { productionJobBomItems } from './production-job-bom-items';
-import { productionJobIssues } from './production-job-issues';
-import { productionJobLogs } from './production-job-logs';
-import { productionJobNotes } from './production-job-notes';
 import { productionOrders } from './production-orders';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Vòng đời Job. `WAITING_QC`/`WAITING_DELIVERY`/`COMPLETED` chuyển tự động theo tiến độ QC và nhập
@@ -63,7 +60,7 @@ export const productionJobStatusEnum = pgEnum('production_job_status', [
 export const productionJobs = pgTable(
   'production_jobs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     productionOrderId: uuid('production_order_id')
       .notNull()
@@ -95,11 +92,7 @@ export const productionJobs = pgTable(
       onDelete: 'set null',
     }),
     completedAt: timestamp('completed_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     unique('uq_production_jobs_order_item').on(
@@ -123,36 +116,6 @@ export const productionJobs = pgTable(
           OR (status = 'COMPLETED' AND started_at IS NOT NULL AND completed_at IS NOT NULL)`,
     ),
   ],
-);
-
-export const productionJobsRelations = relations(
-  productionJobs,
-  ({ one, many }) => ({
-    productionOrder: one(productionOrders, {
-      fields: [productionJobs.productionOrderId],
-      references: [productionOrders.id],
-    }),
-    item: one(items, {
-      fields: [productionJobs.itemId],
-      references: [items.id],
-    }),
-    starterBy: one(users, {
-      fields: [productionJobs.startedBy],
-      references: [users.id],
-    }),
-    operationsApproverBy: one(users, {
-      fields: [productionJobs.operationsApprovedBy],
-      references: [users.id],
-    }),
-    completerBy: one(users, {
-      fields: [productionJobs.completedBy],
-      references: [users.id],
-    }),
-    bomItems: many(productionJobBomItems),
-    issues: many(productionJobIssues),
-    notes: many(productionJobNotes),
-    logs: many(productionJobLogs),
-  }),
 );
 
 export type ProductionJobSelect = typeof productionJobs.$inferSelect;

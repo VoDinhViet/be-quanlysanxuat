@@ -1,0 +1,371 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e821fc99-9028-4f26-a247-85e040a1d2f8",
+  "prevIds": [
+    "713f841f-c696-441c-aa14-fdea6a92d7b4"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_current_revision_id_product_revisions_id_fk",
+        "n|fk|public.products.products_current_revision_id_product_revisions_id_fk",
+        "e|fk|public.products.products_current_revision_id_product_revisions_id_fk",
+        "n|con|public.products.products_current_revision_id_product_revisions_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "e|col|public.products.current_revision_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|fk|public.boms.boms_revision_id_product_revisions_id_fk",
+        "n|fk|public.boms.boms_revision_id_product_revisions_id_fk",
+        "e|fk|public.boms.boms_revision_id_product_revisions_id_fk",
+        "n|con|public.boms.boms_revision_id_product_revisions_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "e|col|public.boms.revision_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "revision_operations"
+      ],
+      "writes": [
+        "s|fk|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk",
+        "n|fk|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk",
+        "e|fk|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk",
+        "n|con|public.revision_operations.revision_operations_revision_id_product_revisions_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.revision_operations",
+        "n|sch|public",
+        "e|col|public.revision_operations.revision_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_revisions"
+      ],
+      "writes": [
+        "s|tbl|public.product_revisions",
+        "n|tbl|public.product_revisions",
+        "e|tbl|public.product_revisions",
+        "n|rel|public.product_revisions",
+        "n|type|public.product_revisions"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "revision_operations"
+      ],
+      "writes": [
+        "s|tbl|public.revision_operations",
+        "n|tbl|public.revision_operations",
+        "e|tbl|public.revision_operations",
+        "n|rel|public.revision_operations",
+        "n|type|public.revision_operations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "boms"
+      ],
+      "writes": [
+        "s|uq|public.boms.boms_revision_id_unique",
+        "n|uq|public.boms.boms_revision_id_unique",
+        "e|uq|public.boms.boms_revision_id_unique",
+        "n|con|public.boms.boms_revision_id_unique",
+        "n|rel|public.boms_revision_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "e|col|public.boms.revision_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.boms.revision_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "products",
+        "idx_products_current_revision_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_products_current_revision_id",
+        "n|idx|public.idx_products_current_revision_id",
+        "e|idx|public.idx_products_current_revision_id",
+        "n|rel|public.idx_products_current_revision_id"
+      ],
+      "reads": [
+        "e|tbl|public.products",
+        "n|sch|public",
+        "e|col|public.products.current_revision_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "current_revision_id"
+      ],
+      "writes": [
+        "s|col|public.products.current_revision_id",
+        "n|col|public.products.current_revision_id",
+        "e|col|public.products.current_revision_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "boms",
+        "revision_id"
+      ],
+      "writes": [
+        "s|col|public.boms.revision_id",
+        "n|col|public.boms.revision_id",
+        "e|col|public.boms.revision_id"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "product_revision_status"
+      ],
+      "writes": [
+        "s|enum|public.product_revision_status",
+        "n|enum|public.product_revision_status",
+        "e|enum|public.product_revision_status",
+        "n|type|public.product_revision_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"product_revisions\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"revision_operations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"product_revision_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"revision_no\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"current_revision_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"source_revision_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"boms\",\"revision_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"revision_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"operation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"sort_order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"revision_operations\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"product_revisions\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_revisions_product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_revision_operations_revision_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_revisions_source_revision_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_revisions_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_product_revisions_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_products_current_revision_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_revision_operations_operation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_revision_operations_created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_revisions\",\"product_revisions_product_id_products_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_revisions\",\"product_revisions_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_current_revision_id_product_revisions_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"product_revisions\",\"product_revisions_source_revision_id_product_revisions_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"boms\",\"boms_revision_id_product_revisions_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"revision_operations\",\"revision_operations_revision_id_product_revisions_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"revision_operations\",\"revision_operations_operation_id_operations_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"revision_operations\",\"revision_operations_created_by_credentials_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"product_revisions\",\"product_revisions_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"revision_operations\",\"revision_operations_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"product_revisions\",\"uq_product_revisions_product_revision_no\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"boms\",\"boms_revision_id_unique\"]"
+    }
+  ]
+}

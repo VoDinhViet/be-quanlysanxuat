@@ -1,11 +1,10 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   integer,
   numeric,
   pgTable,
-  timestamp,
   unique,
   uuid,
   varchar,
@@ -14,6 +13,7 @@ import {
 import { outsourcingOrderItems } from './outsourcing-order-items';
 import { outsourcingReceipts } from './outsourcing-receipts';
 import { items } from '../items/items';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Dòng phiếu nhận gia công ngoài (OS-IN) — mỗi dòng trỏ đúng 1 dòng OS-OUT nguồn
@@ -25,7 +25,7 @@ import { items } from '../items/items';
 export const outsourcingReceiptItems = pgTable(
   'outsourcing_receipt_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     outsourcingReceiptId: uuid('outsourcing_receipt_id')
       .notNull()
       .references(() => outsourcingReceipts.id, { onDelete: 'cascade' }),
@@ -47,11 +47,7 @@ export const outsourcingReceiptItems = pgTable(
     area: numeric('area', { precision: 12, scale: 3, mode: 'number' }),
     note: varchar('note', { length: 500 }),
     sortOrder: integer('sort_order').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_outsourcing_receipt_items_outsourcing_receipt_id').on(
@@ -72,24 +68,6 @@ export const outsourcingReceiptItems = pgTable(
     ),
     check('chk_outsourcing_receipt_items_area', sql`area IS NULL OR area >= 0`),
   ],
-);
-
-export const outsourcingReceiptItemsRelations = relations(
-  outsourcingReceiptItems,
-  ({ one }) => ({
-    outsourcingReceipt: one(outsourcingReceipts, {
-      fields: [outsourcingReceiptItems.outsourcingReceiptId],
-      references: [outsourcingReceipts.id],
-    }),
-    outsourcingOrderItem: one(outsourcingOrderItems, {
-      fields: [outsourcingReceiptItems.outsourcingOrderItemId],
-      references: [outsourcingOrderItems.id],
-    }),
-    item: one(items, {
-      fields: [outsourcingReceiptItems.itemId],
-      references: [items.id],
-    }),
-  }),
 );
 
 export type OutsourcingReceiptItemSelect =

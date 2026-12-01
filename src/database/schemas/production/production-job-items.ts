@@ -1,7 +1,7 @@
-import { relations } from 'drizzle-orm';
-import { pgTable, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core';
+import { pgTable, unique, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Snapshot **mã/tên vật tư** đóng băng lúc dựng snapshot Job — bảng chiều dùng chung cho mọi
@@ -25,13 +25,13 @@ import { items } from '../items/items';
 export const productionJobItems = pgTable(
   'production_job_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),
     code: varchar('code', { length: 50 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     unique('uq_production_job_items_item_code_name').on(
@@ -40,16 +40,6 @@ export const productionJobItems = pgTable(
       table.name,
     ),
   ],
-);
-
-export const productionJobItemsRelations = relations(
-  productionJobItems,
-  ({ one }) => ({
-    item: one(items, {
-      fields: [productionJobItems.itemId],
-      references: [items.id],
-    }),
-  }),
 );
 
 export type ProductionJobItemSelect = typeof productionJobItems.$inferSelect;

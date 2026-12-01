@@ -2,10 +2,11 @@
 import '../items/dto/item-ref.res.dto';
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
-import { NcrStatus } from '../../database/schemas';
+import { NcrStatus, ncrs } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { chainableMock } from '../../test-utils/chainable-mock';
 import type { QueryMockArgs } from '../../test-utils/chainable-mock';
@@ -145,8 +146,10 @@ describe('NcrsService reads', () => {
       const filtered = (
         findNcrs.mock.calls[1] as unknown[]
       )[0] as QueryMockArgs;
-      expect(unfiltered.where).toBeUndefined();
-      expect(filtered.where).toBeDefined();
+      const filterOf = (args: QueryMockArgs) =>
+        (args.where as { RAW: (table: typeof ncrs) => unknown }).RAW(ncrs);
+      expect(filterOf(unfiltered)).toBe(EmptyFilter);
+      expect(filterOf(filtered)).not.toBe(EmptyFilter);
     });
   });
 

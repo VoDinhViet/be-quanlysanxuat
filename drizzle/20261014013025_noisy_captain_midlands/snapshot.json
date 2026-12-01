@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "943f48e0-cd6a-4d7e-966e-45ef84c52edf",
+  "prevIds": [
+    "71be57d6-cb61-4982-81ee-e4b99f65c9fa"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_request_log_action"
+      ],
+      "writes": [
+        "s|enum|public.payment_request_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_request_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "PAID",
+          "CANCELLED",
+          "ADVANCE_PAYMENT_UPDATED"
+        ]
+      }
+    }
+  ]
+}

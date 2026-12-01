@@ -3,7 +3,6 @@ import { hash } from 'bcryptjs';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
-  asc,
   count,
   desc,
   eq,
@@ -15,6 +14,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -199,13 +199,13 @@ export class UsersService {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const entities = await this.db.query.users.findMany({
-      where: and(
-        eq(users.status, UserStatus.WORKING),
-        keyword
-          ? or(ilike(users.fullName, keyword), ilike(users.code, keyword))
-          : undefined,
-      ),
-      orderBy: asc(users.fullName),
+      where: {
+        status: UserStatus.WORKING,
+        OR: keyword
+          ? [{ fullName: { ilike: keyword } }, { code: { ilike: keyword } }]
+          : EmptyFilter,
+      },
+      orderBy: { fullName: 'asc' },
       limit: 100,
     });
 
@@ -348,7 +348,7 @@ export class UsersService {
 
     const linkedCredential = credential
       ? await this.db.query.credentials.findFirst({
-          where: eq(credentials.userId, userId),
+          where: { userId },
           columns: { id: true },
         })
       : null;
@@ -515,7 +515,7 @@ export class UsersService {
     userId: string,
   ): Promise<{ id: string }> {
     const credential = await this.db.query.credentials.findFirst({
-      where: eq(credentials.userId, userId),
+      where: { userId },
       columns: { id: true },
     });
 
@@ -541,7 +541,7 @@ export class UsersService {
   private async ensureRoleExists(roleId: string) {
     const existing = await this.db.query.roles.findFirst({
       columns: { id: true, permissions: true },
-      where: and(eq(roles.id, roleId), isNull(roles.deletedAt)),
+      where: { id: roleId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -574,7 +574,7 @@ export class UsersService {
 
   async getUser(userId: string): Promise<UserResDto> {
     const user = await this.db.query.users.findFirst({
-      where: eq(users.id, userId),
+      where: { id: userId },
       with: {
         department: true,
         position: true,
@@ -625,7 +625,7 @@ export class UsersService {
         departmentId: true,
         positionId: true,
       },
-      where: eq(users.id, userId),
+      where: { id: userId },
     });
 
     if (!existing) {
@@ -638,7 +638,7 @@ export class UsersService {
   private async ensureDepartmentExists(departmentId: string): Promise<void> {
     const existing = await this.db.query.departments.findFirst({
       columns: { id: true },
-      where: eq(departments.id, departmentId),
+      where: { id: departmentId },
     });
 
     if (!existing) {
@@ -654,7 +654,7 @@ export class UsersService {
   ): Promise<void> {
     const position = await this.db.query.positions.findFirst({
       columns: { id: true, departmentId: true },
-      where: eq(positions.id, positionId),
+      where: { id: positionId },
     });
 
     if (!position) {
@@ -671,10 +671,10 @@ export class UsersService {
   ): Promise<void> {
     const existing = await this.db.query.users.findFirst({
       columns: { id: true },
-      where: and(
-        eq(users.idNumber, idNumber),
-        ignoredUserId ? ne(users.id, ignoredUserId) : undefined,
-      ),
+      where: {
+        idNumber,
+        id: ignoredUserId ? { ne: ignoredUserId } : EmptyFilter,
+      },
     });
 
     if (existing) {

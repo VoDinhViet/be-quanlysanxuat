@@ -12,6 +12,7 @@ import {
   ne,
   or,
 } from 'drizzle-orm';
+import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -55,23 +56,27 @@ export class OperationsService {
     reqDto: GetOperationsReqDto,
   ): Promise<OffsetPaginatedDto<OperationResDto>> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const filter = and(
-      isNull(operations.deletedAt),
-      keyword ? unaccentILike(operations.name, keyword) : undefined,
-      reqDto.type ? eq(operations.type, reqDto.type) : undefined,
-      reqDto.status ? eq(operations.status, reqDto.status) : undefined,
-    );
+    const filtersOf = (table: typeof operations) =>
+      and(
+        isNull(table.deletedAt),
+        keyword ? unaccentILike(table.name, keyword) : undefined,
+        reqDto.type ? eq(table.type, reqDto.type) : undefined,
+        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+      );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.operations.findMany({
-        where: filter,
+        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         // Alphabetical, because this list is rendered straight into a table.
-        orderBy: asc(operations.name),
+        orderBy: { name: 'asc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
         with: { creatorBy: true },
       }),
-      this.db.select({ total: count() }).from(operations).where(filter),
+      this.db
+        .select({ total: count() })
+        .from(operations)
+        .where(filtersOf(operations)),
     ]);
 
     return new OffsetPaginatedDto(
@@ -89,13 +94,14 @@ export class OperationsService {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
     const entities = await this.db.query.operations.findMany({
-      where: and(
-        isNull(operations.deletedAt),
-        keyword ? unaccentILike(operations.name, keyword) : undefined,
-        reqDto.type ? eq(operations.type, reqDto.type) : undefined,
-        reqDto.status ? eq(operations.status, reqDto.status) : undefined,
-      ),
-      orderBy: asc(operations.name),
+      where: {
+        deletedAt: { isNull: true },
+        RAW: (table) =>
+          keyword ? unaccentILike(table.name, keyword) : EmptyFilter,
+        type: reqDto.type || EmptyFilter,
+        status: reqDto.status || EmptyFilter,
+      },
+      orderBy: { name: 'asc' },
       limit: OPERATION_OPTIONS_LIMIT,
     });
 
@@ -106,7 +112,7 @@ export class OperationsService {
 
   async getOperation(operationId: string): Promise<OperationResDto> {
     const operation = await this.db.query.operations.findFirst({
-      where: and(eq(operations.id, operationId), isNull(operations.deletedAt)),
+      where: { id: operationId, deletedAt: { isNull: true } },
       with: { creatorBy: true },
     });
 

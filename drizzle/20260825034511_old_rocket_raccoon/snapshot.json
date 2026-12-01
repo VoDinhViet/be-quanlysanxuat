@@ -1,0 +1,123 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bcfbf3c5-19e3-463d-ac81-53e46b1b80fe",
+  "prevIds": [
+    "6e29a920-219e-4834-8a00-9d66fbb3a961"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "uq_bom_items_bom_item_no_parent"
+      ],
+      "writes": [
+        "s|idx|public.uq_bom_items_bom_item_no_parent",
+        "n|idx|public.uq_bom_items_bom_item_no_parent",
+        "e|idx|public.uq_bom_items_bom_item_no_parent",
+        "n|rel|public.uq_bom_items_bom_item_no_parent"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.bom_id",
+        "n|col|public.bom_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bom_items",
+        "uq_bom_items_bom_parent_item"
+      ],
+      "writes": [
+        "s|idx|public.uq_bom_items_bom_parent_item",
+        "n|idx|public.uq_bom_items_bom_parent_item",
+        "e|idx|public.uq_bom_items_bom_parent_item",
+        "n|rel|public.uq_bom_items_bom_parent_item"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.bom_id",
+        "n|col|public.bom_items.parent_id",
+        "n|col|public.bom_items.item_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "uq_bom_items_bom_item_no_parent",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "parent_id IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bom_items",
+        "name": "uq_bom_items_bom_parent_item",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bom_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "parent_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "parent_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

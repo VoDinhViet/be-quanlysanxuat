@@ -1,11 +1,10 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   index,
   integer,
   numeric,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -14,6 +13,7 @@ import { outboundOrders } from './outbound-orders';
 import { items } from '../items/items';
 import { orderItems } from '../orders/order-items';
 import { productionJobs } from '../production/production-jobs';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 /**
  * Dòng phiếu giao hàng (DO) — mỗi dòng trỏ 1 `order_items` (dòng SO nguồn), **không unique**: một
@@ -24,7 +24,7 @@ import { productionJobs } from '../production/production-jobs';
 export const outboundOrderItems = pgTable(
   'outbound_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     outboundOrderId: uuid('outbound_order_id')
       .notNull()
       .references(() => outboundOrders.id, { onDelete: 'cascade' }),
@@ -47,11 +47,7 @@ export const outboundOrderItems = pgTable(
     }).notNull(),
     note: varchar('note', { length: 500 }),
     sortOrder: integer('sort_order').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_outbound_order_items_outbound_order_id').on(
@@ -64,28 +60,6 @@ export const outboundOrderItems = pgTable(
     ),
     check('chk_outbound_order_items_quantity_positive', sql`quantity > 0`),
   ],
-);
-
-export const outboundOrderItemsRelations = relations(
-  outboundOrderItems,
-  ({ one }) => ({
-    outboundOrder: one(outboundOrders, {
-      fields: [outboundOrderItems.outboundOrderId],
-      references: [outboundOrders.id],
-    }),
-    orderItem: one(orderItems, {
-      fields: [outboundOrderItems.orderItemId],
-      references: [orderItems.id],
-    }),
-    item: one(items, {
-      fields: [outboundOrderItems.itemId],
-      references: [items.id],
-    }),
-    productionJob: one(productionJobs, {
-      fields: [outboundOrderItems.productionJobId],
-      references: [productionJobs.id],
-    }),
-  }),
 );
 
 export type OutboundOrderItemSelect = typeof outboundOrderItems.$inferSelect;

@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7e4983d2-8b76-4524-8aae-f604217d10cb",
+  "prevIds": [
+    "f771a232-b4c4-4c9e-939a-19d62d62f4b3"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "total"
+      ],
+      "writes": [
+        "s|colprop|public.orders.total.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.total"
+      ],
+      "sqlHash": "35480bcb5bbc3ca6"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"total\"]",
+      "set": {
+        "default": "0"
+      }
+    }
+  ]
+}

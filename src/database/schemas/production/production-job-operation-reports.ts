@@ -1,18 +1,17 @@
-import { relations, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   check,
   date,
   index,
   numeric,
   pgTable,
-  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users';
-import { productionJobOperationReportFiles } from './production-job-operation-report-files';
 import { productionJobOperations } from './production-job-operations';
+import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
  * Nhật ký từng lần báo cáo hoàn thành của một công đoạn (`production_job_operations`),
@@ -26,7 +25,7 @@ import { productionJobOperations } from './production-job-operations';
 export const productionJobOperationReports = pgTable(
   'production_job_operation_reports',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     productionJobOperationId: uuid('production_job_operation_id')
       .notNull()
       .references(() => productionJobOperations.id, { onDelete: 'cascade' }),
@@ -47,7 +46,7 @@ export const productionJobOperationReports = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    ...createdAtColumn,
   },
   (table) => [
     index(
@@ -65,21 +64,6 @@ export const productionJobOperationReports = pgTable(
       sql`rejected_quantity_delta >= 0`,
     ),
   ],
-);
-
-export const productionJobOperationReportsRelations = relations(
-  productionJobOperationReports,
-  ({ one, many }) => ({
-    productionJobOperation: one(productionJobOperations, {
-      fields: [productionJobOperationReports.productionJobOperationId],
-      references: [productionJobOperations.id],
-    }),
-    creatorBy: one(users, {
-      fields: [productionJobOperationReports.createdBy],
-      references: [users.id],
-    }),
-    files: many(productionJobOperationReportFiles),
-  }),
 );
 
 export type ProductionJobOperationReportSelect =

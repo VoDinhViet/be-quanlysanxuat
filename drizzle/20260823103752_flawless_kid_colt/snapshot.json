@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "db584376-4288-48c3-92f8-a6a9d5bc0aef",
+  "prevIds": [
+    "2be0dc72-be39-4820-987a-38026a6dc1a4"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "warehouses",
+        "idx_warehouses_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_warehouses_status",
+        "n|idx|public.idx_warehouses_status",
+        "e|idx|public.idx_warehouses_status",
+        "n|rel|public.idx_warehouses_status"
+      ],
+      "reads": [
+        "e|tbl|public.warehouses",
+        "n|sch|public",
+        "e|col|public.warehouses.status"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "warehouses",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.warehouses.status",
+        "n|col|public.warehouses.status",
+        "e|col|public.warehouses.status"
+      ],
+      "reads": [
+        "n|tbl|public.warehouses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "warehouse_status"
+      ],
+      "writes": [
+        "s|enum|public.warehouse_status",
+        "n|enum|public.warehouse_status",
+        "e|enum|public.warehouse_status",
+        "n|type|public.warehouse_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"warehouse_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"warehouses\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"idx_warehouses_status\"]"
+    }
+  ]
+}

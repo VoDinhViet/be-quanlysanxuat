@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "391cf707-d411-491c-a066-1a40a1e0178d",
+  "prevIds": [
+    "94fe9b89-175a-49e9-8a2a-729cbd645766"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "files",
+        "draft_expires_at"
+      ],
+      "writes": [
+        "s|col|public.files.draft_expires_at",
+        "n|col|public.files.draft_expires_at",
+        "e|col|public.files.draft_expires_at"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "files",
+        "name": "draft_expires_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "59e176eb-ce30-4059-98fe-4d4bcef7a88c",
+  "prevIds": [
+    "bcfbf3c5-19e3-463d-ac81-53e46b1b80fe"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "operations_approved_by"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.operations_approved_by",
+        "n|col|public.production_jobs.operations_approved_by",
+        "e|col|public.production_jobs.operations_approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "operations_approved_at"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.operations_approved_at",
+        "n|col|public.production_jobs.operations_approved_at",
+        "e|col|public.production_jobs.operations_approved_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "rejected_quantity"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.rejected_quantity",
+        "n|col|public.production_job_operations.rejected_quantity",
+        "e|col|public.production_job_operations.rejected_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_jobs",
+        "idx_production_jobs_operations_approved_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_jobs_operations_approved_by",
+        "n|idx|public.idx_production_jobs_operations_approved_by",
+        "e|idx|public.idx_production_jobs_operations_approved_by",
+        "n|rel|public.idx_production_jobs_operations_approved_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.operations_approved_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|fk|public.production_jobs.production_jobs_operations_approved_by_users_id_fk",
+        "n|fk|public.production_jobs.production_jobs_operations_approved_by_users_id_fk",
+        "e|fk|public.production_jobs.production_jobs_operations_approved_by_users_id_fk",
+        "n|con|public.production_jobs.production_jobs_operations_approved_by_users_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_jobs.operations_approved_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operations"
+      ],
+      "writes": [
+        "s|ck|public.production_job_operations.chk_production_job_operations_rejected_quantity_non_negative",
+        "n|ck|public.production_job_operations.chk_production_job_operations_rejected_quantity_non_negative",
+        "e|ck|public.production_job_operations.chk_production_job_operations_rejected_quantity_non_negative",
+        "n|con|public.production_job_operations.chk_production_job_operations_rejected_quantity_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.rejected_quantity"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "operations_approved_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "operations_approved_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "rejected_quantity",
+        "type": "numeric(12,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "idx_production_jobs_operations_approved_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "operations_approved_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "production_jobs_operations_approved_by_users_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "operations_approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "chk_production_job_operations_rejected_quantity_non_negative",
+        "value": "rejected_quantity >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

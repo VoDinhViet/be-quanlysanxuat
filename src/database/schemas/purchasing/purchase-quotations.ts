@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   index,
   pgEnum,
@@ -7,9 +6,8 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-
-import { purchaseQuotationItems } from './purchase-quotation-items';
 import { users } from '../identity-access/users';
+import { idColumn, timestampColumns } from '../_shared/columns';
 
 export enum PurchaseQuotationStatus {
   DRAFT = 'DRAFT',
@@ -37,7 +35,7 @@ export const purchaseQuotationStatusEnum = pgEnum('purchase_quotation_status', [
 export const purchaseQuotations = pgTable(
   'purchase_quotations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
     status: purchaseQuotationStatusEnum('status')
       .notNull()
@@ -59,11 +57,7 @@ export const purchaseQuotations = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
+    ...timestampColumns,
   },
   (table) => [
     index('idx_purchase_quotations_status').on(table.status),
@@ -72,29 +66,6 @@ export const purchaseQuotations = pgTable(
     index('idx_purchase_quotations_approved_by').on(table.approvedBy),
     index('idx_purchase_quotations_cancelled_by').on(table.cancelledBy),
   ],
-);
-
-export const purchaseQuotationsRelations = relations(
-  purchaseQuotations,
-  ({ one, many }) => ({
-    senderBy: one(users, {
-      fields: [purchaseQuotations.sentBy],
-      references: [users.id],
-    }),
-    approverBy: one(users, {
-      fields: [purchaseQuotations.approvedBy],
-      references: [users.id],
-    }),
-    cancellerBy: one(users, {
-      fields: [purchaseQuotations.cancelledBy],
-      references: [users.id],
-    }),
-    creatorBy: one(users, {
-      fields: [purchaseQuotations.createdBy],
-      references: [users.id],
-    }),
-    items: many(purchaseQuotationItems),
-  }),
 );
 
 export type PurchaseQuotationSelect = typeof purchaseQuotations.$inferSelect;
