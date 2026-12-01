@@ -43,7 +43,7 @@ import {
   formatVndInWords,
 } from '../../common/utils/vnd';
 import { ErrorCode } from '../../constants/error-code.constant';
-import { PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant';
+import { ORDER_PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant';
 import {
   FormTemplateType,
   buildFormPdfFileName,
@@ -553,7 +553,7 @@ export class OrdersService {
       customer_email: order.client?.email ?? '',
       note: order.note ?? '',
       payment_term: order.paymentTerm
-        ? PAYMENT_TERM_LABELS[order.paymentTerm]
+        ? ORDER_PAYMENT_TERM_LABELS[order.paymentTerm]
         : '',
       subtotal: formatVnd(order.subtotal),
       has_discount: order.discountAmount > 0,
