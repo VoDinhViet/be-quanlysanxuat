@@ -713,21 +713,35 @@ export class PurchaseQuotationsService {
     );
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(purchaseQuotationItemSuppliers)
-        .set({ selectedBy: userId, selectedAt: new Date() })
-        .where(
-          inArray(purchaseQuotationItemSuppliers.id, selectedSupplierRowIds),
-        );
-
-      await tx
+      // Điều kiện trạng thái nằm trong chính câu UPDATE: hai lần duyệt đồng thời cùng qua bước kiểm
+      // phía trên, chỉ lần đầu khớp được dòng, lần sau ném E118 và rollback — không sinh trùng đơn mua.
+      const approvedQuotations = await tx
         .update(purchaseQuotations)
         .set({
           status: PurchaseQuotationStatus.APPROVED,
           approvedBy: userId,
           approvedAt: new Date(),
         })
-        .where(eq(purchaseQuotations.id, quotationId));
+        .where(
+          and(
+            eq(purchaseQuotations.id, quotationId),
+            eq(
+              purchaseQuotations.status,
+              PurchaseQuotationStatus.PENDING_APPROVAL,
+            ),
+          ),
+        )
+        .returning({ id: purchaseQuotations.id });
+      if (!approvedQuotations.length) {
+        throw new AppException(ErrorCode.E118, HttpStatus.CONFLICT);
+      }
+
+      await tx
+        .update(purchaseQuotationItemSuppliers)
+        .set({ selectedBy: userId, selectedAt: new Date() })
+        .where(
+          inArray(purchaseQuotationItemSuppliers.id, selectedSupplierRowIds),
+        );
 
       await this.purchaseOrdersService.createPendingOrdersFromQuotation(tx, {
         quotationId,

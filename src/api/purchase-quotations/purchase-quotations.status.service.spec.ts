@@ -428,8 +428,9 @@ describe('PurchaseQuotationsService status transitions', () => {
         userId,
       );
 
+      expect(tx.update).toHaveBeenNthCalledWith(1, purchaseQuotations);
       expect(tx.update).toHaveBeenNthCalledWith(
-        1,
+        2,
         purchaseQuotationItemSuppliers,
       );
       expect(valuesSetOn(purchaseQuotationItemSuppliers)).toEqual([
@@ -473,6 +474,31 @@ describe('PurchaseQuotationsService status transitions', () => {
           quotationQuantity: null,
         }),
       ]);
+    });
+
+    it('answers 409 E118 and creates no order when another approval won the race', async () => {
+      foundQuotation(PurchaseQuotationStatus.PENDING_APPROVAL);
+      queuePurchasableCheck();
+      queueApprovalReads(twoLines());
+      updatedValues.mockReturnValue(chainable([]));
+
+      expect(
+        await errorOf(
+          service.approveQuotation(
+            quotationId,
+            winners(
+              ['quotation-item-1', 'item-supplier-1'],
+              ['quotation-item-2', 'item-supplier-3'],
+            ),
+            userId,
+          ),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E118 });
+      expect(tx.update).toHaveBeenCalledTimes(1);
+      expect(tx.update).toHaveBeenCalledWith(purchaseQuotations);
+      expect(
+        purchaseOrdersService.createPendingOrdersFromQuotation,
+      ).not.toHaveBeenCalled();
     });
 
     it('splits the lines over one order per winning supplier at that supplier price', async () => {

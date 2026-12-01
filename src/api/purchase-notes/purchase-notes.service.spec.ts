@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 
 import { DRIZZLE } from '../../database/database.module';
+import { inventoryReceipts } from '../../database/schemas';
 import { PurchaseNotesService } from './purchase-notes.service';
 
 type NoteRow = { id: string; code: string; note: string | null };
@@ -10,6 +11,7 @@ type NoteRow = { id: string; code: string; note: string | null };
 describe('PurchaseNotesService', () => {
   let service: PurchaseNotesService;
   let queuedResults: unknown[];
+  let selectedTables: unknown[];
   const mockDb = { select: jest.fn() };
 
   const noteRow = (code: string, note: string | null = null): NoteRow => ({
@@ -20,6 +22,7 @@ describe('PurchaseNotesService', () => {
 
   beforeEach(async () => {
     queuedResults = [];
+    selectedTables = [];
     mockDb.select.mockReset();
     mockDb.select.mockImplementation(() => {
       const proxy: unknown = new Proxy(
@@ -29,7 +32,12 @@ describe('PurchaseNotesService', () => {
             property === 'then'
               ? (resolve: (value: unknown) => void) =>
                   resolve(queuedResults.shift())
-              : () => proxy,
+              : property === 'from'
+                ? (table: unknown) => {
+                    selectedTables.push(table);
+                    return proxy;
+                  }
+                : () => proxy,
         },
       );
       return proxy;
@@ -200,6 +208,25 @@ describe('PurchaseNotesService', () => {
       expect(mockDb.select).toHaveBeenCalledTimes(8);
       expect(chainNotes.quotations).toEqual([]);
       expect(chainNotes.inventoryReceipts).toEqual([]);
+    });
+  });
+
+  describe('getChainNotesFromOrder without a request behind it', () => {
+    it('never selects from inventory_receipts without a receipt or request id to filter by', async () => {
+      queuedResults = [
+        [], // dòng đơn mua không gắn dòng đề xuất nào
+        [{ orderId: 'order-1', quotationId: null }],
+        [],
+        [], // phiếu nhập qua dòng đơn mua
+        [noteRow('DMH-1')],
+      ];
+
+      const chainNotes = await service.getChainNotesFromOrder('order-1');
+
+      // Không có id phiếu nhập hay đề xuất, `or(undefined, undefined)` bỏ cả WHERE và trả mọi phiếu nhập.
+      expect(selectedTables).not.toContain(inventoryReceipts);
+      expect(chainNotes.inventoryReceipts).toEqual([]);
+      expect(chainNotes.purchaseOrders).toEqual([noteRow('DMH-1')]);
     });
   });
 

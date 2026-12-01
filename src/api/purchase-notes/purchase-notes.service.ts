@@ -321,24 +321,30 @@ export class PurchaseNotesService {
       return { receiptIds: [], requestIds: [], orderIds: [] };
     }
 
+    // Chỉ có `orderIds` thì không còn điều kiện nào để lọc phiếu nhập gắn thẳng: `or(undefined, undefined)`
+    // bỏ cả WHERE và trả mọi phiếu nhập.
     const [receiptsLinkedDirectly, receiptsLinkedViaReceivedItems] =
       await Promise.all([
-        this.db
-          .select({
-            receiptId: inventoryReceipts.id,
-            requestId: inventoryReceipts.purchaseRequestId,
-          })
-          .from(inventoryReceipts)
-          .where(
-            or(
-              receiptIds.length
-                ? inArray(inventoryReceipts.id, receiptIds)
-                : undefined,
-              requestIds.length
-                ? inArray(inventoryReceipts.purchaseRequestId, requestIds)
-                : undefined,
+        receiptIds.length || requestIds.length
+          ? this.db
+              .select({
+                receiptId: inventoryReceipts.id,
+                requestId: inventoryReceipts.purchaseRequestId,
+              })
+              .from(inventoryReceipts)
+              .where(
+                or(
+                  receiptIds.length
+                    ? inArray(inventoryReceipts.id, receiptIds)
+                    : undefined,
+                  requestIds.length
+                    ? inArray(inventoryReceipts.purchaseRequestId, requestIds)
+                    : undefined,
+                ),
+              )
+          : Promise.resolve(
+              [] as { receiptId: string; requestId: string | null }[],
             ),
-          ),
         receiptIds.length || orderIds.length
           ? this.db
               .select({
