@@ -60,14 +60,12 @@ describe('DepartmentsController', () => {
   });
 
   it.each(['getDepartments', 'getDepartment'] as const)(
-    'leaves %s open to anyone',
+    'requires a login but no permission for %s',
     (handler) => {
-      expect(
-        Reflect.getMetadata(
-          IS_PUBLIC_KEY,
-          DepartmentsController.prototype[handler],
-        ),
-      ).toBe(true);
+      const route = DepartmentsController.prototype[handler];
+
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, route)).toBeUndefined();
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toBeUndefined();
     },
   );
 

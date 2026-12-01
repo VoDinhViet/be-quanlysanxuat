@@ -11,7 +11,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import { CreatePositionReqDto } from './dto/create-position.req.dto';
@@ -26,7 +26,7 @@ export class PositionsController {
   constructor(private readonly positionsService: PositionsService) {}
 
   @Get()
-  @ApiPublic({
+  @ApiAuth({
     type: PositionResDto,
     summary: 'List positions',
     isPaginated: true,

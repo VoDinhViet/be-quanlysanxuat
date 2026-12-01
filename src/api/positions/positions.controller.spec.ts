@@ -48,14 +48,15 @@ describe('PositionsController', () => {
     expect(positionsService.deletePosition).toHaveBeenCalledWith('position-id');
   });
 
-  it.each(['getPositions'] as const)('leaves %s open to anyone', (handler) => {
-    expect(
-      Reflect.getMetadata(
-        IS_PUBLIC_KEY,
-        PositionsController.prototype[handler],
-      ),
-    ).toBe(true);
-  });
+  it.each(['getPositions'] as const)(
+    'requires a login but no permission for %s',
+    (handler) => {
+      const route = PositionsController.prototype[handler];
+
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, route)).toBeUndefined();
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toBeUndefined();
+    },
+  );
 
   it.each([
     ['createPosition', ['positions:create']],

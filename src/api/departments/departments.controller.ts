@@ -11,13 +11,12 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import { DepartmentsService } from './departments.service';
 import { CreateDepartmentReqDto } from './dto/create-department.req.dto';
-import { DepartmentDetailResDto } from './dto/department-detail.res.dto';
-import { DepartmentResDto } from './dto/department.res.dto';
+import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto';
 import { GetDepartmentsReqDto } from './dto/get-departments.req.dto';
 import { UpdateDepartmentReqDto } from './dto/update-department.req.dto';
 
@@ -27,50 +26,48 @@ export class DepartmentsController {
   constructor(private readonly departmentsService: DepartmentsService) {}
 
   @Get()
-  @ApiPublic({
-    type: DepartmentDetailResDto,
+  @ApiAuth({
+    type: DepartmentWithCountsResDto,
     summary: 'List departments',
     isPaginated: true,
   })
   getDepartments(
     @Query() reqDto: GetDepartmentsReqDto,
-  ): Promise<OffsetPaginatedDto<DepartmentDetailResDto>> {
+  ): Promise<OffsetPaginatedDto<DepartmentWithCountsResDto>> {
     return this.departmentsService.getDepartments(reqDto);
   }
 
   @Get(':departmentId')
-  @ApiPublic({
-    type: DepartmentDetailResDto,
+  @ApiAuth({
+    type: DepartmentWithCountsResDto,
     summary: 'Get department detail',
   })
   getDepartment(
     @UUIDParam('departmentId') departmentId: string,
-  ): Promise<DepartmentDetailResDto> {
+  ): Promise<DepartmentWithCountsResDto> {
     return this.departmentsService.getDepartment(departmentId);
   }
 
   @Post()
   @Permissions('departments:create')
   @ApiAuth({
-    type: DepartmentResDto,
     summary: 'Create department',
+    statusCode: HttpStatus.NO_CONTENT,
   })
-  createDepartment(
-    @Body() reqDto: CreateDepartmentReqDto,
-  ): Promise<DepartmentResDto> {
+  createDepartment(@Body() reqDto: CreateDepartmentReqDto): Promise<void> {
     return this.departmentsService.createDepartment(reqDto);
   }
 
   @Patch(':departmentId')
   @Permissions('departments:update')
   @ApiAuth({
-    type: DepartmentResDto,
     summary: 'Update department',
+    statusCode: HttpStatus.NO_CONTENT,
   })
   updateDepartment(
     @UUIDParam('departmentId') departmentId: string,
     @Body() reqDto: UpdateDepartmentReqDto,
-  ): Promise<DepartmentResDto> {
+  ): Promise<void> {
     return this.departmentsService.updateDepartment(departmentId, reqDto);
   }
 

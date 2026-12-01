@@ -1,6 +1,15 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -20,7 +29,7 @@ export class PositionsService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   // Nhân sự theo chức vụ, gộp nhóm — LEFT JOIN vào `positions` để `employeeCount` ra ngay trong
-  // cùng một `.select()`, cùng khuôn với `DepartmentsService`'s `employeeCountSubquery`.
+  // cùng một `.select()`, cùng khuôn với `DepartmentsService.departmentsWithCounts`.
   private employeeCountSubquery() {
     return this.db
       .select({ positionId: users.positionId, total: count().as('total') })
@@ -48,7 +57,7 @@ export class PositionsService {
 
     const employeeCounts = this.employeeCountSubquery();
 
-    const [rows, [{ total }]] = await Promise.all([
+    const [listedPositions, [{ total }]] = await Promise.all([
       this.db
         .select({
           ...getTableColumns(positions),
@@ -67,94 +76,112 @@ export class PositionsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PositionResDto, rows, {
+      plainToInstance(PositionResDto, listedPositions, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
     );
   }
 
+  async createPosition(reqDto: CreatePositionReqDto): Promise<void> {
+    await this.ensureDepartmentExists(reqDto.departmentId);
+    await this.validatePositionCodeUniqueness(reqDto.code);
+
+    await this.db.insert(positions).values(reqDto);
+  }
+
+  async updatePosition(
+    positionId: string,
+    reqDto: UpdatePositionReqDto,
+  ): Promise<void> {
+    const position = await this.ensurePositionExists(positionId);
+
+    if (reqDto.departmentId) {
+      await this.ensureDepartmentExists(reqDto.departmentId);
+
+      if (reqDto.departmentId !== position.departmentId) {
+        await this.ensureDepartmentChangeAllowed(positionId);
+      }
+    }
+    if (reqDto.code) {
+      await this.validatePositionCodeUniqueness(reqDto.code, positionId);
+    }
+
+    await this.db
+      .update(positions)
+      .set(reqDto)
+      .where(eq(positions.id, positionId));
+  }
+
+  async deletePosition(positionId: string): Promise<void> {
+    await this.ensurePositionExists(positionId);
+
+    const assignedUser = await this.db.query.users.findFirst({
+      columns: { id: true },
+      where: eq(users.positionId, positionId),
+    });
+
+    if (assignedUser) {
+      throw new AppException(ErrorCode.E269, HttpStatus.CONFLICT);
+    }
+
+    await this.db.delete(positions).where(eq(positions.id, positionId));
+  }
+
+  private async ensurePositionExists(positionId: string) {
+    const position = await this.db.query.positions.findFirst({
+      where: eq(positions.id, positionId),
+    });
+
+    if (!position) {
+      throw new AppException(ErrorCode.E015, HttpStatus.NOT_FOUND);
+    }
+
+    return position;
+  }
+
   private async ensureDepartmentExists(departmentId: string): Promise<void> {
     const department = await this.db.query.departments.findFirst({
+      columns: { id: true },
       where: eq(departments.id, departmentId),
     });
+
     if (!department) {
       throw new AppException(ErrorCode.E014, HttpStatus.NOT_FOUND);
     }
   }
 
+  /**
+   * `users.positionId` phải thuộc đúng `users.departmentId` của người đó (xem `positions.ts`), nên
+   * chỉ đổi phòng ban của chức vụ khi chưa ai giữ chức vụ này.
+   */
+  private async ensureDepartmentChangeAllowed(
+    positionId: string,
+  ): Promise<void> {
+    const assignedUser = await this.db.query.users.findFirst({
+      columns: { id: true },
+      where: eq(users.positionId, positionId),
+    });
+
+    if (assignedUser) {
+      throw new AppException(ErrorCode.E337, HttpStatus.CONFLICT);
+    }
+  }
+
   private async validatePositionCodeUniqueness(
     code: string,
-    excludePositionId?: string,
+    ignoredPositionId?: string,
   ): Promise<void> {
-    const existing = await this.db.query.positions.findFirst({
-      where: eq(positions.code, code),
+    const positionWithSameCode = await this.db.query.positions.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(positions.code, code),
+        ignoredPositionId ? ne(positions.id, ignoredPositionId) : undefined,
+      ),
     });
-    if (existing && existing.id !== excludePositionId) {
+
+    if (positionWithSameCode) {
       throw new AppException(ErrorCode.E268, HttpStatus.CONFLICT);
     }
-  }
-
-  async createPosition(reqDto: CreatePositionReqDto): Promise<void> {
-    await this.ensureDepartmentExists(reqDto.departmentId);
-    await this.validatePositionCodeUniqueness(reqDto.code);
-
-    await this.db.insert(positions).values({
-      departmentId: reqDto.departmentId,
-      code: reqDto.code,
-      name: reqDto.name,
-      description: reqDto.description,
-    });
-  }
-
-  async updatePosition(
-    id: string,
-    reqDto: UpdatePositionReqDto,
-  ): Promise<void> {
-    const existing = await this.db.query.positions.findFirst({
-      where: eq(positions.id, id),
-    });
-    if (!existing) {
-      throw new AppException(ErrorCode.E015, HttpStatus.NOT_FOUND);
-    }
-
-    if (reqDto.departmentId) {
-      await this.ensureDepartmentExists(reqDto.departmentId);
-    }
-    if (reqDto.code && reqDto.code !== existing.code) {
-      await this.validatePositionCodeUniqueness(reqDto.code, id);
-    }
-
-    await this.db
-      .update(positions)
-      .set({
-        departmentId: reqDto.departmentId ?? existing.departmentId,
-        code: reqDto.code ?? existing.code,
-        name: reqDto.name ?? existing.name,
-        description:
-          reqDto.description !== undefined
-            ? reqDto.description
-            : existing.description,
-        updatedAt: new Date(),
-      })
-      .where(eq(positions.id, id));
-  }
-
-  async deletePosition(id: string): Promise<void> {
-    const existing = await this.db.query.positions.findFirst({
-      where: eq(positions.id, id),
-    });
-    if (!existing) {
-      throw new AppException(ErrorCode.E015, HttpStatus.NOT_FOUND);
-    }
-
-    const userInUse = await this.db.query.users.findFirst({
-      where: eq(users.positionId, id),
-    });
-    if (userInUse) {
-      throw new AppException(ErrorCode.E269, HttpStatus.CONFLICT);
-    }
-
-    await this.db.delete(positions).where(eq(positions.id, id));
   }
 }

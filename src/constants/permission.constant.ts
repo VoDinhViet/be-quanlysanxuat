@@ -234,7 +234,7 @@ export const PERMISSION_ITEM_DESCRIPTIONS: Partial<
     'Quản lý công thức định mức nguyên vật liệu (BOM) và công đoạn',
 };
 
-export type PermissionCatalogueItem = {
+export type PermissionCatalogueAction = {
   code: PermissionCode;
   action: string;
   label: string;
@@ -242,8 +242,8 @@ export type PermissionCatalogueItem = {
 };
 
 /**
- * Business block a resource group belongs to in the role editor's permission matrix —
- * the frontend renders one sticky section header per block, in this list's order.
+ * Khối nghiệp vụ mà một resource thuộc về trong ma trận quyền của màn sửa vai trò — frontend
+ * vẽ một tiêu đề dính cho mỗi khối, theo đúng thứ tự của danh sách này.
  */
 export const PERMISSION_BLOCK_KEYS = [
   'system',
@@ -269,17 +269,17 @@ export const PERMISSION_BLOCK_LABELS: Record<PermissionBlockKey, string> = {
   reports: 'Báo cáo',
 };
 
-export type PermissionCatalogueGroup = {
+export type PermissionCatalogueResource = {
   resource: string;
   block: PermissionBlockKey;
   blockLabel: string;
   label: string;
   description: string;
   codes: PermissionCode[];
-  permissions: PermissionCatalogueItem[];
+  permissions: PermissionCatalogueAction[];
 };
 
-type PermissionGroupDef = {
+type PermissionResourceDef = {
   resource: string;
   block: PermissionBlockKey;
   label: string;
@@ -288,12 +288,12 @@ type PermissionGroupDef = {
 };
 
 /**
- * Source rows for the grouped permission catalogue below — one entry per resource, already
+ * Source rows for the permission catalogue below — one entry per resource, already
  * ordered by business block so the frontend can bucket consecutive rows sharing the same
  * `block` without keeping its own resource → block mapping in sync with this file.
  * Excludes superadmin system:manage since it is reserved for system admin only.
  */
-const PERMISSION_GROUP_DEFS: PermissionGroupDef[] = [
+const PERMISSION_RESOURCE_DEFS: PermissionResourceDef[] = [
   {
     resource: 'users',
     block: 'system',
@@ -565,29 +565,29 @@ const PERMISSION_GROUP_DEFS: PermissionGroupDef[] = [
 ];
 
 /**
- * Grouped permission catalogue for the role configuration matrix in the frontend. Sorted by
- * block — stably, so relative order within a block matches `PERMISSION_GROUP_DEFS` — so groups
- * sharing a block always come out contiguous. The frontend's `buildPermissionMatrix` buckets
+ * Permission catalogue for the role configuration matrix in the frontend. Sorted by block —
+ * stably, so relative order within a block matches `PERMISSION_RESOURCE_DEFS` — so resources
+ * sharing a block always come out contiguous. The frontend's `buildPermissionBlocks` buckets
  * consecutive same-block entries into one section; without this sort that would only hold by
- * the accident of `PERMISSION_GROUP_DEFS`'s own literal order, silently breaking (splitting one
+ * the accident of `PERMISSION_RESOURCE_DEFS`'s own literal order, silently breaking (splitting one
  * block into two sections) if a future resource were inserted out of block order above.
  */
-export const PERMISSION_CATALOGUE_GROUPS: PermissionCatalogueGroup[] = [
-  ...PERMISSION_GROUP_DEFS,
+export const PERMISSION_CATALOGUE_RESOURCES: PermissionCatalogueResource[] = [
+  ...PERMISSION_RESOURCE_DEFS,
 ]
   .sort(
-    (a, b) =>
-      PERMISSION_BLOCK_KEYS.indexOf(a.block) -
-      PERMISSION_BLOCK_KEYS.indexOf(b.block),
+    (first, second) =>
+      PERMISSION_BLOCK_KEYS.indexOf(first.block) -
+      PERMISSION_BLOCK_KEYS.indexOf(second.block),
   )
-  .map((g) => ({
-    resource: g.resource,
-    block: g.block,
-    blockLabel: PERMISSION_BLOCK_LABELS[g.block],
-    label: g.label,
-    description: g.description,
-    codes: g.codes,
-    permissions: g.codes.map((code) => ({
+  .map((resourceDef) => ({
+    resource: resourceDef.resource,
+    block: resourceDef.block,
+    blockLabel: PERMISSION_BLOCK_LABELS[resourceDef.block],
+    label: resourceDef.label,
+    description: resourceDef.description,
+    codes: resourceDef.codes,
+    permissions: resourceDef.codes.map((code) => ({
       code,
       action: code.split(':')[1] || '',
       label: PERMISSION_LABELS[code] || code,

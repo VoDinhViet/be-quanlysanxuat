@@ -18,7 +18,7 @@ import { Permissions } from '../../decorators/permissions.decorator';
 import { CreateRoleReqDto } from './dto/create-role.req.dto';
 import { GetRolesReqDto } from './dto/get-roles.req.dto';
 import { RoleResDto } from './dto/role.res.dto';
-import { PermissionGroupResDto } from './dto/permission-catalogue.res.dto';
+import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto';
 import { UpdateRoleReqDto } from './dto/update-role.req.dto';
 import { RolesService } from './roles.service';
 
@@ -41,11 +41,11 @@ export class RolesController {
   @Get('permissions')
   @Permissions('roles:read')
   @ApiAuth({
-    type: PermissionGroupResDto,
+    type: PermissionResourceResDto,
     summary: 'Get permission catalogue for role configuration matrix',
     isArray: true,
   })
-  getPermissionCatalogue(): PermissionGroupResDto[] {
+  getPermissionCatalogue(): PermissionResourceResDto[] {
     return this.rolesService.getPermissionCatalogue();
   }
 

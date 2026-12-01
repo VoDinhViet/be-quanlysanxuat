@@ -734,6 +734,9 @@ export enum ErrorCode {
   E335 = 'inventory_receipt.error.receipt_date_out_of_range',
   // Xuất Excel vượt `EXPORT_ROW_LIMIT` — người dùng phải thu hẹp bộ lọc.
   E336 = 'export.error.too_many_rows',
+  // `PATCH /positions/:id` đổi `departmentId` khi còn `users` giữ chức vụ — phòng ban của họ sẽ lệch
+  // với chức vụ.
+  E337 = 'position.error.department_change_blocked',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

@@ -8,7 +8,7 @@ import {
 } from '../../../decorators/field.decorators';
 
 @Exclude()
-export class PermissionItemResDto {
+export class PermissionActionResDto {
   @Expose()
   @StringField({ description: 'Permission code string, e.g. orders:read' })
   code!: PermissionCode;
@@ -30,7 +30,7 @@ export class PermissionItemResDto {
 }
 
 @Exclude()
-export class PermissionGroupResDto {
+export class PermissionResourceResDto {
   @Expose()
   @StringField({ description: 'Resource identifier, e.g. orders' })
   resource!: string;
@@ -62,14 +62,14 @@ export class PermissionGroupResDto {
   @Expose()
   @StringField({
     each: true,
-    description: 'All permission codes belonging to this resource group',
+    description: 'All permission codes belonging to this resource',
   })
   codes!: PermissionCode[];
 
   @Expose()
-  @ClassField(() => PermissionItemResDto, {
+  @ClassField(() => PermissionActionResDto, {
     isArray: true,
-    description: 'Detailed permission items in this group',
+    description: 'Detailed permission actions of this resource',
   })
-  permissions!: PermissionItemResDto[];
+  permissions!: PermissionActionResDto[];
 }

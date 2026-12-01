@@ -105,19 +105,12 @@ describe('PositionsService', () => {
       });
     });
 
-    it('keeps the stored value of every field that is not sent', async () => {
+    it('writes only the fields that were sent', async () => {
       mockDb.query.positions.findFirst.mockResolvedValue(storedPosition);
 
       await service.updatePosition(positionId, { name: 'Tên mới' });
 
-      expect(updatedValues).toHaveBeenCalledWith(
-        expect.objectContaining({
-          departmentId,
-          code: 'TP',
-          name: 'Tên mới',
-          description: 'Mô tả',
-        }),
-      );
+      expect(updatedValues).toHaveBeenCalledWith({ name: 'Tên mới' });
     });
 
     it('checks the target department only when it is sent', async () => {
@@ -132,12 +125,61 @@ describe('PositionsService', () => {
       expect(mockDb.update).not.toHaveBeenCalled();
     });
 
-    it('does not check the code again when it is unchanged', async () => {
-      mockDb.query.positions.findFirst.mockResolvedValue(storedPosition);
+    describe('when the department changes', () => {
+      const otherDepartmentId = 'other-department-id';
+
+      beforeEach(() => {
+        mockDb.query.positions.findFirst.mockResolvedValue(storedPosition);
+        mockDb.query.departments.findFirst.mockResolvedValue({
+          id: otherDepartmentId,
+        });
+      });
+
+      it('refuses with 409 E337 while an employee holds the position', async () => {
+        mockDb.query.users.findFirst.mockResolvedValue({ id: 'user-id' });
+
+        await expect(
+          service.updatePosition(positionId, {
+            departmentId: otherDepartmentId,
+          }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.CONFLICT,
+          response: { errorCode: ErrorCode.E337 },
+        });
+        expect(mockDb.update).not.toHaveBeenCalled();
+      });
+
+      it('moves the position when no employee holds it', async () => {
+        mockDb.query.users.findFirst.mockResolvedValue(undefined);
+
+        await service.updatePosition(positionId, {
+          departmentId: otherDepartmentId,
+        });
+
+        expect(updatedValues).toHaveBeenCalledWith({
+          departmentId: otherDepartmentId,
+        });
+      });
+
+      it('does not look at employees when the department stays the same', async () => {
+        await service.updatePosition(positionId, {
+          departmentId,
+          name: 'Tên mới',
+        });
+
+        expect(mockDb.query.users.findFirst).not.toHaveBeenCalled();
+        expect(mockDb.update).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('lets a position keep its own code', async () => {
+      mockDb.query.positions.findFirst
+        .mockResolvedValueOnce(storedPosition)
+        .mockResolvedValueOnce(undefined);
 
       await service.updatePosition(positionId, { code: 'TP' });
 
-      expect(mockDb.query.positions.findFirst).toHaveBeenCalledTimes(1);
+      expect(mockDb.update).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a code another position uses with 409 E268', async () => {

@@ -15,7 +15,8 @@ paths:
 **Controllers**
 - Use `@ApiAuth({ type, summary, ... })` or `@ApiPublic(...)` from `src/decorators/http.decorators.ts`; they set the default 200 status plus the Swagger and error responses.
 - Throw `AppException` with an `ErrorCode` from `src/constants/error-code.constant.ts`. Validation errors are **422**, not 400.
-- Preferred style for create and update endpoints: return nothing (204) instead of re-fetching and returning a detail DTO.
+- Create and update endpoints return nothing (204); the client refetches. Do not re-read the row to return a detail DTO.
+- A read route (list, detail, options) uses `@ApiAuth` with no `@Permissions`, so any signed-in user can read reference data. Use `@ApiPublic` only for a route that must work before login, and say why in the controller.
 
 **DTOs**
 - Request DTOs use the field decorators in `src/decorators/field.decorators.ts` (`StringField`, `UUIDFieldOptional`, `EnumField`, ...), not raw class-validator.

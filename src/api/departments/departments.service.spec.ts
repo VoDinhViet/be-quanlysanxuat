@@ -33,14 +33,8 @@ describe('DepartmentsService', () => {
   };
 
   beforeEach(async () => {
-    insertedValues = jest.fn(() => ({
-      returning: jest.fn().mockResolvedValue([storedDepartment]),
-    }));
-    updatedValues = jest.fn(() => ({
-      where: jest.fn(() => ({
-        returning: jest.fn().mockResolvedValue([storedDepartment]),
-      })),
-    }));
+    insertedValues = jest.fn().mockResolvedValue(undefined);
+    updatedValues = jest.fn(() => ({ where: jest.fn() }));
     deleteWhere = jest.fn().mockResolvedValue(undefined);
     mockDb = {
       query: {
@@ -60,21 +54,15 @@ describe('DepartmentsService', () => {
   });
 
   describe('createDepartment', () => {
-    it('creates an active department by default', async () => {
+    it('inserts only what was sent and leaves isActive to the column default', async () => {
       mockDb.query.departments.findFirst.mockResolvedValue(undefined);
 
-      const department = await service.createDepartment({
-        code: 'KT',
-        name: 'Kỹ thuật',
-      });
+      await service.createDepartment({ code: 'KT', name: 'Kỹ thuật' });
 
       expect(insertedValues).toHaveBeenCalledWith({
         code: 'KT',
         name: 'Kỹ thuật',
-        description: undefined,
-        isActive: true,
       });
-      expect(department).toMatchObject({ id: departmentId, code: 'KT' });
     });
 
     it('keeps isActive false when the caller sends it', async () => {
@@ -116,27 +104,22 @@ describe('DepartmentsService', () => {
       });
     });
 
-    it('keeps the stored value of every field that is not sent', async () => {
+    it('writes only the fields that were sent', async () => {
       mockDb.query.departments.findFirst.mockResolvedValue(storedDepartment);
 
       await service.updateDepartment(departmentId, { name: 'Tên mới' });
 
-      expect(updatedValues).toHaveBeenCalledWith(
-        expect.objectContaining({
-          code: 'KT',
-          name: 'Tên mới',
-          description: 'Mô tả',
-          isActive: true,
-        }),
-      );
+      expect(updatedValues).toHaveBeenCalledWith({ name: 'Tên mới' });
     });
 
-    it('does not look the code up again when it is unchanged', async () => {
-      mockDb.query.departments.findFirst.mockResolvedValue(storedDepartment);
+    it('lets a department keep its own code', async () => {
+      mockDb.query.departments.findFirst
+        .mockResolvedValueOnce(storedDepartment)
+        .mockResolvedValueOnce(undefined);
 
       await service.updateDepartment(departmentId, { code: 'KT' });
 
-      expect(mockDb.query.departments.findFirst).toHaveBeenCalledTimes(1);
+      expect(mockDb.update).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a code another department uses with 409 E266', async () => {

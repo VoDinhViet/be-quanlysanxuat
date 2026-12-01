@@ -181,6 +181,14 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       status = HttpStatus.BAD_REQUEST;
       message = error.detail || 'Foreign key violation';
     }
+    // Postgres not-null violation: `IsOptional` của validator cho `null` lọt qua ở trường tùy chọn
+    // không khai báo `nullable`, rồi `.set()`/`.values()` ghi thẳng `null` vào cột bắt buộc.
+    else if (error.code === '23502') {
+      status = HttpStatus.BAD_REQUEST;
+      message = error.column_name
+        ? `Trường "${error.column_name}" không được để trống.`
+        : 'Có trường bắt buộc đang để trống.';
+    }
 
     const errorRes: ErrorDto = {
       timestamp: new Date().toISOString(),

@@ -1,6 +1,15 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -11,8 +20,7 @@ import type { Database } from '../../database/database.type';
 import { departments, positions, users } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { CreateDepartmentReqDto } from './dto/create-department.req.dto';
-import { DepartmentDetailResDto } from './dto/department-detail.res.dto';
-import { DepartmentResDto } from './dto/department.res.dto';
+import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto';
 import { GetDepartmentsReqDto } from './dto/get-departments.req.dto';
 import { UpdateDepartmentReqDto } from './dto/update-department.req.dto';
 
@@ -20,11 +28,13 @@ import { UpdateDepartmentReqDto } from './dto/update-department.req.dto';
 export class DepartmentsService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  /** Chức vụ theo phòng ban, gộp nhóm — LEFT JOIN vào `departments` để `positionCount` ra ngay
-   * trong cùng một `.select()`, không cần round-trip riêng. Dựng lại mỗi lần gọi (như
-   * `outboundHeldQuantityByItemSubquery`) — subquery Drizzle dùng một lần. */
-  private positionCountSubquery() {
-    return this.db
+  /**
+   * Phòng ban kèm `positionCount` và `employeeCount`: LEFT JOIN hai subquery đếm theo phòng ban để
+   * số đếm ra ngay trong một `.select()`, không cần round-trip riêng. Dựng lại mỗi lần gọi vì
+   * subquery Drizzle chỉ dùng được một lần; mỗi route tự thêm `where`, `orderBy` và phân trang.
+   */
+  private departmentsWithCounts() {
+    const positionCounts = this.db
       .select({
         departmentId: positions.departmentId,
         positionTotal: count().as('position_total'),
@@ -32,11 +42,7 @@ export class DepartmentsService {
       .from(positions)
       .groupBy(positions.departmentId)
       .as('department_position_count');
-  }
-
-  /** Nhân sự theo phòng ban, cùng khuôn `positionCountSubquery`. */
-  private employeeCountSubquery() {
-    return this.db
+    const employeeCounts = this.db
       .select({
         departmentId: users.departmentId,
         employeeTotal: count().as('employee_total'),
@@ -44,70 +50,8 @@ export class DepartmentsService {
       .from(users)
       .groupBy(users.departmentId)
       .as('department_employee_count');
-  }
 
-  async getDepartments(
-    reqDto: GetDepartmentsReqDto,
-  ): Promise<OffsetPaginatedDto<DepartmentDetailResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const where = and(
-      keyword
-        ? or(
-            unaccentILike(departments.code, keyword),
-            unaccentILike(departments.name, keyword),
-          )
-        : undefined,
-      reqDto.isActive !== undefined
-        ? eq(departments.isActive, reqDto.isActive)
-        : undefined,
-    );
-    const orderBy = desc(departments.createdAt);
-
-    const positionCounts = this.positionCountSubquery();
-    const employeeCounts = this.employeeCountSubquery();
-
-    const [entities, [{ total }]] = await Promise.all([
-      this.db
-        .select({
-          ...getTableColumns(departments),
-          positionCount:
-            sql<number>`coalesce(${positionCounts.positionTotal}, 0)`.mapWith(
-              Number,
-            ),
-          employeeCount:
-            sql<number>`coalesce(${employeeCounts.employeeTotal}, 0)`.mapWith(
-              Number,
-            ),
-        })
-        .from(departments)
-        .leftJoin(
-          positionCounts,
-          eq(positionCounts.departmentId, departments.id),
-        )
-        .leftJoin(
-          employeeCounts,
-          eq(employeeCounts.departmentId, departments.id),
-        )
-        .where(where)
-        .orderBy(orderBy)
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
-      this.db.select({ total: count() }).from(departments).where(where),
-    ]);
-
-    return new OffsetPaginatedDto(
-      plainToInstance(DepartmentDetailResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
-      new OffsetPaginationDto(total, reqDto),
-    );
-  }
-
-  async getDepartment(id: string): Promise<DepartmentDetailResDto> {
-    const positionCounts = this.positionCountSubquery();
-    const employeeCounts = this.employeeCountSubquery();
-
-    const [department] = await this.db
+    return this.db
       .select({
         ...getTableColumns(departments),
         positionCount:
@@ -121,104 +65,131 @@ export class DepartmentsService {
       })
       .from(departments)
       .leftJoin(positionCounts, eq(positionCounts.departmentId, departments.id))
-      .leftJoin(employeeCounts, eq(employeeCounts.departmentId, departments.id))
-      .where(eq(departments.id, id));
+      .leftJoin(
+        employeeCounts,
+        eq(employeeCounts.departmentId, departments.id),
+      );
+  }
+
+  async getDepartments(
+    reqDto: GetDepartmentsReqDto,
+  ): Promise<OffsetPaginatedDto<DepartmentWithCountsResDto>> {
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const where = and(
+      keyword
+        ? or(
+            unaccentILike(departments.code, keyword),
+            unaccentILike(departments.name, keyword),
+          )
+        : undefined,
+      reqDto.isActive !== undefined
+        ? eq(departments.isActive, reqDto.isActive)
+        : undefined,
+    );
+
+    const [listedDepartments, [{ total }]] = await Promise.all([
+      this.departmentsWithCounts()
+        .where(where)
+        .orderBy(desc(departments.createdAt))
+        .limit(reqDto.limit)
+        .offset(reqDto.offset),
+      this.db.select({ total: count() }).from(departments).where(where),
+    ]);
+
+    return new OffsetPaginatedDto(
+      plainToInstance(DepartmentWithCountsResDto, listedDepartments, {
+        excludeExtraneousValues: true,
+      }),
+      new OffsetPaginationDto(total, reqDto),
+    );
+  }
+
+  async getDepartment(
+    departmentId: string,
+  ): Promise<DepartmentWithCountsResDto> {
+    const [department] = await this.departmentsWithCounts().where(
+      eq(departments.id, departmentId),
+    );
 
     if (!department) {
       throw new AppException(ErrorCode.E014, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(DepartmentDetailResDto, department, {
+    return plainToInstance(DepartmentWithCountsResDto, department, {
       excludeExtraneousValues: true,
     });
   }
 
-  async createDepartment(
-    reqDto: CreateDepartmentReqDto,
-  ): Promise<DepartmentResDto> {
-    const existing = await this.db.query.departments.findFirst({
-      where: eq(departments.code, reqDto.code),
-    });
-    if (existing) {
-      throw new AppException(ErrorCode.E266, HttpStatus.CONFLICT);
-    }
+  async createDepartment(reqDto: CreateDepartmentReqDto): Promise<void> {
+    await this.validateDepartmentCodeUniqueness(reqDto.code);
 
-    const [created] = await this.db
-      .insert(departments)
-      .values({
-        code: reqDto.code,
-        name: reqDto.name,
-        description: reqDto.description,
-        isActive: reqDto.isActive ?? true,
-      })
-      .returning();
-
-    return plainToInstance(DepartmentResDto, created, {
-      excludeExtraneousValues: true,
-    });
+    await this.db.insert(departments).values(reqDto);
   }
 
   async updateDepartment(
-    id: string,
+    departmentId: string,
     reqDto: UpdateDepartmentReqDto,
-  ): Promise<DepartmentResDto> {
-    const existing = await this.db.query.departments.findFirst({
-      where: eq(departments.id, id),
-    });
-    if (!existing) {
-      throw new AppException(ErrorCode.E014, HttpStatus.NOT_FOUND);
+  ): Promise<void> {
+    await this.ensureDepartmentExists(departmentId);
+
+    if (reqDto.code) {
+      await this.validateDepartmentCodeUniqueness(reqDto.code, departmentId);
     }
 
-    if (reqDto.code && reqDto.code !== existing.code) {
-      const codeConflict = await this.db.query.departments.findFirst({
-        where: eq(departments.code, reqDto.code),
-      });
-      if (codeConflict) {
-        throw new AppException(ErrorCode.E266, HttpStatus.CONFLICT);
-      }
-    }
-
-    const [updated] = await this.db
+    await this.db
       .update(departments)
-      .set({
-        code: reqDto.code ?? existing.code,
-        name: reqDto.name ?? existing.name,
-        description:
-          reqDto.description !== undefined
-            ? reqDto.description
-            : existing.description,
-        isActive:
-          reqDto.isActive !== undefined ? reqDto.isActive : existing.isActive,
-        updatedAt: new Date(),
-      })
-      .where(eq(departments.id, id))
-      .returning();
-
-    return plainToInstance(DepartmentResDto, updated, {
-      excludeExtraneousValues: true,
-    });
+      .set(reqDto)
+      .where(eq(departments.id, departmentId));
   }
 
-  async deleteDepartment(id: string): Promise<void> {
-    const existing = await this.db.query.departments.findFirst({
-      where: eq(departments.id, id),
-    });
-    if (!existing) {
-      throw new AppException(ErrorCode.E014, HttpStatus.NOT_FOUND);
-    }
+  async deleteDepartment(departmentId: string): Promise<void> {
+    await this.ensureDepartmentExists(departmentId);
 
-    const [posInUse, userInUse] = await Promise.all([
+    const [assignedPosition, assignedUser] = await Promise.all([
       this.db.query.positions.findFirst({
-        where: eq(positions.departmentId, id),
+        columns: { id: true },
+        where: eq(positions.departmentId, departmentId),
       }),
       this.db.query.users.findFirst({
-        where: eq(users.departmentId, id),
+        columns: { id: true },
+        where: eq(users.departmentId, departmentId),
       }),
     ]);
-    if (posInUse || userInUse) {
+
+    if (assignedPosition || assignedUser) {
       throw new AppException(ErrorCode.E267, HttpStatus.CONFLICT);
     }
 
-    await this.db.delete(departments).where(eq(departments.id, id));
+    await this.db.delete(departments).where(eq(departments.id, departmentId));
+  }
+
+  private async ensureDepartmentExists(departmentId: string): Promise<void> {
+    const department = await this.db.query.departments.findFirst({
+      columns: { id: true },
+      where: eq(departments.id, departmentId),
+    });
+
+    if (!department) {
+      throw new AppException(ErrorCode.E014, HttpStatus.NOT_FOUND);
+    }
+  }
+
+  private async validateDepartmentCodeUniqueness(
+    code: string,
+    ignoredDepartmentId?: string,
+  ): Promise<void> {
+    const departmentWithSameCode = await this.db.query.departments.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(departments.code, code),
+        ignoredDepartmentId
+          ? ne(departments.id, ignoredDepartmentId)
+          : undefined,
+      ),
+    });
+
+    if (departmentWithSameCode) {
+      throw new AppException(ErrorCode.E266, HttpStatus.CONFLICT);
+    }
   }
 }

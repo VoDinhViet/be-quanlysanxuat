@@ -12,6 +12,7 @@ import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import {
   isPermissionCode,
+  PERMISSION_CATALOGUE_RESOURCES,
   SUPER_PERMISSION,
 } from '../../constants/permission.constant';
 import type { PermissionCode } from '../../constants/permission.constant';
@@ -24,8 +25,7 @@ import { PermissionsService } from '../auth/permissions.service';
 import { CreateRoleReqDto } from './dto/create-role.req.dto';
 import { GetRolesReqDto } from './dto/get-roles.req.dto';
 import { RoleResDto } from './dto/role.res.dto';
-import { PermissionGroupResDto } from './dto/permission-catalogue.res.dto';
-import { PERMISSION_CATALOGUE_GROUPS } from '../../constants/permission.constant';
+import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto';
 import { UpdateRoleReqDto } from './dto/update-role.req.dto';
 
 @Injectable()
@@ -48,26 +48,29 @@ export class RolesService implements OnModuleInit {
     });
 
     for (const role of allRoles) {
-      const invalid = role.permissions.filter(
+      const unknownPermissionCodes = role.permissions.filter(
         (code) => !isPermissionCode(code),
       );
 
-      if (invalid.length > 0) {
+      if (unknownPermissionCodes.length > 0) {
         this.logger.warn(
-          `Role "${role.code}" holds unknown permission code(s): ${invalid.join(', ')}`,
+          `Role "${role.code}" holds unknown permission code(s): ${unknownPermissionCodes.join(', ')}`,
         );
       }
     }
   }
 
-  getPermissionCatalogue(): PermissionGroupResDto[] {
-    return plainToInstance(PermissionGroupResDto, PERMISSION_CATALOGUE_GROUPS);
+  getPermissionCatalogue(): PermissionResourceResDto[] {
+    return plainToInstance(
+      PermissionResourceResDto,
+      PERMISSION_CATALOGUE_RESOURCES,
+    );
   }
 
   async getRoles(reqDto: GetRolesReqDto): Promise<RoleResDto[]> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
-    const entities = await this.db.query.roles.findMany({
+    const visibleRoles = await this.db.query.roles.findMany({
       where: and(
         isNull(roles.deletedAt),
         eq(roles.isProtected, false),
@@ -81,7 +84,7 @@ export class RolesService implements OnModuleInit {
       orderBy: desc(roles.createdAt),
     });
 
-    return plainToInstance(RoleResDto, entities, {
+    return plainToInstance(RoleResDto, visibleRoles, {
       excludeExtraneousValues: true,
     });
   }
@@ -105,7 +108,7 @@ export class RolesService implements OnModuleInit {
       actorCredentialId,
     );
 
-    await this.db.insert(roles).values({ ...reqDto });
+    await this.db.insert(roles).values(reqDto);
   }
 
   async updateRole(
@@ -127,7 +130,6 @@ export class RolesService implements OnModuleInit {
       );
     }
 
-    // `updated_at` is bumped by the column's own `$onUpdate`.
     await this.db.update(roles).set(reqDto).where(eq(roles.id, roleId));
   }
 
@@ -175,33 +177,35 @@ export class RolesService implements OnModuleInit {
     code: string,
     ignoredRoleId?: string,
   ): Promise<void> {
-    const where = ignoredRoleId
-      ? and(eq(roles.code, code), ne(roles.id, ignoredRoleId))
-      : eq(roles.code, code);
-
-    const existing = await this.db.query.roles.findFirst({
+    const roleWithSameCode = await this.db.query.roles.findFirst({
       columns: { id: true },
-      where,
+      where: and(
+        eq(roles.code, code),
+        ignoredRoleId ? ne(roles.id, ignoredRoleId) : undefined,
+      ),
     });
 
-    if (existing) {
+    if (roleWithSameCode) {
       throw new AppException(ErrorCode.E028, HttpStatus.CONFLICT);
     }
   }
 
   private validatePermissionCodes(permissions: PermissionCode[]): void {
-    const invalid = permissions.filter((code) => !isPermissionCode(code));
+    const unknownPermissionCodes = permissions.filter(
+      (code) => !isPermissionCode(code),
+    );
 
-    if (invalid.length > 0) {
+    if (unknownPermissionCodes.length > 0) {
       throw new AppException(ErrorCode.E031, HttpStatus.BAD_REQUEST);
     }
   }
 
-  /** Privilege escalation guard: granting a role the god-mode `system:manage` code — on create,
-   * or by editing an existing role's `permissions` — is only allowed if the actor already holds
-   * `system:manage`, mirroring `UsersService.ensureActorMayAssign` (assigning such a role to a
-   * user); otherwise a `roles:update` holder could grant themselves full control via a role they
-   * edit rather than one they assign. */
+  /**
+   * Chặn leo thang quyền: chỉ người đã có `system:manage` mới được cấp mã này cho một vai trò (khi
+   * tạo hoặc sửa `permissions`), cùng quy tắc với `UsersService.ensureActorMayAssign`. Không chặn
+   * thì người có `roles:update` tự sửa vai trò của mình để có toàn quyền.
+   */
+
   private async ensureActorMayGrantPermissions(
     permissions: PermissionCode[],
     actorCredentialId: string,
