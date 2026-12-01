@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-30 | Files scanned: 34 | Token estimate: ~3270 -->
+<!-- Generated: 2026-12-01 | Files scanned: 34 | Token estimate: ~3270 -->
 # Product structure codemap
 
 Paths under `src/`. Only controllers check permissions; services do not.
@@ -38,14 +38,14 @@ Items (`items.controller.ts` -> `items.service.ts`), 11 routes:
 | POST /items/:itemId/copy | items:copy | :187 -> copyItem :774 | items, item_files, boms, bom_items, bom_operations, routing_operations, item_operation_logs (COPIED) (copyBomTree :892) |
 
 Item units (`items/:itemId/units`, `item-units.controller.ts` -> `item-units.service.ts`), 4:
-| GET | items:read | :32 -> getItemUnits :21 | - |
-| POST | items:update | :42 -> createItemUnit :35 | item_units |
-| PATCH :unitId | items:update | :54 -> updateItemUnit :56 | item_units |
-| DELETE :unitId | items:update | :68 -> deleteItemUnit :70 | item_units |
+| GET | items:read | getItemUnits | - |
+| POST | items:update | createItemUnit (204; E263 when it is the item's own unit or already added) | item_units |
+| PATCH :unitId | items:update | updateItemUnit (204) | item_units |
+| DELETE :unitId | items:update | deleteItemUnit (204) | item_units |
 
 Item categories (`item-categories.controller.ts` -> `item-categories.service.ts`), 5 (same shape as units; permissions reuse `items:*`):
-| GET /item-categories | public (`@ApiPublic`) | getItemCategories (`q` on code/name, sorted by name) | - |
-| GET /item-categories/:itemCategoryId | public | getItemCategory | - |
+| GET /item-categories | signed-in (`@ApiAuth`, no `@Permissions`) | getItemCategories (`q` on code/name, sorted by name) | - |
+| GET /item-categories/:itemCategoryId | signed-in | getItemCategory | - |
 | POST /item-categories | items:create | createItemCategory (E324 on duplicate code) | item_categories |
 | PATCH /item-categories/:itemCategoryId | items:update | updateItemCategory | item_categories |
 | DELETE /item-categories/:itemCategoryId | items:update | deleteItemCategory (hard delete; E325 when any item, soft-deleted included, uses it) | item_categories |
@@ -53,11 +53,11 @@ Item categories (`item-categories.controller.ts` -> `item-categories.service.ts`
 Error codes: E323 not found, E324 code exists, E325 in use.
 
 Units (`units.controller.ts` -> `units.service.ts`), 5:
-| GET /units | public (`@ApiPublic`) | :33 -> getUnits :21 | - |
-| GET /units/:unitId | public | :42 -> getUnit :44 | - |
-| POST /units | items:create | :52 -> createUnit :52 | units |
-| PATCH /units/:unitId | items:update | :62 -> updateUnit :66 | units |
-| DELETE /units/:unitId | items:update | :76 -> deleteUnit :79 (hard delete) | units |
+| GET /units | signed-in (`@ApiAuth`, no `@Permissions`) | getUnits | - |
+| GET /units/:unitId | signed-in | getUnit | - |
+| POST /units | items:create | createUnit (E241 on duplicate code, also on a racing request) | units |
+| PATCH /units/:unitId | items:update | updateUnit (E241) | units |
+| DELETE /units/:unitId | items:update | deleteUnit (hard delete; E242 when an item, production job unit or outsourcing line uses it) | units |
 
 BOM (`items/:itemId/bom`, `boms.controller.ts` -> `boms.service.ts`), 4:
 | GET | items:read | :34 -> getBomItem :61 | - |

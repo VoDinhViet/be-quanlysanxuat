@@ -1,8 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, eq, ne, or } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
+import { hasFields } from '../../common/utils/object';
 import { extractPostgresError } from '../../common/utils/postgres-error';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -44,7 +45,13 @@ export class ItemCategoriesService {
   }
 
   async getItemCategory(itemCategoryId: string): Promise<ItemCategoryResDto> {
-    const itemCategory = await this.ensureItemCategoryExists(itemCategoryId);
+    const itemCategory = await this.db.query.itemCategories.findFirst({
+      where: { id: itemCategoryId },
+    });
+
+    if (!itemCategory) {
+      throw new AppException(ErrorCode.E323, HttpStatus.NOT_FOUND);
+    }
 
     return plainToInstance(ItemCategoryResDto, itemCategory, {
       excludeExtraneousValues: true,
@@ -74,9 +81,8 @@ export class ItemCategoriesService {
       await this.validateCodeUniqueness(reqDto.code, itemCategoryId);
     }
 
-    // Field khai báo mà không gửi vẫn là key (`undefined`) nên `Object.keys` luôn > 0; `updated_at`
-    // được bump bởi `$onUpdate` của cột.
-    if (Object.values(reqDto).some((value) => value !== undefined)) {
+    // `updated_at` được bump bởi `$onUpdate` của cột.
+    if (hasFields(reqDto)) {
       try {
         await this.db
           .update(itemCategories)
@@ -108,38 +114,30 @@ export class ItemCategoriesService {
     }
   }
 
-  async ensureItemCategoryExists(itemCategoryId: string) {
-    const [itemCategory] = await this.db
-      .select()
-      .from(itemCategories)
-      .where(eq(itemCategories.id, itemCategoryId))
-      .limit(1);
+  async ensureItemCategoryExists(itemCategoryId: string): Promise<void> {
+    const itemCategory = await this.db.query.itemCategories.findFirst({
+      columns: { id: true },
+      where: { id: itemCategoryId },
+    });
 
     if (!itemCategory) {
       throw new AppException(ErrorCode.E323, HttpStatus.NOT_FOUND);
     }
-
-    return itemCategory;
   }
 
   private async validateCodeUniqueness(
     code: string,
     ignoredItemCategoryId?: string,
   ): Promise<void> {
-    const [duplicatedItemCategory] = await this.db
-      .select({ id: itemCategories.id })
-      .from(itemCategories)
-      .where(
-        and(
-          eq(itemCategories.code, code),
-          ignoredItemCategoryId
-            ? ne(itemCategories.id, ignoredItemCategoryId)
-            : undefined,
-        ),
-      )
-      .limit(1);
+    const duplicateItemCategory = await this.db.query.itemCategories.findFirst({
+      columns: { id: true },
+      where: {
+        code,
+        id: ignoredItemCategoryId ? { ne: ignoredItemCategoryId } : EmptyFilter,
+      },
+    });
 
-    if (duplicatedItemCategory) {
+    if (duplicateItemCategory) {
       throw new AppException(ErrorCode.E324, HttpStatus.CONFLICT);
     }
   }

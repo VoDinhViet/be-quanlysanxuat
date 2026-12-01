@@ -4,7 +4,7 @@ import {
   StringFieldOptional,
 } from '../../../decorators/field.decorators';
 
-/** Dropdown/picker công đoạn — không phân trang, tối đa `OPERATION_OPTIONS_LIMIT` dòng. */
+/** Dropdown/picker công đoạn — không phân trang, có trần số dòng ở service. */
 export class GetOperationOptionsReqDto {
   @StringFieldOptional({
     description: 'Search on name (accent-insensitive)',

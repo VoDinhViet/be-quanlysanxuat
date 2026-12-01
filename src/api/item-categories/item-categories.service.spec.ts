@@ -38,10 +38,10 @@ describe('ItemCategoriesService', () => {
     insert: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
-    query: { itemCategories: { findMany: jest.Mock } };
+    query: { itemCategories: { findMany: jest.Mock; findFirst: jest.Mock } };
   };
 
-  // Mỗi lần `select` trả kết quả kế tiếp theo đúng thứ tự service gọi.
+  // `select` chỉ còn dùng cho kiểm tra vật tư đang dùng nhóm; mỗi lần gọi trả kết quả kế tiếp.
   const selectReturns = (...results: unknown[][]) => {
     mockDb.select = jest.fn();
     results.forEach((result) =>
@@ -59,7 +59,9 @@ describe('ItemCategoriesService', () => {
       insert: jest.fn(() => ({ values: insertedValues })),
       update: jest.fn(() => ({ set: updatedValues })),
       delete: jest.fn(() => ({ where: deleteWhere })),
-      query: { itemCategories: { findMany: jest.fn() } },
+      query: {
+        itemCategories: { findMany: jest.fn(), findFirst: jest.fn() },
+      },
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -93,7 +95,7 @@ describe('ItemCategoriesService', () => {
 
   describe('getItemCategory', () => {
     it('answers 404 E323 when the category does not exist', async () => {
-      selectReturns([]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.getItemCategory(itemCategoryId),
@@ -104,7 +106,9 @@ describe('ItemCategoriesService', () => {
     });
 
     it('returns the category when it exists', async () => {
-      selectReturns([storedItemCategory]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
 
       await expect(
         service.getItemCategory(itemCategoryId),
@@ -116,7 +120,7 @@ describe('ItemCategoriesService', () => {
     const reqDto = { code: 'OCVIT', name: 'Ốc vít' };
 
     it('inserts the category with the entered code', async () => {
-      selectReturns([]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
 
       await expect(service.createItemCategory(reqDto)).resolves.toBeUndefined();
 
@@ -124,7 +128,9 @@ describe('ItemCategoriesService', () => {
     });
 
     it('rejects a duplicate code with 409 E324 and does not insert', async () => {
-      selectReturns([{ id: 'other-id' }]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue({
+        id: 'other-id',
+      });
 
       await expect(service.createItemCategory(reqDto)).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
@@ -134,7 +140,7 @@ describe('ItemCategoriesService', () => {
     });
 
     it('turns a unique violation from a racing request into 409 E324', async () => {
-      selectReturns([]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
       insertedValues.mockRejectedValue(postgresError('23505'));
 
       await expect(service.createItemCategory(reqDto)).rejects.toMatchObject({
@@ -144,7 +150,7 @@ describe('ItemCategoriesService', () => {
     });
 
     it('rethrows any other database error untouched', async () => {
-      selectReturns([]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
       const failure = postgresError('08006');
       insertedValues.mockRejectedValue(failure);
 
@@ -154,7 +160,7 @@ describe('ItemCategoriesService', () => {
 
   describe('updateItemCategory', () => {
     it('answers 404 E323 and writes nothing when the category does not exist', async () => {
-      selectReturns([]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.updateItemCategory(itemCategoryId, { name: 'Mới' }),
@@ -166,7 +172,9 @@ describe('ItemCategoriesService', () => {
     });
 
     it('rejects a code taken by another category with 409 E324 and writes nothing', async () => {
-      selectReturns([storedItemCategory], [{ id: 'other-id' }]);
+      mockDb.query.itemCategories.findFirst
+        .mockResolvedValueOnce(storedItemCategory)
+        .mockResolvedValueOnce({ id: 'other-id' });
 
       await expect(
         service.updateItemCategory(itemCategoryId, { code: 'OCVIT' }),
@@ -178,14 +186,16 @@ describe('ItemCategoriesService', () => {
     });
 
     it('writes the sent fields and skips the code check when the code is not sent', async () => {
-      selectReturns([storedItemCategory]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
 
       await service.updateItemCategory(itemCategoryId, {
         name: 'Bu lông',
         description: null,
       });
 
-      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      expect(mockDb.query.itemCategories.findFirst).toHaveBeenCalledTimes(1);
       expect(updatedValues).toHaveBeenCalledWith({
         name: 'Bu lông',
         description: null,
@@ -193,7 +203,9 @@ describe('ItemCategoriesService', () => {
     });
 
     it('does not write when every field is undefined', async () => {
-      selectReturns([storedItemCategory]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
 
       await service.updateItemCategory(itemCategoryId, {
         code: undefined,
@@ -205,7 +217,9 @@ describe('ItemCategoriesService', () => {
     });
 
     it('turns a unique violation from a racing request into 409 E324', async () => {
-      selectReturns([storedItemCategory], []);
+      mockDb.query.itemCategories.findFirst
+        .mockResolvedValueOnce(storedItemCategory)
+        .mockResolvedValueOnce(undefined);
       updateWhere.mockRejectedValue(postgresError('23505'));
 
       await expect(
@@ -217,7 +231,9 @@ describe('ItemCategoriesService', () => {
     });
 
     it('rethrows any other database error untouched', async () => {
-      selectReturns([storedItemCategory]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
       const failure = postgresError('08006');
       updateWhere.mockRejectedValue(failure);
 
@@ -229,7 +245,7 @@ describe('ItemCategoriesService', () => {
 
   describe('deleteItemCategory', () => {
     it('answers 404 E323 and deletes nothing when the category does not exist', async () => {
-      selectReturns([]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.deleteItemCategory(itemCategoryId),
@@ -237,12 +253,15 @@ describe('ItemCategoriesService', () => {
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E323 },
       });
-      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      expect(mockDb.select).not.toHaveBeenCalled();
       expect(mockDb.delete).not.toHaveBeenCalled();
     });
 
     it('hard deletes an unused category', async () => {
-      selectReturns([storedItemCategory], []);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
+      selectReturns([]);
 
       await service.deleteItemCategory(itemCategoryId);
 
@@ -250,7 +269,10 @@ describe('ItemCategoriesService', () => {
     });
 
     it('blocks the delete with 409 E325 when an item uses the category', async () => {
-      selectReturns([storedItemCategory], [{ id: 'item-id' }]);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
+      selectReturns([{ id: 'item-id' }]);
 
       await expect(
         service.deleteItemCategory(itemCategoryId),
@@ -262,7 +284,10 @@ describe('ItemCategoriesService', () => {
     });
 
     it('turns a foreign key violation from a racing request into 409 E325', async () => {
-      selectReturns([storedItemCategory], []);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
+      selectReturns([]);
       deleteWhere.mockRejectedValue(postgresError('23503'));
 
       await expect(
@@ -274,7 +299,10 @@ describe('ItemCategoriesService', () => {
     });
 
     it('rethrows any other database error untouched', async () => {
-      selectReturns([storedItemCategory], []);
+      mockDb.query.itemCategories.findFirst.mockResolvedValue(
+        storedItemCategory,
+      );
+      selectReturns([]);
       const failure = postgresError('08006');
       deleteWhere.mockRejectedValue(failure);
 

@@ -9,7 +9,6 @@ import {
   ilike,
   inArray,
   isNull,
-  ne,
   or,
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -46,10 +45,10 @@ import { OperationResDto } from './dto/operation.res.dto';
 import { UpdateOperationAssignmentsReqDto } from './dto/update-operation-assignments.req.dto';
 import { UpdateOperationReqDto } from './dto/update-operation.req.dto';
 
-const OPERATION_OPTIONS_LIMIT = 100;
-
 @Injectable()
 export class OperationsService {
+  private static readonly OPTIONS_LIMIT = 100;
+
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   async getOperations(
@@ -64,7 +63,7 @@ export class OperationsService {
         reqDto.status ? eq(table.status, reqDto.status) : undefined,
       );
 
-    const [entities, [{ total }]] = await Promise.all([
+    const [listedOperations, [{ total }]] = await Promise.all([
       this.db.query.operations.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         // Alphabetical, because this list is rendered straight into a table.
@@ -80,7 +79,7 @@ export class OperationsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(OperationResDto, entities, {
+      plainToInstance(OperationResDto, listedOperations, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -93,7 +92,7 @@ export class OperationsService {
   ): Promise<OperationRefResDto[]> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
-    const entities = await this.db.query.operations.findMany({
+    const matchedOperations = await this.db.query.operations.findMany({
       where: {
         deletedAt: { isNull: true },
         RAW: (table) =>
@@ -102,10 +101,10 @@ export class OperationsService {
         status: reqDto.status || EmptyFilter,
       },
       orderBy: { name: 'asc' },
-      limit: OPERATION_OPTIONS_LIMIT,
+      limit: OperationsService.OPTIONS_LIMIT,
     });
 
-    return plainToInstance(OperationRefResDto, entities, {
+    return plainToInstance(OperationRefResDto, matchedOperations, {
       excludeExtraneousValues: true,
     });
   }
@@ -147,7 +146,7 @@ export class OperationsService {
         : undefined,
     );
 
-    const [entities, [{ total }]] = await Promise.all([
+    const [assignedUsers, [{ total }]] = await Promise.all([
       this.db
         .select({
           ...getTableColumns(users),
@@ -177,7 +176,7 @@ export class OperationsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageUserResDto, entities, {
+      plainToInstance(PageUserResDto, assignedUsers, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -190,12 +189,12 @@ export class OperationsService {
   async getOperationAssignmentIds(operationId: string): Promise<string[]> {
     await this.ensureOperationExists(operationId);
 
-    const rows = await this.db
+    const assignments = await this.db
       .select({ userId: operationAssignments.userId })
       .from(operationAssignments)
       .where(eq(operationAssignments.operationId, operationId));
 
-    return rows.map((row) => row.userId);
+    return assignments.map((assignment) => assignment.userId);
   }
 
   async createOperation(
@@ -226,10 +225,18 @@ export class OperationsService {
     }
 
     if (hasFields(reqDto)) {
-      await this.db
-        .update(operations)
-        .set(reqDto)
-        .where(eq(operations.id, operationId));
+      try {
+        await this.db
+          .update(operations)
+          .set(reqDto)
+          .where(eq(operations.id, operationId));
+      } catch (error) {
+        // Race giữa `validateCodeUniqueness` và `UPDATE`: unique constraint là chốt chặn cuối.
+        if (extractPostgresError(error)?.code === '23505') {
+          throw new AppException(ErrorCode.E047, HttpStatus.CONFLICT);
+        }
+        throw error;
+      }
     }
   }
 
@@ -265,13 +272,12 @@ export class OperationsService {
   }
 
   private async ensureOperationExists(operationId: string): Promise<void> {
-    const [existing] = await this.db
-      .select({ id: operations.id })
-      .from(operations)
-      .where(and(eq(operations.id, operationId), isNull(operations.deletedAt)))
-      .limit(1);
+    const operation = await this.db.query.operations.findFirst({
+      columns: { id: true },
+      where: { id: operationId, deletedAt: { isNull: true } },
+    });
 
-    if (!existing) {
+    if (!operation) {
       throw new AppException(ErrorCode.E046, HttpStatus.NOT_FOUND);
     }
   }
@@ -282,20 +288,15 @@ export class OperationsService {
   ): Promise<void> {
     // Không lọc `isNull(deletedAt)` — `code` là `unique()` trần trên cả bảng
     // (`.claude/rules/database.md`, Soft delete), một dòng đã xoá mềm vẫn giữ mã đó.
-    const [existing] = await this.db
-      .select({ id: operations.id })
-      .from(operations)
-      .where(
-        and(
-          eq(operations.code, code),
-          ignoredOperationId
-            ? ne(operations.id, ignoredOperationId)
-            : undefined,
-        ),
-      )
-      .limit(1);
+    const duplicateOperation = await this.db.query.operations.findFirst({
+      columns: { id: true },
+      where: {
+        code,
+        id: ignoredOperationId ? { ne: ignoredOperationId } : EmptyFilter,
+      },
+    });
 
-    if (existing) {
+    if (duplicateOperation) {
       throw new AppException(ErrorCode.E047, HttpStatus.CONFLICT);
     }
   }

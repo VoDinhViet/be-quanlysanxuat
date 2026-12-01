@@ -9,7 +9,7 @@ paths:
 # Database (Drizzle + postgres.js)
 
 - The database is injected through the `DRIZZLE` token (global `DatabaseModule`). Schemas are grouped by domain under `src/database/schemas/` (one `index.ts` per domain, re-exported by `schemas/index.ts`); id and timestamp columns come from `schemas/_shared/columns.ts`. Relations (RQB v2) are in `src/database/relations/`.
-- Prefer `.select().from(...).limit(1)` over `db.query.*.findFirst` for simple existence or uniqueness checks.
+- Existence and uniqueness checks use `db.query.*.findFirst({ columns: { id: true }, where })` (see `naming.md` for the `ensure<X>Exists` / `validate<X>Uniqueness` shape), not a `select().from().limit(1)` chain.
 - `db.query.*` uses the v2 object syntax: `where: { id, deletedAt: { isNull: true } }`, `orderBy: { createdAt: 'desc' }`. A value that may be `undefined` must be `EmptyFilter` (from `drizzle-orm/relations`), never `undefined` (it throws). Filters that need `unaccentILike` or a subquery go in `where: { RAW: (table) => ... }` and use the callback `table`, not the imported table (RQB aliases it); return `EmptyFilter` for "no filter".
 - Soft delete is `deletedAt`; filter on it in every query that should not see deleted rows.
 - Enums such as `OrderStatus` or `ProductionJobStatus` are TypeScript enums exported from the schema files and mirrored as `pgEnum`. Changing an enum value also needs a migration, and partial indexes that mention the old value must be rewritten.

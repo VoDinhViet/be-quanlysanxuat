@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, eq, ne, or } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { hasFields } from '../../common/utils/object';
@@ -28,7 +28,7 @@ export class UnitsService {
   async getUnits(reqDto: GetUnitsReqDto): Promise<UnitResDto[]> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
-    const entities = await this.db.query.units.findMany({
+    const foundUnits = await this.db.query.units.findMany({
       where: {
         RAW: (table) =>
           keyword
@@ -40,17 +40,23 @@ export class UnitsService {
         type: reqDto.type || EmptyFilter,
         status: reqDto.status || EmptyFilter,
       },
-      // Alphabetical, because this list is rendered straight into a dropdown.
+      // Sắp theo tên vì danh sách này đổ thẳng vào dropdown.
       orderBy: { name: 'asc' },
     });
 
-    return plainToInstance(UnitResDto, entities, {
+    return plainToInstance(UnitResDto, foundUnits, {
       excludeExtraneousValues: true,
     });
   }
 
   async getUnit(unitId: string): Promise<UnitResDto> {
-    const unit = await this.ensureUnitExists(unitId);
+    const unit = await this.db.query.units.findFirst({
+      where: { id: unitId },
+    });
+
+    if (!unit) {
+      throw new AppException(ErrorCode.E011, HttpStatus.NOT_FOUND);
+    }
 
     return plainToInstance(UnitResDto, unit, {
       excludeExtraneousValues: true,
@@ -80,7 +86,15 @@ export class UnitsService {
 
     // `updated_at` được bump bởi `$onUpdate` của cột.
     if (hasFields(reqDto)) {
-      await this.db.update(units).set(reqDto).where(eq(units.id, unitId));
+      try {
+        await this.db.update(units).set(reqDto).where(eq(units.id, unitId));
+      } catch (error) {
+        // Race giữa `validateCodeUniqueness` và `UPDATE`: unique constraint là chốt chặn cuối.
+        if (extractPostgresError(error)?.code === '23505') {
+          throw new AppException(ErrorCode.E241, HttpStatus.CONFLICT);
+        }
+        throw error;
+      }
     }
   }
 
@@ -101,34 +115,30 @@ export class UnitsService {
     }
   }
 
-  async ensureUnitExists(unitId: string) {
-    const existing = await this.db.query.units.findFirst({
+  async ensureUnitExists(unitId: string): Promise<void> {
+    const unit = await this.db.query.units.findFirst({
+      columns: { id: true },
       where: { id: unitId },
     });
 
-    if (!existing) {
+    if (!unit) {
       throw new AppException(ErrorCode.E011, HttpStatus.NOT_FOUND);
     }
-
-    return existing;
   }
 
   private async validateCodeUniqueness(
     code: string,
     ignoredUnitId?: string,
   ): Promise<void> {
-    const [existing] = await this.db
-      .select({ id: units.id })
-      .from(units)
-      .where(
-        and(
-          eq(units.code, code),
-          ignoredUnitId ? ne(units.id, ignoredUnitId) : undefined,
-        ),
-      )
-      .limit(1);
+    const duplicateUnit = await this.db.query.units.findFirst({
+      columns: { id: true },
+      where: {
+        code,
+        id: ignoredUnitId ? { ne: ignoredUnitId } : EmptyFilter,
+      },
+    });
 
-    if (existing) {
+    if (duplicateUnit) {
       throw new AppException(ErrorCode.E241, HttpStatus.CONFLICT);
     }
   }

@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import { CreateUnitReqDto } from './dto/create-unit.req.dto';
@@ -25,7 +25,7 @@ export class UnitsController {
   constructor(private readonly unitsService: UnitsService) {}
 
   @Get()
-  @ApiPublic({
+  @ApiAuth({
     type: UnitResDto,
     summary: 'List units',
     isArray: true,
@@ -35,7 +35,7 @@ export class UnitsController {
   }
 
   @Get(':unitId')
-  @ApiPublic({
+  @ApiAuth({
     type: UnitResDto,
     summary: 'Get unit detail',
   })

@@ -58,11 +58,11 @@ describe('UnitsController', () => {
   });
 
   it.each(['getUnits', 'getUnit'] as const)(
-    'leaves %s public and without a permission',
+    'needs a login for %s, not a permission',
     (handler) => {
       const method = UnitsController.prototype[handler];
 
-      expect(Reflect.getMetadata(IS_PUBLIC_KEY, method)).toBe(true);
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, method)).toBeUndefined();
       expect(Reflect.getMetadata(PERMISSIONS_KEY, method)).toBeUndefined();
     },
   );

@@ -37,7 +37,7 @@ export class ItemUnitsController {
   @Permissions('items:update')
   @ApiAuth({
     summary: 'Add a secondary unit + conversion factor for this item',
-    statusCode: HttpStatus.CREATED,
+    statusCode: HttpStatus.NO_CONTENT,
   })
   createItemUnit(
     @UUIDParam('itemId') itemId: string,
@@ -50,6 +50,7 @@ export class ItemUnitsController {
   @Permissions('items:update')
   @ApiAuth({
     summary: 'Update the conversion factor of a secondary unit',
+    statusCode: HttpStatus.NO_CONTENT,
   })
   updateItemUnit(
     @UUIDParam('itemId') itemId: string,

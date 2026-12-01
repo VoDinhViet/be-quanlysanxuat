@@ -60,7 +60,7 @@ describe('OperationsService', () => {
     query: { operations: { findMany: jest.Mock; findFirst: jest.Mock } };
   };
 
-  // Mỗi lần `select` trả kết quả kế tiếp theo đúng thứ tự service gọi.
+  // Kiểm tra tồn tại đi qua `findFirst`; `select` chỉ còn cho các truy vấn đọc và đếm, mỗi lần gọi trả kết quả kế tiếp.
   const selectReturns = (...results: unknown[][]) => {
     mockDb.select = jest.fn();
     results.forEach((result) =>
@@ -169,7 +169,7 @@ describe('OperationsService', () => {
 
   describe('getOperationAssignments', () => {
     it('answers 404 E046 before reading any assignment', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.getOperationAssignments(
@@ -177,25 +177,23 @@ describe('OperationsService', () => {
           new GetOperationAssignmentsReqDto(),
         ),
       ).rejects.toMatchObject(notFound);
-      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      expect(mockDb.select).not.toHaveBeenCalled();
     });
   });
 
   describe('getOperationAssignmentIds', () => {
     it('answers 404 E046 before reading any assignment', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.getOperationAssignmentIds(operationId),
       ).rejects.toMatchObject(notFound);
-      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      expect(mockDb.select).not.toHaveBeenCalled();
     });
 
     it('returns the id of every assigned user', async () => {
-      selectReturns(
-        [{ id: operationId }],
-        [{ userId: 'u1' }, { userId: 'u2' }],
-      );
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
+      selectReturns([{ userId: 'u1' }, { userId: 'u2' }]);
 
       await expect(
         service.getOperationAssignmentIds(operationId),
@@ -207,7 +205,7 @@ describe('OperationsService', () => {
     const reqDto = { code: 'SON', name: 'Sơn' };
 
     it('inserts the operation stamped with the creator', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.createOperation(reqDto, creatorId),
@@ -220,7 +218,7 @@ describe('OperationsService', () => {
     });
 
     it('rejects a duplicate code with 409 E047 and does not insert', async () => {
-      selectReturns([{ id: 'other-id' }]);
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: 'other-id' });
 
       await expect(
         service.createOperation(reqDto, creatorId),
@@ -232,7 +230,7 @@ describe('OperationsService', () => {
     });
 
     it('turns a unique violation from a racing request into 409 E047', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
       insertedValues.mockRejectedValue(postgresError('23505'));
 
       await expect(
@@ -244,7 +242,7 @@ describe('OperationsService', () => {
     });
 
     it('rethrows any other database error untouched', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
       const failure = postgresError('08006');
       insertedValues.mockRejectedValue(failure);
 
@@ -256,7 +254,7 @@ describe('OperationsService', () => {
 
   describe('updateOperation', () => {
     it('answers 404 E046 and writes nothing when the operation does not exist', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.updateOperation(operationId, { name: 'Mới' }),
@@ -265,7 +263,9 @@ describe('OperationsService', () => {
     });
 
     it('rejects a code taken by another operation with 409 E047 and writes nothing', async () => {
-      selectReturns([{ id: operationId }], [{ id: 'other-id' }]);
+      mockDb.query.operations.findFirst
+        .mockResolvedValueOnce({ id: operationId })
+        .mockResolvedValueOnce({ id: 'other-id' });
 
       await expect(
         service.updateOperation(operationId, { code: 'SON' }),
@@ -277,22 +277,36 @@ describe('OperationsService', () => {
     });
 
     it('writes the sent fields and skips the code check when the code is not sent', async () => {
-      selectReturns([{ id: operationId }]);
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
 
       await service.updateOperation(operationId, {
         name: 'Hàn hồ quang',
         status: OperationStatus.INACTIVE,
       });
 
-      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      expect(mockDb.query.operations.findFirst).toHaveBeenCalledTimes(1);
       expect(updatedValues).toHaveBeenCalledWith({
         name: 'Hàn hồ quang',
         status: OperationStatus.INACTIVE,
       });
     });
 
+    it('turns a unique violation from a racing request into 409 E047', async () => {
+      mockDb.query.operations.findFirst
+        .mockResolvedValueOnce({ id: operationId })
+        .mockResolvedValueOnce(undefined);
+      updateWhere.mockRejectedValue(postgresError('23505'));
+
+      await expect(
+        service.updateOperation(operationId, { code: 'SON' }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E047 },
+      });
+    });
+
     it('does not write when every field is undefined', async () => {
-      selectReturns([{ id: operationId }]);
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
 
       await service.updateOperation(operationId, {
         code: undefined,
@@ -305,7 +319,7 @@ describe('OperationsService', () => {
 
   describe('setOperationAssignments', () => {
     it('answers 404 E046 and opens no transaction when the operation does not exist', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.setOperationAssignments(operationId, { userIds: ['u1'] }),
@@ -314,7 +328,8 @@ describe('OperationsService', () => {
     });
 
     it('rejects a user who is not working with 400 E278 and changes nothing', async () => {
-      selectReturns([{ id: operationId }], [{ id: 'u1' }]);
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
+      selectReturns([{ id: 'u1' }]);
 
       await expect(
         service.setOperationAssignments(operationId, {
@@ -328,7 +343,8 @@ describe('OperationsService', () => {
     });
 
     it('replaces the assignments in one transaction, once per distinct user', async () => {
-      selectReturns([{ id: operationId }], [{ id: 'u1' }, { id: 'u2' }]);
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
+      selectReturns([{ id: 'u1' }, { id: 'u2' }]);
 
       await service.setOperationAssignments(operationId, {
         userIds: ['u1', 'u2', 'u1'],
@@ -343,11 +359,11 @@ describe('OperationsService', () => {
     });
 
     it('clears the assignments without validating users or inserting when the list is empty', async () => {
-      selectReturns([{ id: operationId }]);
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
 
       await service.setOperationAssignments(operationId, { userIds: [] });
 
-      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      expect(mockDb.select).not.toHaveBeenCalled();
       expect(txDeleteWhere).toHaveBeenCalledTimes(1);
       expect(tx.insert).not.toHaveBeenCalled();
     });
@@ -355,12 +371,12 @@ describe('OperationsService', () => {
 
   describe('deleteOperation', () => {
     it('answers 404 E046 and checks no usage when the operation does not exist', async () => {
-      selectReturns([]);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(service.deleteOperation(operationId)).rejects.toMatchObject(
         notFound,
       );
-      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      expect(mockDb.select).not.toHaveBeenCalled();
       expect(mockDb.update).not.toHaveBeenCalled();
     });
 
@@ -370,7 +386,10 @@ describe('OperationsService', () => {
     ] as const)(
       'blocks the delete with 409 E248 when %s uses the operation',
       async (_user, bomSteps, routingSteps) => {
-        selectReturns([{ id: operationId }], [...bomSteps], [...routingSteps]);
+        mockDb.query.operations.findFirst.mockResolvedValue({
+          id: operationId,
+        });
+        selectReturns([...bomSteps], [...routingSteps]);
 
         await expect(
           service.deleteOperation(operationId),
@@ -383,7 +402,8 @@ describe('OperationsService', () => {
     );
 
     it('soft deletes an unused operation by stamping deletedAt', async () => {
-      selectReturns([{ id: operationId }], [], []);
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
+      selectReturns([], []);
 
       await service.deleteOperation(operationId);
 

@@ -70,11 +70,11 @@ describe('ItemCategoriesController', () => {
   });
 
   it.each(['getItemCategories', 'getItemCategory'] as const)(
-    'leaves %s public and without a permission',
+    'needs a login for %s, not a permission',
     (handler) => {
       const method = ItemCategoriesController.prototype[handler];
 
-      expect(Reflect.getMetadata(IS_PUBLIC_KEY, method)).toBe(true);
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, method)).toBeUndefined();
       expect(Reflect.getMetadata(PERMISSIONS_KEY, method)).toBeUndefined();
     },
   );

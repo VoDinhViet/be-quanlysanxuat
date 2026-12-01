@@ -118,7 +118,7 @@ describe('UnitsService', () => {
     });
 
     it('should reject a duplicate code with 409 and not insert', async () => {
-      mockDb.select = chainableMock([{ id: 'unit-id-1' }]);
+      mockDb.query.units.findFirst.mockResolvedValue({ id: 'unit-id-1' });
 
       await expect(
         service.createUnit({ code: 'CUON', name: 'Cuộn' }),
@@ -164,8 +164,9 @@ describe('UnitsService', () => {
     });
 
     it('rejects a code taken by another unit with 409 E241 and writes nothing', async () => {
-      mockDb.query.units.findFirst.mockResolvedValue(storedUnit);
-      mockDb.select = chainableMock([{ id: 'other-unit-id' }]);
+      mockDb.query.units.findFirst
+        .mockResolvedValueOnce(storedUnit)
+        .mockResolvedValueOnce({ id: 'other-unit-id' });
 
       await expect(
         service.updateUnit(unitId, { code: 'KG' }),
@@ -196,7 +197,21 @@ describe('UnitsService', () => {
 
       await service.updateUnit(unitId, { name: 'Chiếc' });
 
-      expect(mockDb.select).not.toHaveBeenCalled();
+      expect(mockDb.query.units.findFirst).toHaveBeenCalledTimes(1);
+    });
+
+    it('turns a unique violation from a racing request into 409 E241', async () => {
+      mockDb.query.units.findFirst
+        .mockResolvedValueOnce(storedUnit)
+        .mockResolvedValueOnce(undefined);
+      updateWhere.mockRejectedValue(postgresError('23505'));
+
+      await expect(
+        service.updateUnit(unitId, { code: 'KG' }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E241 },
+      });
     });
 
     it('does not write when every field of the body is undefined', async () => {

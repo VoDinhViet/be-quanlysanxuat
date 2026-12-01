@@ -79,27 +79,27 @@ export class ItemUnitsService {
   }
 
   private async ensureItemExists(itemId: string): Promise<{ unitId: string }> {
-    const existing = await this.db.query.items.findFirst({
+    const item = await this.db.query.items.findFirst({
       columns: { unitId: true },
       where: { id: itemId, deletedAt: { isNull: true } },
     });
 
-    if (!existing) {
+    if (!item) {
       throw new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND);
     }
 
-    return existing;
+    return item;
   }
 
   /** Trùng check tồn tại với `UnitsService` — cố ý không inject qua DI để module này đứng độc lập,
    * cùng khuôn `RoutingsService.ensureOperationExists`. */
   private async ensureUnitExists(unitId: string): Promise<void> {
-    const existing = await this.db.query.units.findFirst({
+    const unit = await this.db.query.units.findFirst({
       columns: { id: true },
       where: { id: unitId },
     });
 
-    if (!existing) {
+    if (!unit) {
       throw new AppException(ErrorCode.E011, HttpStatus.NOT_FOUND);
     }
   }
@@ -108,12 +108,12 @@ export class ItemUnitsService {
     itemId: string,
     unitId: string,
   ): Promise<void> {
-    const existing = await this.db.query.itemUnits.findFirst({
+    const itemUnit = await this.db.query.itemUnits.findFirst({
       columns: { itemId: true },
       where: { itemId, unitId },
     });
 
-    if (!existing) {
+    if (!itemUnit) {
       throw new AppException(ErrorCode.E262, HttpStatus.NOT_FOUND);
     }
   }

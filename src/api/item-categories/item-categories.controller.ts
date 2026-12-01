@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
+import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import { CreateItemCategoryReqDto } from './dto/create-item-category.req.dto';
@@ -25,7 +25,7 @@ export class ItemCategoriesController {
   constructor(private readonly itemCategoriesService: ItemCategoriesService) {}
 
   @Get()
-  @ApiPublic({
+  @ApiAuth({
     type: ItemCategoryResDto,
     summary: 'List item categories (nhóm vật tư)',
     isArray: true,
@@ -37,7 +37,7 @@ export class ItemCategoriesController {
   }
 
   @Get(':itemCategoryId')
-  @ApiPublic({
+  @ApiAuth({
     type: ItemCategoryResDto,
     summary: 'Get item category detail',
   })
