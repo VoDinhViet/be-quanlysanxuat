@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-NestJS 11 modular monolith (Drizzle + Postgres, Redis, BullMQ). Package manager **pnpm**, Node >= 24. Reply to the user in Vietnamese; code and commits in English.
+NestJS 12 modular monolith (Drizzle + Postgres, Redis, BullMQ). Package manager **pnpm**, Node >= 24. Reply to the user in Vietnamese; code and commits in English.
 
 ## Commands
 
@@ -9,7 +9,7 @@ pnpm start:dev          # API at http://localhost:$PORT/api, Swagger at /api-doc
 pnpm build              # nest build (output in dist/src/main)
 pnpm lint               # eslint --fix
 npx tsc --noEmit        # type check; run with lint after coding
-npx jest path/to/file.spec.ts --forceExit   # unit specs next to the code; no DB needed
+pnpm test path/to/file.spec.ts --forceExit   # unit specs next to the code; no DB needed
 pnpm db:generate | db:migrate | db:check-drift
 ```
 

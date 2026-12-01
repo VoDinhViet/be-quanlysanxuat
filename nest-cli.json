@@ -7,17 +7,14 @@
     "assets": [
       {
         "include": "templates/**/*.html",
-        "outDir": "dist/src",
         "watchAssets": true
       },
       {
         "include": "api/items/templates/**/*.xlsx",
-        "outDir": "dist/src",
         "watchAssets": true
       },
       {
         "include": "api/orders/templates/**/*.xlsx",
-        "outDir": "dist/src",
         "watchAssets": true
       }
     ]

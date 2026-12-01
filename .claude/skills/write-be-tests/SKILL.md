@@ -13,7 +13,7 @@ Quy tắc ngắn nằm ở `.claude/rules/testing.md`. Skill này là quy trình
 2. **Đọc controller và service của domain.** Liệt kê từng route với `@Permissions`, DTO, và mọi `AppException` (mã lỗi + HTTP status). Mở `src/constants/error-code.constant.ts` cho tên mã.
 3. **Lập bảng ca test trước khi viết** (xem "Ca bắt buộc"). Mỗi route ít nhất một ca đường vui và một ca lỗi.
 4. **Viết spec theo module:** `<domain>.service.spec.ts` (quy tắc nghiệp vụ, mã lỗi, thứ tự kiểm tra, cái gì được ghi và không được ghi; `DRIZZLE` giả) và `<domain>.controller.spec.ts` (handler chuyển đúng tham số cho service; ghim `@Permissions` và `@Public` từng route). Service lớn (trên 800 dòng) tách nhiều file theo luồng: `<domain>.<luong>.service.spec.ts`. Hàm thuần (`*.query.ts`, `*.export.ts`, tính toán) test thẳng, không cần Nest.
-5. **Chạy:** `npx jest src/api/<domain> --forceExit`, `npx tsc --noEmit`, `npx eslint <file>` (không chạy `pnpm lint` vì nó `--fix` cả repo), `npx prettier --write <file>`.
+5. **Chạy:** `pnpm test src/api/<domain> --forceExit`, `npx tsc --noEmit`, `npx eslint <file>` (không chạy `pnpm lint` vì nó `--fix` cả repo), `npx prettier --write <file>`.
 6. **Review:** gọi `feature-dev:code-reviewer` (brief có đường dẫn file test, domain, rule) hỏi assert có đúng nghiệp vụ không, có ca nào assert rỗng. Tự áp những đề xuất hợp lý; không nhờ agent viết lại cả file.
 7. **Báo cáo** theo mẫu cuối skill. Không commit nếu chưa được yêu cầu.
 
@@ -73,7 +73,7 @@ it.each([['createRole', ['roles:create']]] as const)('guards %s with %j', (handl
 
 ## Lỗi hay gặp
 
-- **Jest không thoát:** thêm `--forceExit` khi chạy `npx jest` tay.
+- **Jest không thoát:** thêm `--forceExit` khi chạy `pnpm test` tay.
 - **`Cannot find module puppeteer` hoặc lỗi ESM:** spec kéo theo `PdfRendererService` mà chưa mock.
 - **Lỗi vòng import `item.res.dto` ↔ `item-ref.res.dto`:** import `./dto/item-ref.res.dto` trước trong spec.
 - **Mock một phần module làm mất export khác (ví dụ enum `DocumentType`):** dùng `...jest.requireActual<object>(path)`.
@@ -86,7 +86,7 @@ it.each([['createRole', ['roles:create']]] as const)('guards %s with %j', (handl
 ```text
 Đợt N: <nhóm> — <domain>
 
-Test: X pass, Y fail, Z todo. Chạy: npx jest src/api/<domain> --forceExit.
+Test: X pass, Y fail, Z todo. Chạy: pnpm test src/api/<domain> --forceExit.
 tsc, eslint: sạch / liệt kê.
 
 Đã phủ: <domain> — <số route có controller spec>/<tổng route>; luồng trạng thái; <số> mã lỗi.

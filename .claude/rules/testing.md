@@ -14,7 +14,7 @@ Do not unit-test SQL by mocking it. Filters, joins, counts and transactions that
 
 ## Run
 
-`npx jest src/api/<domain> --forceExit` for a domain, `npx jest --forceExit` for everything. No database or Redis is needed.
+`pnpm test src/api/<domain> --forceExit` for a domain, `pnpm test --forceExit` for everything. No database or Redis is needed. Always go through `pnpm test`: the Nest 12 packages are ESM-only and the script adds `--experimental-vm-modules`, so a bare `npx jest` fails to load them.
 
 ## What each domain covers
 

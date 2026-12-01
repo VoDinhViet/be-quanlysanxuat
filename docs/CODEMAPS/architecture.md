@@ -3,7 +3,7 @@
 
 **Last Updated:** 2026-11-04
 **Entry Points:** `src/main.ts`, `src/app.module.ts`
-**Stack:** NestJS 11 modular monolith, Drizzle ORM + postgres.js, Redis (Keyv cache + BullMQ connection), pnpm, Node >= 24. Companion: `docs/CODEMAPS/data.md` (schema).
+**Stack:** NestJS 12 modular monolith, Drizzle ORM + postgres.js, Redis (Keyv cache + BullMQ connection), pnpm, Node >= 24. Companion: `docs/CODEMAPS/data.md` (schema).
 
 ## Bootstrap (`src/main.ts`)
 - Lines 1-3: dotenv loads `.env.${NODE_ENV || 'local'}` then `.env`. `ConfigModule.forRoot` (`src/app.module.ts:69`) uses the list `.env.${NODE_ENV||'local'}`, `.env.local`, `.env`; first file wins per key. `pnpm start:dev` sets `NODE_ENV=local`.
@@ -73,6 +73,6 @@ client --HTTP--> helmet/compression/CORS (Express)
 7. Verify with `npx tsc --noEmit` and `pnpm lint`. Project rules: no tests unless asked, no commit unless ordered.
 
 ## Deployment (visible in repo)
-- `Dockerfile` (multi-stage, node:24-bookworm-slim, Chromium from Debian for PDF, `PORT=8003`, user `node`, HEALTHCHECK on `/health`, `CMD node dist/src/main.js`; output path depends on `drizzle.config.ts` being compiled).
+- `Dockerfile` (multi-stage, node:24-bookworm-slim, Chromium from Debian for PDF, `PORT=8003`, user `node`, HEALTHCHECK on `/health`, `CMD node dist/src/main.js`; the output path comes from `rootDir: "."` in `tsconfig.json`).
 - `docker-compose.yml`: services `app` (container `qlsx-backend`, env `.env.production`, binds `127.0.0.1:8003`, uploads bind-mount), `postgres` (postgres:18), `redis` (redis:7-alpine).
 - `nixpacks.toml` (alt build, chromium via nixpkgs); `deploy/`: `remote-deploy.sh`, `backup.sh`, `restore.sh`, `notify-zalo.sh` (Zalo Bot alerts for backup, hand-run for maintenance), `RESTORE.md`, `proxy/` (Caddy), `monitor/`, `local/` (`clone-prod-db.sh`, local compose), `compose.env.example`. Scripts not read; behaviour unverified.

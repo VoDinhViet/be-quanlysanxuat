@@ -1,6 +1,6 @@
 # Quản Lý Sản Xuất API
 
-Backend cho hệ thống quản lý sản xuất. NestJS 11 modular monolith — PostgreSQL + Drizzle ORM, Redis, JWT + RBAC, Swagger. Package manager: **pnpm**.
+Backend cho hệ thống quản lý sản xuất. NestJS 12 modular monolith — PostgreSQL + Drizzle ORM, Redis, JWT + RBAC, Swagger. Package manager: **pnpm**.
 
 ## Yêu cầu
 
@@ -81,9 +81,8 @@ Tốc độ: một lần chạy thường mất khoảng 2–2,5 phút (trước
 - `Dockerfile` đặt layer lớn hiếm đổi (Chromium, `node_modules`) lên trước, layer `dist` nhỏ ở cuối, và gán chủ
   sở hữu bằng `COPY --chown` (không dùng `chown -R`). Nhờ vậy cache build (GitHub Actions cache) và mỗi lần
   kéo image về VPS chỉ phải xử lý vài chục MB. Đừng thêm lại `chown -R` hay `COPY . .` vào stage build.
-- Stage build chỉ copy `tsconfig*.json`, `nest-cli.json`, `drizzle.config.ts` và `src/`. `drizzle.config.ts` bắt
-  buộc phải có: nó làm `rootDir` của `tsc` là thư mục gốc, nên đầu ra mới là `dist/src/main.js` như `CMD`
-  mong đợi. Thêm file/thư mục mà `nest build` cần thì phải copy thêm vào stage này.
+- Stage build chỉ copy `tsconfig*.json`, `nest-cli.json` và `src/`. Đầu ra `dist/src/main.js` như `CMD` mong đợi
+  nhờ `rootDir: "."` trong `tsconfig.json`. Thêm file/thư mục mà `nest build` cần thì phải copy thêm vào stage này.
 - Healthcheck có `start_interval: 3s` nên `docker compose up --wait` xong ngay khi app sẵn sàng (khoảng 4 giây)
   thay vì chờ 30 giây.
 

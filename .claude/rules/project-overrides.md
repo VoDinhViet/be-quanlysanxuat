@@ -48,7 +48,7 @@ How to run them:
 
 ## Hard rules
 
-- **Verify with** `npx tsc --noEmit` and `pnpm lint`. Run the specs of the domain you touched (`npx jest src/api/<domain> --forceExit`). A spec that imports `PdfRendererService` must `jest.mock(...)` it (puppeteer is ESM-only).
+- **Verify with** `npx tsc --noEmit` and `pnpm lint`. Run the specs of the domain you touched (`pnpm test src/api/<domain> --forceExit`). A spec that imports `PdfRendererService` must `jest.mock(...)` it (puppeteer is ESM-only).
 - **Never run destructive scripts or `pnpm db:migrate`** against the remote dev/prod databases without approval. `drizzle-kit` is interactive: ask the user to run it.
 
 ## Project deltas to ECC rules

@@ -17,10 +17,9 @@ FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 # Chỉ copy những gì `nest build` cần (thay vì `COPY . .`) để đổi file ngoài src/ không làm vỡ cache của bước build.
-# drizzle.config.ts phải có mặt: tsconfig.build.json không có `include` nên tsc biên dịch cả file này, và nó
-# (nằm ở thư mục gốc) làm rootDir là thư mục gốc, nhờ đó đầu ra là dist/src/main.js như CMD mong đợi.
-# Thiếu nó rootDir co lại thành src/ và đầu ra thành dist/main.js, container sẽ không khởi động được.
-COPY tsconfig.json tsconfig.build.json nest-cli.json drizzle.config.ts ./
+# Đầu ra là dist/src/main.js như CMD mong đợi nhờ `rootDir: "."` ghi thẳng trong tsconfig.json, không phụ
+# thuộc file nào nằm ở thư mục gốc.
+COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 RUN pnpm run build
 
