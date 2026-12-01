@@ -1,6 +1,4 @@
-import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpStatus } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { compareSync } from 'bcryptjs';
 
@@ -8,6 +6,7 @@ import { generateDocumentCode } from '../../common/utils/document-sequence';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock';
+import { AuthService } from '../auth/auth.service';
 import { PermissionsService } from '../auth/permissions.service';
 import { FilesService } from '../files/files.service';
 import { UsersService } from './users.service';
@@ -27,7 +26,7 @@ describe('UsersService', () => {
   let service: UsersService;
   let permissionsService: { getPermissionCodes: jest.Mock };
   let filesService: { linkFiles: jest.Mock };
-  let cacheManager: { set: jest.Mock };
+  let authService: { revokeCredentialSessions: jest.Mock };
   let transactionInsertValues: jest.Mock;
   let transactionUpdateSet: jest.Mock;
   let mockDb: {
@@ -84,19 +83,15 @@ describe('UsersService', () => {
     };
     permissionsService = { getPermissionCodes: jest.fn() };
     filesService = { linkFiles: jest.fn() };
-    cacheManager = { set: jest.fn() };
+    authService = { revokeCredentialSessions: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         UsersService,
         { provide: DRIZZLE, useValue: mockDb },
+        { provide: AuthService, useValue: authService },
         { provide: PermissionsService, useValue: permissionsService },
         { provide: FilesService, useValue: filesService },
-        { provide: CACHE_MANAGER, useValue: cacheManager },
-        {
-          provide: ConfigService,
-          useValue: { getOrThrow: jest.fn().mockReturnValue('15m') },
-        },
       ],
     }).compile();
     service = moduleRef.get(UsersService);
@@ -454,7 +449,7 @@ describe('UsersService', () => {
       expect(compareSync('new-secret', password)).toBe(true);
     });
 
-    it('marks the credential disabled in the cache so live tokens stop working', async () => {
+    it('revokes the live sessions of a credential that gets disabled', async () => {
       mockDb.query.users.findFirst.mockResolvedValue(existingUser);
       mockDb.query.credentials.findFirst.mockResolvedValue({ id: 'cred-id' });
 
@@ -470,14 +465,12 @@ describe('UsersService', () => {
         actorCredentialId,
       );
 
-      expect(cacheManager.set).toHaveBeenCalledWith(
-        'credential_disabled:cred-id',
-        expect.any(Number),
-        15 * 60 * 1000,
+      expect(authService.revokeCredentialSessions).toHaveBeenCalledWith(
+        'cred-id',
       );
     });
 
-    it('does not touch the cache while the credential stays enabled', async () => {
+    it('keeps the live sessions while the credential stays enabled', async () => {
       mockDb.query.users.findFirst.mockResolvedValue(existingUser);
       mockDb.query.credentials.findFirst.mockResolvedValue({ id: 'cred-id' });
 
@@ -493,7 +486,7 @@ describe('UsersService', () => {
         actorCredentialId,
       );
 
-      expect(cacheManager.set).not.toHaveBeenCalled();
+      expect(authService.revokeCredentialSessions).not.toHaveBeenCalled();
     });
   });
 

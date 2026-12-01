@@ -1,8 +1,5 @@
-import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { hash } from 'bcryptjs';
-import type { Cache } from 'cache-manager';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -18,7 +15,6 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
-import ms from 'ms';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -29,8 +25,6 @@ import {
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { hasFields } from '../../common/utils/object';
 import { getFileTimestamp } from '../../common/utils/time';
-import { AllConfigType } from '../../config/config.type';
-import { CacheKey } from '../../constants/cache.constant';
 import { ErrorCode } from '../../constants/error-code.constant';
 import {
   type PermissionCode,
@@ -49,7 +43,7 @@ import {
   UserStatus,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
-import { createCacheKey } from '../../utils/cache';
+import { AuthService } from '../auth/auth.service';
 import { PermissionsService } from '../auth/permissions.service';
 import { FilesService } from '../files/files.service';
 import { AssignRoleReqDto } from './dto/assign-role.req.dto';
@@ -61,6 +55,7 @@ import { ExportUsersReqDto } from './dto/export-users.req.dto';
 import { GetUsersReqDto } from './dto/get-users.req.dto';
 import { PageUserResDto } from './dto/page-user.res.dto';
 import { GetUserOptionsReqDto } from './dto/get-user-options.req.dto';
+import { UpdateCredentialReqDto } from './dto/update-credential.req.dto';
 import { UpdateUserReqDto } from './dto/update-user.req.dto';
 import { UserRefResDto } from './dto/user-ref.res.dto';
 import { UserResDto } from './dto/user.res.dto';
@@ -73,10 +68,9 @@ export class UsersService {
 
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
+    private readonly authService: AuthService,
     private readonly permissionsService: PermissionsService,
     private readonly filesService: FilesService,
-    private readonly configService: ConfigService<AllConfigType>,
-    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
   async getUsers(
@@ -160,7 +154,7 @@ export class UsersService {
       or(isNull(credentials.isProtected), eq(credentials.isProtected, false)),
     );
 
-    const rows = await this.db
+    const exportedUsers = await this.db
       .select({
         code: users.code,
         fullName: users.fullName,
@@ -186,7 +180,11 @@ export class UsersService {
       .orderBy(desc(users.createdAt))
       .limit(UsersService.MAX_EXPORT_ROWS);
 
-    const buffer = await buildXlsxBuffer('Nhân sự', USER_EXPORT_COLUMNS, rows);
+    const buffer = await buildXlsxBuffer(
+      'Nhân sự',
+      USER_EXPORT_COLUMNS,
+      exportedUsers,
+    );
     const fileName = `nhan-su-${getFileTimestamp()}.xlsx`;
 
     return new StreamableFile(buffer, {
@@ -195,10 +193,8 @@ export class UsersService {
     });
   }
 
-  // Không đòi permission quản lý nhân sự — mirror WarehousesService.getWarehouseOptions, chỉ
-  // để các màn khác (vd. "Người phụ trách" trên PO) chọn được đồng nghiệp đang làm việc. `q`
-  // search theo code/fullName giống getUsers ở trên (ilike, không unaccent — cùng khuôn với
-  // list chính của chính service này).
+  // Không đòi permission quản lý nhân sự: để các màn khác (vd. "Người phụ trách" trên PO) chọn
+  // được đồng nghiệp đang làm việc. `q` tìm theo code/fullName bằng `ilike`, giống `getUsers`.
   async getUserOptions(reqDto: GetUserOptionsReqDto): Promise<UserRefResDto[]> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
@@ -221,7 +217,7 @@ export class UsersService {
   async getCurrentUser(credentialId: string): Promise<CurrentUserResDto> {
     // `fullName` sống ở `users` (bắt buộc gắn kèm — `innerJoin`), `role` ở `roles`, `avatar` ở
     // `files` (qua `users.avatarFileId`) — chỉ `role`/`avatarFile` còn có thể vắng mặt (left join).
-    const [row] = await this.db
+    const [currentUser] = await this.db
       .select({
         id: credentials.id,
         userId: users.id,
@@ -241,11 +237,11 @@ export class UsersService {
       .where(eq(credentials.id, credentialId))
       .limit(1);
 
-    if (!row) {
+    if (!currentUser) {
       throw new AppException(ErrorCode.E002, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(CurrentUserResDto, row, {
+    return plainToInstance(CurrentUserResDto, currentUser, {
       excludeExtraneousValues: true,
     });
   }
@@ -266,11 +262,9 @@ export class UsersService {
     );
   }
 
-  /** `credentials.userId` giờ NOT NULL — thứ tự ghi đảo ngược so với trước (`users` trước,
-   * `credentials` sau, trỏ vào user vừa tạo), khác cách cũ (credential trước để tránh user mồ côi;
-   * giờ chiều mồ côi đã đảo: một `users` không credential luôn hợp lệ). Mọi kiểm tra read-only
-   * (department/position, uniqueness, quyền gán role) chạy trước khi mở transaction
-   * (`.claude/rules/transactions.md`). */
+  /** Ghi `users` trước rồi `credentials` (có `userId` NOT NULL) trong cùng transaction; một user
+   * không có credential là hợp lệ. Mọi kiểm tra read-only (phòng ban/chức vụ, trùng, quyền gán
+   * role) chạy trước khi mở transaction. */
   async createUser(
     reqDto: CreateUserReqDto,
     actorCredentialId: string,
@@ -348,9 +342,8 @@ export class UsersService {
     }
 
     // `credential` không có cột trên `users` — peel ra khỏi spread trước khi ghi hồ sơ. Không
-    // gửi `credential` thì không đụng bảng `credentials` chút nào — user chưa có tài khoản đăng
-    // nhập vẫn sửa được hồ sơ bình thường (trước đây `credentialEnabled` bắt buộc trên DTO nên
-    // mọi lần PATCH đều đòi có credential sẵn, E032, kể cả khi chỉ sửa `note`).
+    // gửi `credential` thì không đụng bảng `credentials` chút nào, nên user chưa có tài khoản
+    // đăng nhập vẫn sửa được hồ sơ.
     const { credential, ...userFields } = reqDto;
 
     const linkedCredential = credential
@@ -361,25 +354,10 @@ export class UsersService {
       : null;
 
     if (credential) {
-      // Chưa có credential thì đây là tạo mới — mật khẩu bắt buộc (E207), khác nhánh sửa
-      // credential sẵn có (bỏ trống = giữ mật khẩu cũ).
-      if (!linkedCredential && !credential.password) {
-        throw new AppException(ErrorCode.E207, HttpStatus.BAD_REQUEST);
-      }
-      if (credential.roleId) {
-        await this.resolveRoleForAssignment(
-          credential.roleId,
-          actorCredentialId,
-        );
-      }
-      // Tuần tự, không Promise.all — cùng lý do ở createUser (thứ tự báo lỗi phải xác định).
-      await this.validateCredentialUsernameUniqueness(
-        credential.username,
+      await this.ensureCredentialChangeAllowed(
+        credential,
         linkedCredential?.id,
-      );
-      await this.validateCredentialEmailUniqueness(
-        credential.email,
-        linkedCredential?.id,
+        actorCredentialId,
       );
     }
 
@@ -429,20 +407,39 @@ export class UsersService {
       );
     });
 
-    // Access token đã phát còn sống tới khi hết hạn. Lưu mốc tắt để `verifyAccessToken` loại mọi
-    // token phát trước mốc đó; bật lại không cần xoá khoá vì token mới có `iat` sau mốc. Ghi sau
-    // khi commit để rollback không để lại mốc tắt cho một credential vẫn đang bật.
+    // Thu hồi sau khi commit để rollback không khóa phiên của một credential vẫn đang bật.
     if (linkedCredential && credential?.credentialEnabled === false) {
-      const jwtTokenExpiresIn = this.configService.getOrThrow(
-        'auth.jwtTokenExpiresIn',
-        { infer: true },
-      );
-      await this.cacheManager.set(
-        createCacheKey(CacheKey.CREDENTIAL_DISABLED, linkedCredential.id),
-        Date.now(),
-        ms(jwtTokenExpiresIn),
-      );
+      await this.authService.revokeCredentialSessions(linkedCredential.id);
     }
+  }
+
+  /**
+   * Kiểm tra mọi điều kiện trước khi cấp hoặc sửa tài khoản đăng nhập của một user.
+   *
+   * Rules:
+   * - Chưa có credential thì đây là cấp mới: mật khẩu bắt buộc (E207). Sửa credential sẵn có thì
+   *   bỏ trống mật khẩu là giữ mật khẩu cũ.
+   * - Username kiểm trước email, tuần tự, để thứ tự báo lỗi xác định khi trùng cả hai.
+   */
+  private async ensureCredentialChangeAllowed(
+    credential: UpdateCredentialReqDto,
+    linkedCredentialId: string | undefined,
+    actorCredentialId: string,
+  ): Promise<void> {
+    if (!linkedCredentialId && !credential.password) {
+      throw new AppException(ErrorCode.E207, HttpStatus.BAD_REQUEST);
+    }
+    if (credential.roleId) {
+      await this.resolveRoleForAssignment(credential.roleId, actorCredentialId);
+    }
+    await this.validateCredentialUsernameUniqueness(
+      credential.username,
+      linkedCredentialId,
+    );
+    await this.validateCredentialEmailUniqueness(
+      credential.email,
+      linkedCredentialId,
+    );
   }
 
   /**
@@ -459,20 +456,16 @@ export class UsersService {
     reqDto: AssignRoleReqDto,
     actorCredentialId: string,
   ): Promise<void> {
-    const user = await this.db.query.users.findFirst({
-      columns: { id: true },
-      where: eq(users.id, userId),
-    });
-
-    if (!user) {
-      throw new AppException(ErrorCode.E012, HttpStatus.NOT_FOUND);
-    }
+    await this.ensureUserExists(userId);
 
     const linkedCredential = await this.ensureCredentialLinked(userId);
 
     await this.resolveRoleForAssignment(reqDto.roleId, actorCredentialId);
 
-    await this.applyRoleToCredential(linkedCredential.id, reqDto.roleId);
+    await this.db
+      .update(credentials)
+      .set({ roleId: reqDto.roleId })
+      .where(eq(credentials.id, linkedCredential.id));
   }
 
   /**
@@ -487,9 +480,12 @@ export class UsersService {
     roleId: string,
     actorCredentialId: string,
   ): Promise<void> {
-    await this.ensureActorMayManageRoles(actorCredentialId);
+    const actorPermissions =
+      await this.permissionsService.getPermissionCodes(actorCredentialId);
+
+    this.ensureActorMayManageRoles(actorPermissions);
     const role = await this.ensureRoleExists(roleId);
-    await this.ensureActorMayAssign(role.permissions, actorCredentialId);
+    this.ensureActorMayAssign(role.permissions, actorPermissions);
   }
 
   /**
@@ -503,12 +499,7 @@ export class UsersService {
    * - `system:manage` passes, mirroring `PermissionsGuard` — otherwise a Super Admin would be
    *   blocked by this service despite passing every route guard.
    */
-  private async ensureActorMayManageRoles(
-    actorCredentialId: string,
-  ): Promise<void> {
-    const actorPermissions =
-      await this.permissionsService.getPermissionCodes(actorCredentialId);
-
+  private ensureActorMayManageRoles(actorPermissions: PermissionCode[]): void {
     const mayManage =
       actorPermissions.includes(SUPER_PERMISSION) ||
       actorPermissions.includes('roles:update');
@@ -535,28 +526,14 @@ export class UsersService {
     return credential;
   }
 
-  private async applyRoleToCredential(
-    credentialId: string,
-    roleId: string,
-  ): Promise<void> {
-    await this.db
-      .update(credentials)
-      .set({ roleId })
-      .where(eq(credentials.id, credentialId));
-  }
-
-  private async ensureActorMayAssign(
+  private ensureActorMayAssign(
     rolePermissions: PermissionCode[],
-    actorCredentialId: string,
-  ): Promise<void> {
-    if (!rolePermissions.includes(SUPER_PERMISSION)) {
-      return;
-    }
-
-    const actorPermissions =
-      await this.permissionsService.getPermissionCodes(actorCredentialId);
-
-    if (!actorPermissions.includes(SUPER_PERMISSION)) {
+    actorPermissions: PermissionCode[],
+  ): void {
+    if (
+      rolePermissions.includes(SUPER_PERMISSION) &&
+      !actorPermissions.includes(SUPER_PERMISSION)
+    ) {
       throw new AppException(ErrorCode.E034, HttpStatus.FORBIDDEN);
     }
   }
@@ -692,13 +669,12 @@ export class UsersService {
     idNumber: string,
     ignoredUserId?: string,
   ): Promise<void> {
-    const where = ignoredUserId
-      ? and(eq(users.idNumber, idNumber), ne(users.id, ignoredUserId))
-      : eq(users.idNumber, idNumber);
-
     const existing = await this.db.query.users.findFirst({
       columns: { id: true },
-      where,
+      where: and(
+        eq(users.idNumber, idNumber),
+        ignoredUserId ? ne(users.id, ignoredUserId) : undefined,
+      ),
     });
 
     if (existing) {
@@ -714,12 +690,12 @@ export class UsersService {
       .select({ id: credentials.id })
       .from(credentials)
       .where(
-        ignoredCredentialId
-          ? and(
-              eq(sql`lower(${credentials.username})`, username.toLowerCase()),
-              ne(credentials.id, ignoredCredentialId),
-            )
-          : eq(sql`lower(${credentials.username})`, username.toLowerCase()),
+        and(
+          eq(sql`lower(${credentials.username})`, username.toLowerCase()),
+          ignoredCredentialId
+            ? ne(credentials.id, ignoredCredentialId)
+            : undefined,
+        ),
       )
       .limit(1);
 
@@ -736,12 +712,12 @@ export class UsersService {
       .select({ id: credentials.id })
       .from(credentials)
       .where(
-        ignoredCredentialId
-          ? and(
-              eq(credentials.email, email),
-              ne(credentials.id, ignoredCredentialId),
-            )
-          : eq(credentials.email, email),
+        and(
+          eq(credentials.email, email),
+          ignoredCredentialId
+            ? ne(credentials.id, ignoredCredentialId)
+            : undefined,
+        ),
       )
       .limit(1);
 
