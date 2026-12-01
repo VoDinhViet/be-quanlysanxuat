@@ -1,7 +1,3 @@
-import * as dotenv from 'dotenv';
-dotenv.config({ path: `.env.${process.env.NODE_ENV || 'local'}` });
-dotenv.config(); // Fallback for .env
-
 import {
   ClassSerializerInterceptor,
   HttpStatus,
@@ -25,6 +21,7 @@ import { AllConfigType } from './config/config.type';
 import { setupSwagger } from './utils/swagger';
 
 let cachedServer: Express | null = null;
+let listenPort = 3000;
 
 export async function bootstrap(): Promise<Express> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -40,6 +37,7 @@ export async function bootstrap(): Promise<Express> {
   app.use(compression());
 
   const configService = app.get(ConfigService<AllConfigType>);
+  listenPort = configService.getOrThrow('app.port', { infer: true });
 
   app.enableCors({
     origin: configService.getOrThrow('app.corsOrigin', { infer: true }),
@@ -96,10 +94,9 @@ export default async function handler(req: Request, res: Response) {
 
 if (require.main === module) {
   getServer().then((instance) => {
-    const port = process.env.PORT || 3000;
-    instance.listen(port);
+    instance.listen(listenPort);
     Logger.log(
-      `Application is running on: http://localhost:${port}/api`,
+      `Application is running on: http://localhost:${listenPort}/api`,
       'Bootstrap',
     );
   });

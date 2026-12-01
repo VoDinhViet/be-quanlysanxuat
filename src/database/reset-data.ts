@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, rmSync } from 'fs';
 import { join, resolve } from 'path';
 
-import * as dotenv from 'dotenv';
-dotenv.config({ path: `.env.${process.env.NODE_ENV || 'local'}` });
-dotenv.config();
-
 import postgres from 'postgres';
+
+import { loadEnvFiles } from '../config/env-files';
+
+loadEnvFiles();
 
 /**
  * Wipe dữ liệu nghiệp vụ ở DB dev (orders, production, inventory, QC, purchasing...), giữ lại một

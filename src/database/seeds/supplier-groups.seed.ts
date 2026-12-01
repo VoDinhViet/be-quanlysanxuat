@@ -1,13 +1,12 @@
-import * as dotenv from 'dotenv';
-dotenv.config({ path: `.env.${process.env.NODE_ENV || 'local'}` });
-dotenv.config();
-
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
+import { loadEnvFiles } from '../../config/env-files';
 import * as schema from '../schemas';
 import { supplierGroups } from '../schemas/suppliers/supplier-groups';
+
+loadEnvFiles();
 
 const SUPPLIER_GROUPS = [
   {

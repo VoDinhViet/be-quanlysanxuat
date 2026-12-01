@@ -1,8 +1,7 @@
 import { defineConfig } from 'drizzle-kit';
-import * as dotenv from 'dotenv';
+import { loadEnvFiles } from './src/config/env-files';
 
-dotenv.config({ path: `.env.${process.env.NODE_ENV || 'local'}` });
-dotenv.config();
+loadEnvFiles();
 
 export default defineConfig({
   schema: './src/database/schemas/index.ts',

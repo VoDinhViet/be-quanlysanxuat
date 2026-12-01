@@ -6,6 +6,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AllConfigType } from './config/config.type';
+import { getEnvFilePaths } from './config/env-files';
 import { BomDirectsModule } from './api/bom-directs/bom-directs.module';
 import { BomOperationsModule } from './api/bom-operations/bom-operations.module';
 import { BomsModule } from './api/boms/boms.module';
@@ -69,11 +70,7 @@ import { UsersModule } from './api/users/users.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
-      envFilePath: [
-        `.env.${process.env.NODE_ENV || 'local'}`,
-        '.env.local',
-        '.env',
-      ],
+      envFilePath: getEnvFilePaths(),
       load: [
         appConfig,
         authConfig,
