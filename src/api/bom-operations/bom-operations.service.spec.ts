@@ -1,5 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/postgres-js';
 
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -190,6 +193,32 @@ describe('BomOperationsService', () => {
         totalRecords: 11,
         totalPages: 3,
       });
+    });
+
+    it('matches the operation through an uncorrelated subquery, not a column findMany cannot see', async () => {
+      // `findMany` chỉ nạp `operation` qua `with`, nên `where` không được tham chiếu cột `operations`.
+      const queryBuilderDb = drizzle.mock();
+      mockDb.select.mockImplementation((fields: SelectedFields): unknown =>
+        'total' in fields
+          ? chainable([{ total: 0 }])
+          : queryBuilderDb.select(fields),
+      );
+
+      await service.getBomOperations(itemId, bomItemId, {
+        limit: 5,
+        page: 1,
+        offset: 0,
+        q: 'laser',
+      });
+
+      const { where } = (
+        mockDb.query.bomOperations.findMany.mock.calls[0] as unknown[]
+      )[0] as { where: SQL };
+      const { sql, params } = new PgDialect().sqlToQuery(where);
+      expect(sql).toContain(
+        '"bom_operations"."operation_id" in (select "id" from "operations" where',
+      );
+      expect(params).toEqual([bomItemId, '%laser%', '%laser%']);
     });
 
     it('does not leak columns outside the response shape', async () => {

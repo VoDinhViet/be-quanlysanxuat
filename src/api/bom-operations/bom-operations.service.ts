@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, or } from 'drizzle-orm';
 
 import { BomsService } from '../boms/boms.service';
 import {
@@ -46,10 +46,19 @@ export class BomOperationsService {
     const where = and(
       eq(bomOperations.bomItemId, bomItemId),
       isNull(bomOperations.deletedAt),
+      // `findMany` không join `operations` (chỉ nạp qua `with`), nên lọc bằng truy vấn con trả về id.
       keyword
-        ? or(
-            unaccentILike(operations.code, keyword),
-            unaccentILike(operations.name, keyword),
+        ? inArray(
+            bomOperations.operationId,
+            this.db
+              .select({ id: operations.id })
+              .from(operations)
+              .where(
+                or(
+                  unaccentILike(operations.code, keyword),
+                  unaccentILike(operations.name, keyword),
+                ),
+              ),
           )
         : undefined,
     );
@@ -62,11 +71,7 @@ export class BomOperationsService {
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db
-        .select({ total: count() })
-        .from(bomOperations)
-        .innerJoin(operations, eq(bomOperations.operationId, operations.id))
-        .where(where),
+      this.db.select({ total: count() }).from(bomOperations).where(where),
     ]);
 
     return new OffsetPaginatedDto(

@@ -53,6 +53,6 @@ export class CreateOutboundOrderReqDto {
   })
   readonly vehicle?: string | null;
 
-  @ClassField(() => OutboundOrderItemReqDto, { each: true })
+  @ClassField(() => OutboundOrderItemReqDto, { each: true, minItems: 1 })
   readonly items!: OutboundOrderItemReqDto[];
 }

@@ -1,5 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/postgres-js';
 
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -184,6 +187,36 @@ describe('RoutingsService', () => {
         totalRecords: 12,
         totalPages: 3,
       });
+    });
+  });
+
+  describe('getOperations keyword filter', () => {
+    it('matches the operation through an uncorrelated subquery, not a column findMany cannot see', async () => {
+      // `findMany` chỉ nạp `operation` qua `with`, nên `where` không được tham chiếu cột `operations`.
+      const queryBuilderDb = drizzle.mock();
+      mockDb.select
+        .mockReturnValueOnce(chainable([{ id: bomId }]))
+        .mockImplementation((fields: SelectedFields): unknown =>
+          'total' in fields
+            ? chainable([{ total: 0 }])
+            : queryBuilderDb.select(fields),
+        );
+
+      await service.getOperations(itemId, {
+        limit: 10,
+        page: 1,
+        offset: 0,
+        q: 'laser',
+      });
+
+      const { where } = (
+        mockDb.query.routingOperations.findMany.mock.calls[0] as unknown[]
+      )[0] as { where: SQL };
+      const { sql, params } = new PgDialect().sqlToQuery(where);
+      expect(sql).toContain(
+        '"routing_operations"."operation_id" in (select "id" from "operations" where',
+      );
+      expect(params).toEqual([bomId, '%laser%', '%laser%']);
     });
   });
 

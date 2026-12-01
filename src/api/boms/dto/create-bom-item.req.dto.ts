@@ -58,6 +58,7 @@ export class CreateBomItemReqDto {
 
   @NumberField({
     isPositive: true,
+    max: 999_999.999999,
     description:
       'SL — nguyên nếu type là COMPONENT (E055 nếu lẻ), có thể lẻ nếu type là DIRECT',
   })

@@ -53,6 +53,7 @@ export class UpdateOutboundOrderReqDto {
 
   @ClassField(() => OutboundOrderItemReqDto, {
     each: true,
+    minItems: 1,
     description:
       'Dòng giao hàng — replace-all, phải gửi lại toàn bộ; khách hàng của phiếu không sửa được',
   })

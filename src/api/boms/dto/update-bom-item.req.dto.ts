@@ -19,6 +19,7 @@ export class UpdateBomItemReqDto {
 
   @NumberFieldOptional({
     isPositive: true,
+    max: 999_999.999999,
     description:
       'SL — nguyên nếu node là COMPONENT (E055 nếu lẻ), có thể lẻ nếu là DIRECT',
   })
