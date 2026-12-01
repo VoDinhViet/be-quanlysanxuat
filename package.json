@@ -20,7 +20,7 @@
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
-    "test:debug": "node --experimental-vm-modules --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+    "test:debug": "node --experimental-vm-modules --inspect-brk -r ts-node/register node_modules/.bin/jest --runInBand",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check-drift": "ts-node src/database/scripts/check-migration-drift.ts",
@@ -45,10 +45,10 @@
     "@nestjs/serve-static": "^12.0.0",
     "@nestjs/swagger": "^12.0.0",
     "@nestjs/terminus": "^12.0.0",
-    "@nestjs/throttler": "^6.7.1",
+    "@nestjs/throttler": "^6.8.0",
     "@types/compression": "^1.8.1",
     "bcryptjs": "^3.0.3",
-    "bullmq": "^5.76.8",
+    "bullmq": "^6.7.10",
     "bwip-js": "^4.11.4",
     "cache-manager": "^7.2.8",
     "class-transformer": "^0.5.1",
@@ -70,17 +70,14 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "swagger-ui-express": "^5.0.1",
-    "uuid": "^14.0.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.5",
-    "@eslint/js": "^9.39.4",
+    "@eslint/js": "^10.0.1",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.0",
-    "@types/bcryptjs": "^3.0.0",
-    "@types/cache-manager": "^5.0.0",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/lodash": "^4.17.24",
@@ -88,9 +85,8 @@
     "@types/multer": "^2.1.0",
     "@types/node": "^24.12.4",
     "@types/supertest": "^7.2.0",
-    "@types/uuid": "^11.0.0",
     "drizzle-kit": "1.0.0-rc.6",
-    "eslint": "^9.39.4",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.5",
     "globals": "^17.6.0",
@@ -98,11 +94,11 @@
     "prettier": "^3.8.3",
     "source-map-support": "^0.5.21",
     "supertest": "^7.2.2",
-    "ts-jest": "^29.4.9",
+    "ts-jest": "^29.4.15",
     "ts-loader": "^9.5.7",
     "ts-node": "^10.9.2",
-    "typescript": "^6.0.0",
-    "typescript-eslint": "^8.59.3"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -120,9 +116,6 @@
         }
       ]
     },
-    "transformIgnorePatterns": [
-      "/node_modules/(?!\\.pnpm/drizzle-orm@|drizzle-orm/)"
-    ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],

@@ -93,7 +93,7 @@ export default async function handler(req: Request, res: Response) {
 }
 
 if (require.main === module) {
-  getServer().then((instance) => {
+  void getServer().then((instance) => {
     instance.listen(listenPort);
     Logger.log(
       `Application is running on: http://localhost:${listenPort}/api`,

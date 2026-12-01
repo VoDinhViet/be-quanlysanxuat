@@ -1,10 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import {
-  HealthCheckError,
-  HealthCheckService,
-  TerminusModule,
-} from '@nestjs/terminus';
+import { HealthCheckService, TerminusModule } from '@nestjs/terminus';
 
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
@@ -69,11 +65,9 @@ describe('HealthController', () => {
   });
 
   it('answers 503 listing the service that is down, while the other stays up', async () => {
-    redisHealthIndicator.isHealthy.mockRejectedValue(
-      new HealthCheckError('redis down', {
-        redis: { status: 'down', message: 'ECONNREFUSED' },
-      }),
-    );
+    redisHealthIndicator.isHealthy.mockResolvedValue({
+      redis: { status: 'down', message: 'ECONNREFUSED' },
+    });
 
     const error = await controller.check().then(
       () => undefined,
@@ -90,11 +84,9 @@ describe('HealthController', () => {
   });
 
   it('still runs the Redis check when the database check fails', async () => {
-    databaseHealthIndicator.isHealthy.mockRejectedValue(
-      new HealthCheckError('db down', {
-        database: { status: 'down', message: 'timeout' },
-      }),
-    );
+    databaseHealthIndicator.isHealthy.mockResolvedValue({
+      database: { status: 'down', message: 'timeout' },
+    });
 
     await expect(controller.check()).rejects.toBeInstanceOf(
       ServiceUnavailableException,

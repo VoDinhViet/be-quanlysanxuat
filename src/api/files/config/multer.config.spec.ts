@@ -50,7 +50,7 @@ describe('multerOptions', () => {
   it('defaults the coarse size ceiling to 95MB', () => {
     const options = loadMulterOptions({});
 
-    expect(options.limits?.fileSize).toBe(DEFAULT_CAP);
+    expect(options.limits).toMatchObject({ fileSize: DEFAULT_CAP });
   });
 
   it('uses the larger of the image and document caps', () => {
@@ -63,7 +63,7 @@ describe('multerOptions', () => {
       document: '2000',
     });
 
-    expect(documentLarger.limits?.fileSize).toBe(5000);
-    expect(imageLarger.limits?.fileSize).toBe(9000);
+    expect(documentLarger.limits).toMatchObject({ fileSize: 5000 });
+    expect(imageLarger.limits).toMatchObject({ fileSize: 9000 });
   });
 });
