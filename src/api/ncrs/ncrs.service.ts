@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
@@ -195,7 +195,7 @@ export class NcrsService {
     }
 
     await this.db.transaction(async (tx) => {
-      await tx
+      const updatedNcrs = await tx
         .update(ncrs)
         .set({
           ngQty,
@@ -208,7 +208,16 @@ export class NcrsService {
           departmentId: reqDto.departmentId,
           reworkOperationIds: reqDto.reworkOperationIds,
         })
-        .where(eq(ncrs.id, ncrId));
+        .where(
+          and(
+            eq(ncrs.id, ncrId),
+            inArray(ncrs.status, [NcrStatus.OPEN, NcrStatus.REJECTED]),
+          ),
+        )
+        .returning({ id: ncrs.id });
+      if (!updatedNcrs.length) {
+        throw new AppException(ErrorCode.E301, HttpStatus.CONFLICT);
+      }
 
       await this.log(tx, ncrId, NcrLogAction.UPDATED, 'Cập nhật NCR', userId);
     });
@@ -229,15 +238,13 @@ export class NcrsService {
     }
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(ncrs)
-        .set({
-          status: NcrStatus.PENDING_APPROVAL,
-          submittedBy: userId,
-          submittedAt: new Date(),
-          rejectionReason: null,
-        })
-        .where(eq(ncrs.id, ncrId));
+      await this.transitionStatus(
+        tx,
+        ncrId,
+        [NcrStatus.OPEN, NcrStatus.REJECTED],
+        NcrStatus.PENDING_APPROVAL,
+        { submittedBy: userId, submittedAt: new Date(), rejectionReason: null },
+      );
 
       await this.log(
         tx,
@@ -254,14 +261,13 @@ export class NcrsService {
     this.ensureStatus(ncr, [NcrStatus.PENDING_APPROVAL]);
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(ncrs)
-        .set({
-          status: NcrStatus.APPROVED,
-          approvedBy: userId,
-          approvedAt: new Date(),
-        })
-        .where(eq(ncrs.id, ncrId));
+      await this.transitionStatus(
+        tx,
+        ncrId,
+        [NcrStatus.PENDING_APPROVAL],
+        NcrStatus.APPROVED,
+        { approvedBy: userId, approvedAt: new Date() },
+      );
 
       await this.log(tx, ncrId, NcrLogAction.APPROVED, 'Duyệt NCR', userId);
     });
@@ -276,10 +282,13 @@ export class NcrsService {
     this.ensureStatus(ncr, [NcrStatus.PENDING_APPROVAL]);
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(ncrs)
-        .set({ status: NcrStatus.REJECTED, rejectionReason: reqDto.reason })
-        .where(eq(ncrs.id, ncrId));
+      await this.transitionStatus(
+        tx,
+        ncrId,
+        [NcrStatus.PENDING_APPROVAL],
+        NcrStatus.REJECTED,
+        { rejectionReason: reqDto.reason },
+      );
 
       await this.log(
         tx,
@@ -300,10 +309,13 @@ export class NcrsService {
     }
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(ncrs)
-        .set({ status: NcrStatus.CLOSED, closedAt: new Date() })
-        .where(eq(ncrs.id, ncrId));
+      await this.transitionStatus(
+        tx,
+        ncrId,
+        [NcrStatus.APPROVED],
+        NcrStatus.CLOSED,
+        { closedAt: new Date() },
+      );
 
       await this.log(tx, ncrId, NcrLogAction.CLOSED, 'Đóng NCR', userId);
     });
@@ -317,10 +329,12 @@ export class NcrsService {
     await this.ensureProcessableNcr(ncrId, [NcrStatus.APPROVED]);
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(ncrs)
-        .set({ status: NcrStatus.PENDING_QC })
-        .where(eq(ncrs.id, ncrId));
+      await this.transitionStatus(
+        tx,
+        ncrId,
+        [NcrStatus.APPROVED],
+        NcrStatus.PENDING_QC,
+      );
 
       await this.log(
         tx,
@@ -354,19 +368,29 @@ export class NcrsService {
       throw new AppException(ErrorCode.E307, HttpStatus.BAD_REQUEST);
     }
 
-    const existingProductionOrder =
-      await this.db.query.productionOrders.findFirst({
-        columns: { id: true },
-        where: and(
-          eq(productionOrders.ncrId, ncrId),
-          eq(productionOrders.ncrAction, reqDto.action),
-        ),
-      });
-    if (existingProductionOrder) {
-      throw new AppException(ErrorCode.E306, HttpStatus.CONFLICT);
-    }
-
     await this.db.transaction(async (tx) => {
+      // Khoá dòng NCR rồi mới kiểm trùng: hai yêu cầu đồng thời cùng qua kiểm tra ngoài transaction
+      // sẽ cùng tạo LSX, vì `IN_PROGRESS → IN_PROGRESS` không đổi trạng thái để chặn bên sau.
+      await tx
+        .select({ id: ncrs.id })
+        .from(ncrs)
+        .where(eq(ncrs.id, ncrId))
+        .for('update');
+
+      const [existingProductionOrder] = await tx
+        .select({ id: productionOrders.id })
+        .from(productionOrders)
+        .where(
+          and(
+            eq(productionOrders.ncrId, ncrId),
+            eq(productionOrders.ncrAction, reqDto.action),
+          ),
+        )
+        .limit(1);
+      if (existingProductionOrder) {
+        throw new AppException(ErrorCode.E306, HttpStatus.CONFLICT);
+      }
+
       const code = await generateDocumentCode(
         tx,
         DocumentType.PRODUCTION_ORDER,
@@ -400,10 +424,12 @@ export class NcrsService {
         content: `Tạo LSX phụ từ ${ncr.code}`,
         performedBy: userId,
       });
-      await tx
-        .update(ncrs)
-        .set({ status: NcrStatus.IN_PROGRESS })
-        .where(eq(ncrs.id, ncrId));
+      await this.transitionStatus(
+        tx,
+        ncrId,
+        [NcrStatus.APPROVED, NcrStatus.IN_PROGRESS],
+        NcrStatus.IN_PROGRESS,
+      );
       await this.log(
         tx,
         ncrId,
@@ -430,14 +456,6 @@ export class NcrsService {
       throw new AppException(ErrorCode.E311, HttpStatus.BAD_REQUEST);
     }
 
-    const remainingQty =
-      getProcessingQty(ncr) -
-      (await getNcrRequestedReinspectionQty(this.db, ncrId));
-    const quantity = reqDto.quantity ?? remainingQty;
-    if (quantity <= 0 || quantity > remainingQty) {
-      throw new AppException(ErrorCode.E308, HttpStatus.BAD_REQUEST);
-    }
-
     const finalOperation = await getJobFinalOperation(
       this.db,
       ncr.productionJobId,
@@ -448,6 +466,22 @@ export class NcrsService {
     const operationId = finalOperation.operationId;
 
     await this.db.transaction(async (tx) => {
+      // Khoá dòng NCR rồi mới tính SL còn được xin OQC: hai yêu cầu đồng thời cùng đọc một SL đã xin
+      // sẽ cùng vượt trần `E308`.
+      await tx
+        .select({ id: ncrs.id })
+        .from(ncrs)
+        .where(eq(ncrs.id, ncrId))
+        .for('update');
+
+      const remainingQty =
+        getProcessingQty(ncr) -
+        (await getNcrRequestedReinspectionQty(tx, ncrId));
+      const quantity = reqDto.quantity ?? remainingQty;
+      if (quantity <= 0 || quantity > remainingQty) {
+        throw new AppException(ErrorCode.E308, HttpStatus.BAD_REQUEST);
+      }
+
       const requestedAt = new Date();
       await tx.insert(qualityInspections).values({
         quantity,
@@ -461,10 +495,12 @@ export class NcrsService {
         status: QualityInspectionStatus.DRAFT,
         createdBy: userId,
       });
-      await tx
-        .update(ncrs)
-        .set({ status: NcrStatus.PENDING_QC })
-        .where(eq(ncrs.id, ncrId));
+      await this.transitionStatus(
+        tx,
+        ncrId,
+        [NcrStatus.APPROVED, NcrStatus.PENDING_QC],
+        NcrStatus.PENDING_QC,
+      );
       await this.log(
         tx,
         ncrId,
@@ -526,6 +562,26 @@ export class NcrsService {
     }
 
     return ncr;
+  }
+
+  /** UPDATE chỉ khi NCR còn đúng ở `fromStatuses`: kiểm tra và ghi cùng một câu lệnh nên hai thao
+   * tác đồng thời (duyệt vs từ chối, gửi duyệt vs sửa) không ghi đè nhau; bên thua nhận `E301`. */
+  private async transitionStatus(
+    tx: DbTransaction,
+    ncrId: string,
+    fromStatuses: readonly NcrStatus[],
+    toStatus: NcrStatus,
+    stampFields: Partial<typeof ncrs.$inferInsert> = {},
+  ): Promise<void> {
+    const transitionedNcrs = await tx
+      .update(ncrs)
+      .set({ ...stampFields, status: toStatus })
+      .where(and(eq(ncrs.id, ncrId), inArray(ncrs.status, [...fromStatuses])))
+      .returning({ id: ncrs.id });
+
+    if (!transitionedNcrs.length) {
+      throw new AppException(ErrorCode.E301, HttpStatus.CONFLICT);
+    }
   }
 
   private ensureStatus(ncr: NcrSelect, statuses: NcrStatus[]): void {

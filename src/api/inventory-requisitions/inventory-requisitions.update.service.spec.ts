@@ -14,7 +14,7 @@ import {
   InventoryRequisitionType,
   ProductionJobStatus,
 } from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
 import { InventoryRequisitionsService } from './inventory-requisitions.service';
 import {
@@ -54,7 +54,7 @@ type Store = {
 };
 
 const makeStore = (): Store => {
-  const setValues = chainableMock(undefined);
+  const setValues = chainableMock([{ id: 'updated-id' }]);
   const insertValues = chainableMock([{ id: 'inserted-id' }]);
   return {
     query: {
@@ -67,7 +67,7 @@ const makeStore = (): Store => {
     select: jest.fn(),
     insert: jest.fn(() => ({ values: insertValues })),
     update: jest.fn(() => ({ set: setValues })),
-    delete: chainableMock(undefined),
+    delete: chainableMock([{ id: 'deleted-id' }]),
     setValues,
     insertValues,
   };
@@ -167,9 +167,7 @@ describe('InventoryRequisitionsService update, delete, send', () => {
       ...overrides,
     });
     const givenExisting = (overrides: Record<string, unknown> = {}) =>
-      tx.query.inventoryRequisitions.findFirst.mockResolvedValue(
-        existing(overrides),
-      );
+      (tx.select = chainableMock([existing(overrides)]));
     const updateFails = async (
       body: Record<string, unknown>,
       expected: { status: number; errorCode: string },
@@ -182,7 +180,7 @@ describe('InventoryRequisitionsService update, delete, send', () => {
     };
 
     it('rejects an unknown requisition with 404 E223 and writes nothing', async () => {
-      tx.query.inventoryRequisitions.findFirst.mockResolvedValue(undefined);
+      tx.select = chainableMock([]);
 
       await updateFails(updateBody(), {
         status: HttpStatus.NOT_FOUND,
@@ -205,6 +203,17 @@ describe('InventoryRequisitionsService update, delete, send', () => {
       });
       expectNothingWritten(tx);
       expect(tx.query.items.findMany).not.toHaveBeenCalled();
+    });
+
+    it('reads the requisition through the locking select before it writes anything', async () => {
+      givenExisting({ status: InventoryRequisitionStatus.REJECTED });
+
+      await service.updateInventoryRequisition(requisitionId, updateBody());
+
+      expect(tx.query.inventoryRequisitions.findFirst).not.toHaveBeenCalled();
+      expect(tx.select.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.update.mock.invocationCallOrder[0],
+      );
     });
 
     it('replaces the header fields and all lines of a DRAFT requisition', async () => {
@@ -438,6 +447,15 @@ describe('InventoryRequisitionsService update, delete, send', () => {
       expect(mockDb.delete).not.toHaveBeenCalled();
     });
 
+    it('rejects with 409 E224 when the requisition was sent for approval before the delete ran', async () => {
+      givenStatus(InventoryRequisitionStatus.DRAFT);
+      mockDb.delete = chainableMock([]);
+
+      expect(
+        await errorOf(service.deleteInventoryRequisition(requisitionId)),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E224 });
+    });
+
     it('deletes a DRAFT requisition', async () => {
       givenStatus(InventoryRequisitionStatus.DRAFT);
 
@@ -496,6 +514,17 @@ describe('InventoryRequisitionsService update, delete, send', () => {
         ]);
       },
     );
+
+    it('rejects with 409 E224 when the requisition was cancelled before the update ran', async () => {
+      givenStatus(InventoryRequisitionStatus.DRAFT);
+      mockDb.update = jest.fn(() => ({
+        set: jest.fn(() => chainable([]) as unknown),
+      }));
+
+      expect(
+        await errorOf(service.sendInventoryRequisition(requisitionId, userId)),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E224 });
+    });
 
     it('sends without reading the lines, so a REJECTED requisition can be resent as is', async () => {
       givenStatus(InventoryRequisitionStatus.REJECTED);

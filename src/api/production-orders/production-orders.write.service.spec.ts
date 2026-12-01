@@ -12,7 +12,7 @@ import {
   ProductionOrderStatus,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
-import { chainableMock } from '../../test-utils/chainable-mock';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock';
 import { FilesService } from '../files/files.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service';
@@ -70,7 +70,8 @@ describe('ProductionOrdersService edit flows', () => {
   let filesService: { linkFiles: jest.Mock };
   let writes: { kind: string; table: unknown; values: unknown }[];
   let updateFilters: unknown[];
-  let tx: { update: jest.Mock; insert: jest.Mock };
+  let tx: { select: jest.Mock; update: jest.Mock; insert: jest.Mock };
+  let lockedStatus: ProductionOrderStatus;
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -99,7 +100,9 @@ describe('ProductionOrdersService edit flows', () => {
     jest.clearAllMocks();
     writes = [];
     updateFilters = [];
+    lockedStatus = ProductionOrderStatus.PENDING;
     tx = {
+      select: jest.fn(() => chainable([{ status: lockedStatus }]) as unknown),
       update: jest.fn((table: unknown) => ({
         set: (values: unknown) => {
           writes.push({ kind: 'update', table, values });
@@ -155,6 +158,20 @@ describe('ProductionOrdersService edit flows', () => {
       items: { orderItemId: string; quantity: number }[],
     ): Promise<unknown> =>
       service.updateProductionOrder(productionOrderId, { items }, editorId);
+
+    it('answers 409 E084 and writes nothing when the LSX was approved after the check', async () => {
+      stubProductionOrder(editableProductionOrder());
+      lockedStatus = ProductionOrderStatus.APPROVED;
+
+      await expect(
+        errorOf(update([{ orderItemId: 'order-item-1', quantity: 1 }])),
+      ).resolves.toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E084,
+      });
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
 
     it('rejects an unknown LSX with 404 E081', async () => {
       stubProductionOrder(undefined);

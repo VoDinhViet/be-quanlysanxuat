@@ -291,9 +291,20 @@ export class InventoryRequisitionsService {
       throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
     }
 
-    await this.db
+    // Điều kiện trạng thái nằm trong chính câu DELETE: phiếu vừa được gửi duyệt giữa hai bước thì
+    // không bị xoá.
+    const deletedRequisitions = await this.db
       .delete(inventoryRequisitions)
-      .where(eq(inventoryRequisitions.id, requisitionId));
+      .where(
+        and(
+          eq(inventoryRequisitions.id, requisitionId),
+          eq(inventoryRequisitions.status, InventoryRequisitionStatus.DRAFT),
+        ),
+      )
+      .returning({ id: inventoryRequisitions.id });
+    if (!deletedRequisitions.length) {
+      throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
+    }
   }
 
   /** `DRAFT`/`REJECTED → PENDING_APPROVAL`; phiếu `REJECTED` gửi lại được thẳng, không bắt sửa
@@ -304,14 +315,28 @@ export class InventoryRequisitionsService {
   ): Promise<void> {
     await this.ensureRequisitionDraftOrRejected(requisitionId);
 
-    await this.db
+    // Điều kiện trạng thái nằm trong chính câu UPDATE: phiếu vừa bị huỷ hay xoá giữa hai bước thì
+    // không bị đẩy ngược về chờ duyệt.
+    const sentRequisitions = await this.db
       .update(inventoryRequisitions)
       .set({
         status: InventoryRequisitionStatus.PENDING_APPROVAL,
         sentBy: userId,
         sentAt: new Date(),
       })
-      .where(eq(inventoryRequisitions.id, requisitionId));
+      .where(
+        and(
+          eq(inventoryRequisitions.id, requisitionId),
+          inArray(inventoryRequisitions.status, [
+            InventoryRequisitionStatus.DRAFT,
+            InventoryRequisitionStatus.REJECTED,
+          ]),
+        ),
+      )
+      .returning({ id: inventoryRequisitions.id });
+    if (!sentRequisitions.length) {
+      throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
+    }
   }
 
   /** `PENDING_APPROVAL → APPROVED`, đồng thời sinh PXK `DRAFT` (`createIssueForRequisition`).
@@ -657,25 +682,16 @@ export class InventoryRequisitionsService {
 
   /** Sửa hợp lệ khi `DRAFT`/`REJECTED` (`E224`); `REJECTED` được đưa về `DRAFT` luôn. Bắt buộc nhận
    * `tx` vì reopen là một write, phải cùng transaction với phần update (xem
-   * `updateInventoryRequisition`). */
+   * `updateInventoryRequisition`). Khoá dòng phiếu trước khi đọc trạng thái để một lần gửi duyệt
+   * đồng thời không bị reopen ghi đè. */
   private async ensureRequisitionEditable(
     tx: DbTransaction,
     requisitionId: string,
   ) {
-    const inventoryRequisition = await tx.query.inventoryRequisitions.findFirst(
-      {
-        columns: {
-          status: true,
-          type: true,
-          productionJobId: true,
-        },
-        where: eq(inventoryRequisitions.id, requisitionId),
-      },
+    const inventoryRequisition = await this.getInventoryRequisitionForUpdate(
+      tx,
+      requisitionId,
     );
-
-    if (!inventoryRequisition) {
-      throw new AppException(ErrorCode.E223, HttpStatus.NOT_FOUND);
-    }
 
     if (
       inventoryRequisition.status !== InventoryRequisitionStatus.DRAFT &&

@@ -16,7 +16,7 @@ import {
   ProductionOrderStatus,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
-import { chainableMock } from '../../test-utils/chainable-mock';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock';
 import { FilesService } from '../files/files.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service';
@@ -64,16 +64,18 @@ describe('ProductionOrdersService approveProductionOrder', () => {
   };
   let productionJobsService: { createJobs: jest.Mock };
   let writes: { kind: string; table: unknown; values: unknown }[];
-  let tx: { update: jest.Mock; insert: jest.Mock };
+  let tx: { select: jest.Mock; update: jest.Mock; insert: jest.Mock };
+  let txSelects: unknown[][];
+  let updatedRows: { id: string }[];
 
-  // Hai lần `select` theo thứ tự service gọi: header (kèm đơn), rồi các dòng kế hoạch.
+  // Header (kèm đơn) đọc ngoài transaction; trong transaction là khoá dòng LSX rồi các dòng kế hoạch.
   const queueSelects = (
     header: Record<string, unknown> | undefined,
     planLines: { itemId: string; quantity: number }[] = [],
+    lockedStatus = ProductionOrderStatus.PENDING,
   ) => {
-    mockDb.select
-      .mockImplementationOnce(chainableMock(header ? [header] : []))
-      .mockImplementationOnce(chainableMock(planLines));
+    mockDb.select.mockImplementationOnce(chainableMock(header ? [header] : []));
+    txSelects = [[{ status: lockedStatus }], planLines];
   };
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -97,11 +99,14 @@ describe('ProductionOrdersService approveProductionOrder', () => {
     jest.clearAllMocks();
     (generateDocumentCode as jest.Mock).mockResolvedValue('LSX0099');
     writes = [];
+    txSelects = [];
+    updatedRows = [{ id: 'updated-id' }];
     tx = {
+      select: jest.fn(() => chainable(txSelects.shift() ?? []) as unknown),
       update: jest.fn((table: unknown) => ({
         set: (values: unknown) => {
           writes.push({ kind: 'update', table, values });
-          return { where: () => Promise.resolve() };
+          return { where: () => chainable(updatedRows) as unknown };
         },
       })),
       insert: jest.fn((table: unknown) => ({
@@ -134,6 +139,45 @@ describe('ProductionOrdersService approveProductionOrder', () => {
       ],
     }).compile();
     service = moduleRef.get(ProductionOrdersService);
+  });
+
+  describe('changed between the check and the transaction', () => {
+    it('answers 409 E083 and creates no job when another approval already took the LSX', async () => {
+      queueSelects(
+        headerOf(),
+        [{ itemId: 'item-a', quantity: 5 }],
+        ProductionOrderStatus.APPROVED,
+      );
+
+      expect(
+        await errorOf(
+          service.approveProductionOrder(productionOrderId, approverId),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E083 });
+      expect(productionJobsService.createJobs).not.toHaveBeenCalled();
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+
+    it('locks the LSX before it reads the plan lines', async () => {
+      queueSelects(headerOf(), [{ itemId: 'item-a', quantity: 5 }]);
+
+      await service.approveProductionOrder(productionOrderId, approverId);
+
+      expect(tx.select).toHaveBeenCalledTimes(2);
+    });
+
+    it('answers 409 E076 and creates no job when the order is no longer awaiting production', async () => {
+      queueSelects(headerOf(), [{ itemId: 'item-a', quantity: 5 }]);
+      updatedRows = [];
+
+      expect(
+        await errorOf(
+          service.approveProductionOrder(productionOrderId, approverId),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E076 });
+      expect(productionJobsService.createJobs).not.toHaveBeenCalled();
+    });
   });
 
   describe('rejected approvals', () => {

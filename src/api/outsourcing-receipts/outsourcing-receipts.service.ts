@@ -380,6 +380,8 @@ export class OutsourcingReceiptsService {
     const { items: _items, ...receiptFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
+      await this.ensureQuantitiesWithinOrdered(tx, resolvedItems);
+
       const code = await generateDocumentCode(
         tx,
         DocumentType.OUTSOURCING_RECEIPT,
@@ -554,10 +556,7 @@ export class OutsourcingReceiptsService {
   ): Promise<ResolvedReceiptItem[]> {
     const orderItemIds = reqItems.map((item) => item.outsourcingOrderItemId);
 
-    const [orderItemById, receivedMap] = await Promise.all([
-      this.fetchOrderItemsById(orderItemIds),
-      getReceivedQuantityByOrderItemIds(this.db, orderItemIds),
-    ]);
+    const orderItemById = await this.fetchOrderItemsById(orderItemIds);
 
     for (const orderItemId of orderItemIds) {
       this.ensureOrderItemValid(orderItemById.get(orderItemId), supplierId);
@@ -565,12 +564,6 @@ export class OutsourcingReceiptsService {
 
     return reqItems.map((item) => {
       const orderItem = orderItemById.get(item.outsourcingOrderItemId)!;
-      const receivedSoFar = receivedMap.get(item.outsourcingOrderItemId) ?? 0;
-      this.ensureQuantityWithinOrdered(
-        receivedSoFar,
-        item.quantity,
-        orderItem.quantity,
-      );
 
       return {
         outsourcingOrderItemId: item.outsourcingOrderItemId,
@@ -621,14 +614,44 @@ export class OutsourcingReceiptsService {
     }
   }
 
-  /** Chặn nhận vượt SL gửi của dòng OS-OUT (`E172`); `receivedSoFar` chỉ tính OS-IN `POSTED`. */
-  private ensureQuantityWithinOrdered(
-    receivedSoFar: number,
-    quantity: number,
-    orderedQuantity: number,
-  ): void {
-    if (receivedSoFar + quantity > orderedQuantity) {
-      throw new AppException(ErrorCode.E172, HttpStatus.BAD_REQUEST);
+  /** Chặn nhận vượt SL gửi của dòng OS-OUT (`E172`); SL đã nhận chỉ tính OS-IN `POSTED`.
+   *
+   * Rules:
+   * - Khoá các dòng OS-OUT trước khi đọc SL đã nhận: hai OS-IN cùng nhận một dòng phải nối đuôi
+   *   nhau, nếu không cả hai cùng thấy còn chỗ.
+   * - Khoá theo thứ tự `id` để hai phiếu nhiều dòng không khoá chéo nhau.
+   */
+  private async ensureQuantitiesWithinOrdered(
+    tx: DbTransaction,
+    resolvedItems: ResolvedReceiptItem[],
+  ): Promise<void> {
+    const orderItemIds = resolvedItems.map(
+      (item) => item.outsourcingOrderItemId,
+    );
+
+    const lockedOrderItems = await tx
+      .select({
+        id: outsourcingOrderItems.id,
+        quantity: outsourcingOrderItems.quantity,
+      })
+      .from(outsourcingOrderItems)
+      .where(inArray(outsourcingOrderItems.id, orderItemIds))
+      .orderBy(asc(outsourcingOrderItems.id))
+      .for('update');
+    const orderedQuantityByOrderItemId = new Map(
+      lockedOrderItems.map((orderItem) => [orderItem.id, orderItem.quantity]),
+    );
+    const receivedQuantityByOrderItemId =
+      await getReceivedQuantityByOrderItemIds(tx, orderItemIds);
+
+    for (const item of resolvedItems) {
+      const receivedSoFar =
+        receivedQuantityByOrderItemId.get(item.outsourcingOrderItemId) ?? 0;
+      const orderedQuantity =
+        orderedQuantityByOrderItemId.get(item.outsourcingOrderItemId) ?? 0;
+      if (receivedSoFar + item.quantity > orderedQuantity) {
+        throw new AppException(ErrorCode.E172, HttpStatus.BAD_REQUEST);
+      }
     }
   }
 

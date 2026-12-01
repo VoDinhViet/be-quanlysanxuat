@@ -314,6 +314,11 @@ export class ProductionOrdersService {
         .join('; ')}`;
 
       await this.db.transaction(async (tx) => {
+        await this.lockPendingProductionOrder(
+          tx,
+          productionOrdersId,
+          ErrorCode.E084,
+        );
         for (const update of updates) {
           await tx
             .update(productionOrderItems)
@@ -372,32 +377,40 @@ export class ProductionOrdersService {
       throw new AppException(ErrorCode.E076, HttpStatus.CONFLICT);
     }
 
-    // Gộp SL theo item cho Job — chỉ giữ SL > 0 (khớp `chk_production_jobs_quantity`), theo số
-    // liệu đã lưu (kể cả đã sửa tay qua `updateProductionOrder`).
-    const planRows = await this.db
-      .select({
-        itemId: productionOrderItems.itemId,
-        quantity: productionOrderItems.quantity,
-      })
-      .from(productionOrderItems)
-      .where(eq(productionOrderItems.productionOrderId, productionOrdersId));
-    const quantityByItem = new Map<string, number>();
-    for (const row of planRows) {
-      if (row.quantity > 0) {
-        quantityByItem.set(
-          row.itemId,
-          (quantityByItem.get(row.itemId) ?? 0) + row.quantity,
-        );
-      }
-    }
-
-    const jobCount = quantityByItem.size;
-    const targetStatus =
-      jobCount > 0
-        ? ProductionOrderStatus.APPROVED
-        : ProductionOrderStatus.COMPLETED;
-
     await this.db.transaction(async (tx) => {
+      // Khoá dòng LSX rồi mới đọc kế hoạch: hai lần duyệt đồng thời không sinh Job hai lần, và một
+      // lần sửa SL xen giữa không làm Job lệch số liệu đã duyệt.
+      await this.lockPendingProductionOrder(
+        tx,
+        productionOrdersId,
+        ErrorCode.E083,
+      );
+
+      // Gộp SL theo item cho Job — chỉ giữ SL > 0 (khớp `chk_production_jobs_quantity`), theo số
+      // liệu đã lưu (kể cả đã sửa tay qua `updateProductionOrder`).
+      const planRows = await tx
+        .select({
+          itemId: productionOrderItems.itemId,
+          quantity: productionOrderItems.quantity,
+        })
+        .from(productionOrderItems)
+        .where(eq(productionOrderItems.productionOrderId, productionOrdersId));
+      const quantityByItem = new Map<string, number>();
+      for (const row of planRows) {
+        if (row.quantity > 0) {
+          quantityByItem.set(
+            row.itemId,
+            (quantityByItem.get(row.itemId) ?? 0) + row.quantity,
+          );
+        }
+      }
+
+      const jobCount = quantityByItem.size;
+      const targetStatus =
+        jobCount > 0
+          ? ProductionOrderStatus.APPROVED
+          : ProductionOrderStatus.COMPLETED;
+
       // Mã đã cấp từ `seedPlan`; chỉ sinh ở đây cho dòng PENDING cũ chưa có mã.
       const code =
         productionOrder.code ??
@@ -411,10 +424,19 @@ export class ProductionOrdersService {
           approvedAt: new Date(),
         })
         .where(eq(productionOrders.id, productionOrdersId));
-      await tx
+      const startedOrders = await tx
         .update(orders)
         .set({ status: OrderStatus.IN_PROGRESS })
-        .where(eq(orders.id, productionOrder.orderId));
+        .where(
+          and(
+            eq(orders.id, productionOrder.orderId),
+            eq(orders.status, OrderStatus.AWAITING_PRODUCTION),
+          ),
+        )
+        .returning({ id: orders.id });
+      if (!startedOrders.length) {
+        throw new AppException(ErrorCode.E076, HttpStatus.CONFLICT);
+      }
       if (jobCount > 0) {
         await this.productionJobsService.createJobs(
           tx,
@@ -654,6 +676,26 @@ export class ProductionOrdersService {
         userId,
       );
     });
+  }
+
+  /** Khoá dòng LSX (`FOR UPDATE`) và đòi còn `PENDING`; trạng thái khác thì ném `notPendingError`. */
+  private async lockPendingProductionOrder(
+    tx: DbTransaction,
+    productionOrderId: string,
+    notPendingError: ErrorCode,
+  ): Promise<void> {
+    const [lockedProductionOrder] = await tx
+      .select({ status: productionOrders.status })
+      .from(productionOrders)
+      .where(eq(productionOrders.id, productionOrderId))
+      .for('update');
+
+    if (!lockedProductionOrder) {
+      throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);
+    }
+    if (lockedProductionOrder.status !== ProductionOrderStatus.PENDING) {
+      throw new AppException(notPendingError, HttpStatus.CONFLICT);
+    }
   }
 
   /** Luôn gọi trong transaction của hành động đang log, để log và hành động cùng commit hoặc cùng

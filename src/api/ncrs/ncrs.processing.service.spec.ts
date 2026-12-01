@@ -87,11 +87,11 @@ const statusesExcept = (...allowed: NcrStatus[]) =>
 describe('NcrsService secondary production order and re-OQC', () => {
   let service: NcrsService;
   let findNcr: jest.Mock;
-  let findProductionOrder: jest.Mock;
+  let txSelectResults: unknown[][];
   let createJobs: jest.Mock;
   let inserts: { table: unknown; values: Record<string, unknown> }[];
   let updates: { table: unknown; set: Record<string, unknown> }[];
-  let tx: { insert: jest.Mock; update: jest.Mock };
+  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
   let mockDb: { transaction: jest.Mock; query: unknown };
 
   const insertedInto = (table: unknown) =>
@@ -106,9 +106,13 @@ describe('NcrsService secondary production order and re-OQC', () => {
     inserts = [];
     updates = [];
     findNcr = jest.fn();
-    findProductionOrder = jest.fn().mockResolvedValue(undefined);
+    // Thứ tự `tx.select`: khoá dòng NCR, rồi (chỉ ở `createProductionOrder`) kiểm LSX trùng.
+    txSelectResults = [];
     createJobs = jest.fn().mockResolvedValue(undefined);
     tx = {
+      select: jest.fn(
+        () => chainable(txSelectResults.shift() ?? []) as unknown,
+      ),
       insert: jest.fn((table: unknown) => ({
         values: jest.fn((values: Record<string, unknown>) => {
           inserts.push({ table, values });
@@ -118,7 +122,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
       update: jest.fn((table: unknown) => ({
         set: jest.fn((set: Record<string, unknown>) => {
           updates.push({ table, set });
-          return chainable(undefined) as unknown;
+          return chainable([{ id: ncrId }]) as unknown;
         }),
       })),
     };
@@ -128,7 +132,6 @@ describe('NcrsService secondary production order and re-OQC', () => {
       ),
       query: {
         ncrs: { findFirst: findNcr },
-        productionOrders: { findFirst: findProductionOrder },
       },
     };
     (generateDocumentCode as jest.Mock).mockResolvedValue('LSX-2026-00042');
@@ -170,7 +173,6 @@ describe('NcrsService secondary production order and re-OQC', () => {
           status: HttpStatus.CONFLICT,
           errorCode: ErrorCode.E301,
         });
-        expect(findProductionOrder).not.toHaveBeenCalled();
         expect(mockDb.transaction).not.toHaveBeenCalled();
         expect(createJobs).not.toHaveBeenCalled();
       },
@@ -193,7 +195,6 @@ describe('NcrsService secondary production order and re-OQC', () => {
         status: HttpStatus.BAD_REQUEST,
         errorCode: ErrorCode.E305,
       });
-      expect(findProductionOrder).not.toHaveBeenCalled();
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
@@ -229,14 +230,38 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it('rejects a second production order for the same action with 409 E306 and creates nothing', async () => {
       findNcr.mockResolvedValue(ncrRow({ status: NcrStatus.IN_PROGRESS }));
-      findProductionOrder.mockResolvedValue({ id: 'existing-order-id' });
+      txSelectResults = [[{ id: ncrId }], [{ id: 'existing-order-id' }]];
 
       expect(await errorOf(create(ProductionOrderNcrAction.REWORK))).toEqual({
         status: HttpStatus.CONFLICT,
         errorCode: ErrorCode.E306,
       });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
       expect(createJobs).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+      expect(tx.update).not.toHaveBeenCalled();
+    });
+
+    it('rolls back with 409 E301 when the NCR left the allowed statuses before the write', async () => {
+      findNcr.mockResolvedValue(ncrRow());
+      tx.update.mockReturnValue({
+        set: jest.fn(() => chainable([]) as unknown),
+      });
+
+      expect(await errorOf(create(ProductionOrderNcrAction.REWORK))).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E301,
+      });
+    });
+
+    it('locks the NCR row before it looks for an existing production order', async () => {
+      findNcr.mockResolvedValue(ncrRow());
+
+      await create(ProductionOrderNcrAction.REWORK);
+
+      expect(tx.select).toHaveBeenCalledTimes(2);
+      expect(tx.select.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.insert.mock.invocationCallOrder[0],
+      );
     });
 
     it('builds an approved NCR-sourced production order and a rework job on the chosen operations only', async () => {
@@ -400,8 +425,31 @@ describe('NcrsService secondary production order and re-OQC', () => {
         status: HttpStatus.BAD_REQUEST,
         errorCode: ErrorCode.E308,
       });
-      expect(getJobFinalOperation).not.toHaveBeenCalled();
-      expect(mockDb.transaction).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+      expect(tx.update).not.toHaveBeenCalled();
+    });
+
+    it('rolls back with 409 E301 when the NCR left the allowed statuses before the write', async () => {
+      findNcr.mockResolvedValue(ncrRow());
+      tx.update.mockReturnValue({
+        set: jest.fn(() => chainable([]) as unknown),
+      });
+
+      expect(await errorOf(request(5))).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E301,
+      });
+    });
+
+    it('reads the quantity already requested through the transaction after locking the NCR', async () => {
+      findNcr.mockResolvedValue(ncrRow());
+
+      await request(5);
+
+      expect(tx.select).toHaveBeenCalledTimes(1);
+      expect(tx.select.mock.invocationCallOrder[0]).toBeLessThan(
+        jest.mocked(getNcrRequestedReinspectionQty).mock.invocationCallOrder[0],
+      );
     });
 
     it('rejects a zero or negative quantity with 400 E308', async () => {
@@ -476,10 +524,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
         await request(5);
 
-        expect(getNcrRequestedReinspectionQty).toHaveBeenCalledWith(
-          mockDb,
-          ncrId,
-        );
+        expect(getNcrRequestedReinspectionQty).toHaveBeenCalledWith(tx, ncrId);
         expect(getJobFinalOperation).toHaveBeenCalledWith(mockDb, jobId);
         expect(generateOqcCode).toHaveBeenCalledWith(tx, expect.any(Date));
         expect(insertedInto(qualityInspections)).toEqual([

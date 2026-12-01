@@ -105,7 +105,7 @@ describe('NcrsService workflow', () => {
       update: jest.fn((table: unknown) => ({
         set: jest.fn((set: Record<string, unknown>) => {
           updates.push({ table, set });
-          return chainable(undefined) as unknown;
+          return chainable([{ id: ncrId }]) as unknown;
         }),
       })),
       delete: jest.fn(() => ({ where: jest.fn() })),
@@ -476,6 +476,56 @@ describe('NcrsService workflow', () => {
             performedBy: userId,
           },
         ]);
+      },
+    );
+  });
+
+  describe('status changed between the check and the write', () => {
+    // Các thao tác đọc NCR ngoài transaction; bên thua đua không khớp được dòng nào khi ghi.
+    it.each([
+      [
+        'updateNcr',
+        { status: NcrStatus.OPEN },
+        () => service.updateNcr(ncrId, { rootCause: 'Mòn dao' }, userId),
+      ],
+      [
+        'submitNcr',
+        { status: NcrStatus.OPEN },
+        () => service.submitNcr(ncrId, userId),
+      ],
+      [
+        'approveNcr',
+        { status: NcrStatus.PENDING_APPROVAL },
+        () => service.approveNcr(ncrId, userId),
+      ],
+      [
+        'rejectNcr',
+        { status: NcrStatus.PENDING_APPROVAL },
+        () => service.rejectNcr(ncrId, { reason: 'Thiếu căn cứ' }, userId),
+      ],
+      [
+        'closeNcr',
+        { status: NcrStatus.APPROVED },
+        () => service.closeNcr(ncrId, userId),
+      ],
+      [
+        'completeWithoutProductionOrder',
+        { status: NcrStatus.APPROVED, remakeQty: 2 },
+        () => service.completeWithoutProductionOrder(ncrId, userId),
+      ],
+    ])(
+      '%s answers 409 E301 and logs nothing when no row matches the status',
+      async (_, ncr, act) => {
+        findNcr.mockResolvedValue(ncrRow(ncr));
+        tx.update.mockReturnValue({
+          set: jest.fn(() => chainable([]) as unknown),
+        });
+
+        expect(await errorOf(act())).toEqual({
+          status: HttpStatus.CONFLICT,
+          errorCode: ErrorCode.E301,
+        });
+        expect(inserts).toHaveLength(0);
       },
     );
   });

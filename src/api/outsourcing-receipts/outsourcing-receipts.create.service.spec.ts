@@ -9,6 +9,7 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import {
   OutsourcingOrderStatus,
+  outsourcingOrderItems,
   outsourcingReceiptItems,
   outsourcingReceipts,
   OutsourcingReceiptStatus,
@@ -98,17 +99,29 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
     query: { outsourcingOrderItems: { findMany: jest.Mock } };
     transaction: jest.Mock;
   };
-  let tx: { insert: jest.Mock };
+  let tx: { insert: jest.Mock; select: jest.Mock };
+  let lockedOrderItems: { id: string; quantity: number }[];
+  let lockQuery: {
+    from: jest.Mock;
+    where: jest.Mock;
+    orderBy: jest.Mock;
+    for: jest.Mock;
+  };
   let insertValues: jest.Mock;
   let createInspections: jest.Mock;
   let callOrder: string[];
 
   const create = (body: unknown) =>
     service.createOutsourcingReceipt(body as never, userId);
-  const sourceItems = (...sourceOrderItems: unknown[]) =>
+  const sourceItems = (...sourceOrderItems: ReturnType<typeof orderItem>[]) => {
     mockDb.query.outsourcingOrderItems.findMany.mockResolvedValue(
       sourceOrderItems,
     );
+    lockedOrderItems = sourceOrderItems.map((sourceOrderItem) => ({
+      id: sourceOrderItem.id,
+      quantity: sourceOrderItem.quantity,
+    }));
+  };
   const insertedItems = () =>
     (insertValues.mock.calls[1] as unknown[][])[0] as Record<string, unknown>[];
 
@@ -142,7 +155,20 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
           })),
         );
       });
-    tx = { insert: jest.fn(() => ({ values: insertValues })) };
+    lockedOrderItems = [{ id: 'order-item-1', quantity: 10 }];
+    tx = {
+      insert: jest.fn(() => ({ values: insertValues })),
+      select: jest.fn(() => {
+        callOrder.push('lock order items');
+        lockQuery = {
+          from: jest.fn(() => lockQuery),
+          where: jest.fn(() => lockQuery),
+          orderBy: jest.fn(() => lockQuery),
+          for: jest.fn(() => Promise.resolve(lockedOrderItems)),
+        };
+        return lockQuery;
+      }),
+    };
     mockDb = {
       query: {
         outsourcingOrderItems: {
@@ -158,7 +184,10 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       return Promise.resolve();
     });
     jest.mocked(generateDocumentCode).mockResolvedValue('OS-IN-0001');
-    jest.mocked(getReceivedQuantityByOrderItemIds).mockResolvedValue(new Map());
+    jest.mocked(getReceivedQuantityByOrderItemIds).mockImplementation(() => {
+      callOrder.push('read received quantity');
+      return Promise.resolve(new Map());
+    });
     jest.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
       callOrder.push('recompute order');
       return Promise.resolve();
@@ -288,57 +317,84 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
     it('asks for the quantity already received on exactly the requested lines', async () => {
       await create(receiptBody());
 
-      expect(getReceivedQuantityByOrderItemIds).toHaveBeenCalledWith(mockDb, [
+      expect(getReceivedQuantityByOrderItemIds).toHaveBeenCalledWith(tx, [
         'order-item-1',
       ]);
     });
+  });
 
-    describe('quantity against what was sent', () => {
-      it('rejects a quantity that goes over the remaining quantity with 400 E172', async () => {
-        jest
-          .mocked(getReceivedQuantityByOrderItemIds)
-          .mockResolvedValue(new Map([['order-item-1', 7]]));
+  describe('quantity against what was sent, checked inside the transaction', () => {
+    it('rejects a quantity that goes over the remaining quantity with 400 E172', async () => {
+      jest
+        .mocked(getReceivedQuantityByOrderItemIds)
+        .mockResolvedValue(new Map([['order-item-1', 7]]));
 
-        expect(
-          await errorOf(create(receiptBody([receiptLine({ quantity: 4 })]))),
-        ).toEqual({
-          status: HttpStatus.BAD_REQUEST,
-          errorCode: ErrorCode.E172,
-        });
-        expect(mockDb.transaction).not.toHaveBeenCalled();
+      expect(
+        await errorOf(create(receiptBody([receiptLine({ quantity: 4 })]))),
+      ).toEqual({
+        status: HttpStatus.BAD_REQUEST,
+        errorCode: ErrorCode.E172,
       });
+      expect(tx.insert).not.toHaveBeenCalled();
+      expect(generateDocumentCode).not.toHaveBeenCalled();
+    });
 
-      it('accepts a quantity that exactly fills the remaining quantity', async () => {
-        jest
-          .mocked(getReceivedQuantityByOrderItemIds)
-          .mockResolvedValue(new Map([['order-item-1', 7]]));
+    it('accepts a quantity that exactly fills the remaining quantity', async () => {
+      jest
+        .mocked(getReceivedQuantityByOrderItemIds)
+        .mockResolvedValue(new Map([['order-item-1', 7]]));
 
-        await create(receiptBody([receiptLine({ quantity: 3 })]));
+      await create(receiptBody([receiptLine({ quantity: 3 })]));
 
-        expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+      expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a first receipt larger than the sent quantity', async () => {
+      expect(
+        await errorOf(create(receiptBody([receiptLine({ quantity: 10.5 })]))),
+      ).toMatchObject({ errorCode: ErrorCode.E172 });
+    });
+
+    it('fails the whole receipt when only one of two lines is over', async () => {
+      sourceItems(orderItem(), orderItem({ id: 'order-item-2', quantity: 2 }));
+      const body = receiptBody([
+        receiptLine(),
+        receiptLine({ outsourcingOrderItemId: 'order-item-2', quantity: 3 }),
+      ]);
+
+      expect(await errorOf(create(body))).toMatchObject({
+        errorCode: ErrorCode.E172,
       });
+      expect(generateDocumentCode).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
 
-      it('rejects a first receipt larger than the sent quantity', async () => {
-        expect(
-          await errorOf(create(receiptBody([receiptLine({ quantity: 10.5 })]))),
-        ).toMatchObject({ errorCode: ErrorCode.E172 });
-      });
+    it('locks the source lines in id order before it reads what was already received', async () => {
+      sourceItems(orderItem({ id: 'order-item-2' }), orderItem());
+      const body = receiptBody([
+        receiptLine({ outsourcingOrderItemId: 'order-item-2' }),
+        receiptLine(),
+      ]);
 
-      it('fails the whole receipt when only one of two lines is over', async () => {
-        sourceItems(
-          orderItem(),
-          orderItem({ id: 'order-item-2', quantity: 2 }),
-        );
-        const body = receiptBody([
-          receiptLine(),
-          receiptLine({ outsourcingOrderItemId: 'order-item-2', quantity: 3 }),
-        ]);
+      await create(body);
 
-        expect(await errorOf(create(body))).toMatchObject({
-          errorCode: ErrorCode.E172,
-        });
-        expect(generateDocumentCode).not.toHaveBeenCalled();
-      });
+      expect(callOrder.slice(0, 3)).toEqual([
+        'lock order items',
+        'read received quantity',
+        'insert receipt',
+      ]);
+      expect(tx.select).toHaveBeenCalledTimes(1);
+      expect(lockQuery.from).toHaveBeenCalledWith(outsourcingOrderItems);
+      expect(lockQuery.orderBy).toHaveBeenCalledTimes(1);
+      expect(lockQuery.for).toHaveBeenCalledWith('update');
+    });
+
+    it('measures the quantity against the line as locked, not as read before the transaction', async () => {
+      lockedOrderItems = [{ id: 'order-item-1', quantity: 3 }];
+
+      expect(
+        await errorOf(create(receiptBody([receiptLine({ quantity: 4 })]))),
+      ).toMatchObject({ errorCode: ErrorCode.E172 });
     });
   });
 
@@ -580,6 +636,8 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       await create(receiptBody([receiptLine()], { requiresIqc: true }));
 
       expect(callOrder).toEqual([
+        'lock order items',
+        'read received quantity',
         'insert receipt',
         'insert items',
         'create inspections',

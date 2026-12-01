@@ -188,6 +188,15 @@ export class InventoryAdjustmentsService {
     const { items: itemsToReplace, ...adjustmentFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
+      // Khoá phiếu rồi kiểm lại: phiếu vừa được ghi sổ giữa hai bước thì không được thay dòng.
+      const lockedAdjustment = await this.getInventoryAdjustmentForUpdate(
+        tx,
+        adjustmentId,
+      );
+      if (lockedAdjustment.status !== InventoryDocumentStatus.DRAFT) {
+        throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
+      }
+
       // Body chỉ có `items` thì không còn cột nào để set.
       if (hasFields(adjustmentFields)) {
         await tx
@@ -208,9 +217,20 @@ export class InventoryAdjustmentsService {
   async deleteInventoryAdjustment(adjustmentId: string): Promise<void> {
     await this.ensureAdjustmentDraft(adjustmentId);
 
-    await this.db
+    // Điều kiện trạng thái nằm trong chính câu DELETE: phiếu vừa được ghi sổ giữa hai bước thì
+    // không bị xoá.
+    const deletedAdjustments = await this.db
       .delete(inventoryAdjustments)
-      .where(eq(inventoryAdjustments.id, adjustmentId));
+      .where(
+        and(
+          eq(inventoryAdjustments.id, adjustmentId),
+          eq(inventoryAdjustments.status, InventoryDocumentStatus.DRAFT),
+        ),
+      )
+      .returning({ id: inventoryAdjustments.id });
+    if (!deletedAdjustments.length) {
+      throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
+    }
   }
 
   /** `DRAFT → POSTED` — sinh bút toán + cập nhật tồn qua `InventoryPostingService`, sau đó phiếu

@@ -77,6 +77,7 @@ describe('InventoryAdjustmentsService CRUD', () => {
   let insertItemValues: jest.Mock;
   let setValues: jest.Mock;
   let tx: {
+    select: jest.Mock;
     insert: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
@@ -87,13 +88,16 @@ describe('InventoryAdjustmentsService CRUD', () => {
     findAdjustments = jest.fn().mockResolvedValue([]);
     findItems = jest.fn().mockResolvedValue(baseUnits);
     selectTotal = chainableMock([{ total: 0 }]);
-    deleteFromDb = chainableMock(undefined);
+    deleteFromDb = chainableMock([{ id: adjustmentId }]);
     insertAdjustmentValues = chainableMock([
       { id: adjustmentId, code: 'PDC-2026-0001' },
     ]);
     insertItemValues = chainableMock(undefined);
     setValues = chainableMock(undefined);
     tx = {
+      select: chainableMock([
+        { id: adjustmentId, status: InventoryDocumentStatus.DRAFT },
+      ]),
       insert: jest.fn((table: unknown) => ({
         values:
           table === inventoryAdjustments
@@ -352,6 +356,25 @@ describe('InventoryAdjustmentsService CRUD', () => {
       );
     });
 
+    it('rejects with 409 E098 and writes nothing when the adjustment was posted after the check', async () => {
+      findAdjustment.mockResolvedValue(draft);
+      findItems.mockResolvedValue([baseUnits[0]]);
+      tx.select.mockReturnValue(
+        chainable([
+          { id: adjustmentId, status: InventoryDocumentStatus.POSTED },
+        ]),
+      );
+
+      expect(
+        await errorOf(
+          service.updateInventoryAdjustment(adjustmentId, updateReq),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E098 });
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(tx.delete).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+
     it('replaces the lines without touching the header when the body only has items', async () => {
       findAdjustment.mockResolvedValue(draft);
       findItems.mockResolvedValue([baseUnits[0]]);
@@ -388,6 +411,18 @@ describe('InventoryAdjustmentsService CRUD', () => {
         await errorOf(service.deleteInventoryAdjustment(adjustmentId)),
       ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E098 });
       expect(deleteFromDb).not.toHaveBeenCalled();
+    });
+
+    it('rejects with 409 E098 when the adjustment was posted before the delete ran', async () => {
+      findAdjustment.mockResolvedValue({
+        id: adjustmentId,
+        status: InventoryDocumentStatus.DRAFT,
+      });
+      deleteFromDb.mockReturnValue(chainable([]));
+
+      expect(
+        await errorOf(service.deleteInventoryAdjustment(adjustmentId)),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E098 });
     });
 
     it('deletes a DRAFT adjustment from the adjustments table only', async () => {
