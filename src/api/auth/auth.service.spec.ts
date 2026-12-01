@@ -32,9 +32,7 @@ describe('AuthService', () => {
   };
 
   const givenEnabledCredential = (userStatus = UserStatus.WORKING) => {
-    mockDb.query.credentials.findFirst
-      .mockResolvedValueOnce(credential)
-      .mockResolvedValueOnce({ credentialEnabled: true });
+    mockDb.query.credentials.findFirst.mockResolvedValueOnce(credential);
     mockDb.query.users.findFirst.mockResolvedValue({ status: userStatus });
   };
 
@@ -134,9 +132,10 @@ describe('AuthService', () => {
     });
 
     it('rejects a disabled credential with 403 E018', async () => {
-      mockDb.query.credentials.findFirst
-        .mockResolvedValueOnce(credential)
-        .mockResolvedValueOnce({ credentialEnabled: false });
+      mockDb.query.credentials.findFirst.mockResolvedValueOnce({
+        ...credential,
+        credentialEnabled: false,
+      });
 
       await expect(
         service.login({ identifier: 'tpkd01', password: '123456' }),
@@ -169,9 +168,7 @@ describe('AuthService', () => {
       const firstSession = await jwtService.verifyAsync<JwtPayloadType>(
         first.accessToken,
       );
-      mockDb.query.credentials.findFirst
-        .mockResolvedValueOnce(credential)
-        .mockResolvedValueOnce({ credentialEnabled: true });
+      mockDb.query.credentials.findFirst.mockResolvedValueOnce(credential);
 
       const second = await service.refresh({
         refreshToken: first.refreshToken,
@@ -186,9 +183,7 @@ describe('AuthService', () => {
 
     it('refuses the old refresh token once it has been rotated', async () => {
       const first = await login();
-      mockDb.query.credentials.findFirst
-        .mockResolvedValueOnce(credential)
-        .mockResolvedValueOnce({ credentialEnabled: true });
+      mockDb.query.credentials.findFirst.mockResolvedValueOnce(credential);
       await service.refresh({ refreshToken: first.refreshToken });
 
       await expect(
@@ -237,6 +232,23 @@ describe('AuthService', () => {
         sessionId: 'session-id',
       });
       storedValues.set('credential_disabled:credential-id', Date.now() + 1000);
+
+      await expect(
+        service.verifyAccessToken(accessToken),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('revokes the tokens already issued to a credential', async () => {
+      const accessToken = await jwtService.signAsync({
+        sub: 'credential-id',
+        sessionId: 'session-id',
+        iat: Math.floor(Date.now() / 1000) - 10,
+      });
+      await expect(
+        service.verifyAccessToken(accessToken),
+      ).resolves.toMatchObject({ sub: 'credential-id' });
+
+      await service.revokeCredentialSessions('credential-id');
 
       await expect(
         service.verifyAccessToken(accessToken),

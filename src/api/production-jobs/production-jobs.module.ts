@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 
 import { TemplatesModule } from '../../templates/templates.module';
-import { AuthModule } from '../auth/auth.module';
 import { OperationsModule } from '../operations/operations.module';
 import { OqcModule } from '../oqc/oqc.module';
 import { PurchaseRequestsModule } from '../purchase-requests/purchase-requests.module';
@@ -13,7 +12,6 @@ import { ProductionJobsService } from './production-jobs.service';
 
 @Module({
   imports: [
-    AuthModule,
     OperationsModule,
     OqcModule,
     PurchaseRequestsModule,

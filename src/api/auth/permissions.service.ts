@@ -15,7 +15,7 @@ export class PermissionsService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   async getPermissionCodes(credentialId: string): Promise<PermissionCode[]> {
-    const [row] = await this.db
+    const [assignedRole] = await this.db
       .select({ permissions: roles.permissions })
       .from(credentials)
       .innerJoin(
@@ -25,6 +25,6 @@ export class PermissionsService {
       .where(eq(credentials.id, credentialId))
       .limit(1);
 
-    return row?.permissions ?? [];
+    return assignedRole?.permissions ?? [];
   }
 }

@@ -29,13 +29,6 @@ import { RefreshTokenReqDto } from './dto/refresh-token.req.dto';
 import { JwtPayloadType } from './types/jwt-payload.type';
 import { RefreshTokenPayloadType } from './types/refresh-token-payload.type';
 
-type SessionCredential = {
-  credentialId: string;
-  userId: string;
-  username: string;
-  email: string;
-};
-
 type StoredSession = {
   credentialId: string;
   hash: string;
@@ -68,29 +61,9 @@ export class AuthService {
       throw new AppException(ErrorCode.E004, HttpStatus.UNAUTHORIZED);
     }
 
-    await this.ensureCredentialEnabled(credential.id, credential.userId);
+    await this.ensureCredentialEnabled(credential);
 
-    const sessionId = randomUUID();
-    const { accessToken, refreshToken } = await this.createTokenPair(
-      {
-        credentialId: credential.id,
-        userId: credential.userId,
-        username: credential.username,
-        email: credential.email,
-      },
-      sessionId,
-    );
-
-    return plainToInstance(
-      LoginResDto,
-      {
-        userId: credential.userId,
-        accessToken,
-        refreshToken,
-        tokenType: 'Bearer',
-      },
-      { excludeExtraneousValues: true },
-    );
+    return this.issueSessionTokens(credential, randomUUID());
   }
 
   async refresh(reqDto: RefreshTokenReqDto): Promise<LoginResDto> {
@@ -124,28 +97,9 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    await this.ensureCredentialEnabled(credential.id, credential.userId);
+    await this.ensureCredentialEnabled(credential);
 
-    const { accessToken, refreshToken } = await this.createTokenPair(
-      {
-        credentialId: credential.id,
-        userId: credential.userId,
-        username: credential.username,
-        email: credential.email,
-      },
-      refreshPayload.sessionId,
-    );
-
-    return plainToInstance(
-      LoginResDto,
-      {
-        userId: credential.userId,
-        accessToken,
-        refreshToken,
-        tokenType: 'Bearer',
-      },
-      { excludeExtraneousValues: true },
-    );
+    return this.issueSessionTokens(credential, refreshPayload.sessionId);
   }
 
   async logout(payload: JwtPayloadType): Promise<void> {
@@ -167,6 +121,27 @@ export class AuthService {
         createCacheKey(CacheKey.SESSION_HASH, payload.sessionId),
       ),
     ]);
+  }
+
+  /**
+   * Vô hiệu hóa ngay mọi access token đã phát cho một tài khoản vừa bị tắt đăng nhập.
+   *
+   * Rules:
+   * - Chỉ lưu mốc thời gian; `verifyAccessToken` loại token có `iat` trước mốc đó.
+   * - Bật lại tài khoản không cần xóa khóa vì token mới có `iat` sau mốc.
+   * - Khóa hết hạn cùng lúc với access token dài nhất còn sống.
+   */
+  async revokeCredentialSessions(credentialId: string): Promise<void> {
+    const jwtTokenExpiresIn = this.configService.getOrThrow(
+      'auth.jwtTokenExpiresIn',
+      { infer: true },
+    );
+
+    await this.cacheManager.set(
+      createCacheKey(CacheKey.CREDENTIAL_DISABLED, credentialId),
+      Date.now(),
+      ms(jwtTokenExpiresIn),
+    );
   }
 
   async verifyAccessToken(token: string): Promise<JwtPayloadType> {
@@ -198,25 +173,19 @@ export class AuthService {
     return payload;
   }
 
-  /**
-   * Checks whether credential is enabled (`credentialEnabled === true`) and user status is active.
-   * If `credentialEnabled` is false or `users.status` is `RESIGNED`, rejects login/refresh with E018 (FORBIDDEN).
-   */
+  /** Từ chối đăng nhập và làm mới token bằng E018 khi tài khoản bị tắt hoặc nhân sự nghỉ việc. */
   private async ensureCredentialEnabled(
-    credentialId: string,
-    userId: string,
+    credential: Pick<
+      typeof credentials.$inferSelect,
+      'userId' | 'credentialEnabled'
+    >,
   ): Promise<void> {
-    const credential = await this.db.query.credentials.findFirst({
-      where: eq(credentials.id, credentialId),
-      columns: { credentialEnabled: true },
-    });
-
-    if (!credential || !credential.credentialEnabled) {
+    if (!credential.credentialEnabled) {
       throw new AppException(ErrorCode.E018, HttpStatus.FORBIDDEN);
     }
 
     const user = await this.db.query.users.findFirst({
-      where: eq(users.id, userId),
+      where: eq(users.id, credential.userId),
       columns: { status: true },
     });
 
@@ -225,10 +194,13 @@ export class AuthService {
     }
   }
 
-  private async createTokenPair(
-    credential: SessionCredential,
+  private async issueSessionTokens(
+    credential: Pick<
+      typeof credentials.$inferSelect,
+      'id' | 'userId' | 'username' | 'email'
+    >,
     sessionId: string,
-  ): Promise<{ accessToken: string; refreshToken: string }> {
+  ): Promise<LoginResDto> {
     const refreshSecret = this.configService.getOrThrow('auth.refreshSecret', {
       infer: true,
     });
@@ -242,7 +214,7 @@ export class AuthService {
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync({
-        sub: credential.credentialId,
+        sub: credential.id,
         userId: credential.userId,
         username: credential.username,
         email: credential.email,
@@ -256,10 +228,19 @@ export class AuthService {
 
     await this.cacheManager.set(
       createCacheKey(CacheKey.SESSION_HASH, sessionId),
-      { credentialId: credential.credentialId, hash },
+      { credentialId: credential.id, hash },
       ms(refreshTokenExpiresIn),
     );
 
-    return { accessToken, refreshToken };
+    return plainToInstance(
+      LoginResDto,
+      {
+        userId: credential.userId,
+        accessToken,
+        refreshToken,
+        tokenType: 'Bearer',
+      },
+      { excludeExtraneousValues: true },
+    );
   }
 }

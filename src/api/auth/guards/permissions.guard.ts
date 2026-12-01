@@ -22,7 +22,7 @@ import type { JwtPayloadType } from '../types/jwt-payload.type';
 /**
  * Authorization guard, registered globally right after `JwtAuthGuard`. It reads the
  * `@Permissions(...)` metadata a route declares and checks the authenticated user's effective
- * permission set (loaded/cached by `PermissionsService`).
+ * permission set (loaded from the database by `PermissionsService` on every request).
  *
  * Rules:
  * - `@Public()` routes are skipped (they never reach authentication either).
