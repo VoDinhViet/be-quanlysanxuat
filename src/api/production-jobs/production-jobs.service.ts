@@ -493,7 +493,7 @@ export class ProductionJobsService {
       jobOperations.map((operation) => [operation.id, operation.name]),
     );
 
-    // Cùng luật với `ProductionExecutionService.getWaitingPartCountByOperationId`.
+    // Cùng luật với `readyPartCondition` (production-execution.query.ts).
     const predecessorsBySuccessorId = groupBy(
       jobOperations.filter((operation) => operation.successorId),
       (operation) => operation.successorId,

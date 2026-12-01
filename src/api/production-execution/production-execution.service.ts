@@ -6,7 +6,6 @@ import {
   count,
   desc,
   eq,
-  exists,
   getTableColumns,
   gte,
   inArray,
@@ -14,11 +13,9 @@ import {
   isNull,
   lte,
   ne,
-  notExists,
   or,
   sql,
 } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -62,6 +59,7 @@ import {
   JobOperationProgress,
   ProductionExecutionOperationSort,
 } from './production-execution.constant';
+import { readyPartCondition } from './production-execution.query';
 
 /**
  * Màn "Thực hiện sản xuất" (góc nhìn tổ sản xuất, đi từ công đoạn xuống): đọc snapshot của
@@ -201,17 +199,11 @@ export class ProductionExecutionService {
   }
 
   /**
-   * Số công đoạn của Part đã sẵn sàng làm ở từng công đoạn: Job `IN_PROGRESS`, công đoạn chưa xong,
-   * có ít nhất một bước đứng trước và mọi bước đứng trước đã xong.
+   * Số công đoạn của Part đã sẵn sàng làm ở từng công đoạn (luật ở `readyPartCondition`).
    *
    * Rules:
-   * - Bước đứng trước là dòng có `successorId` trỏ tới công đoạn này, nên công đoạn đầu của Part cha
-   *   chỉ sẵn sàng khi mọi Part con đã xong bước cuối.
-   * - Công đoạn đầu của Part lá không có bước trước nên không bao giờ được đếm.
    * - Không lọc theo từ khóa, khách hàng hay ngày như `getOperations`: số này là việc đang chờ của
    *   công đoạn, giống số trên menu.
-   * - Luật này cũng được tính bằng JS ở `ProductionJobsService.getProductionJobOperations`
-   *   (`isReady`); sửa một nơi phải sửa nơi kia.
    */
   async getWaitingPartCountByOperationId(
     allowedOperationIds: string[] | null,
@@ -220,7 +212,6 @@ export class ProductionExecutionService {
       return new Map();
     }
 
-    const predecessor = alias(productionJobOperations, 'predecessor');
     const waitingParts = await this.db
       .select({
         operationId: productionJobOperations.operationId,
@@ -233,28 +224,10 @@ export class ProductionExecutionService {
       )
       .where(
         and(
-          eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
-          isNull(productionJobOperations.completedDate),
+          readyPartCondition(),
           allowedOperationIds
             ? inArray(productionJobOperations.operationId, allowedOperationIds)
             : isNotNull(productionJobOperations.operationId),
-          exists(
-            this.db
-              .select({ id: predecessor.id })
-              .from(predecessor)
-              .where(eq(predecessor.successorId, productionJobOperations.id)),
-          ),
-          notExists(
-            this.db
-              .select({ id: predecessor.id })
-              .from(predecessor)
-              .where(
-                and(
-                  eq(predecessor.successorId, productionJobOperations.id),
-                  isNull(predecessor.completedDate),
-                ),
-              ),
-          ),
         ),
       )
       .groupBy(productionJobOperations.operationId);
@@ -332,10 +305,15 @@ export class ProductionExecutionService {
         else ${JobOperationEvaluation.LATE}
       end
     `;
-    // `operationStatus` là giá trị gộp nên chỉ lọc được bằng HAVING, không đặt trong `where`.
-    const operationStatusFilter = reqDto.operationStatus
-      ? sql`${operationStatusExpr} = ${reqDto.operationStatus}`
-      : undefined;
+    const waitingPartCountExpr = sql<number>`(count(*) filter (where ${readyPartCondition()}))::int`;
+    // `operationStatus` và số Part sẵn sàng là giá trị gộp nên chỉ lọc được bằng HAVING, không đặt
+    // trong `where`.
+    const groupFilter = and(
+      reqDto.operationStatus
+        ? sql`${operationStatusExpr} = ${reqDto.operationStatus}`
+        : undefined,
+      reqDto.ready ? sql`${waitingPartCountExpr} > 0` : undefined,
+    );
     // Đếm trên subquery vì tổng phải tính sau HAVING; `count(distinct ...)` không làm được.
     const matchingJobOperations = this.db
       .select({ jobId: productionJobs.id })
@@ -356,7 +334,7 @@ export class ProductionExecutionService {
       )
       .where(where)
       .groupBy(productionJobs.id, operations.id)
-      .having(operationStatusFilter)
+      .having(groupFilter)
       .as('matching_job_operations');
 
     const [jobOperations, [{ total }]] = await Promise.all([
@@ -383,6 +361,7 @@ export class ProductionExecutionService {
           operationDueDate: operationDueDateExpr,
           operationStatus: operationStatusExpr,
           operationEvaluation: operationEvaluationExpr,
+          waitingPartCount: waitingPartCountExpr,
         })
         .from(productionJobs)
         .innerJoin(
@@ -409,7 +388,7 @@ export class ProductionExecutionService {
           items.id,
           files.id,
         )
-        .having(operationStatusFilter)
+        .having(groupFilter)
         .orderBy(
           // Job mới (mã lớn) lên trước; cùng mã thì hạn hoàn thành gần nhất trước, chưa đặt hạn
           // xuống cuối. Mã Job cố định độ rộng (YY-NNNNN-NNN) nên so chuỗi giảm dần = mới nhất.

@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-09 | Files scanned: 32 | Token estimate: ~4100 -->
+<!-- Generated: 2026-12-01 | Files scanned: 32 | Token estimate: ~4100 -->
 # Production codemap
 
 Paths relative to `src/api/` unless starting `database/` or `constants/`. `ctrl:N`/`svc:N` = line in that domain's controller/service (`po.svc`, `jobs.svc`, `exec svc`, `OO svc`, `OR svc` = the five services). Create/update routes return 204 unless noted.
@@ -9,7 +9,7 @@ Paths relative to `src/api/` unless starting `database/` or `constants/`. `ctrl:
 |---|---|---|
 | production-orders | ctrl 217, svc 774, summary svc 68, export 49, dto/ | LSX header + plan lines, approve, logs, Excel. No query/write file: SQL inline in svc |
 | production-jobs | ctrl 388, svc 1069, summary svc 144, `production-job-snapshot.query.ts` 593, `production-jobs.query.ts` 216, `production-job-issues.query.ts` 195, dto/ | JOB read/plan/start. snapshot.query builds BOM/ops/issues; jobs.query has close helpers; issues.query edits materials |
-| production-execution | ctrl 136, svc 654, constant 30, dto/ | "Thuc hien san xuat" screens; only manual progress writer. No query file |
+| production-execution | ctrl 136, svc 654, constant 30, query (readyPartCondition), dto/ | "Thuc hien san xuat" screens; only manual progress writer |
 | outsourcing-orders | ctrl 279, svc 489, summary svc 125, `outsourcing-orders.query.ts` 327, dto/ | OS-OUT (send out); query holds `recomputeOutsourcingOrderStatus` |
 | outsourcing-receipts | ctrl 112, svc 695, `outsourcing-receipts.query.ts` 155, dto/ | OS-IN (receive back); query = received-qty subqueries |
 
@@ -63,7 +63,7 @@ Tables: `po`=production_orders, `poi`=_order_items, `pol`=_order_logs, `pj`=prod
 | Route | Perm | Controller -> Service | Writes |
 |---|---|---|---|
 | GET /operations | read | getOperations ctrl:37 -> svc:86 (no status filter: the tiles stay an overview while the job table is filtered) | - |
-| GET /jobs | read | getJobs ctrl:52 -> svc:195 (`operationStatus` filters the computed stage status with HAVING; the total is counted over a grouped subquery) | - |
+| GET /jobs | read | getJobs ctrl:52 -> svc:247 (`operationStatus` and `ready` filter with HAVING; `ready=true` keeps rows whose `waitingPartCount` > 0, the Parts ready by `readyPartCondition` in `production-execution.query.ts`; the total is counted over a grouped subquery) | - |
 | GET /jobs/:productionJobId | read | getJob ctrl:66 -> svc:356 (builds from `getProductionJobRecord`, so it carries `productFiles` too) | - |
 | GET /jobs/:productionJobId/operations | read | getJobOperations ctrl:86 -> svc:380 | - |
 | GET /jobs/:productionJobId/reports | read | getJobOperationReports ctrl:106 -> svc:414 | - |

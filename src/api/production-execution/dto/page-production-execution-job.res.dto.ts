@@ -130,4 +130,11 @@ export class PageProductionExecutionJobResDto {
       'Đúng/trễ hạn của công đoạn đã xong; null = chưa xong hoặc không có hạn để so',
   })
   operationEvaluation!: JobOperationEvaluation | null;
+
+  @Expose()
+  @NumberField({
+    description:
+      'Số Part của Job đã sẵn sàng làm ở công đoạn của dòng (công đoạn trước đã xong hết số lượng, chính nó chưa xong)',
+  })
+  waitingPartCount!: number;
 }

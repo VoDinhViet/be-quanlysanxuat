@@ -1,5 +1,6 @@
 import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
 import {
+  BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
@@ -17,6 +18,12 @@ export class GetProductionExecutionJobsReqDto extends PageOptionsDto {
     description: 'Lọc theo trạng thái công đoạn (cột operationStatus của dòng)',
   })
   readonly operationStatus?: JobOperationProgress;
+
+  @BooleanFieldOptional({
+    description:
+      'true = chỉ Job có ít nhất một Part sẵn sàng làm ở công đoạn của dòng (cột waitingPartCount > 0)',
+  })
+  readonly ready?: boolean;
 
   @UUIDFieldOptional({ description: 'Lọc theo khách hàng' })
   readonly clientId?: string;

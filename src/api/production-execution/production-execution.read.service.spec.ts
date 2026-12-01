@@ -203,7 +203,7 @@ describe('ProductionExecutionService reads', () => {
 
         await service.getWaitingPartCountByOperationId(allowedOperationIds);
 
-        expect(mockDb.select).toHaveBeenCalledTimes(3);
+        expect(mockDb.select).toHaveBeenCalledTimes(1);
       },
     );
 
