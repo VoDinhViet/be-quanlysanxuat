@@ -20,8 +20,10 @@ import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import { CreateSupplierReqDto } from './dto/create-supplier.req.dto';
 import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto';
+import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto';
 import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto';
 import { PageSupplierResDto } from './dto/page-supplier.res.dto';
+import { SupplierRefResDto } from './dto/supplier-ref.res.dto';
 import { SupplierResDto } from './dto/supplier.res.dto';
 import { SupplierStatsResDto } from './dto/supplier-stats.res.dto';
 import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto';
@@ -45,7 +47,7 @@ export class SuppliersController {
     return this.suppliersService.getSuppliers(reqDto);
   }
 
-  // Khai trước ':supplierId' để 'export' không bị bắt nhầm thành id — cùng lý do 'stats' bên dưới.
+  // Khai trước ':supplierId' để 'export', 'options' và 'stats' không bị bắt nhầm thành id.
   @Get('export')
   @Permissions('suppliers:read')
   @ApiAuth({
@@ -57,6 +59,19 @@ export class SuppliersController {
     @Query() reqDto: ExportSuppliersReqDto,
   ): Promise<StreamableFile> {
     return this.suppliersService.exportSuppliers(reqDto);
+  }
+
+  @Get('options')
+  @Permissions('suppliers:read')
+  @ApiAuth({
+    type: SupplierRefResDto,
+    summary: 'List suppliers for dropdown',
+    isArray: true,
+  })
+  getSupplierOptions(
+    @Query() reqDto: GetSupplierOptionsReqDto,
+  ): Promise<SupplierRefResDto[]> {
+    return this.suppliersService.getSupplierOptions(reqDto);
   }
 
   @Get('stats')
@@ -84,27 +99,26 @@ export class SuppliersController {
   @Post()
   @Permissions('suppliers:create')
   @ApiAuth({
-    type: SupplierResDto,
     summary: 'Create supplier',
-    statusCode: HttpStatus.CREATED,
+    statusCode: HttpStatus.NO_CONTENT,
   })
   createSupplier(
     @Body() reqDto: CreateSupplierReqDto,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<SupplierResDto> {
+  ): Promise<void> {
     return this.suppliersService.createSupplier(reqDto, payload.userId);
   }
 
   @Patch(':supplierId')
   @Permissions('suppliers:update')
   @ApiAuth({
-    type: SupplierResDto,
     summary: 'Update supplier',
+    statusCode: HttpStatus.NO_CONTENT,
   })
   updateSupplier(
     @UUIDParam('supplierId') supplierId: string,
     @Body() reqDto: UpdateSupplierReqDto,
-  ): Promise<SupplierResDto> {
+  ): Promise<void> {
     return this.suppliersService.updateSupplier(supplierId, reqDto);
   }
 

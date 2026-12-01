@@ -10,6 +10,7 @@ describe('SuppliersController', () => {
   let suppliersService: Record<
     | 'getSuppliers'
     | 'exportSuppliers'
+    | 'getSupplierOptions'
     | 'getSupplierStats'
     | 'getSupplier'
     | 'createSupplier'
@@ -23,6 +24,7 @@ describe('SuppliersController', () => {
     suppliersService = {
       getSuppliers: jest.fn(),
       exportSuppliers: jest.fn(),
+      getSupplierOptions: jest.fn(),
       getSupplierStats: jest.fn(),
       getSupplier: jest.fn(),
       createSupplier: jest.fn(),
@@ -36,16 +38,21 @@ describe('SuppliersController', () => {
     controller = moduleRef.get(SuppliersController);
   });
 
-  it('passes the query to the list, the export and the stats', async () => {
+  it('passes the query to the list, the export, the options and the stats', async () => {
     const listQuery = { q: 'ncc', limit: 5, page: 1 } as never;
     const exportQuery = { q: 'ncc' } as never;
+    const optionsQuery = { q: 'ncc' } as never;
 
     await controller.getSuppliers(listQuery);
     await controller.exportSuppliers(exportQuery);
+    await controller.getSupplierOptions(optionsQuery);
     await controller.getSupplierStats();
 
     expect(suppliersService.getSuppliers).toHaveBeenCalledWith(listQuery);
     expect(suppliersService.exportSuppliers).toHaveBeenCalledWith(exportQuery);
+    expect(suppliersService.getSupplierOptions).toHaveBeenCalledWith(
+      optionsQuery,
+    );
     expect(suppliersService.getSupplierStats).toHaveBeenCalledWith();
   });
 
@@ -81,6 +88,7 @@ describe('SuppliersController', () => {
   it.each([
     ['getSuppliers', ['suppliers:read']],
     ['exportSuppliers', ['suppliers:read']],
+    ['getSupplierOptions', ['suppliers:read']],
     ['getSupplierStats', ['suppliers:read']],
     ['getSupplier', ['suppliers:read']],
     ['createSupplier', ['suppliers:create']],

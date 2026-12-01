@@ -28,10 +28,13 @@ describe('ClientGroupsController', () => {
     expect(clientGroupsService.getClientGroups).toHaveBeenCalledWith(query);
   });
 
-  it.each([['getClientGroups']] as const)('keeps %s public', (handler) => {
-    const route = ClientGroupsController.prototype[handler];
+  it.each([['getClientGroups']] as const)(
+    '%s needs a login, not a permission',
+    (handler) => {
+      const route = ClientGroupsController.prototype[handler];
 
-    expect(Reflect.getMetadata(IS_PUBLIC_KEY, route)).toBe(true);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toBeUndefined();
-  });
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, route)).toBeUndefined();
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toBeUndefined();
+    },
+  );
 });

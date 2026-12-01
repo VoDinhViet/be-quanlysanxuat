@@ -28,10 +28,10 @@ describe('SupplierGroupsController', () => {
     expect(supplierGroupsService.getSupplierGroups).toHaveBeenCalledWith(query);
   });
 
-  it('keeps the list public and with no permission code', () => {
+  it('needs a login but no permission code for the list', () => {
     const handler = SupplierGroupsController.prototype['getSupplierGroups'];
 
-    expect(Reflect.getMetadata(IS_PUBLIC_KEY, handler)).toBe(true);
+    expect(Reflect.getMetadata(IS_PUBLIC_KEY, handler)).toBeUndefined();
     expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toBeUndefined();
   });
 });

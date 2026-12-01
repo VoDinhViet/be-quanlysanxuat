@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-30 | Files scanned: 57 | Token estimate: ~3300 -->
+<!-- Generated: 2026-12-01 | Files scanned: 57 | Token estimate: ~3300 -->
 # Purchasing codemap
 
 Paths relative to `src/api/` unless starting `src/`. Abbreviations: PRS=`purchase-requests/purchase-requests.service.ts`, PQS=`purchase-quotations/purchase-quotations.service.ts`, POS=`purchase-orders/purchase-orders.service.ts`, PYS=`payment-requests/payment-requests.service.ts`, PLS=`purchase-ledger/purchase-ledger.service.ts`, PNS=`purchase-notes/purchase-notes.service.ts`, SUS=`suppliers/suppliers.service.ts`. Purchase-requests, purchase-quotations, purchase-orders, payment-requests (and supplier-returns, see `inventory.md`) each have a `*-summary.service.ts` with read-only queries for the summary routes (section 2); they run on the global `DRIZZLE` db, return plain arrays (no paging, `limit` max 50, default 20) and are MCP tools (`mcp.md`). "Today" is Asia/Ho_Chi_Minh; shared helpers are in `src/common/summary/`.
@@ -57,8 +57,8 @@ payment-requests (15) -> PYS:
 
 supplier-returns summary: `GET /supplier-returns/summary` (inventory:read, tool `inventory_supplier_return_summary`) is documented in `inventory.md`; its service `supplier-returns-summary.service.ts` is one of the five summary services of this chain.
 
-suppliers (7) -> SUS, perm `suppliers:<x>`: GET / read :41; GET /export read (`exportSuppliers`, list filters, no paging, Excel, max 10.000 rows else `E336`, declared before `/:id`); GET /stats read :96; GET /:id read :119; POST / create :142 and PATCH /:id update :191 (both return SupplierResDto; write suppliers, supplier_payment_info, supplier_files, supplier_representatives); DELETE /:id delete :241 (soft, 204).
-supplier-groups (1): GET / -> `supplier-groups/supplier-groups.service.ts:18`; `@ApiPublic` applies `@Public()` (`src/decorators/http.decorators.ts:95`): no JWT, no permission.
+suppliers (8) -> SUS, perm `suppliers:<x>`: GET / read; GET /options read (`getSupplierOptions`: id/code/name, search `q`, by name, limit 100, dropdown only, declared before `/:id`); GET /export read (`exportSuppliers`, list filters, no paging, Excel, max 10.000 rows else `E336`, declared before `/:id`); GET /stats read; GET /:id read; POST / create and PATCH /:id update (both 204; write suppliers, supplier_payment_info, supplier_files, supplier_representatives); DELETE /:id delete (soft, 204).
+supplier-groups (1): GET / -> `supplier-groups/supplier-groups.service.ts:18`; `@ApiAuth` without `@Permissions`: any signed-in user.
 
 ## 3. State flows
 

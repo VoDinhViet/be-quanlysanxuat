@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-30 | Files scanned: 33 | Token estimate: ~3500 -->
+<!-- Generated: 2026-12-01 | Files scanned: 33 | Token estimate: ~3500 -->
 # Sales codemap
 
 Conventions: controllers check permissions, services do not; routes are under global prefix `api`. Create/update mostly return 204 (void) except `POST /orders`. Paths below: `O`=`src/api/orders`, `B`=`src/api/outbound-orders`, `C`=`src/api/clients`, `S`=`src/database/schemas`.
@@ -64,7 +64,7 @@ Clients (8), handler lines in `C/clients.controller.ts`, service in `clients.ser
 | PATCH /clients/:clientId | clients:update | :122 -> `updateClient` (:199) | clients, client_contacts (replace-all, :269) |
 | DELETE /clients/:clientId | clients:delete | :135 -> `deleteClient` (:237) | clients.deletedAt |
 
-Public (no JWT, `@ApiPublic`): `GET /client-groups` (1) `client-groups.controller.ts:21` -> `getClientGroups` (service:18) reads `client_groups`; `GET /countries` (1) `countries.controller.ts:20` -> `getCountries` (service:16) reads `countries`, alphabetical, unpaginated.
+Signed-in users only (`@ApiAuth`, no `@Permissions`): `GET /client-groups` (1) `client-groups.controller.ts:21` -> `getClientGroups` (service:18) reads `client_groups`; `GET /countries` (1) `countries.controller.ts:20` -> `getCountries` (service:16) reads `countries`, alphabetical, unpaginated.
 
 ## 3. State flows
 SO status (`S/orders/orders.ts:35`). No dedicated submit route: DRAFT -> PENDING_CONFIRMATION is a client-sent `status` on POST/PATCH.

@@ -121,6 +121,7 @@ const EXPECTED_JUDGEMENT_EXCLUSIONS = [
   'UsersController.getCurrentPermissions GET /users/me/permissions',
   'UsersController.getUserOptions GET /users/options',
   'ClientsController.getClientOptions GET /clients/options',
+  'SuppliersController.getSupplierOptions GET /suppliers/options',
   'ItemsController.getItemOptions GET /items/options',
   'OperationsController.getOperationOptions GET /operations/options',
   'OperationsController.getOperationAssignmentIds GET /operations/:operationId/assignments/ids',

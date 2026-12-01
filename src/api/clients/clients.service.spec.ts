@@ -195,7 +195,7 @@ describe('ClientsService', () => {
   });
 
   describe('createClient', () => {
-    it('creates an ACTIVE client stamped with the creator when no status is sent', async () => {
+    it('stamps the creator and leaves the status to the column default when none is sent', async () => {
       mockDb.query.clients.findFirst.mockResolvedValue(undefined);
       mockDb.query.clientGroups.findFirst.mockResolvedValue({ id: 'group-id' });
 
@@ -203,7 +203,6 @@ describe('ClientsService', () => {
 
       expect(insertedValues).toHaveBeenCalledWith({
         ...newClient,
-        status: ClientStatus.ACTIVE,
         createdBy: userId,
       });
       expect(insertedContactValues).not.toHaveBeenCalled();

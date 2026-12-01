@@ -15,7 +15,6 @@ import {
   clientContacts,
   clients,
   ClientSelect,
-  ClientStatus,
   orders,
   outboundOrders,
 } from '../../database/schemas';
@@ -66,7 +65,7 @@ export class ClientsService {
           : undefined,
       );
 
-    const [entities, [{ total }]] = await Promise.all([
+    const [listedClients, [{ total }]] = await Promise.all([
       this.db.query.clients.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
@@ -85,7 +84,7 @@ export class ClientsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageClientResDto, entities, {
+      plainToInstance(PageClientResDto, listedClients, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -97,7 +96,7 @@ export class ClientsService {
   ): Promise<ClientOptionResDto[]> {
     const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
 
-    const entities = await this.db.query.clients.findMany({
+    const matchedClients = await this.db.query.clients.findMany({
       where: {
         deletedAt: { isNull: true },
         // Narrower than `getClients`: only `code`/`name`, since those are the only fields this
@@ -115,7 +114,7 @@ export class ClientsService {
       limit: ClientsService.OPTIONS_LIMIT,
     });
 
-    return plainToInstance(ClientOptionResDto, entities, {
+    return plainToInstance(ClientOptionResDto, matchedClients, {
       excludeExtraneousValues: true,
     });
   }
@@ -142,13 +141,13 @@ export class ClientsService {
   async getClientContacts(clientId: string): Promise<ClientContactResDto[]> {
     await this.ensureClientExists(clientId);
 
-    const entities = await this.db.query.clientContacts.findMany({
+    const contacts = await this.db.query.clientContacts.findMany({
       where: { clientId },
       // Primary contact first, then oldest first.
       orderBy: { isPrimary: 'desc', createdAt: 'asc' },
     });
 
-    return plainToInstance(ClientContactResDto, entities, {
+    return plainToInstance(ClientContactResDto, contacts, {
       excludeExtraneousValues: true,
     });
   }
@@ -174,7 +173,6 @@ export class ClientsService {
           .insert(clients)
           .values({
             ...clientFields,
-            status: reqDto.status ?? ClientStatus.ACTIVE,
             createdBy: userId,
           })
           .returning();
@@ -292,23 +290,22 @@ export class ClientsService {
     }
   }
 
-  private async ensureClientExists(clientId: string) {
-    const existing = await this.db.query.clients.findFirst({
+  private async ensureClientExists(clientId: string): Promise<void> {
+    const client = await this.db.query.clients.findFirst({
+      columns: { id: true },
       where: { id: clientId, deletedAt: { isNull: true } },
     });
 
-    if (!existing) {
+    if (!client) {
       throw new AppException(ErrorCode.E009, HttpStatus.NOT_FOUND);
     }
-
-    return existing;
   }
 
   private async validateCodeUniqueness(
     code: string,
     ignoredClientId?: string,
   ): Promise<void> {
-    const existing = await this.db.query.clients.findFirst({
+    const duplicateClient = await this.db.query.clients.findFirst({
       columns: { id: true },
       where: {
         code,
@@ -317,7 +314,7 @@ export class ClientsService {
       },
     });
 
-    if (existing) {
+    if (duplicateClient) {
       throw new AppException(ErrorCode.E024, HttpStatus.CONFLICT);
     }
   }
@@ -326,7 +323,7 @@ export class ClientsService {
     taxCode: string,
     ignoredClientId?: string,
   ): Promise<void> {
-    const existing = await this.db.query.clients.findFirst({
+    const duplicateClient = await this.db.query.clients.findFirst({
       columns: { id: true },
       where: {
         taxCode,
@@ -334,18 +331,18 @@ export class ClientsService {
       },
     });
 
-    if (existing) {
+    if (duplicateClient) {
       throw new AppException(ErrorCode.E025, HttpStatus.CONFLICT);
     }
   }
 
   private async ensureClientGroupExists(clientGroupId: string): Promise<void> {
-    const existing = await this.db.query.clientGroups.findFirst({
+    const clientGroup = await this.db.query.clientGroups.findFirst({
       columns: { id: true },
       where: { id: clientGroupId },
     });
 
-    if (!existing) {
+    if (!clientGroup) {
       throw new AppException(ErrorCode.E026, HttpStatus.NOT_FOUND);
     }
   }

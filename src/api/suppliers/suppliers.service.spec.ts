@@ -196,6 +196,27 @@ describe('SuppliersService', () => {
     });
   });
 
+  describe('getSupplierOptions', () => {
+    it('caps the dropdown list at 100 suppliers and exposes only id, code and name', async () => {
+      mockDb.query.suppliers.findMany.mockResolvedValue([
+        { ...storedSupplier, taxCode: '0101' },
+      ]);
+
+      const options = await service.getSupplierOptions({});
+
+      const [queryArgs] = mockDb.query.suppliers.findMany.mock
+        .calls[0] as QueryMockArgs[];
+      expect(queryArgs.limit).toBe(100);
+      expect(options).toEqual([
+        {
+          id: storedSupplier.id,
+          code: storedSupplier.code,
+          name: storedSupplier.name,
+        },
+      ]);
+    });
+  });
+
   describe('getSupplierStats', () => {
     it('counts each status and sums them into the total', async () => {
       mockDb.select = chainableMock([
@@ -325,8 +346,8 @@ describe('SuppliersService', () => {
 
       await service.createSupplier(newSupplier, userId);
 
-      // Một lần kiểm mã, một lần đọc lại chi tiết sau khi tạo.
-      expect(mockDb.query.suppliers.findFirst).toHaveBeenCalledTimes(2);
+      // Chỉ kiểm mã; không đọc lại chi tiết sau khi tạo.
+      expect(mockDb.query.suppliers.findFirst).toHaveBeenCalledTimes(1);
     });
 
     it('rejects an unknown supplier group with E021 and writes nothing', async () => {
@@ -381,7 +402,7 @@ describe('SuppliersService', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('creates an active supplier with its payment row and no children by default', async () => {
+    it('creates the supplier with its payment row and no children by default', async () => {
       withNoDuplicate();
 
       await service.createSupplier(newSupplier, userId);
@@ -389,7 +410,6 @@ describe('SuppliersService', () => {
       expect(txInsertedTables).toEqual([suppliers, supplierPaymentInfo]);
       expect(txInsertedValues[0]).toEqual({
         ...newSupplier,
-        status: SupplierStatus.ACTIVE,
         createdBy: userId,
       });
       expect(txInsertedValues[1]).toEqual({ supplierId });

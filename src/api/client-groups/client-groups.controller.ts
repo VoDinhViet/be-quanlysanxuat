@@ -2,7 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiPublic } from '../../decorators/http.decorators';
+import { ApiAuth } from '../../decorators/http.decorators';
 import { ClientGroupsService } from './client-groups.service';
 import { ClientGroupResDto } from './dto/client-group.res.dto';
 import { GetClientGroupsReqDto } from './dto/get-client-groups.req.dto';
@@ -13,7 +13,7 @@ export class ClientGroupsController {
   constructor(private readonly clientGroupsService: ClientGroupsService) {}
 
   @Get()
-  @ApiPublic({
+  @ApiAuth({
     type: ClientGroupResDto,
     summary: 'List client groups',
     isPaginated: true,

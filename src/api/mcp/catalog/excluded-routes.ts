@@ -10,6 +10,7 @@ export interface McpRouteInfo {
 // Route chỉ phục vụ ô chọn của UI: tool `*_list` với `q` đã thay được
 const DROPDOWN_ONLY_PATHS = new Set([
   '/clients/options',
+  '/suppliers/options',
   '/items/options',
   '/operations/options',
   '/users/options',

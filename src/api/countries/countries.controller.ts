@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiPublic } from '../../decorators/http.decorators';
+import { ApiAuth } from '../../decorators/http.decorators';
 import { CountriesService } from './countries.service';
 import { CountryResDto } from './dto/country.res.dto';
 import { GetCountriesReqDto } from './dto/get-countries.req.dto';
@@ -12,7 +12,7 @@ export class CountriesController {
   constructor(private readonly countriesService: CountriesService) {}
 
   @Get()
-  @ApiPublic({
+  @ApiAuth({
     type: CountryResDto,
     summary: 'List countries',
     isArray: true,

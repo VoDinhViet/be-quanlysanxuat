@@ -26,10 +26,13 @@ describe('CountriesController', () => {
     expect(countriesService.getCountries).toHaveBeenCalledWith({ q: 'vn' });
   });
 
-  it.each([['getCountries']] as const)('keeps %s public', (handler) => {
-    const route = CountriesController.prototype[handler];
+  it.each([['getCountries']] as const)(
+    '%s needs a login, not a permission',
+    (handler) => {
+      const route = CountriesController.prototype[handler];
 
-    expect(Reflect.getMetadata(IS_PUBLIC_KEY, route)).toBe(true);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toBeUndefined();
-  });
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, route)).toBeUndefined();
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toBeUndefined();
+    },
+  );
 });

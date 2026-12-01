@@ -34,8 +34,10 @@ import { AppException } from '../../exceptions/app.exception';
 import { FilesService } from '../files/files.service';
 import { CreateSupplierReqDto } from './dto/create-supplier.req.dto';
 import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto';
+import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto';
 import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto';
 import { PageSupplierResDto } from './dto/page-supplier.res.dto';
+import { SupplierRefResDto } from './dto/supplier-ref.res.dto';
 import { SupplierResDto } from './dto/supplier.res.dto';
 import { SupplierStatsResDto } from './dto/supplier-stats.res.dto';
 import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto';
@@ -43,6 +45,9 @@ import { SUPPLIER_EXPORT_COLUMNS, SupplierExport } from './suppliers.export';
 
 @Injectable()
 export class SuppliersService {
+  // Trần giống `ClientsService.OPTIONS_LIMIT`: danh sách dropdown không phân trang phải có giới hạn.
+  private static readonly OPTIONS_LIMIT = 100;
+
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly filesService: FilesService,
@@ -76,7 +81,7 @@ export class SuppliersService {
         reqDto.countryId ? eq(table.countryId, reqDto.countryId) : undefined,
       );
 
-    const [entities, [{ total }]] = await Promise.all([
+    const [listedSuppliers, [{ total }]] = await Promise.all([
       this.db.query.suppliers.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         limit: reqDto.limit,
@@ -99,7 +104,7 @@ export class SuppliersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageSupplierResDto, entities, {
+      plainToInstance(PageSupplierResDto, listedSuppliers, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -197,21 +202,54 @@ export class SuppliersService {
     });
   }
 
+  async getSupplierOptions(
+    reqDto: GetSupplierOptionsReqDto,
+  ): Promise<SupplierRefResDto[]> {
+    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+
+    const matchedSuppliers = await this.db.query.suppliers.findMany({
+      columns: { id: true, code: true, name: true },
+      where: {
+        deletedAt: { isNull: true },
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.code, keyword),
+                unaccentILike(table.name, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
+      },
+      // Sắp theo tên vì danh sách này đổ thẳng vào dropdown.
+      orderBy: { name: 'asc' },
+      limit: SuppliersService.OPTIONS_LIMIT,
+    });
+
+    return plainToInstance(SupplierRefResDto, matchedSuppliers, {
+      excludeExtraneousValues: true,
+    });
+  }
+
   async getSupplierStats(): Promise<SupplierStatsResDto> {
-    const rows = await this.db
+    const statusCounts = await this.db
       .select({ status: suppliers.status, total: count() })
       .from(suppliers)
       .where(isNull(suppliers.deletedAt))
       .groupBy(suppliers.status);
 
     const byStatus = Object.fromEntries(
-      rows.map((row) => [row.status, row.total]),
+      statusCounts.map((statusCount) => [
+        statusCount.status,
+        statusCount.total,
+      ]),
     );
 
     return plainToInstance(
       SupplierStatsResDto,
       {
-        total: rows.reduce((sum, row) => sum + row.total, 0),
+        total: statusCounts.reduce(
+          (sum, statusCount) => sum + statusCount.total,
+          0,
+        ),
         active: byStatus[SupplierStatus.ACTIVE] ?? 0,
         paused: byStatus[SupplierStatus.PAUSED] ?? 0,
         stopped: byStatus[SupplierStatus.STOPPED] ?? 0,
@@ -246,7 +284,7 @@ export class SuppliersService {
   async createSupplier(
     reqDto: CreateSupplierReqDto,
     userId: string,
-  ): Promise<SupplierResDto> {
+  ): Promise<void> {
     await this.validateCodeUniqueness(reqDto.code);
     if (reqDto.taxCode) {
       await this.validateTaxCodeUniqueness(reqDto.taxCode);
@@ -259,21 +297,17 @@ export class SuppliersService {
     }
     await this.linkSuppliedFiles(reqDto);
 
-    // `payment` / `representatives` / `fileIds` live in their own tables — peel them off
-    // so the rest of the DTO spreads straight onto the `suppliers` row.
+    // `payment` / `representatives` / `fileIds` nằm ở bảng riêng — tách ra để phần còn lại của DTO
+    // ghi thẳng vào dòng `suppliers`.
     const { payment, representatives, fileIds, ...supplierFields } = reqDto;
 
-    const supplierId = await this.db.transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const [supplier] = await tx
         .insert(suppliers)
-        .values({
-          ...supplierFields,
-          status: reqDto.status ?? SupplierStatus.ACTIVE,
-          createdBy: userId,
-        })
-        .returning();
+        .values({ ...supplierFields, createdBy: userId })
+        .returning({ id: suppliers.id });
 
-      // Every supplier always has exactly one payment info row, created right away.
+      // Mỗi nhà cung cấp luôn có đúng một dòng thông tin thanh toán, tạo ngay lúc này.
       await tx
         .insert(supplierPaymentInfo)
         .values({ supplierId: supplier.id, ...payment });
@@ -285,17 +319,13 @@ export class SuppliersService {
       if (representatives?.length) {
         await this.replaceRepresentatives(tx, supplier.id, representatives);
       }
-
-      return supplier.id;
     });
-
-    return this.getSupplier(supplierId);
   }
 
   async updateSupplier(
     supplierId: string,
     reqDto: UpdateSupplierReqDto,
-  ): Promise<SupplierResDto> {
+  ): Promise<void> {
     await this.ensureSupplierExists(supplierId);
 
     if (reqDto.code) {
@@ -315,7 +345,7 @@ export class SuppliersService {
     const { payment, representatives, fileIds, ...supplierFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
-      // `updated_at` is bumped by the column's own `$onUpdate`.
+      // `updated_at` do `$onUpdate` của cột tự cập nhật.
       // Body chỉ có `payment`, `representatives` hoặc `fileIds` thì không còn cột nào để set.
       if (hasFields(supplierFields)) {
         await tx
@@ -325,8 +355,8 @@ export class SuppliersService {
       }
 
       if (payment && hasFields(payment)) {
-        // The payment info row always exists (created in createSupplier); only the fields
-        // actually sent are overwritten, everything else keeps its current value.
+        // Dòng thanh toán luôn có sẵn (tạo ở `createSupplier`); chỉ ghi đè các trường được gửi,
+        // phần còn lại giữ nguyên.
         await tx
           .update(supplierPaymentInfo)
           .set(payment)
@@ -341,8 +371,6 @@ export class SuppliersService {
         await this.replaceRepresentatives(tx, supplierId, representatives);
       }
     });
-
-    return this.getSupplier(supplierId);
   }
 
   async deleteSupplier(supplierId: string): Promise<void> {
@@ -376,7 +404,7 @@ export class SuppliersService {
       ),
     );
 
-    if (references.some((rows) => rows.length > 0)) {
+    if (references.some((tableReferences) => tableReferences.length > 0)) {
       throw new AppException(ErrorCode.E247, HttpStatus.CONFLICT);
     }
   }
@@ -433,23 +461,22 @@ export class SuppliersService {
     }
   }
 
-  private async ensureSupplierExists(supplierId: string) {
-    const existing = await this.db.query.suppliers.findFirst({
+  private async ensureSupplierExists(supplierId: string): Promise<void> {
+    const supplier = await this.db.query.suppliers.findFirst({
+      columns: { id: true },
       where: { id: supplierId, deletedAt: { isNull: true } },
     });
 
-    if (!existing) {
+    if (!supplier) {
       throw new AppException(ErrorCode.E019, HttpStatus.NOT_FOUND);
     }
-
-    return existing;
   }
 
   private async validateCodeUniqueness(
     code: string,
     ignoredSupplierId?: string,
   ): Promise<void> {
-    const existing = await this.db.query.suppliers.findFirst({
+    const duplicateSupplier = await this.db.query.suppliers.findFirst({
       columns: { id: true },
       where: {
         code,
@@ -457,7 +484,7 @@ export class SuppliersService {
       },
     });
 
-    if (existing) {
+    if (duplicateSupplier) {
       throw new AppException(ErrorCode.E020, HttpStatus.CONFLICT);
     }
   }
@@ -466,7 +493,7 @@ export class SuppliersService {
     taxCode: string,
     ignoredSupplierId?: string,
   ): Promise<void> {
-    const existing = await this.db.query.suppliers.findFirst({
+    const duplicateSupplier = await this.db.query.suppliers.findFirst({
       columns: { id: true },
       where: {
         taxCode,
@@ -474,7 +501,7 @@ export class SuppliersService {
       },
     });
 
-    if (existing) {
+    if (duplicateSupplier) {
       throw new AppException(ErrorCode.E022, HttpStatus.CONFLICT);
     }
   }
@@ -482,23 +509,23 @@ export class SuppliersService {
   private async ensureSupplierGroupExists(
     supplierGroupId: string,
   ): Promise<void> {
-    const existing = await this.db.query.supplierGroups.findFirst({
+    const supplierGroup = await this.db.query.supplierGroups.findFirst({
       columns: { id: true },
       where: { id: supplierGroupId },
     });
 
-    if (!existing) {
+    if (!supplierGroup) {
       throw new AppException(ErrorCode.E021, HttpStatus.NOT_FOUND);
     }
   }
 
   private async ensureCountryExists(countryId: string): Promise<void> {
-    const existing = await this.db.query.countries.findFirst({
+    const country = await this.db.query.countries.findFirst({
       columns: { id: true },
       where: { id: countryId },
     });
 
-    if (!existing) {
+    if (!country) {
       throw new AppException(ErrorCode.E023, HttpStatus.NOT_FOUND);
     }
   }
