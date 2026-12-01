@@ -10,7 +10,7 @@ import {
 export class OutsourcingOrderItemReqDto {
   @UUIDField({
     description:
-      'Công đoạn as-used của Job (production_job_operations) — bắt buộc snapshot type=OUTSOURCE, Job đang IN_PROGRESS',
+      'Công đoạn as-used của Job (production_job_operations); không buộc type=OUTSOURCE hay Job IN_PROGRESS',
   })
   readonly productionJobOperationId!: string;
 

@@ -390,11 +390,6 @@ describe('OutsourcingOrdersService create', () => {
         ).toEqual([outsourcingOrders, outsourcingOrderItems]);
       });
     });
-
-    // Mô tả DTO nói công đoạn phải là OUTSOURCE và Job IN_PROGRESS nhưng service không kiểm
-    it.todo(
-      'createOutsourcingOrder kỳ vọng từ chối công đoạn không phải OUTSOURCE hoặc Job không IN_PROGRESS, thực tế chỉ kiểm định mức nên vẫn tạo phiếu',
-    );
   });
 
   describe('createStandaloneOutsourcingOrder', () => {

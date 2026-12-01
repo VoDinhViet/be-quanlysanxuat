@@ -63,11 +63,16 @@ const storedOperation = (
 });
 
 const lockedOperation = (
-  overrides: { completedQuantity?: number; rejectedQuantity?: number } = {},
+  overrides: {
+    completedQuantity?: number;
+    rejectedQuantity?: number;
+    completedDate?: string | null;
+  } = {},
 ) => ({
   id: jobOperationId,
   completedQuantity: overrides.completedQuantity ?? 0,
   rejectedQuantity: overrides.rejectedQuantity ?? 0,
+  completedDate: overrides.completedDate ?? null,
 });
 
 describe('ProductionExecutionService createJobOperationReport', () => {
@@ -643,11 +648,36 @@ describe('ProductionExecutionService createJobOperationReport', () => {
         expect(tx.update).toHaveBeenCalled();
       });
 
-      // Nghi vấn, cần người quyết: báo NG thêm sau khi công đoạn đã xong thì đổi `completedDate` sang
-      // hôm nay, làm sai đánh giá đúng/trễ hạn (`operationEvaluation`) của công đoạn.
-      it.todo(
-        'createJobOperationReport kỳ vọng giữ completedDate cũ khi công đoạn đã xong và chỉ báo thêm NG, thực tế ghi đè bằng ngày hôm nay (production-execution.service.ts:675)',
-      );
+      it('keeps the first completedDate when only rejected quantity is added at the full plan', async () => {
+        lockedRows = [
+          lockedOperation({
+            completedQuantity: 10,
+            completedDate: '2026-11-20',
+          }),
+        ];
+
+        await submit({ completedQuantityDelta: 0, rejectedQuantityDelta: 1 });
+
+        expect(operationUpdateSet).toHaveBeenCalledWith(
+          expect.objectContaining({
+            completedQuantity: 10,
+            rejectedQuantity: 1,
+            completedDate: '2026-11-20',
+          }),
+        );
+      });
+
+      it('stamps today when the plan is reached and no completedDate was set yet', async () => {
+        lockedRows = [
+          lockedOperation({ completedQuantity: 6, completedDate: null }),
+        ];
+
+        await submit({ completedQuantityDelta: 4 });
+
+        expect(operationUpdateSet).toHaveBeenCalledWith(
+          expect.objectContaining({ completedDate: vnToday() }),
+        );
+      });
     });
   });
 });

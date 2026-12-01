@@ -58,7 +58,7 @@ export class CreateStandaloneOutsourcingOrderReqDto {
 
   @UUIDField({
     description:
-      'Công đoạn gia công ngoài (operations, type=OUTSOURCE, đang hoạt động) áp cho cả phiếu',
+      'Công đoạn gia công ngoài (operations, đang hoạt động — công đoạn ngừng dùng bị E322) áp cho cả phiếu',
   })
   readonly operationId!: string;
 

@@ -672,8 +672,12 @@ export class ProductionExecutionService {
           completedQuantity: newCompletedQuantity,
           rejectedQuantity: newRejectedQuantity,
           lastReportedAt: new Date(),
+          // Giữ ngày hoàn thành đầu tiên: báo thêm NG sau khi đã đủ SL đạt không được dời ngày, vì
+          // `operationEvaluation` (đúng/trễ hạn) tính theo ngày này.
           completedDate:
-            roundedNewCompleted >= roundedPlanned ? vnToday() : null,
+            roundedNewCompleted >= roundedPlanned
+              ? (lockedOperation.completedDate ?? vnToday())
+              : null,
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 

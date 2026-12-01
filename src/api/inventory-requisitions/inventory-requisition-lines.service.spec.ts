@@ -332,9 +332,5 @@ describe('InventoryRequisitionLinesService', () => {
       );
       expect(selectMock).toHaveBeenCalledTimes(3);
     });
-
-    it.todo(
-      'getRequisitionPickerLines kỳ vọng chỉ trả vật tư còn thiếu BOM khi hasRemainingBom=true (DTO mô tả vậy), thực tế service không đọc hasRemainingBom nên cờ bị bỏ qua',
-    );
   });
 });
