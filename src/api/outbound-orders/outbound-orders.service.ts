@@ -23,6 +23,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
+import { hasFields } from '../../common/utils/object';
 import { unaccentILike } from '../../common/utils/search';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -537,10 +538,13 @@ export class OutboundOrdersService {
         throw new AppException(ErrorCode.E259, HttpStatus.CONFLICT);
       }
 
-      await tx
-        .update(outboundOrders)
-        .set(outboundOrderFields)
-        .where(eq(outboundOrders.id, outboundOrderId));
+      // `items` là trường bắt buộc nên body chỉ có `items` là hợp lệ, khi đó không còn cột nào để set.
+      if (hasFields(outboundOrderFields)) {
+        await tx
+          .update(outboundOrders)
+          .set(outboundOrderFields)
+          .where(eq(outboundOrders.id, outboundOrderId));
+      }
 
       await this.replaceOutboundOrderItems(tx, outboundOrderId, itemsToReplace);
 

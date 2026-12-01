@@ -14,6 +14,7 @@ import {
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
+import { hasFields } from '../../common/utils/object';
 import { extractPostgresError } from '../../common/utils/postgres-error';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -218,11 +219,14 @@ export class ClientsService {
 
     await this.db.transaction(async (tx) => {
       try {
-        // `updated_at` is bumped by the column's own `$onUpdate`.
-        await tx
-          .update(clients)
-          .set(clientFields)
-          .where(eq(clients.id, clientId));
+        // `updated_at` is bumped by the column's own `$onUpdate`. Body chỉ có `contacts` thì không còn
+        // cột nào để set.
+        if (hasFields(clientFields)) {
+          await tx
+            .update(clients)
+            .set(clientFields)
+            .where(eq(clients.id, clientId));
+        }
       } catch (error) {
         // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `UPDATE` — bắt ở đây
         // thay vì để lỗi Postgres thô 500 lọt ra ngoài.

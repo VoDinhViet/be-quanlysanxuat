@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, ne, or } from 'drizzle-orm';
 
+import { hasFields } from '../../common/utils/object';
 import { extractPostgresError } from '../../common/utils/postgres-error';
 import { unaccentILike } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -76,7 +77,7 @@ export class UnitsService {
     }
 
     // `updated_at` được bump bởi `$onUpdate` của cột.
-    if (Object.keys(reqDto).length > 0) {
+    if (hasFields(reqDto)) {
       await this.db.update(units).set(reqDto).where(eq(units.id, unitId));
     }
   }

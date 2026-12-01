@@ -26,6 +26,7 @@ import {
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
 } from '../../common/utils/excel';
+import { hasFields } from '../../common/utils/object';
 import { unaccentILike } from '../../common/utils/search';
 import { getFileTimestamp, vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
@@ -576,10 +577,13 @@ export class InventoryIssuesService {
     const { items: itemsToReplace, ...issueFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(inventoryIssues)
-        .set(issueFields)
-        .where(eq(inventoryIssues.id, issueId));
+      // Body chỉ có `items` thì không còn cột nào để set.
+      if (hasFields(issueFields)) {
+        await tx
+          .update(inventoryIssues)
+          .set(issueFields)
+          .where(eq(inventoryIssues.id, issueId));
+      }
 
       await this.replaceIssueItems(
         tx,

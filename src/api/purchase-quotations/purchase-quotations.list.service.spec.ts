@@ -1,0 +1,98 @@
+import { Test } from '@nestjs/testing';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/postgres-js';
+
+import { DRIZZLE } from '../../database/database.module';
+import { chainable } from '../../test-utils/chainable-mock';
+import { FilesService } from '../files/files.service';
+import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service';
+import { GetQuotationsReqDto } from './dto/get-quotations.req.dto';
+import { PurchaseQuotationsService } from './purchase-quotations.service';
+
+// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
+jest.mock('../purchase-orders/purchase-orders.service', () => ({
+  PurchaseOrdersService: class {},
+}));
+
+const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
+
+describe('PurchaseQuotationsService list filters', () => {
+  let service: PurchaseQuotationsService;
+  let findMany: jest.Mock;
+  // Query builder thật (không kết nối) để các truy vấn con của bộ lọc ra đúng SQL khi render.
+  const queryBuilderDb = drizzle.mock();
+
+  const listQuery = (overrides: Partial<GetQuotationsReqDto>) =>
+    Object.assign(new GetQuotationsReqDto(), overrides);
+  const renderedFilter = async (overrides: Partial<GetQuotationsReqDto>) => {
+    await service.getQuotations(listQuery(overrides));
+    const { where } = (findMany.mock.calls[0] as unknown[])[0] as {
+      where: unknown;
+    };
+    return renderSql(where);
+  };
+
+  beforeEach(async () => {
+    findMany = jest.fn().mockResolvedValue([]);
+    const mockDb = {
+      // Câu đếm tổng chạy thật sẽ cần kết nối nên trả kết quả giả; mọi `select` khác là truy vấn con.
+      select: jest.fn((fields: SelectedFields): unknown =>
+        'total' in fields
+          ? chainable([{ total: 0 }])
+          : queryBuilderDb.select(fields),
+      ),
+      query: { purchaseQuotations: { findMany } },
+    };
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        PurchaseQuotationsService,
+        { provide: DRIZZLE, useValue: mockDb },
+        { provide: PurchaseOrdersService, useValue: {} },
+        { provide: FilesService, useValue: {} },
+      ],
+    }).compile();
+    service = moduleRef.get(PurchaseQuotationsService);
+  });
+
+  it.each([
+    ['supplierId', { supplierId: 'supplier-1' }, ['supplier-1']],
+    ['purchaseRequestId', { purchaseRequestId: 'request-1' }, ['request-1']],
+    ['directKeyword', { directKeyword: 'bu lông' }, ['%bu lông%', '%bu lông%']],
+  ])(
+    'filters by %s with an uncorrelated subquery on the quotation id',
+    async (_, filter, expectedParams) => {
+      const { sql, params } = await renderedFilter(filter);
+
+      // `findMany` đặt bí danh cho bảng gốc, nên không được tham chiếu `purchase_quotations.id`
+      // từ trong một `exists` tương quan.
+      expect(sql).toContain(
+        '"purchase_quotations"."id" in (select "purchase_quotation_items"."quotation_id"',
+      );
+      expect(sql).not.toMatch(/"quotation_id" = "purchase_quotations"\."id"/);
+      expect(params).toEqual(expectedParams);
+    },
+  );
+
+  it('keeps the three line filters on the same quotation line', async () => {
+    const { sql, params } = await renderedFilter({
+      supplierId: 'supplier-1',
+      purchaseRequestId: 'request-1',
+      directKeyword: 'bu lông',
+    });
+
+    expect(sql.match(/"purchase_quotations"\."id" in \(/g)).toHaveLength(1);
+    expect(params).toEqual(
+      expect.arrayContaining(['supplier-1', 'request-1', '%bu lông%']),
+    );
+  });
+
+  it('sends no condition at all when no filter is given', async () => {
+    await service.getQuotations(listQuery({}));
+
+    const { where } = (findMany.mock.calls[0] as unknown[])[0] as {
+      where: unknown;
+    };
+    expect(where).toBeUndefined();
+  });
+});

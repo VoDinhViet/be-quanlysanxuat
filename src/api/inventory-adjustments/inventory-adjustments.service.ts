@@ -8,6 +8,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
+import { hasFields } from '../../common/utils/object';
 import { vnToday, vnZone } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -187,10 +188,13 @@ export class InventoryAdjustmentsService {
     const { items: itemsToReplace, ...adjustmentFields } = reqDto;
 
     await this.db.transaction(async (tx) => {
-      await tx
-        .update(inventoryAdjustments)
-        .set(adjustmentFields)
-        .where(eq(inventoryAdjustments.id, adjustmentId));
+      // Body chỉ có `items` thì không còn cột nào để set.
+      if (hasFields(adjustmentFields)) {
+        await tx
+          .update(inventoryAdjustments)
+          .set(adjustmentFields)
+          .where(eq(inventoryAdjustments.id, adjustmentId));
+      }
 
       await this.replaceAdjustmentItems(
         tx,

@@ -20,6 +20,7 @@ import {
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
 } from '../../common/utils/excel';
+import { hasFields } from '../../common/utils/object';
 import { unaccentILike } from '../../common/utils/search';
 import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -322,12 +323,15 @@ export class SuppliersService {
 
     await this.db.transaction(async (tx) => {
       // `updated_at` is bumped by the column's own `$onUpdate`.
-      await tx
-        .update(suppliers)
-        .set(supplierFields)
-        .where(eq(suppliers.id, supplierId));
+      // Body chỉ có `payment`, `representatives` hoặc `fileIds` thì không còn cột nào để set.
+      if (hasFields(supplierFields)) {
+        await tx
+          .update(suppliers)
+          .set(supplierFields)
+          .where(eq(suppliers.id, supplierId));
+      }
 
-      if (payment) {
+      if (payment && hasFields(payment)) {
         // The payment info row always exists (created in createSupplier); only the fields
         // actually sent are overwritten, everything else keeps its current value.
         await tx

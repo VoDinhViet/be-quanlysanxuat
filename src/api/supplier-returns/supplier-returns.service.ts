@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, desc, eq, exists, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, or } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -59,6 +59,8 @@ export class SupplierReturnsService {
     const poKeyword = reqDto.poCode ? `%${reqDto.poCode}%` : undefined;
     const nkKeyword = reqDto.nkCode ? `%${reqDto.nkCode}%` : undefined;
 
+    // `findMany` đặt bí danh cho bảng gốc nên các bộ lọc dùng truy vấn con độc lập trả về id,
+    // không dùng `exists` tương quan với `supplierReturns`.
     const where = and(
       keyword ? unaccentILike(supplierReturns.code, keyword) : undefined,
       reqDto.supplierId
@@ -66,19 +68,16 @@ export class SupplierReturnsService {
         : undefined,
       reqDto.status ? eq(supplierReturns.status, reqDto.status) : undefined,
       reqDto.iqcCode
-        ? exists(
+        ? inArray(
+            supplierReturns.qualityInspectionId,
             this.db
-              .select({ one: sql`1` })
+              .select({ id: qualityInspections.id })
               .from(qualityInspections)
               .where(
                 and(
                   eq(
                     qualityInspections.inspectionType,
                     QualityInspectionType.IQC,
-                  ),
-                  eq(
-                    qualityInspections.id,
-                    supplierReturns.qualityInspectionId,
                   ),
                   unaccentILike(
                     qualityInspections.inspectionNo,
@@ -92,46 +91,36 @@ export class SupplierReturnsService {
         ? or(
             unaccentILike(supplierReturns.itemCode, directKeyword),
             unaccentILike(supplierReturns.itemName, directKeyword),
-            exists(
+            inArray(
+              supplierReturns.itemId,
               this.db
-                .select({ one: sql`1` })
+                .select({ id: items.id })
                 .from(items)
                 .where(
-                  and(
-                    eq(items.id, supplierReturns.itemId),
-                    or(
-                      unaccentILike(items.name, directKeyword),
-                      unaccentILike(items.code, directKeyword),
-                    ),
+                  or(
+                    unaccentILike(items.name, directKeyword),
+                    unaccentILike(items.code, directKeyword),
                   ),
                 ),
             ),
           )
         : undefined,
       poKeyword
-        ? exists(
+        ? inArray(
+            supplierReturns.purchaseOrderId,
             this.db
-              .select({ one: sql`1` })
+              .select({ id: purchaseOrders.id })
               .from(purchaseOrders)
-              .where(
-                and(
-                  eq(purchaseOrders.id, supplierReturns.purchaseOrderId),
-                  unaccentILike(purchaseOrders.code, poKeyword),
-                ),
-              ),
+              .where(unaccentILike(purchaseOrders.code, poKeyword)),
           )
         : undefined,
       nkKeyword
-        ? exists(
+        ? inArray(
+            supplierReturns.inventoryReceiptId,
             this.db
-              .select({ one: sql`1` })
+              .select({ id: inventoryReceipts.id })
               .from(inventoryReceipts)
-              .where(
-                and(
-                  eq(inventoryReceipts.id, supplierReturns.inventoryReceiptId),
-                  unaccentILike(inventoryReceipts.code, nkKeyword),
-                ),
-              ),
+              .where(unaccentILike(inventoryReceipts.code, nkKeyword)),
           )
         : undefined,
     );

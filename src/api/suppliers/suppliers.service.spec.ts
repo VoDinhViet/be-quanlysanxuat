@@ -575,6 +575,28 @@ describe('SuppliersService', () => {
       ]);
     });
 
+    it.each([
+      ['payment', { payment: { bankName: 'ACB' } }, [supplierPaymentInfo]],
+      ['representatives', { representatives: [{ name: 'An' }] }, []],
+      ['file list', { fileIds: [] }, []],
+    ])(
+      'does not update the supplier row when the body only has %s',
+      async (_, body, expectedTables) => {
+        await service.updateSupplier(supplierId, body);
+
+        expect(txUpdates.map((update) => update.table)).toEqual(expectedTables);
+      },
+    );
+
+    it('does not update the payment info when the payment object has no value', async () => {
+      await service.updateSupplier(supplierId, {
+        name: 'Tên mới',
+        payment: { bankName: undefined },
+      });
+
+      expect(txUpdates.map((update) => update.table)).toEqual([suppliers]);
+    });
+
     it('leaves files and representatives alone when they are not sent', async () => {
       await service.updateSupplier(supplierId, { name: 'Tên mới' });
 

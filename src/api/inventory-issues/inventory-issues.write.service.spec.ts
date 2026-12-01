@@ -553,9 +553,19 @@ describe('InventoryIssuesService create, update and delete', () => {
       expect(generateDocumentCode).not.toHaveBeenCalled();
     });
 
-    it.todo(
-      'updateInventoryIssue kỳ vọng thay được dòng khi body chỉ có items, thực tế .set({}) rỗng ném lỗi 400 V004 (bug đã biết)',
-    );
+    it('replaces the lines without touching the header when the body only has items', async () => {
+      await service.updateInventoryIssue(issueId, {
+        items: [materialLine({ quantity: 9 })],
+      });
+
+      expect(updatedValues(inventoryIssues)).toEqual([]);
+      expect(
+        (tx.delete.mock.calls as unknown[][]).map((call) => call[0]),
+      ).toEqual([inventoryIssueItems]);
+      expect(insertedInto(inventoryIssueItems)).toEqual([
+        [{ itemId: materialId, quantity: 9, issueId, unitId: materialUnitId }],
+      ]);
+    });
   });
 
   describe('deleteInventoryIssue', () => {

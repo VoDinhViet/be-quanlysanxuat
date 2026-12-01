@@ -199,6 +199,14 @@ describe('UnitsService', () => {
       expect(mockDb.select).not.toHaveBeenCalled();
     });
 
+    it('does not write when every field of the body is undefined', async () => {
+      mockDb.query.units.findFirst.mockResolvedValue(storedUnit);
+
+      await service.updateUnit(unitId, { name: undefined, code: undefined });
+
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
     it('does not write when the body is empty', async () => {
       mockDb.query.units.findFirst.mockResolvedValue(storedUnit);
 

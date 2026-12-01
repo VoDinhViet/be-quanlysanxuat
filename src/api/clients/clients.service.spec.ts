@@ -345,6 +345,18 @@ describe('ClientsService', () => {
       expect(txDelete).not.toHaveBeenCalled();
     });
 
+    it('replaces the contacts without updating the client when the body only has contacts', async () => {
+      mockDb.query.clients.findFirst.mockResolvedValue(storedClient);
+
+      await service.updateClient(clientId, {
+        contacts: [{ name: 'Lan', isPrimary: true }],
+      });
+
+      expect(updatedValues).not.toHaveBeenCalled();
+      expect(txDelete).toHaveBeenCalledTimes(1);
+      expect(insertedContactValues).toHaveBeenCalledTimes(1);
+    });
+
     it('does not look the group up when no group is sent', async () => {
       mockDb.query.clients.findFirst.mockResolvedValue(storedClient);
 

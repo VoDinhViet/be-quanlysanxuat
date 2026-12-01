@@ -19,6 +19,7 @@ import {
   generateDocumentCodes,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
+import { hasFields } from '../../common/utils/object';
 import { unaccentILike } from '../../common/utils/search';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -1022,11 +1023,14 @@ export class IqcService {
   async updateIqc(iqcId: string, reqDto: UpdateIqcReqDto): Promise<void> {
     await this.ensureIqcConfirmed(iqcId);
 
+    const fieldsToUpdate = { requestedAt: reqDto.inspectionDate };
+    if (!hasFields(fieldsToUpdate)) {
+      return;
+    }
+
     await this.db
       .update(qualityInspections)
-      .set({
-        requestedAt: reqDto.inspectionDate,
-      })
+      .set(fieldsToUpdate)
       .where(eq(qualityInspections.id, iqcId));
   }
 

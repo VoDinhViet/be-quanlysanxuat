@@ -144,14 +144,14 @@ export class PurchaseQuotationsService {
         ? eq(purchaseQuotations.createdBy, reqDto.createdBy)
         : undefined,
       reqDto.purchaseRequestId || reqDto.supplierId || directKeyword
-        ? exists(
+        ? inArray(
+            purchaseQuotations.id,
             this.db
-              .select({ one: sql`1` })
+              .select({ id: purchaseQuotationItems.quotationId })
               .from(purchaseQuotationItems)
               .innerJoin(items, eq(items.id, purchaseQuotationItems.itemId))
               .where(
                 and(
-                  eq(purchaseQuotationItems.quotationId, purchaseQuotations.id),
                   directKeyword
                     ? or(
                         unaccentILike(items.name, directKeyword),

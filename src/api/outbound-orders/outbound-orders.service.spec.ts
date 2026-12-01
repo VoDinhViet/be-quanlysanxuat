@@ -366,6 +366,22 @@ describe('OutboundOrdersService', () => {
       ]);
     });
 
+    it('replaces the lines without touching the header when the body only has items', async () => {
+      queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), [
+        { itemId, quantity: 4 },
+      ]);
+
+      await service.updateOutboundOrder(outboundOrderId, {
+        items: [lineOf(4)],
+      });
+
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(tx.delete).toHaveBeenCalledWith(outboundOrderItems);
+      expect(valuesOfInsert(outboundOrderItems)).toEqual([
+        { ...lineOf(4), outboundOrderId, sortOrder: 0 },
+      ]);
+    });
+
     it('deletes the old lines before inserting the new ones and checks the stock last', async () => {
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), [
         { itemId, quantity: 5 },

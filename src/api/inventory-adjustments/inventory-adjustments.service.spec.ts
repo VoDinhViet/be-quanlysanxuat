@@ -352,9 +352,20 @@ describe('InventoryAdjustmentsService CRUD', () => {
       );
     });
 
-    it.todo(
-      'updateInventoryAdjustment kỳ vọng PATCH chỉ có items vẫn lưu được dòng, thực tế .set({}) rỗng nên Drizzle ném lỗi (bug đã biết)',
-    );
+    it('replaces the lines without touching the header when the body only has items', async () => {
+      findAdjustment.mockResolvedValue(draft);
+      findItems.mockResolvedValue([baseUnits[0]]);
+
+      await service.updateInventoryAdjustment(adjustmentId, {
+        items: [{ itemId: steelId, quantity: 9 }],
+      });
+
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(tx.delete).toHaveBeenCalledWith(inventoryAdjustmentItems);
+      expect(insertItemValues.mock.calls[0]).toEqual([
+        [{ itemId: steelId, quantity: 9, adjustmentId, unitId: steelUnitId }],
+      ]);
+    });
   });
 
   describe('deleteInventoryAdjustment', () => {

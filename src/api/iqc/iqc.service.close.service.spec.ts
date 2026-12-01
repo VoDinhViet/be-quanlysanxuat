@@ -190,9 +190,15 @@ describe('IqcService deleteIqc and updateIqc', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    // Drizzle bỏ khoá `undefined` nên `.set({ requestedAt: undefined })` rỗng và ném "No values to set".
-    it.todo(
-      'updateIqc body rỗng kỳ vọng bỏ qua lệnh ghi hoặc trả lỗi nghiệp vụ, thực tế gọi .set({ requestedAt: undefined }) (rỗng) nên Drizzle ném lỗi',
-    );
+    it('writes nothing when the body has no inspection date', async () => {
+      mockDb.query.qualityInspections.findFirst.mockResolvedValue({
+        id: iqcId,
+        status: QualityInspectionStatus.COMPLETED,
+      });
+
+      await service.updateIqc(iqcId, {});
+
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
   });
 });
