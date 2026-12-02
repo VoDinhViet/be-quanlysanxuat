@@ -35,7 +35,7 @@ export class ConfirmIqcReqDto {
 
   @EnumFieldOptional(() => IqcDisposition, {
     description:
-      'Phương án xử lý — chỉ có ý nghĩa khi result = FAIL; gửi kèm PASS sẽ bị bỏ qua, không báo lỗi',
+      'Phương án xử lý — chỉ gửi khi result = FAIL; gửi kèm PASS bị từ chối (400)',
   })
   readonly disposition?: IqcDisposition;
 

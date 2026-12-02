@@ -266,9 +266,9 @@ export enum ErrorCode {
   E136 = 'purchase_order.error.assigned_user_not_found',
   E137 = 'supplier_return.error.not_found',
   E138 = 'iqc_inspection.error.not_found',
-  // `result = PASS` không được kèm `disposition` trên `POST /iqc` (tạo tay) — DB còn giữ
-  // `chk_qc_requests_disposition_requires_fail` làm chốt chặn cuối. `confirmIqc` không còn ném mã
-  // này — QC toàn quyền quyết định ở luồng "Lưu" (`docs/CODEMAPS/quality.md`).
+  // `result = PASS` không được kèm `disposition` trên `POST /iqc` (tạo tay) và
+  // `POST /iqc/:iqcId/confirm` — DB còn giữ `chk_qc_requests_disposition_requires_fail` làm chốt
+  // chặn cuối.
   E139 = 'iqc_inspection.error.disposition_not_allowed_for_pass',
   // Nghỉ hưu — cùng lý do `E097`: `code` không còn cho client tự truyền trên `create`.
   E140 = 'iqc_inspection.error.code_exists',
@@ -754,21 +754,23 @@ export enum ErrorCode {
   E345 = 'ncr.error.rework_operation_invalid',
   // Báo cáo công đoạn có cả `completedQuantityDelta` và `rejectedQuantityDelta` bằng 0.
   E346 = 'production_job_operation.error.quantity_required',
-  // OQC sàng lọc: `sortOkQuantity + sortNgQuantity` khác SL kiểm.
+  // OQC sàng lọc: `sortOkQty + sortNgQty` khác SL kiểm.
   E347 = 'oqc_inspection.error.sort_quantity_mismatch',
-  // OQC sàng lọc (`SORT`) thiếu `sortOkQuantity` hoặc `sortNgQuantity`.
+  // OQC sàng lọc (`SORT`) thiếu `sortOkQty` hoặc `sortNgQty`.
   E348 = 'oqc_inspection.error.sort_quantity_required',
-  // `PATCH /ncrs/:id` đổi `ngQuantity` của NCR tự sinh từ OQC FAIL — chỉ NCR tạo tay mới sửa được.
+  // `PATCH /ncrs/:id` đổi `ngQty` của NCR không phải `MANUAL` (tự sinh từ OQC/nhập kho) — chỉ NCR
+  // tạo tay mới sửa được SL hàng lỗi.
   E349 = 'ncr.error.auto_generated_not_editable',
-  // Upload: đuôi/MIME không thuộc loại được phép của `type`.
+  // Upload: loại file nhận diện từ nội dung không thuộc danh sách cho phép của `type`.
   E350 = 'upload.error.file_type_not_allowed',
   // Upload: file 0 byte.
   E351 = 'upload.error.file_empty',
-  // Upload: nội dung file (magic bytes) không khớp đuôi.
+  // Upload: không nhận diện được loại file từ nội dung (magic bytes), vd. file chữ đổi đuôi `.png`.
   E352 = 'upload.error.file_content_mismatch',
   // OQC kết quả FAIL có tách SL sàng lọc nhưng `disposition` không phải `SORT`.
   E353 = 'oqc_inspection.error.sort_quantity_not_allowed',
-  // Xác nhận lại hoặc sửa phiếu IQC đã `COMPLETED` — kết quả khoá cứng khi phiếu đã hoàn tất.
+  // `POST /iqc/:iqcId/confirm` trên phiếu đã `COMPLETED` — kết quả khoá cứng khi phiếu đã hoàn tất
+  // (`PATCH` sửa ngày kiểm vẫn được).
   E354 = 'iqc_inspection.error.already_completed',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi

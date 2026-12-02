@@ -683,9 +683,10 @@ export class IqcService {
   }
 
   /** Nút "Lưu" duy nhất của trang chi tiết IQC — gộp cả lưu kết quả QC lẫn chọn phương án xử lý
-   * FAIL. Gọi lại được nhiều lần trừ khi dòng đã `IN_PROGRESS` (chờ trả NCC, `E159`). Mỗi lần gọi
-   * sinh **1 dòng `quality_inspection_results` mới** (attempt, append-only); `quality_inspections`
-   * chỉ giữ mirror của attempt mới nhất — nguồn mà mọi gate/list/detail khác đọc. */
+   * FAIL. Gọi lại được nhiều lần trừ khi dòng đã `IN_PROGRESS` (chờ trả NCC, `E159`) hoặc
+   * `COMPLETED` (`E354`). Mỗi lần gọi sinh **1 dòng `quality_inspection_results` mới** (attempt,
+   * append-only); `quality_inspections` chỉ giữ mirror của attempt mới nhất — nguồn mà mọi
+   * gate/list/detail khác đọc. */
   async confirmIqc(
     iqcId: string,
     reqDto: ConfirmIqcReqDto,
@@ -714,7 +715,7 @@ export class IqcService {
 
     const isPass = reqDto.result === IqcResult.PASS;
     const inspectionDate = reqDto.inspectionDate ?? inspection.requestedAt;
-    const disposition = isPass ? null : (reqDto.disposition ?? null);
+    const disposition = reqDto.disposition ?? null;
     const dispositionNote = isPass ? null : (reqDto.dispositionNote ?? null);
     const isSort = disposition === IqcDisposition.SORT;
     const sortOkQty = isSort ? (reqDto.sortOkQty ?? null) : null;

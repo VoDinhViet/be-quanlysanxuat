@@ -151,7 +151,7 @@ export class IqcController {
   @ApiAuth({
     summary:
       'Lưu kết quả kiểm QC (nút "Lưu" duy nhất của trang chi tiết IQC) — QC tự chọn PASS/FAIL, ' +
-      'ghi đè toàn bộ quyết định mỗi lần gọi, gọi lại được nhiều lần trừ khi đã WAITING_RETURN',
+      'ghi đè toàn bộ quyết định mỗi lần gọi, gọi lại được nhiều lần trừ khi đã WAITING_RETURN hoặc COMPLETED',
     statusCode: HttpStatus.NO_CONTENT,
   })
   confirmIqc(
