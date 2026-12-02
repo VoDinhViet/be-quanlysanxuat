@@ -18,6 +18,5 @@ paths:
 - Group, truncate or compare a `timestamp` column by Vietnam day through `vnTimestamp(column)` (and `VN_NOW` for "now") from `src/common/utils/time.ts`. Comparing a `timestamp` with `now() ± interval` needs no wrapper.
 - A date-range filter on a `timestamp` column uses `startOfVnDay(startDate)` and `exclusiveEndOfDay(endDate)` (`lt`), never the raw parsed date; a `date` column compares the parsed value directly.
 - Migrations live in `drizzle/<timestamp>_<name>/migration.sql`; `pnpm db:check-drift` compares the folder timestamps and file hashes with each database's applied migrations. Upgrade procedure for the history table: `docs/CODEMAPS/data.md`.
-- The Drizzle agent skill is in `.claude/skills/drizzle/` and the `drizzle` MCP server in `.mcp.json` (`push` is denied in `.claude/settings.json`).
 - Do not repeat in application code a default the column already has in its schema (`isActive: reqDto.isActive ?? true` when the column defaults to `true`).
 - Write a request DTO straight through: `.values(reqDto)` and `.set(reqDto)`. Drizzle skips `undefined` keys, so a partial PATCH needs no hand-merge of old values, and `updatedAt` is not set by hand (`$onUpdate`). A `null` that reaches a NOT NULL column returns 400 from the global filter (PG `23502`).

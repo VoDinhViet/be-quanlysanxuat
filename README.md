@@ -165,8 +165,10 @@ Thông báo chung: `bash notify-zalo.sh "Nội dung"`.
 ## Scripts
 
 ```bash
-pnpm build / lint / format
-pnpm test / test:e2e / test:cov   # KHÔNG dùng — test đang tạm dừng
+pnpm build
+npx tsc --noEmit
+pnpm test src/api/<domain> --forceExit   # unit spec cạnh code, không cần DB
+# Không chạy pnpm lint / pnpm format: chúng sửa cả repo. Dùng npx eslint / npx prettier --write trên file đã đổi.
 ```
 
 ## Cấu trúc module

@@ -5,7 +5,7 @@ description: Viết unit test chuẩn NestJS cho một domain của BE QLSX (spe
 
 # Viết test cho một domain BE
 
-Quy tắc ngắn nằm ở `.claude/rules/testing.md`. Skill này là quy trình đầy đủ, mẫu file và các lỗi đã gặp. Kiểu viết là NestJS chuẩn theo module: spec nằm cạnh code trong `src/api/<domain>/`; mỗi file tự dựng `Test.createTestingModule`, không helper, không setup file, không config thêm, không DB. Dự án không có e2e (thư mục `test/` chỉ còn `jest-e2e.json`).
+Quy tắc ngắn nằm ở `.claude/rules/testing.md`. Skill này là quy trình đầy đủ, mẫu file và các lỗi đã gặp. Kiểu viết là NestJS chuẩn theo module: spec nằm cạnh code trong `src/api/<domain>/`; mỗi file tự dựng `Test.createTestingModule`, không helper, không setup file, không config thêm, không DB.
 
 ## Quy trình
 
@@ -14,7 +14,7 @@ Quy tắc ngắn nằm ở `.claude/rules/testing.md`. Skill này là quy trình
 3. **Lập bảng ca test trước khi viết** (xem "Ca bắt buộc"). Mỗi route ít nhất một ca đường vui và một ca lỗi.
 4. **Viết spec theo module:** `<domain>.service.spec.ts` (quy tắc nghiệp vụ, mã lỗi, thứ tự kiểm tra, cái gì được ghi và không được ghi; `DRIZZLE` giả) và `<domain>.controller.spec.ts` (handler chuyển đúng tham số cho service; ghim `@Permissions` và `@Public` từng route). Service lớn (trên 800 dòng) tách nhiều file theo luồng: `<domain>.<luong>.service.spec.ts`. Hàm thuần (`*.query.ts`, `*.export.ts`, tính toán) test thẳng, không cần Nest.
 5. **Chạy:** `pnpm test src/api/<domain> --forceExit`, `npx tsc --noEmit`, `npx eslint <file>` (không chạy `pnpm lint` vì nó `--fix` cả repo), `npx prettier --write <file>`.
-6. **Review:** gọi `feature-dev:code-reviewer` (brief có đường dẫn file test, domain, rule) hỏi assert có đúng nghiệp vụ không, có ca nào assert rỗng. Tự áp những đề xuất hợp lý; không nhờ agent viết lại cả file.
+6. **Review:** gọi `pr-review-toolkit:code-reviewer` (brief có đường dẫn file test, domain, rule) hỏi assert có đúng nghiệp vụ không, có ca nào assert rỗng. Tự áp những đề xuất hợp lý; không nhờ agent viết lại cả file.
 7. **Báo cáo** theo mẫu cuối skill. Không commit nếu chưa được yêu cầu.
 
 ## Ca bắt buộc cho mỗi domain
@@ -79,7 +79,7 @@ it.each([['createRole', ['roles:create']]] as const)('guards %s with %j', (handl
 - **Mock một phần module làm mất export khác (ví dụ enum `DocumentType`):** dùng `...jest.requireActual<object>(path)`.
 - **Dừng jest bị treo:** không dùng `pkill -f jest` (khớp luôn shell). Lấy pid bằng `ps -eo pid,args | grep "[j]est"` rồi `kill <pid>`.
 - **JWT `sub` là credential id**, không phải `users.id`; `userId` trong payload mới là `users.id`. Assert đúng cái mà service nhận.
-- **PATCH chỉ có phần con hoặc body rỗng:** `.set({})` rỗng ném 400 V004 ở vài module. Đó là bug đã biết, đánh `it.skip` chứ đừng ghim hành vi sai thành đúng.
+- **PATCH chỉ có phần con hoặc body rỗng:** service bọc `.set(...)` bằng `hasFields` (`src/common/utils/object.ts`), nên body rỗng không được gọi `update`. Ghim cả hai nhánh.
 
 ## Mẫu báo cáo cuối mỗi đợt
 

@@ -1,6 +1,6 @@
 # Testing
 
-Tests are plain NestJS unit specs: no shared helper, no setup file, no database. There is no e2e suite (`test/` only holds `jest-e2e.json`); the e2e files were removed on 2026-11-30.
+Tests are plain NestJS unit specs: no shared helper, no setup file, no database. There is no e2e suite: end-to-end checks are done in the browser.
 
 ## Layers
 
@@ -35,7 +35,3 @@ Do not unit-test SQL by mocking it. Filters, joins, counts and transactions that
 ## When a test finds a bug
 
 Do not fix `src/` in a test batch. Mark the case `it.todo` or `it.skip` with one line saying expected vs actual, and list it in the batch report so the user decides.
-
-## Not required
-
-No coverage threshold. `ecc:tdd-guide` is still not used.

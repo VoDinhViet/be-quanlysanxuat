@@ -1,6 +1,6 @@
 # Code comments
 
-Restored from the pre-ECC `code-docs.md`, shortened. Applies to code you add or touch and to the comment cleanup.
+Applies to code you add or touch and to the comment cleanup.
 
 - Write a comment only when name and signature do not carry the contract: a constraint the caller must uphold, a non-obvious tradeoff, why SQL instead of JS, a decision that reversed an earlier one. Say **why**, never **what**.
 - Never restate the name or signature, never narrate the next line, never leave a changelog ("added for PH-xxx", "previously...") or a pointer to a deleted file.
