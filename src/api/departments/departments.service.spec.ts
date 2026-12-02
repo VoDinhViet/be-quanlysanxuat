@@ -26,6 +26,10 @@ describe('DepartmentsService', () => {
       departments: { findFirst: jest.Mock };
       positions: { findFirst: jest.Mock };
       users: { findFirst: jest.Mock };
+      ncrs: { findFirst: jest.Mock };
+      purchaseRequests: { findFirst: jest.Mock };
+      inventoryRequisitions: { findFirst: jest.Mock };
+      inventoryIssues: { findFirst: jest.Mock };
     };
     insert: jest.Mock;
     update: jest.Mock;
@@ -41,6 +45,10 @@ describe('DepartmentsService', () => {
         departments: { findFirst: jest.fn() },
         positions: { findFirst: jest.fn() },
         users: { findFirst: jest.fn() },
+        ncrs: { findFirst: jest.fn() },
+        purchaseRequests: { findFirst: jest.fn() },
+        inventoryRequisitions: { findFirst: jest.fn() },
+        inventoryIssues: { findFirst: jest.fn() },
       },
       insert: jest.fn(() => ({ values: insertedValues })),
       update: jest.fn(() => ({ set: updatedValues })),
@@ -154,14 +162,19 @@ describe('DepartmentsService', () => {
     });
 
     it.each([
-      ['a position', { id: 'position-id' }, undefined],
-      ['an employee', undefined, { id: 'user-id' }],
-    ])(
-      'refuses to delete a department that still has %s with 409 E267',
-      async (_label, position, user) => {
+      'positions',
+      'users',
+      'ncrs',
+      'purchaseRequests',
+      'inventoryRequisitions',
+      'inventoryIssues',
+    ] as const)(
+      'refuses to delete a department still referenced by %s with 409 E267',
+      async (referencingTable) => {
         mockDb.query.departments.findFirst.mockResolvedValue(storedDepartment);
-        mockDb.query.positions.findFirst.mockResolvedValue(position);
-        mockDb.query.users.findFirst.mockResolvedValue(user);
+        mockDb.query[referencingTable].findFirst.mockResolvedValue({
+          id: 'referencing-id',
+        });
 
         await expect(
           service.deleteDepartment(departmentId),

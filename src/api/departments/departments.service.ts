@@ -137,7 +137,11 @@ export class DepartmentsService {
   async deleteDepartment(departmentId: string): Promise<void> {
     await this.ensureDepartmentExists(departmentId);
 
-    const [assignedPosition, assignedUser] = await Promise.all([
+    // Mọi bảng tham chiếu `departments.id` phải có mặt ở đây. `ncrs` và `purchase_requests` là
+    // `restrict` (bỏ sót thì Postgres trả lỗi FK tiếng Anh thô); `inventory_requisitions` và
+    // `inventory_issues` là `set null` (bỏ sót thì xoá thành công và âm thầm xoá trắng phòng ban
+    // trên phiếu cũ).
+    const departmentUsages = await Promise.all([
       this.db.query.positions.findFirst({
         columns: { id: true },
         where: { departmentId },
@@ -146,9 +150,25 @@ export class DepartmentsService {
         columns: { id: true },
         where: { departmentId },
       }),
+      this.db.query.ncrs.findFirst({
+        columns: { id: true },
+        where: { departmentId },
+      }),
+      this.db.query.purchaseRequests.findFirst({
+        columns: { id: true },
+        where: { departmentId },
+      }),
+      this.db.query.inventoryRequisitions.findFirst({
+        columns: { id: true },
+        where: { departmentId },
+      }),
+      this.db.query.inventoryIssues.findFirst({
+        columns: { id: true },
+        where: { departmentId },
+      }),
     ]);
 
-    if (assignedPosition || assignedUser) {
+    if (departmentUsages.some(Boolean)) {
       throw new AppException(ErrorCode.E267, HttpStatus.CONFLICT);
     }
 

@@ -65,7 +65,7 @@ Prefix: `/api` (`src/main.ts:53`), URI versioning on (`main.ts:59`) but no contr
 | GET /departments/:departmentId | JWT only | getDepartment -> getDepartment (svc:107) | departments, positions, users |
 | POST /departments | departments:create | createDepartment -> createDepartment (svc:123), 204 | departments |
 | PATCH /departments/:departmentId | departments:update | updateDepartment -> updateDepartment (svc:129), 204 | departments |
-| DELETE /departments/:departmentId | departments:delete | deleteDepartment -> deleteDepartment (svc:146) | departments, positions, users |
+| DELETE /departments/:departmentId | departments:delete | deleteDepartment -> deleteDepartment (svc:137); 409 E267 while positions, users, ncrs, purchase_requests, inventory_requisitions or inventory_issues still reference it | departments, positions, users, ncrs, purchase_requests, inventory_requisitions, inventory_issues |
 
 **positions** (`positions.controller.ts`)
 
