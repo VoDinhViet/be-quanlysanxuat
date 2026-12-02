@@ -56,6 +56,12 @@ export class PageOutsourcingReceiptResDto {
   totalQuantity!: number;
 
   @Expose()
+  @NumberField({
+    description: 'Tổng SL đã trả NCC của phiếu (phiếu trả POSTED)',
+  })
+  returnedQuantity!: number;
+
+  @Expose()
   @DateField()
   createdAt!: Date;
 

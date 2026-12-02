@@ -65,6 +65,10 @@ export class OutsourcingReceiptItemResDto {
   quantity!: number;
 
   @Expose()
+  @NumberField({ description: 'SL dòng này đã trả NCC (phiếu trả POSTED)' })
+  returnedQuantity!: number;
+
+  @Expose()
   @NumberFieldOptional({ nullable: true, description: 'Trọng lượng (kg)' })
   weight!: number | null;
 

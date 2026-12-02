@@ -8,6 +8,8 @@ import { chainable } from '../../test-utils/chainable-mock';
 import { IqcService } from '../iqc/iqc.service';
 import {
   receivedQuantityByOrderItemIdSubquery,
+  returnedQuantityByReceiptIdSubquery,
+  returnedQuantityByReceiptItemIdSubquery,
   totalQuantityByReceiptIdSubquery,
 } from './outsourcing-receipts.query';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
@@ -16,6 +18,8 @@ jest.mock('../iqc/iqc.service', () => ({ IqcService: class {} }));
 jest.mock('./outsourcing-receipts.query', () => ({
   ...jest.requireActual<object>('./outsourcing-receipts.query'),
   receivedQuantityByOrderItemIdSubquery: jest.fn(),
+  returnedQuantityByReceiptIdSubquery: jest.fn(),
+  returnedQuantityByReceiptItemIdSubquery: jest.fn(),
   totalQuantityByReceiptIdSubquery: jest.fn(),
 }));
 
@@ -49,10 +53,18 @@ describe('OutsourcingReceiptsService read', () => {
       query: { outsourcingReceipts: { findFirst: findReceipt } },
       select: jest.fn((): unknown => chainable([])),
     };
-    // Hai subquery tự gọi `db.select`, thế bằng cột giả để thứ tự `select` của service còn nguyên.
+    // Các subquery tự gọi `db.select`, thế bằng cột giả để thứ tự `select` của service còn nguyên.
     jest.mocked(receivedQuantityByOrderItemIdSubquery).mockReturnValue({
       outsourcingOrderItemId: 'order-item-column',
       receivedQuantity: 'received-column',
+    } as never);
+    jest.mocked(returnedQuantityByReceiptIdSubquery).mockReturnValue({
+      outsourcingReceiptId: 'returned-receipt-column',
+      returnedQuantity: 'returned-column',
+    } as never);
+    jest.mocked(returnedQuantityByReceiptItemIdSubquery).mockReturnValue({
+      outsourcingReceiptItemId: 'returned-receipt-item-column',
+      returnedQuantity: 'returned-item-column',
     } as never);
     jest.mocked(totalQuantityByReceiptIdSubquery).mockReturnValue({
       outsourcingReceiptId: 'receipt-column',
@@ -126,6 +138,32 @@ describe('OutsourcingReceiptsService read', () => {
       });
 
       expect(page.pagination.totalRecords).toBe(3);
+    });
+
+    it('returns a null item for a component line without a linked item', async () => {
+      const nullItem = { id: null, code: null, name: null, revision: 'A' };
+      mockDb.select
+        .mockReturnValueOnce(
+          chainable([
+            {
+              id: 'line-1',
+              itemCode: 'PART-1',
+              itemName: 'Part 1',
+              item: nullItem,
+              unit: null,
+            },
+          ]),
+        )
+        .mockReturnValueOnce(chainable([{ total: 1 }]));
+
+      const page = await service.getPendingOrderItems({
+        limit: 10,
+        offset: 0,
+        page: 1,
+      });
+
+      expect(page.data[0].item).toBeNull();
+      expect(page.data[0].unit).toBeNull();
     });
   });
 });

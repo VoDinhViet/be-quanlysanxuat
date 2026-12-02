@@ -153,3 +153,37 @@ export function totalQuantityByReceiptIdSubquery(db: Database) {
     .groupBy(outsourcingReceiptItems.outsourcingReceiptId)
     .as('total_quantity_by_receipt');
 }
+
+/** Σ SL đã trả NCC (`supplier_returns` `POSTED`) theo từng phiếu OS-IN cho `getOutsourcingReceipts`. */
+export function returnedQuantityByReceiptIdSubquery(db: Database) {
+  return db
+    .select({
+      outsourcingReceiptId: outsourcingReceiptItems.outsourcingReceiptId,
+      returnedQuantity: sql<number>`sum(${supplierReturns.quantity})`
+        .mapWith(Number)
+        .as('returned_quantity'),
+    })
+    .from(supplierReturns)
+    .innerJoin(
+      outsourcingReceiptItems,
+      eq(outsourcingReceiptItems.id, supplierReturns.outsourcingReceiptItemId),
+    )
+    .where(eq(supplierReturns.status, InventoryDocumentStatus.POSTED))
+    .groupBy(outsourcingReceiptItems.outsourcingReceiptId)
+    .as('returned_quantity_by_receipt');
+}
+
+/** Như `returnedQuantityByReceiptIdSubquery` nhưng theo từng dòng OS-IN, cho `getReceiptItems`. */
+export function returnedQuantityByReceiptItemIdSubquery(db: Database) {
+  return db
+    .select({
+      outsourcingReceiptItemId: supplierReturns.outsourcingReceiptItemId,
+      returnedQuantity: sql<number>`sum(${supplierReturns.quantity})`
+        .mapWith(Number)
+        .as('returned_quantity'),
+    })
+    .from(supplierReturns)
+    .where(eq(supplierReturns.status, InventoryDocumentStatus.POSTED))
+    .groupBy(supplierReturns.outsourcingReceiptItemId)
+    .as('returned_quantity_by_receipt_item');
+}

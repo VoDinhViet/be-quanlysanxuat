@@ -61,6 +61,8 @@ import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto';
 import {
   getReceivedQuantityByOrderItemIds,
   receivedQuantityByOrderItemIdSubquery,
+  returnedQuantityByReceiptIdSubquery,
+  returnedQuantityByReceiptItemIdSubquery,
   totalQuantityByReceiptIdSubquery,
 } from './outsourcing-receipts.query';
 
@@ -141,6 +143,9 @@ export class OutsourcingReceiptsService {
     );
 
     const totalQuantityByReceipt = totalQuantityByReceiptIdSubquery(this.db);
+    const returnedQuantityByReceipt = returnedQuantityByReceiptIdSubquery(
+      this.db,
+    );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db
@@ -152,10 +157,21 @@ export class OutsourcingReceiptsService {
             sql<number>`coalesce(${totalQuantityByReceipt.totalQuantity}, 0)`.mapWith(
               Number,
             ),
+          returnedQuantity:
+            sql<number>`coalesce(${returnedQuantityByReceipt.returnedQuantity}, 0)`.mapWith(
+              Number,
+            ),
         })
         .from(outsourcingReceipts)
         .innerJoin(suppliers, eq(suppliers.id, outsourcingReceipts.supplierId))
         .leftJoin(users, eq(users.id, outsourcingReceipts.createdBy))
+        .leftJoin(
+          returnedQuantityByReceipt,
+          eq(
+            returnedQuantityByReceipt.outsourcingReceiptId,
+            outsourcingReceipts.id,
+          ),
+        )
         .leftJoin(
           totalQuantityByReceipt,
           eq(
@@ -204,9 +220,16 @@ export class OutsourcingReceiptsService {
   ): Promise<OutsourcingReceiptItemResDto[]> {
     await this.ensureOutsourcingReceiptExists(outsourcingReceiptId);
 
-    const receiptItemRows = await this.db
+    const returnedQuantityByReceiptItem =
+      returnedQuantityByReceiptItemIdSubquery(this.db);
+
+    const receiptItemLines = await this.db
       .select({
         ...getTableColumns(outsourcingReceiptItems),
+        returnedQuantity:
+          sql<number>`coalesce(${returnedQuantityByReceiptItem.returnedQuantity}, 0)`.mapWith(
+            Number,
+          ),
         operationCode: outsourcingOrderItems.operationCode,
         operationName: outsourcingOrderItems.operationName,
         outsourcingOrder: getTableColumns(outsourcingOrders),
@@ -245,12 +268,24 @@ export class OutsourcingReceiptsService {
         ),
       )
       .leftJoin(files, eq(files.id, productionJobBomItems.imageFileId))
+      .leftJoin(
+        returnedQuantityByReceiptItem,
+        eq(
+          returnedQuantityByReceiptItem.outsourcingReceiptItemId,
+          outsourcingReceiptItems.id,
+        ),
+      )
       .where(
         eq(outsourcingReceiptItems.outsourcingReceiptId, outsourcingReceiptId),
       )
       .orderBy(asc(outsourcingReceiptItems.sortOrder));
 
-    return plainToInstance(OutsourcingReceiptItemResDto, receiptItemRows, {
+    const receiptItems = receiptItemLines.map((receiptItem) => ({
+      ...receiptItem,
+      item: receiptItem.item?.id ? receiptItem.item : null,
+    }));
+
+    return plainToInstance(OutsourcingReceiptItemResDto, receiptItems, {
       excludeExtraneousValues: true,
     });
   }
@@ -280,7 +315,7 @@ export class OutsourcingReceiptsService {
       this.db,
     );
 
-    const [pendingOrderItemRows, [{ total }]] = await Promise.all([
+    const [pendingOrderLines, [{ total }]] = await Promise.all([
       this.db
         .select({
           id: outsourcingOrderItems.id,
@@ -352,8 +387,14 @@ export class OutsourcingReceiptsService {
         .where(where),
     ]);
 
+    // `revision` là cột `sql` nên drizzle không tự đổi `item` của dòng COMPONENT (không nối được `items`) về `null`.
+    const pendingOrderItems = pendingOrderLines.map((pendingOrderLine) => ({
+      ...pendingOrderLine,
+      item: pendingOrderLine.item?.id ? pendingOrderLine.item : null,
+    }));
+
     return new OffsetPaginatedDto(
-      plainToInstance(PendingOrderItemResDto, pendingOrderItemRows, {
+      plainToInstance(PendingOrderItemResDto, pendingOrderItems, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
