@@ -40,17 +40,16 @@ export class RoutingsService {
     private readonly bomsService: BomsService,
   ) {}
 
-  async getOperations(
+  async getRoutingOperations(
     itemId: string,
     reqDto: GetRoutingOperationsReqDto,
   ): Promise<OffsetPaginatedDto<RoutingOperationResDto>> {
     await this.bomsService.ensureItemExists(itemId);
 
-    const [bom] = await this.db
-      .select({ id: boms.id })
-      .from(boms)
-      .where(eq(boms.itemId, itemId))
-      .limit(1);
+    const bom = await this.db.query.boms.findFirst({
+      columns: { id: true },
+      where: { itemId },
+    });
 
     // Chưa có `boms` header → chưa từng ghi gì (BOM lẫn routing) — mảng rỗng, không phải lỗi.
     if (!bom) {
@@ -101,24 +100,23 @@ export class RoutingsService {
     );
   }
 
-  async createOperation(
+  async createRoutingOperation(
     itemId: string,
     reqDto: CreateRoutingOperationReqDto,
     userId: string,
-  ): Promise<RoutingOperationResDto> {
+  ): Promise<void> {
     const item = await this.bomsService.ensureItemExists(itemId);
     if (item.type === ItemType.DIRECT) {
       throw new AppException(ErrorCode.E111, HttpStatus.BAD_REQUEST);
     }
     const operation = await this.ensureOperationExists(reqDto.operationId);
 
-    const [existingBom] = await this.db
-      .select({ id: boms.id })
-      .from(boms)
-      .where(eq(boms.itemId, itemId))
-      .limit(1);
+    const existingBom = await this.db.query.boms.findFirst({
+      columns: { id: true },
+      where: { itemId },
+    });
 
-    const createdStepId = await this.db.transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const { bomId } = await this.bomsService.getOrCreateBomId(
         tx,
         itemId,
@@ -156,20 +154,16 @@ export class RoutingsService {
           performedBy: userId,
         }),
       );
-
-      return createdStep.id;
     });
-
-    return this.getOperation(createdStepId);
   }
 
   /** Chỉ sửa STT/note — `operationId` bất biến, đổi thì xoá + thêm lại. */
-  async updateOperation(
+  async updateRoutingOperation(
     itemId: string,
     stepId: string,
     reqDto: UpdateRoutingOperationReqDto,
     userId: string,
-  ): Promise<RoutingOperationResDto> {
+  ): Promise<void> {
     await this.bomsService.ensureItemExists(itemId);
 
     await this.db.transaction(async (tx) => {
@@ -193,11 +187,9 @@ export class RoutingsService {
         );
       }
     });
-
-    return this.getOperation(stepId);
   }
 
-  async deleteOperation(
+  async deleteRoutingOperation(
     itemId: string,
     stepId: string,
     userId: string,
@@ -260,41 +252,20 @@ export class RoutingsService {
     return step;
   }
 
-  private async getOperation(stepId: string): Promise<RoutingOperationResDto> {
-    const routingStep = await this.db.query.routingOperations.findFirst({
-      where: { id: stepId, deletedAt: { isNull: true } },
-      with: { operation: true },
-    });
-
-    if (!routingStep) {
-      throw new AppException(ErrorCode.E109, HttpStatus.NOT_FOUND);
-    }
-
-    return plainToInstance(RoutingOperationResDto, routingStep, {
-      excludeExtraneousValues: true,
-    });
-  }
-
   /** Trùng check tồn tại với `OperationsService.ensureOperationExists` — cố ý không inject qua DI
    * để module này đứng độc lập, giống cách `BomOperationsService` tự query. */
   private async ensureOperationExists(
     operationId: string,
   ): Promise<{ id: string; code: string; name: string; type: OperationType }> {
-    const [existing] = await this.db
-      .select({
-        id: operations.id,
-        code: operations.code,
-        name: operations.name,
-        type: operations.type,
-      })
-      .from(operations)
-      .where(and(eq(operations.id, operationId), isNull(operations.deletedAt)))
-      .limit(1);
+    const operation = await this.db.query.operations.findFirst({
+      columns: { id: true, code: true, name: true, type: true },
+      where: { id: operationId, deletedAt: { isNull: true } },
+    });
 
-    if (!existing) {
+    if (!operation) {
       throw new AppException(ErrorCode.E046, HttpStatus.NOT_FOUND);
     }
 
-    return existing;
+    return operation;
   }
 }

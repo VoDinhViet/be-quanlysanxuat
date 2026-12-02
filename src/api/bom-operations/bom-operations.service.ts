@@ -17,6 +17,7 @@ import type { Database, DbTransaction } from '../../database/database.type';
 import {
   bomItems,
   bomOperations,
+  BomType,
   ItemOperationLogAction,
   itemOperationLogs,
   operations,
@@ -41,7 +42,7 @@ export class BomOperationsService {
     reqDto: GetBomOperationsReqDto,
   ): Promise<OffsetPaginatedDto<BomOperationResDto>> {
     await this.bomsService.ensureItemExists(itemId);
-    await this.bomsService.ensureBomItemInBom(itemId, bomItemId);
+    await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof bomOperations) =>
@@ -92,13 +93,19 @@ export class BomOperationsService {
     bomItemId: string,
     reqDto: CreateBomOperationReqDto,
     userId: string,
-  ): Promise<BomOperationResDto> {
+  ): Promise<void> {
     await this.bomsService.ensureItemExists(itemId);
-    await this.bomsService.ensureBomItemInBom(itemId, bomItemId);
-    await this.bomsService.ensureBomItemCanHaveOperations(bomItemId);
+    const bomItem = await this.bomsService.ensureParentBomItemExists(
+      itemId,
+      bomItemId,
+    );
+    // DIRECT là lá — không được gắn `bom_operations`.
+    if (bomItem.type === BomType.DIRECT) {
+      throw new AppException(ErrorCode.E063, HttpStatus.BAD_REQUEST);
+    }
     const operation = await this.ensureOperationExists(reqDto.operationId);
 
-    const createdStepId = await this.db.transaction(async (tx) => {
+    await this.db.transaction(async (tx) => {
       const part = await this.bomsService.lockActiveBomItem(tx, bomItemId);
 
       const [createdStep] = await tx
@@ -133,11 +140,7 @@ export class BomOperationsService {
           performedBy: userId,
         }),
       );
-
-      return createdStep.id;
     });
-
-    return this.getBomOperation(createdStepId);
   }
 
   /** Chỉ sửa STT/note — `operationId` bất biến, đổi thì xoá + thêm lại. */
@@ -147,9 +150,9 @@ export class BomOperationsService {
     stepId: string,
     reqDto: UpdateBomOperationReqDto,
     userId: string,
-  ): Promise<BomOperationResDto> {
+  ): Promise<void> {
     await this.bomsService.ensureItemExists(itemId);
-    await this.bomsService.ensureBomItemInBom(itemId, bomItemId);
+    await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
     await this.db.transaction(async (tx) => {
       const step = await this.lockActiveStep(tx, bomItemId, stepId);
@@ -172,8 +175,6 @@ export class BomOperationsService {
         );
       }
     });
-
-    return this.getBomOperation(stepId);
   }
 
   async deleteBomOperation(
@@ -183,7 +184,7 @@ export class BomOperationsService {
     userId: string,
   ): Promise<void> {
     await this.bomsService.ensureItemExists(itemId);
-    await this.bomsService.ensureBomItemInBom(itemId, bomItemId);
+    await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
     await this.db.transaction(async (tx) => {
       const step = await this.lockActiveStep(tx, bomItemId, stepId);
@@ -243,35 +244,20 @@ export class BomOperationsService {
     return step;
   }
 
-  private async getBomOperation(stepId: string): Promise<BomOperationResDto> {
-    const bomStep = await this.db.query.bomOperations.findFirst({
-      where: { id: stepId, deletedAt: { isNull: true } },
-      with: { operation: true },
-    });
-
-    if (!bomStep) {
-      throw new AppException(ErrorCode.E109, HttpStatus.NOT_FOUND);
-    }
-
-    return plainToInstance(BomOperationResDto, bomStep, {
-      excludeExtraneousValues: true,
-    });
-  }
-
   /** Trùng check tồn tại với `OperationsService.ensureOperationExists` — cố ý không inject qua DI
    * để module này đứng độc lập, giống cách `ItemsService` tự query. */
   private async ensureOperationExists(
     operationId: string,
   ): Promise<{ id: string; code: string; name: string; type: OperationType }> {
-    const existing = await this.db.query.operations.findFirst({
+    const operation = await this.db.query.operations.findFirst({
       columns: { id: true, code: true, name: true, type: true },
       where: { id: operationId, deletedAt: { isNull: true } },
     });
 
-    if (!existing) {
+    if (!operation) {
       throw new AppException(ErrorCode.E046, HttpStatus.NOT_FOUND);
     }
 
-    return existing;
+    return operation;
   }
 }

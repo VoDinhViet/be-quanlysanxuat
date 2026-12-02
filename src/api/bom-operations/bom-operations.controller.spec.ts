@@ -34,7 +34,7 @@ describe('BomOperationsController', () => {
   it('passes both ids and the query to the list', async () => {
     const query = { q: 'cat' };
 
-    await controller.getOperations('item-id', 'node-id', query as never);
+    await controller.getBomOperations('item-id', 'node-id', query as never);
 
     expect(bomOperationsService.getBomOperations).toHaveBeenCalledWith(
       'item-id',
@@ -46,7 +46,7 @@ describe('BomOperationsController', () => {
   it('passes the ids, body and caller user id when creating a step', async () => {
     const body = { operationId: 'operation-id', sortOrder: 1 };
 
-    await controller.createOperation('item-id', 'node-id', body, caller);
+    await controller.createBomOperation('item-id', 'node-id', body, caller);
 
     expect(bomOperationsService.createBomOperation).toHaveBeenCalledWith(
       'item-id',
@@ -57,7 +57,7 @@ describe('BomOperationsController', () => {
   });
 
   it('passes the ids, body and caller user id when updating a step', async () => {
-    await controller.updateOperation(
+    await controller.updateBomOperation(
       'item-id',
       'node-id',
       'step-id',
@@ -75,7 +75,12 @@ describe('BomOperationsController', () => {
   });
 
   it('passes the ids and caller user id when deleting a step', async () => {
-    await controller.deleteOperation('item-id', 'node-id', 'step-id', caller);
+    await controller.deleteBomOperation(
+      'item-id',
+      'node-id',
+      'step-id',
+      caller,
+    );
 
     expect(bomOperationsService.deleteBomOperation).toHaveBeenCalledWith(
       'item-id',
@@ -86,10 +91,10 @@ describe('BomOperationsController', () => {
   });
 
   it.each([
-    ['getOperations', ['items:read']],
-    ['createOperation', ['items:bom-manage']],
-    ['updateOperation', ['items:bom-manage']],
-    ['deleteOperation', ['items:bom-manage']],
+    ['getBomOperations', ['items:read']],
+    ['createBomOperation', ['items:bom-manage']],
+    ['updateBomOperation', ['items:bom-manage']],
+    ['deleteBomOperation', ['items:bom-manage']],
   ] as const)('guards %s with %j', (handler, permissions) => {
     expect(
       Reflect.getMetadata(
@@ -100,10 +105,10 @@ describe('BomOperationsController', () => {
   });
 
   it.each([
-    'getOperations',
-    'createOperation',
-    'updateOperation',
-    'deleteOperation',
+    'getBomOperations',
+    'createBomOperation',
+    'updateBomOperation',
+    'deleteBomOperation',
   ] as const)('keeps %s behind login', (handler) => {
     expect(
       Reflect.getMetadata(

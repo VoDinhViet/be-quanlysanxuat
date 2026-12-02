@@ -35,41 +35,44 @@ export class RoutingsController {
       "List an item's own routing (as-used, Công đoạn Cấp 0), in run order",
     isPaginated: true,
   })
-  getOperations(
+  getRoutingOperations(
     @UUIDParam('itemId') itemId: string,
     @Query() reqDto: GetRoutingOperationsReqDto,
   ): Promise<OffsetPaginatedDto<RoutingOperationResDto>> {
-    return this.routingsService.getOperations(itemId, reqDto);
+    return this.routingsService.getRoutingOperations(itemId, reqDto);
   }
 
   @Post()
   @Permissions('items:bom-manage')
   @ApiAuth({
-    type: RoutingOperationResDto,
     summary: 'Create a routing step ("[+]") for Cấp 0 of this item',
-    statusCode: HttpStatus.CREATED,
+    statusCode: HttpStatus.NO_CONTENT,
   })
-  createOperation(
+  createRoutingOperation(
     @UUIDParam('itemId') itemId: string,
     @Body() reqDto: CreateRoutingOperationReqDto,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<RoutingOperationResDto> {
-    return this.routingsService.createOperation(itemId, reqDto, payload.userId);
+  ): Promise<void> {
+    return this.routingsService.createRoutingOperation(
+      itemId,
+      reqDto,
+      payload.userId,
+    );
   }
 
   @Patch(':stepId')
   @Permissions('items:bom-manage')
   @ApiAuth({
-    type: RoutingOperationResDto,
     summary: 'Update a routing step (STT chạy/note)',
+    statusCode: HttpStatus.NO_CONTENT,
   })
-  updateOperation(
+  updateRoutingOperation(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('stepId') stepId: string,
     @Body() reqDto: UpdateRoutingOperationReqDto,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<RoutingOperationResDto> {
-    return this.routingsService.updateOperation(
+  ): Promise<void> {
+    return this.routingsService.updateRoutingOperation(
       itemId,
       stepId,
       reqDto,
@@ -83,11 +86,15 @@ export class RoutingsController {
     summary: 'Delete a routing step ("[X]")',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  deleteOperation(
+  deleteRoutingOperation(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('stepId') stepId: string,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.routingsService.deleteOperation(itemId, stepId, payload.userId);
+    return this.routingsService.deleteRoutingOperation(
+      itemId,
+      stepId,
+      payload.userId,
+    );
   }
 }

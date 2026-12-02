@@ -76,8 +76,8 @@ export enum ErrorCode {
   // throw site uses them.
   E050 = 'bom_item.error.not_found',
   // Cũng dùng cho `bomItemId` của một dòng `bom_operations` (công đoạn as-used) không thuộc đúng
-  // BOM của item trên URL — cùng khuôn kiểm tra (`BomsService.ensureBomItemInBom`), dùng chung mã
-  // vì cùng resource `bom_items`.
+  // BOM của item trên URL — cùng khuôn kiểm tra (`BomsService.ensureParentBomItemExists`), dùng
+  // chung mã vì cùng resource `bom_items`.
   E051 = 'bom_item.error.parent_not_found',
   // `bom_items` chứa cả node COMPONENT lẫn lá DIRECT —
   // DIRECT là lá bắt buộc, không được nhận node con. Sống lại từ chỗ reserved khi vật tư còn
@@ -95,9 +95,8 @@ export enum ErrorCode {
   // tư) — validate ở `BomsService.ensureQuantityValid`, theo `bom_items.type` của node đang
   // thêm/sửa. Sống lại cùng lý do E052.
   E055 = 'bom_item.error.quantity_not_integer',
-  // Nghỉ hưu — routing Cấp 0 (`routings`/`routing_operations`) không còn tồn tại, dùng chung
-  // `E109` (`bom_operation.error.not_found`) qua `BomOperationsService` cho mọi node kể cả ROOT.
-  // Giữ comment, không tái sử dụng số.
+  // Nghỉ hưu — `RoutingsService` (công đoạn Cấp 0) dùng `E109` (`bom_operation.error.not_found`)
+  // thay mã này. Giữ comment, không tái sử dụng số.
   E056 = 'routing_operation.error.not_found',
   E057 = 'order.error.not_found',
   // Nghỉ hưu — `orders.code` không còn nhận giá trị tay từ client, luôn sinh qua
@@ -110,9 +109,9 @@ export enum ErrorCode {
   E060 = 'order.error.staff_not_found',
   E061 = 'order.error.item_not_found',
   // E062 (routing_operation.error.bom_item_not_found) stays reserved — routing as-used theo node
-  // sống ở `bom_operations` (dùng chung `E051` qua `BomsService.ensureBomItemInBom`), và
-  // node ROOT ("Cấp 0") cũng là một `bomItemId` thật nên đi
-  // đúng đường kiểm đó — không còn ca nào thiếu `bomItemId` để cần mã riêng.
+  // sống ở `bom_operations` (dùng chung `E051` qua `BomsService.ensureParentBomItemExists`);
+  // công đoạn Cấp 0 nằm ở `routing_operations` neo `boms.id`, không cần `bomItemId` nên không cần
+  // mã riêng.
   // DIRECT là lá — không được gắn `bom_operations`. Khác `E052` (lá không được nhận node
   // **con**): đây là lá không được gắn **công đoạn**. Sống lại cùng lý do E052.
   E063 = 'bom_operation.error.leaf_node',

@@ -21,7 +21,7 @@ export class BomDirectsController {
     summary: "List one BOM node's own directly-attached vật tư (DIRECT)",
     isPaginated: true,
   })
-  getDirects(
+  getBomDirects(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @Query() reqDto: GetBomDirectsReqDto,

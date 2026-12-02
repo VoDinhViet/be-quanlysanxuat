@@ -50,8 +50,8 @@ export const bomTypeEnum = pgEnum('bom_node_type', [
  * depth from Cấp 0, read straight into the response.
  *
  * Rules:
- * - Một node DIRECT là lá bắt buộc — không được có con, không được gắn `bom_operations`
- *   (`BomsService`).
+ * - Một node DIRECT là lá bắt buộc — không được có con (`E052`, `BomsService`), không được gắn
+ *   `bom_operations` (`E063`, `BomOperationsService`).
  * - Đúng 1 trong 2 hình dạng, ép bởi `chk_bom_items_node_shape`: `DIRECT` → `itemId` có,
  *   `code`/`name`/`unitId`/`imageFileId` không; `COMPONENT` → ngược lại, `unitId` (ĐVT riêng)
  *   và `imageFileId` (ảnh riêng) tuỳ chọn.
@@ -129,7 +129,7 @@ export const bomItems = pgTable(
       'chk_bom_items_off_structure_direct',
       sql`NOT is_off_structure OR type = 'DIRECT'`,
     ),
-    // Lưới an toàn tầng DB cho `BomsService.ensureBomItemNotDuplicate` — cùng `itemId` không được
+    // Lưới an toàn tầng DB cho `BomsService.validateDirectUniqueness` — cùng `itemId` không được
     // xuất hiện hai lần dưới cùng node cha. Tách theo NULL ≠ NULL của Postgres vì `parent_id NULL`
     // (ngay dưới Cấp 0) không được coi là "cùng cha" với chính nó qua so sánh `=` thường. Bỏ qua
     // dòng đã xoá mềm để thêm lại đúng vật tư vừa xoá không bị `E245`.

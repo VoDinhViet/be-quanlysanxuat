@@ -63,7 +63,9 @@ describe('RoutingsService', () => {
   let writes: RecordedWrite[];
   let mockDb: {
     query: {
-      routingOperations: { findMany: jest.Mock; findFirst: jest.Mock };
+      routingOperations: { findMany: jest.Mock };
+      boms: { findFirst: jest.Mock };
+      operations: { findFirst: jest.Mock };
     };
     select: jest.Mock;
     transaction: jest.Mock;
@@ -101,9 +103,12 @@ describe('RoutingsService', () => {
     writes.filter((write) => write.kind === kind && write.table === table);
 
   const stubOperation = (type = OperationType.OUTSOURCE) =>
-    queueSelects(mockDb.select, [
-      { id: operationId, code: 'HAN', name: 'Hàn', type },
-    ]);
+    mockDb.query.operations.findFirst.mockResolvedValue({
+      id: operationId,
+      code: 'HAN',
+      name: 'Hàn',
+      type,
+    });
 
   beforeEach(async () => {
     writes = [];
@@ -111,8 +116,9 @@ describe('RoutingsService', () => {
       query: {
         routingOperations: {
           findMany: jest.fn().mockResolvedValue([]),
-          findFirst: jest.fn().mockResolvedValue(stepWithOperation),
         },
+        boms: { findFirst: jest.fn() },
+        operations: { findFirst: jest.fn() },
       },
       select: jest.fn(),
       transaction: jest.fn(),
@@ -142,7 +148,7 @@ describe('RoutingsService', () => {
     service = moduleRef.get(RoutingsService);
   });
 
-  describe('getOperations', () => {
+  describe('getRoutingOperations', () => {
     const query = { limit: 10, page: 1, offset: 0 } as never;
 
     it('answers 404 E007 for a missing product', async () => {
@@ -150,16 +156,18 @@ describe('RoutingsService', () => {
         new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND),
       );
 
-      await expect(service.getOperations(itemId, query)).rejects.toMatchObject({
+      await expect(
+        service.getRoutingOperations(itemId, query),
+      ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E007 },
       });
     });
 
     it('returns an empty page, not an error, when the product has no header yet', async () => {
-      queueSelects(mockDb.select, []);
+      mockDb.query.boms.findFirst.mockResolvedValue(undefined);
 
-      const page = await service.getOperations(itemId, query);
+      const page = await service.getRoutingOperations(itemId, query);
 
       expect(page.data).toEqual([]);
       expect(page.pagination.totalRecords).toBe(0);
@@ -167,12 +175,13 @@ describe('RoutingsService', () => {
     });
 
     it('asks for the requested page and totals the matching steps', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }], [{ total: 12 }]);
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(mockDb.select, [{ total: 12 }]);
       mockDb.query.routingOperations.findMany.mockResolvedValue([
         stepWithOperation,
       ]);
 
-      const page = await service.getOperations(itemId, {
+      const page = await service.getRoutingOperations(itemId, {
         limit: 5,
         page: 3,
         offset: 10,
@@ -190,19 +199,18 @@ describe('RoutingsService', () => {
     });
   });
 
-  describe('getOperations keyword filter', () => {
+  describe('getRoutingOperations keyword filter', () => {
     it('matches the operation through an uncorrelated subquery, not a column findMany cannot see', async () => {
       // `findMany` chỉ nạp `operation` qua `with`, nên `where` không được tham chiếu cột `operations`.
       const queryBuilderDb = drizzle.mock();
-      mockDb.select
-        .mockReturnValueOnce(chainable([{ id: bomId }]))
-        .mockImplementation((fields: SelectedFields): unknown =>
-          'total' in fields
-            ? chainable([{ total: 0 }])
-            : queryBuilderDb.select(fields),
-        );
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      mockDb.select.mockImplementation((fields: SelectedFields): unknown =>
+        'total' in fields
+          ? chainable([{ total: 0 }])
+          : queryBuilderDb.select(fields),
+      );
 
-      await service.getOperations(itemId, {
+      await service.getRoutingOperations(itemId, {
         limit: 10,
         page: 1,
         offset: 0,
@@ -222,7 +230,7 @@ describe('RoutingsService', () => {
     });
   });
 
-  describe('createOperation', () => {
+  describe('createRoutingOperation', () => {
     const body = { operationId, sortOrder: 2, note: 'ghi chú' };
 
     it('answers 404 E007 for a missing product before reading anything', async () => {
@@ -231,7 +239,7 @@ describe('RoutingsService', () => {
       );
 
       await expect(
-        service.createOperation(itemId, body, userId),
+        service.createRoutingOperation(itemId, body, userId),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
       expect(mockDb.select).not.toHaveBeenCalled();
     });
@@ -243,7 +251,7 @@ describe('RoutingsService', () => {
       });
 
       await expect(
-        service.createOperation(itemId, body, userId),
+        service.createRoutingOperation(itemId, body, userId),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
         response: { errorCode: ErrorCode.E111 },
@@ -253,10 +261,10 @@ describe('RoutingsService', () => {
     });
 
     it('answers 404 E046 for an unknown or deleted operation without opening a transaction', async () => {
-      queueSelects(mockDb.select, []);
+      mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
-        service.createOperation(itemId, body, userId),
+        service.createRoutingOperation(itemId, body, userId),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E046 },
@@ -267,9 +275,9 @@ describe('RoutingsService', () => {
 
     it('gets or creates the header inside the transaction and anchors the step on it', async () => {
       stubOperation();
-      queueSelects(mockDb.select, [{ id: 'known-bom-id' }]);
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: 'known-bom-id' });
 
-      await service.createOperation(itemId, body, userId);
+      await service.createRoutingOperation(itemId, body, userId);
 
       expect(bomsService.getOrCreateBomId).toHaveBeenCalledWith(
         tx,
@@ -289,9 +297,8 @@ describe('RoutingsService', () => {
 
     it('passes no known header when the product has none yet and defaults the order to 0', async () => {
       stubOperation(OperationType.INHOUSE);
-      queueSelects(mockDb.select, []);
 
-      await service.createOperation(itemId, { operationId }, userId);
+      await service.createRoutingOperation(itemId, { operationId }, userId);
 
       expect(bomsService.getOrCreateBomId).toHaveBeenCalledWith(
         tx,
@@ -307,9 +314,8 @@ describe('RoutingsService', () => {
 
     it('logs CREATED on Level 0 in the same transaction', async () => {
       stubOperation();
-      queueSelects(mockDb.select, []);
 
-      await service.createOperation(itemId, body, userId);
+      await service.createRoutingOperation(itemId, body, userId);
 
       const log = writesTo('insert', itemOperationLogs)[0].values as {
         action: ItemOperationLogAction;
@@ -327,14 +333,14 @@ describe('RoutingsService', () => {
     });
   });
 
-  describe('updateOperation', () => {
+  describe('updateRoutingOperation', () => {
     it('answers 404 E007 for a missing product', async () => {
       bomsService.ensureItemExists.mockRejectedValue(
         new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND),
       );
 
       await expect(
-        service.updateOperation(itemId, stepId, {}, userId),
+        service.updateRoutingOperation(itemId, stepId, {}, userId),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
@@ -343,7 +349,12 @@ describe('RoutingsService', () => {
       tx.select.mockReturnValueOnce(chainable([]));
 
       await expect(
-        service.updateOperation(itemId, stepId, { sortOrder: 1 }, userId),
+        service.updateRoutingOperation(
+          itemId,
+          stepId,
+          { sortOrder: 1 },
+          userId,
+        ),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E109 },
@@ -354,7 +365,7 @@ describe('RoutingsService', () => {
     it('writes the sent fields and logs the change', async () => {
       tx.select.mockReturnValueOnce(chainable([storedStep]));
 
-      await service.updateOperation(
+      await service.updateRoutingOperation(
         itemId,
         stepId,
         { sortOrder: 1, type: OperationType.OUTSOURCE },
@@ -377,7 +388,7 @@ describe('RoutingsService', () => {
     it('writes the update but no log when nothing changes', async () => {
       tx.select.mockReturnValueOnce(chainable([storedStep]));
 
-      await service.updateOperation(
+      await service.updateRoutingOperation(
         itemId,
         stepId,
         { sortOrder: 4, type: OperationType.INHOUSE },
@@ -389,12 +400,12 @@ describe('RoutingsService', () => {
     });
   });
 
-  describe('deleteOperation', () => {
+  describe('deleteRoutingOperation', () => {
     it('answers 404 E109 and writes nothing for an unknown or already deleted step', async () => {
       tx.select.mockReturnValueOnce(chainable([]));
 
       await expect(
-        service.deleteOperation(itemId, stepId, userId),
+        service.deleteRoutingOperation(itemId, stepId, userId),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E109 },
@@ -408,7 +419,7 @@ describe('RoutingsService', () => {
       );
 
       await expect(
-        service.deleteOperation(itemId, stepId, userId),
+        service.deleteRoutingOperation(itemId, stepId, userId),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
@@ -416,7 +427,7 @@ describe('RoutingsService', () => {
     it('logs DELETED, then soft-deletes the step with the caller and a timestamp', async () => {
       tx.select.mockReturnValueOnce(chainable([storedStep]));
 
-      await service.deleteOperation(itemId, stepId, userId);
+      await service.deleteRoutingOperation(itemId, stepId, userId);
 
       expect(writes.map((write) => write.table)).toEqual([
         itemOperationLogs,

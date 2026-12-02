@@ -24,7 +24,7 @@ export class BomDirectsService {
     bomItemId: string,
     reqDto: GetBomDirectsReqDto,
   ): Promise<OffsetPaginatedDto<BomDirectResDto>> {
-    await this.bomsService.ensureBomItemInBom(itemId, bomItemId);
+    await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(

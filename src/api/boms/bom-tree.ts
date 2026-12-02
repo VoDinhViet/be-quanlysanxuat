@@ -12,7 +12,7 @@ type BomItemRef = {
  *  sẵn đúng thứ tự. `parentId: null` nghĩa là ngay dưới Cấp 0 (không phải một node thật) nên có
  *  thể có nhiều node cùng nhận `null` — chúng là anh em của nhau, path bắt đầu từ `[1]`. Yêu cầu
  *  `nodes` đã sắp theo (level, sortOrder, createdAt) như query hiện tại của
- *  `BomsService.getBomItem` — 2 node cùng cha luôn cùng level nên thứ tự tương đối giữa các anh em
+ *  `BomsService.getBomItems` — 2 node cùng cha luôn cùng level nên thứ tự tương đối giữa các anh em
  *  vẫn đúng dù mảng tổng chưa phải depth-first. */
 export function buildBomItemPaths(nodes: BomItemRef[]): Map<string, number[]> {
   const childrenByParentId = groupBy(nodes, (node) => node.parentId);

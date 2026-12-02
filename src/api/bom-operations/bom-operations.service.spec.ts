@@ -8,6 +8,7 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import {
   bomOperations,
+  BomType,
   ItemOperationLogAction,
   itemOperationLogs,
   OperationType,
@@ -64,7 +65,7 @@ describe('BomOperationsService', () => {
   let writes: RecordedWrite[];
   let mockDb: {
     query: {
-      bomOperations: { findMany: jest.Mock; findFirst: jest.Mock };
+      bomOperations: { findMany: jest.Mock };
       operations: { findFirst: jest.Mock };
     };
     select: jest.Mock;
@@ -73,8 +74,7 @@ describe('BomOperationsService', () => {
   let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
   let bomsService: {
     ensureItemExists: jest.Mock;
-    ensureBomItemInBom: jest.Mock;
-    ensureBomItemCanHaveOperations: jest.Mock;
+    ensureParentBomItemExists: jest.Mock;
     lockActiveBomItem: jest.Mock;
   };
 
@@ -105,7 +105,6 @@ describe('BomOperationsService', () => {
       query: {
         bomOperations: {
           findMany: jest.fn().mockResolvedValue([]),
-          findFirst: jest.fn().mockResolvedValue(stepWithOperation),
         },
         operations: {
           findFirst: jest.fn().mockResolvedValue({
@@ -129,8 +128,9 @@ describe('BomOperationsService', () => {
     );
     bomsService = {
       ensureItemExists: jest.fn().mockResolvedValue({}),
-      ensureBomItemInBom: jest.fn().mockResolvedValue({}),
-      ensureBomItemCanHaveOperations: jest.fn().mockResolvedValue(undefined),
+      ensureParentBomItemExists: jest
+        .fn()
+        .mockResolvedValue({ type: BomType.COMPONENT }),
       lockActiveBomItem: jest.fn().mockResolvedValue({ level: 1, code: 'CHA' }),
     };
 
@@ -158,12 +158,12 @@ describe('BomOperationsService', () => {
       await expect(
         service.getBomOperations(itemId, bomItemId, query),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
-      expect(bomsService.ensureBomItemInBom).not.toHaveBeenCalled();
+      expect(bomsService.ensureParentBomItemExists).not.toHaveBeenCalled();
       expect(mockDb.query.bomOperations.findMany).not.toHaveBeenCalled();
     });
 
     it('answers 404 E051 for a node outside the product BOM', async () => {
-      bomsService.ensureBomItemInBom.mockRejectedValue(
+      bomsService.ensureParentBomItemExists.mockRejectedValue(
         failWith(ErrorCode.E051, HttpStatus.NOT_FOUND),
       );
 
@@ -249,15 +249,9 @@ describe('BomOperationsService', () => {
       ['the product is missing', 'ensureItemExists', ErrorCode.E007, 404],
       [
         'the node is outside the BOM',
-        'ensureBomItemInBom',
+        'ensureParentBomItemExists',
         ErrorCode.E051,
         404,
-      ],
-      [
-        'the node is a DIRECT leaf',
-        'ensureBomItemCanHaveOperations',
-        ErrorCode.E063,
-        400,
       ],
     ] as const)(
       'stops before any write when %s',
@@ -272,19 +266,30 @@ describe('BomOperationsService', () => {
       },
     );
 
-    it('checks the node guards in the order product, node, leaf, then the operation', async () => {
+    it('rejects a DIRECT leaf node with 400 E063 before reading the operation', async () => {
+      bomsService.ensureParentBomItemExists.mockResolvedValue({
+        type: BomType.DIRECT,
+      });
+
+      await expect(
+        service.createBomOperation(itemId, bomItemId, body, userId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        response: { errorCode: ErrorCode.E063 },
+      });
+      expect(mockDb.query.operations.findFirst).not.toHaveBeenCalled();
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('checks the product, then the node, then the operation', async () => {
       const callOrder: string[] = [];
       bomsService.ensureItemExists.mockImplementation(() => {
         callOrder.push('item');
         return Promise.resolve({});
       });
-      bomsService.ensureBomItemInBom.mockImplementation(() => {
+      bomsService.ensureParentBomItemExists.mockImplementation(() => {
         callOrder.push('node');
-        return Promise.resolve({});
-      });
-      bomsService.ensureBomItemCanHaveOperations.mockImplementation(() => {
-        callOrder.push('leaf');
-        return Promise.resolve();
+        return Promise.resolve({ type: BomType.COMPONENT });
       });
       mockDb.query.operations.findFirst.mockImplementation(() => {
         callOrder.push('operation');
@@ -294,7 +299,7 @@ describe('BomOperationsService', () => {
       await expect(
         service.createBomOperation(itemId, bomItemId, body, userId),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E046 } });
-      expect(callOrder).toEqual(['item', 'node', 'leaf', 'operation']);
+      expect(callOrder).toEqual(['item', 'node', 'operation']);
     });
 
     it('answers 404 E046 for an unknown or deleted operation without opening a transaction', async () => {
@@ -352,21 +357,6 @@ describe('BomOperationsService', () => {
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E051 } });
       expect(writes).toHaveLength(0);
     });
-
-    it('returns the step read back with its operation', async () => {
-      const created = await service.createBomOperation(
-        itemId,
-        bomItemId,
-        body,
-        userId,
-      );
-
-      expect(created).toMatchObject({
-        id: stepId,
-        type: OperationType.OUTSOURCE,
-      });
-      expect(created.operation).toEqual(stepWithOperation.operation);
-    });
   });
 
   describe('updateBomOperation', () => {
@@ -390,7 +380,7 @@ describe('BomOperationsService', () => {
 
     it.each([
       ['ensureItemExists', ErrorCode.E007],
-      ['ensureBomItemInBom', ErrorCode.E051],
+      ['ensureParentBomItemExists', ErrorCode.E051],
     ] as const)(
       'stops on %s before locking the step',
       async (guard, errorCode) => {
@@ -458,7 +448,7 @@ describe('BomOperationsService', () => {
 
     it.each([
       ['ensureItemExists', ErrorCode.E007],
-      ['ensureBomItemInBom', ErrorCode.E051],
+      ['ensureParentBomItemExists', ErrorCode.E051],
     ] as const)(
       'stops on %s before locking the step',
       async (guard, errorCode) => {

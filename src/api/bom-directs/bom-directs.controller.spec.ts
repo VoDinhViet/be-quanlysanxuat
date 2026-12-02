@@ -21,7 +21,7 @@ describe('BomDirectsController', () => {
   it('passes both ids and the query to the service', async () => {
     const query = { q: 'vis', limit: 5, page: 2 };
 
-    await controller.getDirects('item-id', 'node-id', query as never);
+    await controller.getBomDirects('item-id', 'node-id', query as never);
 
     expect(bomDirectsService.getBomDirects).toHaveBeenCalledWith(
       'item-id',
@@ -30,7 +30,7 @@ describe('BomDirectsController', () => {
     );
   });
 
-  it.each([['getDirects', ['items:read']]] as const)(
+  it.each([['getBomDirects', ['items:read']]] as const)(
     'guards %s with %j',
     (handler, permissions) => {
       expect(
@@ -42,7 +42,7 @@ describe('BomDirectsController', () => {
     },
   );
 
-  it.each(['getDirects'] as const)('keeps %s behind login', (handler) => {
+  it.each(['getBomDirects'] as const)('keeps %s behind login', (handler) => {
     expect(
       Reflect.getMetadata(
         IS_PUBLIC_KEY,

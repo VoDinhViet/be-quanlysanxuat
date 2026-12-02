@@ -35,7 +35,7 @@ export class BomOperationsController {
       "List one BOM node's own routing (as-used, Công đoạn), in run order",
     isPaginated: true,
   })
-  getOperations(
+  getBomOperations(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @Query() reqDto: GetBomOperationsReqDto,
@@ -50,16 +50,15 @@ export class BomOperationsController {
   @Post()
   @Permissions('items:bom-manage')
   @ApiAuth({
-    type: BomOperationResDto,
     summary: 'Create a routing step ("[+]") for this BOM node',
-    statusCode: HttpStatus.CREATED,
+    statusCode: HttpStatus.NO_CONTENT,
   })
-  createOperation(
+  createBomOperation(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @Body() reqDto: CreateBomOperationReqDto,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<BomOperationResDto> {
+  ): Promise<void> {
     return this.bomOperationsService.createBomOperation(
       itemId,
       bomItemId,
@@ -71,16 +70,16 @@ export class BomOperationsController {
   @Patch(':stepId')
   @Permissions('items:bom-manage')
   @ApiAuth({
-    type: BomOperationResDto,
     summary: 'Update a routing step (STT chạy/note)',
+    statusCode: HttpStatus.NO_CONTENT,
   })
-  updateOperation(
+  updateBomOperation(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @UUIDParam('stepId') stepId: string,
     @Body() reqDto: UpdateBomOperationReqDto,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<BomOperationResDto> {
+  ): Promise<void> {
     return this.bomOperationsService.updateBomOperation(
       itemId,
       bomItemId,
@@ -96,7 +95,7 @@ export class BomOperationsController {
     summary: 'Delete a routing step ("[X]")',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  deleteOperation(
+  deleteBomOperation(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @UUIDParam('stepId') stepId: string,

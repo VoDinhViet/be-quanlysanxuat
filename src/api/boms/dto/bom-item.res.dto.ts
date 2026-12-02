@@ -110,7 +110,7 @@ export class BomItemResDto {
     description:
       'Vị trí trong cây, dạng mảng rank anh em từng cấp — con trực tiếp của Cấp 0 bắt đầu từ ' +
       '[1], ví dụ [1,2] nghĩa là con thứ 1 của Cấp 0 rồi con thứ 2 của node đó. Đã tính sẵn ' +
-      'trong BomsService.getBomItem — mảng trả về đã đúng thứ tự depth-first, FE không cần tự ' +
+      'trong BomsService.getBomItems — mảng trả về đã đúng thứ tự depth-first, FE không cần tự ' +
       'dựng lại cây nữa.',
   })
   path!: number[];

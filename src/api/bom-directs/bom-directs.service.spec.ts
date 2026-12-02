@@ -11,12 +11,14 @@ import { BomDirectsService } from './bom-directs.service';
 describe('BomDirectsService.getBomDirects', () => {
   let service: BomDirectsService;
   let mockDb: { select: jest.Mock };
-  let bomsService: { ensureBomItemInBom: jest.Mock };
+  let bomsService: { ensureParentBomItemExists: jest.Mock };
   const query = { limit: 2, page: 2, offset: 2 } as never;
 
   beforeEach(async () => {
     mockDb = { select: jest.fn() };
-    bomsService = { ensureBomItemInBom: jest.fn().mockResolvedValue({}) };
+    bomsService = {
+      ensureParentBomItemExists: jest.fn().mockResolvedValue({}),
+    };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -29,7 +31,7 @@ describe('BomDirectsService.getBomDirects', () => {
   });
 
   it('answers 404 E051 when the node is not in this product BOM and reads no row', async () => {
-    bomsService.ensureBomItemInBom.mockRejectedValue(
+    bomsService.ensureParentBomItemExists.mockRejectedValue(
       new AppException(ErrorCode.E051, HttpStatus.NOT_FOUND),
     );
 
@@ -39,7 +41,7 @@ describe('BomDirectsService.getBomDirects', () => {
       status: HttpStatus.NOT_FOUND,
       response: { errorCode: ErrorCode.E051 },
     });
-    expect(bomsService.ensureBomItemInBom).toHaveBeenCalledWith(
+    expect(bomsService.ensureParentBomItemExists).toHaveBeenCalledWith(
       'item-id',
       'node-id',
     );

@@ -105,7 +105,7 @@ describe('BomsService update, delete and shared guards', () => {
 
   describe('updateBomItem', () => {
     const existingNode = (type: BomType) =>
-      queueSelects(mockDb.select, [{ id: bomId }], [{ id: bomItemId, type }]);
+      mockDb.query.bomItems.findFirst.mockResolvedValue({ bomId, type });
 
     it('answers 404 E007 when the product does not exist', async () => {
       mockDb.query.items.findFirst.mockResolvedValue(undefined);
@@ -119,20 +119,8 @@ describe('BomsService update, delete and shared guards', () => {
       expect(mockDb.update).not.toHaveBeenCalled();
     });
 
-    it('answers 404 E050 when the product has no BOM yet', async () => {
-      queueSelects(mockDb.select, []);
-
-      await expect(
-        service.updateBomItem(itemId, bomItemId, { quantity: 1 }),
-      ).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E050 },
-      });
-      expect(mockDb.update).not.toHaveBeenCalled();
-    });
-
-    it('answers 404 E050 when the node is not an active node of this BOM', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }], []);
+    it('answers 404 E050 when the node is not an active node of this product BOM', async () => {
+      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.updateBomItem(itemId, bomItemId, { quantity: 1 }),
@@ -275,11 +263,10 @@ describe('BomsService update, delete and shared guards', () => {
     };
 
     const stubExistingNode = () =>
-      queueSelects(
-        mockDb.select,
-        [{ id: bomId }],
-        [{ id: bomItemId, type: BomType.COMPONENT }],
-      );
+      mockDb.query.bomItems.findFirst.mockResolvedValue({
+        bomId,
+        type: BomType.COMPONENT,
+      });
 
     it('answers 404 E007 when the product does not exist', async () => {
       mockDb.query.items.findFirst.mockResolvedValue(undefined);
@@ -290,8 +277,8 @@ describe('BomsService update, delete and shared guards', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('answers 404 E050 when the product has no BOM', async () => {
-      queueSelects(mockDb.select, []);
+    it('answers 404 E050 when the node is not in this product BOM', async () => {
+      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.deleteBomItem(itemId, bomItemId, userId),
@@ -299,15 +286,6 @@ describe('BomsService update, delete and shared guards', () => {
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E050 },
       });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
-    });
-
-    it('answers 404 E050 when the node is not in this BOM', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }], []);
-
-      await expect(
-        service.deleteBomItem(itemId, bomItemId, userId),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E050 } });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
@@ -410,68 +388,32 @@ describe('BomsService update, delete and shared guards', () => {
       });
     });
 
-    it('ensureBomItemInBom returns the bom id of a node that belongs to the product', async () => {
+    it('ensureParentBomItemExists returns the type of a node of the product and looks it up through the product BOM', async () => {
       mockDb.query.bomItems.findFirst.mockResolvedValue({
-        id: bomItemId,
-        bomId,
-        bom: { itemId },
+        type: BomType.COMPONENT,
       });
 
       await expect(
-        service.ensureBomItemInBom(itemId, bomItemId),
-      ).resolves.toEqual({ bomId });
+        service.ensureParentBomItemExists(itemId, bomItemId),
+      ).resolves.toEqual({ type: BomType.COMPONENT });
+      expect(mockDb.query.bomItems.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: bomItemId,
+            bom: { itemId },
+          }) as unknown,
+        }),
+      );
     });
 
-    it('ensureBomItemInBom answers 404 E051 for a node of another product', async () => {
-      mockDb.query.bomItems.findFirst.mockResolvedValue({
-        id: bomItemId,
-        bomId,
-        bom: { itemId: 'another-item-id' },
-      });
-
-      await expect(
-        service.ensureBomItemInBom(itemId, bomItemId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E051 },
-      });
-    });
-
-    it('ensureBomItemInBom answers 404 E051 for a node that does not exist', async () => {
+    it('ensureParentBomItemExists answers 404 E051 for a node of another product or a deleted one', async () => {
       mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
 
       await expect(
-        service.ensureBomItemInBom(itemId, bomItemId),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E051 } });
-    });
-
-    it('ensureBomItemCanHaveOperations passes for a COMPONENT node', async () => {
-      queueSelects(mockDb.select, [{ type: BomType.COMPONENT }]);
-
-      await expect(
-        service.ensureBomItemCanHaveOperations(bomItemId),
-      ).resolves.toBeUndefined();
-    });
-
-    it('ensureBomItemCanHaveOperations rejects a DIRECT leaf with 400 E063', async () => {
-      queueSelects(mockDb.select, [{ type: BomType.DIRECT }]);
-
-      await expect(
-        service.ensureBomItemCanHaveOperations(bomItemId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.BAD_REQUEST,
-        response: { errorCode: ErrorCode.E063 },
-      });
-    });
-
-    it('ensureBomItemCanHaveOperations answers 404 E050 for an unknown node', async () => {
-      queueSelects(mockDb.select, []);
-
-      await expect(
-        service.ensureBomItemCanHaveOperations(bomItemId),
+        service.ensureParentBomItemExists(itemId, bomItemId),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E050 },
+        response: { errorCode: ErrorCode.E051 },
       });
     });
 

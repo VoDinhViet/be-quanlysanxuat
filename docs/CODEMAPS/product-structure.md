@@ -1,4 +1,4 @@
-<!-- Generated: 2026-12-01 | Files scanned: 34 | Token estimate: ~3270 -->
+<!-- Generated: 2026-12-02 | Files scanned: 34 | Token estimate: ~3270 -->
 # Product structure codemap
 
 Paths under `src/`. Only controllers check permissions; services do not.
@@ -11,14 +11,14 @@ Paths under `src/`. Only controllers check permissions; services do not.
 | item-units | service 118, controller 74 | Secondary unit + conversion factor per item |
 | units | service 139, controller 79 | Unit master (ĐVT) |
 | item-categories | service ~130, controller ~85 | Nhóm vật tư (user-managed catalog; optional `items.itemCategoryId` for DIRECT) |
-| boms | service 595, controller 79, bom-tree 43 | BOM tree (`bom_items`), lazy `boms` header |
-| bom-directs | service 76, controller 31 | Read-only DIRECT children of a node |
-| bom-operations | service 181, controller 108 | Steps (as-used) on a COMPONENT node |
-| routings | service 230, controller 86 | Level-0 steps of the FG itself (`routing_operations`) |
+| boms | service 665, controller 80, bom-tree 63 | BOM tree (`bom_items`), lazy `boms` header |
+| bom-directs | service 77, controller 31 | Read-only DIRECT children of a node |
+| bom-operations | service 263, controller 111 | Steps (as-used) on a COMPONENT node |
+| routings | service 271, controller 100 | Level-0 steps of the FG itself (`routing_operations`) |
 | operations | service 332, controller 156, operation-access.service 81 | Operation master, assignments, access scope |
 
 Schemas: `database/schemas/items/{items 168, bom-items 162, boms 41, bom-operations 74, routing-operations 74, item-operation-logs 72, item-units 63, item-files 44}.ts`, `units/units.ts` 45, `operations.ts` 120.
-bom-operations, routings, bom-directs modules import `BomsModule`, reusing `BomsService.ensureItemExists` (boms.service.ts:328), `ensureBomItemInBom` (:504), `ensureBomItemCanHaveOperations` (:487), `getOrCreateBomId` (:567).
+bom-operations, routings, bom-directs modules import `BomsModule`, reusing `BomsService.ensureItemExists` (boms.service.ts:472), `ensureParentBomItemExists` (:599, returns the node `type` so the caller checks E052/E063), `lockActiveBomItem`, `getOrCreateBomId` (:637).
 
 ## 2. Routes (Controller.method line -> Service.method line)
 
@@ -60,24 +60,24 @@ Units (`units.controller.ts` -> `units.service.ts`), 5:
 | DELETE /units/:unitId | items:update | deleteUnit (hard delete; E242 when an item, production job unit or outsourcing line uses it) | units |
 
 BOM (`items/:itemId/bom`, `boms.controller.ts` -> `boms.service.ts`), 4:
-| GET | items:read | :34 -> getBomItem :61 | - |
-| POST items | items:bom-manage | :45 -> createBomItem :204 | boms (lazy, row locked with DELETE below), bom_items; soft-deletes DIRECT siblings |
-| PATCH items/:bomItemId | items:bom-manage | :59 -> updateBomItem :290 | bom_items |
-| DELETE items/:bomItemId | items:bom-manage | :73 -> deleteBomItem :331 | locks the boms row, then bom_items, bom_operations of the subtree (soft delete), item_operation_logs (DELETED_WITH_PART) |
+| GET | items:read | :34 -> getBomItems :61 | - |
+| POST items | items:bom-manage | :45 -> createBomItem :198 | boms (lazy, row locked with DELETE below), bom_items; E340 when adding a COMPONENT under a node that still holds its own DIRECT |
+| PATCH items/:bomItemId | items:bom-manage | :59 -> updateBomItem :292 | bom_items |
+| DELETE items/:bomItemId | items:bom-manage | :73 -> deleteBomItem :326 | locks the boms row, then bom_items, bom_operations of the subtree (soft delete), item_operation_logs (DELETED_WITH_PART) |
 
 BOM directs (`items/:itemId/bom/items/:bomItemId/directs`), 1: GET | items:read | `bom-directs.controller.ts:24` -> `getBomDirects` (`bom-directs.service.ts:22`).
 
 BOM operations (`.../bom/items/:bomItemId/operations`, `bom-operations.controller.ts` -> `bom-operations.service.ts`), 4:
-| GET | items:read | :38 -> getBomOperations :26 | - |
-| POST | items:bom-manage | :57 -> createBomOperation :80 | bom_operations, item_operation_logs (CREATED) |
-| PATCH :stepId | items:bom-manage | :77 -> updateBomOperation | bom_operations, item_operation_logs (UPDATED) |
-| DELETE :stepId | items:bom-manage | :97 -> deleteBomOperation | bom_operations (soft delete), item_operation_logs (DELETED) |
+| GET | items:read | :38 -> getBomOperations :39 | - |
+| POST (204) | items:bom-manage | :56 -> createBomOperation :91 | bom_operations, item_operation_logs (CREATED) |
+| PATCH :stepId (204) | items:bom-manage | :76 -> updateBomOperation :147 | bom_operations, item_operation_logs (UPDATED) |
+| DELETE :stepId | items:bom-manage | :98 -> deleteBomOperation :180 | bom_operations (soft delete), item_operation_logs (DELETED) |
 
 Routings (`items/:itemId/operations`, `routings.controller.ts` -> `routings.service.ts`), 4:
-| GET | items:read | :38 -> getOperations :35 | - |
-| POST | items:bom-manage | :52 -> createOperation :97 | boms (lazy), routing_operations, item_operation_logs (CREATED) |
-| PATCH :stepId | items:bom-manage | :66 -> updateOperation | routing_operations, item_operation_logs (UPDATED) |
-| DELETE :stepId | items:bom-manage | :80 -> deleteOperation | routing_operations (soft delete), item_operation_logs (DELETED) |
+| GET | items:read | :38 -> getRoutingOperations :43 | - |
+| POST (204) | items:bom-manage | :51 -> createRoutingOperation :103 | boms (lazy), routing_operations, item_operation_logs (CREATED) |
+| PATCH :stepId (204) | items:bom-manage | :69 -> updateRoutingOperation :161 | routing_operations, item_operation_logs (UPDATED) |
+| DELETE :stepId | items:bom-manage | :89 -> deleteRoutingOperation :192 | routing_operations (soft delete), item_operation_logs (DELETED) |
 
 Operations (`operations.controller.ts` -> `operations.service.ts`), 9:
 | GET /operations | operations:read | :43 -> getOperations :53 | - |
@@ -115,7 +115,7 @@ Catalog and BOM:
 
 Step lane: `bom_operations.type` / `routing_operations.type` (INHOUSE|OUTSOURCE) are copied from `operations.type` when a step is added and do not follow later catalog edits; `operations.type` also backs the `?type=OUTSOURCE` filter (operations.ts:14-18). `operationId` is immutable (update edits sortOrder/note only).
 
-GET BOM tree (boms.service.ts:61): returns [] if no header; Level 0 is NOT in the response (read item via GET /items/:itemId and steps via routings). `code`/`name` = coalesce(row, item) :87; unit/image coalesce(item, row) :102-108; sorted by `buildBomItemPaths`/`compareBomPaths` (bom-tree.ts); operations in one query :128; off-structure DIRECT rows follow their owner and reuse its path :118-185.
+GET BOM tree (boms.service.ts:61): returns [] if no header; Level 0 is NOT in the response (read item via GET /items/:itemId and steps via routings). `code`/`name` = coalesce(row, item) :87; unit/image coalesce(item, row) :102-108; sorted by `buildBomItemPaths`/`compareBomPaths` (bom-tree.ts); operations in one query :134; off-structure DIRECT rows follow their owner and reuse its path :118-185.
 
 DIRECT demand (items.service.ts:630): multiplier = parent x quantity, rounded to scale 6 per step, summed per DIRECT item.
 
@@ -135,20 +135,20 @@ Snapshot into a JOB (production-jobs, not at start):
 
 ## 4. Key rules and error codes (`constants/error-code.constant.ts`)
 
-- E007 item not found: boms.service.ts:337, items.service.ts:255,925.
+- E007 item not found: boms.service.ts:481, items.service.ts:255,925.
 - E008 duplicate (code,revision): items.service.ts validateCodeRevisionUniqueness :931, plus 23505 backstop :316,:471,:554,:794.
-- E111 no BOM/routing on DIRECT: boms.service.ts:199, routings.service.ts:96.
+- E111 no BOM/routing on DIRECT: boms.service.ts:205, routings.service.ts:110.
 - E276 DIRECT needs a user-set `code` (:268, copy :806); E277 FG copy needs `revision` :816; E295 FG needs `customerId` :279 (422).
 - E255 item used by order_items (orders not soft-deleted) / production_order_items / production_jobs blocks delete: items.service.ts:622; `details` lists up to 5 document codes per kind (`orders`, `productionOrders`, `productionJobs`); BOM usage does not block.
 - E291/E292 import file / rows invalid: items.service.ts:479,:458.
-- E050 bom node/BOM not found: boms.service.ts:495,:535,:555; E051 node not in this item's BOM: :515,:521.
-- E052 parent is DIRECT leaf (no children): boms.service.ts:405; E273 attach DIRECT beside a COMPONENT sibling (unless isOffStructure): :431.
-- E063 DIRECT cannot hold bom_operations: boms.service.ts:498.
-- E055 COMPONENT quantity must be integer (DIRECT may be fractional): boms.service.ts:392.
-- E245 same DIRECT item twice under one parent: boms.service.ts:481 (backed by unique indexes uq_bom_items_*).
-- E270 itemId is not DIRECT: boms.service.ts:370; E271 invalid node payload / DIRECT code,name / DIRECT unitId,imageFileId: :355,:295,:384.
-- Adding a COMPONENT silently deletes non-off-structure DIRECT siblings (:437).
-- E109 step not found: bom-operations.service.ts:144,:178; routings.service.ts:175,:210,:225. E046 operation not found: bom-operations.service.ts:161, routings.service.ts:193, operations.service.ts:113,:268.
+- E050 node to update/delete not in this item's BOM (`ensureBomItemExists`): boms.service.ts:625,:353; E051 parent node (or owner of a step or directs list) not in this item's BOM (`ensureParentBomItemExists`): :609, also from `lockActiveBomItem` :465.
+- E052 parent is DIRECT leaf (no children): boms.service.ts:237; E273 attach DIRECT beside a COMPONENT sibling (unless isOffStructure): :543 (`ensureParentHasNoComponents`).
+- E063 DIRECT cannot hold bom_operations: bom-operations.service.ts:104.
+- E055 COMPONENT quantity must be integer (DIRECT may be fractional): boms.service.ts:521.
+- E245 same DIRECT item twice under one parent: boms.service.ts:591 (`validateDirectUniqueness`, backed by unique indexes uq_bom_items_*).
+- E270 itemId is not DIRECT: boms.service.ts:213; E271 invalid node payload / DIRECT code,name / DIRECT unitId,imageFileId: :513,:305,:499.
+- E340 adding a COMPONENT under a node that still holds its own (non-off-structure) DIRECT: boms.service.ts:566 (`ensureParentHasNoDirectMaterials`); the user deletes the materials first.
+- E109 step not found: bom-operations.service.ts:241, routings.service.ts:249. E046 operation not found: bom-operations.service.ts:258, routings.service.ts:266, operations.service.ts:113,:268.
 - E047 operation code exists: operations.service.ts:205,:292. E248 operation in use by active bom_operations or routing_operations, delete blocked (soft delete skips the FK, so checked in `ensureOperationIsDeletable`). E278 assignees must be WORKING and not deleted: :329.
 - E279 (403) operation not assigned to user: operation-access.service.ts:78; `getAllowedOperationIds` :29 returns null for super permission or `production-execution:read-all`.
 - E011 unit not found: units.service.ts:92, item-units.service.ts:101; E241 unit code exists :60,:114; E242 unit in use (items, production_job_units, outsourcing_order_items checked up front; any other `restrict` FK is caught on the hard delete as PG 23001/23503).

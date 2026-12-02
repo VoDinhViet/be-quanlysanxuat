@@ -47,17 +47,17 @@ const stepOf = (bomItemId: string, id: string, sortOrder: number) => ({
   },
 });
 
-describe('BomsService.getBomItem', () => {
+describe('BomsService.getBomItems', () => {
   let service: BomsService;
   let mockDb: {
-    query: { items: { findFirst: jest.Mock } };
+    query: { items: { findFirst: jest.Mock }; boms: { findFirst: jest.Mock } };
     select: jest.Mock;
   };
 
-  const stubTree = (bomNodes: unknown[], steps: unknown[] = []) => {
+  const stubTree = (activeBomItems: unknown[], steps: unknown[] = []) => {
+    mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
     mockDb.select
-      .mockReturnValueOnce(chainable([{ id: bomId }]))
-      .mockReturnValueOnce(chainable(bomNodes))
+      .mockReturnValueOnce(chainable(activeBomItems))
       .mockReturnValueOnce(chainable(steps));
   };
 
@@ -69,6 +69,7 @@ describe('BomsService.getBomItem', () => {
             .fn()
             .mockResolvedValue({ id: itemId, type: ItemType.FG }),
         },
+        boms: { findFirst: jest.fn() },
       },
       select: jest.fn(),
     };
@@ -87,7 +88,7 @@ describe('BomsService.getBomItem', () => {
   it('answers 404 E007 for a missing product without reading the BOM', async () => {
     mockDb.query.items.findFirst.mockResolvedValue(undefined);
 
-    await expect(service.getBomItem(itemId)).rejects.toMatchObject({
+    await expect(service.getBomItems(itemId)).rejects.toMatchObject({
       status: HttpStatus.NOT_FOUND,
       response: { errorCode: ErrorCode.E007 },
     });
@@ -95,10 +96,10 @@ describe('BomsService.getBomItem', () => {
   });
 
   it('returns an empty array without reading nodes when the product has no BOM header', async () => {
-    mockDb.select.mockReturnValueOnce(chainable([]));
+    mockDb.query.boms.findFirst.mockResolvedValue(undefined);
 
-    await expect(service.getBomItem(itemId)).resolves.toEqual([]);
-    expect(mockDb.select).toHaveBeenCalledTimes(1);
+    await expect(service.getBomItems(itemId)).resolves.toEqual([]);
+    expect(mockDb.select).not.toHaveBeenCalled();
   });
 
   it('returns the tree depth-first with a 1-based path per node, even though the query sorts by level', async () => {
@@ -110,7 +111,7 @@ describe('BomsService.getBomItem', () => {
       treeNode({ id: 'a1x', parentId: 'a1', level: 3, code: 'A1X' }),
     ]);
 
-    const tree = await service.getBomItem(itemId);
+    const tree = await service.getBomItems(itemId);
 
     expect(tree.map((node) => [node.id, node.path])).toEqual([
       ['a', [1]],
@@ -137,7 +138,7 @@ describe('BomsService.getBomItem', () => {
       }),
     ]);
 
-    const tree = await service.getBomItem(itemId);
+    const tree = await service.getBomItems(itemId);
 
     const material = tree.find((node) => node.id === 'm');
     expect(material).toMatchObject({
@@ -173,7 +174,7 @@ describe('BomsService.getBomItem', () => {
       }),
     ]);
 
-    const tree = await service.getBomItem(itemId);
+    const tree = await service.getBomItems(itemId);
 
     expect(tree.map((node) => [node.id, node.path])).toEqual([
       ['off-root', []],
@@ -200,7 +201,7 @@ describe('BomsService.getBomItem', () => {
       [stepOf('a', 's1', 1), stepOf('a', 's2', 2), stepOf('b', 's3', 1)],
     );
 
-    const tree = await service.getBomItem(itemId);
+    const tree = await service.getBomItems(itemId);
 
     const stepIdsByNodeId = Object.fromEntries(
       tree.map((node) => [node.id, node.operations.map((step) => step.id)]),

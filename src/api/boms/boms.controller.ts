@@ -31,8 +31,8 @@ export class BomsController {
     summary: "Get an item's BOM structure tree (Cấu trúc sản phẩm)",
     isArray: true,
   })
-  getBomItem(@UUIDParam('itemId') itemId: string): Promise<BomItemResDto[]> {
-    return this.bomsService.getBomItem(itemId);
+  getBomItems(@UUIDParam('itemId') itemId: string): Promise<BomItemResDto[]> {
+    return this.bomsService.getBomItems(itemId);
   }
 
   @Post('items')
@@ -42,7 +42,7 @@ export class BomsController {
       'Create a BOM node ("[+]") as a child of parentId, or top-level if omitted',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  createItem(
+  createBomItem(
     @UUIDParam('itemId') itemId: string,
     @Body() reqDto: CreateBomItemReqDto,
     @CurrentUser() payload: JwtPayloadType,
@@ -56,7 +56,7 @@ export class BomsController {
     summary: 'Update a BOM node (inline SL/note/order)',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  updateItem(
+  updateBomItem(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @Body() reqDto: UpdateBomItemReqDto,
@@ -70,7 +70,7 @@ export class BomsController {
     summary: 'Delete a BOM node ("[X]") and its subtree',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  deleteItem(
+  deleteBomItem(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @CurrentUser() payload: JwtPayloadType,

@@ -31,11 +31,17 @@ describe('BomsService.createBomItem', () => {
     query: {
       items: { findFirst: jest.Mock };
       bomItems: { findFirst: jest.Mock };
+      boms: { findFirst: jest.Mock };
     };
     select: jest.Mock;
     transaction: jest.Mock;
   };
-  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
+  let tx: {
+    query: { bomItems: { findFirst: jest.Mock } };
+    select: jest.Mock;
+    insert: jest.Mock;
+    update: jest.Mock;
+  };
   let filesService: { linkFiles: jest.Mock };
   let unitsService: { ensureUnitExists: jest.Mock };
 
@@ -44,6 +50,12 @@ describe('BomsService.createBomItem', () => {
       select.mockReturnValueOnce(chainable(selectResult)),
     );
   };
+
+  // Lần đọc `items` đầu là thành phẩm của URL, lần hai là vật tư DIRECT của node.
+  const stubDirectItem = (directItem: unknown) =>
+    mockDb.query.items.findFirst
+      .mockResolvedValueOnce({ id: fgItemId, type: ItemType.FG })
+      .mockResolvedValueOnce(directItem);
 
   const insertedInto = (table: unknown) =>
     inserted.filter((write) => write.table === table);
@@ -79,11 +91,13 @@ describe('BomsService.createBomItem', () => {
             .mockResolvedValue({ id: fgItemId, type: ItemType.FG }),
         },
         bomItems: { findFirst: jest.fn() },
+        boms: { findFirst: jest.fn() },
       },
       select: jest.fn(),
       transaction: jest.fn(),
     };
     tx = {
+      query: { bomItems: { findFirst: jest.fn() } },
       select: jest.fn(),
       insert: jest.fn((table: unknown) => ({
         values: jest.fn((values: unknown) => {
@@ -185,7 +199,7 @@ describe('BomsService.createBomItem', () => {
     );
 
     it('answers 404 E007 when the DIRECT item behind the node does not exist', async () => {
-      queueSelects(mockDb.select, []);
+      stubDirectItem(undefined);
 
       await expect(
         service.createBomItem(fgItemId, createDirect(), userId),
@@ -197,7 +211,7 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('rejects a DIRECT node whose item is a finished good with 400 E270', async () => {
-      queueSelects(mockDb.select, [{ id: directItemId, type: ItemType.FG }]);
+      stubDirectItem({ id: directItemId, type: ItemType.FG });
 
       await expect(
         service.createBomItem(fgItemId, createDirect(), userId),
@@ -215,9 +229,7 @@ describe('BomsService.createBomItem', () => {
     ] as const)(
       'rejects %s on a DIRECT node with 400 E271',
       async (_label, extra) => {
-        queueSelects(mockDb.select, [
-          { id: directItemId, type: ItemType.DIRECT },
-        ]);
+        stubDirectItem({ id: directItemId, type: ItemType.DIRECT });
 
         await expect(
           service.createBomItem(fgItemId, createDirect(extra), userId),
@@ -270,13 +282,8 @@ describe('BomsService.createBomItem', () => {
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E271 } });
     });
 
-    it('answers 404 E051 when the parent node is not in this product BOM', async () => {
-      queueSelects(mockDb.select, []);
-      mockDb.query.bomItems.findFirst.mockResolvedValue({
-        id: parentId,
-        bomId,
-        bom: { itemId: 'another-item-id' },
-      });
+    it('answers 404 E051 when the parent node is not in this product BOM or is deleted', async () => {
+      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.createBomItem(fgItemId, createComponent({ parentId }), userId),
@@ -287,25 +294,9 @@ describe('BomsService.createBomItem', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('answers 404 E051 when the parent node does not exist or is deleted', async () => {
-      queueSelects(mockDb.select, []);
-      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
-
-      await expect(
-        service.createBomItem(fgItemId, createComponent({ parentId }), userId),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E051 } });
-    });
-
     it('rejects a child under a DIRECT parent with 400 E052', async () => {
-      queueSelects(
-        mockDb.select,
-        [], // header BOM
-        [{ type: BomType.DIRECT }], // loại của node cha
-      );
       mockDb.query.bomItems.findFirst.mockResolvedValue({
-        id: parentId,
-        bomId,
-        bom: { itemId: fgItemId },
+        type: BomType.DIRECT,
       });
 
       await expect(
@@ -319,8 +310,8 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('links the image only after every check passed', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }], []);
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]);
 
       await service.createBomItem(
         fgItemId,
@@ -333,8 +324,8 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('does not link a null image', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }], []);
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]);
 
       await service.createBomItem(
         fgItemId,
@@ -348,8 +339,8 @@ describe('BomsService.createBomItem', () => {
 
   describe('writing a COMPONENT node', () => {
     it('creates the BOM header with the first node and inserts at level 1 under Level 0', async () => {
-      queueSelects(mockDb.select, []);
-      queueSelects(tx.select, [{ id: bomId }], []);
+      mockDb.query.boms.findFirst.mockResolvedValue(undefined);
+      queueSelects(tx.select, [{ id: bomId }]);
 
       await service.createBomItem(fgItemId, createComponent(), userId);
 
@@ -372,8 +363,8 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('reuses an existing header without inserting a new one', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }], []);
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]);
 
       await service.createBomItem(fgItemId, createComponent(), userId);
 
@@ -383,12 +374,11 @@ describe('BomsService.createBomItem', () => {
 
     it('re-reads the header when a concurrent request created it first', async () => {
       createdBoms = [];
-      queueSelects(mockDb.select, []);
+      mockDb.query.boms.findFirst.mockResolvedValue(undefined);
       queueSelects(
         tx.select,
         [{ id: 'winner-bom-id' }], // đọc lại header
         [{ id: 'winner-bom-id' }], // khoá cấu trúc
-        [], // không còn vật tư DIRECT trên node cha
       );
 
       await service.createBomItem(fgItemId, createComponent(), userId);
@@ -399,20 +389,13 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('puts a child one level below its locked parent', async () => {
-      queueSelects(
-        mockDb.select,
-        [{ id: bomId }],
-        [{ type: BomType.COMPONENT }],
-      );
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       mockDb.query.bomItems.findFirst.mockResolvedValue({
-        id: parentId,
-        bomId,
-        bom: { itemId: fgItemId },
+        type: BomType.COMPONENT,
       });
       queueSelects(
         tx.select,
         [{ id: bomId }], // khoá cấu trúc
-        [], // không còn vật tư DIRECT trên node cha
         [{ level: 3, code: 'CHA' }], // khoá node cha
       );
 
@@ -431,17 +414,11 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('answers 404 E051 when the parent is deleted between the check and the lock', async () => {
-      queueSelects(
-        mockDb.select,
-        [{ id: bomId }],
-        [{ type: BomType.COMPONENT }],
-      );
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       mockDb.query.bomItems.findFirst.mockResolvedValue({
-        id: parentId,
-        bomId,
-        bom: { itemId: fgItemId },
+        type: BomType.COMPONENT,
       });
-      queueSelects(tx.select, [{ id: bomId }], [], []);
+      queueSelects(tx.select, [{ id: bomId }], []);
 
       await expect(
         service.createBomItem(fgItemId, createComponent({ parentId }), userId),
@@ -450,8 +427,9 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('rejects a COMPONENT under a node that still holds a DIRECT material with 409 E340 and writes nothing', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }], [{ id: 'direct-sibling' }]);
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]);
+      tx.query.bomItems.findFirst.mockResolvedValue({ id: 'direct-sibling' });
 
       await expect(
         service.createBomItem(fgItemId, createComponent(), userId),
@@ -466,19 +444,12 @@ describe('BomsService.createBomItem', () => {
 
   describe('writing a DIRECT node', () => {
     beforeEach(() => {
-      queueSelects(mockDb.select, [
-        { id: directItemId, type: ItemType.DIRECT },
-      ]);
+      stubDirectItem({ id: directItemId, type: ItemType.DIRECT });
     });
 
     it('inserts a fractional quantity and soft-deletes nothing', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(
-        tx.select,
-        [{ id: bomId }], // khoá cấu trúc
-        [], // không có con COMPONENT
-        [], // không trùng vật tư
-      );
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]); // khoá cấu trúc
 
       await service.createBomItem(fgItemId, createDirect(), userId);
 
@@ -494,8 +465,11 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('rejects a DIRECT beside a COMPONENT sibling with 400 E273', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }], [{ id: 'component-sibling' }]);
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]);
+      tx.query.bomItems.findFirst.mockResolvedValue({
+        id: 'component-sibling',
+      });
 
       await expect(
         service.createBomItem(fgItemId, createDirect(), userId),
@@ -507,12 +481,8 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('skips the COMPONENT sibling check for an off-structure DIRECT', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(
-        tx.select,
-        [{ id: bomId }], // khoá cấu trúc
-        [], // không trùng vật tư
-      );
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]); // khoá cấu trúc
 
       await service.createBomItem(
         fgItemId,
@@ -526,13 +496,11 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('rejects the same DIRECT item twice under one parent with 409 E245', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(
-        tx.select,
-        [{ id: bomId }],
-        [], // không có con COMPONENT
-        [{ id: 'existing-direct-node' }], // đã có cùng vật tư
-      );
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]);
+      tx.query.bomItems.findFirst
+        .mockResolvedValueOnce(undefined) // không có con COMPONENT
+        .mockResolvedValueOnce({ id: 'existing-direct-node' }); // đã có cùng vật tư
 
       await expect(
         service.createBomItem(fgItemId, createDirect(), userId),
@@ -544,12 +512,11 @@ describe('BomsService.createBomItem', () => {
     });
 
     it('still rejects a duplicate when the DIRECT is off-structure', async () => {
-      queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(
-        tx.select,
-        [{ id: bomId }],
-        [{ id: 'existing-direct-node' }],
-      );
+      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
+      queueSelects(tx.select, [{ id: bomId }]);
+      tx.query.bomItems.findFirst.mockResolvedValue({
+        id: 'existing-direct-node',
+      });
 
       await expect(
         service.createBomItem(

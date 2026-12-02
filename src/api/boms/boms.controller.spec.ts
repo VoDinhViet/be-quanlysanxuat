@@ -8,7 +8,7 @@ import { BomsService } from './boms.service';
 describe('BomsController', () => {
   let controller: BomsController;
   let bomsService: {
-    getBomItem: jest.Mock;
+    getBomItems: jest.Mock;
     createBomItem: jest.Mock;
     updateBomItem: jest.Mock;
     deleteBomItem: jest.Mock;
@@ -17,7 +17,7 @@ describe('BomsController', () => {
 
   beforeEach(async () => {
     bomsService = {
-      getBomItem: jest.fn(),
+      getBomItems: jest.fn(),
       createBomItem: jest.fn(),
       updateBomItem: jest.fn(),
       deleteBomItem: jest.fn(),
@@ -30,17 +30,17 @@ describe('BomsController', () => {
   });
 
   it('passes the product id to the tree read', async () => {
-    bomsService.getBomItem.mockResolvedValue([]);
+    bomsService.getBomItems.mockResolvedValue([]);
 
-    await expect(controller.getBomItem('item-id')).resolves.toEqual([]);
+    await expect(controller.getBomItems('item-id')).resolves.toEqual([]);
 
-    expect(bomsService.getBomItem).toHaveBeenCalledWith('item-id');
+    expect(bomsService.getBomItems).toHaveBeenCalledWith('item-id');
   });
 
   it('passes the body and the caller user id when creating a node', async () => {
     const body = { type: 'COMPONENT', code: 'A', name: 'A', quantity: 1 };
 
-    await controller.createItem('item-id', body as never, caller);
+    await controller.createBomItem('item-id', body as never, caller);
 
     expect(bomsService.createBomItem).toHaveBeenCalledWith(
       'item-id',
@@ -50,7 +50,7 @@ describe('BomsController', () => {
   });
 
   it('passes the ids and body when updating a node, without the caller', async () => {
-    await controller.updateItem('item-id', 'node-id', { quantity: 3 });
+    await controller.updateBomItem('item-id', 'node-id', { quantity: 3 });
 
     expect(bomsService.updateBomItem).toHaveBeenCalledWith(
       'item-id',
@@ -60,7 +60,7 @@ describe('BomsController', () => {
   });
 
   it('passes the ids and the caller user id when deleting a node', async () => {
-    await controller.deleteItem('item-id', 'node-id', caller);
+    await controller.deleteBomItem('item-id', 'node-id', caller);
 
     expect(bomsService.deleteBomItem).toHaveBeenCalledWith(
       'item-id',
@@ -70,22 +70,24 @@ describe('BomsController', () => {
   });
 
   it.each([
-    ['getBomItem', ['items:read']],
-    ['createItem', ['items:bom-manage']],
-    ['updateItem', ['items:bom-manage']],
-    ['deleteItem', ['items:bom-manage']],
+    ['getBomItems', ['items:read']],
+    ['createBomItem', ['items:bom-manage']],
+    ['updateBomItem', ['items:bom-manage']],
+    ['deleteBomItem', ['items:bom-manage']],
   ] as const)('guards %s with %j', (handler, permissions) => {
     expect(
       Reflect.getMetadata(PERMISSIONS_KEY, BomsController.prototype[handler]),
     ).toEqual(permissions);
   });
 
-  it.each(['getBomItem', 'createItem', 'updateItem', 'deleteItem'] as const)(
-    'keeps %s behind login',
-    (handler) => {
-      expect(
-        Reflect.getMetadata(IS_PUBLIC_KEY, BomsController.prototype[handler]),
-      ).toBeUndefined();
-    },
-  );
+  it.each([
+    'getBomItems',
+    'createBomItem',
+    'updateBomItem',
+    'deleteBomItem',
+  ] as const)('keeps %s behind login', (handler) => {
+    expect(
+      Reflect.getMetadata(IS_PUBLIC_KEY, BomsController.prototype[handler]),
+    ).toBeUndefined();
+  });
 });
