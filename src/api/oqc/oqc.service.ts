@@ -456,8 +456,8 @@ export class OqcService {
    *
    * Rules:
    * - Job phải tồn tại (`E082`) và `IN_PROGRESS`/`WAITING_QC` (`E175`).
-   * - Cần node Cấp 0 (`itemType = 'FG'`) có công đoạn không `OUTSOURCE` (gia công ngoài chỉ QC qua
-   *   IQC), thiếu thì `E213`; và còn `itemId` để snapshot (`E199`).
+   * - Cần node Cấp 0 (`itemType = 'FG'`) có ít nhất một công đoạn (kể cả `OUTSOURCE`: IQC ở OS-IN
+   *   là tuỳ chọn, thành phẩm vẫn qua OQC), thiếu thì `E213`; và còn `itemId` để snapshot (`E199`).
    * - `quantity` mặc định là toàn bộ SL chưa kiểm; tối đa là SL hoàn thành lũy kế của công đoạn
    *   cuối trừ Σ các lô đã xin (trừ lô `SCRAP`, trả SL về), quá thì `E198`.
    * - Σ lô theo cả node BOM không vượt `plannedQuantity` (`E176`).

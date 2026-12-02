@@ -816,7 +816,8 @@ export class OutboundOrdersService {
    * - Job có OQC thành phẩm: chỉ cần >= 1 lô `COMPLETED`; lô khác đang dở không chặn giao phần đã
    *   đạt. SL giao vẫn bị chặn bởi tồn thực (`E194`) vì thành phẩm chỉ vào kho sau khi lô qua OQC
    *   và được nhập.
-   * - Job không có OQC: chặn khi còn bất kỳ dòng QC nào chưa `COMPLETED`. */
+   * - Job không có OQC (node FG không khai routing): chặn khi còn bất kỳ dòng QC nào chưa
+   *   `COMPLETED`. */
   private async ensureAllJobsQcCompleted(
     tx: DbTransaction,
     outboundOrderId: string,

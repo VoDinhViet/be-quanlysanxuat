@@ -465,10 +465,10 @@ export enum ErrorCode {
   // (`itemType = 'FG'`, bước Lắp ráp) mà còn công đoạn của node khác trong cùng Job chưa
   // `completedDate` — "A, B, C đều ✔ mới mở Assembly".
   E210 = 'production_job_operation.error.assembly_not_ready',
-  // Nghỉ hưu — từ khi tạo OQC chuyển sang cấp Job (`POST /production-jobs/:jobId/qc`), công đoạn
-  // Cấp 0 được chọn đã tự lọc `type ≠ OUTSOURCE` ngay trong câu `SELECT` của
-  // `OqcService.createOqcForJob` (rơi vào `E213` nếu không còn công đoạn hợp lệ nào), không còn
-  // đường nào để mã này tự nó được ném ra nữa. Giữ số, không tái sử dụng.
+  // Nghỉ hưu — từ khi tạo OQC chuyển sang cấp Job (`POST /production-jobs/:jobId/qc`), OQC luôn
+  // neo vào công đoạn cuối của node Cấp 0 do `OqcService.createOqcForJob` tự chọn (kể cả
+  // `OUTSOURCE`, vì IQC ở OS-IN là tuỳ chọn), không còn đường nào để mã này tự nó được ném ra nữa.
+  // Giữ số, không tái sử dụng.
   E211 = 'oqc_inspection.error.outsourced_operation',
   // Nghỉ hưu — chưa từng phát hành: điều kiện của nó ("Job có công đoạn OUTSOURCE mà chưa có IQC
   // nào từ OS-IN") hoá ra là tập con của `E196` sau khi `getJobQcCoverage` hợp nhất IQC/OQC theo

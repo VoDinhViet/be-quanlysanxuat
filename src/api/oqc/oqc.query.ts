@@ -7,7 +7,6 @@ import {
 import { vnZone } from '../../common/utils/time';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
-  OperationType,
   OqcDisposition,
   productionJobBomItems,
   ProductionJobBomItemType,
@@ -105,8 +104,10 @@ export async function getInspectedQuantityByBomItemId(
   return inspectedTotal?.total ?? 0;
 }
 
-/** Công đoạn cuối (`sortOrder` cao nhất, không `OUTSOURCE` — gia công ngoài chỉ QC qua IQC) của node
- * FG Cấp 0 của Job, kèm trạng thái Job và SL đã hoàn thành lũy kế của công đoạn đó. Hai `LEFT JOIN`
+/** Công đoạn cuối (`sortOrder` cao nhất, kể cả `OUTSOURCE`) của node FG Cấp 0 của Job, kèm trạng
+ * thái Job và SL đã hoàn thành lũy kế của công đoạn đó. Công đoạn gia công ngoài cuối vẫn phải qua
+ * OQC thành phẩm vì IQC ở OS-IN là tuỳ chọn (`requiresIqc`); SL hoàn thành của nó là SL nhận trừ SL
+ * trả NCC (`recomputeOutsourcedOperationProgress`). Hai `LEFT JOIN`
  * (không phải `INNER`) để phân biệt "Job không tồn tại" (`undefined`) khỏi "Job tồn tại nhưng thiếu
  * node/công đoạn hợp lệ" (các cột công đoạn `null`). `uq_production_job_bom_items_final_assembly`
  * đảm bảo tối đa 1 node Cấp 0/Job; SL hoàn thành của bước cuối là SL thành phẩm. */
@@ -133,12 +134,9 @@ export async function getJobFinalOperation(
     )
     .leftJoin(
       productionJobOperations,
-      and(
-        eq(
-          productionJobOperations.productionJobBomItemId,
-          productionJobBomItems.id,
-        ),
-        ne(productionJobOperations.type, OperationType.OUTSOURCE),
+      eq(
+        productionJobOperations.productionJobBomItemId,
+        productionJobBomItems.id,
       ),
     )
     .where(eq(productionJobs.id, productionJobId))
@@ -197,18 +195,19 @@ export async function getPassedOqcQuantityByJobId(
 
 /** Thống kê dòng QC của một Job cho gate nhập kho TP (`E196`/`E209`), gate giao hàng (`E205`) và
  * `closeJobIfQcCovered`. Gộp IQC lẫn OQC qua neo chung `productionJobOperationId`: công đoạn
- * `INHOUSE` chỉ có dòng OQC, công đoạn `OUTSOURCE` chỉ có dòng IQC sinh từ OS-IN (xem
- * `IqcService.createInspectionsFromOutsourcingReceipt`), nên LEFT JOIN một cột là đủ.
+ * `INHOUSE` chỉ có dòng OQC, công đoạn `OUTSOURCE` có dòng IQC sinh từ OS-IN (xem
+ * `IqcService.createInspectionsFromOutsourcingReceipt`) và, nếu là công đoạn cuối của node FG,
+ * cả dòng OQC thành phẩm.
  *
  * Rules:
  * - `total` và `finalCompleted` loại dòng `disposition = SCRAP` (cùng điều kiện `notScrapped`, viết
  *   dạng `filter`): lô đã loại bỏ tuy khoá ở `COMPLETED` nhưng không chứng minh gì về hàng còn lại.
  * - `open` là dòng chưa `COMPLETED`, `openIqc` là phần IQC của nó. Không cần loại SCRAP vì dòng
  *   SCRAP luôn đã `COMPLETED`.
- * - Công đoạn `OUTSOURCE` mà OS-IN không `requiresIqc` không có dòng nào, đóng góp `(0, 0)` và tự
- *   nó không chặn gate.
- * - `finalCompleted`/`hasFinalAssembly`: dòng `COMPLETED` gắn với công đoạn của node Cấp 0
- *   (`itemType = 'FG'`).
+ * - Công đoạn `OUTSOURCE` không phải công đoạn cuối mà OS-IN không `requiresIqc` không có dòng
+ *   nào, đóng góp `(0, 0)` và tự nó không chặn gate.
+ * - `finalCompleted`/`hasFinalAssembly`: dòng OQC `COMPLETED` gắn với công đoạn của node Cấp 0
+ *   (`itemType = 'FG'`); IQC của OS-IN không tính, vì nó không thay cho OQC thành phẩm.
  *
  * See `docs/CODEMAPS/quality.md`. */
 export async function getJobQcCoverage(
@@ -235,7 +234,7 @@ export async function getJobQcCoverage(
           Number,
         ),
       finalCompleted:
-        sql<number>`count(${qualityInspections.id}) filter (where ${productionJobBomItems.itemType} = 'FG' and ${qualityInspections.status} = 'COMPLETED' and ${qualityInspections.disposition} is distinct from ${OqcDisposition.SCRAP})`.mapWith(
+        sql<number>`count(${qualityInspections.id}) filter (where ${productionJobBomItems.itemType} = 'FG' and ${qualityInspections.inspectionType} = 'OQC' and ${qualityInspections.status} = 'COMPLETED' and ${qualityInspections.disposition} is distinct from ${OqcDisposition.SCRAP})`.mapWith(
           Number,
         ),
       hasFinalAssembly: sql<boolean>`bool_or(${productionJobBomItems.itemType} = 'FG')`,
@@ -325,7 +324,7 @@ export async function closeJobIfQcCovered(
   });
 
   // Job có OQC thành phẩm: phiếu nhập đã sinh theo từng lô lúc confirm OQC, chỉ bù phần còn thiếu.
-  // Job không có OQC (thành phẩm gia công ngoài, chỉ IQC): phiếu theo SL của Job.
+  // Job không có công đoạn OQC (node FG không khai routing): phiếu theo SL của Job.
   await createProductionReceiptForJob(
     tx,
     productionJobId,
@@ -337,7 +336,7 @@ export async function closeJobIfQcCovered(
 }
 
 /** Công đoạn cuối đã được xin OQC đủ SL hoàn thành (lô `SCRAP` không tính). Job không có công đoạn
- * OQC (thành phẩm gia công ngoài) coi như đủ — QC của nó đi qua IQC. */
+ * cuối (node FG không khai routing) coi như đủ. */
 async function isFinalQuantityInspected(
   tx: DbTransaction,
   finalOperation: Awaited<ReturnType<typeof getJobFinalOperation>>,
