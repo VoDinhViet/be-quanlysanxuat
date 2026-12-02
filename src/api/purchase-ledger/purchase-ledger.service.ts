@@ -19,7 +19,7 @@ import {
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import {
   exclusiveEndOfDay,
   getFileTimestamp,
@@ -67,7 +67,7 @@ export class PurchaseLedgerService {
   async getPurchaseLedgers(
     reqDto: GetPurchaseLedgerReqDto,
   ): Promise<OffsetPaginatedDto<PurchaseLedgerItemResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const orderedAgg = orderedQuantitySubquery(this.db);
     const receivedAgg = receivedQuantitySubquery(this.db);
@@ -203,7 +203,7 @@ export class PurchaseLedgerService {
   async exportPurchaseLedgers(
     reqDto: ExportPurchaseLedgerReqDto,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const orderedAgg = orderedQuantitySubquery(this.db);
     const receivedAgg = receivedQuantitySubquery(this.db);

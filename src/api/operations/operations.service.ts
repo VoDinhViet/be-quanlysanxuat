@@ -17,7 +17,7 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { hasFields } from '../../common/utils/object';
 import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
@@ -54,7 +54,7 @@ export class OperationsService {
   async getOperations(
     reqDto: GetOperationsReqDto,
   ): Promise<OffsetPaginatedDto<OperationResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof operations) =>
       and(
         isNull(table.deletedAt),
@@ -90,7 +90,7 @@ export class OperationsService {
   async getOperationOptions(
     reqDto: GetOperationOptionsReqDto,
   ): Promise<OperationRefResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const matchedOperations = await this.db.query.operations.findMany({
       where: {
@@ -130,7 +130,7 @@ export class OperationsService {
   ): Promise<OffsetPaginatedDto<PageUserResDto>> {
     await this.ensureOperationExists(operationId);
 
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     // Same row shape and hidden-account rule as the staff list (`UsersService.getUsers`), so the
     // operation detail table can show the full profile columns.
     const filter = and(

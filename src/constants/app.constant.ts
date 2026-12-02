@@ -12,6 +12,7 @@ export enum OrderBy {
 }
 
 export const DEFAULT_PAGE_LIMIT = 10;
+export const MAX_PAGE_LIMIT = 200;
 export const DEFAULT_CURRENT_PAGE = 1;
 
 // Trần SL một dòng SO/LSX: cột `numeric(18,3)` chịu được xa hơn nhưng phép nhân ra thành tiền tràn

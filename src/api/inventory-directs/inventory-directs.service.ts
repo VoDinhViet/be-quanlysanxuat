@@ -20,7 +20,7 @@ import {
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
 } from '../../common/utils/excel';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -67,7 +67,7 @@ export class InventoryDirectsService {
     const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
     const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
     const bomRemaining = remainingBomDemandByItemSubquery(this.db);
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const { onHandSql, reservedSql, bomDemandSql, availableSql } =
       stockSqlFragments(stock, requisitionHeld, bomRemaining);
@@ -143,7 +143,7 @@ export class InventoryDirectsService {
     const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
     const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
     const bomRemaining = remainingBomDemandByItemSubquery(this.db);
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const { onHandSql, reservedSql, bomDemandSql, availableSql } =
       stockSqlFragments(stock, requisitionHeld, bomRemaining);
@@ -210,7 +210,7 @@ export class InventoryDirectsService {
 
     const heldLines = heldRequisitionLinesSubquery(this.db, {
       itemId,
-      keyword: reqDto.q ? `%${reqDto.q}%` : undefined,
+      keyword: reqDto.q ? containsPattern(reqDto.q) : undefined,
       departmentId: reqDto.departmentId,
       type: reqDto.type,
     });

@@ -9,7 +9,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { vnZone } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -53,12 +53,16 @@ export class SupplierReturnsService {
   async getSupplierReturns(
     reqDto: GetSupplierReturnsReqDto,
   ): Promise<OffsetPaginatedDto<PageSupplierReturnResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const directKeyword = reqDto.directKeyword
-      ? `%${reqDto.directKeyword}%`
+      ? containsPattern(reqDto.directKeyword)
       : undefined;
-    const poKeyword = reqDto.poCode ? `%${reqDto.poCode}%` : undefined;
-    const nkKeyword = reqDto.nkCode ? `%${reqDto.nkCode}%` : undefined;
+    const poKeyword = reqDto.poCode
+      ? containsPattern(reqDto.poCode)
+      : undefined;
+    const nkKeyword = reqDto.nkCode
+      ? containsPattern(reqDto.nkCode)
+      : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên các bộ lọc dùng truy vấn con độc lập trả về id,
     // không dùng `exists` tương quan với `supplierReturns`.
@@ -81,7 +85,7 @@ export class SupplierReturnsService {
                     ),
                     unaccentILike(
                       qualityInspections.inspectionNo,
-                      `%${reqDto.iqcCode}%`,
+                      containsPattern(reqDto.iqcCode),
                     ),
                   ),
                 ),

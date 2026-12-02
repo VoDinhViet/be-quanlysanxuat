@@ -5,7 +5,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
 import { customerGroups } from '../../database/schemas';
@@ -19,7 +19,7 @@ export class CustomerGroupsService {
   async getCustomerGroups(
     reqDto: GetCustomerGroupsReqDto,
   ): Promise<OffsetPaginatedDto<CustomerGroupResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof customerGroups) =>
       keyword
         ? or(

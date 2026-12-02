@@ -20,7 +20,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -84,7 +84,7 @@ export class ProductionOrdersService {
   async getProductionOrders(
     reqDto: GetProductionOrdersReqDto,
   ): Promise<OffsetPaginatedDto<ProductionOrderResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     // Base table là `production_orders`: mọi LSX đều có `orderId`, nên inner join `orders` không bỏ
     // sót dòng nào. Một đơn có thể hiện nhiều dòng (LSX thường + LSX phụ NCR).
     const where = and(
@@ -146,7 +146,7 @@ export class ProductionOrdersService {
   async exportProductionOrders(
     reqDto: ExportProductionOrdersReqDto,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       isNull(orders.deletedAt),
       keyword

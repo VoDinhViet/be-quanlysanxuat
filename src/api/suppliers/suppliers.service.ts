@@ -12,7 +12,7 @@ import {
   XLSX_MIME,
 } from '../../common/utils/excel';
 import { hasFields } from '../../common/utils/object';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -56,7 +56,7 @@ export class SuppliersService {
   async getSuppliers(
     reqDto: GetSuppliersReqDto,
   ): Promise<OffsetPaginatedDto<PageSupplierResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof suppliers) =>
       and(
         isNull(table.deletedAt),
@@ -114,7 +114,7 @@ export class SuppliersService {
   async exportSuppliers(
     reqDto: ExportSuppliersReqDto,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       isNull(suppliers.deletedAt),
       keyword
@@ -205,7 +205,7 @@ export class SuppliersService {
   async getSupplierOptions(
     reqDto: GetSupplierOptionsReqDto,
   ): Promise<SupplierRefResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const matchedSuppliers = await this.db.query.suppliers.findMany({
       columns: { id: true, code: true, name: true },

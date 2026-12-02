@@ -17,7 +17,7 @@ import {
   XLSX_MIME,
 } from '../../common/utils/excel';
 import { hasFields } from '../../common/utils/object';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { getFileTimestamp, vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
 import { ErrorCode } from '../../constants/error-code.constant';
@@ -111,7 +111,7 @@ export class InventoryIssuesService {
   async getInventoryIssues(
     reqDto: GetInventoryIssuesReqDto,
   ): Promise<OffsetPaginatedDto<PageInventoryIssueResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof inventoryIssues) =>
       and(
         // Tìm theo mã phiếu, lý do/PO (note), mã LSX/Job hoặc mã/tên vật tư trong dòng phiếu. Dùng
@@ -235,7 +235,7 @@ export class InventoryIssuesService {
   async exportInventoryIssues(
     reqDto: ExportInventoryIssuesReqDto,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       keyword
         ? or(

@@ -29,7 +29,7 @@ import {
   XLSX_MIME,
 } from '../../common/utils/excel';
 import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -103,7 +103,7 @@ export class ItemsService {
   async getItems(
     reqDto: GetItemsReqDto,
   ): Promise<OffsetPaginatedDto<PageItemResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof items) =>
       and(
         isNull(table.deletedAt),
@@ -165,7 +165,7 @@ export class ItemsService {
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
    * `getItems` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportItems(reqDto: ExportItemsReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       isNull(items.deletedAt),
       keyword
@@ -230,7 +230,7 @@ export class ItemsService {
   async getItemOptions(
     reqDto: GetItemOptionsReqDto,
   ): Promise<ItemOptionResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const entities = await this.db.query.items.findMany({
       where: {
@@ -803,7 +803,7 @@ export class ItemsService {
       return new OffsetPaginatedDto([], new OffsetPaginationDto(0, reqDto));
     }
 
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const itemRows = await this.db
       .select({
         itemId: items.id,

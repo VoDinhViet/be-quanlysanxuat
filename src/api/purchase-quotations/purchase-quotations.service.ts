@@ -23,7 +23,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { hasFields } from '../../common/utils/object';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -86,9 +86,9 @@ export class PurchaseQuotationsService {
   async getQuotations(
     reqDto: GetQuotationsReqDto,
   ): Promise<OffsetPaginatedDto<PageQuotationResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const directKeyword = reqDto.directKeyword
-      ? `%${reqDto.directKeyword}%`
+      ? containsPattern(reqDto.directKeyword)
       : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên điều kiện của ô tìm chung là các truy vấn con độc

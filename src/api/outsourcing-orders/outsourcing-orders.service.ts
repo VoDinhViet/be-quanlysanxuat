@@ -21,7 +21,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -82,7 +82,7 @@ export class OutsourcingOrdersService {
   ): Promise<OffsetPaginatedDto<PageOutsourcingOrderResDto>> {
     const filters = and(
       reqDto.q
-        ? unaccentILike(outsourcingOrders.code, `%${reqDto.q}%`)
+        ? unaccentILike(outsourcingOrders.code, containsPattern(reqDto.q))
         : undefined,
       reqDto.status ? eq(outsourcingOrders.status, reqDto.status) : undefined,
     );
@@ -283,7 +283,7 @@ export class OutsourcingOrdersService {
   async getOutsourceableOperations(
     reqDto: GetOutsourceableOperationsReqDto,
   ): Promise<OffsetPaginatedDto<OutsourceableOperationResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const where = and(
       eq(productionJobOperations.type, OperationType.OUTSOURCE),

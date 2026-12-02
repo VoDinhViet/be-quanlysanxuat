@@ -9,7 +9,7 @@ import { plainToInstance } from 'class-transformer';
 import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import {
   isPermissionCode,
@@ -69,7 +69,7 @@ export class RolesService implements OnModuleInit {
   }
 
   async getRoles(reqDto: GetRolesReqDto): Promise<RoleResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const visibleRoles = await this.db.query.roles.findMany({
       where: {

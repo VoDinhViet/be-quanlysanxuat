@@ -23,7 +23,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { hasFields } from '../../common/utils/object';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -101,9 +101,9 @@ export class PurchaseOrdersService {
   async getPurchaseOrders(
     reqDto: GetPurchaseOrdersReqDto,
   ): Promise<OffsetPaginatedDto<PagePurchaseOrderResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const directKeyword = reqDto.directKeyword
-      ? `%${reqDto.directKeyword}%`
+      ? containsPattern(reqDto.directKeyword)
       : undefined;
 
     const orderedAgg = orderAggregateSubquery(this.db);

@@ -21,13 +21,16 @@ describe('GetItemTraceReqDto', () => {
     ['with a space', 'SO 1'],
     ['with a quote', "SO-1'"],
     ['with a percent sign', 'SO%'],
-    ['with a leading space', ' SO-1'],
     ['too long', 'a'.repeat(DOCUMENT_CODE_MAX_LENGTH + 1)],
   ])('rejects a code %s', async (_label, code) => {
     const errors = await errorsOf(code);
 
     expect(errors).toHaveLength(1);
     expect(errors[0].property).toBe('itemCode');
+  });
+
+  it('trims a leading space instead of rejecting the code', async () => {
+    expect(await errorsOf(' SO-1')).toHaveLength(0);
   });
 
   it('rejects a missing or null code', async () => {

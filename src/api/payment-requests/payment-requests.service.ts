@@ -23,7 +23,7 @@ import {
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import {
   exclusiveEndOfDay,
   getFileTimestamp,
@@ -139,8 +139,10 @@ export class PaymentRequestsService {
   async getPaymentRequests(
     reqDto: GetPaymentRequestsReqDto,
   ): Promise<OffsetPaginatedDto<PagePaymentRequestResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const poCodeKeyword = reqDto.poCode ? `%${reqDto.poCode}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const poCodeKeyword = reqDto.poCode
+      ? containsPattern(reqDto.poCode)
+      : undefined;
 
     const where = and(
       keyword
@@ -225,8 +227,10 @@ export class PaymentRequestsService {
   async exportPaymentRequests(
     reqDto: ExportPaymentRequestsReqDto,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
-    const poCodeKeyword = reqDto.poCode ? `%${reqDto.poCode}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const poCodeKeyword = reqDto.poCode
+      ? containsPattern(reqDto.poCode)
+      : undefined;
 
     const where = and(
       keyword

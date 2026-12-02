@@ -7,7 +7,7 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { hasFields } from '../../common/utils/object';
 import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -39,7 +39,7 @@ export class CustomersService {
   async getCustomers(
     reqDto: GetCustomersReqDto,
   ): Promise<OffsetPaginatedDto<PageCustomerResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof customers) =>
       and(
         isNull(table.deletedAt),
@@ -94,7 +94,7 @@ export class CustomersService {
   async getCustomerOptions(
     reqDto: GetCustomerOptionsReqDto,
   ): Promise<CustomerOptionResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const matchedCustomers = await this.db.query.customers.findMany({
       where: {

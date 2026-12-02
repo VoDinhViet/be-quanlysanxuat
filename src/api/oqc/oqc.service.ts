@@ -16,7 +16,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import {
   exclusiveEndOfDay,
   getFileTimestamp,
@@ -88,7 +88,7 @@ export class OqcService {
   async getOqcs(
     reqDto: GetOqcsReqDto,
   ): Promise<OffsetPaginatedDto<PageOqcResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const where = and(
       eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
@@ -219,7 +219,7 @@ export class OqcService {
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
    * `getOqcs` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportOqc(reqDto: ExportOqcReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const where = and(
       eq(qualityInspections.inspectionType, QualityInspectionType.OQC),

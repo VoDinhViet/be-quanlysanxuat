@@ -10,7 +10,7 @@ import {
 } from '../boms/item-operation-log';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -57,7 +57,7 @@ export class RoutingsService {
       return new OffsetPaginatedDto([], new OffsetPaginationDto(0, reqDto));
     }
 
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof routingOperations) =>
       and(
         eq(table.bomId, bom.id),

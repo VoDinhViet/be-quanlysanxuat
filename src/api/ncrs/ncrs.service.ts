@@ -10,7 +10,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -74,7 +74,9 @@ export class NcrsService {
   async getNcrs(reqDto: GetNcrsReqDto): Promise<OffsetPaginatedDto<NcrResDto>> {
     const filtersOf = (table: typeof ncrs) =>
       and(
-        reqDto.q ? unaccentILike(table.code, `%${reqDto.q}%`) : undefined,
+        reqDto.q
+          ? unaccentILike(table.code, containsPattern(reqDto.q))
+          : undefined,
         reqDto.status ? eq(table.status, reqDto.status) : undefined,
         reqDto.type ? eq(table.type, reqDto.type) : undefined,
         reqDto.departmentId

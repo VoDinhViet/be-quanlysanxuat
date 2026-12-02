@@ -9,7 +9,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import {
   exclusiveEndOfDay,
   startOfVnDay,
@@ -66,7 +66,7 @@ export class InventoryRequisitionsService {
   async getInventoryRequisitions(
     reqDto: GetInventoryRequisitionsReqDto,
   ): Promise<OffsetPaginatedDto<PageInventoryRequisitionResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const filtersOf = (table: typeof inventoryRequisitions) =>
       and(

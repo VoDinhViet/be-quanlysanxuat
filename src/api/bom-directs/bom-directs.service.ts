@@ -5,7 +5,7 @@ import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
 import { BomsService } from '../boms/boms.service';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
 import { bomItems, BomType, files, items, units } from '../../database/schemas';
@@ -26,7 +26,7 @@ export class BomDirectsService {
   ): Promise<OffsetPaginatedDto<BomDirectResDto>> {
     await this.bomsService.ensureBomItemInBom(itemId, bomItemId);
 
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       eq(bomItems.parentId, bomItemId),
       eq(bomItems.type, BomType.DIRECT),

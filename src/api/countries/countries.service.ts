@@ -3,7 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
 import { CountryResDto } from './dto/country.res.dto';
@@ -14,7 +14,7 @@ export class CountriesService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   async getCountries(reqDto: GetCountriesReqDto): Promise<CountryResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const entities = await this.db.query.countries.findMany({
       where: {

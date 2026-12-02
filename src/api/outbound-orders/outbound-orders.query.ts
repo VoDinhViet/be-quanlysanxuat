@@ -1,6 +1,6 @@
 import { and, eq, exists, inArray, ne, or, sql } from 'drizzle-orm';
 
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
   items,
@@ -123,8 +123,8 @@ export function outboundOrderSummarySubquery(db: Database) {
  * dòng đơn hàng chưa giao, để hai nơi cùng một luật khớp. */
 export function orderPoNoMatch(poNo: string) {
   return or(
-    unaccentILike(orders.buyerPoNo, `%${poNo}%`),
-    unaccentILike(orders.code, `%${poNo}%`),
+    unaccentILike(orders.buyerPoNo, containsPattern(poNo)),
+    unaccentILike(orders.code, containsPattern(poNo)),
   );
 }
 
@@ -152,10 +152,10 @@ export function outboundOrderLineMatchExists(
           eq(outboundOrderItems.outboundOrderId, outboundOrders.id),
           filter.poNo ? orderPoNoMatch(filter.poNo) : undefined,
           filter.itemCode
-            ? unaccentILike(items.code, `%${filter.itemCode}%`)
+            ? unaccentILike(items.code, containsPattern(filter.itemCode))
             : undefined,
           filter.itemName
-            ? unaccentILike(items.name, `%${filter.itemName}%`)
+            ? unaccentILike(items.name, containsPattern(filter.itemName))
             : undefined,
         ),
       ),

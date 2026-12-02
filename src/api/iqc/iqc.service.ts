@@ -12,7 +12,7 @@ import {
 } from '../../common/utils/document-sequence';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
 import { hasFields } from '../../common/utils/object';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
@@ -103,7 +103,7 @@ export class IqcService {
   async getIqcs(
     reqDto: GetIqcsReqDto,
   ): Promise<OffsetPaginatedDto<PageIqcResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const where = and(
       eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
@@ -211,7 +211,7 @@ export class IqcService {
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
    * `getIqcs` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportIqc(reqDto: ExportIqcReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const where = and(
       eq(qualityInspections.inspectionType, QualityInspectionType.IQC),

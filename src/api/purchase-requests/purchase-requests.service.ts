@@ -23,7 +23,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { hasFields } from '../../common/utils/object';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import {
   exclusiveEndOfDay,
   startOfVnDay,
@@ -105,9 +105,9 @@ export class PurchaseRequestsService {
   async getPurchaseRequests(
     reqDto: GetPurchaseRequestsReqDto,
   ): Promise<OffsetPaginatedDto<PagePurchaseRequestResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const directKeyword = reqDto.directKeyword
-      ? `%${reqDto.directKeyword}%`
+      ? containsPattern(reqDto.directKeyword)
       : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên không dùng `exists` tương quan được; mỗi điều kiện

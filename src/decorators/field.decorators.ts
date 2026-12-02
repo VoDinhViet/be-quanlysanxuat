@@ -166,8 +166,8 @@ export function StringField(
   }
 
   // Cắt khoảng trắng đầu/cuối trước khi validate — chuỗi toàn khoảng trắng thành rỗng và bị `MinLength`
-  // chặn. Chủ động bật từng field (không mặc định): mật khẩu và các giá trị cần giữ nguyên không được cắt.
-  if (options.trim) {
+  // chặn. Mặc định bật; field cần giữ nguyên (mật khẩu) truyền `trim: false`.
+  if (options.trim !== false) {
     decorators.push(Trim());
   }
 
@@ -196,7 +196,7 @@ export function PasswordField(
   options: Omit<ApiPropertyOptions, 'type' | 'minLength'> &
     IStringFieldOptions = {},
 ): PropertyDecorator {
-  const decorators = [StringField({ ...options, minLength: 6 })];
+  const decorators = [StringField({ ...options, minLength: 6, trim: false })];
 
   if (options.nullable) {
     decorators.push(IsNullable());

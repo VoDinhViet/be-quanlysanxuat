@@ -21,7 +21,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -92,7 +92,7 @@ export class OutsourcingReceiptsService {
   async getOutsourcingReceipts(
     reqDto: GetOutsourcingReceiptsReqDto,
   ): Promise<OffsetPaginatedDto<PageOutsourcingReceiptResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const where = and(
       keyword ? unaccentILike(outsourcingReceipts.code, keyword) : undefined,
@@ -258,7 +258,7 @@ export class OutsourcingReceiptsService {
   async getPendingOrderItems(
     reqDto: GetPendingOrderItemsReqDto,
   ): Promise<OffsetPaginatedDto<PendingOrderItemResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const where = and(
       inArray(outsourcingOrders.status, [...RECEIVING_STATUSES]),

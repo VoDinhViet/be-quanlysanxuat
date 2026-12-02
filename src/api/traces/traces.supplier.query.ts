@@ -34,6 +34,7 @@ import { isOpenPurchaseOrder } from '../purchase-orders/purchase-orders.predicat
 import { TRACE_STEP_LIMIT, TraceStep } from './traces.constant';
 import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query';
 import type { TraceStepRow } from './traces.shared.query';
+import { containsPattern } from '../../common/utils/search';
 
 // Số nhà cung cấp tối đa một lần truy vết, khi từ khoá tên khớp nhiều nhà cung cấp
 const MAX_MATCHED_SUPPLIERS = 3;
@@ -45,11 +46,6 @@ const CLOSED_ORDER_STATUSES = [
   OrderStatus.CANCELLED,
   OrderStatus.REJECTED,
 ];
-
-// Ký tự đặc biệt của LIKE trong từ khoá người dùng phải được thoát, nếu không `%` khớp mọi tên
-function escapeLikePattern(keyword: string): string {
-  return keyword.replace(/[\\%_]/g, (character) => `\\${character}`);
-}
 
 /** Nhà cung cấp khớp mã chính xác hoặc một phần tên (không phân biệt hoa thường). */
 export function findSuppliersByKeyword(
@@ -73,7 +69,7 @@ export function findSuppliersByKeyword(
         isNull(suppliers.deletedAt),
         or(
           eq(suppliers.code, keyword),
-          ilike(suppliers.name, `%${escapeLikePattern(keyword)}%`),
+          ilike(suppliers.name, containsPattern(keyword)),
         ),
       ),
     )

@@ -21,7 +21,7 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { groupBy } from '../../common/utils/array';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -361,7 +361,7 @@ export class ProductionJobsService {
   ): Promise<OffsetPaginatedDto<ProductionJobIssueResDto>> {
     await this.ensureJobExists(jobId);
 
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       eq(productionJobIssues.productionJobId, jobId),
       keyword
@@ -1076,7 +1076,7 @@ export class ProductionJobsService {
   private buildProductionJobFilter(
     filters: GetProductionJobStatsReqDto,
   ): SQL | undefined {
-    const keyword = filters.q ? `%${filters.q}%` : undefined;
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
     return and(
       filters.orderId ? eq(orders.id, filters.orderId) : undefined,
       filters.itemId ? eq(productionJobs.itemId, filters.itemId) : undefined,

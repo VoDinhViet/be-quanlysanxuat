@@ -5,7 +5,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { hasFields } from '../../common/utils/object';
 import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
@@ -26,7 +26,7 @@ export class UnitsService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   async getUnits(reqDto: GetUnitsReqDto): Promise<UnitResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const foundUnits = await this.db.query.units.findMany({
       where: {

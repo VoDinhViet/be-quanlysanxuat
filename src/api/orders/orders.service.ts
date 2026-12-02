@@ -29,7 +29,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { buildXlsxFromTemplate, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import {
   VN_NOW,
   getFileTimestamp,
@@ -113,7 +113,7 @@ export class OrdersService {
   async getOrders(
     reqDto: GetOrdersReqDto,
   ): Promise<OffsetPaginatedDto<PageOrderResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       isNull(orders.deletedAt),
       // `q` khớp mã đơn, HOẶC tên/mã khách hàng, HOẶC tên/mã sản phẩm nằm trong dòng đơn — 1 ô
@@ -215,7 +215,7 @@ export class OrdersService {
    * `findOrderItemTrackings`. Tách riêng khỏi `getOrders` dù bộ lọc trông giống nhau — hai route
    * độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportOrdersExcel(reqDto: ExportOrdersReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const exportedOrders = reqDto.orderIds
       ? inArray(orders.id, reqDto.orderIds)
       : and(
@@ -599,7 +599,7 @@ export class OrdersService {
     reqDto: ExportOrdersSummaryPdfReqDto,
     userId: string,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const exportedOrders = reqDto.orderIds
       ? inArray(orders.id, reqDto.orderIds)
       : and(

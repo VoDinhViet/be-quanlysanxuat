@@ -60,6 +60,7 @@ import { UpdateUserReqDto } from './dto/update-user.req.dto';
 import { UserRefResDto } from './dto/user-ref.res.dto';
 import { UserResDto } from './dto/user.res.dto';
 import { USER_EXPORT_COLUMNS } from './users.export';
+import { containsPattern } from '../../common/utils/search';
 
 @Injectable()
 export class UsersService {
@@ -76,7 +77,7 @@ export class UsersService {
   async getUsers(
     reqDto: GetUsersReqDto,
   ): Promise<OffsetPaginatedDto<PageUserResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     // `credentials.isProtected` (hiện chỉ tài khoản admin) ẩn khỏi danh sách — cờ riêng trên
     // credential, không suy từ role, nên đổi role của tài khoản không tự ý làm nó hiện/ẩn lại.
     // `isNull` bắt buộc vì `LEFT JOIN credentials` để NULL khi user chưa có credential nào.
@@ -145,7 +146,7 @@ export class UsersService {
    * nhìn thấy tài khoản bị ẩn. Bộ lọc vẫn tách riêng: hai route độc lập, sửa route nào chỉ route
    * đó đổi. */
   async exportUsers(reqDto: ExportUsersReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       isNull(users.deletedAt),
       keyword
@@ -196,7 +197,7 @@ export class UsersService {
   // Không đòi permission quản lý nhân sự: để các màn khác (vd. "Người phụ trách" trên PO) chọn
   // được đồng nghiệp đang làm việc. `q` tìm theo code/fullName bằng `ilike`, giống `getUsers`.
   async getUserOptions(reqDto: GetUserOptionsReqDto): Promise<UserRefResDto[]> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const entities = await this.db.query.users.findMany({
       where: {

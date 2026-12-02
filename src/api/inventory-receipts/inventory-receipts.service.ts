@@ -29,7 +29,7 @@ import {
 } from '../../common/utils/excel';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
 import { formatQuantity } from '../../common/utils/vnd';
-import { unaccentILike } from '../../common/utils/search';
+import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -194,7 +194,7 @@ export class InventoryReceiptsService {
     reqDto: GetInventoryReceiptsReqDto,
     stockKind: ReceiptStockKind,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof inventoryReceipts) =>
       and(
         eq(table.stockKind, stockKind),
@@ -308,7 +308,7 @@ export class InventoryReceiptsService {
     reqDto: ExportInventoryReceiptsReqDto,
     stockKind: ReceiptStockKind,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const filtersOf = (table: typeof inventoryReceipts) =>
       and(
         eq(table.stockKind, stockKind),
@@ -670,7 +670,7 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E096, HttpStatus.NOT_FOUND);
     }
 
-    const keyword = reqDto.q ? `%${reqDto.q}%` : undefined;
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       eq(inventoryReceiptItems.receiptId, receiptId),
       keyword
