@@ -88,6 +88,22 @@ describe('OutsourcingOrdersService read', () => {
         errorCode: ErrorCode.E165,
       });
     });
+
+    it('reports whether an OS-IN that is not cancelled still points at the order', async () => {
+      queueSelects([{ id: orderId }], [{ one: 1 }]);
+
+      const outsourcingOrder = await service.getOutsourcingOrder(orderId);
+
+      expect(outsourcingOrder.hasActiveReceipts).toBe(true);
+    });
+
+    it('reports no active receipt when every OS-IN is cancelled or none exists', async () => {
+      queueSelects([{ id: orderId }], []);
+
+      const outsourcingOrder = await service.getOutsourcingOrder(orderId);
+
+      expect(outsourcingOrder.hasActiveReceipts).toBe(false);
+    });
   });
 
   describe('getOrderItems', () => {

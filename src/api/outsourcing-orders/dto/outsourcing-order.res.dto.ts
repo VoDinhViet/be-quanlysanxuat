@@ -5,6 +5,7 @@ import {
   OutsourcingOrderStatus,
 } from '../../../database/schemas';
 import {
+  BooleanField,
   ClassField,
   ClassFieldOptional,
   DateField,
@@ -65,6 +66,13 @@ export class OutsourcingOrderResDto {
     description: 'Tổng SL còn lại chưa nhận (totalQuantity - receivedQuantity)',
   })
   remainingQuantity!: number;
+
+  @Expose()
+  @BooleanField({
+    description:
+      'Còn OS-IN chưa hủy trỏ tới phiếu — khi đó không hủy được phiếu (E169)',
+  })
+  hasActiveReceipts!: boolean;
 
   @Expose()
   @StringFieldOptional({ nullable: true, description: 'Ghi chú' })

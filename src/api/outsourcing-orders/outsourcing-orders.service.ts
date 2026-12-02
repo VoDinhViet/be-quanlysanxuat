@@ -195,9 +195,16 @@ export class OutsourcingOrdersService {
       throw new AppException(ErrorCode.E165, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(OutsourcingOrderResDto, outsourcingOrder, {
-      excludeExtraneousValues: true,
-    });
+    const hasActiveReceipts = await hasActiveReceiptsForOrder(
+      this.db,
+      outsourcingOrderId,
+    );
+
+    return plainToInstance(
+      OutsourcingOrderResDto,
+      { ...outsourcingOrder, hasActiveReceipts },
+      { excludeExtraneousValues: true },
+    );
   }
 
   async getOrderItems(
