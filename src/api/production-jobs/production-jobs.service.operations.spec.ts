@@ -86,7 +86,10 @@ describe('ProductionJobsService operations', () => {
     select: jest.Mock;
     update: jest.Mock;
     transaction: jest.Mock;
-    query: { productionJobs: { findFirst: jest.Mock } };
+    query: {
+      productionJobs: { findFirst: jest.Mock };
+      productionJobOperations: { findMany: jest.Mock };
+    };
   };
   let setValues: jest.Mock;
   let returning: jest.Mock;
@@ -118,9 +121,12 @@ describe('ProductionJobsService operations', () => {
       select: jest.fn(),
       update: jest.fn(() => ({ set: setValues })),
       transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
-        callback({ update: txUpdate }),
+        callback({ update: txUpdate, query: mockDb.query }),
       ),
-      query: { productionJobs: { findFirst: jest.fn() } },
+      query: {
+        productionJobs: { findFirst: jest.fn() },
+        productionJobOperations: { findMany: jest.fn() },
+      },
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -490,7 +496,7 @@ describe('ProductionJobsService operations', () => {
   });
 
   describe('updateProductionJobOperationDueDate', () => {
-    const dueDate = new Date('2026-12-20T00:00:00Z');
+    const dueDate = new Date('2099-12-20T00:00:00Z');
 
     it('rejects an unknown job with E082 404 before updating', async () => {
       mockDb.query.productionJobs.findFirst.mockResolvedValue(undefined);
@@ -537,6 +543,24 @@ describe('ProductionJobsService operations', () => {
       expect(mockDb.update).not.toHaveBeenCalled();
     });
 
+    it('rejects a due date in the past with E338 422 before updating', async () => {
+      jobWithStatus(ProductionJobStatus.IN_PROGRESS);
+
+      await expect(
+        errorOf(
+          service.updateProductionJobOperationDueDate(
+            jobId,
+            'job-operation-1',
+            { dueDate: new Date('2020-01-01T00:00:00Z') },
+          ),
+        ),
+      ).resolves.toEqual({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        errorCode: ErrorCode.E338,
+      });
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
     it('writes only the due date of the operation on an IN_PROGRESS job', async () => {
       jobWithStatus(ProductionJobStatus.IN_PROGRESS);
 
@@ -570,7 +594,14 @@ describe('ProductionJobsService operations', () => {
   });
 
   describe('updateProductionJobOperationsPlan', () => {
-    const dueDate = new Date('2026-12-20T00:00:00Z');
+    const dueDate = new Date('2099-12-20T00:00:00Z');
+    const pastDueDate = new Date('2020-01-01T00:00:00Z');
+    // Mọi id công đoạn trong kế hoạch đều thuộc Job và chưa có hạn.
+    const allOperationsInJob = () =>
+      mockDb.query.productionJobOperations.findMany.mockImplementation(
+        ({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(where.id.in.map(() => ({ dueDate: null }))),
+      );
     const plan = (...operations: Record<string, unknown>[]) =>
       ({ operations }) as never;
 
@@ -634,7 +665,8 @@ describe('ProductionJobsService operations', () => {
 
     it('updates the due date of each planned group in one transaction', async () => {
       jobWithStatus(ProductionJobStatus.IN_PROGRESS);
-      const otherDueDate = new Date('2026-12-25T00:00:00Z');
+      const otherDueDate = new Date('2099-12-25T00:00:00Z');
+      allOperationsInJob();
 
       await service.updateProductionJobOperationsPlan(
         jobId,
@@ -655,6 +687,7 @@ describe('ProductionJobsService operations', () => {
 
     it('prefers operationIds over the single id, and skips an entry with neither', async () => {
       jobWithStatus(ProductionJobStatus.IN_PROGRESS);
+      allOperationsInJob();
 
       await service.updateProductionJobOperationsPlan(
         jobId,
@@ -670,10 +703,63 @@ describe('ProductionJobsService operations', () => {
 
     it('falls back to the single id when operationIds is empty', async () => {
       jobWithStatus(ProductionJobStatus.IN_PROGRESS);
+      allOperationsInJob();
 
       await service.updateProductionJobOperationsPlan(
         jobId,
         plan({ id: 'job-operation-1', operationIds: [], dueDate }),
+      );
+
+      expect(txUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects an operation id that is not in the job with E091 404 and writes nothing', async () => {
+      jobWithStatus(ProductionJobStatus.IN_PROGRESS);
+      mockDb.query.productionJobOperations.findMany.mockResolvedValue([
+        { dueDate: null },
+      ]);
+
+      await expect(
+        errorOf(
+          service.updateProductionJobOperationsPlan(
+            jobId,
+            plan({ operationIds: ['cut-1', 'other-job-operation'], dueDate }),
+          ),
+        ),
+      ).resolves.toEqual({
+        status: HttpStatus.NOT_FOUND,
+        errorCode: ErrorCode.E091,
+      });
+      expect(txUpdate).not.toHaveBeenCalled();
+    });
+
+    it('rejects a new due date in the past with E338 422 and writes nothing', async () => {
+      jobWithStatus(ProductionJobStatus.IN_PROGRESS);
+      allOperationsInJob();
+
+      await expect(
+        errorOf(
+          service.updateProductionJobOperationsPlan(
+            jobId,
+            plan({ id: 'cut-1', dueDate: pastDueDate }),
+          ),
+        ),
+      ).resolves.toEqual({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        errorCode: ErrorCode.E338,
+      });
+      expect(txUpdate).not.toHaveBeenCalled();
+    });
+
+    it('keeps a past due date the operation already has, since the form resends the whole schedule', async () => {
+      jobWithStatus(ProductionJobStatus.IN_PROGRESS);
+      mockDb.query.productionJobOperations.findMany.mockResolvedValue([
+        { dueDate: pastDueDate },
+      ]);
+
+      await service.updateProductionJobOperationsPlan(
+        jobId,
+        plan({ id: 'cut-1', dueDate: pastDueDate }),
       );
 
       expect(txUpdate).toHaveBeenCalledTimes(1);

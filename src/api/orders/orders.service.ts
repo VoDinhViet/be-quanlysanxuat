@@ -786,6 +786,7 @@ export class OrdersService {
       await this.ensureItemsExist(reqDto.items.map((item) => item.itemId));
     }
     this.ensureStatusSettable(reqDto.status);
+    this.ensureDueDateNotBeforeOrderDate(reqDto.orderDate, reqDto.dueDate);
 
     await this.filesService.linkFiles(reqDto.fileIds ?? []);
 
@@ -852,6 +853,13 @@ export class OrdersService {
       await this.ensureItemsExist(reqDto.items.map((item) => item.itemId));
     }
     this.ensureStatusTransitionAllowed(existing.status, reqDto.status);
+    // Chỉ kiểm khi request đụng tới một trong hai ngày: đơn cũ đã lệch ngày vẫn huỷ/đổi trạng thái được.
+    if (reqDto.orderDate || reqDto.dueDate) {
+      this.ensureDueDateNotBeforeOrderDate(
+        reqDto.orderDate ?? existing.orderDate,
+        reqDto.dueDate ?? existing.dueDate,
+      );
+    }
     if (reqDto.items !== undefined) {
       await this.ensureItemsNotLockedByProduction(orderId);
     }
@@ -1296,14 +1304,33 @@ export class OrdersService {
     }
   }
 
+  /** Hạn giao không được trước ngày đặt (`E339`); đơn chưa có hạn giao thì bỏ qua. */
+  private ensureDueDateNotBeforeOrderDate(
+    orderDate: Date,
+    dueDate: Date | null | undefined,
+  ): void {
+    if (dueDate && dueDate < orderDate) {
+      throw new AppException(ErrorCode.E339, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+  }
+
   private async ensureOrderExists(orderId: string): Promise<{
     id: string;
     status: OrderStatus;
     currency: Currency;
     clientId: string | null;
+    orderDate: Date;
+    dueDate: Date | null;
   }> {
     const existing = await this.db.query.orders.findFirst({
-      columns: { id: true, status: true, currency: true, clientId: true },
+      columns: {
+        id: true,
+        status: true,
+        currency: true,
+        clientId: true,
+        orderDate: true,
+        dueDate: true,
+      },
       where: { id: orderId, deletedAt: { isNull: true } },
     });
 

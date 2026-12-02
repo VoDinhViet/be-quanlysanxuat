@@ -98,6 +98,8 @@ describe('OrdersService (create, update, delete)', () => {
     status: OrderStatus.DRAFT,
     currency: Currency.VND,
     clientId,
+    orderDate: new Date('2026-11-30'),
+    dueDate: new Date('2026-12-30'),
     ...overrides,
   });
 
@@ -155,6 +157,28 @@ describe('OrdersService (create, update, delete)', () => {
       mockDb.select
         .mockReturnValueOnce(chain([{ id: orderId, code: 'SO0042' }]))
         .mockReturnValueOnce(chain([]));
+    });
+
+    it('rejects a due date before the order date with 422 E339 and writes nothing', async () => {
+      await expect(
+        service.createOrder(
+          { ...newOrder, dueDate: new Date('2026-11-01') },
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E339 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('accepts a due date on the order date', async () => {
+      await service.createOrder(
+        { ...newOrder, dueDate: newOrder.orderDate },
+        userId,
+      );
+
+      expect(writesTo(orders, 'insert')).toHaveLength(1);
     });
 
     it('inserts the order with a generated code, DRAFT status and the caller as creator', async () => {
@@ -407,6 +431,34 @@ describe('OrdersService (create, update, delete)', () => {
         response: { errorCode: ErrorCode.E057 },
       });
       expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a new due date before the stored order date with 422 E339', async () => {
+      await expect(
+        service.updateOrder(orderId, { dueDate: new Date('2026-11-01') }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E339 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a new order date after the stored due date with 422 E339', async () => {
+      await expect(
+        service.updateOrder(orderId, { orderDate: new Date('2027-01-15') }),
+      ).rejects.toMatchObject({
+        response: { errorCode: ErrorCode.E339 },
+      });
+    });
+
+    it('does not compare the dates when the request touches neither', async () => {
+      mockDb.query.orders.findFirst.mockResolvedValue(
+        storedOrder({ dueDate: new Date('2026-01-01') }),
+      );
+
+      await service.updateOrder(orderId, { shippingFee: 5 });
+
+      expect(writesTo(orders, 'update')).toHaveLength(1);
     });
 
     it('updates the header and recalculates the totals even when no line is sent', async () => {

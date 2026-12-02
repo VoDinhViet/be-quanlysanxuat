@@ -1,3 +1,4 @@
+import { MAX_DOCUMENT_QUANTITY } from '../../../constants/app.constant';
 import { NumberField, UUIDField } from '../../../decorators/field.decorators';
 
 export class UpdateProductionOrderItemReqDto {
@@ -8,6 +9,7 @@ export class UpdateProductionOrderItemReqDto {
 
   @NumberField({
     min: 0,
+    max: MAX_DOCUMENT_QUANTITY,
     description: 'Số lượng sản xuất (Đề xuất SX) — nhập tay',
   })
   readonly quantity!: number;

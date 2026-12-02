@@ -590,6 +590,9 @@ export class PurchaseOrdersService {
     if (reqDto.assignedUserId) {
       await this.ensureAssignedUserExists(reqDto.assignedUserId);
     }
+    if (reqDto.expectedDate && reqDto.expectedDate < vnToday()) {
+      throw new AppException(ErrorCode.E338, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
 
     if (hasFields(reqDto)) {
       await this.db

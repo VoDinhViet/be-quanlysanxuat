@@ -560,6 +560,9 @@ export class ProductionJobsService {
     const job = await this.ensureJobExists(jobId);
 
     this.ensureStatus(job.status, [ProductionJobStatus.IN_PROGRESS]);
+    if (reqDto.dueDate < vnToday()) {
+      throw new AppException(ErrorCode.E338, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
 
     const result = await this.db
       .update(productionJobOperations)
@@ -686,21 +689,43 @@ export class ProductionJobsService {
       return;
     }
 
+    const today = vnToday();
+
     await this.db.transaction(async (tx) => {
-      for (const op of reqDto.operations) {
-        const ids = op.operationIds?.length
-          ? op.operationIds
-          : op.id
-            ? [op.id]
+      for (const planOperation of reqDto.operations) {
+        const operationIds = planOperation.operationIds?.length
+          ? planOperation.operationIds
+          : planOperation.id
+            ? [planOperation.id]
             : [];
-        if (!ids.length) continue;
+        if (!operationIds.length) continue;
+
+        const operations = await tx.query.productionJobOperations.findMany({
+          columns: { dueDate: true },
+          where: { productionJobId: jobId, id: { in: operationIds } },
+        });
+        if (operations.length !== operationIds.length) {
+          throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);
+        }
+
+        // Form kế hoạch gửi lại cả lịch, gồm công đoạn đã trễ hạn: chỉ chặn quá khứ khi hạn đổi.
+        const isChanged = operations.some(
+          (operation) =>
+            operation.dueDate?.getTime() !== planOperation.dueDate.getTime(),
+        );
+        if (isChanged && planOperation.dueDate < today) {
+          throw new AppException(
+            ErrorCode.E338,
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
 
         await tx
           .update(productionJobOperations)
-          .set({ dueDate: op.dueDate })
+          .set({ dueDate: planOperation.dueDate })
           .where(
             and(
-              inArray(productionJobOperations.id, ids),
+              inArray(productionJobOperations.id, operationIds),
               eq(productionJobOperations.productionJobId, jobId),
             ),
           );

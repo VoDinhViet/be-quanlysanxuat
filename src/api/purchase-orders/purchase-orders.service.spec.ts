@@ -364,6 +364,25 @@ describe('PurchaseOrdersService reads and edits', () => {
       },
     );
 
+    it('rejects an expected date in the past with 422 E338 and writes nothing', async () => {
+      findPurchaseOrder.mockResolvedValue({
+        id: purchaseOrderId,
+        status: PurchaseOrderStatus.PENDING_CONFIRMATION,
+      });
+
+      expect(
+        await errorOf(
+          service.updatePurchaseOrder(purchaseOrderId, {
+            expectedDate: new Date('2020-01-01T00:00:00Z'),
+          }),
+        ),
+      ).toEqual({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        errorCode: ErrorCode.E338,
+      });
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
     it('rejects an unknown assignee with 404 E136 and writes nothing', async () => {
       findPurchaseOrder.mockResolvedValue({
         id: purchaseOrderId,

@@ -737,6 +737,10 @@ export enum ErrorCode {
   // `PATCH /positions/:id` đổi `departmentId` khi còn `users` giữ chức vụ — phòng ban của họ sẽ lệch
   // với chức vụ.
   E337 = 'position.error.department_change_blocked',
+  // Ngày kế hoạch/hạn (hạn công đoạn Job, hạn giao dự kiến PO, ngày giao DO) rơi vào quá khứ theo giờ VN.
+  E338 = 'common.error.date_in_past',
+  // Ngày kết thúc (hạn giao SO, hẹn về OS-OUT, ngày nhận OS-IN) trước ngày bắt đầu của cùng chứng từ.
+  E339 = 'common.error.date_before_start',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

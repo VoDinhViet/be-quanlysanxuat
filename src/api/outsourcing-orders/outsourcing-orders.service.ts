@@ -416,6 +416,7 @@ export class OutsourcingOrdersService {
     userId: string,
   ): Promise<void> {
     await this.ensureSupplierExists(reqDto.supplierId);
+    this.ensureReturnDateNotBeforeSendDate(reqDto);
     this.validateOrderItems(reqDto.items);
 
     const { items: orderItems, ...orderFields } = reqDto;
@@ -443,6 +444,7 @@ export class OutsourcingOrdersService {
     reqDto: CreateOutsourcingOrderReqDto,
   ): Promise<void> {
     await this.ensureSupplierExists(reqDto.supplierId);
+    this.ensureReturnDateNotBeforeSendDate(reqDto);
     this.validateOrderItems(reqDto.items);
 
     const { items: orderItems, ...orderFields } = reqDto;
@@ -493,6 +495,7 @@ export class OutsourcingOrdersService {
     userId: string,
   ): Promise<void> {
     await this.ensureSupplierExists(orderFields.supplierId);
+    this.ensureReturnDateNotBeforeSendDate(orderFields);
     this.validateStandaloneItems(standaloneItems);
     await this.ensureUnitsActive(standaloneItems);
     const operation = await this.getActiveOperation(operationId);
@@ -530,6 +533,7 @@ export class OutsourcingOrdersService {
     }: CreateStandaloneOutsourcingOrderReqDto,
   ): Promise<void> {
     await this.ensureSupplierExists(orderFields.supplierId);
+    this.ensureReturnDateNotBeforeSendDate(orderFields);
     this.validateStandaloneItems(standaloneItems);
     await this.ensureUnitsActive(standaloneItems);
     const operation = await this.getActiveOperation(operationId);
@@ -562,6 +566,19 @@ export class OutsourcingOrdersService {
         this.toStandaloneOrderItems(standaloneItems, operation),
       );
     });
+  }
+
+  /** Ngày hẹn về (nếu có) không được trước ngày gửi (`E339`). */
+  private ensureReturnDateNotBeforeSendDate(orderFields: {
+    sendDate: Date;
+    expectedReturnDate?: Date | null;
+  }): void {
+    if (
+      orderFields.expectedReturnDate &&
+      orderFields.expectedReturnDate < orderFields.sendDate
+    ) {
+      throw new AppException(ErrorCode.E339, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
   }
 
   /** `DRAFT`/`REJECTED` → `PENDING_APPROVAL`. Kiểm tra lại định mức vì phiếu khác có thể đã gửi

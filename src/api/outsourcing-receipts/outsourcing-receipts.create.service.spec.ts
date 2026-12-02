@@ -59,7 +59,11 @@ const orderItem = (overrides: Record<string, unknown> = {}) => ({
   area: 1.5 as number | null,
   productionJobId: 'job-1' as string | null,
   productionJobOperationId: 'job-operation-1' as string | null,
-  outsourcingOrder: { status: OutsourcingOrderStatus.SENT, supplierId },
+  outsourcingOrder: {
+    status: OutsourcingOrderStatus.SENT,
+    supplierId,
+    sendDate: new Date('2026-12-01T00:00:00Z'),
+  },
   ...overrides,
 });
 
@@ -284,6 +288,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
           outsourcingOrder: {
             status: OutsourcingOrderStatus.SENT,
             supplierId: 'other-supplier-id',
+            sendDate: new Date('2026-12-01T00:00:00Z'),
           },
         }),
       );
@@ -293,6 +298,36 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
         errorCode: ErrorCode.E187,
       });
       expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a receipt dated before the OS-OUT was sent with 422 E339', async () => {
+      sourceItems(orderItem());
+
+      expect(
+        await errorOf(
+          create(
+            receiptBody([receiptLine()], {
+              receiptDate: new Date('2026-11-30T00:00:00Z'),
+            }),
+          ),
+        ),
+      ).toEqual({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        errorCode: ErrorCode.E339,
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
+    it('accepts a receipt dated the same day the OS-OUT was sent', async () => {
+      sourceItems(orderItem());
+
+      await create(
+        receiptBody([receiptLine()], {
+          receiptDate: new Date('2026-12-01T00:00:00Z'),
+        }),
+      );
+
+      expect(mockDb.transaction).toHaveBeenCalledTimes(1);
     });
 
     it('reports the first failing line in the order sent, not a later missing line', async () => {

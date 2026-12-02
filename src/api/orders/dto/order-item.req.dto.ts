@@ -1,3 +1,4 @@
+import { MAX_DOCUMENT_QUANTITY } from '../../../constants/app.constant';
 import { OrderItemStatus } from '../../../database/schemas';
 import {
   EnumFieldOptional,
@@ -11,7 +12,11 @@ export class OrderItemReqDto {
   @UUIDField({ description: 'Item id (FG)' })
   readonly itemId!: string;
 
-  @NumberField({ isPositive: true, description: 'Số lượng' })
+  @NumberField({
+    isPositive: true,
+    max: MAX_DOCUMENT_QUANTITY,
+    description: 'Số lượng',
+  })
   readonly quantity!: number;
 
   @NumberFieldOptional({

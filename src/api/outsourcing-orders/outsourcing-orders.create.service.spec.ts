@@ -183,6 +183,18 @@ describe('OutsourcingOrdersService create', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
+    it('rejects a return date before the send date with 422 E339 and writes nothing', async () => {
+      const body = jobBody([jobLine()], {
+        expectedReturnDate: new Date('2026-11-30T00:00:00Z'),
+      });
+
+      expect(await errorOf(create(body))).toEqual({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        errorCode: ErrorCode.E339,
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
     it('rejects a body without lines with 400 E182', async () => {
       expect(await errorOf(create(jobBody([])))).toEqual({
         status: HttpStatus.BAD_REQUEST,
@@ -406,6 +418,18 @@ describe('OutsourcingOrdersService create', () => {
       expect(await errorOf(create(standaloneBody()))).toEqual({
         status: HttpStatus.NOT_FOUND,
         errorCode: ErrorCode.E019,
+      });
+      expect(mockDb.select).not.toHaveBeenCalled();
+    });
+
+    it('rejects a return date before the send date with 422 E339 before reading units', async () => {
+      const body = standaloneBody([standaloneLine()], {
+        expectedReturnDate: new Date('2026-11-30T00:00:00Z'),
+      });
+
+      expect(await errorOf(create(body))).toEqual({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        errorCode: ErrorCode.E339,
       });
       expect(mockDb.select).not.toHaveBeenCalled();
     });

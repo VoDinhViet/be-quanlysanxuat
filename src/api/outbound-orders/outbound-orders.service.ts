@@ -495,6 +495,7 @@ export class OutboundOrdersService {
     userId: string,
   ): Promise<void> {
     await this.ensureClientExists(reqDto.clientId);
+    this.ensureFulfillmentDateNotPast(reqDto.fulfillmentDate);
 
     const { items: reqItems, ...outboundOrderFields } = reqDto;
 
@@ -536,6 +537,15 @@ export class OutboundOrdersService {
 
       if (outboundOrder.status !== OutboundOrderStatus.DRAFT) {
         throw new AppException(ErrorCode.E259, HttpStatus.CONFLICT);
+      }
+
+      // Form sửa gửi lại cả ngày giao cũ, nên chỉ chặn ngày quá khứ khi ngày thực sự đổi.
+      const { fulfillmentDate } = reqDto;
+      if (
+        fulfillmentDate &&
+        fulfillmentDate.getTime() !== outboundOrder.fulfillmentDate.getTime()
+      ) {
+        this.ensureFulfillmentDateNotPast(fulfillmentDate);
       }
 
       // `items` là trường bắt buộc nên body chỉ có `items` là hợp lệ, khi đó không còn cột nào để set.
@@ -598,6 +608,13 @@ export class OutboundOrdersService {
     await this.db
       .delete(outboundOrders)
       .where(eq(outboundOrders.id, outboundOrderId));
+  }
+
+  /** Ngày giao không ở quá khứ theo giờ VN (`E338`). */
+  private ensureFulfillmentDateNotPast(fulfillmentDate: Date): void {
+    if (fulfillmentDate < vnToday()) {
+      throw new AppException(ErrorCode.E338, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
   }
 
   private async ensureOutboundOrderDraft(

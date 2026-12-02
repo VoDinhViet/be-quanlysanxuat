@@ -70,9 +70,10 @@ describe('OutboundOrdersService', () => {
       tx.select.mockReturnValueOnce(chainable(selectResult));
     }
   };
-  const lockedOutboundOrder = (status: OutboundOrderStatus) => [
-    { id: outboundOrderId, status },
-  ];
+  const lockedOutboundOrder = (
+    status: OutboundOrderStatus,
+    fulfillmentDate = new Date('2099-12-10'),
+  ) => [{ id: outboundOrderId, status, fulfillmentDate }];
   const setStock = (onHand: number, heldByOtherOrders = 0) => {
     lockBalances.mockResolvedValue([{ itemId, quantity: onHand }]);
     heldByOthers.mockResolvedValue(new Map([[itemId, heldByOtherOrders]]));
@@ -137,7 +138,7 @@ describe('OutboundOrdersService', () => {
   describe('createOutboundOrder', () => {
     const reqDto = {
       clientId,
-      fulfillmentDate: new Date('2026-12-10'),
+      fulfillmentDate: new Date('2099-12-10'),
       fulfillmentType: 'STANDARD',
       note: 'Giao sớm',
       items: [lineOf(3), lineOf(2, { note: 'Dòng hai' })],
@@ -162,6 +163,23 @@ describe('OutboundOrdersService', () => {
       expect(error.errorCode).toBe(ErrorCode.E009);
       expect(mockDb.transaction).not.toHaveBeenCalled();
       expect(tx.insert).not.toHaveBeenCalled();
+    });
+
+    it('rejects a fulfillment date in the past with 422 E338 before opening a transaction', async () => {
+      const error = await errorOf(
+        service.createOutboundOrder(
+          {
+            clientId,
+            fulfillmentDate: new Date('2020-01-01'),
+            items: [],
+          } as never,
+          'user-1',
+        ),
+      );
+
+      expect(error.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+      expect(error.errorCode).toBe(ErrorCode.E338);
+      expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
     it('numbers the document by the Vietnam day it is created, not the fulfillment date', async () => {
@@ -196,7 +214,7 @@ describe('OutboundOrdersService', () => {
 
       expect(valuesOfInsert(outboundOrders)).toEqual({
         clientId,
-        fulfillmentDate: new Date('2026-12-10'),
+        fulfillmentDate: new Date('2099-12-10'),
         fulfillmentType: 'STANDARD',
         note: 'Giao sớm',
         code: 'DO-261202-001',
@@ -307,6 +325,37 @@ describe('OutboundOrdersService', () => {
       fulfillmentType: 'PICKUP',
       items: [lineOf(4), lineOf(1)],
     } as never;
+
+    it('rejects a changed fulfillment date in the past with 422 E338 and writes nothing', async () => {
+      queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT));
+
+      const error = await errorOf(
+        service.updateOutboundOrder(outboundOrderId, {
+          fulfillmentDate: new Date('2020-01-01'),
+          items: [lineOf(4)],
+        }),
+      );
+
+      expect(error.status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+      expect(error.errorCode).toBe(ErrorCode.E338);
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+
+    it('accepts the stored past fulfillment date resent unchanged by the edit form', async () => {
+      const pastDate = new Date('2020-01-01');
+      queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT, pastDate), [
+        { itemId, quantity: 4 },
+      ]);
+      setStock(100);
+
+      await service.updateOutboundOrder(outboundOrderId, {
+        fulfillmentDate: pastDate,
+        items: [lineOf(4)],
+      });
+
+      expect(tx.update).toHaveBeenCalled();
+    });
 
     it('rejects an unknown document with 404 E195 and writes nothing', async () => {
       queueSelects([]);

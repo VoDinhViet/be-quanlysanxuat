@@ -375,6 +375,7 @@ export class OutsourcingReceiptsService {
     const resolvedItems = await this.resolveReceiptItems(
       reqDto.items,
       reqDto.supplierId,
+      reqDto.receiptDate,
     );
 
     const { items: _items, ...receiptFields } = reqDto;
@@ -553,13 +554,18 @@ export class OutsourcingReceiptsService {
   private async resolveReceiptItems(
     reqItems: OutsourcingReceiptItemReqDto[],
     supplierId: string,
+    receiptDate: Date,
   ): Promise<ResolvedReceiptItem[]> {
     const orderItemIds = reqItems.map((item) => item.outsourcingOrderItemId);
 
     const orderItemById = await this.fetchOrderItemsById(orderItemIds);
 
     for (const orderItemId of orderItemIds) {
-      this.ensureOrderItemValid(orderItemById.get(orderItemId), supplierId);
+      this.ensureOrderItemValid(
+        orderItemById.get(orderItemId),
+        supplierId,
+        receiptDate,
+      );
     }
 
     return reqItems.map((item) => {
@@ -591,17 +597,19 @@ export class OutsourcingReceiptsService {
   }
 
   /** Dòng OS-OUT nguồn phải tồn tại (`E165`, dùng chung mã "không tìm thấy OS-OUT"), phiếu chưa
-   * `CANCELLED` (`E171`) và cùng NCC với header (`E187`). */
+   * `CANCELLED` (`E171`), cùng NCC với header (`E187`) và không gửi sau ngày nhận (`E339`). */
   private ensureOrderItemValid(
     orderItem:
       | {
           outsourcingOrder: {
             status: OutsourcingOrderStatus;
             supplierId: string;
+            sendDate: Date;
           };
         }
       | undefined,
     supplierId: string,
+    receiptDate: Date,
   ): void {
     if (!orderItem) {
       throw new AppException(ErrorCode.E165, HttpStatus.NOT_FOUND);
@@ -611,6 +619,9 @@ export class OutsourcingReceiptsService {
     }
     if (orderItem.outsourcingOrder.supplierId !== supplierId) {
       throw new AppException(ErrorCode.E187, HttpStatus.BAD_REQUEST);
+    }
+    if (receiptDate < orderItem.outsourcingOrder.sendDate) {
+      throw new AppException(ErrorCode.E339, HttpStatus.UNPROCESSABLE_ENTITY);
     }
   }
 
