@@ -145,10 +145,12 @@ describe('ProductionExecutionService reads', () => {
         notDoneJobCount: 2,
         overdueJobCount: 1,
         waitingPartCount: 4,
+        isBusiest: true,
       });
       expect(tiles[1]).toMatchObject({
         operationId: 'welding',
         waitingPartCount: 0,
+        isBusiest: false,
       });
     });
 

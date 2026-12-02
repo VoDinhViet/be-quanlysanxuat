@@ -506,7 +506,6 @@ export class ProductionJobsService {
         job.status === ProductionJobStatus.IN_PROGRESS &&
         operation.operationId !== null &&
         !operation.completedDate &&
-        predecessors.length > 0 &&
         predecessors.every((predecessor) => predecessor.completedDate)
       );
     };

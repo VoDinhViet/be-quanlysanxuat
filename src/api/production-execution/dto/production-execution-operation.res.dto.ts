@@ -2,6 +2,7 @@ import { Exclude, Expose } from 'class-transformer';
 
 import { OperationType } from '../../../database/schemas';
 import {
+  BooleanField,
   EnumField,
   NumberField,
   StringField,
@@ -53,7 +54,14 @@ export class ProductionExecutionOperationResDto {
   @NumberField({
     int: true,
     description:
-      'Số công đoạn của Part đã sẵn sàng làm ở công đoạn này (Job đang sản xuất, mọi bước trước đã xong, bản thân chưa xong) — không phụ thuộc bộ lọc',
+      'Số công đoạn của Part đã sẵn sàng làm ở công đoạn này (Job đang sản xuất, mọi bước trước (nếu có) đã xong, bản thân chưa xong) — không phụ thuộc bộ lọc',
   })
   waitingPartCount!: number;
+
+  @Expose()
+  @BooleanField({
+    description:
+      'Công đoạn có waitingPartCount lớn nhất (bằng nhau thì lấy thẻ đứng trước) và > 0; tối đa một thẻ là true — màn hình mở mặc định vào thẻ này',
+  })
+  isBusiest!: boolean;
 }

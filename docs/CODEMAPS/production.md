@@ -62,8 +62,8 @@ Tables: `po`=production_orders, `poi`=_order_items, `pol`=_order_logs, `pj`=prod
 ### production-execution (6) `/production-execution` perm prefix `production-execution:`
 | Route | Perm | Controller -> Service | Writes |
 |---|---|---|---|
-| GET /operations | read | getOperations ctrl:37 -> svc:86 (no status filter: the tiles stay an overview while the job table is filtered) | - |
-| GET /jobs | read | getJobs ctrl:52 -> svc:247 (`operationStatus` and `ready` filter with HAVING; `ready=true` keeps rows whose `waitingPartCount` > 0, the Parts ready by `readyPartCondition` in `production-execution.query.ts`; the total is counted over a grouped subquery) | - |
+| GET /operations | read | getOperations ctrl:37 -> svc:86 (no status filter: the tiles stay an overview while the job table is filtered; each tile has `waitingPartCount` and `isBusiest`, true on the one tile with the most ready Parts, > 0) | - |
+| GET /jobs | read | getJobs ctrl:52 -> svc:247 (`operationStatus` and `ready` filter with HAVING; `ready=true` keeps rows whose `waitingPartCount` > 0, the Parts ready by `readyPartCondition` in `production-execution.query.ts`: Job `IN_PROGRESS`, operation unfinished, every predecessor done, so a first operation counts at once; the total is counted over a grouped subquery) | - |
 | GET /jobs/:productionJobId | read | getJob ctrl:66 -> svc:356 (builds from `getProductionJobRecord`, so it carries `productFiles` too) | - |
 | GET /jobs/:productionJobId/operations | read | getJobOperations ctrl:86 -> svc:380 | - |
 | GET /jobs/:productionJobId/reports | read | getJobOperationReports ctrl:106 -> svc:414 | - |

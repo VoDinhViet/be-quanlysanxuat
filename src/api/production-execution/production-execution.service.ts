@@ -16,6 +16,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import { maxBy } from 'lodash';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -189,12 +190,19 @@ export class ProductionExecutionService {
     const waitingPartCountByOperationId =
       await this.getWaitingPartCountByOperationId(allowedOperationIds);
 
+    const waitingTiles = operationTiles.map((operationTile) => ({
+      ...operationTile,
+      waitingPartCount:
+        waitingPartCountByOperationId.get(operationTile.operationId) ?? 0,
+    }));
+    const busiestTile = maxBy(waitingTiles, 'waitingPartCount');
+
     return plainToInstance(
       ProductionExecutionOperationResDto,
-      operationTiles.map((operationTile) => ({
-        ...operationTile,
-        waitingPartCount:
-          waitingPartCountByOperationId.get(operationTile.operationId) ?? 0,
+      waitingTiles.map((waitingTile) => ({
+        ...waitingTile,
+        isBusiest:
+          waitingTile === busiestTile && waitingTile.waitingPartCount > 0,
       })),
       { excludeExtraneousValues: true },
     );

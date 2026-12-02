@@ -69,7 +69,7 @@ export class ProductionJobBomOperationResDto {
   @Expose()
   @BooleanField({
     description:
-      'Sẵn sàng làm: Job đang sản xuất, công đoạn chưa xong và mọi bước đứng trước đã xong (công đoạn đầu của Part lá luôn false)',
+      'Sẵn sàng làm: Job đang sản xuất, công đoạn chưa xong và mọi bước đứng trước (nếu có) đã xong; công đoạn đầu của Part lá sẵn sàng ngay khi Job đang sản xuất',
   })
   isReady!: boolean;
 

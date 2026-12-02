@@ -292,13 +292,13 @@ describe('ProductionJobsService operations', () => {
         ).resolves.toEqual({ first: false, second: true });
       });
 
-      it('is false while a predecessor is unfinished', async () => {
+      it('is true for a first operation and false for its unfinished successor', async () => {
         await expect(
           readyOf(ProductionJobStatus.IN_PROGRESS, chain(false, false)),
-        ).resolves.toEqual({ first: false, second: false });
+        ).resolves.toEqual({ first: true, second: false });
       });
 
-      it('waits for every one of several predecessors', async () => {
+      it('keeps a join waiting for every one of several predecessors', async () => {
         const jobOperations = [
           jobOperation({
             id: 'left',
@@ -311,7 +311,7 @@ describe('ProductionJobsService operations', () => {
 
         await expect(
           readyOf(ProductionJobStatus.IN_PROGRESS, jobOperations),
-        ).resolves.toEqual({ left: false, right: false, join: false });
+        ).resolves.toEqual({ left: false, right: true, join: false });
       });
 
       it('is false once the operation itself is done', async () => {
