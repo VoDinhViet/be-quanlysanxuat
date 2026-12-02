@@ -22,8 +22,8 @@ export class UpdateItemReqDto {
   @EnumFieldOptional(() => ItemType)
   type?: ItemType;
 
-  @UUIDFieldOptional({ description: 'Client id', nullable: true })
-  clientId?: string | null;
+  @UUIDFieldOptional({ description: 'Customer id', nullable: true })
+  customerId?: string | null;
 
   @UUIDFieldOptional({
     description: 'Image file id (from POST /files)',

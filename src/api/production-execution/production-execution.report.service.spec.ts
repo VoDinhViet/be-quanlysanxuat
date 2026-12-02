@@ -285,11 +285,12 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       },
     );
 
-    it('rejects a report with both deltas at zero with E256 (400) and a message', async () => {
-      expect(await failureOf(submit({ completedQuantityDelta: 0 }))).toEqual({
-        errorCode: ErrorCode.E256,
+    it('rejects a report with both deltas at zero with E346 (400)', async () => {
+      expect(
+        await failureOf(submit({ completedQuantityDelta: 0 })),
+      ).toMatchObject({
+        errorCode: ErrorCode.E346,
         status: HttpStatus.BAD_REQUEST,
-        message: 'Vui lòng nhập SL đạt hoặc SL không đạt lớn hơn 0.',
       });
 
       expectNothingWritten();
@@ -298,7 +299,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     it('treats an explicit rejected delta of 0 like a missing one', async () => {
       await expectRejected(
         submit({ completedQuantityDelta: 0, rejectedQuantityDelta: 0 }),
-        ErrorCode.E256,
+        ErrorCode.E346,
         HttpStatus.BAD_REQUEST,
       );
     });

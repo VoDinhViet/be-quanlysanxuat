@@ -18,7 +18,7 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
-  clients,
+  customers,
   inventoryReceiptItems,
   inventoryReceipts,
   IqcDisposition,
@@ -61,8 +61,8 @@ import { IQC_EXPORT_COLUMNS } from './iqc.export';
 import { linkQcFiles } from './iqc.write';
 import { mapToQualityInspectionStatus } from './quality-inspection-status';
 
-// `supplierId` có thể null: dòng IQC sinh từ phiếu RETURN gắn khách hàng dùng `clientId` thay thế,
-// loại trừ lẫn nhau (`chk_quality_inspections_supplier_client_exclusive`). `confirmIqc` chặn
+// `supplierId` có thể null: dòng IQC sinh từ phiếu RETURN gắn khách hàng dùng `customerId` thay thế,
+// loại trừ lẫn nhau (`chk_quality_inspections_supplier_customer_exclusive`). `confirmIqc` chặn
 // (`E254`) disposition SORT/RETURN khi không có `supplierId`, nên
 // `SupplierReturnsService.createFromIqcDisposition` luôn nhận `supplierId` khác null.
 type IqcSavableInspection = Pick<
@@ -113,8 +113,8 @@ export class IqcService {
       reqDto.supplierId
         ? eq(qualityInspections.supplierId, reqDto.supplierId)
         : undefined,
-      reqDto.clientId
-        ? eq(qualityInspections.clientId, reqDto.clientId)
+      reqDto.customerId
+        ? eq(qualityInspections.customerId, reqDto.customerId)
         : undefined,
       reqDto.result
         ? eq(
@@ -138,7 +138,7 @@ export class IqcService {
           productionJob: getTableColumns(productionJobs),
           productionJobOperation: getTableColumns(productionJobOperations),
           supplier: getTableColumns(suppliers),
-          client: getTableColumns(clients),
+          customer: getTableColumns(customers),
           itemCode: inspectedItemCode,
           itemName: inspectedItemName,
           item: getTableColumns(items),
@@ -158,7 +158,7 @@ export class IqcService {
         .leftJoin(items, eq(items.id, qualityInspections.itemId))
         .leftJoin(units, eq(units.id, items.unitId))
         .leftJoin(suppliers, eq(suppliers.id, qualityInspections.supplierId))
-        .leftJoin(clients, eq(clients.id, qualityInspections.clientId))
+        .leftJoin(customers, eq(customers.id, qualityInspections.customerId))
         .leftJoin(
           inventoryReceipts,
           and(
@@ -221,8 +221,8 @@ export class IqcService {
       reqDto.supplierId
         ? eq(qualityInspections.supplierId, reqDto.supplierId)
         : undefined,
-      reqDto.clientId
-        ? eq(qualityInspections.clientId, reqDto.clientId)
+      reqDto.customerId
+        ? eq(qualityInspections.customerId, reqDto.customerId)
         : undefined,
       reqDto.result
         ? eq(
@@ -240,7 +240,7 @@ export class IqcService {
       .select({
         code: qualityInspections.inspectionNo,
         supplierName: suppliers.name,
-        clientName: clients.name,
+        customerName: customers.name,
         itemCode: inspectedItemCode,
         itemName: inspectedItemName,
         unitName: units.name,
@@ -258,7 +258,7 @@ export class IqcService {
       .leftJoin(items, eq(items.id, qualityInspections.itemId))
       .leftJoin(units, eq(units.id, items.unitId))
       .leftJoin(suppliers, eq(suppliers.id, qualityInspections.supplierId))
-      .leftJoin(clients, eq(clients.id, qualityInspections.clientId))
+      .leftJoin(customers, eq(customers.id, qualityInspections.customerId))
       .leftJoin(creatorUsers, eq(creatorUsers.id, qualityInspections.createdBy))
       .where(where)
       .orderBy(desc(qualityInspections.inspectionNo))
@@ -417,7 +417,7 @@ export class IqcService {
     params: {
       inventoryReceiptId: string;
       supplierId: string | null;
-      clientId: string | null;
+      customerId: string | null;
       reason: string | null;
       inspectionDate: Date;
       lines: {
@@ -449,7 +449,7 @@ export class IqcService {
         inventoryReceiptItemId: line.inventoryReceiptItemId,
         purchaseOrderId: line.purchaseOrderId,
         supplierId: params.supplierId,
-        clientId: params.clientId,
+        customerId: params.customerId,
         reason: params.reason,
         itemId: line.itemId,
         quantity: line.quantity,
@@ -533,7 +533,7 @@ export class IqcService {
         productionJobOperation: getTableColumns(productionJobOperations),
         purchaseOrder: getTableColumns(purchaseOrders),
         supplier: getTableColumns(suppliers),
-        client: getTableColumns(clients),
+        customer: getTableColumns(customers),
         itemCode: inspectedItemCode,
         itemName: inspectedItemName,
         item: getTableColumns(items),
@@ -561,7 +561,7 @@ export class IqcService {
       .leftJoin(items, eq(items.id, qualityInspections.itemId))
       .leftJoin(units, eq(units.id, items.unitId))
       .leftJoin(suppliers, eq(suppliers.id, qualityInspections.supplierId))
-      .leftJoin(clients, eq(clients.id, qualityInspections.clientId))
+      .leftJoin(customers, eq(customers.id, qualityInspections.customerId))
       .leftJoin(
         inventoryReceipts,
         and(
@@ -693,6 +693,9 @@ export class IqcService {
   ): Promise<void> {
     const inspection = await this.ensureIqcSavable(iqcId);
 
+    if (reqDto.disposition && reqDto.result !== IqcResult.FAIL) {
+      throw new AppException(ErrorCode.E139, HttpStatus.BAD_REQUEST);
+    }
     this.validateDecision(reqDto, inspection.quantity);
 
     await this.filesService.linkFiles([
@@ -754,6 +757,9 @@ export class IqcService {
       }
       if (!locked || locked.status === QualityInspectionStatus.IN_PROGRESS) {
         throw new AppException(ErrorCode.E159, HttpStatus.CONFLICT);
+      }
+      if (locked.status === QualityInspectionStatus.COMPLETED) {
+        throw new AppException(ErrorCode.E354, HttpStatus.CONFLICT);
       }
 
       const attemptNo = locked.attemptCount + 1;
@@ -970,6 +976,9 @@ export class IqcService {
     }
     if (inspection.status === QualityInspectionStatus.IN_PROGRESS) {
       throw new AppException(ErrorCode.E159, HttpStatus.CONFLICT);
+    }
+    if (inspection.status === QualityInspectionStatus.COMPLETED) {
+      throw new AppException(ErrorCode.E354, HttpStatus.CONFLICT);
     }
 
     return inspection;

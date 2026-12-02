@@ -32,7 +32,7 @@ jest.mock('./outbound-orders.query', () => ({
 }));
 
 const outboundOrderId = 'outbound-order-id';
-const clientId = 'client-id';
+const customerId = 'customer-id';
 const itemId = 'item-id';
 const lineOf = (quantity: number, overrides: Record<string, unknown> = {}) => ({
   orderItemId: 'order-item-id',
@@ -54,7 +54,7 @@ describe('OutboundOrdersService', () => {
   let mockDb: {
     query: {
       outboundOrders: { findFirst: jest.Mock };
-      clients: { findFirst: jest.Mock };
+      customers: { findFirst: jest.Mock };
     };
     select: jest.Mock;
     delete: jest.Mock;
@@ -110,7 +110,7 @@ describe('OutboundOrdersService', () => {
     mockDb = {
       query: {
         outboundOrders: { findFirst: jest.fn() },
-        clients: { findFirst: jest.fn() },
+        customers: { findFirst: jest.fn() },
       },
       select: jest.fn(),
       delete: chainableMock(undefined),
@@ -137,7 +137,7 @@ describe('OutboundOrdersService', () => {
 
   describe('createOutboundOrder', () => {
     const reqDto = {
-      clientId,
+      customerId,
       fulfillmentDate: new Date('2099-12-10'),
       fulfillmentType: 'STANDARD',
       note: 'Giao sớm',
@@ -145,15 +145,15 @@ describe('OutboundOrdersService', () => {
     } as never;
 
     beforeEach(() => {
-      mockDb.query.clients.findFirst.mockResolvedValue({ id: clientId });
+      mockDb.query.customers.findFirst.mockResolvedValue({ id: customerId });
       queueSelects([
         { itemId, quantity: 3 },
         { itemId, quantity: 2 },
       ]);
     });
 
-    it('rejects an unknown client with 404 E009 before opening a transaction', async () => {
-      mockDb.query.clients.findFirst.mockResolvedValue(undefined);
+    it('rejects an unknown customer with 404 E009 before opening a transaction', async () => {
+      mockDb.query.customers.findFirst.mockResolvedValue(undefined);
 
       const error = await errorOf(
         service.createOutboundOrder(reqDto, 'user-1'),
@@ -169,7 +169,7 @@ describe('OutboundOrdersService', () => {
       const error = await errorOf(
         service.createOutboundOrder(
           {
-            clientId,
+            customerId,
             fulfillmentDate: new Date('2020-01-01'),
             items: [],
           } as never,
@@ -213,7 +213,7 @@ describe('OutboundOrdersService', () => {
       await service.createOutboundOrder(reqDto, 'user-1');
 
       expect(valuesOfInsert(outboundOrders)).toEqual({
-        clientId,
+        customerId,
         fulfillmentDate: new Date('2099-12-10'),
         fulfillmentType: 'STANDARD',
         note: 'Giao sớm',

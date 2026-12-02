@@ -27,7 +27,7 @@ export class CreateInventoryReceiptReqDto {
 
   @UUIDFieldOptional({
     description:
-      'Nhà cung cấp đã giao (receiptType=PURCHASE) — loại trừ lẫn nhau với clientId',
+      'Nhà cung cấp đã giao (receiptType=PURCHASE) — loại trừ lẫn nhau với customerId',
   })
   readonly supplierId?: string;
 
@@ -35,7 +35,7 @@ export class CreateInventoryReceiptReqDto {
     description:
       'Khách hàng gửi trả (receiptType=RETURN) — loại trừ lẫn nhau với supplierId (E253)',
   })
-  readonly clientId?: string;
+  readonly customerId?: string;
 
   @UUIDFieldOptional({
     description: 'Đề xuất mua hàng đã sinh ra nhu cầu nhập',

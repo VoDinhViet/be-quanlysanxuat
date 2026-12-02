@@ -21,8 +21,8 @@ export class GetProductionJobsReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter by item id' })
   readonly itemId?: string;
 
-  @UUIDFieldOptional({ description: 'Filter by client id' })
-  readonly clientId?: string;
+  @UUIDFieldOptional({ description: 'Filter by customer id' })
+  readonly customerId?: string;
 
   @DateFieldOptional({ description: 'Filter: order.dueDate >= startDate' })
   readonly startDate?: Date;

@@ -211,7 +211,7 @@ describe('OqcService confirmOqc', () => {
       [{ disposition: OqcDisposition.REWORK, sortOkQty: 0 }],
       [{ sortNgQty: 3 }],
     ])(
-      'rejects a split without SORT on a FAIL (%j) with E161 and 400',
+      'rejects a split without SORT on a FAIL (%j) with E353 and 400',
       async (extra) => {
         await expect(
           errorOf(
@@ -223,14 +223,14 @@ describe('OqcService confirmOqc', () => {
           ),
         ).resolves.toEqual({
           status: HttpStatus.BAD_REQUEST,
-          errorCode: ErrorCode.E161,
+          errorCode: ErrorCode.E353,
         });
         expectNothingWritten();
       },
     );
 
     it.each([[{ sortOkQty: 10 }], [{ sortNgQty: 10 }], [{}]])(
-      'requires both quantities for SORT (%j) with E162 and 400',
+      'requires both quantities for SORT (%j) with E348 and 400',
       async (split) => {
         await expect(
           errorOf(
@@ -246,7 +246,7 @@ describe('OqcService confirmOqc', () => {
           ),
         ).resolves.toEqual({
           status: HttpStatus.BAD_REQUEST,
-          errorCode: ErrorCode.E162,
+          errorCode: ErrorCode.E348,
         });
         expectNothingWritten();
       },
@@ -257,7 +257,7 @@ describe('OqcService confirmOqc', () => {
       [6, 5],
       [0, 0],
     ])(
-      'rejects a split of %d OK and %d NG that does not add up to the lot with E160 and 400',
+      'rejects a split of %d OK and %d NG that does not add up to the lot with E347 and 400',
       async (sortOkQty, sortNgQty) => {
         await expect(
           errorOf(
@@ -274,7 +274,7 @@ describe('OqcService confirmOqc', () => {
           ),
         ).resolves.toEqual({
           status: HttpStatus.BAD_REQUEST,
-          errorCode: ErrorCode.E160,
+          errorCode: ErrorCode.E347,
         });
         expectNothingWritten();
       },

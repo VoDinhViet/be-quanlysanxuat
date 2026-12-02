@@ -4,7 +4,7 @@ import {
   ProductionJobStatus,
   ProductionOrderNcrAction,
 } from '../../../database/schemas';
-import { ClientBaseResDto } from '../../clients/dto/client-base.res.dto';
+import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto';
 import { ItemFileResDto } from '../../items/dto/item-file.res.dto';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
@@ -42,8 +42,8 @@ export class ProductionJobDetailResDto {
   order!: OrderSummaryResDto;
 
   @Expose()
-  @ClassFieldOptional(() => ClientBaseResDto, { nullable: true })
-  client!: ClientBaseResDto | null;
+  @ClassFieldOptional(() => CustomerBaseResDto, { nullable: true })
+  customer!: CustomerBaseResDto | null;
 
   @Expose()
   @EnumFieldOptional(() => ProductionOrderNcrAction, {

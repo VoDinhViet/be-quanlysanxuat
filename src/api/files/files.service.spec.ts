@@ -236,24 +236,35 @@ describe('FilesService', () => {
       );
     });
 
-    it('rejects content whose signature is unknown with E016', async () => {
+    it('rejects an empty file with E351 before detecting its type', async () => {
+      await expectAppException(
+        upload(buildMulterFile({ buffer: Buffer.alloc(0) })),
+        ErrorCode.E351,
+        HttpStatus.BAD_REQUEST,
+      );
+
+      expect(detectFileTypeMock).not.toHaveBeenCalled();
+      expectNothingStored();
+    });
+
+    it('rejects content whose signature is unknown with E352', async () => {
       detectFileTypeMock.mockResolvedValue(undefined);
 
       await expectAppException(
         upload(buildMulterFile()),
-        ErrorCode.E016,
+        ErrorCode.E352,
         HttpStatus.BAD_REQUEST,
       );
 
       expectNothingStored();
     });
 
-    it('trusts the detected bytes, not the extension: a PDF named .png is refused for an image upload', async () => {
+    it('trusts the detected bytes, not the extension: a PDF named .png is refused for an image upload with E350', async () => {
       detectFileTypeMock.mockResolvedValue(PDF);
 
       await expectAppException(
         upload(buildMulterFile({ originalname: 'gia-mao.png' })),
-        ErrorCode.E016,
+        ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
 
@@ -265,7 +276,7 @@ describe('FilesService', () => {
 
       await expectAppException(
         upload(buildMulterFile(), UploadType.USER_AVATAR),
-        ErrorCode.E016,
+        ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
     });
@@ -275,7 +286,7 @@ describe('FilesService', () => {
 
       await expectAppException(
         upload(buildMulterFile(), UploadType.SUPPLIER_DOCUMENT),
-        ErrorCode.E016,
+        ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
     });
@@ -302,7 +313,7 @@ describe('FilesService', () => {
 
       await expectAppException(
         upload(buildMulterFile(), UploadType.PRODUCT_IMAGE),
-        ErrorCode.E016,
+        ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
     });
@@ -342,7 +353,7 @@ describe('FilesService', () => {
 
         await expectAppException(
           upload(buildMulterFile(), UploadType.ITEM_DOCUMENT),
-          ErrorCode.E016,
+          ErrorCode.E350,
           HttpStatus.BAD_REQUEST,
         );
 
@@ -372,7 +383,7 @@ describe('FilesService', () => {
 
       await expectAppException(
         upload(buildMulterFile(), UploadType.IQC_EVIDENCE),
-        ErrorCode.E016,
+        ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
     });
@@ -387,7 +398,7 @@ describe('FilesService', () => {
         if (policy.kind === FileKind.IMAGE) {
           await expectAppException(
             attempt,
-            ErrorCode.E016,
+            ErrorCode.E350,
             HttpStatus.BAD_REQUEST,
           );
           expect(storageProvider.save).not.toHaveBeenCalled();
@@ -413,7 +424,7 @@ describe('FilesService', () => {
       expect(savedMime).toBe('image/png');
     });
 
-    it('never puts the client file name into the storage key (path traversal)', async () => {
+    it('never puts the customer file name into the storage key (path traversal)', async () => {
       detectFileTypeMock.mockResolvedValue(PNG);
       const traversalName = '../../../etc/passwd\u0000.png';
 

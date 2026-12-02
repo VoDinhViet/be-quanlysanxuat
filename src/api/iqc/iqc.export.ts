@@ -10,7 +10,7 @@ import {
 export interface IqcExport {
   code: string;
   supplierName: string | null;
-  clientName: string | null;
+  customerName: string | null;
   itemCode: string;
   itemName: string;
   unitName: string;
@@ -53,7 +53,7 @@ const IQC_STATUS_LABELS: Record<QualityInspectionStatus, string> = {
 export const IQC_EXPORT_COLUMNS: ExcelColumn<IqcExport>[] = [
   { header: 'Mã IQC', value: (row) => row.code },
   { header: 'Nhà cung cấp', value: (row) => row.supplierName, width: 25 },
-  { header: 'Khách hàng', value: (row) => row.clientName, width: 25 },
+  { header: 'Khách hàng', value: (row) => row.customerName, width: 25 },
   { header: 'Mã vật tư', value: (row) => row.itemCode },
   { header: 'Tên vật tư', value: (row) => row.itemName, width: 30 },
   { header: 'Đơn vị tính', value: (row) => row.unitName },

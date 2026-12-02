@@ -533,12 +533,12 @@ describe('OutsourcingOrdersService create', () => {
 
     it('inserts a MANUAL header and takes the operation code and name from the catalog', async () => {
       queueCatalog();
-      const clientLine = standaloneLine({
+      const customerLine = standaloneLine({
         operationCode: 'GIA-MAO',
         operationName: 'Tên giả',
       });
 
-      await create(standaloneBody([clientLine], { note: 'Mạ 2 lớp' }));
+      await create(standaloneBody([customerLine], { note: 'Mạ 2 lớp' }));
 
       expect(insertedInto(outsourcingOrders)).toEqual([
         {

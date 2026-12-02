@@ -24,7 +24,7 @@ import {
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
 import {
-  clients,
+  customers,
   OrderStatus,
   orders,
   productionJobs,
@@ -121,13 +121,13 @@ export class OrdersSummaryService {
       .select({
         id: orders.id,
         code: orders.code,
-        clientName: clients.name,
+        customerName: customers.name,
         status: orders.status,
         dueDate: DUE_DATE_TEXT,
         totalValue: sql<number>`round(${ORDER_TOTAL_VND}, 0)::float8`,
       })
       .from(orders)
-      .innerJoin(clients, eq(clients.id, orders.clientId))
+      .innerJoin(customers, eq(customers.id, orders.customerId))
       .where(filters)
       .orderBy(desc(ORDER_TOTAL_VND), asc(orders.code))
       .limit(limitOf(reqDto, DEFAULT_ORDER_RANKING_LIMIT));
@@ -148,12 +148,12 @@ export class OrdersSummaryService {
       .select({
         id: orders.id,
         code: orders.code,
-        clientName: clients.name,
+        customerName: customers.name,
         status: orders.status,
         dueDate: DUE_DATE_TEXT,
       })
       .from(orders)
-      .innerJoin(clients, eq(clients.id, orders.clientId))
+      .innerJoin(customers, eq(customers.id, orders.customerId))
       .where(
         and(
           isNull(orders.deletedAt),
@@ -179,14 +179,14 @@ export class OrdersSummaryService {
       .select({
         id: orders.id,
         code: orders.code,
-        clientName: clients.name,
+        customerName: customers.name,
         status: orders.status,
         dueDate: DUE_DATE_TEXT,
         jobCount,
         completedJobCount,
       })
       .from(orders)
-      .innerJoin(clients, eq(clients.id, orders.clientId))
+      .innerJoin(customers, eq(customers.id, orders.customerId))
       .leftJoin(
         productionOrders,
         and(
@@ -199,7 +199,7 @@ export class OrdersSummaryService {
         eq(productionJobs.productionOrderId, productionOrders.id),
       )
       .where(and(isNull(orders.deletedAt), this.buildProgressScope(reqDto)))
-      .groupBy(orders.id, clients.name)
+      .groupBy(orders.id, customers.name)
       .orderBy(asc(orders.dueDate), asc(orders.code))
       .limit(limitOf(reqDto));
 
@@ -243,8 +243,8 @@ export class OrdersSummaryService {
         return this.groupByStatus(scope);
       case OrderValueGroupBy.SALESPERSON:
         return this.groupBySalesperson(scope);
-      case OrderValueGroupBy.CLIENT:
-        return this.groupByClient(scope, reqDto);
+      case OrderValueGroupBy.CUSTOMER:
+        return this.groupByCustomer(scope, reqDto);
     }
   }
 
@@ -286,27 +286,27 @@ export class OrdersSummaryService {
       .limit(scope.limit);
   }
 
-  private groupByClient(
+  private groupByCustomer(
     scope: ValueSummaryScope,
     reqDto: GetOrderValueSummaryReqDto,
   ): Promise<OrderValueSummaryResDto[]> {
     // Lọc theo tổng giá trị đơn của khách trong kỳ, kể cả khi đang xếp theo số đơn
-    const clientTotal = sql`sum(${ORDER_TOTAL_VND})`;
+    const customerTotal = sql`sum(${ORDER_TOTAL_VND})`;
 
     return this.db
-      .select({ clientName: clients.name, ...VALUE_AGGREGATES })
+      .select({ customerName: customers.name, ...VALUE_AGGREGATES })
       .from(orders)
-      .innerJoin(clients, eq(clients.id, orders.clientId))
+      .innerJoin(customers, eq(customers.id, orders.customerId))
       .where(scope.filters)
-      .groupBy(clients.id, clients.name)
+      .groupBy(customers.id, customers.name)
       .having(
         and(
           reqDto.minTotal === undefined
             ? undefined
-            : gte(clientTotal, reqDto.minTotal),
+            : gte(customerTotal, reqDto.minTotal),
           reqDto.maxTotal === undefined
             ? undefined
-            : lt(clientTotal, reqDto.maxTotal),
+            : lt(customerTotal, reqDto.maxTotal),
         ),
       )
       .orderBy(desc(scope.ranking))

@@ -18,7 +18,7 @@ export class PendingDeliveryOutboundOrderResDto {
 
   @Expose()
   @StringField()
-  clientName!: string;
+  customerName!: string;
 
   @Expose()
   @StringField({ description: 'Ngày giao dự kiến (YYYY-MM-DD)' })

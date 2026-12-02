@@ -10,7 +10,7 @@ export interface ItemExport {
   type: ItemType;
   status: ItemStatus;
   unitName: string;
-  clientName: string | null;
+  customerName: string | null;
   supplierName: string | null;
   itemCategoryName: string | null;
   minStock: number;
@@ -44,7 +44,7 @@ export const ITEM_EXPORT_COLUMNS: ExcelColumn<ItemExport>[] = [
   { header: 'Loại', value: (row) => ITEM_TYPE_LABELS[row.type] },
   { header: 'Trạng thái', value: (row) => ITEM_STATUS_LABELS[row.status] },
   { header: 'Đơn vị tính', value: (row) => row.unitName },
-  { header: 'Khách hàng', value: (row) => row.clientName, width: 25 },
+  { header: 'Khách hàng', value: (row) => row.customerName, width: 25 },
   { header: 'Nhà cung cấp', value: (row) => row.supplierName, width: 25 },
   { header: 'Nhóm vật tư', value: (row) => row.itemCategoryName, width: 25 },
   {

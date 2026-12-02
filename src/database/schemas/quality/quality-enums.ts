@@ -51,7 +51,7 @@ export const qualityInspectionDecisionEnum = pgEnum(
 );
 
 // Chứng từ nguồn của phiếu (polymorphic, `origin_type` + `origin_id`, không FK). `purchaseOrderId`/
-// `supplierId`/`clientId`/`productionJobId`/`productionJobOperationId` vẫn là FK thật trên
+// `supplierId`/`customerId`/`productionJobId`/`productionJobOperationId` vẫn là FK thật trên
 // `quality_inspections`. `MANUAL` = không có chứng từ nguồn (IQC tạo tay).
 export enum QualityInspectionOriginType {
   INVENTORY_RECEIPT = 'INVENTORY_RECEIPT',

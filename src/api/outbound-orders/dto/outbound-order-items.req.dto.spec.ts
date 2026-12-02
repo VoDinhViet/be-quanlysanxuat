@@ -15,7 +15,7 @@ describe('outbound order items', () => {
   const createErrors = (items: unknown[]) =>
     validate(
       plainToInstance(CreateOutboundOrderReqDto, {
-        clientId: '2d2a4f6a-8f2a-4d9a-9f5c-4b8c9e3f1a33',
+        customerId: '2d2a4f6a-8f2a-4d9a-9f5c-4b8c9e3f1a33',
         fulfillmentDate: '2026-12-05',
         fulfillmentType: FulfillmentType.STANDARD,
         items,

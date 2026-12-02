@@ -13,7 +13,7 @@ import {
 
 export class GetOutboundOrdersReqDto extends PageOptionsDto {
   @UUIDFieldOptional()
-  readonly clientId?: string;
+  readonly customerId?: string;
 
   @EnumFieldOptional(() => OutboundOrderStatus)
   readonly status?: OutboundOrderStatus;

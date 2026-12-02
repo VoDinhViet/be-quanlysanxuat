@@ -32,7 +32,7 @@ const storedJob = (overrides: Record<string, unknown> = {}) => ({
   // 22:30 UTC ngày 05/12 đã là 06/12 theo giờ Việt Nam.
   orderDate: new Date('2026-12-05T22:30:00Z'),
   dueDate: new Date('2026-12-20T03:00:00Z') as Date | null,
-  clientName: 'Công ty Khách' as string | null,
+  customerName: 'Công ty Khách' as string | null,
   itemCode: 'TP-1',
   itemName: 'Thành phẩm 1',
   unitName: 'Bộ' as string | null,

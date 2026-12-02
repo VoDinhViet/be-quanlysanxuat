@@ -7,7 +7,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { clients } from '../clients/clients';
+import { customers } from '../customers/customers';
 import { users } from '../identity-access/users';
 import { idColumn, timestampColumns } from '../_shared/columns';
 
@@ -66,9 +66,9 @@ export const outboundOrders = pgTable(
   {
     ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
-    clientId: uuid('client_id')
+    customerId: uuid('customer_id')
       .notNull()
-      .references(() => clients.id, { onDelete: 'restrict' }),
+      .references(() => customers.id, { onDelete: 'restrict' }),
     fulfillmentDate: date('fulfillment_date', { mode: 'date' }).notNull(),
     fulfillmentType: fulfillmentTypeEnum('fulfillment_type').notNull(),
     status: outboundOrderStatusEnum('status')
@@ -110,7 +110,7 @@ export const outboundOrders = pgTable(
     ...timestampColumns,
   },
   (table) => [
-    index('idx_outbound_orders_client_id').on(table.clientId),
+    index('idx_outbound_orders_customer_id').on(table.customerId),
     index('idx_outbound_orders_status').on(table.status),
     index('idx_outbound_orders_fulfillment_date').on(table.fulfillmentDate),
     index('idx_outbound_orders_created_by').on(table.createdBy),

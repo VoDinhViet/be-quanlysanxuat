@@ -5,7 +5,7 @@ import { OrderBaseResDto } from './order-base.res.dto';
 export class OrderSummaryResDto extends PickType(OrderBaseResDto, [
   'id',
   'code',
-  'client',
+  'customer',
   'orderDate',
   'dueDate',
   'buyerPoNo',

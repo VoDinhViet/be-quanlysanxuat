@@ -768,8 +768,10 @@ export class OqcService {
       .where(eq(qualityInspections.id, oqcId));
   }
 
-  /** Cùng luật với IQC (`E160`/`E161`/`E162`): SL OK/NG chỉ đi kèm `SORT`, bắt buộc cả hai khi
-   * `SORT`, và cộng đúng SL lô. */
+  /**
+   * Cùng luật với IQC (`E160`/`E161`/`E162`, ở OQC là `E347`/`E353`/`E348`): SL OK/NG chỉ đi kèm
+   * `SORT`, bắt buộc cả hai khi `SORT`, và cộng đúng SL lô.
+   */
   private validateSortSplit(reqDto: ConfirmOqcReqDto, quantity: number): void {
     const hasSplit = reqDto.sortOkQty != null || reqDto.sortNgQty != null;
     const isSort =
@@ -778,18 +780,18 @@ export class OqcService {
 
     if (!isSort) {
       if (hasSplit && reqDto.result === IqcResult.FAIL) {
-        throw new AppException(ErrorCode.E161, HttpStatus.BAD_REQUEST);
+        throw new AppException(ErrorCode.E353, HttpStatus.BAD_REQUEST);
       }
       return;
     }
 
     if (reqDto.sortOkQty == null || reqDto.sortNgQty == null) {
-      throw new AppException(ErrorCode.E162, HttpStatus.BAD_REQUEST);
+      throw new AppException(ErrorCode.E348, HttpStatus.BAD_REQUEST);
     }
 
     const scale = (value: number) => Math.round(value * 1000);
     if (scale(reqDto.sortOkQty) + scale(reqDto.sortNgQty) !== scale(quantity)) {
-      throw new AppException(ErrorCode.E160, HttpStatus.BAD_REQUEST);
+      throw new AppException(ErrorCode.E347, HttpStatus.BAD_REQUEST);
     }
   }
 

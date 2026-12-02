@@ -16,7 +16,7 @@ import {
   StringFieldOptional,
   UUIDField,
 } from '../../../decorators/field.decorators';
-import { ClientRefResDto } from '../../clients/dto/client-ref.res.dto';
+import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
 
 @Exclude()
@@ -30,8 +30,8 @@ export class PageOutboundOrderResDto {
   code!: string;
 
   @Expose()
-  @ClassField(() => ClientRefResDto)
-  client!: ClientRefResDto;
+  @ClassField(() => CustomerRefResDto)
+  customer!: CustomerRefResDto;
 
   @Expose()
   @DateField({ description: 'Ngày giao' })

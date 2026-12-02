@@ -129,7 +129,9 @@ export class ProductionExecutionService {
           allowedOperationIds
             ? inArray(productionJobOperations.operationId, allowedOperationIds)
             : undefined,
-          reqDto.clientId ? eq(orders.clientId, reqDto.clientId) : undefined,
+          reqDto.customerId
+            ? eq(orders.customerId, reqDto.customerId)
+            : undefined,
           reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
           reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
           keyword
@@ -269,7 +271,7 @@ export class ProductionExecutionService {
         : allowedOperationIds
           ? inArray(productionJobOperations.operationId, allowedOperationIds)
           : undefined,
-      reqDto.clientId ? eq(orders.clientId, reqDto.clientId) : undefined,
+      reqDto.customerId ? eq(orders.customerId, reqDto.customerId) : undefined,
       reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
       reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
       keyword
@@ -576,11 +578,7 @@ export class ProductionExecutionService {
     const rejectedQuantityDelta = reqDto.rejectedQuantityDelta ?? 0;
 
     if (reqDto.completedQuantityDelta === 0 && rejectedQuantityDelta === 0) {
-      throw new AppException(
-        ErrorCode.E256,
-        HttpStatus.BAD_REQUEST,
-        'Vui lòng nhập SL đạt hoặc SL không đạt lớn hơn 0.',
-      );
+      throw new AppException(ErrorCode.E346, HttpStatus.BAD_REQUEST);
     }
 
     // Bước Lắp ráp (node `itemType = 'FG'`) chỉ mở khi mọi Part khác của Job đã báo hoàn thành đủ

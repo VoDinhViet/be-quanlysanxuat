@@ -271,7 +271,7 @@ describe('InventoryIssuesService read and export', () => {
       code: 'PXK-2026-0001',
       note: 'Ghi chú phiếu',
       outboundOrderCode: null,
-      clientName: null,
+      customerName: null,
       issueDate: new Date('2026-12-01T03:00:00Z'),
       issueType: InventoryIssueType.PRODUCTION,
       departmentName: 'Xưởng 1',

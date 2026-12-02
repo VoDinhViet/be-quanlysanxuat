@@ -18,8 +18,8 @@ import {
   StringFieldOptional,
   UUIDField,
 } from '../../../decorators/field.decorators';
-import { ClientBaseResDto } from '../../clients/dto/client-base.res.dto';
-import { ClientContactResDto } from '../../clients/dto/client-contact.res.dto';
+import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto';
+import { CustomerContactResDto } from '../../customers/dto/customer-contact.res.dto';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
 import { OrderFileResDto } from './order-file.res.dto';
 
@@ -34,12 +34,12 @@ export class OrderResDto {
   code!: string;
 
   @Expose()
-  @ClassFieldOptional(() => ClientBaseResDto, { nullable: true })
-  client!: ClientBaseResDto | null;
+  @ClassFieldOptional(() => CustomerBaseResDto, { nullable: true })
+  customer!: CustomerBaseResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ClientContactResDto, { nullable: true })
-  clientContact!: ClientContactResDto | null;
+  @ClassFieldOptional(() => CustomerContactResDto, { nullable: true })
+  customerContact!: CustomerContactResDto | null;
 
   @Expose()
   @DateField({ description: 'Ngày đặt hàng' })

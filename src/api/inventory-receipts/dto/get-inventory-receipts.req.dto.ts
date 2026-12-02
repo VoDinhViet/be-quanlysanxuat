@@ -20,7 +20,7 @@ export class GetInventoryReceiptsReqDto extends PageOptionsDto {
   readonly supplierId?: string;
 
   @UUIDFieldOptional()
-  readonly clientId?: string;
+  readonly customerId?: string;
 
   @UUIDFieldOptional()
   readonly productionOrderId?: string;

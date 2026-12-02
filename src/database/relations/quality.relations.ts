@@ -45,9 +45,9 @@ export const qualityRelations = defineRelationsPart(schema, (r) => ({
       to: r.items.id,
       optional: false,
     }),
-    client: r.one.clients({
-      from: r.ncrs.clientId,
-      to: r.clients.id,
+    customer: r.one.customers({
+      from: r.ncrs.customerId,
+      to: r.customers.id,
     }),
     order: r.one.orders({
       from: r.ncrs.orderId,
@@ -101,9 +101,9 @@ export const qualityRelations = defineRelationsPart(schema, (r) => ({
       from: r.qualityInspections.supplierId,
       to: r.suppliers.id,
     }),
-    client: r.one.clients({
-      from: r.qualityInspections.clientId,
-      to: r.clients.id,
+    customer: r.one.customers({
+      from: r.qualityInspections.customerId,
+      to: r.customers.id,
     }),
     productionJob: r.one.productionJobs({
       from: r.qualityInspections.productionJobId,

@@ -95,7 +95,7 @@ describe('OutboundOrdersController', () => {
     });
 
     it('passes the body and the caller user id when creating', async () => {
-      const body = { clientId: 'client-id' } as never;
+      const body = { customerId: 'customer-id' } as never;
 
       await controller.createOutboundOrder(body, caller);
 

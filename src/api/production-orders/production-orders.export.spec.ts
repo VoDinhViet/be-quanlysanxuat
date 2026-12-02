@@ -9,7 +9,7 @@ const exportedProductionOrder = (
 ): ProductionOrderExport => ({
   code: 'LSX0005',
   orderCode: 'SO-1',
-  clientName: 'Khách A',
+  customerName: 'Khách A',
   orderDate: new Date('2026-11-01T20:00:00Z'),
   dueDate: new Date('2026-12-15T00:00:00Z'),
   status: ProductionOrderStatus.PENDING,
@@ -57,7 +57,7 @@ describe('PRODUCTION_ORDER_EXPORT_COLUMNS', () => {
   it('keeps null for the optional text fields', () => {
     const productionOrder = exportedProductionOrder({
       code: null,
-      clientName: null,
+      customerName: null,
       note: null,
       productionOrderNote: null,
       creatorName: null,

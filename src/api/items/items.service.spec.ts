@@ -29,7 +29,7 @@ const userId = 'user-id';
 const itemId = 'item-id';
 const newItemId = 'new-item-id';
 const unitId = 'unit-id';
-const clientId = 'client-id';
+const customerId = 'customer-id';
 const supplierId = 'supplier-id';
 const itemCategoryId = 'item-category-id';
 const imageFileId = 'image-file-id';
@@ -44,7 +44,7 @@ const storedItem = {
   status: ItemStatus.ACTIVE,
   note: null,
   imageFile: null,
-  client: { id: clientId, code: 'KH01', revision: 'R01', name: 'Khách' },
+  customer: { id: customerId, code: 'KH01', revision: 'R01', name: 'Khách' },
   unit: { id: unitId, code: 'CAI', name: 'Cái', type: 'QUANTITY' },
   supplier: null,
   itemCategory: null,
@@ -63,7 +63,7 @@ const storedItem = {
   clonedFrom: null,
   files: [],
   // Cột thô của bảng, không có trong DTO trả về.
-  clientId,
+  customerId,
   unitId,
   createdBy: 'secret-creator-id',
   deletedAt: null,
@@ -95,7 +95,7 @@ describe('ItemsService', () => {
     query: {
       items: { findFirst: jest.Mock; findMany: jest.Mock };
       units: { findFirst: jest.Mock };
-      clients: { findFirst: jest.Mock };
+      customers: { findFirst: jest.Mock };
       suppliers: { findFirst: jest.Mock };
     };
   };
@@ -127,7 +127,9 @@ describe('ItemsService', () => {
       query: {
         items: { findFirst: jest.fn(), findMany: jest.fn() },
         units: { findFirst: jest.fn().mockResolvedValue({ id: unitId }) },
-        clients: { findFirst: jest.fn().mockResolvedValue({ id: clientId }) },
+        customers: {
+          findFirst: jest.fn().mockResolvedValue({ id: customerId }),
+        },
         suppliers: {
           findFirst: jest.fn().mockResolvedValue({ id: supplierId }),
         },
@@ -255,12 +257,12 @@ describe('ItemsService', () => {
         image: null,
       });
       expect(item).not.toHaveProperty('createdBy');
-      expect(item).not.toHaveProperty('clientId');
+      expect(item).not.toHaveProperty('customerId');
     });
   });
 
   describe('createItem', () => {
-    const fgBody = { name: 'Khung máy', unitId, clientId };
+    const fgBody = { name: 'Khung máy', unitId, customerId };
     const directBody = {
       name: 'Bu lông',
       unitId,
@@ -280,7 +282,7 @@ describe('ItemsService', () => {
           code: 'SP0042',
           name: 'Khung máy',
           unitId,
-          clientId,
+          customerId,
           createdBy: userId,
         }),
       );
@@ -300,13 +302,13 @@ describe('ItemsService', () => {
       );
     });
 
-    it('creates a DIRECT item with its own code and without a client', async () => {
+    it('creates a DIRECT item with its own code and without a customer', async () => {
       mockDb.query.items.findFirst.mockResolvedValue(undefined);
 
       await service.createItem(directBody, userId);
 
       expect(generateDocumentCode).not.toHaveBeenCalled();
-      expect(mockDb.query.clients.findFirst).not.toHaveBeenCalled();
+      expect(mockDb.query.customers.findFirst).not.toHaveBeenCalled();
       expect(itemInsertValues).toHaveBeenCalledWith(
         expect.objectContaining({ code: 'BL-01', type: ItemType.DIRECT }),
       );
@@ -339,7 +341,7 @@ describe('ItemsService', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('checks the code before the client, so a taken code wins over a missing client', async () => {
+    it('checks the code before the customer, so a taken code wins over a missing customer', async () => {
       mockDb.query.items.findFirst.mockResolvedValue({ id: 'other-item' });
 
       await expect(
@@ -347,7 +349,7 @@ describe('ItemsService', () => {
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E008 } });
     });
 
-    it('rejects a finished good without a client with 422 E295 before looking up the unit', async () => {
+    it('rejects a finished good without a customer with 422 E295 before looking up the unit', async () => {
       await expect(
         service.createItem({ name: 'Khung', unitId }, userId),
       ).rejects.toMatchObject({
@@ -358,7 +360,7 @@ describe('ItemsService', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects an explicit FG type without a client the same way', async () => {
+    it('rejects an explicit FG type without a customer the same way', async () => {
       await expect(
         service.createItem(
           { name: 'Khung', unitId, type: ItemType.FG },
@@ -375,9 +377,9 @@ describe('ItemsService', () => {
         {},
       ],
       [
-        'client',
+        'customer',
         ErrorCode.E009,
-        (db: typeof mockDb) => db.query.clients.findFirst,
+        (db: typeof mockDb) => db.query.customers.findFirst,
         {},
       ],
       [
@@ -572,8 +574,8 @@ describe('ItemsService', () => {
       ],
       [
         ErrorCode.E009,
-        { clientId: 'missing-client' },
-        (db: typeof mockDb) => db.query.clients.findFirst,
+        { customerId: 'missing-customer' },
+        (db: typeof mockDb) => db.query.customers.findFirst,
       ],
       [
         ErrorCode.E019,

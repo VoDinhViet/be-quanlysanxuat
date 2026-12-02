@@ -11,7 +11,7 @@ export class GetProductionExecutionOperationsReqDto {
   readonly q?: string;
 
   @UUIDFieldOptional({ description: 'Lọc theo khách hàng' })
-  readonly clientId?: string;
+  readonly customerId?: string;
 
   @DateFieldOptional({ description: 'Filter: order.dueDate >= startDate' })
   readonly startDate?: Date;

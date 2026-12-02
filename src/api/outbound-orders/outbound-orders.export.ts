@@ -9,8 +9,8 @@ import {
 
 export interface OutboundOrderExport {
   code: string;
-  clientName: string;
-  clientCode: string;
+  customerName: string;
+  customerCode: string;
   fulfillmentDate: Date;
   fulfillmentType: FulfillmentType;
   status: OutboundOrderStatus;
@@ -48,8 +48,8 @@ const FULFILLMENT_TYPE_LABELS: Record<FulfillmentType, string> = {
 export const OUTBOUND_ORDER_EXPORT_COLUMNS: ExcelColumn<OutboundOrderExport>[] =
   [
     { header: 'Mã DO', value: (row) => row.code },
-    { header: 'Khách hàng', value: (row) => row.clientName, width: 25 },
-    { header: 'Mã khách hàng', value: (row) => row.clientCode },
+    { header: 'Khách hàng', value: (row) => row.customerName, width: 25 },
+    { header: 'Mã khách hàng', value: (row) => row.customerCode },
     {
       header: 'Ngày giao',
       value: (row) => format(row.fulfillmentDate, 'dd/MM/yyyy', { in: vnZone }),

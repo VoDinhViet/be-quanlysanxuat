@@ -17,7 +17,7 @@ export class CreateNcrReqDto {
   readonly itemId!: string;
 
   @UUIDFieldOptional({ description: 'Khách hàng — bắt buộc với NCR-KH' })
-  readonly clientId?: string;
+  readonly customerId?: string;
 
   @UUIDFieldOptional({
     description: 'Đơn hàng liên quan — cần có mới tạo được LSX phụ',

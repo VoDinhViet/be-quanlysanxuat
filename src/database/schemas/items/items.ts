@@ -10,7 +10,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { clients } from '../clients/clients';
+import { customers } from '../customers/customers';
 import { files } from '../core/files';
 import { suppliers } from '../suppliers/suppliers';
 import { units } from '../units/units';
@@ -80,7 +80,7 @@ export const items = pgTable(
     ),
     status: itemStatusEnum('status').notNull().default(ItemStatus.ACTIVE),
     note: varchar('note', { length: 1000 }),
-    clientId: uuid('client_id').references(() => clients.id, {
+    customerId: uuid('customer_id').references(() => customers.id, {
       onDelete: 'set null',
     }),
     unitId: uuid('unit_id')
@@ -123,7 +123,7 @@ export const items = pgTable(
     ...deletedAtColumn,
   },
   (table) => [
-    index('idx_items_client_id').on(table.clientId),
+    index('idx_items_customer_id').on(table.customerId),
     index('idx_items_unit_id').on(table.unitId),
     index('idx_items_supplier_id').on(table.supplierId),
     index('idx_items_item_category_id').on(table.itemCategoryId),

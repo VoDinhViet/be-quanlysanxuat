@@ -10,7 +10,7 @@ loadEnvFiles();
 /**
  * Wipe dữ liệu nghiệp vụ ở DB dev (orders, production, inventory, QC, purchasing...), giữ lại một
  * tài khoản đăng nhập (mặc định `admin`) cùng role/department/position của nó, và toàn bộ master
- * data (`items`, `units`, `operations`, `suppliers`, `clients`, `qc_aql_plans`...). Công cụ vận
+ * data (`items`, `units`, `operations`, `suppliers`, `customers`, `qc_aql_plans`...). Công cụ vận
  * hành một lần, không phải seed (`.claude/rules/seeds.md` chỉ áp cho `src/database/seeds/`).
  *
  * Mặc định dry-run — chỉ in ra sẽ xoá gì, không ghi. Cần `--yes` để chạy thật.
@@ -34,9 +34,9 @@ const KEEP_TABLES = [
   'supplier_representatives',
   'supplier_payment_info',
   'supplier_files',
-  'clients',
-  'client_groups',
-  'client_contacts',
+  'customers',
+  'customer_groups',
+  'customer_contacts',
   'qc_aql_plans',
   'qc_aql_rules',
 ] as const;

@@ -12,8 +12,8 @@ const exportedOrder = (
   overrides: Partial<OutboundOrderExport> = {},
 ): OutboundOrderExport => ({
   code: 'DO-261130-001',
-  clientName: 'Khách A',
-  clientCode: 'KH001',
+  customerName: 'Khách A',
+  customerCode: 'KH001',
   fulfillmentDate: new Date('2026-12-10T00:00:00Z'),
   fulfillmentType: FulfillmentType.STANDARD,
   status: OutboundOrderStatus.DRAFT,

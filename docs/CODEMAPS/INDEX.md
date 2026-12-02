@@ -15,7 +15,7 @@ Entry point for tracing the backend. A codemap is a map; the code is the source 
 |---|---|
 | `architecture.md` | main/app module, global guards and pipes, shared folders, file-split convention, how to add an endpoint |
 | `data.md` | schema groups, core FK chain, status enums, DB conventions, migrations |
-| `sales.md` | orders (SO), clients, client-groups, outbound-orders (DO), countries |
+| `sales.md` | orders (SO), customers, customer-groups, outbound-orders (DO), countries |
 | `purchasing.md` | purchase-requests, purchase-quotations, purchase-orders (DMH), purchase-notes, purchase-ledger, payment-requests, suppliers, supplier-groups |
 | `inventory.md` | inventory, inventory-receipts, inventory-issues, inventory-requisitions, inventory-adjustments, inventory-products, inventory-directs, supplier-returns |
 | `product-structure.md` | items, item-units, units, boms, bom-directs, bom-operations, operations, routings |
@@ -43,7 +43,7 @@ Entry point for tracing the backend. A codemap is a map; the code is the source 
 Each codemap keeps its own line convention; read the file's header lines. `production.md`, `sales.md` and the FE codemaps cite the controller handler-method line, `quality.md` and `integration.md` cite the route decorator line, service citations are the method definition line (or the exact statement line when it points into a body).
 
 ## Where each domain lives
-auth, users, roles, departments, positions: identity-access. clients, client-groups, countries, orders, outbound-orders: sales. suppliers, supplier-groups, purchase-requests, purchase-quotations, purchase-orders, purchase-notes, purchase-ledger, payment-requests: purchasing. inventory, inventory-adjustments, inventory-directs, inventory-issues, inventory-products, inventory-receipts, inventory-requisitions, supplier-returns: inventory. items, item-units, units, boms, bom-directs, bom-operations, operations, routings: product-structure. production-orders, production-jobs, production-execution, outsourcing-orders, outsourcing-receipts: production. iqc, oqc, ncrs: quality. reports, traces, files, health: integration. mcp: mcp.
+auth, users, roles, departments, positions: identity-access. customers, customer-groups, countries, orders, outbound-orders: sales. suppliers, supplier-groups, purchase-requests, purchase-quotations, purchase-orders, purchase-notes, purchase-ledger, payment-requests: purchasing. inventory, inventory-adjustments, inventory-directs, inventory-issues, inventory-products, inventory-receipts, inventory-requisitions, supplier-returns: inventory. items, item-units, units, boms, bom-directs, bom-operations, operations, routings: product-structure. production-orders, production-jobs, production-execution, outsourcing-orders, outsourcing-receipts: production. iqc, oqc, ncrs: quality. reports, traces, files, health: integration. mcp: mcp.
 
 ## Maintenance
 When a change adds or edits a route, a status transition, a table or a cross-domain call, update the matching codemap and refresh its `Generated:` header (`/ecc:update-codemaps` helps). The same rule is in `.claude/rules/project-overrides.md`.

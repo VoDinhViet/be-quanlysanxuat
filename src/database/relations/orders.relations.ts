@@ -28,13 +28,13 @@ export const ordersRelations = defineRelationsPart(schema, (r) => ({
     }),
   },
   orders: {
-    client: r.one.clients({
-      from: r.orders.clientId,
-      to: r.clients.id,
+    customer: r.one.customers({
+      from: r.orders.customerId,
+      to: r.customers.id,
     }),
-    clientContact: r.one.clientContacts({
-      from: r.orders.clientContactId,
-      to: r.clientContacts.id,
+    customerContact: r.one.customerContacts({
+      from: r.orders.customerContactId,
+      to: r.customerContacts.id,
     }),
     assignedUser: r.one.users({
       from: r.orders.assignedUserId,

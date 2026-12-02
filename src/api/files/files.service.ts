@@ -139,6 +139,9 @@ export class FilesService {
       { infer: true },
     );
 
+    if (file.size === 0) {
+      throw new AppException(ErrorCode.E351, HttpStatus.BAD_REQUEST);
+    }
     if (file.size > maxSize) {
       throw new AppException(ErrorCode.E017, HttpStatus.PAYLOAD_TOO_LARGE);
     }
@@ -146,8 +149,11 @@ export class FilesService {
     // Tin vào byte thật của file, không tin mimetype client khai (giả mạo được bằng cách đổi tên)
     // — đây là lý do validate ở đây thay vì qua `fileFilter` của Multer, thứ chỉ thấy mimetype khai.
     const detected = await detectFileType(file.buffer);
-    if (!detected || !allowedMimeTypes.includes(detected.mime)) {
-      throw new AppException(ErrorCode.E016, HttpStatus.BAD_REQUEST);
+    if (!detected) {
+      throw new AppException(ErrorCode.E352, HttpStatus.BAD_REQUEST);
+    }
+    if (!allowedMimeTypes.includes(detected.mime)) {
+      throw new AppException(ErrorCode.E350, HttpStatus.BAD_REQUEST);
     }
 
     const storageKey = this.buildStorageKey(detected.ext);

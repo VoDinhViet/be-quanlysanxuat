@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { asNumber, asText, TODAY } from '../../common/summary/summary.sql';
 import type { DbTransaction } from '../../database/database.type';
 import {
-  clients,
+  customers,
   items,
   orders,
   outsourcingOrderItems,
@@ -33,10 +33,10 @@ export function findOrderByCode(
       dueDate: asText(orders.dueDate),
       quantity: NO_NUMBER,
       parentCode: NO_TEXT,
-      note: sql<string | null>`${clients.name}`,
+      note: sql<string | null>`${customers.name}`,
     })
     .from(orders)
-    .innerJoin(clients, eq(clients.id, orders.clientId))
+    .innerJoin(customers, eq(customers.id, orders.customerId))
     .where(and(eq(orders.code, orderCode), isNull(orders.deletedAt)))
     .limit(1);
 }

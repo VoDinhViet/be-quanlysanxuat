@@ -94,7 +94,7 @@ class RequiredEnumAndUuidQueryDto {
 
 class PagedQueryDto extends PageOptionsDto {
   @StringFieldOptional()
-  readonly clientId?: string;
+  readonly customerId?: string;
 }
 
 class SummaryQueryDto {
@@ -126,7 +126,7 @@ describe('buildDtoShape', () => {
 
   it('includes the fields inherited from the base DTO', () => {
     expect(Object.keys(buildDtoShape(PagedQueryDto)).sort()).toEqual(
-      ['clientId', 'limit', 'order', 'page', 'q'].sort(),
+      ['customerId', 'limit', 'order', 'page', 'q'].sort(),
     );
   });
 

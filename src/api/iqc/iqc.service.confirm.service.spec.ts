@@ -182,20 +182,31 @@ describe('IqcService confirmIqc', () => {
       expectNoWrites();
     });
 
-    it.each([
-      QualityInspectionStatus.DRAFT,
-      QualityInspectionStatus.PENDING,
-      QualityInspectionStatus.COMPLETED,
-    ])('lets a %s IQC be confirmed again', async (status) => {
-      arrange({
-        inspection: { status },
-        lock: { status, startedAt: new Date(), attemptCount: 2 },
-      });
+    it('rejects a completed IQC with 409 E354 and writes nothing', async () => {
+      arrange({ inspection: { status: QualityInspectionStatus.COMPLETED } });
 
-      await service.confirmIqc(iqcId, { result: IqcResult.PASS }, userId);
-
-      expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+      expect(
+        await errorOf(
+          service.confirmIqc(iqcId, { result: IqcResult.PASS }, userId),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E354 });
+      expect(filesService.linkFiles).not.toHaveBeenCalled();
+      expectNoWrites();
     });
+
+    it.each([QualityInspectionStatus.DRAFT, QualityInspectionStatus.PENDING])(
+      'lets a %s IQC be confirmed again',
+      async (status) => {
+        arrange({
+          inspection: { status },
+          lock: { status, startedAt: new Date(), attemptCount: 2 },
+        });
+
+        await service.confirmIqc(iqcId, { result: IqcResult.PASS }, userId);
+
+        expect(mockDb.transaction).toHaveBeenCalledTimes(1);
+      },
+    );
 
     it.each([
       ['no disposition', undefined],
@@ -400,6 +411,18 @@ describe('IqcService confirmIqc', () => {
       expect(tx.update).not.toHaveBeenCalled();
     });
 
+    it('rejects with 409 E354 when a concurrent call already completed the row', async () => {
+      arrange({ lock: { status: QualityInspectionStatus.COMPLETED } });
+
+      expect(
+        await errorOf(
+          service.confirmIqc(iqcId, { result: IqcResult.PASS }, userId),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E354 });
+      expect(tx.insert).not.toHaveBeenCalled();
+      expect(tx.update).not.toHaveBeenCalled();
+    });
+
     it('rejects with 409 E159 when a concurrent call already moved the row to waiting-return', async () => {
       arrange({ lock: { status: QualityInspectionStatus.IN_PROGRESS } });
 
@@ -524,37 +547,24 @@ describe('IqcService confirmIqc', () => {
       );
     });
 
-    it('drops the disposition, its note and its evidence when the result is PASS', async () => {
+    it('rejects a disposition sent with a PASS result with 400 E139 and writes nothing', async () => {
       arrange();
 
-      await service.confirmIqc(
-        iqcId,
-        {
-          result: IqcResult.PASS,
-          disposition: IqcDisposition.RETURN,
-          dispositionNote: 'bỏ qua',
-          sortOkQty: undefined,
-          dispositionEvidenceFileIds: ['disposition-1'],
-        },
-        userId,
-      );
-
-      expect(attemptValues).toHaveBeenCalledWith(
-        expect.objectContaining({
-          disposition: null,
-          dispositionNote: null,
-          resultingStatus: QualityInspectionStatus.COMPLETED,
-        }),
-      );
-      expect(linkQcFiles).toHaveBeenLastCalledWith(
-        tx,
-        'attempt-id',
-        QualityEvidenceKind.DISPOSITION_EVIDENCE,
-        [],
-      );
       expect(
-        supplierReturnsService.createFromIqcDisposition,
-      ).not.toHaveBeenCalled();
+        await errorOf(
+          service.confirmIqc(
+            iqcId,
+            {
+              result: IqcResult.PASS,
+              disposition: IqcDisposition.RETURN,
+              dispositionNote: 'bỏ qua',
+            },
+            userId,
+          ),
+        ),
+      ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E139 });
+      expect(filesService.linkFiles).not.toHaveBeenCalled();
+      expectNoWrites();
     });
 
     it('keeps the sort split only for SORT', async () => {

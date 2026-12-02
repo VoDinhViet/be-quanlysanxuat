@@ -34,7 +34,7 @@ jest.mock('../../common/utils/document-sequence', () => ({
 
 const orderId = 'order-id';
 const userId = 'caller-user-id';
-const clientId = 'client-id';
+const customerId = 'customer-id';
 const itemId = 'item-id';
 
 type Write = {
@@ -49,8 +49,8 @@ describe('OrdersService (create, update, delete)', () => {
   let mockDb: {
     query: {
       orders: { findFirst: jest.Mock };
-      clients: { findFirst: jest.Mock };
-      clientContacts: { findFirst: jest.Mock };
+      customers: { findFirst: jest.Mock };
+      customerContacts: { findFirst: jest.Mock };
       users: { findFirst: jest.Mock };
       items: { findMany: jest.Mock };
       productionOrders: { findFirst: jest.Mock };
@@ -98,7 +98,7 @@ describe('OrdersService (create, update, delete)', () => {
     id: orderId,
     status: OrderStatus.DRAFT,
     currency: Currency.VND,
-    clientId,
+    customerId,
     orderDate: new Date('2026-11-30'),
     dueDate: new Date('2026-12-30'),
     ...overrides,
@@ -116,8 +116,8 @@ describe('OrdersService (create, update, delete)', () => {
     mockDb = {
       query: {
         orders: { findFirst: jest.fn() },
-        clients: { findFirst: jest.fn() },
-        clientContacts: { findFirst: jest.fn() },
+        customers: { findFirst: jest.fn() },
+        customerContacts: { findFirst: jest.fn() },
         users: { findFirst: jest.fn() },
         items: { findMany: jest.fn() },
         productionOrders: { findFirst: jest.fn() },
@@ -151,7 +151,7 @@ describe('OrdersService (create, update, delete)', () => {
     };
 
     beforeEach(() => {
-      mockDb.query.clients.findFirst.mockResolvedValue({ id: clientId });
+      mockDb.query.customers.findFirst.mockResolvedValue({ id: customerId });
       mockDb.query.items.findMany.mockResolvedValue([
         { id: itemId, type: ItemType.FG },
       ]);
@@ -210,7 +210,7 @@ describe('OrdersService (create, update, delete)', () => {
       });
     });
 
-    it('forces the exchange rate of a VND order to 1 whatever the client sent', async () => {
+    it('forces the exchange rate of a VND order to 1 whatever the customer sent', async () => {
       await service.createOrder(
         { ...newOrder, currency: Currency.VND, exchangeRate: 25000 },
         userId,
@@ -281,11 +281,11 @@ describe('OrdersService (create, update, delete)', () => {
       expect(writesTo(orderItems, 'insert')[0].values).toHaveLength(2);
     });
 
-    it('rejects a missing client with 404 E059 before anything is written', async () => {
-      mockDb.query.clients.findFirst.mockResolvedValue(undefined);
+    it('rejects a missing customer with 404 E059 before anything is written', async () => {
+      mockDb.query.customers.findFirst.mockResolvedValue(undefined);
 
       await expect(
-        service.createOrder({ ...newOrder, clientId }, userId),
+        service.createOrder({ ...newOrder, customerId }, userId),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E059 },
@@ -294,24 +294,24 @@ describe('OrdersService (create, update, delete)', () => {
       expect(filesService.linkFiles).not.toHaveBeenCalled();
     });
 
-    it('checks the client before the contact', async () => {
-      mockDb.query.clients.findFirst.mockResolvedValue(undefined);
+    it('checks the customer before the contact', async () => {
+      mockDb.query.customers.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.createOrder(
-          { ...newOrder, clientId, clientContactId: 'contact-id' },
+          { ...newOrder, customerId, customerContactId: 'contact-id' },
           userId,
         ),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E059 } });
-      expect(mockDb.query.clientContacts.findFirst).not.toHaveBeenCalled();
+      expect(mockDb.query.customerContacts.findFirst).not.toHaveBeenCalled();
     });
 
-    it('rejects a contact that does not belong to the client with 422 E275', async () => {
-      mockDb.query.clientContacts.findFirst.mockResolvedValue(undefined);
+    it('rejects a contact that does not belong to the customer with 422 E275', async () => {
+      mockDb.query.customerContacts.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.createOrder(
-          { ...newOrder, clientId, clientContactId: 'contact-id' },
+          { ...newOrder, customerId, customerContactId: 'contact-id' },
           userId,
         ),
       ).rejects.toMatchObject({
@@ -321,17 +321,17 @@ describe('OrdersService (create, update, delete)', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a contact on an order without a client with 422 E275', async () => {
+    it('rejects a contact on an order without a customer with 422 E275', async () => {
       await expect(
         service.createOrder(
-          { ...newOrder, clientContactId: 'contact-id' },
+          { ...newOrder, customerContactId: 'contact-id' },
           userId,
         ),
       ).rejects.toMatchObject({
         status: HttpStatus.UNPROCESSABLE_ENTITY,
         response: { errorCode: ErrorCode.E275 },
       });
-      expect(mockDb.query.clientContacts.findFirst).not.toHaveBeenCalled();
+      expect(mockDb.query.customerContacts.findFirst).not.toHaveBeenCalled();
     });
 
     it('rejects a missing sales staff with 404 E060', async () => {
@@ -435,7 +435,7 @@ describe('OrdersService (create, update, delete)', () => {
   describe('updateOrder', () => {
     beforeEach(() => {
       mockDb.query.orders.findFirst.mockResolvedValue(storedOrder());
-      mockDb.query.clients.findFirst.mockResolvedValue({ id: clientId });
+      mockDb.query.customers.findFirst.mockResolvedValue({ id: customerId });
       mockDb.query.items.findMany.mockResolvedValue([
         { id: itemId, type: ItemType.FG },
       ]);
@@ -546,33 +546,33 @@ describe('OrdersService (create, update, delete)', () => {
       expect(mockDb.query.productionOrders.findFirst).not.toHaveBeenCalled();
     });
 
-    it('rejects a missing client with 404 E059', async () => {
-      mockDb.query.clients.findFirst.mockResolvedValue(undefined);
+    it('rejects a missing customer with 404 E059', async () => {
+      mockDb.query.customers.findFirst.mockResolvedValue(undefined);
 
       await expect(
-        service.updateOrder(orderId, { clientId: 'other-client' }),
+        service.updateOrder(orderId, { customerId: 'other-customer' }),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E059 },
       });
     });
 
-    it('checks the contact against the stored client when the client is not changed', async () => {
-      mockDb.query.clientContacts.findFirst.mockResolvedValue({ id: 'c' });
+    it('checks the contact against the stored customer when the customer is not changed', async () => {
+      mockDb.query.customerContacts.findFirst.mockResolvedValue({ id: 'c' });
 
       await service.updateOrder(orderId, {
-        clientContactId: 'contact-id',
+        customerContactId: 'contact-id',
       });
 
-      expect(mockDb.query.clientContacts.findFirst).toHaveBeenCalledTimes(1);
+      expect(mockDb.query.customerContacts.findFirst).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects a contact of another client with 422 E275', async () => {
-      mockDb.query.clientContacts.findFirst.mockResolvedValue(undefined);
+    it('rejects a contact of another customer with 422 E275', async () => {
+      mockDb.query.customerContacts.findFirst.mockResolvedValue(undefined);
 
       await expect(
         service.updateOrder(orderId, {
-          clientContactId: 'contact-id',
+          customerContactId: 'contact-id',
         }),
       ).rejects.toMatchObject({
         status: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -580,14 +580,14 @@ describe('OrdersService (create, update, delete)', () => {
       });
     });
 
-    it('rejects a contact on an order with no client with 422 E275', async () => {
+    it('rejects a contact on an order with no customer with 422 E275', async () => {
       mockDb.query.orders.findFirst.mockResolvedValue(
-        storedOrder({ clientId: null }),
+        storedOrder({ customerId: null }),
       );
 
       await expect(
         service.updateOrder(orderId, {
-          clientContactId: 'contact-id',
+          customerContactId: 'contact-id',
         }),
       ).rejects.toMatchObject({
         response: { errorCode: ErrorCode.E275 },
@@ -618,19 +618,19 @@ describe('OrdersService (create, update, delete)', () => {
       });
     });
 
-    it('clears the contact when the client changes and no new contact is chosen', async () => {
-      await service.updateOrder(orderId, { clientId: 'other-client' });
+    it('clears the contact when the customer changes and no new contact is chosen', async () => {
+      await service.updateOrder(orderId, { customerId: 'other-customer' });
 
       expect(writesTo(orders, 'update')[0].values).toMatchObject({
-        clientContactId: null,
+        customerContactId: null,
       });
     });
 
-    it('keeps the contact when the client is sent unchanged', async () => {
-      await service.updateOrder(orderId, { clientId });
+    it('keeps the contact when the customer is sent unchanged', async () => {
+      await service.updateOrder(orderId, { customerId });
 
       expect(writesTo(orders, 'update')[0].values).not.toHaveProperty(
-        'clientContactId',
+        'customerContactId',
       );
     });
 

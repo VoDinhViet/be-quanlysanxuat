@@ -14,7 +14,7 @@ export class GetIqcsReqDto extends PageOptionsDto {
   readonly supplierId?: string;
 
   @UUIDFieldOptional({ description: 'Filter theo khách hàng gửi trả' })
-  readonly clientId?: string;
+  readonly customerId?: string;
 
   @EnumFieldOptional(() => IqcResult)
   readonly result?: IqcResult;

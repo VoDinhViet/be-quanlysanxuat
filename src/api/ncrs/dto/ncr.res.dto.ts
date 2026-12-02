@@ -12,7 +12,7 @@ import {
   StringFieldOptional,
   UUIDField,
 } from '../../../decorators/field.decorators';
-import { ClientRefResDto } from '../../clients/dto/client-ref.res.dto';
+import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
@@ -70,8 +70,8 @@ export class NcrResDto {
   item!: ItemRefResDto;
 
   @Expose()
-  @ClassFieldOptional(() => ClientRefResDto, { nullable: true })
-  client!: ClientRefResDto | null;
+  @ClassFieldOptional(() => CustomerRefResDto, { nullable: true })
+  customer!: CustomerRefResDto | null;
 
   @Expose()
   @ClassFieldOptional(() => NcrOrderResDto, { nullable: true })

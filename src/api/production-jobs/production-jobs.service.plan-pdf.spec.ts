@@ -49,7 +49,7 @@ const planRow = (overrides: Record<string, unknown> = {}) => ({
   ncrAction: null,
   item: { code: 'FG-1', name: 'Bàn ăn' },
   order: { code: 'SO001', dueDate: new Date('2026-12-20T00:00:00Z') },
-  client: { name: 'Công ty A' },
+  customer: { name: 'Công ty A' },
   ...overrides,
 });
 
@@ -168,10 +168,10 @@ describe('ProductionJobsService exportProductionPlanPdf', () => {
 
   it('lists each customer once and skips jobs without a customer', async () => {
     mockDb.select = chainableMock([
-      planRow({ client: { name: 'Công ty A' } }),
-      planRow({ client: null }),
-      planRow({ client: { name: 'Công ty B' } }),
-      planRow({ client: { name: 'Công ty A' } }),
+      planRow({ customer: { name: 'Công ty A' } }),
+      planRow({ customer: null }),
+      planRow({ customer: { name: 'Công ty B' } }),
+      planRow({ customer: { name: 'Công ty A' } }),
     ]);
 
     await service.exportProductionPlanPdf({ jobIds: ['job-1'] });

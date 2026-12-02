@@ -26,8 +26,8 @@ import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './redis/redis.module';
 import { StorageModule } from './storage/storage.module';
 import { AuthModule } from './api/auth/auth.module';
-import { ClientGroupsModule } from './api/client-groups/client-groups.module';
-import { ClientsModule } from './api/clients/clients.module';
+import { CustomerGroupsModule } from './api/customer-groups/customer-groups.module';
+import { CustomersModule } from './api/customers/customers.module';
 import { CountriesModule } from './api/countries/countries.module';
 import { DepartmentsModule } from './api/departments/departments.module';
 import { FilesModule } from './api/files/files.module';
@@ -107,8 +107,8 @@ import { UsersModule } from './api/users/users.module';
     StorageModule,
     AuthModule,
     UsersModule,
-    ClientsModule,
-    ClientGroupsModule,
+    CustomersModule,
+    CustomerGroupsModule,
     CountriesModule,
     UnitsModule,
     ItemCategoriesModule,

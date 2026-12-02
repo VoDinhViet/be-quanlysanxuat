@@ -110,7 +110,7 @@ const receiptEntity = (overrides: Record<string, unknown> = {}) => ({
     address: 'Hà Nội',
     taxCode: '0101',
   },
-  client: null,
+  customer: null,
   purchaseRequest: null,
   productionOrder: null,
   creatorBy: { fullName: 'Người lập' },
@@ -664,13 +664,13 @@ describe('InventoryReceiptsService reading', () => {
       });
     });
 
-    it('prints the customer block for a receipt with a client instead of a supplier', async () => {
+    it('prints the customer block for a receipt with a customer instead of a supplier', async () => {
       mockDb.query.inventoryReceipts.findFirst.mockResolvedValue(
         receiptEntity({
           receiptType: InventoryReceiptType.RETURN,
           reason: 'Khách trả',
           supplier: null,
-          client: { name: 'Khách B', address: null, taxCode: null },
+          customer: { name: 'Khách B', address: null, taxCode: null },
         }),
       );
 

@@ -114,7 +114,7 @@ describe('NcrsService reads', () => {
       )[0] as QueryMockArgs;
       expect(findArgs.with).toEqual({
         item: true,
-        client: true,
+        customer: true,
         order: true,
         productionJob: true,
         department: true,

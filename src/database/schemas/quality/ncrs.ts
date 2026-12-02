@@ -12,7 +12,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { clients } from '../clients/clients';
+import { customers } from '../customers/customers';
 import { departments } from '../core/departments';
 import { users } from '../identity-access/users';
 import { inventoryReceipts } from '../inventory/inventory-receipts';
@@ -104,7 +104,7 @@ export const ncrs = pgTable(
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),
-    clientId: uuid('client_id').references(() => clients.id, {
+    customerId: uuid('customer_id').references(() => customers.id, {
       onDelete: 'restrict',
     }),
     orderId: uuid('order_id').references(() => orders.id, {
@@ -160,7 +160,7 @@ export const ncrs = pgTable(
     index('idx_ncrs_inventory_receipt_id').on(table.inventoryReceiptId),
     index('idx_ncrs_production_job_id').on(table.productionJobId),
     index('idx_ncrs_item_id').on(table.itemId),
-    index('idx_ncrs_client_id').on(table.clientId),
+    index('idx_ncrs_customer_id').on(table.customerId),
     index('idx_ncrs_order_id').on(table.orderId),
     index('idx_ncrs_department_id').on(table.departmentId),
     index('idx_ncrs_parent_ncr_id').on(table.parentNcrId),
@@ -170,8 +170,8 @@ export const ncrs = pgTable(
       sql`ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND rework_qty + remake_qty <= ng_qty`,
     ),
     check(
-      'chk_ncrs_customer_client',
-      sql`type <> 'CUSTOMER' OR client_id IS NOT NULL`,
+      'chk_ncrs_customer_requires_customer',
+      sql`type <> 'CUSTOMER' OR customer_id IS NOT NULL`,
     ),
   ],
 );

@@ -1,4 +1,4 @@
-export * from './clients';
+export * from './customers';
 export * from './core';
 export * from './identity-access';
 export * from './inventory';

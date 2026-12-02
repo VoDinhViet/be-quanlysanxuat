@@ -6,7 +6,7 @@
 **Engine:** Postgres via postgres.js + drizzle-orm 1.0.0-rc.6 (pinned; ESM-only, loaded by Nest through `require(esm)` on Node 24). Companion: `docs/CODEMAPS/architecture.md`.
 
 ## Conventions
-- Soft delete (`deleted_at`) exists only on: `items`, `clients`, `operations`, `users`, `roles`, `suppliers`, `orders`. Every other table hard-deletes or is status-driven. Filter `deletedAt` in queries on those.
+- Soft delete (`deleted_at`) exists only on: `items`, `customers`, `operations`, `users`, `roles`, `suppliers`, `orders`. Every other table hard-deletes or is status-driven. Filter `deletedAt` in queries on those.
 - Quantities are `numeric(18,3, { mode: 'number' })` (e.g. `ncrs.ng_qty`, `purchase_order_items`); drizzle returns JS numbers.
 - Audit FKs (`created_by`, `approved_by`, `posted_by`, `sent_by`, ... ) point to `users.id`, not `credentials.id`. `credentials.user_id` (unique, restrict) links a login identity to a user and holds `role_id`; the JWT `sub` is the credential id.
 - Dates: `date` columns use `{ mode: 'date' }` and are compared as UTC midnight. "Today" for business rules is Vietnam time: `vnToday()` in `src/common/utils/time.ts` returns UTC-midnight of the `Asia/Ho_Chi_Minh` calendar day (plain `new Date()` is off by a day 00:00-06:59 VN). `VN_TODAY` constant lives in `reports.service.ts`. Timestamps are plain `timestamp` (no tz) and hold **UTC**: the app connection sets `TimeZone=UTC` (`database.module.ts`) so `DEFAULT now()` writes UTC. Show or group them in Vietnam time with `vnZone` (JS) or `vnTimestamp(column)` (raw SQL); a `timestamp` range filter converts the `yyyy-MM-dd` bounds with `startOfVnDay` / `exclusiveEndOfDay`, while `date` columns compare the parsed value directly.
@@ -18,11 +18,11 @@
 ## Tables by folder (`src/database/schemas/`)
 - Top level: `files` (uploaded file registry; `FileKind` IMAGE/DOCUMENT/EVIDENCE, `UploadType` per screen; `linked_at` set once a document references the file, `draft_expires_at` keeps an unlinked file for a saved form draft until that time, see integration.md files flow), `document_sequences` (unused, to be dropped), `departments`, `positions`, `countries`, `operations` (+ `operation_assignments`).
 - `identity-access/`: `users` (profile; `user_status`, gender), `credentials` (login, role link), `roles` (permission code sets).
-- `clients/`: `clients`, `client_groups`, `client_contacts`.
+- `customers/`: `customers`, `customer_groups`, `customer_contacts`.
 - `suppliers/`: `suppliers`, `supplier_groups`, `supplier_files`, `supplier_representatives`, `supplier_payment_info`.
 - `units/`: `units` (`unit_type`, `unit_status`); item-specific conversion in `items/item_units`.
 - `items/`: `items` (types FG/DIRECT, code + revision; nullable `item_category_id` -> `item_categories`, restrict), `item_categories` (code unique; seeded by migration 0240), `item_files`, `item_units`, `boms`, `bom_items` (`bom_node_type`: COMPONENT/DIRECT), `bom_operations`, `routing_operations` (these three plus `bom_items` soft-delete via `deleted_at`/`deleted_by`), `item_operation_logs` (`item_operation_log_action`: CREATED/COPIED/UPDATED/DELETED/DELETED_WITH_PART; `item_operation_step_level`: ROUTING/PART; append-only history of an item's steps, filterable by `step_id`, `operation_id`, `bom_item_id`; rows built by `buildItemOperationLog`).
-- `orders/`: `orders` (sales order SO, FK `client_id`, `assigned_user_id`), `order_items` (FK `order_id`, `item_id`), `order_files`.
+- `orders/`: `orders` (sales order SO, FK `customer_id`, `assigned_user_id`), `order_items` (FK `order_id`, `item_id`), `order_files`.
 - `production/`: `production_orders` (LSX; FK `order_id`, optional `ncr_id`), `production_order_items` (FK `production_order_id`, `order_item_id`, `item_id`), `production_order_logs`, `production_jobs` (JOB; FK `production_order_id`, `item_id`), `production_job_items`, `production_job_units`, `production_job_bom_items` (snapshot of BOM), `production_job_operations` (FK `production_job_id`, `operation_id`, bom item; self FK `successor_id` = next stage, set once at snapshot), `production_job_operation_reports` (+ `_report_files`), `production_job_issues`, `production_job_logs`, `production_job_notes` (append-only).
 - `quality/`: `quality_inspections` (IQC and OQC in one table, `inspection_no`), `quality_inspection_results`, `quality_inspection_evidences` (`quality_evidence_kind`), `ncrs`, `ncr_logs`, `ncr_cost_lines` (`ncr_cost_kind`), `quality-enums.ts`.
 - `inventory/`: `inventory_receipts` (+ `_items`, `inventory_receipt_files`), `inventory_issues` (+ `_items`, `inventory_issue_files`), `inventory_adjustments` (+ `_items`), `inventory_requisitions` (+ `_items`), `inventory_transactions` (ledger, only POSTED docs write), `inventory_balances` (per item), `outbound_orders` (+ `_items`), `outsourcing_orders` (+ `_items`), `outsourcing_receipts` (+ `_items`), `supplier_returns` (+ `supplier_return_files`), `inventory-documents.ts` (shared status enum).
@@ -32,7 +32,7 @@
 ## Core chain (ASCII ER)
 
 ```
-clients --< orders (SO) --< order_items
+customers --< orders (SO) --< order_items
               |                 |
               v                 v
         production_orders (LSX) --< production_order_items (order_item_id)
@@ -45,7 +45,7 @@ clients --< orders (SO) --< order_items
    quality_inspections (OQC)  --(production_job_id, production_job_operation_id)
               |  ncr_id <-> ncrs.quality_inspection_id (origin OQC screening NG)
               v
-            ncrs --(production_job_id, order_id, client_id, parent_ncr_id self FK)
+            ncrs --(production_job_id, order_id, customer_id, parent_ncr_id self FK)
               |--< ncr_logs, ncr_cost_lines
 
 purchase_requests (PR) --< purchase_request_items

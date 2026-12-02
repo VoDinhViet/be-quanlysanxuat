@@ -19,7 +19,7 @@ export enum ErrorCode {
   // Trùng cặp `(code, revision)`, không phải `code` riêng lẻ — cùng `code` được phép ở nhiều
   // `revision` khác nhau (`docs/CODEMAPS/product-structure.md`).
   E008 = 'item.error.code_exists',
-  E009 = 'client.error.not_found',
+  E009 = 'customer.error.not_found',
   // E010 (product_group.error.not_found) stays reserved — nhóm hàng hoá (product_groups/
   // material_groups) bị bỏ hẳn khi gộp `items`; `type` là thứ
   // duy nhất phân loại.
@@ -40,9 +40,9 @@ export enum ErrorCode {
   E022 = 'supplier.error.tax_code_exists',
   // Only throw site is SuppliersService (country ref on a supplier).
   E023 = 'country.error.not_found',
-  E024 = 'client.error.code_exists',
-  E025 = 'client.error.tax_code_exists',
-  E026 = 'client_group.error.not_found',
+  E024 = 'customer.error.code_exists',
+  E025 = 'customer.error.tax_code_exists',
+  E026 = 'customer_group.error.not_found',
   E027 = 'role.error.not_found',
   E028 = 'role.error.code_exists',
   E029 = 'role.error.in_use',
@@ -57,10 +57,10 @@ export enum ErrorCode {
   // E037 (material_group.error.not_found) stays reserved — nhóm hàng hoá bỏ hẳn, cùng lý do E010.
   // E038/E039 (material_group.error.code_exists/in_use) stay reserved with their original
   // meanings — the resource they'd guard no longer exists.
-  // E040 (material.error.client_required) stays reserved — `MaterialType` (INTERNAL/CLIENT) bị bỏ
-  // khi gộp `items`; `clientId` giờ là field tự do, không còn ràng buộc theo `type`.
+  // E040 (material.error.customer_required) stays reserved — `MaterialType` (INTERNAL/CUSTOMER) bị bỏ
+  // khi gộp `items`; `customerId` giờ là field tự do, không còn ràng buộc theo `type`.
   // E041 (material.has_transactions) stays reserved — xoá item giờ luôn là soft delete
-  // (`deletedAt`), không còn kiểm "đang được dùng" trước khi xoá, cùng khuôn `clients`/`orders`/
+  // (`deletedAt`), không còn kiểm "đang được dùng" trước khi xoá, cùng khuôn `customers`/`orders`/
   // `suppliers`.
   E042 = 'file.error.not_found',
   // E043 (unit.error.scope_mismatch) stays reserved — `unit_scopes` bị bỏ, đơn vị tính giờ dùng
@@ -103,10 +103,10 @@ export enum ErrorCode {
   // Nghỉ hưu — `orders.code` không còn nhận giá trị tay từ client, luôn sinh qua
   // `generateDocumentCode` (`docs/CODEMAPS/architecture.md`). Giữ comment, không tái sử dụng số.
   E058 = 'order.error.code_exists',
-  // Client/staff/item refs on an order. Retired when the module was pared down to a header-only
+  // Customer/staff/item refs on an order. Retired when the module was pared down to a header-only
   // table on 2026-07-27, restored with their original meanings the same day when the module was
   // re-expanded — so no client ever saw these codes point at anything else.
-  E059 = 'order.error.client_not_found',
+  E059 = 'order.error.customer_not_found',
   E060 = 'order.error.staff_not_found',
   E061 = 'order.error.item_not_found',
   // E062 (routing_operation.error.bom_item_not_found) stays reserved — routing as-used theo node
@@ -398,9 +398,9 @@ export enum ErrorCode {
   // trước ném khi dòng PO đã bị huỷ (`order_items.status = CANCELLED`), đơn đã xoá mềm, hoặc đơn
   // chưa/không còn ở trạng thái được phép giao (`AWAITING_PRODUCTION`/`IN_PROGRESS`).
   E191 = 'outbound_order.error.order_item_not_deliverable',
-  // E192 (outbound_order.error.client_mismatch) dự phòng — cùng lý do bỏ như E188; trước ném khi
-  // `order_items` trỏ tới một đơn có `clientId` khác `clientId` của header DO.
-  E192 = 'outbound_order.error.client_mismatch',
+  // E192 (outbound_order.error.customer_mismatch) dự phòng — cùng lý do bỏ như E188; trước ném khi
+  // `order_items` trỏ tới một đơn có `customerId` khác `customerId` của header DO.
+  E192 = 'outbound_order.error.customer_mismatch',
   // E193 (outbound_order.error.quantity_exceeds_ordered) dự phòng — cùng lý do bỏ như E188; trước
   // ném khi SL dòng vượt SL đặt của `order_items` đó (`order_items.quantity`).
   E193 = 'outbound_order.error.quantity_exceeds_ordered',
@@ -537,8 +537,8 @@ export enum ErrorCode {
   // `POST /items/:itemId/bom/items` thêm cùng `itemId` hai lần dưới cùng một node cha — chỉ còn
   // ý nghĩa cho node DIRECT (COMPONENT không có `itemId`).
   E245 = 'bom_item.error.duplicate',
-  // `DELETE /clients/:id` khi còn `orders`/`outbound_orders` trỏ tới.
-  E246 = 'client.error.in_use',
+  // `DELETE /customers/:id` khi còn `orders`/`outbound_orders` trỏ tới.
+  E246 = 'customer.error.in_use',
   // `DELETE /suppliers/:id` khi còn chứng từ mua hàng/gia công trỏ tới.
   E247 = 'supplier.error.in_use',
   // `DELETE /operations/:id` khi còn `routing_operations`/`bom_operations` trỏ tới.
@@ -557,9 +557,9 @@ export enum ErrorCode {
   // báo thêm để đạt `completedDate`, kéo theo cả Job kẹt qua gate `E210`, BUG-035 phát hiện
   // 2026-08-27). Giữ comment, không tái sử dụng số.
   E252 = 'production_job_operation.error.completed_plus_rejected_exceeds_planned',
-  // `POST`/`PATCH inventory-receipts` khi cả `supplierId` lẫn `clientId` cùng có giá trị — hai
+  // `POST`/`PATCH inventory-receipts` khi cả `supplierId` lẫn `customerId` cùng có giá trị — hai
   // nguồn loại trừ lẫn nhau (BUG-038).
-  E253 = 'inventory_receipt.error.supplier_client_exclusive',
+  E253 = 'inventory_receipt.error.supplier_customer_exclusive',
   // `POST .../confirm` (IQC) chọn `disposition = SORT`/`RETURN` cho dòng IQC sinh từ phiếu nhập
   // RETURN gắn khách hàng (không có `supplierId`) — không có phiếu trả-lại-khách để tự sinh, QC
   // chỉ được chọn `CONCESSION` (BUG-065).
@@ -617,8 +617,8 @@ export enum ErrorCode {
   E273 = 'bom_item.error.parent_not_leaf',
   // Puppeteer render PDF lỗi cả sau khi thử khởi động lại browser 1 lần — Chromium crash liên tục.
   E274 = 'purchase_order.error.pdf_render_failed',
-  // `clientContactId` trên đơn hàng không tồn tại hoặc không thuộc khách hàng của đơn.
-  E275 = 'order.error.client_contact_invalid',
+  // `customerContactId` trên đơn hàng không tồn tại hoặc không thuộc khách hàng của đơn.
+  E275 = 'order.error.customer_contact_invalid',
   // `POST /items` với `type=DIRECT` mà thiếu `code` — mã vật tư do người dùng tự đặt, không tự sinh.
   E276 = 'item.error.direct_code_required',
   // `POST /items/:itemId/copy` trên FG mà thiếu `revision` — FG giữ nguyên mã nên revision là thứ duy nhất phân biệt.
@@ -659,7 +659,7 @@ export enum ErrorCode {
   // Phiếu nhập `OTHER` không được gắn PO, NCC, khách hàng, dòng PO hay Job — đó là nhập từ đối tác, thuộc loại khác.
   E294 = 'inventory_receipt.error.other_no_partner',
   // Tạo sản phẩm (FG) mà không chọn khách hàng — vật tư (DIRECT) dùng chung bảng nên không bị ràng buộc này.
-  E295 = 'item.error.client_required',
+  E295 = 'item.error.customer_required',
   // Đánh dấu mua/không mua một dòng đề xuất khi đề xuất chưa `APPROVED` — chỉ chọn được sau khi duyệt.
   E298 = 'purchase_request.error.not_approved',
   // Đánh dấu không mua một dòng đề xuất đang nằm trong báo giá nháp/chờ duyệt — huỷ hoặc sửa RFQ trước.
@@ -673,7 +673,7 @@ export enum ErrorCode {
   // `reworkQty + remakeQty` vượt `ngQty` của NCR.
   E303 = 'ncr.error.quantity_exceeds_ng',
   // NCR khách hàng (NCR-KH) thiếu khách hàng.
-  E304 = 'ncr.error.client_required',
+  E304 = 'ncr.error.customer_required',
   // Tạo LSX phụ từ NCR không có đơn hàng liên quan (NCR-KH phải chọn SO).
   E305 = 'ncr.error.order_required',
   // NCR đã có LSX phụ cho hướng xử lý này.
@@ -752,6 +752,24 @@ export enum ErrorCode {
   E344 = 'outsourcing_order.error.operation_not_outsourced',
   // `reworkOperationIds` của NCR chứa công đoạn không nằm trong `GET /ncrs/:id/operations`.
   E345 = 'ncr.error.rework_operation_invalid',
+  // Báo cáo công đoạn có cả `completedQuantityDelta` và `rejectedQuantityDelta` bằng 0.
+  E346 = 'production_job_operation.error.quantity_required',
+  // OQC sàng lọc: `sortOkQuantity + sortNgQuantity` khác SL kiểm.
+  E347 = 'oqc_inspection.error.sort_quantity_mismatch',
+  // OQC sàng lọc (`SORT`) thiếu `sortOkQuantity` hoặc `sortNgQuantity`.
+  E348 = 'oqc_inspection.error.sort_quantity_required',
+  // `PATCH /ncrs/:id` đổi `ngQuantity` của NCR tự sinh từ OQC FAIL — chỉ NCR tạo tay mới sửa được.
+  E349 = 'ncr.error.auto_generated_not_editable',
+  // Upload: đuôi/MIME không thuộc loại được phép của `type`.
+  E350 = 'upload.error.file_type_not_allowed',
+  // Upload: file 0 byte.
+  E351 = 'upload.error.file_empty',
+  // Upload: nội dung file (magic bytes) không khớp đuôi.
+  E352 = 'upload.error.file_content_mismatch',
+  // OQC kết quả FAIL có tách SL sàng lọc nhưng `disposition` không phải `SORT`.
+  E353 = 'oqc_inspection.error.sort_quantity_not_allowed',
+  // Xác nhận lại hoặc sửa phiếu IQC đã `COMPLETED` — kết quả khoá cứng khi phiếu đã hoàn tất.
+  E354 = 'iqc_inspection.error.already_completed',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

@@ -12,8 +12,8 @@ export class GetItemsReqDto extends PageOptionsDto {
   @EnumFieldOptional(() => ItemType, { each: true })
   readonly type?: ItemType[];
 
-  @UUIDFieldOptional({ description: 'Filter by client id' })
-  readonly clientId?: string;
+  @UUIDFieldOptional({ description: 'Filter by customer id' })
+  readonly customerId?: string;
 
   @UUIDFieldOptional({ description: 'Filter by supplier id (DIRECT)' })
   readonly supplierId?: string;

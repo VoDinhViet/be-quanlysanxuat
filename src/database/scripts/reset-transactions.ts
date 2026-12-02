@@ -9,7 +9,7 @@ loadEnvFiles();
 
 /**
  * Wipe chứng từ giao dịch (đơn hàng, LSX, kho, mua hàng, QC) trên một DB đang chạy thật, giữ
- * nguyên toàn bộ master data (items/BOM/routing, clients, suppliers, units, item_units, operations,
+ * nguyên toàn bộ master data (items/BOM/routing, customers, suppliers, units, item_units, operations,
  * countries) và toàn bộ tài khoản đăng nhập. Khác `reset-data.ts` (chỉ dùng
  * cho dev, wipe gần hết trừ 1 admin): công cụ này CHO PHÉP chạy trên `NODE_ENV=production`, nên
  * đổi hẳn cơ chế an toàn — hai danh sách bảng tường minh + fail-closed thay vì suy ra động, và
@@ -32,9 +32,9 @@ const KEEP_TABLES = [
   'item_units',
   'item_categories',
   'operations',
-  'client_groups',
-  'clients',
-  'client_contacts',
+  'customer_groups',
+  'customers',
+  'customer_contacts',
   'supplier_groups',
   'suppliers',
   'supplier_files',

@@ -18,7 +18,7 @@ import {
   StringFieldOptional,
   UUIDField,
 } from '../../../decorators/field.decorators';
-import { ClientRefResDto } from '../../clients/dto/client-ref.res.dto';
+import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto';
 import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto';
 import { ItemUnitRefResDto } from '../../items/dto/item-unit-ref.res.dto';
 import { OutsourcingReceiptRefResDto } from '../../outsourcing-receipts/dto/outsourcing-receipt-ref.res.dto';
@@ -72,16 +72,16 @@ export class IqcResDto {
   @ClassFieldOptional(() => SupplierRefResDto, {
     nullable: true,
     description:
-      'null khi dòng sinh từ phiếu nhập RETURN gắn khách hàng — xem client',
+      'null khi dòng sinh từ phiếu nhập RETURN gắn khách hàng — xem customer',
   })
   supplier!: SupplierRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ClientRefResDto, {
+  @ClassFieldOptional(() => CustomerRefResDto, {
     nullable: true,
     description: 'Khách hàng gửi trả — loại trừ lẫn nhau với supplier',
   })
-  client!: ClientRefResDto | null;
+  customer!: CustomerRefResDto | null;
 
   @Expose()
   @StringField({

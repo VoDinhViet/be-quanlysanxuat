@@ -11,7 +11,7 @@ export interface InventoryIssueExport {
   code: string;
   requisitionCode: string | null;
   outboundOrderCode: string | null;
-  clientName: string | null;
+  customerName: string | null;
   issueDate: Date;
   issueType: InventoryIssueType;
   departmentName: string | null;
@@ -46,7 +46,7 @@ export const INVENTORY_ISSUE_EXPORT_COLUMNS: ExcelColumn<InventoryIssueExport>[]
     { header: 'Mã DO', value: (issue) => issue.outboundOrderCode },
     {
       header: 'Khách hàng',
-      value: (issue) => issue.clientName,
+      value: (issue) => issue.customerName,
       width: 30,
     },
     {

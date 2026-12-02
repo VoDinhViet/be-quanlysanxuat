@@ -588,7 +588,7 @@ describe('ProductionJobsService operations', () => {
         ),
       ).resolves.toEqual({
         status: HttpStatus.NOT_FOUND,
-        errorCode: ErrorCode.E082,
+        errorCode: ErrorCode.E091,
       });
     });
   });

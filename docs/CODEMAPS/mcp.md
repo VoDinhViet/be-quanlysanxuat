@@ -30,11 +30,11 @@ Read-only Model Context Protocol endpoint for the company's internal chat agent.
 - Startup log `mcp_tools_registered count=137 excluded=38 uncovered=0` (`reportRouteCoverage`). Every `GET` route is either in the catalog or matched by `MCP_EXCLUDED_ROUTES` (`M/catalog/excluded-routes.ts`: file downloads and import templates, UI dropdown routes, routes tied to the signed-in user (`SIGNED_IN_USER_PATHS`: `/users/me`, `/users/me/permissions`, `/reports/pending-approvals`; `SIGNED_IN_USER_CONTROLLERS`: `ProductionExecutionController`), and the infrastructure controllers `AppController`, `AuthController`, `FilesController`, `HealthController`, `McpController`); anything else logs `mcp_route_not_covered`.
 
 ## 4. Naming
-`[<domain>_]<entity>_<action>`, lowercase snake_case, <= 64 chars. The `sales` domain (clients, SO, DO) has no prefix because the old modules were never called that: its tools are named after the module (`client_list`, `order_list`, `outbound_order_list`, `order_trace_get`) and the catalog entries declare `domain: 'sales'`; every other tool starts with its domain. A name that does not start with a domain must declare one or the registry stops the app. Domains (the `?domains=` values): `sales`, `purchasing`, `inventory`, `product`, `production`, `quality`, `report`, `org`. Actions: `list` (filter and paginate), `get` (one document by uuid), `stats`, `summary`. Trace tools end in `_trace_get`. Detail lines are `line`, chain notes `note`, history `log`. The registry rejects a name outside this pattern.
+`[<domain>_]<entity>_<action>`, lowercase snake_case, <= 64 chars. The `sales` domain (customers, SO, DO) has no prefix because the old modules were never called that: its tools are named after the module (`customer_list`, `order_list`, `outbound_order_list`, `order_trace_get`) and the catalog entries declare `domain: 'sales'`; every other tool starts with its domain. A name that does not start with a domain must declare one or the registry stops the app. Domains (the `?domains=` values): `sales`, `purchasing`, `inventory`, `product`, `production`, `quality`, `report`, `org`. Actions: `list` (filter and paginate), `get` (one document by uuid), `stats`, `summary`. Trace tools end in `_trace_get`. Detail lines are `line`, chain notes `note`, history `log`. The registry rejects a name outside this pattern.
 
 | Domain | Tools | Catalog file |
 |---|---|---|
-| sales | 19 | `catalog/sales.catalog.ts` (clients, SO, DO) |
+| sales | 19 | `catalog/sales.catalog.ts` (customers, SO, DO) |
 | purchasing | 25 | `purchasing.catalog.ts` (suppliers, requests, RFQ, DMH, payment requests, ledger) |
 | inventory | 21 | `inventory.catalog.ts` (balances, ledger, receipts, issues, requisitions, adjustments, supplier returns) |
 | product | 15 | `product.catalog.ts` (items, BOM, routing, operations, categories, units) |
@@ -52,7 +52,7 @@ One vocabulary for every DTO behind a tool (also in `MCP_SERVER_INSTRUCTIONS`, `
 | Meaning | Key | Rule |
 |---|---|---|
 | The row itself | `id`, `code`, `name` | `code` is the document code (SO0010, DMH-00006) |
-| Another document the row points to | `<entity>Id`, `<entity>Code`, `<entity>Name` | `supplierId`, `orderCode`, `itemCode`, `clientName` |
+| Another document the row points to | `<entity>Id`, `<entity>Code`, `<entity>Name` | `supplierId`, `orderCode`, `itemCode`, `customerName` |
 | Number of rows | `<entity>Count` | `orderCount`, `jobCount`, `returnCount` |
 | Money | `totalValue` | VND, foreign-currency orders converted by `exchangeRate` |
 | Days past a due date | `daysOverdue` | >= 0, counted to "today" in Asia/Ho_Chi_Minh |

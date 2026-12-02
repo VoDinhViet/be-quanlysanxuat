@@ -147,7 +147,7 @@ describe('ProductionJobsService reads', () => {
       buyerPoNo: 'PO-1',
       item: { id: 'item-id', code: 'FG-1', name: 'Bàn', revision: 'B' },
       revision: 'B',
-      client: null,
+      customer: null,
       imageFile: null,
       quantity: 10,
       orderDate: new Date('2026-11-01T00:00:00Z'),

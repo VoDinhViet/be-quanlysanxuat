@@ -52,7 +52,7 @@ import { generateNcrCode } from './ncrs.write';
 
 const ncrListRelations = {
   item: true,
-  client: true,
+  customer: true,
   order: true,
   productionJob: true,
   department: true,
@@ -80,7 +80,7 @@ export class NcrsService {
         reqDto.departmentId
           ? eq(table.departmentId, reqDto.departmentId)
           : undefined,
-        reqDto.clientId ? eq(table.clientId, reqDto.clientId) : undefined,
+        reqDto.customerId ? eq(table.customerId, reqDto.customerId) : undefined,
       );
 
     const [pagedNcrs, [{ total }]] = await Promise.all([
@@ -176,7 +176,7 @@ export class NcrsService {
 
   async createNcr(reqDto: CreateNcrReqDto, userId: string): Promise<void> {
     if (reqDto.type === NcrType.CUSTOMER) {
-      if (!reqDto.clientId) {
+      if (!reqDto.customerId) {
         throw new AppException(ErrorCode.E304, HttpStatus.BAD_REQUEST);
       }
       if (!reqDto.departmentId) {
@@ -195,7 +195,7 @@ export class NcrsService {
           type: reqDto.type,
           originType: NcrOriginType.MANUAL,
           itemId: reqDto.itemId,
-          clientId: reqDto.clientId,
+          customerId: reqDto.customerId,
           orderId: reqDto.orderId,
           productionJobId: reqDto.productionJobId,
           departmentId: reqDto.departmentId,
@@ -217,11 +217,13 @@ export class NcrsService {
     const ncr = await this.ensureNcrExists(ncrId);
     this.ensureStatus(ncr, [NcrStatus.OPEN, NcrStatus.REJECTED]);
 
-    // `ngQty` của NCR sinh từ OQC là SL NG đã sàng lọc — không sửa tay.
-    const ngQty =
-      ncr.originType === NcrOriginType.MANUAL
-        ? (reqDto.ngQty ?? ncr.ngQty)
-        : ncr.ngQty;
+    // `ngQty` của NCR sinh từ OQC là SL NG đã sàng lọc — không sửa tay. Form gửi lại giá trị cũ thì
+    // bỏ qua, chỉ chặn khi đổi.
+    const isManual = ncr.originType === NcrOriginType.MANUAL;
+    if (!isManual && reqDto.ngQty !== undefined && reqDto.ngQty !== ncr.ngQty) {
+      throw new AppException(ErrorCode.E349, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+    const ngQty = isManual ? (reqDto.ngQty ?? ncr.ngQty) : ncr.ngQty;
     const reworkQty = reqDto.reworkQty ?? ncr.reworkQty;
     const remakeQty = reqDto.remakeQty ?? ncr.remakeQty;
     if (reworkQty + remakeQty > ngQty) {

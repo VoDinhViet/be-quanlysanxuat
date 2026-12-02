@@ -15,7 +15,7 @@ import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
 } from './inventory-documents';
-import { clients } from '../clients/clients';
+import { customers } from '../customers/customers';
 import { productionJobs } from '../production/production-jobs';
 import { productionOrders } from '../production/production-orders';
 import { purchaseRequests } from '../purchase-requests/purchase-requests';
@@ -59,20 +59,20 @@ export const receiptStockKindEnum = pgEnum('receipt_stock_kind', [
 
 export enum InventoryReceiptAssetType {
   COMPANY = 'COMPANY',
-  CLIENT = 'CLIENT',
+  CUSTOMER = 'CUSTOMER',
 }
 
 export const inventoryReceiptAssetTypeEnum = pgEnum(
   'inventory_receipt_asset_type',
-  [InventoryReceiptAssetType.COMPANY, InventoryReceiptAssetType.CLIENT],
+  [InventoryReceiptAssetType.COMPANY, InventoryReceiptAssetType.CUSTOMER],
 );
 
 /**
  * Phiếu nhập kho — header. `DRAFT` sửa/xoá tự do, không đụng tồn; chỉ `post` mới sinh
  * `inventory_transactions`/cập nhật `inventory_balances`, sau đó phiếu bất biến. `post` chạy từ
  * `PENDING_RECEIPT`, hoặc từ `PENDING_IQC`/`IQC_COMPLETED` khi mọi IQC đã `COMPLETED`
- * (`docs/CODEMAPS/inventory.md`). `supplierId`/`clientId` loại trừ lẫn nhau: nhập từ khách hàng
- * (`receiptType = RETURN`) dùng `clientId`, còn lại dùng `supplierId`.
+ * (`docs/CODEMAPS/inventory.md`). `supplierId`/`customerId` loại trừ lẫn nhau: nhập từ khách hàng
+ * (`receiptType = RETURN`) dùng `customerId`, còn lại dùng `supplierId`.
  */
 export const inventoryReceipts = pgTable(
   'inventory_receipts',
@@ -92,11 +92,11 @@ export const inventoryReceipts = pgTable(
       onDelete: 'set null',
     }),
     // Khách hàng gửi trả (`receiptType = RETURN`), loại trừ lẫn nhau với `supplierId`
-    // (`chk_inventory_receipts_supplier_client_exclusive`).
-    clientId: uuid('client_id').references(() => clients.id, {
+    // (`chk_inventory_receipts_supplier_customer_exclusive`).
+    customerId: uuid('customer_id').references(() => customers.id, {
       onDelete: 'set null',
     }),
-    // Nhãn phân loại tài sản, chọn tay độc lập với `clientId`; không tách tồn kho theo chủ sở hữu.
+    // Nhãn phân loại tài sản, chọn tay độc lập với `customerId`; không tách tồn kho theo chủ sở hữu.
     assetType: inventoryReceiptAssetTypeEnum('asset_type')
       .notNull()
       .default(InventoryReceiptAssetType.COMPANY),
@@ -141,7 +141,7 @@ export const inventoryReceipts = pgTable(
     index('idx_inventory_receipts_stock_kind').on(table.stockKind),
     index('idx_inventory_receipts_receipt_date').on(table.receiptDate),
     index('idx_inventory_receipts_supplier_id').on(table.supplierId),
-    index('idx_inventory_receipts_client_id').on(table.clientId),
+    index('idx_inventory_receipts_customer_id').on(table.customerId),
     index('idx_inventory_receipts_production_order_id').on(
       table.productionOrderId,
     ),
@@ -153,8 +153,8 @@ export const inventoryReceipts = pgTable(
     index('idx_inventory_receipts_confirmed_by').on(table.confirmedBy),
     index('idx_inventory_receipts_posted_by').on(table.postedBy),
     check(
-      'chk_inventory_receipts_supplier_client_exclusive',
-      sql`NOT (supplier_id IS NOT NULL AND client_id IS NOT NULL)`,
+      'chk_inventory_receipts_supplier_customer_exclusive',
+      sql`NOT (supplier_id IS NOT NULL AND customer_id IS NOT NULL)`,
     ),
   ],
 );

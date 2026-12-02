@@ -10,8 +10,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { clientContacts } from '../clients/client-contacts';
-import { clients } from '../clients/clients';
+import { customerContacts } from '../customers/customer-contacts';
+import { customers } from '../customers/customers';
 import {
   PaymentTerm,
   paymentTermEnum,
@@ -103,8 +103,8 @@ export const orders = pgTable(
   {
     ...idColumn,
     code: varchar('code', { length: 50 }).notNull().unique(),
-    // Nullable temporarily — see `CreateOrderReqDto.clientId`.
-    clientId: uuid('client_id').references(() => clients.id, {
+    // Nullable temporarily — see `CreateOrderReqDto.customerId`.
+    customerId: uuid('customer_id').references(() => customers.id, {
       onDelete: 'restrict',
     }),
     // Nhân viên kinh doanh phụ trách đơn — vai trò tổ chức, khác `createdBy` (ai bấm nút tạo đơn),
@@ -116,9 +116,9 @@ export const orders = pgTable(
     dueDate: date('due_date', { mode: 'date' }),
     // Số PO (Purchase Order) của khách hàng — user tự nhập, khác `code` là mã nội bộ hệ thống tạo.
     buyerPoNo: varchar('buyer_po_no', { length: 100 }),
-    // Người liên hệ của khách hàng cho đơn này — phải thuộc `clientId` (service kiểm tra).
-    clientContactId: uuid('client_contact_id').references(
-      () => clientContacts.id,
+    // Người liên hệ của khách hàng cho đơn này — phải thuộc `customerId` (service kiểm tra).
+    customerContactId: uuid('customer_contact_id').references(
+      () => customerContacts.id,
       { onDelete: 'set null' },
     ),
     // Người nhận hàng thật — có thể khác khách hàng đặt đơn (giao qua đại lý/đối tác).
@@ -199,8 +199,8 @@ export const orders = pgTable(
     ...deletedAtColumn,
   },
   (table) => [
-    index('idx_orders_client_id').on(table.clientId),
-    index('idx_orders_client_contact_id').on(table.clientContactId),
+    index('idx_orders_customer_id').on(table.customerId),
+    index('idx_orders_customer_contact_id').on(table.customerContactId),
     index('idx_orders_assigned_user_id').on(table.assignedUserId),
     index('idx_orders_created_by').on(table.createdBy),
     index('idx_orders_status')

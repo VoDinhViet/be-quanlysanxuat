@@ -20,5 +20,5 @@ paths:
 
 **DTOs**
 - Request DTOs use the field decorators in `src/decorators/field.decorators.ts` (`StringField`, `UUIDFieldOptional`, `EnumField`, ...), not raw class-validator.
-- Response DTOs are `@Exclude()` classes with `@Expose()` fields, built with `plainToInstance(..., { excludeExtraneousValues: true })`. Derive narrow DTOs with `PickType` (for example `ClientRefResDto`); this is also how sensitive columns are kept out of an output.
+- Response DTOs are `@Exclude()` classes with `@Expose()` fields, built with `plainToInstance(..., { excludeExtraneousValues: true })`. Derive narrow DTOs with `PickType` (for example `CustomerRefResDto`); this is also how sensitive columns are kept out of an output.
 - List endpoints extend `PageOptionsDto` (`limit`, `page`, `q`, `order`) and return `OffsetPaginatedDto` (`data`, `pagination.totalRecords`). There is **no maximum `limit`**, so callers that are not an HTTP client must cap it themselves.

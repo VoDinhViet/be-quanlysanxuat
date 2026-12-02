@@ -14,7 +14,7 @@ export class OverdueOrderResDto {
 
   @Expose()
   @StringField()
-  clientName!: string;
+  customerName!: string;
 
   @Expose()
   @StringField()

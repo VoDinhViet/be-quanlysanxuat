@@ -291,7 +291,7 @@ describe('InventoryReceiptsService create', () => {
           purchaseBody({
             receiptType: InventoryReceiptType.RETURN,
             supplierId: undefined,
-            clientId: 'client-id',
+            customerId: 'customer-id',
             reason: '  Khách trả lại  ',
           }),
         );
@@ -384,7 +384,7 @@ describe('InventoryReceiptsService create', () => {
     describe('references', () => {
       it.each([
         ['supplier', { supplierId: 'missing' }],
-        ['client', { supplierId: undefined, clientId: 'missing' }],
+        ['customer', { supplierId: undefined, customerId: 'missing' }],
         ['purchase request', { purchaseRequestId: 'missing' }],
         ['production order', { productionOrderId: 'missing' }],
         ['production job', { productionJobId: 'missing' }],
@@ -401,17 +401,17 @@ describe('InventoryReceiptsService create', () => {
         },
       );
 
-      it('reports a missing reference before the supplier/client conflict', async () => {
+      it('reports a missing reference before the supplier/customer conflict', async () => {
         mockDb.select.mockReturnValue(chainable([]));
 
         expect(
-          await errorOf(create(purchaseBody({ clientId: 'client-id' }))),
+          await errorOf(create(purchaseBody({ customerId: 'customer-id' }))),
         ).toMatchObject({ errorCode: ErrorCode.E107 });
       });
 
-      it('rejects a receipt with both a supplier and a client with 400 E253', async () => {
+      it('rejects a receipt with both a supplier and a customer with 400 E253', async () => {
         expect(
-          await errorOf(create(purchaseBody({ clientId: 'client-id' }))),
+          await errorOf(create(purchaseBody({ customerId: 'customer-id' }))),
         ).toEqual({
           status: HttpStatus.BAD_REQUEST,
           errorCode: ErrorCode.E253,
@@ -708,7 +708,7 @@ describe('InventoryReceiptsService create', () => {
 
       it.each([
         ['a supplier', { supplierId }],
-        ['a client', { clientId: 'client-id' }],
+        ['a customer', { customerId: 'customer-id' }],
         ['a production job', { productionJobId: 'job-id' }],
       ])('forbids %s with 400 E294', async (_, overrides) => {
         expect(await errorOf(create(otherBody(overrides)))).toEqual({

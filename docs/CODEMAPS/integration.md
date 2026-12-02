@@ -30,7 +30,7 @@ Traces (5), `@Controller('traces')`, all GET, all `@ApiAuth` (JWT), all return `
 |---|---|---|---|
 | /traces/order :19 -> `traceOrder` | `orderCode` | orders, production, purchasing, purchase-requests, iqc, oqc, outsourcing, inventory `:read` | SO -> LSX -> JOB -> unfinished operations, OQC, OS-OUT -> shortage purchase requests -> DMH -> receipts, IQC, supplier returns, payment requests |
 | /traces/purchase :42 -> `tracePurchase` | `code` (purchase request, DMH, receipt, IQC, supplier return or payment request) | purchasing, purchase-requests, iqc, inventory `:read` | both directions: request -> DMH -> receipt, IQC, return, payment |
-| /traces/supplier :61 -> `traceSupplier` | `supplier` (code or name keyword) | suppliers, purchasing, purchase-requests, iqc, orders, clients, outsourcing, inventory `:read` | open DMH, recent IQC failures, pending returns, open OS-OUT, SO waiting on those DMH |
+| /traces/supplier :61 -> `traceSupplier` | `supplier` (code or name keyword) | suppliers, purchasing, purchase-requests, iqc, orders, customers, outsourcing, inventory `:read` | open DMH, recent IQC failures, pending returns, open OS-OUT, SO waiting on those DMH |
 | /traces/item-supply :84 -> `traceItemSupply` | `itemCode` | items, inventory, purchase-requests, purchasing, suppliers `:read` | products whose BOM uses the item, open purchase requests and DMH |
 | /traces/item-structure :104 -> `traceItemStructure` | `itemCode` | items, inventory, operations `:read` | BOM tree and operations of a product |
 
@@ -75,5 +75,5 @@ Files flow (upload then link):
 
 ## 5. Cross-domain links
 - Reports read orders/SO, production (LSX, JOB), outsourcing, outbound (DO), inventory, purchasing and quality (IQC/OQC) tables directly; see `production.md`, `sales.md`, `purchasing.md`, `inventory.md`, `quality.md`. Reuses `PermissionsService` from `identity-access.md`.
-- Trace queries read orders, clients, production_*, outsourcing_orders, purchase_*, payment_requests, inventory_receipts/balances, supplier_returns, suppliers, items, boms, bom_operations and quality_inspections directly (plain functions in `T/*.query.ts`, no service of another module). `TracesModule` imports nothing; MCP wraps its controller through `ModuleRef`. Traces do not read the `ncrs` table; reports read it only for the two NCR counts of `getPendingApprovals`.
+- Trace queries read orders, customers, production_*, outsourcing_orders, purchase_*, payment_requests, inventory_receipts/balances, supplier_returns, suppliers, items, boms, bom_operations and quality_inspections directly (plain functions in `T/*.query.ts`, no service of another module). `TracesModule` imports nothing; MCP wraps its controller through `ModuleRef`. Traces do not read the `ncrs` table; reports read it only for the two NCR counts of `getPendingApprovals`.
 - `FilesService.linkFiles`/`deleteFileById` are called by consumer modules (users, items, orders, BOMs, quality); `FilesService` also reads `quality_inspection_evidences` (`quality.md`). `RedisModule` cache backs `PermissionsService` lookups (unverified), BullMQ queues are registered globally.

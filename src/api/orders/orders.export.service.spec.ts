@@ -62,8 +62,8 @@ describe('OrdersService (exports)', () => {
     const trackingLine = {
       itemCode: 'SP0001',
       buyerPoNo: 'PO-1',
-      clientCode: 'KH01',
-      clientName: 'Khách thử',
+      customerCode: 'KH01',
+      customerName: 'Khách thử',
       itemName: 'Sản phẩm thử',
       unitName: 'Cái',
       orderedQuantity: 2,
@@ -113,9 +113,9 @@ describe('OrdersService (exports)', () => {
       vatPercent: 10,
       vatAmount: 100,
       total: 1100,
-      clientCode: 'KH01',
-      clientName: 'Khách thử',
-      clientAddress: 'Hà Nội',
+      customerCode: 'KH01',
+      customerName: 'Khách thử',
+      customerAddress: 'Hà Nội',
       ...overrides,
     });
 
@@ -222,7 +222,7 @@ describe('OrdersService (exports)', () => {
       approverName: null,
       salesStaffName: 'Nhân viên KD',
       contactName: null,
-      client: null,
+      customer: null,
     };
 
     it('rejects an unknown order with 404 E057 before reading the lines', async () => {

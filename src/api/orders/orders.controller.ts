@@ -80,7 +80,7 @@ export class OrdersController {
   @ApiAuth({
     type: OrderValueSummaryResDto,
     summary:
-      'Order value and count grouped by month, client, status or salesperson',
+      'Order value and count grouped by month, customer, status or salesperson',
     isArray: true,
   })
   getOrderValueSummary(

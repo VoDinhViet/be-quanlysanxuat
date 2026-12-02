@@ -12,8 +12,8 @@ export class GetProductionOrdersReqDto extends PageOptionsDto {
   })
   readonly status?: ProductionOrderStatus;
 
-  @UUIDFieldOptional({ description: 'Filter by client id' })
-  readonly clientId?: string;
+  @UUIDFieldOptional({ description: 'Filter by customer id' })
+  readonly customerId?: string;
 
   @DateFieldOptional({ description: 'Filter: order.dueDate >= startDate' })
   readonly startDate?: Date;

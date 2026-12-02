@@ -20,7 +20,7 @@ const exportedItem: ItemExport = {
   type: ItemType.DIRECT,
   status: ItemStatus.INACTIVE,
   unitName: 'Cái',
-  clientName: null,
+  customerName: null,
   supplierName: 'Nhà cung cấp A',
   itemCategoryName: null,
   minStock: 12.5,

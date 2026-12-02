@@ -70,7 +70,7 @@ const receiptRow = (overrides: Record<string, unknown> = {}) => ({
   receiptType: InventoryReceiptType.PURCHASE,
   requiresIqc: false,
   supplierId,
-  clientId: null,
+  customerId: null,
   productionJobId: null,
   reason: null,
   ...overrides,
@@ -362,7 +362,7 @@ describe('InventoryReceiptsService confirm', () => {
       expect(createInspectionsFromReceipt).toHaveBeenCalledWith(tx, {
         inventoryReceiptId: receiptId,
         supplierId,
-        clientId: null,
+        customerId: null,
         reason: 'Hàng mẫu',
         inspectionDate: now,
         lines: [
@@ -427,12 +427,12 @@ describe('InventoryReceiptsService confirm', () => {
       ).toEqual(['po-1', 'po-2', null]);
     });
 
-    it('uses the client of a RETURN receipt as the source', async () => {
+    it('uses the customer of a RETURN receipt as the source', async () => {
       arrange(
         iqcReceipt({
           receiptType: InventoryReceiptType.RETURN,
           supplierId: null,
-          clientId: 'client-id',
+          customerId: 'customer-id',
         }),
       );
 
@@ -440,7 +440,10 @@ describe('InventoryReceiptsService confirm', () => {
 
       expect(createInspectionsFromReceipt).toHaveBeenCalledWith(
         tx,
-        expect.objectContaining({ supplierId: null, clientId: 'client-id' }),
+        expect.objectContaining({
+          supplierId: null,
+          customerId: 'customer-id',
+        }),
       );
     });
 
@@ -461,7 +464,7 @@ describe('InventoryReceiptsService confirm', () => {
         tx,
         expect.objectContaining({
           supplierId: 'po-supplier-id',
-          clientId: null,
+          customerId: null,
         }),
       );
     });
@@ -479,7 +482,7 @@ describe('InventoryReceiptsService confirm', () => {
 
       expect(createInspectionsFromReceipt).toHaveBeenCalledWith(
         tx,
-        expect.objectContaining({ supplierId: null, clientId: null }),
+        expect.objectContaining({ supplierId: null, customerId: null }),
       );
     });
 

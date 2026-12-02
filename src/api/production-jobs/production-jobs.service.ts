@@ -26,7 +26,7 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
-  clients,
+  customers,
   files,
   items,
   ncrs,
@@ -122,7 +122,7 @@ export class ProductionJobsService {
         ncrAction: productionOrders.ncrAction,
         item: getTableColumns(items),
         order: getTableColumns(orders),
-        client: getTableColumns(clients),
+        customer: getTableColumns(customers),
       })
       .from(productionJobs)
       .innerJoin(items, eq(items.id, productionJobs.itemId))
@@ -131,7 +131,7 @@ export class ProductionJobsService {
         eq(productionOrders.id, productionJobs.productionOrderId),
       )
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-      .leftJoin(clients, eq(clients.id, orders.clientId))
+      .leftJoin(customers, eq(customers.id, orders.customerId))
       .where(inArray(productionJobs.id, reqDto.jobIds))
       .orderBy(asc(orders.dueDate), asc(productionJobs.code));
 
@@ -140,7 +140,9 @@ export class ProductionJobsService {
     }
 
     const customerNames = [
-      ...new Set(jobRows.map((row) => row.client?.name ?? '').filter(Boolean)),
+      ...new Set(
+        jobRows.map((row) => row.customer?.name ?? '').filter(Boolean),
+      ),
     ];
     const totalQuantity = jobRows.reduce((sum, row) => sum + row.quantity, 0);
 
@@ -202,7 +204,7 @@ export class ProductionJobsService {
             revision: productionJobs.itemRevision,
           },
           revision: productionJobs.itemRevision,
-          client: getTableColumns(clients),
+          customer: getTableColumns(customers),
           imageFile: getTableColumns(files),
           quantity: productionJobs.quantity,
           orderDate: orders.orderDate,
@@ -216,7 +218,7 @@ export class ProductionJobsService {
           eq(productionOrders.id, productionJobs.productionOrderId),
         )
         .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-        .leftJoin(clients, eq(clients.id, orders.clientId))
+        .leftJoin(customers, eq(customers.id, orders.customerId))
         .innerJoin(items, eq(items.id, productionJobs.itemId))
         .leftJoin(files, eq(files.id, items.imageFileId))
         .where(where)
@@ -295,7 +297,7 @@ export class ProductionJobsService {
         ncrId: productionOrders.ncrId,
         ncrCode: ncrs.code,
         order: getTableColumns(orders),
-        client: getTableColumns(clients),
+        customer: getTableColumns(customers),
         itemId: productionJobs.itemId,
         quantity: productionJobs.quantity,
         status: productionJobs.status,
@@ -321,7 +323,7 @@ export class ProductionJobsService {
       )
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
       .leftJoin(ncrs, eq(ncrs.id, productionOrders.ncrId))
-      .leftJoin(clients, eq(clients.id, orders.clientId))
+      .leftJoin(customers, eq(customers.id, orders.customerId))
       .innerJoin(items, eq(items.id, productionJobs.itemId))
       .leftJoin(units, eq(units.id, items.unitId))
       .where(eq(productionJobs.id, jobId));
@@ -576,7 +578,7 @@ export class ProductionJobsService {
       .returning({ id: productionJobOperations.id });
 
     if (result.length === 0) {
-      throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
+      throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);
     }
   }
 
@@ -1078,7 +1080,9 @@ export class ProductionJobsService {
     return and(
       filters.orderId ? eq(orders.id, filters.orderId) : undefined,
       filters.itemId ? eq(productionJobs.itemId, filters.itemId) : undefined,
-      filters.clientId ? eq(orders.clientId, filters.clientId) : undefined,
+      filters.customerId
+        ? eq(orders.customerId, filters.customerId)
+        : undefined,
       filters.startDate ? gte(orders.dueDate, filters.startDate) : undefined,
       filters.endDate ? lte(orders.dueDate, filters.endDate) : undefined,
       keyword

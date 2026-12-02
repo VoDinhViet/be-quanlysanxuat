@@ -9,14 +9,14 @@ export class OrderTotalRangeReqDto extends DateRangeReqDto {
   @NumberFieldOptional({
     min: 0,
     description:
-      'Chỉ giữ tổng giá trị (quy VND) từ mức này trở lên (>=): của từng đơn, hoặc của từng khách trong kỳ khi groupBy=client (kể cả metric=count)',
+      'Chỉ giữ tổng giá trị (quy VND) từ mức này trở lên (>=): của từng đơn, hoặc của từng khách trong kỳ khi groupBy=customer (kể cả metric=count)',
   })
   readonly minTotal?: number;
 
   @NumberFieldOptional({
     min: 0,
     description:
-      'Chỉ giữ tổng giá trị (quy VND) dưới mức này (<): của từng đơn, hoặc của từng khách trong kỳ khi groupBy=client (kể cả metric=count)',
+      'Chỉ giữ tổng giá trị (quy VND) dưới mức này (<): của từng đơn, hoặc của từng khách trong kỳ khi groupBy=customer (kể cả metric=count)',
   })
   readonly maxTotal?: number;
 

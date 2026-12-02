@@ -15,7 +15,7 @@ export class ExportOutboundOrdersReqDto {
   readonly q?: string;
 
   @UUIDFieldOptional()
-  readonly clientId?: string;
+  readonly customerId?: string;
 
   @EnumFieldOptional(() => OutboundOrderStatus)
   readonly status?: OutboundOrderStatus;

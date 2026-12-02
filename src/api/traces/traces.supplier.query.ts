@@ -14,7 +14,7 @@ import {
 import { asNumber, asText } from '../../common/summary/summary.sql';
 import type { DbTransaction } from '../../database/database.type';
 import {
-  clients,
+  customers,
   InventoryDocumentStatus,
   orders,
   OrderStatus,
@@ -202,7 +202,7 @@ export function findOrdersWaitingOnPurchaseOrders(
       parentCode: sql<
         string | null
       >`string_agg(distinct ${purchaseOrders.code}, ', ')`,
-      note: sql<string | null>`${clients.name}`,
+      note: sql<string | null>`${customers.name}`,
     })
     .from(purchaseOrderItems)
     .innerJoin(
@@ -222,7 +222,7 @@ export function findOrdersWaitingOnPurchaseOrders(
       eq(productionOrders.id, purchaseRequests.productionOrderId),
     )
     .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-    .innerJoin(clients, eq(clients.id, orders.clientId))
+    .innerJoin(customers, eq(customers.id, orders.customerId))
     .where(
       and(
         inArray(purchaseOrderItems.purchaseOrderId, purchaseOrderIds),
@@ -230,7 +230,7 @@ export function findOrdersWaitingOnPurchaseOrders(
         notInArray(orders.status, CLOSED_ORDER_STATUSES),
       ),
     )
-    .groupBy(orders.id, clients.name)
+    .groupBy(orders.id, customers.name)
     .orderBy(asc(orders.dueDate))
     .limit(TRACE_STEP_LIMIT);
 }

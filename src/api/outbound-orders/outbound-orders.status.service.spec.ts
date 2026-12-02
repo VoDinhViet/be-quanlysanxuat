@@ -181,7 +181,7 @@ describe('OutboundOrdersService status transitions', () => {
     );
 
     it.each([OutboundOrderStatus.DRAFT, OutboundOrderStatus.REJECTED])(
-      'moves a %s document to PENDING_APPROVAL and records the sender',
+      'moves a %s document to PENDING_APPROVAL, records the sender and clears the rejection reason',
       async (status) => {
         queueSelects(lockedOutboundOrder(status), lines(5));
 
@@ -192,6 +192,7 @@ describe('OutboundOrdersService status transitions', () => {
           status: OutboundOrderStatus.PENDING_APPROVAL,
           sentBy: userId,
           sentAt: expect.any(Date) as Date,
+          rejectionReason: null,
         });
       },
     );

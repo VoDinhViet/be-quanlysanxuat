@@ -7,7 +7,7 @@ import { asText, TODAY } from '../../common/summary/summary.sql';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
 import {
-  clients,
+  customers,
   outboundOrders,
   OutboundOrderStatus,
 } from '../../database/schemas';
@@ -28,12 +28,12 @@ export class OutboundOrdersSummaryService {
       .select({
         id: outboundOrders.id,
         code: outboundOrders.code,
-        clientName: clients.name,
+        customerName: customers.name,
         fulfillmentDate: asText(outboundOrders.fulfillmentDate),
         daysRemaining: sql<number>`(${outboundOrders.fulfillmentDate} - ${TODAY})::int`,
       })
       .from(outboundOrders)
-      .innerJoin(clients, eq(clients.id, outboundOrders.clientId))
+      .innerJoin(customers, eq(customers.id, outboundOrders.customerId))
       .where(
         and(
           eq(outboundOrders.status, OutboundOrderStatus.PENDING_DELIVERY),

@@ -21,9 +21,9 @@ export class OrderValueSummaryResDto {
 
   @Expose()
   @StringFieldOptional({
-    description: 'Tên khách hàng; chỉ có khi groupBy=client',
+    description: 'Tên khách hàng; chỉ có khi groupBy=customer',
   })
-  clientName?: string;
+  customerName?: string;
 
   @Expose()
   @StringFieldOptional({

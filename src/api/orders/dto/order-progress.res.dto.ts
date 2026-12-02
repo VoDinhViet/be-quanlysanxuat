@@ -19,7 +19,7 @@ export class OrderProgressResDto {
 
   @Expose()
   @StringField()
-  clientName!: string;
+  customerName!: string;
 
   @Expose()
   @StringField()

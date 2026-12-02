@@ -55,7 +55,7 @@ describe('OrdersService (status flow)', () => {
       id: orderId,
       status,
       currency: 'VND',
-      clientId: null,
+      customerId: null,
     });
 
   const updateStatement = (table: unknown) => ({

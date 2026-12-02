@@ -1,44 +1,44 @@
-import { ClientGroupsController } from '../../client-groups/client-groups.controller';
-import { ClientsController } from '../../clients/clients.controller';
+import { CustomerGroupsController } from '../../customer-groups/customer-groups.controller';
+import { CustomersController } from '../../customers/customers.controller';
 import { OrdersController } from '../../orders/orders.controller';
 import { OutboundOrdersController } from '../../outbound-orders/outbound-orders.controller';
 import { defineMcpTool } from './define-mcp-tool';
 
 export const SALES_TOOLS = [
   defineMcpTool({
-    name: 'client_list',
+    name: 'customer_list',
     title: 'Danh sách khách hàng',
-    hint: 'Find customers (clients) by name or code; use it to get a clientId for order and delivery filters',
-    controller: ClientsController,
-    method: 'getClients',
+    hint: 'Find customers (customers) by name or code; use it to get a customerId for order and delivery filters',
+    controller: CustomersController,
+    method: 'getCustomers',
   }),
   defineMcpTool({
-    name: 'client_get',
+    name: 'customer_get',
     title: 'Chi tiết khách hàng',
-    hint: 'One customer by clientId, with tax code, group and status',
-    controller: ClientsController,
-    method: 'getClient',
+    hint: 'One customer by customerId, with tax code, group and status',
+    controller: CustomersController,
+    method: 'getCustomer',
   }),
   defineMcpTool({
-    name: 'client_status_stats',
+    name: 'customer_status_stats',
     title: 'Thống kê khách hàng theo trạng thái',
-    hint: 'Count of non-deleted customers (clients) per status (ACTIVE, PAUSED), optionally for one status',
-    controller: ClientsController,
-    method: 'getClientStatusStats',
+    hint: 'Count of non-deleted customers (customers) per status (ACTIVE, PAUSED), optionally for one status',
+    controller: CustomersController,
+    method: 'getCustomerStatusStats',
   }),
   defineMcpTool({
-    name: 'client_contact_list',
+    name: 'customer_contact_list',
     title: 'Người liên hệ của khách hàng',
-    hint: 'Contact persons of one customer by clientId',
-    controller: ClientsController,
-    method: 'getClientContacts',
+    hint: 'Contact persons of one customer by customerId',
+    controller: CustomersController,
+    method: 'getCustomerContacts',
   }),
   defineMcpTool({
-    name: 'client_group_list',
+    name: 'customer_group_list',
     title: 'Danh sách nhóm khách hàng',
-    hint: 'Customer groups, for filtering client_list by clientGroupId',
-    controller: ClientGroupsController,
-    method: 'getClientGroups',
+    hint: 'Customer groups, for filtering customer_list by customerGroupId',
+    controller: CustomerGroupsController,
+    method: 'getCustomerGroups',
   }),
   defineMcpTool({
     name: 'order_list',
@@ -71,7 +71,7 @@ export const SALES_TOOLS = [
   defineMcpTool({
     name: 'order_value_summary',
     title: 'Tổng hợp giá trị đơn hàng bán (SO)',
-    hint: 'Value and count of sales orders (SO) grouped by month, client, status or salesperson; use status=REJECTED with groupBy=status to count rejected orders',
+    hint: 'Value and count of sales orders (SO) grouped by month, customer, status or salesperson; use status=REJECTED with groupBy=status to count rejected orders',
     controller: OrdersController,
     method: 'getOrderValueSummary',
   }),

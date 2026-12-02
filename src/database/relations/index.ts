@@ -1,7 +1,7 @@
 import { defineRelations } from 'drizzle-orm';
 
 import * as schema from '../schemas';
-import { clientsRelations } from './clients.relations';
+import { customersRelations } from './customers.relations';
 import { coreRelations } from './core.relations';
 import { identityAccessRelations } from './identity-access.relations';
 import { inventoryRelations } from './inventory.relations';
@@ -19,7 +19,7 @@ import { suppliersRelations } from './suppliers.relations';
  */
 export const relations = {
   ...defineRelations(schema),
-  ...clientsRelations,
+  ...customersRelations,
   ...coreRelations,
   ...identityAccessRelations,
   ...inventoryRelations,

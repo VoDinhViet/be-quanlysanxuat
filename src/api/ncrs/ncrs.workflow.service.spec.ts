@@ -42,7 +42,7 @@ jest.mock('../../common/utils/document-sequence', () => ({
 const ncrId = 'ncr-id';
 const userId = 'user-id';
 const departmentId = 'department-id';
-const clientId = 'client-id';
+const customerId = 'customer-id';
 
 const errorOf = async (promise: Promise<unknown>) => {
   try {
@@ -183,7 +183,7 @@ describe('NcrsService workflow', () => {
           type: NcrType.INTERNAL,
           originType: NcrOriginType.MANUAL,
           itemId: 'item-id',
-          clientId: undefined,
+          customerId: undefined,
           orderId: 'order-id',
           productionJobId: 'job-id',
           departmentId: undefined,
@@ -208,18 +208,18 @@ describe('NcrsService workflow', () => {
       expect((inserts[0].values as { ngQty: number }).ngQty).toBe(0);
     });
 
-    it('creates a customer NCR when both client and department are given', async () => {
-      await create({ type: NcrType.CUSTOMER, clientId, departmentId });
+    it('creates a customer NCR when both customer and department are given', async () => {
+      await create({ type: NcrType.CUSTOMER, customerId, departmentId });
 
       expect(inserts[0].values).toMatchObject({
         type: NcrType.CUSTOMER,
-        clientId,
+        customerId,
         departmentId,
         originType: NcrOriginType.MANUAL,
       });
     });
 
-    it('rejects a customer NCR without a client with 400 E304 and writes nothing', async () => {
+    it('rejects a customer NCR without a customer with 400 E304 and writes nothing', async () => {
       expect(
         await errorOf(create({ type: NcrType.CUSTOMER, departmentId })),
       ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E304 });
@@ -229,12 +229,12 @@ describe('NcrsService workflow', () => {
 
     it('rejects a customer NCR without a department with 400 E302 and writes nothing', async () => {
       expect(
-        await errorOf(create({ type: NcrType.CUSTOMER, clientId })),
+        await errorOf(create({ type: NcrType.CUSTOMER, customerId })),
       ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E302 });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('reports the missing client before the missing department', async () => {
+    it('reports the missing customer before the missing department', async () => {
       expect(await errorOf(create({ type: NcrType.CUSTOMER }))).toEqual({
         status: HttpStatus.BAD_REQUEST,
         errorCode: ErrorCode.E304,
@@ -351,15 +351,27 @@ describe('NcrsService workflow', () => {
     });
 
     it.each([NcrOriginType.OQC, NcrOriginType.RECEIPT])(
-      'ignores a new NG quantity on an NCR that came from %s',
+      'rejects a changed NG quantity on an NCR that came from %s with 422 E349',
       async (originType) => {
         findNcr.mockResolvedValue(ncrRow({ originType, ngQty: 10 }));
 
-        await update({ ngQty: 99, reworkQty: 5 });
-
-        expect(ncrUpdates()[0]).toMatchObject({ ngQty: 10, reworkQty: 5 });
+        expect(await errorOf(update({ ngQty: 99, reworkQty: 5 }))).toEqual({
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          errorCode: ErrorCode.E349,
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
       },
     );
+
+    it('accepts the unchanged NG quantity resent for an OQC NCR', async () => {
+      findNcr.mockResolvedValue(
+        ncrRow({ originType: NcrOriginType.OQC, ngQty: 10 }),
+      );
+
+      await update({ ngQty: 10, reworkQty: 5 });
+
+      expect(ncrUpdates()[0]).toMatchObject({ ngQty: 10, reworkQty: 5 });
+    });
 
     it('rejects rework plus remake above the NG quantity with 400 E303', async () => {
       findNcr.mockResolvedValue(ncrRow({ ngQty: 10 }));
@@ -393,7 +405,7 @@ describe('NcrsService workflow', () => {
         ncrRow({ originType: NcrOriginType.OQC, ngQty: 4 }),
       );
 
-      expect(await errorOf(update({ ngQty: 50, reworkQty: 10 }))).toEqual({
+      expect(await errorOf(update({ reworkQty: 10 }))).toEqual({
         status: HttpStatus.BAD_REQUEST,
         errorCode: ErrorCode.E303,
       });

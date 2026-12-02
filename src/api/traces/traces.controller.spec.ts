@@ -101,7 +101,7 @@ describe('TracesController', () => {
         'purchase-requests:read',
         'iqc:read',
         'orders:read',
-        'clients:read',
+        'customers:read',
         'outsourcing:read',
         'inventory:read',
       ],

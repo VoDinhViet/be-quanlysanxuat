@@ -24,7 +24,7 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
-  clients,
+  customers,
   departments,
   InventoryDocumentStatus,
   InventoryIssueType,
@@ -187,7 +187,9 @@ export class InventoryIssuesService {
           productionJob: true,
           outboundOrder: {
             columns: { id: true, code: true },
-            with: { client: { columns: { id: true, code: true, name: true } } },
+            with: {
+              customer: { columns: { id: true, code: true, name: true } },
+            },
           },
           department: true,
           requesterBy: true,
@@ -302,7 +304,7 @@ export class InventoryIssuesService {
         code: inventoryIssues.code,
         note: inventoryIssues.note,
         outboundOrderCode: outboundOrders.code,
-        clientName: clients.name,
+        customerName: customers.name,
         issueDate: inventoryIssues.issueDate,
         issueType: inventoryIssues.issueType,
         departmentName: departments.name,
@@ -317,7 +319,7 @@ export class InventoryIssuesService {
         outboundOrders,
         eq(outboundOrders.id, inventoryIssues.outboundOrderId),
       )
-      .leftJoin(clients, eq(clients.id, outboundOrders.clientId))
+      .leftJoin(customers, eq(customers.id, outboundOrders.customerId))
       .leftJoin(departments, eq(departments.id, inventoryIssues.departmentId))
       .leftJoin(
         productionJobs,
@@ -395,7 +397,7 @@ export class InventoryIssuesService {
         productionJob: true,
         outboundOrder: {
           columns: { id: true, code: true },
-          with: { client: { columns: { id: true, code: true, name: true } } },
+          with: { customer: { columns: { id: true, code: true, name: true } } },
         },
         department: true,
         requesterBy: true,
