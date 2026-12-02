@@ -347,12 +347,14 @@ export class UsersService {
     // đăng nhập vẫn sửa được hồ sơ.
     const { credential, ...userFields } = reqDto;
 
-    const linkedCredential = credential
-      ? await this.db.query.credentials.findFirst({
-          where: { userId },
-          columns: { id: true },
-        })
-      : null;
+    const isResigning = reqDto.status === UserStatus.RESIGNED;
+    const linkedCredential =
+      credential || isResigning
+        ? await this.db.query.credentials.findFirst({
+            where: { userId },
+            columns: { id: true },
+          })
+        : null;
 
     if (credential) {
       await this.ensureCredentialChangeAllowed(
@@ -408,8 +410,12 @@ export class UsersService {
       );
     });
 
-    // Thu hồi sau khi commit để rollback không khóa phiên của một credential vẫn đang bật.
-    if (linkedCredential && credential?.credentialEnabled === false) {
+    // Thu hồi sau khi commit để rollback không khóa phiên của một credential vẫn đang bật. Nhân sự
+    // nghỉ việc cũng mất access token đang giữ ngay, không chờ hết hạn.
+    if (
+      linkedCredential &&
+      (credential?.credentialEnabled === false || isResigning)
+    ) {
       await this.authService.revokeCredentialSessions(linkedCredential.id);
     }
   }

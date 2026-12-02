@@ -5,6 +5,7 @@ import { compareSync } from 'bcryptjs';
 import { generateDocumentCode } from '../../common/utils/document-sequence';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
+import { UserStatus } from '../../database/schemas';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock';
 import { AuthService } from '../auth/auth.service';
 import { PermissionsService } from '../auth/permissions.service';
@@ -486,6 +487,34 @@ describe('UsersService', () => {
         actorCredentialId,
       );
 
+      expect(authService.revokeCredentialSessions).not.toHaveBeenCalled();
+    });
+
+    it('revokes the live sessions when the user is marked as resigned', async () => {
+      mockDb.query.users.findFirst.mockResolvedValue(existingUser);
+      mockDb.query.credentials.findFirst.mockResolvedValue({ id: 'cred-id' });
+
+      await service.updateUser(
+        userId,
+        { status: UserStatus.RESIGNED },
+        actorCredentialId,
+      );
+
+      expect(authService.revokeCredentialSessions).toHaveBeenCalledWith(
+        'cred-id',
+      );
+    });
+
+    it('does not look for a credential when the status stays working and no credential is sent', async () => {
+      mockDb.query.users.findFirst.mockResolvedValue(existingUser);
+
+      await service.updateUser(
+        userId,
+        { status: UserStatus.WORKING },
+        actorCredentialId,
+      );
+
+      expect(mockDb.query.credentials.findFirst).not.toHaveBeenCalled();
       expect(authService.revokeCredentialSessions).not.toHaveBeenCalled();
     });
   });
