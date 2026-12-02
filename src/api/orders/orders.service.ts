@@ -861,6 +861,9 @@ export class OrdersService {
         reqDto.dueDate ?? existing.dueDate,
       );
     }
+    if (reqDto.status === OrderStatus.PENDING_CONFIRMATION) {
+      await this.ensureOrderHasNormalItems(orderId, reqDto.items);
+    }
     if (reqDto.items !== undefined) {
       await this.ensureItemsNotLockedByProduction(orderId);
     }
@@ -956,6 +959,9 @@ export class OrdersService {
 
     const planItems =
       await this.productionOrdersService.getInitialPlanItems(orderId);
+    if (!planItems.length) {
+      throw new AppException(ErrorCode.E066, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
 
     await this.db.transaction(async (tx) => {
       // Điều kiện trạng thái nằm ngay trong UPDATE: hai người duyệt cùng lúc thì chỉ một bên ghi
@@ -1306,6 +1312,29 @@ export class OrdersService {
   private ensurePendingConfirmation(status: OrderStatus): void {
     if (status !== OrderStatus.PENDING_CONFIRMATION) {
       throw new AppException(ErrorCode.E074, HttpStatus.CONFLICT);
+    }
+  }
+
+  /** Đơn gửi duyệt phải có ít nhất một dòng `NORMAL` (`E066`): dòng trong request nếu có gửi `items`,
+   * không thì dòng đang lưu. */
+  private async ensureOrderHasNormalItems(
+    orderId: string,
+    requestedItems: OrderItemReqDto[] | undefined,
+  ): Promise<void> {
+    const hasNormalItem = requestedItems
+      ? requestedItems.some(
+          (item) =>
+            (item.status ?? OrderItemStatus.NORMAL) === OrderItemStatus.NORMAL,
+        )
+      : Boolean(
+          await this.db.query.orderItems.findFirst({
+            columns: { id: true },
+            where: { orderId, status: OrderItemStatus.NORMAL },
+          }),
+        );
+
+    if (!hasNormalItem) {
+      throw new AppException(ErrorCode.E066, HttpStatus.UNPROCESSABLE_ENTITY);
     }
   }
 

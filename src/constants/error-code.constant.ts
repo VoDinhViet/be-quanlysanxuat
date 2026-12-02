@@ -123,9 +123,8 @@ export enum ErrorCode {
   // A write (PATCH/DELETE) on an order that has reached a terminal state — `COMPLETED` or
   // `CANCELLED`. Every other status (`CONFIRMED`, `IN_PROGRESS`) stays editable.
   E065 = 'order.error.not_editable',
-  // E066 (order.error.no_items) stays reserved — it was `POST /orders/:id/confirm`'s
-  // zero-NORMAL-lines guard; that endpoint was removed 2026-07-27 along with `OrderStatus.DRAFT`
-  // (orders are `CONFIRMED` on creation, no separate confirm step). No current throw site uses it.
+  // Gửi duyệt hoặc duyệt đơn không có dòng `NORMAL` nào (đơn rỗng sinh LSX `COMPLETED` không Job).
+  E066 = 'order.error.no_items',
   // E067-E073 (stock_receipt.error.*: not_found, code_exists, product_not_found,
   // product_not_finished_good, insufficient_stock, invalid_order_item, reason_type_mismatch) stay
   // reserved — the whole `stock_receipts`/`stock_receipt_items` design (single-table receipt with

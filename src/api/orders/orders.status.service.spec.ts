@@ -3,7 +3,12 @@ import { Test } from '@nestjs/testing';
 
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
-import { orders, OrderStatus } from '../../database/schemas';
+import {
+  ItemType,
+  OrderItemStatus,
+  orders,
+  OrderStatus,
+} from '../../database/schemas';
 import { chainable } from '../../test-utils/chainable-mock';
 import { FilesService } from '../files/files.service';
 import { ProductionOrdersService } from '../production-orders/production-orders.service';
@@ -32,6 +37,8 @@ describe('OrdersService (status flow)', () => {
     query: {
       orders: { findFirst: jest.Mock };
       productionOrders: { findFirst: jest.Mock };
+      orderItems: { findFirst: jest.Mock };
+      items: { findMany: jest.Mock };
     };
     update: jest.Mock;
     transaction: jest.Mock;
@@ -69,6 +76,12 @@ describe('OrdersService (status flow)', () => {
       query: {
         orders: { findFirst: jest.fn() },
         productionOrders: { findFirst: jest.fn() },
+        orderItems: { findFirst: jest.fn().mockResolvedValue({ id: 'line' }) },
+        items: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'item', type: ItemType.FG }]),
+        },
       },
       update: jest.fn(updateStatement),
       transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) => {
@@ -234,6 +247,35 @@ describe('OrdersService (status flow)', () => {
       });
     });
 
+    it('rejects submitting an order with no stored lines with 422 E066 and writes nothing', async () => {
+      storedStatus(OrderStatus.DRAFT);
+      mockDb.query.orderItems.findFirst.mockResolvedValue(undefined);
+
+      await expect(
+        service.updateOrder(orderId, {
+          status: OrderStatus.PENDING_CONFIRMATION,
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E066 },
+      });
+      expect(writes).toHaveLength(0);
+    });
+
+    it('rejects submitting with items that are all cancelled lines with 422 E066', async () => {
+      storedStatus(OrderStatus.DRAFT);
+
+      await expect(
+        service.updateOrder(orderId, {
+          status: OrderStatus.PENDING_CONFIRMATION,
+          items: [
+            { itemId: 'item', quantity: 1, status: OrderItemStatus.CANCELLED },
+          ],
+        }),
+      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E066 } });
+      expect(writes).toHaveLength(0);
+    });
+
     it('keeps the status of a DRAFT order edited without a status', async () => {
       storedStatus(OrderStatus.DRAFT);
 
@@ -261,6 +303,20 @@ describe('OrdersService (status flow)', () => {
         [{ itemId: 'item' }],
         approverId,
       );
+    });
+
+    it('rejects approving an order with no lines with 422 E066 and plans nothing', async () => {
+      storedStatus(OrderStatus.PENDING_CONFIRMATION);
+      productionOrdersService.getInitialPlanItems.mockResolvedValue([]);
+
+      await expect(
+        service.approveOrder(orderId, approverId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        response: { errorCode: ErrorCode.E066 },
+      });
+      expect(productionOrdersService.seedPlan).not.toHaveBeenCalled();
+      expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
     it.each(
