@@ -60,7 +60,7 @@ import { UpdateUserReqDto } from './dto/update-user.req.dto';
 import { UserRefResDto } from './dto/user-ref.res.dto';
 import { UserResDto } from './dto/user.res.dto';
 import { USER_EXPORT_COLUMNS } from './users.export';
-import { containsPattern } from '../../common/utils/search';
+import { containsPattern, unaccentILike } from '../../common/utils/search';
 
 @Injectable()
 export class UsersService {
@@ -84,7 +84,12 @@ export class UsersService {
     const baseFilter = and(
       isNull(users.deletedAt),
       keyword
-        ? or(ilike(users.fullName, keyword), ilike(users.code, keyword))
+        ? or(
+            unaccentILike(users.fullName, keyword),
+            ilike(users.code, keyword),
+            ilike(credentials.email, keyword),
+            ilike(users.phoneNumber, keyword),
+          )
         : undefined,
       reqDto.status ? eq(users.status, reqDto.status) : undefined,
       reqDto.departmentId
@@ -150,8 +155,18 @@ export class UsersService {
     const where = and(
       isNull(users.deletedAt),
       keyword
-        ? or(ilike(users.fullName, keyword), ilike(users.code, keyword))
+        ? or(
+            unaccentILike(users.fullName, keyword),
+            ilike(users.code, keyword),
+            ilike(credentials.email, keyword),
+            ilike(users.phoneNumber, keyword),
+          )
         : undefined,
+      reqDto.status ? eq(users.status, reqDto.status) : undefined,
+      reqDto.departmentId
+        ? eq(users.departmentId, reqDto.departmentId)
+        : undefined,
+      reqDto.positionId ? eq(users.positionId, reqDto.positionId) : undefined,
       or(isNull(credentials.isProtected), eq(credentials.isProtected, false)),
     );
 
@@ -195,16 +210,20 @@ export class UsersService {
   }
 
   // Không đòi permission quản lý nhân sự: để các màn khác (vd. "Người phụ trách" trên PO) chọn
-  // được đồng nghiệp đang làm việc. `q` tìm theo code/fullName bằng `ilike`, giống `getUsers`.
+  // được đồng nghiệp đang làm việc. `q` tìm theo code hoặc fullName (không phân biệt dấu).
   async getUserOptions(reqDto: GetUserOptionsReqDto): Promise<UserRefResDto[]> {
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
 
     const entities = await this.db.query.users.findMany({
       where: {
         status: UserStatus.WORKING,
-        OR: keyword
-          ? [{ fullName: { ilike: keyword } }, { code: { ilike: keyword } }]
-          : EmptyFilter,
+        RAW: (table) =>
+          keyword
+            ? (or(
+                unaccentILike(table.fullName, keyword),
+                ilike(table.code, keyword),
+              ) ?? EmptyFilter)
+            : EmptyFilter,
       },
       orderBy: { fullName: 'asc' },
       limit: 100,

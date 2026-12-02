@@ -1,4 +1,4 @@
-<!-- Generated: 2026-12-01 | Files scanned: 34 | Token estimate: ~2590 -->
+<!-- Generated: 2026-12-02 | Files scanned: 34 | Token estimate: ~2650 -->
 
 # Identity & Access Codemap
 
@@ -38,9 +38,9 @@ Prefix: `/api` (`src/main.ts:53`), URI versioning on (`main.ts:59`) but no contr
 |---|---|---|---|
 | GET /users/me | JWT | getCurrentUser -> getCurrentUser (svc:212) | credentials, users, roles, files |
 | GET /users/me/permissions | JWT | getCurrentPermissions -> getCurrentPermissions (svc:247) | credentials, roles |
-| GET /users | users:update | getUsers -> getUsers (svc:73) | users, credentials, operation_assignments |
-| GET /users/options | JWT only | getUserOptions -> getUserOptions (svc:193) | users (max 100) |
-| GET /users/export | users:update | exportUsers -> exportUsers (svc:144) | users |
+| GET /users | users:update | getUsers -> getUsers (svc:77); `q` matches fullName (accent-insensitive), code, credentials.email, phoneNumber | users, credentials, operation_assignments |
+| GET /users/options | JWT only | getUserOptions -> getUserOptions (svc:214); `q` matches fullName (accent-insensitive) or code | users (max 100) |
+| GET /users/export | users:update | exportUsers -> exportUsers (svc:153); same `q` as the list plus `status`, `departmentId`, `positionId` | users, credentials |
 | GET /users/:userId | users:update | getUser -> getUser (svc:575) | users |
 | POST /users | users:create | createUser -> createUser (svc:268) | users, credentials (tx) |
 | PATCH /users/:userId | users:update | updateUser -> updateUser (svc:316); `credentialEnabled=false` calls `AuthService.revokeCredentialSessions`, which writes Redis `credential_disabled:<credentialId>` = now (TTL = access expiry) | users, credentials, Redis |
