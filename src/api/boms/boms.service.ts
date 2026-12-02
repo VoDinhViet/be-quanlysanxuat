@@ -44,9 +44,9 @@ import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto';
 
 /**
  * Cây BOM một item FG — `bom_items` chứa node COMPONENT (cấu trúc con, `code`/`name` riêng,
- * không trỏ item) lẫn lá DIRECT (trỏ `items`).
- * DIRECT luôn là lá: không được nhận con (`E052`) và không được gắn `bom_operations`
- * (`E063`); ngược lại, DIRECT chỉ được gắn vào node chưa có con COMPONENT (`E273`), trừ vật tư
+ * không trỏ item) lẫn lá SUPPLY (trỏ `items`).
+ * SUPPLY luôn là lá: không được nhận con (`E052`) và không được gắn `bom_operations`
+ * (`E063`); ngược lại, SUPPLY chỉ được gắn vào node chưa có con COMPONENT (`E273`), trừ vật tư
  * ngoài cấu trúc (`isOffStructure`).
  * Xem `docs/CODEMAPS/product-structure.md`.
  */
@@ -81,7 +81,7 @@ export class BomsService {
         parentId: bomItems.parentId,
         type: bomItems.type,
         itemId: bomItems.itemId,
-        // Node COMPONENT mang `code`/`name` trên chính dòng; node DIRECT đọc từ item được
+        // Node COMPONENT mang `code`/`name` trên chính dòng; node SUPPLY đọc từ item được
         // trỏ tới.
         code: sql<string>`coalesce(${bomItems.code}, ${items.code})`,
         name: sql<string>`coalesce(${bomItems.name}, ${items.name})`,
@@ -201,15 +201,15 @@ export class BomsService {
     userId: string,
   ): Promise<void> {
     const rootItem = await this.ensureItemExists(itemId);
-    if (rootItem.type === ItemType.DIRECT) {
+    if (rootItem.type === ItemType.SUPPLY) {
       throw new AppException(ErrorCode.E111, HttpStatus.BAD_REQUEST);
     }
 
     this.ensureBomItemShapeValid(reqDto);
-    if (reqDto.type === BomType.DIRECT) {
-      // `ensureBomItemShapeValid` đã đảm bảo DIRECT luôn kèm `itemId`.
-      const directItem = await this.ensureItemExists(reqDto.itemId!);
-      if (directItem.type !== ItemType.DIRECT) {
+    if (reqDto.type === BomType.SUPPLY) {
+      // `ensureBomItemShapeValid` đã đảm bảo SUPPLY luôn kèm `itemId`.
+      const supplyItem = await this.ensureItemExists(reqDto.itemId!);
+      if (supplyItem.type !== ItemType.SUPPLY) {
         throw new AppException(ErrorCode.E270, HttpStatus.BAD_REQUEST);
       }
     }
@@ -232,8 +232,8 @@ export class BomsService {
         itemId,
         reqDto.parentId,
       );
-      // DIRECT là lá — không được nhận node con.
-      if (parentBomItem.type === BomType.DIRECT) {
+      // SUPPLY là lá — không được nhận node con.
+      if (parentBomItem.type === BomType.SUPPLY) {
         throw new AppException(ErrorCode.E052, HttpStatus.BAD_REQUEST);
       }
       parentId = reqDto.parentId;
@@ -252,19 +252,19 @@ export class BomsService {
       );
       await this.lockBomStructure(tx, bomId);
 
-      if (reqDto.type === BomType.DIRECT) {
+      if (reqDto.type === BomType.SUPPLY) {
         if (!reqDto.isOffStructure) {
           await this.ensureParentHasNoComponents(tx, bomId, parentId);
         }
-        // `ensureBomItemShapeValid` đã đảm bảo DIRECT luôn kèm `itemId`.
-        await this.validateDirectUniqueness(
+        // `ensureBomItemShapeValid` đã đảm bảo SUPPLY luôn kèm `itemId`.
+        await this.validateSupplyUniqueness(
           tx,
           bomId,
           parentId,
           reqDto.itemId!,
         );
       } else {
-        await this.ensureParentHasNoDirectMaterials(tx, bomId, parentId);
+        await this.ensureParentHasNoSupplyMaterials(tx, bomId, parentId);
       }
 
       let parentLevel = 0;
@@ -299,7 +299,7 @@ export class BomsService {
     const bomItem = await this.ensureBomItemExists(itemId, bomItemId);
 
     if (
-      bomItem.type === BomType.DIRECT &&
+      bomItem.type === BomType.SUPPLY &&
       (reqDto.code !== undefined || reqDto.name !== undefined)
     ) {
       throw new AppException(ErrorCode.E271, HttpStatus.BAD_REQUEST);
@@ -484,11 +484,11 @@ export class BomsService {
     return item;
   }
 
-  /** Kiểm hình dạng node (DIRECT chỉ có `itemId`, COMPONENT chỉ có `code`+`name`) ở đây để trả
+  /** Kiểm hình dạng node (SUPPLY chỉ có `itemId`, COMPONENT chỉ có `code`+`name`) ở đây để trả
    * 400 thay vì để CHECK `chk_bom_items_node_shape` ở DB nổ thành 500. */
   private ensureBomItemShapeValid(payload: CreateBomItemReqDto): void {
     const isValid =
-      payload.type === BomType.DIRECT
+      payload.type === BomType.SUPPLY
         ? !!payload.itemId && payload.code == null && payload.name == null
         : !payload.itemId &&
           !!payload.code &&
@@ -500,7 +500,7 @@ export class BomsService {
     }
   }
 
-  /** ĐVT/ảnh riêng chỉ COMPONENT được gán — DIRECT đã có cả hai qua join item
+  /** ĐVT/ảnh riêng chỉ COMPONENT được gán — SUPPLY đã có cả hai qua join item
    * (`chk_bom_items_node_shape` chặn ở tầng DB, đây là kiểm sớm để trả 400 thay vì 500). */
   private ensureComponentOnlyFields(
     type: BomType,
@@ -514,7 +514,7 @@ export class BomsService {
     }
   }
 
-  /** COMPONENT bắt buộc SL nguyên (cấu trúc lắp ráp); DIRECT được phép SL lẻ (định mức
+  /** COMPONENT bắt buộc SL nguyên (cấu trúc lắp ráp); SUPPLY được phép SL lẻ (định mức
    * vật tư). */
   private ensureQuantityValid(type: BomType, quantity: number): void {
     if (type === BomType.COMPONENT && !Number.isInteger(quantity)) {
@@ -544,25 +544,25 @@ export class BomsService {
     }
   }
 
-  /** Thêm COMPONENT biến node cha thành node cấu trúc, nên node đó không được còn vật tư DIRECT khai
+  /** Thêm COMPONENT biến node cha thành node cấu trúc, nên node đó không được còn vật tư SUPPLY khai
    * trực tiếp (`E340`); người dùng xoá vật tư trước. Vật tư ngoài cấu trúc không bị tính. */
-  private async ensureParentHasNoDirectMaterials(
+  private async ensureParentHasNoSupplyMaterials(
     tx: DbTransaction,
     bomId: string,
     parentId: string | null,
   ): Promise<void> {
-    const directMaterial = await tx.query.bomItems.findFirst({
+    const supplyMaterial = await tx.query.bomItems.findFirst({
       columns: { id: true },
       where: {
         bomId,
         parentId: parentId ?? { isNull: true },
-        type: BomType.DIRECT,
+        type: BomType.SUPPLY,
         isOffStructure: false,
         deletedAt: { isNull: true },
       },
     });
 
-    if (directMaterial) {
+    if (supplyMaterial) {
       throw new AppException(ErrorCode.E340, HttpStatus.CONFLICT);
     }
   }
@@ -571,7 +571,7 @@ export class BomsService {
    * `parentId: null` nghĩa là ngay dưới Cấp 0 (không phải một node thật), lọc bằng `isNull` thay
    * vì so `=` (Postgres không khớp NULL với NULL qua `=`). Chạy trong `tx` của `createBomItem` vì
    * phải sau khi `getOrCreateBomId` resolve xong `bomId`. */
-  private async validateDirectUniqueness(
+  private async validateSupplyUniqueness(
     tx: DbTransaction,
     bomId: string,
     parentId: string | null,
@@ -593,8 +593,8 @@ export class BomsService {
   }
 
   /** Node cha (hoặc node chủ của công đoạn) phải thuộc đúng BOM của `itemId` — chặn
-   * `bomItemId` của cây item khác lọt qua. Trả `type` để caller tự kiểm DIRECT (lá không nhận con
-   * `E052`, không nhận công đoạn `E063`). Public vì `BomOperationsService` và `BomDirectsService`
+   * `bomItemId` của cây item khác lọt qua. Trả `type` để caller tự kiểm SUPPLY (lá không nhận con
+   * `E052`, không nhận công đoạn `E063`). Public vì `BomOperationsService` và `BomSuppliesService`
    * cũng cần. */
   async ensureParentBomItemExists(
     itemId: string,

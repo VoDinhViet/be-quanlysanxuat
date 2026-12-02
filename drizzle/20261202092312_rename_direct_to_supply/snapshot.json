@@ -1,0 +1,308 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a2d5ecfa-96fe-468a-ab62-8188c60f7193",
+  "prevIds": [
+    "de8d0a14-1234-423e-8558-aafd925dbf63"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "direct_grade"
+      ],
+      "writes": [
+        "s|col|public.items.direct_grade",
+        "n|col|public.items.direct_grade",
+        "s|col|public.items.supply_grade",
+        "n|col|public.items.supply_grade"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_off_structure_direct",
+        "n|ck|public.bom_items.chk_bom_items_off_structure_direct",
+        "n|con|public.bom_items.chk_bom_items_off_structure_direct",
+        "s|ck|public.bom_items.chk_bom_items_off_structure_supply",
+        "n|ck|public.bom_items.chk_bom_items_off_structure_supply",
+        "n|con|public.bom_items.chk_bom_items_off_structure_supply"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.is_off_structure",
+        "e|col|public.bom_items.type"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "upload_type"
+      ],
+      "writes": [
+        "s|enum|public.upload_type",
+        "n|enum|public.upload_type",
+        "e|enum|public.upload_type",
+        "n|type|public.upload_type",
+        "s|colprop|public.files.type.type",
+        "s|colprop|public.files.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.files.type"
+      ],
+      "sqlHash": "06f2a77bc85f4678"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_type"
+      ],
+      "writes": [
+        "s|enum|public.item_type",
+        "n|enum|public.item_type",
+        "e|enum|public.item_type",
+        "n|type|public.item_type",
+        "s|colprop|public.items.type.type",
+        "s|colprop|public.items.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.type"
+      ],
+      "sqlHash": "a0c2b99f35b5f115"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "bom_node_type"
+      ],
+      "writes": [
+        "s|enum|public.bom_node_type",
+        "n|enum|public.bom_node_type",
+        "e|enum|public.bom_node_type",
+        "n|type|public.bom_node_type",
+        "s|colprop|public.bom_items.type.type",
+        "s|colprop|public.bom_items.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type"
+      ],
+      "sqlHash": "b7be2475a3472301"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_bom_item_type"
+      ],
+      "writes": [
+        "s|enum|public.production_job_bom_item_type",
+        "n|enum|public.production_job_bom_item_type",
+        "e|enum|public.production_job_bom_item_type",
+        "n|type|public.production_job_bom_item_type",
+        "s|colprop|public.production_job_bom_items.item_type.type",
+        "s|colprop|public.production_job_bom_items.item_type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type"
+      ],
+      "sqlHash": "d71878b84dd40083"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.item_type",
+        "e|col|public.production_job_bom_items.item_type"
+      ],
+      "sqlHash": "552b50721919b4c4"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_node_shape"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.type",
+        "n|col|public.bom_items.item_id",
+        "n|col|public.bom_items.code",
+        "n|col|public.bom_items.name",
+        "n|col|public.bom_items.unit_id",
+        "n|col|public.bom_items.image_file_id",
+        "e|col|public.bom_items.type",
+        "e|col|public.bom_items.item_id",
+        "e|col|public.bom_items.code",
+        "e|col|public.bom_items.name",
+        "e|col|public.bom_items.unit_id",
+        "e|col|public.bom_items.image_file_id"
+      ],
+      "sqlHash": "00d84e11b813d876"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|ck|public.bom_items.chk_bom_items_off_structure_supply"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.is_off_structure",
+        "n|col|public.bom_items.type",
+        "e|col|public.bom_items.is_off_structure",
+        "e|col|public.bom_items.type"
+      ],
+      "sqlHash": "4ca223a68478dbdd"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"items\",\"direct_grade\"]",
+      "set": {
+        "name": "supply_grade"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"bom_items\",\"chk_bom_items_off_structure_direct\"]",
+      "set": {
+        "name": "chk_bom_items_off_structure_supply"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"upload_type\"]",
+      "set": {
+        "values": [
+          "USER_AVATAR",
+          "SUPPLY_IMAGE",
+          "SUPPLY_DOCUMENT",
+          "PRODUCT_IMAGE",
+          "PRODUCT_DOCUMENT",
+          "SUPPLIER_LOGO",
+          "SUPPLIER_DOCUMENT",
+          "BOM_ITEM_DRAWING",
+          "ORDER_DOCUMENT",
+          "IQC_EVIDENCE",
+          "IQC_DISPOSITION_EVIDENCE",
+          "OQC_EVIDENCE",
+          "OQC_DISPOSITION_EVIDENCE",
+          "PRODUCTION_OPERATION_EVIDENCE",
+          "SUPPLIER_RETURN_EVIDENCE",
+          "ITEM_DOCUMENT",
+          "BOM_ITEM_IMAGE",
+          "PRODUCTION_ORDER_SIGNED_DOCUMENT",
+          "QUOTATION_SUPPLIER_EVIDENCE",
+          "INVENTORY_ISSUE_EVIDENCE",
+          "PAYMENT_REQUEST_DOCUMENT",
+          "INVENTORY_RECEIPT_DOCUMENT"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"item_type\"]",
+      "set": {
+        "values": [
+          "FG",
+          "SUPPLY"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"bom_node_type\"]",
+      "set": {
+        "values": [
+          "COMPONENT",
+          "SUPPLY"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_bom_item_type\"]",
+      "set": {
+        "values": [
+          "FG",
+          "COMPONENT",
+          "SUPPLY"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_job_bom_items\",\"chk_production_job_bom_items_item_type\"]",
+      "set": {
+        "value": "item_type IN ('FG', 'COMPONENT', 'SUPPLY')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"bom_items\",\"chk_bom_items_node_shape\"]",
+      "set": {
+        "value": "(type = 'SUPPLY' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL\n          AND unit_id IS NULL AND image_file_id IS NULL)\n        OR (type = 'COMPONENT' AND item_id IS NULL AND code IS NOT NULL AND name IS NOT NULL)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"bom_items\",\"chk_bom_items_off_structure_supply\"]",
+      "set": {
+        "value": "NOT is_off_structure OR type = 'SUPPLY'"
+      }
+    }
+  ]
+}

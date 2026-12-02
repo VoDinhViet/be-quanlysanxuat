@@ -15,7 +15,7 @@ import type { CreateBomItemReqDto } from './dto/create-bom-item.req.dto';
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
 
 const fgItemId = 'fg-item-id';
-const directItemId = 'direct-item-id';
+const supplyItemId = 'supply-item-id';
 const parentId = 'parent-node-id';
 const bomId = 'bom-id';
 const userId = 'user-id';
@@ -51,11 +51,11 @@ describe('BomsService.createBomItem', () => {
     );
   };
 
-  // Lần đọc `items` đầu là thành phẩm của URL, lần hai là vật tư DIRECT của node.
-  const stubDirectItem = (directItem: unknown) =>
+  // Lần đọc `items` đầu là thành phẩm của URL, lần hai là vật tư SUPPLY của node.
+  const stubSupplyItem = (supplyItem: unknown) =>
     mockDb.query.items.findFirst
       .mockResolvedValueOnce({ id: fgItemId, type: ItemType.FG })
-      .mockResolvedValueOnce(directItem);
+      .mockResolvedValueOnce(supplyItem);
 
   const insertedInto = (table: unknown) =>
     inserted.filter((write) => write.table === table);
@@ -70,11 +70,11 @@ describe('BomsService.createBomItem', () => {
     ...overrides,
   });
 
-  const createDirect = (
+  const createSupply = (
     overrides: Partial<CreateBomItemReqDto> = {},
   ): CreateBomItemReqDto => ({
-    type: BomType.DIRECT,
-    itemId: directItemId,
+    type: BomType.SUPPLY,
+    itemId: supplyItemId,
     quantity: 1.5,
     ...overrides,
   });
@@ -143,10 +143,10 @@ describe('BomsService.createBomItem', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a BOM on a DIRECT item with 400 E111', async () => {
+    it('rejects a BOM on a SUPPLY item with 400 E111', async () => {
       mockDb.query.items.findFirst.mockResolvedValue({
         id: fgItemId,
-        type: ItemType.DIRECT,
+        type: ItemType.SUPPLY,
       });
 
       await expect(
@@ -159,10 +159,10 @@ describe('BomsService.createBomItem', () => {
     });
 
     it.each([
-      ['a DIRECT node without itemId', { type: BomType.DIRECT, quantity: 1 }],
+      ['a SUPPLY node without itemId', { type: BomType.SUPPLY, quantity: 1 }],
       [
-        'a DIRECT node that also carries code and name',
-        createDirect({ code: 'X', name: 'X' }),
+        'a SUPPLY node that also carries code and name',
+        createSupply({ code: 'X', name: 'X' }),
       ],
       [
         'a COMPONENT node without code',
@@ -174,7 +174,7 @@ describe('BomsService.createBomItem', () => {
       ],
       [
         'a COMPONENT node that points at an item',
-        createComponent({ itemId: directItemId }),
+        createComponent({ itemId: supplyItemId }),
       ],
       [
         'a COMPONENT node marked off-structure',
@@ -198,11 +198,11 @@ describe('BomsService.createBomItem', () => {
       },
     );
 
-    it('answers 404 E007 when the DIRECT item behind the node does not exist', async () => {
-      stubDirectItem(undefined);
+    it('answers 404 E007 when the SUPPLY item behind the node does not exist', async () => {
+      stubSupplyItem(undefined);
 
       await expect(
-        service.createBomItem(fgItemId, createDirect(), userId),
+        service.createBomItem(fgItemId, createSupply(), userId),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E007 },
@@ -210,11 +210,11 @@ describe('BomsService.createBomItem', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a DIRECT node whose item is a finished good with 400 E270', async () => {
-      stubDirectItem({ id: directItemId, type: ItemType.FG });
+    it('rejects a SUPPLY node whose item is a finished good with 400 E270', async () => {
+      stubSupplyItem({ id: supplyItemId, type: ItemType.FG });
 
       await expect(
-        service.createBomItem(fgItemId, createDirect(), userId),
+        service.createBomItem(fgItemId, createSupply(), userId),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
         response: { errorCode: ErrorCode.E270 },
@@ -227,12 +227,12 @@ describe('BomsService.createBomItem', () => {
       ['imageFileId', { imageFileId: 'file-id' }],
       ['an explicit null imageFileId', { imageFileId: null }],
     ] as const)(
-      'rejects %s on a DIRECT node with 400 E271',
+      'rejects %s on a SUPPLY node with 400 E271',
       async (_label, extra) => {
-        stubDirectItem({ id: directItemId, type: ItemType.DIRECT });
+        stubSupplyItem({ id: supplyItemId, type: ItemType.SUPPLY });
 
         await expect(
-          service.createBomItem(fgItemId, createDirect(extra), userId),
+          service.createBomItem(fgItemId, createSupply(extra), userId),
         ).rejects.toMatchObject({
           status: HttpStatus.BAD_REQUEST,
           response: { errorCode: ErrorCode.E271 },
@@ -276,7 +276,7 @@ describe('BomsService.createBomItem', () => {
       await expect(
         service.createBomItem(
           fgItemId,
-          createComponent({ itemId: directItemId, quantity: 1.5 }),
+          createComponent({ itemId: supplyItemId, quantity: 1.5 }),
           userId,
         ),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E271 } });
@@ -294,9 +294,9 @@ describe('BomsService.createBomItem', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a child under a DIRECT parent with 400 E052', async () => {
+    it('rejects a child under a SUPPLY parent with 400 E052', async () => {
       mockDb.query.bomItems.findFirst.mockResolvedValue({
-        type: BomType.DIRECT,
+        type: BomType.SUPPLY,
       });
 
       await expect(
@@ -426,10 +426,10 @@ describe('BomsService.createBomItem', () => {
       expect(insertedInto(bomItems)).toHaveLength(0);
     });
 
-    it('rejects a COMPONENT under a node that still holds a DIRECT material with 409 E340 and writes nothing', async () => {
+    it('rejects a COMPONENT under a node that still holds a SUPPLY material with 409 E340 and writes nothing', async () => {
       mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       queueSelects(tx.select, [{ id: bomId }]);
-      tx.query.bomItems.findFirst.mockResolvedValue({ id: 'direct-sibling' });
+      tx.query.bomItems.findFirst.mockResolvedValue({ id: 'supply-sibling' });
 
       await expect(
         service.createBomItem(fgItemId, createComponent(), userId),
@@ -442,21 +442,21 @@ describe('BomsService.createBomItem', () => {
     });
   });
 
-  describe('writing a DIRECT node', () => {
+  describe('writing a SUPPLY node', () => {
     beforeEach(() => {
-      stubDirectItem({ id: directItemId, type: ItemType.DIRECT });
+      stubSupplyItem({ id: supplyItemId, type: ItemType.SUPPLY });
     });
 
     it('inserts a fractional quantity and soft-deletes nothing', async () => {
       mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       queueSelects(tx.select, [{ id: bomId }]); // khoá cấu trúc
 
-      await service.createBomItem(fgItemId, createDirect(), userId);
+      await service.createBomItem(fgItemId, createSupply(), userId);
 
       expect(updated).toHaveLength(0);
       expect(insertedInto(bomItems)[0].values).toMatchObject({
-        type: BomType.DIRECT,
-        itemId: directItemId,
+        type: BomType.SUPPLY,
+        itemId: supplyItemId,
         code: null,
         name: null,
         quantity: 1.5,
@@ -464,7 +464,7 @@ describe('BomsService.createBomItem', () => {
       });
     });
 
-    it('rejects a DIRECT beside a COMPONENT sibling with 400 E273', async () => {
+    it('rejects a SUPPLY beside a COMPONENT sibling with 400 E273', async () => {
       mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       queueSelects(tx.select, [{ id: bomId }]);
       tx.query.bomItems.findFirst.mockResolvedValue({
@@ -472,7 +472,7 @@ describe('BomsService.createBomItem', () => {
       });
 
       await expect(
-        service.createBomItem(fgItemId, createDirect(), userId),
+        service.createBomItem(fgItemId, createSupply(), userId),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
         response: { errorCode: ErrorCode.E273 },
@@ -480,13 +480,13 @@ describe('BomsService.createBomItem', () => {
       expect(insertedInto(bomItems)).toHaveLength(0);
     });
 
-    it('skips the COMPONENT sibling check for an off-structure DIRECT', async () => {
+    it('skips the COMPONENT sibling check for an off-structure SUPPLY', async () => {
       mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       queueSelects(tx.select, [{ id: bomId }]); // khoá cấu trúc
 
       await service.createBomItem(
         fgItemId,
-        createDirect({ isOffStructure: true }),
+        createSupply({ isOffStructure: true }),
         userId,
       );
 
@@ -495,15 +495,15 @@ describe('BomsService.createBomItem', () => {
       });
     });
 
-    it('rejects the same DIRECT item twice under one parent with 409 E245', async () => {
+    it('rejects the same SUPPLY item twice under one parent with 409 E245', async () => {
       mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       queueSelects(tx.select, [{ id: bomId }]);
       tx.query.bomItems.findFirst
         .mockResolvedValueOnce(undefined) // không có con COMPONENT
-        .mockResolvedValueOnce({ id: 'existing-direct-node' }); // đã có cùng vật tư
+        .mockResolvedValueOnce({ id: 'existing-supply-node' }); // đã có cùng vật tư
 
       await expect(
-        service.createBomItem(fgItemId, createDirect(), userId),
+        service.createBomItem(fgItemId, createSupply(), userId),
       ).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E245 },
@@ -511,17 +511,17 @@ describe('BomsService.createBomItem', () => {
       expect(insertedInto(bomItems)).toHaveLength(0);
     });
 
-    it('still rejects a duplicate when the DIRECT is off-structure', async () => {
+    it('still rejects a duplicate when the SUPPLY is off-structure', async () => {
       mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
       queueSelects(tx.select, [{ id: bomId }]);
       tx.query.bomItems.findFirst.mockResolvedValue({
-        id: 'existing-direct-node',
+        id: 'existing-supply-node',
       });
 
       await expect(
         service.createBomItem(
           fgItemId,
-          createDirect({ isOffStructure: true }),
+          createSupply({ isOffStructure: true }),
           userId,
         ),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E245 } });

@@ -7,13 +7,13 @@ import {
 export class UpdateBomItemReqDto {
   @StringFieldOptional({
     maxLength: 50,
-    description: 'Mã node — chỉ node COMPONENT (E271 nếu gửi cho node DIRECT)',
+    description: 'Mã node — chỉ node COMPONENT (E271 nếu gửi cho node SUPPLY)',
   })
   readonly code?: string;
 
   @StringFieldOptional({
     maxLength: 255,
-    description: 'Tên node — chỉ node COMPONENT (E271 nếu gửi cho node DIRECT)',
+    description: 'Tên node — chỉ node COMPONENT (E271 nếu gửi cho node SUPPLY)',
   })
   readonly name?: string;
 
@@ -21,7 +21,7 @@ export class UpdateBomItemReqDto {
     isPositive: true,
     max: 999_999.999999,
     description:
-      'SL — nguyên nếu node là COMPONENT (E055 nếu lẻ), có thể lẻ nếu là DIRECT',
+      'SL — nguyên nếu node là COMPONENT (E055 nếu lẻ), có thể lẻ nếu là SUPPLY',
   })
   readonly quantity?: number;
 

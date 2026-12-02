@@ -54,7 +54,7 @@ export class OutsourcingOrderItemResDto {
   @ClassFieldOptional(() => ItemRefResDto, {
     nullable: true,
     description:
-      'Vật tư tham khảo — chỉ khi node là DIRECT; null với node COMPONENT',
+      'Vật tư tham khảo — chỉ khi node là SUPPLY; null với node COMPONENT',
   })
   item!: ItemRefResDto | null;
 
@@ -66,7 +66,7 @@ export class OutsourcingOrderItemResDto {
   @ClassFieldOptional(() => UnitRefResDto, {
     nullable: true,
     description:
-      'ĐVT của dòng: đơn vị đã nhập (phiếu thủ công) hoặc ĐVT vật tư khi node là DIRECT',
+      'ĐVT của dòng: đơn vị đã nhập (phiếu thủ công) hoặc ĐVT vật tư khi node là SUPPLY',
   })
   unit!: UnitRefResDto | null;
 

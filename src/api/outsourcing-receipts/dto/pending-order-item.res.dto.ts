@@ -49,7 +49,7 @@ export class PendingOrderItemResDto {
   @ClassFieldOptional(() => ItemRefResDto, {
     nullable: true,
     description:
-      'Vật tư tham khảo — chỉ khi node là DIRECT; null với node COMPONENT',
+      'Vật tư tham khảo — chỉ khi node là SUPPLY; null với node COMPONENT',
   })
   item!: ItemRefResDto | null;
 
@@ -60,7 +60,7 @@ export class PendingOrderItemResDto {
   @Expose()
   @ClassFieldOptional(() => UnitRefResDto, {
     nullable: true,
-    description: 'ĐVT vật tư — chỉ khi node là DIRECT',
+    description: 'ĐVT vật tư — chỉ khi node là SUPPLY',
   })
   unit!: UnitRefResDto | null;
 

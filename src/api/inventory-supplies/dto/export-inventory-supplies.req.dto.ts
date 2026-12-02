@@ -6,7 +6,7 @@ import {
 } from '../../../decorators/field.decorators';
 import { StockStatus } from '../../inventory/inventory.constant';
 
-export class ExportInventoryDirectsReqDto {
+export class ExportInventorySuppliesReqDto {
   @StringFieldOptional()
   readonly q?: string;
 

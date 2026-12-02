@@ -51,7 +51,7 @@ import {
 } from './inventory-requisitions.query';
 
 /**
- * Phiếu lãnh vật tư — chứng từ duy nhất đưa DIRECT ra khỏi kho cho sản xuất. Phần đọc (tab chi tiết
+ * Phiếu lãnh vật tư — chứng từ duy nhất đưa SUPPLY ra khỏi kho cho sản xuất. Phần đọc (tab chi tiết
  * + popup chọn vật tư) nằm ở `InventoryRequisitionLinesService`.
  *
  * See `docs/CODEMAPS/inventory.md`, mục "State flows" (Requisition).
@@ -542,7 +542,7 @@ export class InventoryRequisitionsService {
    * Rules:
    * - `create`/`update` chỉ là cảnh báo sớm: chưa khoá tồn và chỉ thấy "Đã giữ" của phiếu `APPROVED`,
    *   nên nhiều phiếu nháp vẫn có thể cùng vượt tồn. `approve` (sau `FOR UPDATE`) mới là chốt thật.
-   * - Thứ tự kiểm: không trùng `itemId` (`E228`) -> item tồn tại và là DIRECT (`E229`) -> với
+   * - Thứ tự kiểm: không trùng `itemId` (`E228`) -> item tồn tại và là SUPPLY (`E229`) -> với
    *   `type = PRODUCTION`, item nằm trong BOM của Job (`E230`) -> `SL lãnh <= Có thể lãnh` (`E231`)
    *   -> có Job thì `SL lãnh <= SL BOM còn lại` (`E232`). */
   private async validateRequisitionLines(
@@ -568,7 +568,7 @@ export class InventoryRequisitionsService {
       throw new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND);
     }
 
-    if (foundItems.some((item) => item.type !== ItemType.DIRECT)) {
+    if (foundItems.some((item) => item.type !== ItemType.SUPPLY)) {
       throw new AppException(ErrorCode.E229, HttpStatus.BAD_REQUEST);
     }
 

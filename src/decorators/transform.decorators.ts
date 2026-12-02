@@ -17,7 +17,7 @@ export function ToBoolean(): PropertyDecorator {
   );
 }
 
-/** Query string dạng CSV (`?type=FG,DIRECT`) → mảng; giá trị đã là mảng (JSON body, `?a=1&a=2`) giữ
+/** Query string dạng CSV (`?type=FG,SUPPLY`) → mảng; giá trị đã là mảng (JSON body, `?a=1&a=2`) giữ
  * nguyên. Đặt trên field có `each: true`. */
 export function ToArrayFromCsv(): PropertyDecorator {
   return Transform(

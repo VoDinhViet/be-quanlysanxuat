@@ -351,7 +351,7 @@ describe('OrdersService (create, update, delete)', () => {
 
     it('rejects a line whose item is not a finished good with 400 E341', async () => {
       mockDb.query.items.findMany.mockResolvedValue([
-        { id: itemId, type: ItemType.DIRECT },
+        { id: itemId, type: ItemType.SUPPLY },
       ]);
 
       await expect(

@@ -14,7 +14,7 @@ import {
 } from '../_shared/columns';
 
 /**
- * Công đoạn as-used gắn thẳng vào một node `bom_items` COMPONENT (node DIRECT là lá, không
+ * Công đoạn as-used gắn thẳng vào một node `bom_items` COMPONENT (node SUPPLY là lá, không
  * gắn được). Công đoạn Cấp 0 (chính sản phẩm gốc) sống ở bảng riêng `routing_operations`, neo
  * `boms.id`.
  *

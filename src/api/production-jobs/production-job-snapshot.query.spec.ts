@@ -199,12 +199,12 @@ describe('production-job-snapshot.query', () => {
       expect(root.productionJobId).toBe(job.id);
     });
 
-    it('maps DIRECT nodes to DIRECT and the others to COMPONENT', async () => {
+    it('maps SUPPLY nodes to SUPPLY and the others to COMPONENT', async () => {
       const { db } = buildDb(
         planSelectResults({
           baseBomItems: [
             baseBomItem({ id: 'bi-a', type: 'COMPONENT' }),
-            baseBomItem({ id: 'bi-d', type: 'DIRECT', sortOrder: 1 }),
+            baseBomItem({ id: 'bi-d', type: 'SUPPLY', sortOrder: 1 }),
           ],
         }),
       );
@@ -213,7 +213,7 @@ describe('production-job-snapshot.query', () => {
 
       expect(plan.bomItems.map((bomItem) => bomItem.itemType)).toEqual([
         ProductionJobBomItemType.COMPONENT,
-        ProductionJobBomItemType.DIRECT,
+        ProductionJobBomItemType.SUPPLY,
       ]);
     });
 
@@ -395,7 +395,7 @@ describe('production-job-snapshot.query', () => {
     });
 
     describe('material needs', () => {
-      const directBomItem = (
+      const supplyBomItem = (
         id: string,
         itemId: string,
         code: string,
@@ -404,24 +404,24 @@ describe('production-job-snapshot.query', () => {
       ) =>
         baseBomItem({
           id,
-          type: 'DIRECT',
+          type: 'SUPPLY',
           quantity,
           itemId,
           item: itemRow({ id: itemId, code }),
           ...overrides,
         });
 
-      it('sums the planned quantity of DIRECT nodes by item and sorts by item code', async () => {
+      it('sums the planned quantity of SUPPLY nodes by item and sorts by item code', async () => {
         const { db } = buildDb(
           planSelectResults({
             baseBomItems: [
               baseBomItem({ id: 'bi-a', quantity: 2 }),
-              directBomItem('bi-d1', 'item-z', 'VT-Z', 3, {
+              supplyBomItem('bi-d1', 'item-z', 'VT-Z', 3, {
                 parentId: 'bi-a',
                 level: 2,
               }),
-              directBomItem('bi-d2', 'item-a', 'VT-A', 1, { sortOrder: 1 }),
-              directBomItem('bi-d3', 'item-z', 'VT-Z', 0.5, { sortOrder: 2 }),
+              supplyBomItem('bi-d2', 'item-a', 'VT-A', 1, { sortOrder: 1 }),
+              supplyBomItem('bi-d3', 'item-z', 'VT-Z', 0.5, { sortOrder: 2 }),
             ],
             units: [unitRow()],
           }),
@@ -462,8 +462,8 @@ describe('production-job-snapshot.query', () => {
         const { db } = buildDb(
           planSelectResults({
             baseBomItems: [
-              directBomItem('bi-d1', 'item-a', 'VT-A', 0.01),
-              directBomItem('bi-d2', 'item-a', 'VT-A', 0.02, { sortOrder: 1 }),
+              supplyBomItem('bi-d1', 'item-a', 'VT-A', 0.01),
+              supplyBomItem('bi-d2', 'item-a', 'VT-A', 0.02, { sortOrder: 1 }),
             ],
             units: [unitRow()],
           }),
@@ -479,8 +479,8 @@ describe('production-job-snapshot.query', () => {
         const { db } = buildDb(
           planSelectResults({
             baseBomItems: [
-              directBomItem('bi-d1', 'item-a', 'VT-A', 1e-9),
-              directBomItem('bi-d2', 'item-b', 'VT-B', 2, { sortOrder: 1 }),
+              supplyBomItem('bi-d1', 'item-a', 'VT-A', 1e-9),
+              supplyBomItem('bi-d2', 'item-b', 'VT-B', 2, { sortOrder: 1 }),
             ],
             units: [unitRow()],
           }),

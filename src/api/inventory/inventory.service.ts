@@ -34,13 +34,13 @@ import {
 } from './inventory.query';
 
 /** Đọc tồn thô theo item + sổ cái + tra cứu nội bộ cho các module khác. List tồn kho thành
- * phẩm/vật tư nằm ở `inventory-products`/`inventory-directs` (`docs/CODEMAPS/inventory.md`). */
+ * phẩm/vật tư nằm ở `inventory-products`/`inventory-supplies` (`docs/CODEMAPS/inventory.md`). */
 @Injectable()
 export class InventoryService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   /** Tồn thô theo mặt hàng. `reservedQuantity` không phải cột của `inventory_balances` mà tính
-   * lúc đọc: phiếu lãnh `APPROVED` (DIRECT) cộng DO `DRAFT`/`PENDING_APPROVAL`/`PENDING_DELIVERY`
+   * lúc đọc: phiếu lãnh `APPROVED` (SUPPLY) cộng DO `DRAFT`/`PENDING_APPROVAL`/`PENDING_DELIVERY`
    * (FG, giữ từ lúc tạo). Hai nguồn loại trừ nhau theo `items.type` nên cộng thẳng. Xem
    * `docs/CODEMAPS/inventory.md`. */
   async getInventoryBalances(

@@ -79,19 +79,19 @@ export enum ErrorCode {
   // BOM của item trên URL — cùng khuôn kiểm tra (`BomsService.ensureParentBomItemExists`), dùng
   // chung mã vì cùng resource `bom_items`.
   E051 = 'bom_item.error.parent_not_found',
-  // `bom_items` chứa cả node COMPONENT lẫn lá DIRECT —
-  // DIRECT là lá bắt buộc, không được nhận node con. Sống lại từ chỗ reserved khi vật tư còn
+  // `bom_items` chứa cả node COMPONENT lẫn lá SUPPLY —
+  // SUPPLY là lá bắt buộc, không được nhận node con. Sống lại từ chỗ reserved khi vật tư còn
   // ở bảng riêng `bom_materials`.
   E052 = 'bom_item.error.parent_is_leaf',
   // Nghỉ hưu — khái niệm WIP đã xoá khỏi hệ thống, node cấu
   // trúc con giờ là `bom_items.type = COMPONENT` (không trỏ item). Kiểm tra tương đương cho node
-  // DIRECT là E270.
+  // SUPPLY là E270.
   E053 = 'bom_item.error.item_not_wip',
   // Nghỉ hưu — node COMPONENT không còn định danh dùng chung (`itemId` NULL) nên không thể vừa
   // là node con vừa có BOM riêng ở nơi khác; chu trình BOM bất khả thi về cấu trúc,
   // `checkNoCycle`/`MAX_BOM_DEPTH` đã xoá khỏi `BomsService`.
   E054 = 'bom_item.error.cycle_detected',
-  // COMPONENT bắt buộc SL nguyên (cấu trúc lắp ráp); DIRECT được phép SL lẻ (định mức vật
+  // COMPONENT bắt buộc SL nguyên (cấu trúc lắp ráp); SUPPLY được phép SL lẻ (định mức vật
   // tư) — validate ở `BomsService.ensureQuantityValid`, theo `bom_items.type` của node đang
   // thêm/sửa. Sống lại cùng lý do E052.
   E055 = 'bom_item.error.quantity_not_integer',
@@ -112,7 +112,7 @@ export enum ErrorCode {
   // sống ở `bom_operations` (dùng chung `E051` qua `BomsService.ensureParentBomItemExists`);
   // công đoạn Cấp 0 nằm ở `routing_operations` neo `boms.id`, không cần `bomItemId` nên không cần
   // mã riêng.
-  // DIRECT là lá — không được gắn `bom_operations`. Khác `E052` (lá không được nhận node
+  // SUPPLY là lá — không được gắn `bom_operations`. Khác `E052` (lá không được nhận node
   // **con**): đây là lá không được gắn **công đoạn**. Sống lại cùng lý do E052.
   E063 = 'bom_operation.error.leaf_node',
   // `positionId` on a user create/update exists (E015 already passed) but doesn't belong to the
@@ -222,11 +222,11 @@ export enum ErrorCode {
   // `E050` covers "node not found" for both node types now.
   // `PATCH`/`DELETE` một dòng `bom_operations` không tồn tại đúng node.
   E109 = 'bom_operation.error.not_found',
-  // Retired: `POST /items/:itemId/copy` từng chặn DIRECT; nay copy vật tư được phép — không tái dùng số.
-  E110 = 'item.error.cannot_copy_direct',
-  // DIRECT không có BOM (`BomsService`) hoặc routing Cấp 0 (`RoutingsService`) — chỉ FG mới có
+  // Retired: `POST /items/:itemId/copy` từng chặn SUPPLY; nay copy vật tư được phép — không tái dùng số.
+  E110 = 'item.error.cannot_copy_supply',
+  // SUPPLY không có BOM (`BomsService`) hoặc routing Cấp 0 (`RoutingsService`) — chỉ FG mới có
   // cấu trúc/công đoạn của chính nó.
-  E111 = 'item.error.direct_not_allowed',
+  E111 = 'item.error.supply_not_allowed',
   E112 = 'purchase_request.error.not_found',
   E113 = 'purchase_request_item.error.not_found',
   E114 = 'purchase_request.error.not_editable',
@@ -290,9 +290,9 @@ export enum ErrorCode {
   // Hai dòng cùng `itemId` trong một ĐXMH. Khác `E128`: E128 là trùng dòng ĐXMH giữa các dòng
   // của một báo giá.
   E147 = 'purchase_request_item.error.duplicate_item',
-  // Dòng ĐXMH trỏ vật tư không phải DIRECT. Nghịch đảo của `E111`, nơi DIRECT mới là loại
+  // Dòng ĐXMH trỏ vật tư không phải SUPPLY. Nghịch đảo của `E111`, nơi SUPPLY mới là loại
   // bị cấm.
-  E148 = 'purchase_request_item.error.item_not_direct',
+  E148 = 'purchase_request_item.error.item_not_supply',
   // Dòng ĐXMH phân bổ vào một vật tư nhưng itemId của nó khác itemId của dòng báo giá chứa nó.
   E149 = 'purchase_quotation_item.error.allocation_item_mismatch',
   // Một dòng vật tư trong payload tạo/sửa báo giá không có phân bổ nào về dòng ĐXMH nguồn.
@@ -505,7 +505,7 @@ export enum ErrorCode {
   // Phiếu lãnh 0 dòng — ném ở `approve` (nơi giờ sinh dòng PXK), trước đây ném ở `issue` đã bỏ.
   E227 = 'inventory_requisition.error.no_items',
   E228 = 'inventory_requisition_item.error.duplicate_item',
-  E229 = 'inventory_requisition_item.error.item_not_direct',
+  E229 = 'inventory_requisition_item.error.item_not_supply',
   E230 = 'inventory_requisition_item.error.not_in_job_bom',
   E231 = 'inventory_requisition_item.error.quantity_exceeds_issuable',
   E232 = 'inventory_requisition_item.error.quantity_exceeds_bom_remaining',
@@ -534,7 +534,7 @@ export enum ErrorCode {
   // E243 (unit.error.scopes_required) và E244 (unit.error.scope_in_use) stay reserved — cùng lý do
   // với E043, `unit_scopes` bị bỏ.
   // `POST /items/:itemId/bom/items` thêm cùng `itemId` hai lần dưới cùng một node cha — chỉ còn
-  // ý nghĩa cho node DIRECT (COMPONENT không có `itemId`).
+  // ý nghĩa cho node SUPPLY (COMPONENT không có `itemId`).
   E245 = 'bom_item.error.duplicate',
   // `DELETE /customers/:id` khi còn `orders`/`outbound_orders` trỏ tới.
   E246 = 'customer.error.in_use',
@@ -604,22 +604,22 @@ export enum ErrorCode {
   E268 = 'position.error.code_exists',
   // `DELETE /positions/:id` khi còn `users` trỏ tới.
   E269 = 'position.error.in_use',
-  // Node `type = DIRECT` nhưng `itemId` trỏ item không phải DIRECT — thay E053 đã nghỉ hưu.
-  E270 = 'bom_item.error.item_not_direct',
-  // Payload node BOM sai hình dạng: COMPONENT thiếu `code`/`name` (hoặc kèm `itemId`), DIRECT
+  // Node `type = SUPPLY` nhưng `itemId` trỏ item không phải SUPPLY — thay E053 đã nghỉ hưu.
+  E270 = 'bom_item.error.item_not_supply',
+  // Payload node BOM sai hình dạng: COMPONENT thiếu `code`/`name` (hoặc kèm `itemId`), SUPPLY
   // thiếu `itemId` (hoặc kèm `code`/`name`); cũng dùng khi `PATCH` sửa `code`/`name`/`unitId`/
-  // `imageFileId` trên node không cho phép (DIRECT/ROOT không nhận `unitId`/`imageFileId` —
+  // `imageFileId` trên node không cho phép (SUPPLY/ROOT không nhận `unitId`/`imageFileId` —
   // ĐVT/ảnh chỉ COMPONENT được gán riêng).
   E271 = 'bom_item.error.invalid_node_payload',
   // Node cha đã có con COMPONENT (là node cấu trúc, không phải lá) — vật tư chỉ gắn vào node lá để
-  // nổ cấp không cộng trùng nhu cầu. Khác `E052` (cha là lá DIRECT nên không nhận con nào cả).
+  // nổ cấp không cộng trùng nhu cầu. Khác `E052` (cha là lá SUPPLY nên không nhận con nào cả).
   E273 = 'bom_item.error.parent_not_leaf',
   // Puppeteer render PDF lỗi cả sau khi thử khởi động lại browser 1 lần — Chromium crash liên tục.
   E274 = 'purchase_order.error.pdf_render_failed',
   // `customerContactId` trên đơn hàng không tồn tại hoặc không thuộc khách hàng của đơn.
   E275 = 'order.error.customer_contact_invalid',
-  // `POST /items` với `type=DIRECT` mà thiếu `code` — mã vật tư do người dùng tự đặt, không tự sinh.
-  E276 = 'item.error.direct_code_required',
+  // `POST /items` với `type=SUPPLY` mà thiếu `code` — mã vật tư do người dùng tự đặt, không tự sinh.
+  E276 = 'item.error.supply_code_required',
   // `POST /items/:itemId/copy` trên FG mà thiếu `revision` — FG giữ nguyên mã nên revision là thứ duy nhất phân biệt.
   E277 = 'item.error.copy_revision_required',
   // Người dùng không tồn tại hoặc đã nghỉ việc khi phân công vào công đoạn.
@@ -633,8 +633,8 @@ export enum ErrorCode {
   E281 = 'production_job_issue.error.duplicate_item',
   // Dòng vật tư của Job không tồn tại (hoặc không thuộc Job này).
   E282 = 'production_job_issue.error.not_found',
-  // Vật tư thêm vào Job phải là DIRECT (không phải FG).
-  E283 = 'production_job_issue.error.item_not_direct',
+  // Vật tư thêm vào Job phải là SUPPLY (không phải FG).
+  E283 = 'production_job_issue.error.item_not_supply',
   // Huỷ phiếu nhập/đơn mua khi yêu cầu thanh toán của PO đã `PAID` — tiền đã chi, không tự đảo.
   E284 = 'payment_request.error.already_paid',
   // Đóng sớm PO khi còn phiếu nhập chưa ghi sổ (DRAFT/PENDING_RECEIPT/PENDING_IQC/IQC_COMPLETED).
@@ -657,7 +657,7 @@ export enum ErrorCode {
   E293 = 'inventory_receipt.error.other_reason_required',
   // Phiếu nhập `OTHER` không được gắn PO, NCC, khách hàng, dòng PO hay Job — đó là nhập từ đối tác, thuộc loại khác.
   E294 = 'inventory_receipt.error.other_no_partner',
-  // Tạo sản phẩm (FG) mà không chọn khách hàng — vật tư (DIRECT) dùng chung bảng nên không bị ràng buộc này.
+  // Tạo sản phẩm (FG) mà không chọn khách hàng — vật tư (SUPPLY) dùng chung bảng nên không bị ràng buộc này.
   E295 = 'item.error.customer_required',
   // Đánh dấu mua/không mua một dòng đề xuất khi đề xuất chưa `APPROVED` — chỉ chọn được sau khi duyệt.
   E298 = 'purchase_request.error.not_approved',
@@ -706,7 +706,7 @@ export enum ErrorCode {
   // Nhập hóa đơn cho DO chưa ở `DELIVERED`.
   E320 = 'outbound_order.error.invoice_requires_delivered',
   // File nhập tồn kho có dòng lỗi (mã không có, trùng dòng, số sai…) — `details` liệt kê theo dòng.
-  E321 = 'inventory_direct_import.error.rows_invalid',
+  E321 = 'inventory_supply_import.error.rows_invalid',
   // Công đoạn chọn cho phiếu gia công ngoài thủ công đã ngừng hoạt động.
   E322 = 'operation.error.inactive',
   // Nhóm vật tư (`item_categories`) không tồn tại.
@@ -739,8 +739,8 @@ export enum ErrorCode {
   E338 = 'common.error.date_in_past',
   // Ngày kết thúc (hạn giao SO, hẹn về OS-OUT, ngày nhận OS-IN) trước ngày bắt đầu của cùng chứng từ.
   E339 = 'common.error.date_before_start',
-  // Thêm node COMPONENT dưới node còn vật tư DIRECT trong cấu trúc.
-  E340 = 'bom_item.error.has_direct_materials',
+  // Thêm node COMPONENT dưới node còn vật tư SUPPLY trong cấu trúc.
+  E340 = 'bom_item.error.has_supply_materials',
   // Dòng đơn hàng trỏ tới vật tư không phải thành phẩm (`items.type != FG`).
   E341 = 'order.error.item_not_finished_good',
   // Phiếu nhập kho có dòng thuộc đơn mua của NCC khác `supplierId` của phiếu.

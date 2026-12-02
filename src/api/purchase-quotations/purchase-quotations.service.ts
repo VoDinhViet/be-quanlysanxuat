@@ -87,8 +87,8 @@ export class PurchaseQuotationsService {
     reqDto: GetQuotationsReqDto,
   ): Promise<OffsetPaginatedDto<PageQuotationResDto>> {
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const directKeyword = reqDto.directKeyword
-      ? containsPattern(reqDto.directKeyword)
+    const supplyKeyword = reqDto.supplyKeyword
+      ? containsPattern(reqDto.supplyKeyword)
       : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên điều kiện của ô tìm chung là các truy vấn con độc
@@ -146,7 +146,7 @@ export class PurchaseQuotationsService {
         keywordConditionOf(table),
         reqDto.status ? eq(table.status, reqDto.status) : undefined,
         reqDto.createdBy ? eq(table.createdBy, reqDto.createdBy) : undefined,
-        reqDto.purchaseRequestId || reqDto.supplierId || directKeyword
+        reqDto.purchaseRequestId || reqDto.supplierId || supplyKeyword
           ? inArray(
               table.id,
               this.db
@@ -155,10 +155,10 @@ export class PurchaseQuotationsService {
                 .innerJoin(items, eq(items.id, purchaseQuotationItems.itemId))
                 .where(
                   and(
-                    directKeyword
+                    supplyKeyword
                       ? or(
-                          unaccentILike(items.name, directKeyword),
-                          unaccentILike(items.code, directKeyword),
+                          unaccentILike(items.name, supplyKeyword),
+                          unaccentILike(items.code, supplyKeyword),
                         )
                       : undefined,
                     reqDto.purchaseRequestId
@@ -391,7 +391,7 @@ export class PurchaseQuotationsService {
       suppliers: Array<{ supplierId: string }>;
     }>,
   ): Promise<Map<string, { unitPrice: number; orderDate: Date }>> {
-    const directItemIds = [
+    const supplyItemIds = [
       ...new Set(quotationItems.map((item) => item.item.id)),
     ];
     const supplierIds = [
@@ -402,11 +402,11 @@ export class PurchaseQuotationsService {
       ),
     ];
 
-    if (!directItemIds.length || !supplierIds.length) {
+    if (!supplyItemIds.length || !supplierIds.length) {
       return new Map();
     }
 
-    const rows = await lastPurchaseQuery(this.db, directItemIds, supplierIds);
+    const rows = await lastPurchaseQuery(this.db, supplyItemIds, supplierIds);
 
     return new Map(
       rows.map((r) => [

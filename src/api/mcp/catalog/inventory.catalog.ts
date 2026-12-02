@@ -1,5 +1,5 @@
 import { InventoryAdjustmentsController } from '../../inventory-adjustments/inventory-adjustments.controller';
-import { InventoryDirectsController } from '../../inventory-directs/inventory-directs.controller';
+import { InventorySuppliesController } from '../../inventory-supplies/inventory-supplies.controller';
 import { FinishedGoodsReceiptsController } from '../../inventory-receipts/finished-goods-receipts.controller';
 import { InventoryIssuesController } from '../../inventory-issues/inventory-issues.controller';
 import { InventoryProductsController } from '../../inventory-products/inventory-products.controller';
@@ -34,15 +34,15 @@ export const INVENTORY_TOOLS = [
   defineMcpTool({
     name: 'inventory_material_stock_list',
     title: 'Tồn kho vật tư',
-    hint: 'Material (DIRECT) stock with onHand, reserved, bomDemand, available and status per item',
-    controller: InventoryDirectsController,
-    method: 'getInventoryDirects',
+    hint: 'Material (SUPPLY) stock with onHand, reserved, bomDemand, available and status per item',
+    controller: InventorySuppliesController,
+    method: 'getInventorySupplies',
   }),
   defineMcpTool({
     name: 'inventory_material_held_requisition_list',
     title: 'Phiếu lãnh đang giữ vật tư',
     hint: 'Requisitions currently holding stock of one material, by itemId; explains why available is lower than onHand',
-    controller: InventoryDirectsController,
+    controller: InventorySuppliesController,
     method: 'getHeldRequisitions',
   }),
   defineMcpTool({

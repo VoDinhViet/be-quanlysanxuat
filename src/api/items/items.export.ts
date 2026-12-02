@@ -14,7 +14,7 @@ export interface ItemExport {
   supplierName: string | null;
   itemCategoryName: string | null;
   minStock: number;
-  directGrade: string | null;
+  supplyGrade: string | null;
   technicalStandard: string | null;
   dimensions: string | null;
   specificWeight: number | null;
@@ -29,7 +29,7 @@ export interface ItemExport {
 
 const ITEM_TYPE_LABELS: Record<ItemType, string> = {
   [ItemType.FG]: 'Thành phẩm',
-  [ItemType.DIRECT]: 'Vật tư',
+  [ItemType.SUPPLY]: 'Vật tư',
 };
 
 const ITEM_STATUS_LABELS: Record<ItemStatus, string> = {
@@ -52,7 +52,7 @@ export const ITEM_EXPORT_COLUMNS: ExcelColumn<ItemExport>[] = [
     value: (row) => row.minStock,
     numFmt: '#,##0.###',
   },
-  { header: 'Mác vật tư', value: (row) => row.directGrade },
+  { header: 'Mác vật tư', value: (row) => row.supplyGrade },
   { header: 'Tiêu chuẩn kỹ thuật', value: (row) => row.technicalStandard },
   { header: 'Quy cách', value: (row) => row.dimensions },
   {

@@ -39,24 +39,24 @@ export class UpdateItemReqDto {
 
   @UUIDFieldOptional({
     nullable: true,
-    description: 'NCC chính — chỉ có ý nghĩa với DIRECT',
+    description: 'NCC chính — chỉ có ý nghĩa với SUPPLY',
   })
   supplierId?: string | null;
 
   @UUIDFieldOptional({
     nullable: true,
-    description: 'Nhóm vật tư (item_categories) — chỉ có ý nghĩa với DIRECT',
+    description: 'Nhóm vật tư (item_categories) — chỉ có ý nghĩa với SUPPLY',
   })
   itemCategoryId?: string | null;
 
   @NumberFieldOptional({
     min: 0,
-    description: 'Định mức tồn tối thiểu — chỉ có ý nghĩa với DIRECT',
+    description: 'Định mức tồn tối thiểu — chỉ có ý nghĩa với SUPPLY',
   })
   minStock?: number;
 
   @StringFieldOptional({ maxLength: 255, nullable: true })
-  directGrade?: string | null;
+  supplyGrade?: string | null;
 
   @StringFieldOptional({ maxLength: 255, nullable: true })
   technicalStandard?: string | null;

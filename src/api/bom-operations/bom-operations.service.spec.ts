@@ -266,9 +266,9 @@ describe('BomOperationsService', () => {
       },
     );
 
-    it('rejects a DIRECT leaf node with 400 E063 before reading the operation', async () => {
+    it('rejects a SUPPLY leaf node with 400 E063 before reading the operation', async () => {
       bomsService.ensureParentBomItemExists.mockResolvedValue({
-        type: BomType.DIRECT,
+        type: BomType.SUPPLY,
       });
 
       await expect(

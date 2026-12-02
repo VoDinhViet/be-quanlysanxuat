@@ -39,7 +39,7 @@ const storedFile = {
   mimetype: 'image/png',
   size: 10,
   checksum: 'sha',
-  type: UploadType.DIRECT_IMAGE,
+  type: UploadType.SUPPLY_IMAGE,
   kind: FileKind.IMAGE,
   storageDriver: 'local',
   uploadedBy: uploaderId,
@@ -157,7 +157,7 @@ describe('FilesService', () => {
   describe('upload', () => {
     const upload = (
       file: Express.Multer.File | undefined,
-      type: UploadType = UploadType.DIRECT_IMAGE,
+      type: UploadType = UploadType.SUPPLY_IMAGE,
     ) => service.upload(file, { type, uploadedBy: uploaderId });
 
     const expectNothingStored = () => {

@@ -27,32 +27,32 @@ import {
 /**
  * `COMPONENT` — node cấu trúc con (thay cho WIP cũ): không trỏ
  * `items`, mang `code`/`name` nhập trực tiếp trên chính dòng, riêng cho vị trí đó trong cây của
- * đúng 1 sản phẩm — không tái sử dụng được. `DIRECT` — node lá, trỏ `items.id`
- * (`type = DIRECT`). Cấp 0 (chính item FG) không có giá trị nào ở đây — không phải một dòng
+ * đúng 1 sản phẩm — không tái sử dụng được. `SUPPLY` — node lá, trỏ `items.id`
+ * (`type = SUPPLY`). Cấp 0 (chính item FG) không có giá trị nào ở đây — không phải một dòng
  * `bom_items`, không xuất hiện trong response `GET .../bom`.
  *
  */
 export enum BomType {
   COMPONENT = 'COMPONENT',
-  DIRECT = 'DIRECT',
+  SUPPLY = 'SUPPLY',
 }
 
 export const bomTypeEnum = pgEnum('bom_node_type', [
   BomType.COMPONENT,
-  BomType.DIRECT,
+  BomType.SUPPLY,
 ]);
 
 /**
  * One line of the BOM tree — a `COMPONENT` sub-assembly node (private to this tree, no `items`
- * row) or a `DIRECT` leaf (`itemId`, không còn bảng `bom_materials` riêng).
+ * row) or a `SUPPLY` leaf (`itemId`, không còn bảng `bom_materials` riêng).
  * `parentId` NULL nghĩa là node nằm ngay dưới Cấp 0 (dòng ảo,
  * không lưu ở đây). `level` stores 1-based
  * depth from Cấp 0, read straight into the response.
  *
  * Rules:
- * - Một node DIRECT là lá bắt buộc — không được có con (`E052`, `BomsService`), không được gắn
+ * - Một node SUPPLY là lá bắt buộc — không được có con (`E052`, `BomsService`), không được gắn
  *   `bom_operations` (`E063`, `BomOperationsService`).
- * - Đúng 1 trong 2 hình dạng, ép bởi `chk_bom_items_node_shape`: `DIRECT` → `itemId` có,
+ * - Đúng 1 trong 2 hình dạng, ép bởi `chk_bom_items_node_shape`: `SUPPLY` → `itemId` có,
  *   `code`/`name`/`unitId`/`imageFileId` không; `COMPONENT` → ngược lại, `unitId` (ĐVT riêng)
  *   và `imageFileId` (ảnh riêng) tuỳ chọn.
  */
@@ -76,15 +76,15 @@ export const bomItems = pgTable(
       onDelete: 'restrict',
     }),
     // Chỉ node `COMPONENT` dùng — mã/tên nhập tay riêng cho vị trí này, không phải danh mục dùng
-    // chung. NULL ở `DIRECT` (đọc từ `items` join thay vì lưu ở đây).
+    // chung. NULL ở `SUPPLY` (đọc từ `items` join thay vì lưu ở đây).
     code: varchar('code', { length: 50 }),
     name: varchar('name', { length: 255 }),
-    // Chỉ node `COMPONENT` dùng (không gắn `items` nên không có unit để join) — chọn tự do. NULL bắt buộc ở `DIRECT` (đọc `unit` qua join item).
+    // Chỉ node `COMPONENT` dùng (không gắn `items` nên không có unit để join) — chọn tự do. NULL bắt buộc ở `SUPPLY` (đọc `unit` qua join item).
     unitId: uuid('unit_id').references(() => units.id, {
       onDelete: 'restrict',
     }),
     // Ảnh riêng — chỉ node `COMPONENT` (không trỏ `items` nên không có ảnh để join). NULL bắt buộc
-    // ở `DIRECT` (đọc `image` qua join item).
+    // ở `SUPPLY` (đọc `image` qua join item).
     imageFileId: uuid('image_file_id').references(() => files.id, {
       onDelete: 'set null',
     }),
@@ -98,7 +98,7 @@ export const bomItems = pgTable(
     // from tree position + this.
     sortOrder: integer('sort_order').notNull().default(0),
     note: varchar('note', { length: 1000 }),
-    // Chỉ `DIRECT` — vật tư ngoài cấu trúc: được gắn cạnh node COMPONENT (miễn `E273`) và không bị
+    // Chỉ `SUPPLY` — vật tư ngoài cấu trúc: được gắn cạnh node COMPONENT (miễn `E273`) và không bị
     // xoá ngầm khi node cha có thêm con COMPONENT (`docs/CODEMAPS/product-structure.md`).
     isOffStructure: boolean('is_off_structure').notNull().default(false),
     createdBy: uuid('created_by').references(() => users.id, {
@@ -121,15 +121,15 @@ export const bomItems = pgTable(
     check('chk_bom_items_quantity_positive', sql`quantity > 0`),
     check(
       'chk_bom_items_node_shape',
-      sql`(type = 'DIRECT' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL
+      sql`(type = 'SUPPLY' AND item_id IS NOT NULL AND code IS NULL AND name IS NULL
           AND unit_id IS NULL AND image_file_id IS NULL)
         OR (type = 'COMPONENT' AND item_id IS NULL AND code IS NOT NULL AND name IS NOT NULL)`,
     ),
     check(
-      'chk_bom_items_off_structure_direct',
-      sql`NOT is_off_structure OR type = 'DIRECT'`,
+      'chk_bom_items_off_structure_supply',
+      sql`NOT is_off_structure OR type = 'SUPPLY'`,
     ),
-    // Lưới an toàn tầng DB cho `BomsService.validateDirectUniqueness` — cùng `itemId` không được
+    // Lưới an toàn tầng DB cho `BomsService.validateSupplyUniqueness` — cùng `itemId` không được
     // xuất hiện hai lần dưới cùng node cha. Tách theo NULL ≠ NULL của Postgres vì `parent_id NULL`
     // (ngay dưới Cấp 0) không được coi là "cùng cha" với chính nó qua so sánh `=` thường. Bỏ qua
     // dòng đã xoá mềm để thêm lại đúng vật tư vừa xoá không bị `E245`.

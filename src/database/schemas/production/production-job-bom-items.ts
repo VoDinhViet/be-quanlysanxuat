@@ -18,14 +18,14 @@ import { productionJobs } from './production-jobs';
 import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /**
- * `FG` — node "Cấp 0" đại diện chính thành phẩm (đúng 1 mỗi Job); `COMPONENT`/`DIRECT` — nhân bản
+ * `FG` — node "Cấp 0" đại diện chính thành phẩm (đúng 1 mỗi Job); `COMPONENT`/`SUPPLY` — nhân bản
  * từ `bom_items.type`. Enum riêng, không dùng `ItemType`: `items.type` không có giá trị cho node
  * cấu trúc con.
  */
 export enum ProductionJobBomItemType {
   FG = 'FG',
   COMPONENT = 'COMPONENT',
-  DIRECT = 'DIRECT',
+  SUPPLY = 'SUPPLY',
 }
 
 export const productionJobBomItemTypeEnum = pgEnum(
@@ -33,12 +33,12 @@ export const productionJobBomItemTypeEnum = pgEnum(
   [
     ProductionJobBomItemType.FG,
     ProductionJobBomItemType.COMPONENT,
-    ProductionJobBomItemType.DIRECT,
+    ProductionJobBomItemType.SUPPLY,
   ],
 );
 
 /**
- * Snapshot cây BOM của một Job — nhân bản `bom_items` (node `COMPONENT` lẫn lá `DIRECT`) với id
+ * Snapshot cây BOM của một Job — nhân bản `bom_items` (node `COMPONENT` lẫn lá `SUPPLY`) với id
  * mới, dựng một lần lúc tạo Job (`createJobs` → `createJobSnapshot`) hoặc chụp lại khi Job còn
  * `PENDING` (`reloadSnapshot`). Không có route sửa; sửa/xoá BOM gốc sau đó không ảnh hưởng Job.
  *
@@ -103,7 +103,7 @@ export const productionJobBomItems = pgTable(
     index('idx_production_job_bom_items_image_file_id').on(table.imageFileId),
     check(
       'chk_production_job_bom_items_item_type',
-      sql`item_type IN ('FG', 'COMPONENT', 'DIRECT')`,
+      sql`item_type IN ('FG', 'COMPONENT', 'SUPPLY')`,
     ),
     check('chk_production_job_bom_items_quantity_positive', sql`quantity > 0`),
     // Mỗi Job nhiều nhất một node Cấp 0 (FG) — cắm routing lắp ráp/đóng gói của thành phẩm.

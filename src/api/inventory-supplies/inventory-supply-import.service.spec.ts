@@ -15,8 +15,8 @@ import {
 import { AppException } from '../../exceptions/app.exception';
 import { chainable } from '../../test-utils/chainable-mock';
 import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service';
-import { INVENTORY_IMPORT_MAX_ROWS } from './inventory-direct.import';
-import { InventoryDirectImportService } from './inventory-direct-import.service';
+import { INVENTORY_IMPORT_MAX_ROWS } from './inventory-supply.import';
+import { InventorySupplyImportService } from './inventory-supply-import.service';
 
 const userId = 'user-id';
 const adjustmentDate = new Date('2026-11-30T00:00:00.000Z');
@@ -25,7 +25,7 @@ const candidate = (code: string, overrides: Record<string, unknown> = {}) => ({
   id: `id-${code}`,
   code,
   revision: 'A',
-  type: ItemType.DIRECT,
+  type: ItemType.SUPPLY,
   status: ItemStatus.ACTIVE,
   unitId: `unit-${code}`,
   ...overrides,
@@ -37,8 +37,8 @@ const importRow = (
   overrides: Record<string, unknown> = {},
 ) => ({ rowNumber, itemCode, actualQuantity, ...overrides });
 
-describe('InventoryDirectImportService', () => {
-  let service: InventoryDirectImportService;
+describe('InventorySupplyImportService', () => {
+  let service: InventorySupplyImportService;
   let createPostedAdjustment: jest.Mock;
   let mockDb: { select: jest.Mock; transaction: jest.Mock };
   let tx: { insert: jest.Mock; select: jest.Mock };
@@ -118,7 +118,7 @@ describe('InventoryDirectImportService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
-        InventoryDirectImportService,
+        InventorySupplyImportService,
         { provide: DRIZZLE, useValue: mockDb },
         {
           provide: InventoryAdjustmentsService,
@@ -126,7 +126,7 @@ describe('InventoryDirectImportService', () => {
         },
       ],
     }).compile();
-    service = moduleRef.get(InventoryDirectImportService);
+    service = moduleRef.get(InventorySupplyImportService);
   });
 
   describe('downloadImportTemplate', () => {

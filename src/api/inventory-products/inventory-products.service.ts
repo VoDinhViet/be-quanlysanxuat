@@ -50,7 +50,7 @@ import {
   productLedgerSubquery,
 } from './product-ledger.query';
 
-/** Tồn kho thành phẩm (FG). Vật tư DIRECT nằm ở `inventory-directs`, hai nhánh không đọc chéo nhau
+/** Tồn kho thành phẩm (FG). Vật tư SUPPLY nằm ở `inventory-supplies`, hai nhánh không đọc chéo nhau
  * (`docs/CODEMAPS/inventory.md`). */
 @Injectable()
 export class InventoryProductsService {

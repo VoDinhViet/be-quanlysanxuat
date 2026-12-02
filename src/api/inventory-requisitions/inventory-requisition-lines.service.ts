@@ -104,7 +104,7 @@ export class InventoryRequisitionLinesService {
    * - Có `productionJobId`: chỉ trả vật tư thuộc `production_job_issues` của Job đó (cùng ràng buộc
    *   `E230` ở `InventoryRequisitionsService.validateRequisitionLines`; dùng `inArray` để `q` vẫn
    *   lọc được ở cả hai nhánh).
-   * - Không Job: mọi vật tư DIRECT chưa xoá; `bomQuantity`/`issuedQuantity`/`suggestedQuantity`
+   * - Không Job: mọi vật tư SUPPLY chưa xoá; `bomQuantity`/`issuedQuantity`/`suggestedQuantity`
    *   luôn `null`. */
   async getRequisitionPickerLines(
     reqDto: GetRequisitionLinesReqDto,
@@ -118,7 +118,7 @@ export class InventoryRequisitionLinesService {
     const { productionJobId } = reqDto;
 
     const where = and(
-      eq(items.type, ItemType.DIRECT),
+      eq(items.type, ItemType.SUPPLY),
       isNull(items.deletedAt),
       keyword
         ? or(

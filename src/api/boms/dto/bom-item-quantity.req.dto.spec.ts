@@ -10,7 +10,7 @@ describe('BOM item quantity limit', () => {
   const createErrors = (quantity: number) =>
     validate(
       plainToInstance(CreateBomItemReqDto, {
-        type: BomType.DIRECT,
+        type: BomType.SUPPLY,
         itemId: '0b0e2d4e-6d0e-4b7e-9d3a-2f6a7c1d9e11',
         quantity,
       }),

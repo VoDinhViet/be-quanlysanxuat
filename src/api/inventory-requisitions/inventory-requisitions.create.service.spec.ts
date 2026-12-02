@@ -71,9 +71,9 @@ const makeStore = (): Store => {
   };
 };
 
-const directItems = [
-  { id: steelId, type: 'DIRECT', unitId: steelUnitId },
-  { id: boltId, type: 'DIRECT', unitId: boltUnitId },
+const supplyItems = [
+  { id: steelId, type: 'SUPPLY', unitId: steelUnitId },
+  { id: boltId, type: 'SUPPLY', unitId: boltUnitId },
 ];
 
 const createBody = (overrides: Record<string, unknown> = {}) => ({
@@ -119,7 +119,7 @@ describe('InventoryRequisitionsService create', () => {
     expect(store.delete).not.toHaveBeenCalled();
   };
 
-  // Tồn của các vật tư trong `directItems`, đủ lớn để các ca không liên quan khỏi chạm E231.
+  // Tồn của các vật tư trong `supplyItems`, đủ lớn để các ca không liên quan khỏi chạm E231.
   const stockOnHand = (...balances: { itemId: string; quantity: number }[]) =>
     mockDb.query.inventoryBalances.findMany.mockResolvedValue(balances);
 
@@ -135,7 +135,7 @@ describe('InventoryRequisitionsService create', () => {
     reservedQuantities.mockReset().mockResolvedValue(new Map());
     issuedQuantities.mockReset().mockResolvedValue(new Map());
     for (const store of [mockDb, tx]) {
-      store.query.items.findMany.mockResolvedValue([directItems[0]]);
+      store.query.items.findMany.mockResolvedValue([supplyItems[0]]);
       store.query.inventoryBalances.findMany.mockResolvedValue([
         { itemId: steelId, quantity: 100 },
         { itemId: boltId, quantity: 100 },
@@ -161,7 +161,7 @@ describe('InventoryRequisitionsService create', () => {
 
   describe('createInventoryRequisition', () => {
     it('stores the requisition with the generated code and the creator, then its lines in order', async () => {
-      mockDb.query.items.findMany.mockResolvedValue(directItems);
+      mockDb.query.items.findMany.mockResolvedValue(supplyItems);
       await service.createInventoryRequisition(
         createBody({
           items: [
@@ -304,7 +304,7 @@ describe('InventoryRequisitionsService create', () => {
       });
 
       it('rejects an unknown or deleted item with 404 E007', async () => {
-        mockDb.query.items.findMany.mockResolvedValue([directItems[0]]);
+        mockDb.query.items.findMany.mockResolvedValue([supplyItems[0]]);
 
         await failsWith(
           createBody({
@@ -412,7 +412,7 @@ describe('InventoryRequisitionsService create', () => {
       });
 
       it('rejects one failing line among valid ones', async () => {
-        mockDb.query.items.findMany.mockResolvedValue(directItems);
+        mockDb.query.items.findMany.mockResolvedValue(supplyItems);
         stockOnHand(
           { itemId: steelId, quantity: 100 },
           { itemId: boltId, quantity: 1 },
@@ -480,7 +480,7 @@ describe('InventoryRequisitionsService create', () => {
       });
 
       it('reads held and issued quantities for exactly the requested items and job', async () => {
-        mockDb.query.items.findMany.mockResolvedValue(directItems);
+        mockDb.query.items.findMany.mockResolvedValue(supplyItems);
         await service.createInventoryRequisition(
           createBody({
             type: InventoryRequisitionType.PRODUCTION,

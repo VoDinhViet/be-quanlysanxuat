@@ -15,7 +15,7 @@ import { units } from '../units/units';
 import { inventoryRequisitions } from './inventory-requisitions';
 import { idColumn, timestampColumns } from '../_shared/columns';
 
-/** Một dòng phiếu lãnh vật tư — luôn DIRECT (service-enforced, `E229`). Unique
+/** Một dòng phiếu lãnh vật tư — luôn SUPPLY (service-enforced, `E229`). Unique
  * `(requisitionId, itemId)` bắt buộc: phép SUM "Đã giữ"/"Đã lãnh"
  * (`src/api/inventory-requisitions/inventory-requisitions.query.ts`) và check vượt định mức BOM
  * sẽ sai nếu một phiếu có 2 dòng cùng vật tư. `unitId` chỉ để hiển thị, không quy đổi: mọi so

@@ -110,7 +110,7 @@ describe('PurchaseRequestsService creating', () => {
       },
     };
     generateCode.mockResolvedValue('PR-00001');
-    foundItems(ItemType.DIRECT, ItemType.DIRECT);
+    foundItems(ItemType.SUPPLY, ItemType.SUPPLY);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -212,7 +212,7 @@ describe('PurchaseRequestsService creating', () => {
     });
 
     it('rejects an unknown or deleted item with 404 E007', async () => {
-      foundItems(ItemType.DIRECT);
+      foundItems(ItemType.SUPPLY);
 
       const error = await errorOf(
         service.createPurchaseRequest(newRequest(), userId),
@@ -226,7 +226,7 @@ describe('PurchaseRequestsService creating', () => {
     });
 
     it('rejects a finished good line with 400 E148', async () => {
-      foundItems(ItemType.DIRECT, ItemType.FG);
+      foundItems(ItemType.SUPPLY, ItemType.FG);
 
       const error = await errorOf(
         service.createPurchaseRequest(newRequest(), userId),
@@ -250,7 +250,7 @@ describe('PurchaseRequestsService creating', () => {
       });
 
     beforeEach(() => {
-      foundItems(ItemType.DIRECT);
+      foundItems(ItemType.SUPPLY);
       tx.query.purchaseRequestItems.findMany.mockResolvedValue([]);
     });
 

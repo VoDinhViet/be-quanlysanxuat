@@ -119,7 +119,7 @@ describe('InventoryIssuesService create, update and delete', () => {
       query: {
         items: {
           findMany: jest.fn().mockResolvedValue([
-            { id: materialId, type: ItemType.DIRECT, unitId: materialUnitId },
+            { id: materialId, type: ItemType.SUPPLY, unitId: materialUnitId },
             {
               id: finishedGoodId,
               type: ItemType.FG,

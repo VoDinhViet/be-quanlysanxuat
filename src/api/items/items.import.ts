@@ -17,7 +17,7 @@ type ItemImportKey =
   | 'itemCategoryCode'
   | 'minStock'
   | 'specificWeight'
-  | 'directGrade'
+  | 'supplyGrade'
   | 'technicalStandard'
   | 'dimensions'
   | 'colorSurface'
@@ -73,7 +73,7 @@ export const ITEM_IMPORT_FIELDS: ItemImportField[] = [
     numeric: true,
   },
   {
-    key: 'directGrade',
+    key: 'supplyGrade',
     header: 'Mác vật tư',
     maxLength: 255,
   },
@@ -109,7 +109,7 @@ export interface ParsedItemImportRow {
   itemCategoryCode?: string;
   minStock?: number;
   specificWeight?: number;
-  directGrade?: string;
+  supplyGrade?: string;
   technicalStandard?: string;
   dimensions?: string;
   colorSurface?: string;

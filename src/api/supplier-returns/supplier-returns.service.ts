@@ -54,8 +54,8 @@ export class SupplierReturnsService {
     reqDto: GetSupplierReturnsReqDto,
   ): Promise<OffsetPaginatedDto<PageSupplierReturnResDto>> {
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const directKeyword = reqDto.directKeyword
-      ? containsPattern(reqDto.directKeyword)
+    const supplyKeyword = reqDto.supplyKeyword
+      ? containsPattern(reqDto.supplyKeyword)
       : undefined;
     const poKeyword = reqDto.poCode
       ? containsPattern(reqDto.poCode)
@@ -91,10 +91,10 @@ export class SupplierReturnsService {
                 ),
             )
           : undefined,
-        directKeyword
+        supplyKeyword
           ? or(
-              unaccentILike(table.itemCode, directKeyword),
-              unaccentILike(table.itemName, directKeyword),
+              unaccentILike(table.itemCode, supplyKeyword),
+              unaccentILike(table.itemName, supplyKeyword),
               inArray(
                 table.itemId,
                 this.db
@@ -102,8 +102,8 @@ export class SupplierReturnsService {
                   .from(items)
                   .where(
                     or(
-                      unaccentILike(items.name, directKeyword),
-                      unaccentILike(items.code, directKeyword),
+                      unaccentILike(items.name, supplyKeyword),
+                      unaccentILike(items.code, supplyKeyword),
                     ),
                   ),
               ),

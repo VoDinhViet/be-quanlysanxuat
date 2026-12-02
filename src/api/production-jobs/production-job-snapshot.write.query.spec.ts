@@ -309,7 +309,7 @@ describe('production-job-snapshot.query', () => {
         baseBomItems: [
           baseBomItem({
             id: 'bi-d',
-            type: 'DIRECT',
+            type: 'SUPPLY',
             quantity: 0.5,
             itemId: 'item-d',
             item,
@@ -352,7 +352,7 @@ describe('production-job-snapshot.query', () => {
           ...(data.baseBomItems ?? []),
           baseBomItem({
             id: 'bi-d',
-            type: 'DIRECT',
+            type: 'SUPPLY',
             itemId: 'item-d',
             item: itemRow({ id: 'item-d', code: 'VT-D' }),
             sortOrder: 2,

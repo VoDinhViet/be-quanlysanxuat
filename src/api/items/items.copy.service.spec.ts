@@ -51,12 +51,12 @@ const sourceFinishedGood = {
   updatedAt: new Date('2026-01-02'),
   deletedAt: null,
 };
-const sourceDirect = {
+const sourceSupply = {
   ...sourceFinishedGood,
-  id: 'source-direct-id',
+  id: 'source-supply-id',
   code: 'BL-01',
   name: 'Bu lông',
-  type: ItemType.DIRECT,
+  type: ItemType.SUPPLY,
   customerId: null,
   supplierId: 'supplier-id',
 };
@@ -223,31 +223,31 @@ describe('ItemsService.copyItem', () => {
       });
     });
 
-    it('takes the new code of a DIRECT item, keeps its name by default and resets the revision', async () => {
+    it('takes the new code of a SUPPLY item, keeps its name by default and resets the revision', async () => {
       mockDb.query.items.findFirst.mockReset();
       mockDb.query.items.findFirst
-        .mockResolvedValueOnce({ ...sourceDirect, revision: 'R05' })
+        .mockResolvedValueOnce({ ...sourceSupply, revision: 'R05' })
         .mockResolvedValue(undefined);
 
-      await service.copyItem(sourceDirect.id, { code: 'BL-02' }, userId);
+      await service.copyItem(sourceSupply.id, { code: 'BL-02' }, userId);
 
       expect(insertedRows(items)).toMatchObject({
         code: 'BL-02',
         name: 'Bu lông',
         revision: 'R01',
         supplierId: 'supplier-id',
-        clonedFromItemId: sourceDirect.id,
+        clonedFromItemId: sourceSupply.id,
       });
     });
 
-    it('lets a DIRECT copy take a new name', async () => {
+    it('lets a SUPPLY copy take a new name', async () => {
       mockDb.query.items.findFirst.mockReset();
       mockDb.query.items.findFirst
-        .mockResolvedValueOnce(sourceDirect)
+        .mockResolvedValueOnce(sourceSupply)
         .mockResolvedValue(undefined);
 
       await service.copyItem(
-        sourceDirect.id,
+        sourceSupply.id,
         { code: 'BL-02', name: 'Bu lông M10' },
         userId,
       );
@@ -281,12 +281,12 @@ describe('ItemsService.copyItem', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a DIRECT copy without a code with 400 E276', async () => {
+    it('rejects a SUPPLY copy without a code with 400 E276', async () => {
       mockDb.query.items.findFirst.mockReset();
-      mockDb.query.items.findFirst.mockResolvedValue(sourceDirect);
+      mockDb.query.items.findFirst.mockResolvedValue(sourceSupply);
 
       await expect(
-        service.copyItem(sourceDirect.id, { name: 'Chỉ có tên' }, userId),
+        service.copyItem(sourceSupply.id, { name: 'Chỉ có tên' }, userId),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
         response: { errorCode: ErrorCode.E276 },

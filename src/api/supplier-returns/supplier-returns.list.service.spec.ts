@@ -67,8 +67,8 @@ describe('SupplierReturnsService list filters', () => {
       ['IQC', '%IQC-7%'],
     ],
     [
-      'directKeyword',
-      { directKeyword: 'thép' },
+      'supplyKeyword',
+      { supplyKeyword: 'thép' },
       '"supplier_returns"."item_id" in (select "id" from "items"',
       ['%thép%', '%thép%', '%thép%', '%thép%'],
     ],

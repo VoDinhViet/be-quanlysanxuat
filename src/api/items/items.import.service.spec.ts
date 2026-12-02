@@ -213,7 +213,7 @@ describe('ItemsService import', () => {
   });
 
   describe('a clean file', () => {
-    it('inserts every row as a DIRECT item with the ids resolved from the codes', async () => {
+    it('inserts every row as a SUPPLY item with the ids resolved from the codes', async () => {
       stubReferenceData();
       const file = await xlsxFile([
         validRow('BL-01', {
@@ -238,18 +238,18 @@ describe('ItemsService import', () => {
         code: 'BL-01',
         revision: 'R02',
         name: 'Vật tư BL-01',
-        type: ItemType.DIRECT,
+        type: ItemType.SUPPLY,
         unitId: 'unit-id',
         supplierId: 'supplier-id',
         customerId: 'customer-id',
         itemCategoryId: 'category-id',
         minStock: 5,
-        directGrade: 'SS400',
+        supplyGrade: 'SS400',
         createdBy: userId,
       });
       expect(insertedItems[1]).toMatchObject({
         code: 'BL-02',
-        type: ItemType.DIRECT,
+        type: ItemType.SUPPLY,
         unitId: 'unit-id',
         createdBy: userId,
       });

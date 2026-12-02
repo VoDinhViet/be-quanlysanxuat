@@ -1,7 +1,7 @@
-import { INVENTORY_DIRECT_EXPORT_COLUMNS } from './inventory-directs.export';
+import { INVENTORY_SUPPLY_EXPORT_COLUMNS } from './inventory-supplies.export';
 
-describe('INVENTORY_DIRECT_EXPORT_COLUMNS', () => {
-  const inventoryDirect = {
+describe('INVENTORY_SUPPLY_EXPORT_COLUMNS', () => {
+  const inventorySupply = {
     code: 'VT-1',
     name: 'Vật tư 1',
     unitName: 'Cái',
@@ -11,16 +11,16 @@ describe('INVENTORY_DIRECT_EXPORT_COLUMNS', () => {
     available: 12,
     minStock: 10,
   };
-  const cellsOf = (overrides: Partial<typeof inventoryDirect> = {}) =>
+  const cellsOf = (overrides: Partial<typeof inventorySupply> = {}) =>
     Object.fromEntries(
-      INVENTORY_DIRECT_EXPORT_COLUMNS.map((column) => [
+      INVENTORY_SUPPLY_EXPORT_COLUMNS.map((column) => [
         column.header,
-        column.value({ ...inventoryDirect, ...overrides }),
+        column.value({ ...inventorySupply, ...overrides }),
       ]),
     );
 
   it('keeps the column order of the stock screen', () => {
-    expect(INVENTORY_DIRECT_EXPORT_COLUMNS.map(({ header }) => header)).toEqual(
+    expect(INVENTORY_SUPPLY_EXPORT_COLUMNS.map(({ header }) => header)).toEqual(
       [
         'Mã vật tư',
         'Tên vật tư',

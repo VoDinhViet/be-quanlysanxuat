@@ -1214,7 +1214,7 @@ export class OrdersService {
     if (found.length !== uniqueIds.length) {
       throw new AppException(ErrorCode.E061, HttpStatus.NOT_FOUND);
     }
-    // Đơn hàng chỉ bán thành phẩm; vật tư DIRECT lọt vào sẽ sinh LSX không có BOM để nổ.
+    // Đơn hàng chỉ bán thành phẩm; vật tư SUPPLY lọt vào sẽ sinh LSX không có BOM để nổ.
     if (found.some((item) => item.type !== ItemType.FG)) {
       throw new AppException(ErrorCode.E341, HttpStatus.BAD_REQUEST);
     }

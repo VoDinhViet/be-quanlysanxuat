@@ -27,7 +27,7 @@ const itemRow = (overrides: Record<string, unknown> = {}) => ({
   id: 'item-1',
   code: 'VT-1',
   name: 'Thép tấm',
-  type: ItemType.DIRECT,
+  type: ItemType.SUPPLY,
   unitId: 'unit-kg',
   imageFileId: 'img-1' as string | null,
   ...overrides,

@@ -14,17 +14,17 @@ export class ExportItemsReqDto {
   @EnumFieldOptional(() => ItemType, {
     each: true,
     description:
-      'Filter by item type, CSV: `FG` (Sản phẩm) or `DIRECT` (Vật tư)',
+      'Filter by item type, CSV: `FG` (Sản phẩm) or `SUPPLY` (Vật tư)',
   })
   readonly type?: ItemType[];
 
   @UUIDFieldOptional({ description: 'Filter by customer id' })
   readonly customerId?: string;
 
-  @UUIDFieldOptional({ description: 'Filter by supplier id (DIRECT)' })
+  @UUIDFieldOptional({ description: 'Filter by supplier id (SUPPLY)' })
   readonly supplierId?: string;
 
-  @UUIDFieldOptional({ description: 'Filter by item category id (DIRECT)' })
+  @UUIDFieldOptional({ description: 'Filter by item category id (SUPPLY)' })
   readonly itemCategoryId?: string;
 
   @EnumFieldOptional(() => ItemStatus)

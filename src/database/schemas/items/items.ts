@@ -23,16 +23,16 @@ import {
 } from '../_shared/columns';
 
 /**
- * FG (thành phẩm, gốc cây BOM của chính nó), DIRECT (vật tư, chỉ xuất hiện như node lá —
+ * FG (thành phẩm, gốc cây BOM của chính nó), SUPPLY (vật tư, chỉ xuất hiện như node lá —
  * không có BOM/công đoạn riêng). Node cấu trúc con không phải một item — sống trên
  * `bom_items.type = COMPONENT`.
  */
 export enum ItemType {
   FG = 'FG',
-  DIRECT = 'DIRECT',
+  SUPPLY = 'SUPPLY',
 }
 
-export const itemTypeEnum = pgEnum('item_type', [ItemType.FG, ItemType.DIRECT]);
+export const itemTypeEnum = pgEnum('item_type', [ItemType.FG, ItemType.SUPPLY]);
 
 export enum ItemStatus {
   ACTIVE = 'ACTIVE',
@@ -45,14 +45,14 @@ export const itemStatusEnum = pgEnum('item_status', [
 ]);
 
 /**
- * Danh mục hàng hoá dùng chung cho cả FG/DIRECT — gộp `products`+`materials` cũ, một bảng, một
+ * Danh mục hàng hoá dùng chung cho cả FG/SUPPLY — gộp `products`+`materials` cũ, một bảng, một
  * module `/items`.
  *
  * Rules:
- * - `supplierId`/`minStock`/8 cột mở rộng bên dưới chỉ có ý nghĩa với DIRECT — luôn
+ * - `supplierId`/`minStock`/8 cột mở rộng bên dưới chỉ có ý nghĩa với SUPPLY — luôn
  *   nullable/mặc định trên FG, không tách bảng phụ.
- * - `itemCategoryId` là nhóm vật tư do người dùng tự quản, tuỳ chọn, chỉ dùng cho DIRECT; `type`
- *   vẫn là thứ phân loại FG/DIRECT.
+ * - `itemCategoryId` là nhóm vật tư do người dùng tự quản, tuỳ chọn, chỉ dùng cho SUPPLY; `type`
+ *   vẫn là thứ phân loại FG/SUPPLY.
  * - Cặp `(code, revision)` unique theo partial index (chỉ dòng còn sống) chứ không phải
  *   `.unique()` toàn bảng — khác quy ước chung của `.claude/rules/database.md`'s "Soft delete"
  *   (cố tình, đã bàn với người yêu cầu): một mã bị xoá mềm phải dùng lại được, vì `code` còn tự
@@ -87,7 +87,7 @@ export const items = pgTable(
       .notNull()
       .references(() => units.id, { onDelete: 'restrict' }),
 
-    // Chỉ DIRECT dùng — nullable/mặc định trên FG.
+    // Chỉ SUPPLY dùng — nullable/mặc định trên FG.
     supplierId: uuid('supplier_id').references(() => suppliers.id, {
       onDelete: 'set null',
     }),
@@ -102,7 +102,7 @@ export const items = pgTable(
     })
       .notNull()
       .default(0),
-    directGrade: varchar('direct_grade', { length: 255 }),
+    supplyGrade: varchar('supply_grade', { length: 255 }),
     technicalStandard: varchar('technical_standard', { length: 255 }),
     dimensions: varchar('dimensions', { length: 255 }),
     specificWeight: numeric('specific_weight', {

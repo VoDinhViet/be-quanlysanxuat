@@ -99,8 +99,8 @@ export class BomOperationsService {
       itemId,
       bomItemId,
     );
-    // DIRECT là lá — không được gắn `bom_operations`.
-    if (bomItem.type === BomType.DIRECT) {
+    // SUPPLY là lá — không được gắn `bom_operations`.
+    if (bomItem.type === BomType.SUPPLY) {
       throw new AppException(ErrorCode.E063, HttpStatus.BAD_REQUEST);
     }
     const operation = await this.ensureOperationExists(reqDto.operationId);

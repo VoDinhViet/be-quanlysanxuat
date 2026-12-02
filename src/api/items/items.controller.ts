@@ -45,7 +45,7 @@ export class ItemsController {
   @Permissions('items:read')
   @ApiAuth({
     type: PageItemResDto,
-    summary: 'List items (FG/DIRECT)',
+    summary: 'List items (FG/SUPPLY)',
     isPaginated: true,
   })
   getItems(
@@ -92,7 +92,7 @@ export class ItemsController {
   @Permissions('items:create')
   @ApiAuth({
     summary:
-      'Nhập vật tư (DIRECT) từ Excel — tất cả hoặc không; lỗi trả về theo từng dòng',
+      'Nhập vật tư (SUPPLY) từ Excel — tất cả hoặc không; lỗi trả về theo từng dòng',
     statusCode: HttpStatus.NO_CONTENT,
   })
   @ApiConsumes('multipart/form-data')
@@ -157,7 +157,7 @@ export class ItemsController {
   @ApiAuth({
     type: ItemIssueResDto,
     summary:
-      "Get an item's exploded direct demand per DIRECT, gộp theo cây (Thành phần vật tư)",
+      "Get an item's exploded supply demand per SUPPLY, gộp theo cây (Thành phần vật tư)",
     isPaginated: true,
   })
   getItemIssues(
@@ -181,7 +181,7 @@ export class ItemsController {
   @Permissions('items:copy')
   @ApiAuth({
     summary:
-      'Copy (clone) an item (Nhân bản): FG keeps its code and takes a new revision; DIRECT takes a new code',
+      'Copy (clone) an item (Nhân bản): FG keeps its code and takes a new revision; SUPPLY takes a new code',
     statusCode: HttpStatus.CREATED,
   })
   copyItem(

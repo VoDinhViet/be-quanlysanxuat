@@ -17,8 +17,8 @@ describe('uploadPolicies', () => {
 
   it.each([
     [UploadType.USER_AVATAR, FileKind.IMAGE],
-    [UploadType.DIRECT_IMAGE, FileKind.IMAGE],
-    [UploadType.DIRECT_DOCUMENT, FileKind.DOCUMENT],
+    [UploadType.SUPPLY_IMAGE, FileKind.IMAGE],
+    [UploadType.SUPPLY_DOCUMENT, FileKind.DOCUMENT],
     [UploadType.PRODUCT_IMAGE, FileKind.IMAGE],
     [UploadType.PRODUCT_DOCUMENT, FileKind.DOCUMENT],
     [UploadType.SUPPLIER_LOGO, FileKind.IMAGE],

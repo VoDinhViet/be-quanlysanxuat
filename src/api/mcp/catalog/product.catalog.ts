@@ -1,4 +1,4 @@
-import { BomDirectsController } from '../../bom-directs/bom-directs.controller';
+import { BomSuppliesController } from '../../bom-supplies/bom-supplies.controller';
 import { BomOperationsController } from '../../bom-operations/bom-operations.controller';
 import { BomsController } from '../../boms/boms.controller';
 import { ItemCategoriesController } from '../../item-categories/item-categories.controller';
@@ -13,7 +13,7 @@ export const PRODUCT_TOOLS = [
   defineMcpTool({
     name: 'product_item_list',
     title: 'Danh sách mã hàng',
-    hint: 'Items (finished goods FG and materials DIRECT) by code or name, type, customer, supplier or category; use it to get an itemId',
+    hint: 'Items (finished goods FG and materials SUPPLY) by code or name, type, customer, supplier or category; use it to get an itemId',
     controller: ItemsController,
     method: 'getItems',
   }),
@@ -27,7 +27,7 @@ export const PRODUCT_TOOLS = [
   defineMcpTool({
     name: 'product_item_material_demand_list',
     title: 'Nhu cầu vật tư trực tiếp của mã hàng',
-    hint: 'Exploded direct-material demand of one item by itemId',
+    hint: 'Exploded supply demand of one item by itemId',
     controller: ItemsController,
     method: 'getItemIssues',
   }),
@@ -48,9 +48,9 @@ export const PRODUCT_TOOLS = [
   defineMcpTool({
     name: 'product_bom_material_list',
     title: 'Vật tư gắn trực tiếp vào một nút BOM',
-    hint: 'Materials (DIRECT) attached to one BOM node, by itemId and bomItemId',
-    controller: BomDirectsController,
-    method: 'getBomDirects',
+    hint: 'Materials (SUPPLY) attached to one BOM node, by itemId and bomItemId',
+    controller: BomSuppliesController,
+    method: 'getBomSupplies',
   }),
   defineMcpTool({
     name: 'product_bom_operation_list',

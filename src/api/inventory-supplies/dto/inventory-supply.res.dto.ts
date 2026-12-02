@@ -13,10 +13,10 @@ import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
 
 /** Không trả `status` đã suy diễn — FE tự tính từ `available`/`minStock` (ba ngưỡng
- * NORMAL/WARNING/SHORTAGE, `docs/CODEMAPS/inventory.md`). `GET /inventory-directs?status=`
+ * NORMAL/WARNING/SHORTAGE, `docs/CODEMAPS/inventory.md`). `GET /inventory-supplies?status=`
  * vẫn lọc được, filter chạy thẳng trên SQL. */
 @Exclude()
-export class InventoryDirectResDto {
+export class InventorySupplyResDto {
   @Expose()
   @UUIDField({ description: 'Item id' })
   id!: string;

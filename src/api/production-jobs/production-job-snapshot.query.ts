@@ -288,8 +288,8 @@ async function buildPlanBomItems(
           jobBomItemIdByBaseId.get(baseBomItem.parentId)) ??
         null,
       itemType:
-        baseBomItem.type === BomType.DIRECT
-          ? ProductionJobBomItemType.DIRECT
+        baseBomItem.type === BomType.SUPPLY
+          ? ProductionJobBomItemType.SUPPLY
           : ProductionJobBomItemType.COMPONENT,
       code: (baseBomItem.item?.code ?? baseBomItem.code)!,
       name: (baseBomItem.item?.name ?? baseBomItem.name)!,
@@ -346,7 +346,7 @@ async function buildPlanBomItems(
 
 /**
  * Công đoạn as-used của mọi node: `bom_operations` (node COMPONENT) và `routing_operations`
- * (Cấp 0). Node DIRECT không có công đoạn (chặn lúc ghi `bom_operations`, `E063`).
+ * (Cấp 0). Node SUPPLY không có công đoạn (chặn lúc ghi `bom_operations`, `E063`).
  */
 async function buildPlanOperations(
   db: Database | DbTransaction,
@@ -416,7 +416,7 @@ async function buildPlanOperations(
 }
 
 /**
- * Nhu cầu vật tư đã nổ cấp: Σ `plannedQuantity` các node DIRECT theo `itemId` (không làm tròn từng
+ * Nhu cầu vật tư đã nổ cấp: Σ `plannedQuantity` các node SUPPLY theo `itemId` (không làm tròn từng
  * node), chỉ làm tròn scale 6 một lần ở tổng — khớp cột numeric và gọt rác dấu phẩy động; bỏ dòng
  * tròn về 0 (`production_job_issues.required_qty` có CHECK `> 0`).
  */
@@ -432,7 +432,7 @@ async function buildPlanIssues(
   );
   const requiredQtyByItemId = new Map<string, number>();
   for (const node of planBomItems) {
-    if (node.itemType !== ProductionJobBomItemType.DIRECT || !node.itemId) {
+    if (node.itemType !== ProductionJobBomItemType.SUPPLY || !node.itemId) {
       continue;
     }
     requiredQtyByItemId.set(
@@ -501,17 +501,17 @@ async function snapshotJobIssues(
 /**
  * Get-or-create `production_job_items`, trả map `dimensionKey → id`. `ON CONFLICT DO NOTHING`
  * không `RETURNING` dòng đã có, nên luôn `SELECT` lại theo `itemId` (cột dẫn đầu của unique) rồi
- * ghép bộ ba trong bộ nhớ — không cần join lại `items` sống, `directDemandRows` đã mang đúng
+ * ghép bộ ba trong bộ nhớ — không cần join lại `items` sống, `supplyDemandRows` đã mang đúng
  * code/name tại thời điểm đọc trong cùng `tx`. `SELECT` lại thấy đủ dòng phụ thuộc READ COMMITTED
  * (mặc định Postgres, không đổi isolation).
  */
 export async function getOrCreateJobItemIds(
   tx: DbTransaction,
-  directDemandRows: { item: Pick<ItemSelect, 'id' | 'code' | 'name'> }[],
+  supplyDemandRows: { item: Pick<ItemSelect, 'id' | 'code' | 'name'> }[],
 ): Promise<Map<string, string>> {
   const rowsToInsert = [
     ...new Map(
-      directDemandRows.map((row) => [
+      supplyDemandRows.map((row) => [
         dimensionKey(row.item.id, row.item.code, row.item.name),
         { itemId: row.item.id, code: row.item.code, name: row.item.name },
       ]),
@@ -556,11 +556,11 @@ export async function getOrCreateJobItemIds(
  * đọc lại, cùng ràng buộc READ COMMITTED. */
 export async function getOrCreateJobUnitIds(
   tx: DbTransaction,
-  directDemandRows: { unit: Pick<UnitSelect, 'id' | 'code' | 'name'> }[],
+  supplyDemandRows: { unit: Pick<UnitSelect, 'id' | 'code' | 'name'> }[],
 ): Promise<Map<string, string>> {
   const rowsToInsert = [
     ...new Map(
-      directDemandRows.map((row) => [
+      supplyDemandRows.map((row) => [
         dimensionKey(row.unit.id, row.unit.code, row.unit.name),
         { unitId: row.unit.id, code: row.unit.code, name: row.unit.name },
       ]),

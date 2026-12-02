@@ -39,7 +39,7 @@ export class PageItemResDto {
 
   @Expose()
   @EnumField(() => ItemType, {
-    description: 'FG (thành phẩm) / DIRECT (vật tư)',
+    description: 'FG (thành phẩm) / SUPPLY (vật tư)',
   })
   type!: ItemType;
 
@@ -66,26 +66,26 @@ export class PageItemResDto {
   @Expose()
   @ClassFieldOptional(() => SupplierRefResDto, {
     nullable: true,
-    description: 'NCC chính — chỉ có ý nghĩa với DIRECT',
+    description: 'NCC chính — chỉ có ý nghĩa với SUPPLY',
   })
   supplier!: SupplierRefResDto | null;
 
   @Expose()
   @ClassFieldOptional(() => ItemCategoryRefResDto, {
     nullable: true,
-    description: 'Nhóm vật tư — chỉ có ý nghĩa với DIRECT',
+    description: 'Nhóm vật tư — chỉ có ý nghĩa với SUPPLY',
   })
   itemCategory!: ItemCategoryRefResDto | null;
 
   @Expose()
   @NumberField({
-    description: 'Định mức tồn tối thiểu — chỉ có ý nghĩa với DIRECT',
+    description: 'Định mức tồn tối thiểu — chỉ có ý nghĩa với SUPPLY',
   })
   minStock!: number;
 
   @Expose()
   @StringFieldOptional({ nullable: true })
-  directGrade!: string | null;
+  supplyGrade!: string | null;
 
   @Expose()
   @StringFieldOptional({ nullable: true })

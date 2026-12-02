@@ -25,7 +25,7 @@ export class GetQuotationsReqDto extends PageOptionsDto {
   @StringFieldOptional({
     description: 'Tìm theo tên hoặc mã vật tư trong dòng báo giá',
   })
-  readonly directKeyword?: string;
+  readonly supplyKeyword?: string;
 
   @DateFieldOptional({ description: 'Filter: createdAt >= startDate' })
   readonly startDate?: Date;

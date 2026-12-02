@@ -15,10 +15,10 @@ export class GetItemsReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter by customer id' })
   readonly customerId?: string;
 
-  @UUIDFieldOptional({ description: 'Filter by supplier id (DIRECT)' })
+  @UUIDFieldOptional({ description: 'Filter by supplier id (SUPPLY)' })
   readonly supplierId?: string;
 
-  @UUIDFieldOptional({ description: 'Filter by item category id (DIRECT)' })
+  @UUIDFieldOptional({ description: 'Filter by item category id (SUPPLY)' })
   readonly itemCategoryId?: string;
 
   @EnumFieldOptional(() => ItemStatus)

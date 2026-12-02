@@ -73,9 +73,9 @@ const makeStore = (): Store => {
   };
 };
 
-const directItems = [
-  { id: steelId, type: 'DIRECT', unitId: steelUnitId },
-  { id: boltId, type: 'DIRECT', unitId: boltUnitId },
+const supplyItems = [
+  { id: steelId, type: 'SUPPLY', unitId: steelUnitId },
+  { id: boltId, type: 'SUPPLY', unitId: boltUnitId },
 ];
 
 describe('InventoryRequisitionsService update, delete, send', () => {
@@ -131,7 +131,7 @@ describe('InventoryRequisitionsService update, delete, send', () => {
     reservedQuantities.mockReset().mockResolvedValue(new Map());
     issuedQuantities.mockReset().mockResolvedValue(new Map());
     for (const store of [mockDb, tx]) {
-      store.query.items.findMany.mockResolvedValue([directItems[0]]);
+      store.query.items.findMany.mockResolvedValue([supplyItems[0]]);
       store.query.inventoryBalances.findMany.mockResolvedValue([
         { itemId: steelId, quantity: 100 },
         { itemId: boltId, quantity: 100 },
@@ -217,7 +217,7 @@ describe('InventoryRequisitionsService update, delete, send', () => {
     });
 
     it('replaces the header fields and all lines of a DRAFT requisition', async () => {
-      tx.query.items.findMany.mockResolvedValue(directItems);
+      tx.query.items.findMany.mockResolvedValue(supplyItems);
       givenExisting();
 
       await service.updateInventoryRequisition(

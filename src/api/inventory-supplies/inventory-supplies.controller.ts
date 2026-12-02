@@ -15,48 +15,48 @@ import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { ExportInventoryDirectsReqDto } from './dto/export-inventory-directs.req.dto';
+import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto';
 import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto';
-import { GetInventoryDirectsReqDto } from './dto/get-inventory-directs.req.dto';
+import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto';
 import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto';
-import { ImportInventoryDirectReqDto } from './dto/import-inventory-direct.req.dto';
-import { InventoryDirectImportResDto } from './dto/inventory-direct-import.res.dto';
-import { InventoryDirectResDto } from './dto/inventory-direct.res.dto';
-import { InventoryDirectImportService } from './inventory-direct-import.service';
-import { InventoryDirectsService } from './inventory-directs.service';
+import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto';
+import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto';
+import { InventorySupplyResDto } from './dto/inventory-supply.res.dto';
+import { InventorySupplyImportService } from './inventory-supply-import.service';
+import { InventorySuppliesService } from './inventory-supplies.service';
 
-@ApiTags('Inventory Directs')
-@Controller('inventory-directs')
-export class InventoryDirectsController {
+@ApiTags('Inventory Supplies')
+@Controller('inventory-supplies')
+export class InventorySuppliesController {
   constructor(
-    private readonly inventoryDirectsService: InventoryDirectsService,
-    private readonly inventoryDirectImportService: InventoryDirectImportService,
+    private readonly inventorySuppliesService: InventorySuppliesService,
+    private readonly inventorySupplyImportService: InventorySupplyImportService,
   ) {}
 
   @Get()
   @Permissions('inventory:read')
   @ApiAuth({
-    type: InventoryDirectResDto,
+    type: InventorySupplyResDto,
     summary: 'Tồn kho vật tư (onHand/reserved/bomDemand/available/status)',
     isPaginated: true,
   })
-  getInventoryDirects(
-    @Query() reqDto: GetInventoryDirectsReqDto,
-  ): Promise<OffsetPaginatedDto<InventoryDirectResDto>> {
-    return this.inventoryDirectsService.getInventoryDirects(reqDto);
+  getInventorySupplies(
+    @Query() reqDto: GetInventorySuppliesReqDto,
+  ): Promise<OffsetPaginatedDto<InventorySupplyResDto>> {
+    return this.inventorySuppliesService.getInventorySupplies(reqDto);
   }
 
   @Get('export')
   @Permissions('inventory:read')
   @ApiAuth({
     summary:
-      'Xuất Excel tồn kho vật tư — cùng bộ lọc GET /inventory-directs, không phân trang (tối đa 10.000 dòng, quá thì E336)',
+      'Xuất Excel tồn kho vật tư — cùng bộ lọc GET /inventory-supplies, không phân trang (tối đa 10.000 dòng, quá thì E336)',
     fileType: XLSX_MIME,
   })
-  exportInventoryDirects(
-    @Query() reqDto: ExportInventoryDirectsReqDto,
+  exportInventorySupplies(
+    @Query() reqDto: ExportInventorySuppliesReqDto,
   ): Promise<StreamableFile> {
-    return this.inventoryDirectsService.exportInventoryDirects(reqDto);
+    return this.inventorySuppliesService.exportInventorySupplies(reqDto);
   }
 
   @Get(':itemId/held-requisitions')
@@ -70,7 +70,7 @@ export class InventoryDirectsController {
     @UUIDParam('itemId') itemId: string,
     @Query() reqDto: GetHeldRequisitionsReqDto,
   ): Promise<HeldRequisitionsResDto> {
-    return this.inventoryDirectsService.getHeldRequisitions(itemId, reqDto);
+    return this.inventorySuppliesService.getHeldRequisitions(itemId, reqDto);
   }
 
   @Get('import-template')
@@ -80,21 +80,21 @@ export class InventoryDirectsController {
     fileType: XLSX_MIME,
   })
   downloadImportTemplate(): Promise<StreamableFile> {
-    return this.inventoryDirectImportService.downloadImportTemplate();
+    return this.inventorySupplyImportService.downloadImportTemplate();
   }
 
   @Post('import')
   @Permissions('inventory:import')
   @ApiAuth({
-    type: InventoryDirectImportResDto,
+    type: InventorySupplyImportResDto,
     summary:
       'Nhập tồn thực tế từ Excel — sinh phiếu điều chỉnh kiểm kê và ghi sổ ngay; tất cả hoặc không',
   })
   importStock(
-    @Body() reqDto: ImportInventoryDirectReqDto,
+    @Body() reqDto: ImportInventorySupplyReqDto,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<InventoryDirectImportResDto> {
-    return this.inventoryDirectImportService.importStock(
+  ): Promise<InventorySupplyImportResDto> {
+    return this.inventorySupplyImportService.importStock(
       reqDto,
       payload.userId,
     );

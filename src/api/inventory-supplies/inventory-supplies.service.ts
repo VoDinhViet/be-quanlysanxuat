@@ -45,25 +45,25 @@ import {
   balanceByItemSubquery,
   stockStatusCondition,
 } from '../inventory/inventory.query';
-import { ExportInventoryDirectsReqDto } from './dto/export-inventory-directs.req.dto';
-import { GetInventoryDirectsReqDto } from './dto/get-inventory-directs.req.dto';
+import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto';
+import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto';
 import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto';
 import { HeldRequisitionResDto } from './dto/held-requisition.res.dto';
 import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto';
-import { InventoryDirectResDto } from './dto/inventory-direct.res.dto';
-import { INVENTORY_DIRECT_EXPORT_COLUMNS } from './inventory-directs.export';
+import { InventorySupplyResDto } from './dto/inventory-supply.res.dto';
+import { INVENTORY_SUPPLY_EXPORT_COLUMNS } from './inventory-supplies.export';
 
-/** Tồn kho vật tư (DIRECT). Thành phẩm FG nằm ở `inventory-products`, hai nhánh không đọc chéo
- * nhau (`docs/CODEMAPS/inventory.md`). Chưa có sổ cái/thẻ kho riêng cho DIRECT. */
+/** Tồn kho vật tư (SUPPLY). Thành phẩm FG nằm ở `inventory-products`, hai nhánh không đọc chéo
+ * nhau (`docs/CODEMAPS/inventory.md`). Chưa có sổ cái/thẻ kho riêng cho SUPPLY. */
 @Injectable()
-export class InventoryDirectsService {
+export class InventorySuppliesService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   /** Liệt kê mọi vật tư ACTIVE, kể cả chưa từng phát sinh kho. Filter `status` là giá trị tính nên
    * toàn bộ join + tính toán phải nằm trong một `.select()` duy nhất. */
-  async getInventoryDirects(
-    reqDto: GetInventoryDirectsReqDto,
-  ): Promise<OffsetPaginatedDto<InventoryDirectResDto>> {
+  async getInventorySupplies(
+    reqDto: GetInventorySuppliesReqDto,
+  ): Promise<OffsetPaginatedDto<InventorySupplyResDto>> {
     const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
     const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
     const bomRemaining = remainingBomDemandByItemSubquery(this.db);
@@ -75,7 +75,7 @@ export class InventoryDirectsService {
     const where = and(
       isNull(items.deletedAt),
       eq(items.status, ItemStatus.ACTIVE),
-      eq(items.type, ItemType.DIRECT),
+      eq(items.type, ItemType.SUPPLY),
       keyword
         ? or(
             unaccentILike(items.code, keyword),
@@ -129,16 +129,16 @@ export class InventoryDirectsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(InventoryDirectResDto, rows, {
+      plainToInstance(InventorySupplyResDto, rows, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
     );
   }
 
-  /** Dùng chung `stockSqlFragments` với `getInventoryDirects` để số tồn trong file khớp màn hình. */
-  async exportInventoryDirects(
-    reqDto: ExportInventoryDirectsReqDto,
+  /** Dùng chung `stockSqlFragments` với `getInventorySupplies` để số tồn trong file khớp màn hình. */
+  async exportInventorySupplies(
+    reqDto: ExportInventorySuppliesReqDto,
   ): Promise<StreamableFile> {
     const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
     const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
@@ -151,7 +151,7 @@ export class InventoryDirectsService {
     const where = and(
       isNull(items.deletedAt),
       eq(items.status, ItemStatus.ACTIVE),
-      eq(items.type, ItemType.DIRECT),
+      eq(items.type, ItemType.SUPPLY),
       keyword
         ? or(
             unaccentILike(items.code, keyword),
@@ -167,7 +167,7 @@ export class InventoryDirectsService {
         : undefined,
     );
 
-    const inventoryDirectExports = await this.db
+    const inventorySupplyExports = await this.db
       .select({
         code: items.code,
         name: items.name,
@@ -186,27 +186,27 @@ export class InventoryDirectsService {
       .where(where)
       .orderBy(asc(items.code))
       .limit(EXPORT_ROW_LIMIT + 1);
-    ensureExportWithinLimit(inventoryDirectExports.length);
+    ensureExportWithinLimit(inventorySupplyExports.length);
 
     const buffer = await buildXlsxBuffer(
       'Tồn kho vật tư',
-      INVENTORY_DIRECT_EXPORT_COLUMNS,
-      inventoryDirectExports,
+      INVENTORY_SUPPLY_EXPORT_COLUMNS,
+      inventorySupplyExports,
     );
 
     return new StreamableFile(buffer, {
       type: XLSX_MIME,
-      disposition: `attachment; filename="inventory-directs-${getFileTimestamp()}.xlsx"`,
+      disposition: `attachment; filename="inventory-supplies-${getFileTimestamp()}.xlsx"`,
     });
   }
 
   /** Luật "phiếu nào đang giữ" nằm ở `heldRequisitionLinesSubquery`, cùng hằng với số "Đã giữ" của
-   * `getInventoryDirects`. */
+   * `getInventorySupplies`. */
   async getHeldRequisitions(
     itemId: string,
     reqDto: GetHeldRequisitionsReqDto,
   ): Promise<HeldRequisitionsResDto> {
-    await this.ensureDirectItemExists(itemId);
+    await this.ensureSupplyItemExists(itemId);
 
     const heldLines = heldRequisitionLinesSubquery(this.db, {
       itemId,
@@ -242,20 +242,20 @@ export class InventoryDirectsService {
     );
   }
 
-  private async ensureDirectItemExists(itemId: string): Promise<void> {
-    const [directItem] = await this.db
+  private async ensureSupplyItemExists(itemId: string): Promise<void> {
+    const [supplyItem] = await this.db
       .select({ id: items.id })
       .from(items)
       .where(
         and(
           eq(items.id, itemId),
           isNull(items.deletedAt),
-          eq(items.type, ItemType.DIRECT),
+          eq(items.type, ItemType.SUPPLY),
         ),
       )
       .limit(1);
 
-    if (!directItem) {
+    if (!supplyItem) {
       throw new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND);
     }
   }

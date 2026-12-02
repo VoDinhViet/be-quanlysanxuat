@@ -18,16 +18,16 @@ import {
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service';
-import { ImportInventoryDirectRowReqDto } from './dto/import-inventory-direct-row.req.dto';
-import { ImportInventoryDirectReqDto } from './dto/import-inventory-direct.req.dto';
-import { InventoryDirectImportResDto } from './dto/inventory-direct-import.res.dto';
+import { ImportInventorySupplyRowReqDto } from './dto/import-inventory-supply-row.req.dto';
+import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto';
+import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto';
 import {
   INVENTORY_IMPORT_MAX_ROWS,
   INVENTORY_IMPORT_TEMPLATE_COLUMNS,
   INVENTORY_IMPORT_TEMPLATE_NAME,
   parseActualQuantity,
   roundQuantity,
-} from './inventory-direct.import';
+} from './inventory-supply.import';
 
 type ImportCandidateItem = {
   id: string;
@@ -39,13 +39,13 @@ type ImportCandidateItem = {
 };
 
 type ResolvedImportRow = {
-  importRow: ImportInventoryDirectRowReqDto;
+  importRow: ImportInventorySupplyRowReqDto;
   item: ImportCandidateItem | null;
   actualQuantity: number | null;
   errors: string[];
 };
 
-/** Nhập tồn thực tế vật tư (DIRECT) từ Excel: số trong file là tồn đúng sau kiểm kê, hệ thống tự
+/** Nhập tồn thực tế vật tư (SUPPLY) từ Excel: số trong file là tồn đúng sau kiểm kê, hệ thống tự
  * sinh phiếu điều chỉnh (PDC, lý do `STOCKTAKE`) cho phần chênh lệch và ghi sổ ngay.
  *
  * Rules:
@@ -55,7 +55,7 @@ type ResolvedImportRow = {
  *
  * See `docs/CODEMAPS/inventory.md`. */
 @Injectable()
-export class InventoryDirectImportService {
+export class InventorySupplyImportService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly inventoryAdjustmentsService: InventoryAdjustmentsService,
@@ -63,7 +63,7 @@ export class InventoryDirectImportService {
 
   /** File mẫu điền sẵn mọi vật tư đang dùng kèm tồn hiện tại để kho chỉ cần gõ cột "Tồn thực tế". */
   async downloadImportTemplate(): Promise<StreamableFile> {
-    const activeDirects = await this.db
+    const activeSupplies = await this.db
       .select({
         code: items.code,
         revision: items.revision,
@@ -78,7 +78,7 @@ export class InventoryDirectImportService {
         and(
           isNull(items.deletedAt),
           eq(items.status, ItemStatus.ACTIVE),
-          eq(items.type, ItemType.DIRECT),
+          eq(items.type, ItemType.SUPPLY),
         ),
       )
       .orderBy(asc(items.code), asc(items.revision));
@@ -86,9 +86,9 @@ export class InventoryDirectImportService {
     const buffer = await buildXlsxBuffer(
       'Tồn kho vật tư',
       INVENTORY_IMPORT_TEMPLATE_COLUMNS,
-      activeDirects.map((direct) => ({
-        ...direct,
-        onHand: direct.balanceQuantity ?? 0,
+      activeSupplies.map((supply) => ({
+        ...supply,
+        onHand: supply.balanceQuantity ?? 0,
       })),
     );
 
@@ -100,9 +100,9 @@ export class InventoryDirectImportService {
 
   /** Mọi delta bằng 0 (kiểm kê khớp sổ) là kết quả hợp lệ: trả `documents` rỗng, không sinh phiếu. */
   async importStock(
-    reqDto: ImportInventoryDirectReqDto,
+    reqDto: ImportInventorySupplyReqDto,
     userId: string,
-  ): Promise<InventoryDirectImportResDto> {
+  ): Promise<InventorySupplyImportResDto> {
     const resolvedRows = await this.resolveRows(reqDto.rows);
     this.ensureNoRowErrors(resolvedRows);
 
@@ -163,7 +163,7 @@ export class InventoryDirectImportService {
         },
       ].filter(({ lines }) => lines.length > 0);
 
-      const documents: InventoryDirectImportResDto['documents'] = [];
+      const documents: InventorySupplyImportResDto['documents'] = [];
       for (const { adjustmentType, lines } of adjustmentGroups) {
         const adjustment =
           await this.inventoryAdjustmentsService.createPostedAdjustment(
@@ -196,14 +196,14 @@ export class InventoryDirectImportService {
       };
     });
 
-    return plainToInstance(InventoryDirectImportResDto, importResult, {
+    return plainToInstance(InventorySupplyImportResDto, importResult, {
       excludeExtraneousValues: true,
     });
   }
 
   /** Tra item theo mã cho mọi dòng rồi kiểm từng dòng, gom lỗi thay vì dừng ở lỗi đầu tiên. */
   private async resolveRows(
-    importRows: ImportInventoryDirectRowReqDto[],
+    importRows: ImportInventorySupplyRowReqDto[],
   ): Promise<ResolvedImportRow[]> {
     if (importRows.length > INVENTORY_IMPORT_MAX_ROWS) {
       throw new AppException(
@@ -263,7 +263,7 @@ export class InventoryDirectImportService {
   /** Bỏ trống phiên bản chỉ hợp lệ khi mã có đúng một bản chưa xoá. Vẫn trả item khi nó không phải
    * vật tư hoặc đã ngừng dùng để vẫn bắt được dòng trùng. */
   private matchItem(
-    importRow: ImportInventoryDirectRowReqDto,
+    importRow: ImportInventorySupplyRowReqDto,
     candidatesByCode: Map<string, ImportCandidateItem[]>,
     errors: string[],
   ): ImportCandidateItem | null {
@@ -292,7 +292,7 @@ export class InventoryDirectImportService {
       return null;
     }
 
-    if (item.type !== ItemType.DIRECT) errors.push('Không phải vật tư');
+    if (item.type !== ItemType.SUPPLY) errors.push('Không phải vật tư');
     if (item.status !== ItemStatus.ACTIVE) {
       errors.push('Vật tư đã ngừng sử dụng');
     }

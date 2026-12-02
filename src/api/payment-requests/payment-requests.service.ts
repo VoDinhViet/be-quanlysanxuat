@@ -357,8 +357,8 @@ export class PaymentRequestsService {
 
       return {
         id: item.id,
-        directCode: item.purchaseRequestItem.item.code,
-        directName: item.purchaseRequestItem.item.name,
+        supplyCode: item.purchaseRequestItem.item.code,
+        supplyName: item.purchaseRequestItem.item.name,
         unit: item.purchaseRequestItem.item.unit.name,
         orderedQty: item.quantity,
         receivedQty,

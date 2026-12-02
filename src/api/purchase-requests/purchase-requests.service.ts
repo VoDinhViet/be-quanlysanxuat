@@ -106,8 +106,8 @@ export class PurchaseRequestsService {
     reqDto: GetPurchaseRequestsReqDto,
   ): Promise<OffsetPaginatedDto<PagePurchaseRequestResDto>> {
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const directKeyword = reqDto.directKeyword
-      ? containsPattern(reqDto.directKeyword)
+    const supplyKeyword = reqDto.supplyKeyword
+      ? containsPattern(reqDto.supplyKeyword)
       : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên không dùng `exists` tương quan được; mỗi điều kiện
@@ -164,8 +164,8 @@ export class PurchaseRequestsService {
     const filtersOf = (table: typeof purchaseRequests) =>
       and(
         keywordConditionOf(table),
-        directKeyword
-          ? inArray(table.id, purchaseRequestIdsWithItem(directKeyword))
+        supplyKeyword
+          ? inArray(table.id, purchaseRequestIdsWithItem(supplyKeyword))
           : undefined,
         reqDto.productionOrderId
           ? eq(table.productionOrderId, reqDto.productionOrderId)
@@ -409,7 +409,7 @@ export class PurchaseRequestsService {
     }));
   }
 
-  /** Chỉ vật tư `DIRECT`, không trùng nhau và không trùng dòng đã có (`E287`) — muốn đổi SL thì sửa
+  /** Chỉ vật tư `SUPPLY`, không trùng nhau và không trùng dòng đã có (`E287`) — muốn đổi SL thì sửa
    * dòng hiện có. Cùng cửa `DRAFT`/`REJECTED` với sửa/xoá dòng. */
   async createPurchaseRequestItems(
     purchaseRequestId: string,
@@ -891,7 +891,7 @@ export class PurchaseRequestsService {
   }
 
   /** Ngoài "tồn tại" còn chốt ba bất biến chỉ đường tay mới phá được: không rỗng (`E146`), không
-   * trùng `itemId` trong cùng payload (`E147`) và mọi dòng phải là DIRECT (`E148`) — đường tự động lấy
+   * trùng `itemId` trong cùng payload (`E147`) và mọi dòng phải là SUPPLY (`E148`) — đường tự động lấy
    * dòng từ `production_job_issues` nên vốn đã đúng cả ba. */
   private async ensureRequestItemsValid(
     itemsToValidate: CreatePurchaseRequestItemReqDto[],
@@ -915,7 +915,7 @@ export class PurchaseRequestsService {
       throw new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND);
     }
 
-    if (found.some((item) => item.type !== ItemType.DIRECT)) {
+    if (found.some((item) => item.type !== ItemType.SUPPLY)) {
       throw new AppException(ErrorCode.E148, HttpStatus.BAD_REQUEST);
     }
   }

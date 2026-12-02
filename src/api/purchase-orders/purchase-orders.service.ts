@@ -102,15 +102,15 @@ export class PurchaseOrdersService {
     reqDto: GetPurchaseOrdersReqDto,
   ): Promise<OffsetPaginatedDto<PagePurchaseOrderResDto>> {
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const directKeyword = reqDto.directKeyword
-      ? containsPattern(reqDto.directKeyword)
+    const supplyKeyword = reqDto.supplyKeyword
+      ? containsPattern(reqDto.supplyKeyword)
       : undefined;
 
     const orderedAgg = orderAggregateSubquery(this.db);
     const receivedAgg = orderReceivedQuantitySubquery(this.db);
     const refs = this.buildProgressRefs(orderedAgg, receivedAgg);
 
-    const hasItemFilters = Boolean(reqDto.purchaseRequestId || directKeyword);
+    const hasItemFilters = Boolean(reqDto.purchaseRequestId || supplyKeyword);
 
     const where = and(
       keyword
@@ -186,10 +186,10 @@ export class PurchaseOrdersService {
                         reqDto.purchaseRequestId,
                       )
                     : undefined,
-                  directKeyword
+                  supplyKeyword
                     ? or(
-                        unaccentILike(items.name, directKeyword),
-                        unaccentILike(items.code, directKeyword),
+                        unaccentILike(items.name, supplyKeyword),
+                        unaccentILike(items.code, supplyKeyword),
                       )
                     : undefined,
                 ),

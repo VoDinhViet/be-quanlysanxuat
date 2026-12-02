@@ -133,8 +133,8 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
         },
         items: {
           findMany: jest.fn().mockResolvedValue([
-            { id: steelId, type: 'DIRECT', unitId: 'unit-kg' },
-            { id: boltId, type: 'DIRECT', unitId: 'unit-piece' },
+            { id: steelId, type: 'SUPPLY', unitId: 'unit-kg' },
+            { id: boltId, type: 'SUPPLY', unitId: 'unit-piece' },
           ]),
         },
         productionJobs: {
@@ -276,9 +276,9 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
       });
     });
 
-    it('fails with 400 E229 when a line item is no longer DIRECT', async () => {
+    it('fails with 400 E229 when a line item is no longer SUPPLY', async () => {
       tx.query.items.findMany.mockResolvedValue([
-        { id: steelId, type: 'DIRECT', unitId: 'unit-kg' },
+        { id: steelId, type: 'SUPPLY', unitId: 'unit-kg' },
         { id: boltId, type: 'INDIRECT', unitId: 'unit-piece' },
       ]);
 
@@ -290,7 +290,7 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
 
     it('fails with 404 E007 when a line item was deleted', async () => {
       tx.query.items.findMany.mockResolvedValue([
-        { id: steelId, type: 'DIRECT', unitId: 'unit-kg' },
+        { id: steelId, type: 'SUPPLY', unitId: 'unit-kg' },
       ]);
 
       await approveFails({

@@ -196,7 +196,7 @@ export class ItemsService {
         supplierName: suppliers.name,
         itemCategoryName: itemCategories.name,
         minStock: items.minStock,
-        directGrade: items.directGrade,
+        supplyGrade: items.supplyGrade,
         technicalStandard: items.technicalStandard,
         dimensions: items.dimensions,
         specificWeight: items.specificWeight,
@@ -286,7 +286,7 @@ export class ItemsService {
     const type = reqDto.type ?? ItemType.FG;
 
     // Mã vật tư do người dùng tự đặt; chỉ FG mới tự sinh `SPxxxx` khi bỏ trống.
-    if (type === ItemType.DIRECT && !reqDto.code) {
+    if (type === ItemType.SUPPLY && !reqDto.code) {
       throw new AppException(ErrorCode.E276, HttpStatus.BAD_REQUEST);
     }
 
@@ -358,7 +358,7 @@ export class ItemsService {
     });
   }
 
-  /** Nhập vật tư (DIRECT) từ Excel — tất cả hoặc không: gom lỗi mọi dòng, chỉ ghi khi sạch lỗi. */
+  /** Nhập vật tư (SUPPLY) từ Excel — tất cả hoặc không: gom lỗi mọi dòng, chỉ ghi khi sạch lỗi. */
   async importItems(file: Express.Multer.File, userId: string): Promise<void> {
     const rows = await this.readImportRows(file);
     const { parsed, errors } = parseImportRows(rows);
@@ -482,14 +482,14 @@ export class ItemsService {
         code: row.code,
         revision: row.revision,
         name: row.name,
-        type: ItemType.DIRECT,
+        type: ItemType.SUPPLY,
         unitId,
         supplierId,
         customerId,
         itemCategoryId,
         minStock: row.minStock,
         specificWeight: row.specificWeight,
-        directGrade: row.directGrade,
+        supplyGrade: row.supplyGrade,
         technicalStandard: row.technicalStandard,
         dimensions: row.dimensions,
         colorSurface: row.colorSurface,
@@ -772,7 +772,7 @@ export class ItemsService {
       .orderBy(asc(bomItems.level), asc(bomItems.sortOrder));
 
     // multiplier[node] = multiplier[cha] × quantity node, gốc (parentId null) = 1 × quantity —
-    // đi từ gốc xuống đúng N tầng COMPONENT rồi dừng ở DIRECT, không cần xử lý DIRECT có con (bất biến `E052`).
+    // đi từ gốc xuống đúng N tầng COMPONENT rồi dừng ở SUPPLY, không cần xử lý SUPPLY có con (bất biến `E052`).
     // Làm tròn scale 6 ngay mỗi bước nhân (không chỉ lúc gộp cuối) — khác `createJobBomItems`/
     // `createJobIssues` phía Job, số ở đây không đi qua cột `numeric(18,6)` nào để Postgres tự làm
     // tròn hộ giữa các cấp, nên tự làm tròn để tránh rác dấu phẩy động lọt ra JSON (cùng idiom
@@ -788,14 +788,14 @@ export class ItemsService {
         Math.round(parentMultiplier * node.quantity * 1e6) / 1e6;
       multiplierById.set(node.id, multiplier);
 
-      if (node.type === BomType.DIRECT) {
-        // Lá DIRECT luôn trỏ item (`chk_bom_items_node_shape`).
-        const directItemId = node.itemId!;
+      if (node.type === BomType.SUPPLY) {
+        // Lá SUPPLY luôn trỏ item (`chk_bom_items_node_shape`).
+        const supplyItemId = node.itemId!;
         const total =
           Math.round(
-            ((totalByItemId.get(directItemId) ?? 0) + multiplier) * 1e6,
+            ((totalByItemId.get(supplyItemId) ?? 0) + multiplier) * 1e6,
           ) / 1e6;
-        totalByItemId.set(directItemId, total);
+        totalByItemId.set(supplyItemId, total);
       }
     }
 
@@ -846,7 +846,7 @@ export class ItemsService {
   }
 
   /** Clone một item. FG: giữ nguyên `code`, mang `revision` người dùng nhập, nhân bản cả cây BOM.
-   * DIRECT: "tạo vật tư tương tự" — `code` mới bắt buộc (`E276`), `revision` giữ mặc định,
+   * SUPPLY: "tạo vật tư tương tự" — `code` mới bắt buộc (`E276`), `revision` giữ mặc định,
    * `name` tuỳ chọn, không có BOM. Cả hai giữ `clonedFromItemId` và `item_files`. */
   async copyItem(
     itemId: string,
@@ -923,7 +923,7 @@ export class ItemsService {
     item: ItemSelect,
     reqDto: CopyItemReqDto,
   ): ItemCopyIdentity {
-    if (item.type === ItemType.DIRECT) {
+    if (item.type === ItemType.SUPPLY) {
       if (!reqDto.code) {
         throw new AppException(ErrorCode.E276, HttpStatus.BAD_REQUEST);
       }

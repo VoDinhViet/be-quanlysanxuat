@@ -157,7 +157,7 @@ OS-IN (outsourcing-receipts.ts:17): create -> POSTED (svc:355) -> CANCELLED (svc
 
 - LSX: E081 not found (po.svc:232). E057 order deleted (:361, :454). E076 order not AWAITING_PRODUCTION (:364, :460). E084 qty edit only while PENDING (:367). E083 approve only from PENDING (:457). E078 orderItemId not in LSX (:376).
 - JOB: E082 not found (jobs.svc:948). E087 wrong status (`ensureStatus` jobs.svc:979): PENDING for start/snapshot/BOM edits, IN_PROGRESS for due-date/plan. Unique (productionOrderId, itemId). Code `yy-LSXnum5-seq3` (jobs.svc:993).
-- Job BOM edits (issues.query): E281 duplicate (:36, :60), E007 item missing (:44), E283 not DIRECT (:47), E282 issue not found (:168).
+- Job BOM edits (issues.query): E281 duplicate (:36, :60), E007 item missing (:44), E283 not SUPPLY (:47), E282 issue not found (:168).
 - Execution: E091 operation not found (exec svc:490). E260 OUTSOURCE ops not reportable by hand (:498). E087 JOB must be IN_PROGRESS (:502). E256 zero deltas or completed > planned (:509, :554). E210 FG assembly blocked until other ops done (:525). E279 403 operation not assigned (operations/operation-access.service.ts:78). completedDate set when completed >= planned (:587).
 - OQC/NCR hooks: E175 job status (oqc.service:488). E213 no final op (oqc.service:492, ncrs.service:447). NCR LSX: E305 no order (ncrs.service:348), E307 qty 0 (:354), E306 duplicate (ncrId, ncrAction) (:366).
 - FG receipt gates (`ensureProductionReceiptOqcCleared`, inventory-receipts.service.ts:1182): E196 QC incomplete (no QC row, open IQC, qty over passed OQC, or open row when the FG node has no routing; :1219/:1232/:1235), E209 final OQC missing (:1223), E197 over job.quantity (:1239); details in quality.md. Outbound gate E205 outbound-orders.service.ts:739.
@@ -169,7 +169,7 @@ OS-IN (outsourcing-receipts.ts:17): create -> POSTED (svc:355) -> CANCELLED (svc
 
 - Orders: `OrdersService.approveOrder` (orders.service.ts:729-750) calls `getInitialPlanItems`/`seedPlan`; stock via `InventoryService.getStockLevels` (po.svc:569).
 - Revision: JOB views (list, detail, BOM nodes), production-execution, OQC and outsourcing orders/receipts (`coalesce(production_job_bom_items.revision, items.revision)`) read `pj.item_revision` / `production_job_bom_items.revision`, not `items.revision`, so editing a product's revision after approval does not relabel its JOBs. SO, LSX lines, inventory and delivery still show the live revision. `item_revision` is nullable until a follow-up migration sets NOT NULL (old app compatibility).
-- BOM/routing: `buildJobPlan` (snapshot.query:63) reads `boms`, `bom_items`, BOM operations, items; builds job BOM nodes (FG/COMPONENT/DIRECT), operations, issues.
+- BOM/routing: `buildJobPlan` (snapshot.query:63) reads `boms`, `bom_items`, BOM operations, items; builds job BOM nodes (FG/COMPONENT/SUPPLY), operations, issues.
 - Inventory: `getProductionJobBom` joins `issuedQuantityByJobItemSubquery`, `balanceByItemSubquery`, `availableQuantityByItemSubquery` (jobs.svc:334-337); inventory-requisitions.service.ts:575 throws E087 on job status; FG receipt via `createProductionReceiptForJob`/`postInventoryReceipt`.
 - Purchasing: `startJob` -> `PurchaseRequestsService.createShortageRequest` (jobs.svc:860).
 - Quality: OQC (`createOqcForJob`, `confirmOqc`), IQC from OS-IN, `closeJobIfQcCovered`, NCR (`createProductionOrder`, `requestOqc` ncrs.service:421).

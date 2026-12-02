@@ -11,7 +11,7 @@ export class GetPurchaseRequestsReqDto extends PageOptionsDto {
   @StringFieldOptional({
     description: 'Tìm theo tên hoặc mã vật tư có trong các dòng của đề xuất',
   })
-  readonly directKeyword?: string;
+  readonly supplyKeyword?: string;
 
   @UUIDFieldOptional({
     description: 'Filter theo LSX (production order) liên quan',

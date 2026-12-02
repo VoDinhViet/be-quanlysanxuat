@@ -1,7 +1,7 @@
 /**
  * Trạng thái tồn kho — chỉ dùng để lọc (`stockStatusCondition`, tham số `status` của
- * `GET /inventory-products`/`GET /inventory-directs`), không trả trên response: FE tự suy từ
- * `available`/`minStock`. Không lưu cột nào nên không cần `pgEnum`; cùng công thức cho FG và DIRECT.
+ * `GET /inventory-products`/`GET /inventory-supplies`), không trả trên response: FE tự suy từ
+ * `available`/`minStock`. Không lưu cột nào nên không cần `pgEnum`; cùng công thức cho FG và SUPPLY.
  *
  * Rules:
  * - `SHORTAGE`: `available < 0`.

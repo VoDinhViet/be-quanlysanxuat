@@ -15,7 +15,7 @@ import { purchaseRequests } from './purchase-requests';
 import { idColumn } from '../_shared/columns';
 
 /**
- * Một dòng vật tư của đề xuất mua hàng — luôn `type = DIRECT`, sửa/xoá qua
+ * Một dòng vật tư của đề xuất mua hàng — luôn `type = SUPPLY`, sửa/xoá qua
  * `PATCH`/`DELETE /purchase-requests/:purchaseRequestId/items/:id`, xem
  * `docs/CODEMAPS/purchasing.md`. Ba cột `cancelled*` chưa có nơi nào ghi; chỉ
  * `PurchaseQuotationsService.validateAllocations` đọc `cancelled_at`.

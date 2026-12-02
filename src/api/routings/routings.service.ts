@@ -106,7 +106,7 @@ export class RoutingsService {
     userId: string,
   ): Promise<void> {
     const item = await this.bomsService.ensureItemExists(itemId);
-    if (item.type === ItemType.DIRECT) {
+    if (item.type === ItemType.SUPPLY) {
       throw new AppException(ErrorCode.E111, HttpStatus.BAD_REQUEST);
     }
     const operation = await this.ensureOperationExists(reqDto.operationId);

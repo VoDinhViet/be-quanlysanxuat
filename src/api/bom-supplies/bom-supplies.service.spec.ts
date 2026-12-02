@@ -6,10 +6,10 @@ import { DRIZZLE } from '../../database/database.module';
 import { AppException } from '../../exceptions/app.exception';
 import { chainable } from '../../test-utils/chainable-mock';
 import { BomsService } from '../boms/boms.service';
-import { BomDirectsService } from './bom-directs.service';
+import { BomSuppliesService } from './bom-supplies.service';
 
-describe('BomDirectsService.getBomDirects', () => {
-  let service: BomDirectsService;
+describe('BomSuppliesService.getBomSupplies', () => {
+  let service: BomSuppliesService;
   let mockDb: { select: jest.Mock };
   let bomsService: { ensureParentBomItemExists: jest.Mock };
   const query = { limit: 2, page: 2, offset: 2 } as never;
@@ -22,12 +22,12 @@ describe('BomDirectsService.getBomDirects', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
-        BomDirectsService,
+        BomSuppliesService,
         { provide: DRIZZLE, useValue: mockDb },
         { provide: BomsService, useValue: bomsService },
       ],
     }).compile();
-    service = moduleRef.get(BomDirectsService);
+    service = moduleRef.get(BomSuppliesService);
   });
 
   it('answers 404 E051 when the node is not in this product BOM and reads no row', async () => {
@@ -36,7 +36,7 @@ describe('BomDirectsService.getBomDirects', () => {
     );
 
     await expect(
-      service.getBomDirects('item-id', 'node-id', query),
+      service.getBomSupplies('item-id', 'node-id', query),
     ).rejects.toMatchObject({
       status: HttpStatus.NOT_FOUND,
       response: { errorCode: ErrorCode.E051 },
@@ -48,12 +48,12 @@ describe('BomDirectsService.getBomDirects', () => {
     expect(mockDb.select).not.toHaveBeenCalled();
   });
 
-  it('returns the DIRECT rows with the page numbers computed from the total', async () => {
+  it('returns the SUPPLY rows with the page numbers computed from the total', async () => {
     mockDb.select
       .mockReturnValueOnce(
         chainable([
           {
-            id: 'direct-node-1',
+            id: 'supply-node-1',
             itemId: 'item-1',
             code: 'VT-1',
             revision: 'R01',
@@ -68,11 +68,11 @@ describe('BomDirectsService.getBomDirects', () => {
       )
       .mockReturnValueOnce(chainable([{ total: 5 }]));
 
-    const page = await service.getBomDirects('item-id', 'node-id', query);
+    const page = await service.getBomSupplies('item-id', 'node-id', query);
 
     expect(page.data).toEqual([
       {
-        id: 'direct-node-1',
+        id: 'supply-node-1',
         itemId: 'item-1',
         code: 'VT-1',
         revision: 'R01',
@@ -93,12 +93,12 @@ describe('BomDirectsService.getBomDirects', () => {
     });
   });
 
-  it('returns an empty page for a node with no DIRECT child', async () => {
+  it('returns an empty page for a node with no SUPPLY child', async () => {
     mockDb.select
       .mockReturnValueOnce(chainable([]))
       .mockReturnValueOnce(chainable([{ total: 0 }]));
 
-    const page = await service.getBomDirects('item-id', 'node-id', query);
+    const page = await service.getBomSupplies('item-id', 'node-id', query);
 
     expect(page.data).toEqual([]);
     expect(page.pagination.totalRecords).toBe(0);

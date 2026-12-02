@@ -49,7 +49,7 @@ const storedItem = {
   supplier: null,
   itemCategory: null,
   minStock: 0,
-  directGrade: null,
+  supplyGrade: null,
   technicalStandard: null,
   dimensions: null,
   specificWeight: null,
@@ -263,10 +263,10 @@ describe('ItemsService', () => {
 
   describe('createItem', () => {
     const fgBody = { name: 'Khung máy', unitId, customerId };
-    const directBody = {
+    const supplyBody = {
       name: 'Bu lông',
       unitId,
-      type: ItemType.DIRECT,
+      type: ItemType.SUPPLY,
       code: 'BL-01',
     };
 
@@ -302,22 +302,22 @@ describe('ItemsService', () => {
       );
     });
 
-    it('creates a DIRECT item with its own code and without a customer', async () => {
+    it('creates a SUPPLY item with its own code and without a customer', async () => {
       mockDb.query.items.findFirst.mockResolvedValue(undefined);
 
-      await service.createItem(directBody, userId);
+      await service.createItem(supplyBody, userId);
 
       expect(generateDocumentCode).not.toHaveBeenCalled();
       expect(mockDb.query.customers.findFirst).not.toHaveBeenCalled();
       expect(itemInsertValues).toHaveBeenCalledWith(
-        expect.objectContaining({ code: 'BL-01', type: ItemType.DIRECT }),
+        expect.objectContaining({ code: 'BL-01', type: ItemType.SUPPLY }),
       );
     });
 
-    it('rejects a DIRECT item without a code with 400 E276 before any lookup', async () => {
+    it('rejects a SUPPLY item without a code with 400 E276 before any lookup', async () => {
       await expect(
         service.createItem(
-          { name: 'Bu lông', unitId, type: ItemType.DIRECT },
+          { name: 'Bu lông', unitId, type: ItemType.SUPPLY },
           userId,
         ),
       ).rejects.toMatchObject({

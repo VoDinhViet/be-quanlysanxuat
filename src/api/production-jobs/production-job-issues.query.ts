@@ -43,7 +43,7 @@ export async function addJobIssues(
   if (foundItems.length !== itemIds.length) {
     throw new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND);
   }
-  if (foundItems.some((item) => item.type !== ItemType.DIRECT)) {
+  if (foundItems.some((item) => item.type !== ItemType.SUPPLY)) {
     throw new AppException(ErrorCode.E283, HttpStatus.BAD_REQUEST);
   }
 

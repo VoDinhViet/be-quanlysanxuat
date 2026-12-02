@@ -87,7 +87,7 @@ export class PurchaseRequestsController {
   @Permissions('purchase-requests:create')
   @ApiAuth({
     summary:
-      'Lập đề xuất mua hàng tay — luôn DRAFT, không gắn LSX/Job, mọi dòng phải là vật tư DIRECT',
+      'Lập đề xuất mua hàng tay — luôn DRAFT, không gắn LSX/Job, mọi dòng phải là vật tư SUPPLY',
     statusCode: HttpStatus.NO_CONTENT,
   })
   createPurchaseRequest(
@@ -171,7 +171,7 @@ export class PurchaseRequestsController {
   @Permissions('purchase-requests:update')
   @ApiAuth({
     summary:
-      'Thêm dòng vật tư vào đề xuất — chỉ khi DRAFT/REJECTED (REJECTED tự về DRAFT), chỉ vật tư DIRECT, không trùng dòng đã có',
+      'Thêm dòng vật tư vào đề xuất — chỉ khi DRAFT/REJECTED (REJECTED tự về DRAFT), chỉ vật tư SUPPLY, không trùng dòng đã có',
     statusCode: HttpStatus.NO_CONTENT,
   })
   createPurchaseRequestItems(

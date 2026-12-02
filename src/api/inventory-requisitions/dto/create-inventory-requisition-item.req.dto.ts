@@ -6,7 +6,7 @@ import {
 } from '../../../decorators/field.decorators';
 
 export class CreateInventoryRequisitionItemReqDto {
-  @UUIDField({ description: 'Id vật tư — bắt buộc type = DIRECT' })
+  @UUIDField({ description: 'Id vật tư — bắt buộc type = SUPPLY' })
   readonly itemId!: string;
 
   @UUIDFieldOptional({

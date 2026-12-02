@@ -342,7 +342,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
     it.each([
       ProductionJobBomItemType.COMPONENT,
-      ProductionJobBomItemType.DIRECT,
+      ProductionJobBomItemType.SUPPLY,
     ])('does not count pending operations for a %s part', async (itemType) => {
       findOperation.mockResolvedValue(storedOperation({ itemType }));
       mockDb.select = chainableMock([{ total: 5 }]);

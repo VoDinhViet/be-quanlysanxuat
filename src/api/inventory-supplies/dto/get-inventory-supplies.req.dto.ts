@@ -6,7 +6,7 @@ import {
   UUIDFieldOptional,
 } from '../../../decorators/field.decorators';
 
-export class GetInventoryDirectsReqDto extends PageOptionsDto {
+export class GetInventorySuppliesReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter theo NCC' })
   readonly supplierId?: string;
 

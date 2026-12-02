@@ -3,11 +3,11 @@ import {
   DateField,
   StringFieldOptional,
 } from '../../../decorators/field.decorators';
-import { ImportInventoryDirectRowReqDto } from './import-inventory-direct-row.req.dto';
+import { ImportInventorySupplyRowReqDto } from './import-inventory-supply-row.req.dto';
 
-export class ImportInventoryDirectReqDto {
-  @ClassField(() => ImportInventoryDirectRowReqDto, { each: true, minItems: 1 })
-  readonly rows!: ImportInventoryDirectRowReqDto[];
+export class ImportInventorySupplyReqDto {
+  @ClassField(() => ImportInventorySupplyRowReqDto, { each: true, minItems: 1 })
+  readonly rows!: ImportInventorySupplyRowReqDto[];
 
   @DateField({ description: 'Ngày chứng từ của phiếu điều chỉnh' })
   readonly adjustmentDate!: Date;

@@ -63,7 +63,7 @@ describe('parseImportRows', () => {
         supplierCode: 'NCC1',
         minStock: 10,
         specificWeight: 7.85,
-        directGrade: 'SS400',
+        supplyGrade: 'SS400',
       },
     ]);
   });

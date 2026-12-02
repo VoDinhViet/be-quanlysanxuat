@@ -122,15 +122,15 @@ describe('BomsService.getBomItems', () => {
     ]);
   });
 
-  it('exposes revision and the DIRECT shape but never the Level 0 row', async () => {
+  it('exposes revision and the SUPPLY shape but never the Level 0 row', async () => {
     stubTree([
       treeNode({ id: 'a', code: 'A' }),
       treeNode({
         id: 'm',
         parentId: 'a',
         level: 2,
-        type: BomType.DIRECT,
-        itemId: 'direct-item-id',
+        type: BomType.SUPPLY,
+        itemId: 'supply-item-id',
         code: 'VT-1',
         name: 'Vật tư',
         revision: 'R02',
@@ -142,8 +142,8 @@ describe('BomsService.getBomItems', () => {
 
     const material = tree.find((node) => node.id === 'm');
     expect(material).toMatchObject({
-      type: BomType.DIRECT,
-      itemId: 'direct-item-id',
+      type: BomType.SUPPLY,
+      itemId: 'supply-item-id',
       code: 'VT-1',
       revision: 'R02',
       quantity: 0.5,
@@ -154,22 +154,22 @@ describe('BomsService.getBomItems', () => {
     expect(tree.map((node) => node.id)).toEqual(['a', 'm']);
   });
 
-  it('puts an off-structure DIRECT under Level 0 first and under a node right after its owner without shifting sibling numbers', async () => {
+  it('puts an off-structure SUPPLY under Level 0 first and under a node right after its owner without shifting sibling numbers', async () => {
     stubTree([
       treeNode({ id: 'a', code: 'A' }),
       treeNode({ id: 'b', code: 'B', sortOrder: 1 }),
       treeNode({
         id: 'off-root',
-        type: BomType.DIRECT,
-        itemId: 'direct-1',
+        type: BomType.SUPPLY,
+        itemId: 'supply-1',
         isOffStructure: true,
       }),
       treeNode({
         id: 'off-a',
         parentId: 'a',
         level: 2,
-        type: BomType.DIRECT,
-        itemId: 'direct-2',
+        type: BomType.SUPPLY,
+        itemId: 'supply-2',
         isOffStructure: true,
       }),
     ]);
@@ -193,8 +193,8 @@ describe('BomsService.getBomItems', () => {
           id: 'off-a',
           parentId: 'a',
           level: 2,
-          type: BomType.DIRECT,
-          itemId: 'direct-2',
+          type: BomType.SUPPLY,
+          itemId: 'supply-2',
           isOffStructure: true,
         }),
       ],

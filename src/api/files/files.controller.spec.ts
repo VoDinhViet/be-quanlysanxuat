@@ -49,12 +49,12 @@ describe('FilesController', () => {
   it('passes a missing file through so the service can reject it with E016', async () => {
     await controller.uploadFile(
       undefined,
-      { type: UploadType.DIRECT_IMAGE },
+      { type: UploadType.SUPPLY_IMAGE },
       caller,
     );
 
     expect(filesService.upload).toHaveBeenCalledWith(undefined, {
-      type: UploadType.DIRECT_IMAGE,
+      type: UploadType.SUPPLY_IMAGE,
       uploadedBy: 'caller-user-id',
     });
   });

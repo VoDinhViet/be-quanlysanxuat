@@ -241,8 +241,8 @@ describe('PaymentRequestsService reads and files', () => {
       expect(detail.purchaseOrderNote).toBe('Ghi chú đơn mua');
       expect(detail.items).toEqual([
         expect.objectContaining({
-          directCode: 'VT001',
-          directName: 'Vật tư 1',
+          supplyCode: 'VT001',
+          supplyName: 'Vật tư 1',
           unit: 'Bộ',
           orderedQty: 10,
           receivedQty: 10,

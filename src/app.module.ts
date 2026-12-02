@@ -7,7 +7,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AllConfigType } from './config/config.type';
 import { getEnvFilePaths } from './config/env-files';
-import { BomDirectsModule } from './api/bom-directs/bom-directs.module';
+import { BomSuppliesModule } from './api/bom-supplies/bom-supplies.module';
 import { BomOperationsModule } from './api/bom-operations/bom-operations.module';
 import { BomsModule } from './api/boms/boms.module';
 import { JwtAuthGuard } from './api/auth/guards/jwt-auth.guard';
@@ -35,7 +35,7 @@ import { HealthModule } from './api/health/health.module';
 import { InventoryModule } from './api/inventory/inventory.module';
 import { InventoryAdjustmentsModule } from './api/inventory-adjustments/inventory-adjustments.module';
 import { InventoryIssuesModule } from './api/inventory-issues/inventory-issues.module';
-import { InventoryDirectsModule } from './api/inventory-directs/inventory-directs.module';
+import { InventorySuppliesModule } from './api/inventory-supplies/inventory-supplies.module';
 import { InventoryProductsModule } from './api/inventory-products/inventory-products.module';
 import { InventoryReceiptsModule } from './api/inventory-receipts/inventory-receipts.module';
 import { InventoryRequisitionsModule } from './api/inventory-requisitions/inventory-requisitions.module';
@@ -116,7 +116,7 @@ import { UsersModule } from './api/users/users.module';
     ItemUnitsModule,
     BomsModule,
     BomOperationsModule,
-    BomDirectsModule,
+    BomSuppliesModule,
     RoutingsModule,
     OperationsModule,
     DepartmentsModule,
@@ -128,7 +128,7 @@ import { UsersModule } from './api/users/users.module';
     SupplierGroupsModule,
     InventoryModule,
     InventoryProductsModule,
-    InventoryDirectsModule,
+    InventorySuppliesModule,
     InventoryReceiptsModule,
     InventoryIssuesModule,
     InventoryAdjustmentsModule,

@@ -15,7 +15,7 @@ import {
 } from '../inventory/inventory.query';
 import { heldRequisitionLinesSubquery } from '../inventory-requisitions/inventory-requisitions.query';
 import { StockStatus } from '../inventory/inventory.constant';
-import { InventoryDirectsService } from './inventory-directs.service';
+import { InventorySuppliesService } from './inventory-supplies.service';
 
 // Các truy vấn con tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
 // `select` chỉ còn các truy vấn của chính service.
@@ -65,8 +65,8 @@ const page = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-describe('InventoryDirectsService', () => {
-  let service: InventoryDirectsService;
+describe('InventorySuppliesService', () => {
+  let service: InventorySuppliesService;
   let mockDb: { select: jest.Mock };
 
   const queueSelects = (...selectResults: unknown[]) => {
@@ -102,14 +102,14 @@ describe('InventoryDirectsService', () => {
     mockDb = { select: jest.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
-        InventoryDirectsService,
+        InventorySuppliesService,
         { provide: DRIZZLE, useValue: mockDb },
       ],
     }).compile();
-    service = moduleRef.get(InventoryDirectsService);
+    service = moduleRef.get(InventorySuppliesService);
   });
 
-  describe('getInventoryDirects', () => {
+  describe('getInventorySupplies', () => {
     it('returns the materials with their stock figures and the pagination of the total', async () => {
       queueSelects(
         [
@@ -131,11 +131,11 @@ describe('InventoryDirectsService', () => {
         [{ total: 41 }],
       );
 
-      const directs = await service.getInventoryDirects(
+      const supplies = await service.getInventorySupplies(
         page({ page: 3, offset: 20 }),
       );
 
-      expect(directs.data).toEqual([
+      expect(supplies.data).toEqual([
         expect.objectContaining({
           id: 'item-1',
           onHand: 20,
@@ -145,7 +145,7 @@ describe('InventoryDirectsService', () => {
           minStock: 10,
         }),
       ]);
-      expect(directs.pagination).toMatchObject({
+      expect(supplies.pagination).toMatchObject({
         totalRecords: 41,
         totalPages: 5,
         currentPage: 3,
@@ -155,7 +155,7 @@ describe('InventoryDirectsService', () => {
     it('reads the current balance without a date and does not filter by status', async () => {
       queueSelects([], [{ total: 0 }]);
 
-      await service.getInventoryDirects(page());
+      await service.getInventorySupplies(page());
 
       expect(balanceByItemSubquery).toHaveBeenCalledWith(mockDb, undefined);
       expect(stockStatusCondition).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('InventoryDirectsService', () => {
       queueSelects([], [{ total: 0 }]);
       const asOfDate = new Date('2026-11-15T00:00:00.000Z');
 
-      await service.getInventoryDirects(
+      await service.getInventorySupplies(
         page({ asOfDate, status: StockStatus.WARNING }),
       );
 
@@ -177,7 +177,7 @@ describe('InventoryDirectsService', () => {
     });
   });
 
-  describe('exportInventoryDirects', () => {
+  describe('exportInventorySupplies', () => {
     it('writes one sheet row per material with the status label and returns an xlsx attachment', async () => {
       queueSelects([
         {
@@ -202,11 +202,11 @@ describe('InventoryDirectsService', () => {
         },
       ]);
 
-      const file = await service.exportInventoryDirects({});
+      const file = await service.exportInventorySupplies({});
 
       expect(file.getHeaders()).toMatchObject({ type: XLSX_MIME });
       expect(file.getHeaders().disposition).toMatch(
-        /^attachment; filename="inventory-directs-.+\.xlsx"$/,
+        /^attachment; filename="inventory-supplies-.+\.xlsx"$/,
       );
       const worksheet = await worksheetOf(file);
       expect(worksheet.rowCount).toBe(3);
@@ -230,7 +230,7 @@ describe('InventoryDirectsService', () => {
       queueSelects([]);
 
       const worksheet = await worksheetOf(
-        await service.exportInventoryDirects({}),
+        await service.exportInventorySupplies({}),
       );
 
       expect(worksheet.rowCount).toBe(1);
@@ -250,7 +250,7 @@ describe('InventoryDirectsService', () => {
         })),
       );
 
-      const file = await service.exportInventoryDirects({});
+      const file = await service.exportInventorySupplies({});
 
       expect(file).toBeInstanceOf(StreamableFile);
     });
@@ -269,7 +269,7 @@ describe('InventoryDirectsService', () => {
         })),
       );
 
-      const failure = await errorOf(service.exportInventoryDirects({}));
+      const failure = await errorOf(service.exportInventorySupplies({}));
 
       expect(failure).toEqual({
         status: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -281,7 +281,7 @@ describe('InventoryDirectsService', () => {
       queueSelects([]);
       const asOfDate = new Date('2026-11-15T00:00:00.000Z');
 
-      await service.exportInventoryDirects({
+      await service.exportInventorySupplies({
         asOfDate,
         status: StockStatus.SHORTAGE,
       });

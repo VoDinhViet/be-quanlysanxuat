@@ -6,7 +6,7 @@ import {
 
 /** Mã và số lượng giữ dạng chuỗi thô để ô sai được báo lỗi theo dòng ở service. Ô trống phải bỏ
  * hẳn key: field tuỳ chọn vẫn từ chối chuỗi rỗng ở `ValidationPipe`. */
-export class ImportInventoryDirectRowReqDto {
+export class ImportInventorySupplyRowReqDto {
   @NumberField({
     int: true,
     isPositive: true,

@@ -135,9 +135,9 @@ describe('BomsService update, delete and shared guards', () => {
       ['code', { code: 'MOI' }],
       ['name', { name: 'Tên mới' }],
     ] as const)(
-      'rejects %s on a DIRECT node with 400 E271',
+      'rejects %s on a SUPPLY node with 400 E271',
       async (_field, changes) => {
-        existingNode(BomType.DIRECT);
+        existingNode(BomType.SUPPLY);
 
         await expect(
           service.updateBomItem(itemId, bomItemId, changes),
@@ -155,9 +155,9 @@ describe('BomsService update, delete and shared guards', () => {
       ['imageFileId', { imageFileId: 'file-id' }],
       ['an explicit null imageFileId', { imageFileId: null }],
     ] as const)(
-      'rejects %s on a DIRECT node with 400 E271',
+      'rejects %s on a SUPPLY node with 400 E271',
       async (_label, changes) => {
-        existingNode(BomType.DIRECT);
+        existingNode(BomType.SUPPLY);
 
         await expect(
           service.updateBomItem(itemId, bomItemId, changes),
@@ -178,8 +178,8 @@ describe('BomsService update, delete and shared guards', () => {
       expect(mockDb.update).not.toHaveBeenCalled();
     });
 
-    it('accepts a fractional quantity on a DIRECT node', async () => {
-      existingNode(BomType.DIRECT);
+    it('accepts a fractional quantity on a SUPPLY node', async () => {
+      existingNode(BomType.SUPPLY);
 
       await service.updateBomItem(itemId, bomItemId, { quantity: 0.25 });
 

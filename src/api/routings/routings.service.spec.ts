@@ -244,10 +244,10 @@ describe('RoutingsService', () => {
       expect(mockDb.select).not.toHaveBeenCalled();
     });
 
-    it('rejects a routing on a DIRECT item with 400 E111 before looking up the operation', async () => {
+    it('rejects a routing on a SUPPLY item with 400 E111 before looking up the operation', async () => {
       bomsService.ensureItemExists.mockResolvedValue({
         id: itemId,
-        type: ItemType.DIRECT,
+        type: ItemType.SUPPLY,
       });
 
       await expect(

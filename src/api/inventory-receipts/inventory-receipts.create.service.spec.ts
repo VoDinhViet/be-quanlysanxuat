@@ -50,14 +50,14 @@ const supplierId = 'supplier-id';
 const baseUnitId = 'base-unit-id';
 const purchaseOrderLineId = 'po-line-id';
 
-const directItem = { id: 'item-1', unitId: baseUnitId, type: ItemType.DIRECT };
+const supplyItem = { id: 'item-1', unitId: baseUnitId, type: ItemType.SUPPLY };
 const finishedGood = { id: 'item-fg', unitId: baseUnitId, type: ItemType.FG };
 
 const purchaseOrderLine = (overrides: Record<string, unknown> = {}) => ({
   id: purchaseOrderLineId,
   purchaseOrderId: 'po-1',
   quotationUnit: null,
-  itemId: directItem.id,
+  itemId: supplyItem.id,
   supplierId,
   status: PurchaseOrderStatus.ORDERED,
   ...overrides,
@@ -145,7 +145,7 @@ describe('InventoryReceiptsService create', () => {
     };
     mockDb = {
       query: {
-        items: { findMany: jest.fn().mockResolvedValue([directItem]) },
+        items: { findMany: jest.fn().mockResolvedValue([supplyItem]) },
         inventoryReceipts: { findFirst: jest.fn() },
         purchaseOrderItems: { findMany: jest.fn().mockResolvedValue([]) },
       },
@@ -210,8 +210,8 @@ describe('InventoryReceiptsService create', () => {
 
       it('writes the lines with the new receipt id and the base unit of the item by default', async () => {
         mockDb.query.items.findMany.mockResolvedValue([
-          directItem,
-          { id: 'item-2', unitId: 'other-base-unit', type: ItemType.DIRECT },
+          supplyItem,
+          { id: 'item-2', unitId: 'other-base-unit', type: ItemType.SUPPLY },
         ]);
 
         await create(

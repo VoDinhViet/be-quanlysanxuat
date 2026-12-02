@@ -10,7 +10,7 @@ import {
 } from '../../../decorators/field.decorators';
 
 @Exclude()
-export class InventoryDirectImportDocumentResDto {
+export class InventorySupplyImportDocumentResDto {
   @Expose()
   @UUIDField()
   id!: string;
@@ -29,10 +29,10 @@ export class InventoryDirectImportDocumentResDto {
 }
 
 @Exclude()
-export class InventoryDirectImportResDto {
+export class InventorySupplyImportResDto {
   @Expose()
-  @ClassField(() => InventoryDirectImportDocumentResDto, { each: true })
-  documents!: InventoryDirectImportDocumentResDto[];
+  @ClassField(() => InventorySupplyImportDocumentResDto, { each: true })
+  documents!: InventorySupplyImportDocumentResDto[];
 
   @Expose()
   @NumberField({

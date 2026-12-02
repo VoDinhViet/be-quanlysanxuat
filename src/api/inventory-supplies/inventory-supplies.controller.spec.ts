@@ -2,15 +2,15 @@ import { Test } from '@nestjs/testing';
 
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { InventoryDirectImportService } from './inventory-direct-import.service';
-import { InventoryDirectsController } from './inventory-directs.controller';
-import { InventoryDirectsService } from './inventory-directs.service';
+import { InventorySupplyImportService } from './inventory-supply-import.service';
+import { InventorySuppliesController } from './inventory-supplies.controller';
+import { InventorySuppliesService } from './inventory-supplies.service';
 
-describe('InventoryDirectsController', () => {
-  let controller: InventoryDirectsController;
-  let inventoryDirectsService: {
-    getInventoryDirects: jest.Mock;
-    exportInventoryDirects: jest.Mock;
+describe('InventorySuppliesController', () => {
+  let controller: InventorySuppliesController;
+  let inventorySuppliesService: {
+    getInventorySupplies: jest.Mock;
+    exportInventorySupplies: jest.Mock;
     getHeldRequisitions: jest.Mock;
   };
   let importService: {
@@ -23,9 +23,9 @@ describe('InventoryDirectsController', () => {
   } as never;
 
   beforeEach(async () => {
-    inventoryDirectsService = {
-      getInventoryDirects: jest.fn(),
-      exportInventoryDirects: jest.fn(),
+    inventorySuppliesService = {
+      getInventorySupplies: jest.fn(),
+      exportInventorySupplies: jest.fn(),
       getHeldRequisitions: jest.fn(),
     };
     importService = {
@@ -33,27 +33,30 @@ describe('InventoryDirectsController', () => {
       importStock: jest.fn(),
     };
     const moduleRef = await Test.createTestingModule({
-      controllers: [InventoryDirectsController],
+      controllers: [InventorySuppliesController],
       providers: [
-        { provide: InventoryDirectsService, useValue: inventoryDirectsService },
-        { provide: InventoryDirectImportService, useValue: importService },
+        {
+          provide: InventorySuppliesService,
+          useValue: inventorySuppliesService,
+        },
+        { provide: InventorySupplyImportService, useValue: importService },
       ],
     }).compile();
-    controller = moduleRef.get(InventoryDirectsController);
+    controller = moduleRef.get(InventorySuppliesController);
   });
 
   it('passes the query of the list and of the export to the service', async () => {
     const query = { q: 'VT' } as never;
 
-    await controller.getInventoryDirects(query);
-    await controller.exportInventoryDirects(query);
+    await controller.getInventorySupplies(query);
+    await controller.exportInventorySupplies(query);
 
-    expect(inventoryDirectsService.getInventoryDirects).toHaveBeenCalledWith(
+    expect(inventorySuppliesService.getInventorySupplies).toHaveBeenCalledWith(
       query,
     );
-    expect(inventoryDirectsService.exportInventoryDirects).toHaveBeenCalledWith(
-      query,
-    );
+    expect(
+      inventorySuppliesService.exportInventorySupplies,
+    ).toHaveBeenCalledWith(query);
   });
 
   it('passes the item id of the path and the query to the held requisitions', async () => {
@@ -61,7 +64,7 @@ describe('InventoryDirectsController', () => {
 
     await controller.getHeldRequisitions('item-id', query);
 
-    expect(inventoryDirectsService.getHeldRequisitions).toHaveBeenCalledWith(
+    expect(inventorySuppliesService.getHeldRequisitions).toHaveBeenCalledWith(
       'item-id',
       query,
     );
@@ -85,8 +88,8 @@ describe('InventoryDirectsController', () => {
   });
 
   it.each([
-    ['getInventoryDirects', ['inventory:read']],
-    ['exportInventoryDirects', ['inventory:read']],
+    ['getInventorySupplies', ['inventory:read']],
+    ['exportInventorySupplies', ['inventory:read']],
     ['getHeldRequisitions', ['inventory:read']],
     ['downloadImportTemplate', ['inventory:import']],
     ['importStock', ['inventory:import']],
@@ -94,14 +97,14 @@ describe('InventoryDirectsController', () => {
     expect(
       Reflect.getMetadata(
         PERMISSIONS_KEY,
-        InventoryDirectsController.prototype[handler],
+        InventorySuppliesController.prototype[handler],
       ),
     ).toEqual(permissions);
   });
 
   it.each([
-    'getInventoryDirects',
-    'exportInventoryDirects',
+    'getInventorySupplies',
+    'exportInventorySupplies',
     'getHeldRequisitions',
     'downloadImportTemplate',
     'importStock',
@@ -109,7 +112,7 @@ describe('InventoryDirectsController', () => {
     expect(
       Reflect.getMetadata(
         IS_PUBLIC_KEY,
-        InventoryDirectsController.prototype[handler],
+        InventorySuppliesController.prototype[handler],
       ),
     ).toBeUndefined();
   });

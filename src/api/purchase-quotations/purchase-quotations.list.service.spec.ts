@@ -63,7 +63,7 @@ describe('PurchaseQuotationsService list filters', () => {
   it.each([
     ['supplierId', { supplierId: 'supplier-1' }, ['supplier-1']],
     ['purchaseRequestId', { purchaseRequestId: 'request-1' }, ['request-1']],
-    ['directKeyword', { directKeyword: 'bu lông' }, ['%bu lông%', '%bu lông%']],
+    ['supplyKeyword', { supplyKeyword: 'bu lông' }, ['%bu lông%', '%bu lông%']],
   ])(
     'filters by %s with an uncorrelated subquery on the quotation id',
     async (_, filter, expectedParams) => {
@@ -83,7 +83,7 @@ describe('PurchaseQuotationsService list filters', () => {
     const { sql, params } = await renderedFilter({
       supplierId: 'supplier-1',
       purchaseRequestId: 'request-1',
-      directKeyword: 'bu lông',
+      supplyKeyword: 'bu lông',
     });
 
     expect(sql.match(/"purchase_quotations"\."id" in \(/g)).toHaveLength(1);

@@ -18,11 +18,11 @@ export class PaymentRequestItemResDto {
 
   @Expose()
   @StringField()
-  directCode!: string;
+  supplyCode!: string;
 
   @Expose()
   @StringField()
-  directName!: string;
+  supplyName!: string;
 
   @Expose()
   @StringField()

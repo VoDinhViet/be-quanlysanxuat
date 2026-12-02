@@ -21,12 +21,12 @@ const component = (id: string, parentId: string | null, quantity: number) => ({
   quantity,
   type: BomType.COMPONENT,
 });
-const direct = (
+const supply = (
   id: string,
   parentId: string | null,
   materialId: string,
   quantity: number,
-) => ({ id, parentId, itemId: materialId, quantity, type: BomType.DIRECT });
+) => ({ id, parentId, itemId: materialId, quantity, type: BomType.SUPPLY });
 
 const materialRow = (materialId: string, code: string) => ({
   itemId: materialId,
@@ -92,7 +92,7 @@ describe('ItemsService.getItemIssues', () => {
     expect(mockDb.select).toHaveBeenCalledTimes(1);
   });
 
-  it('returns an empty page when the BOM holds no DIRECT node, without reading item rows', async () => {
+  it('returns an empty page when the BOM holds no SUPPLY node, without reading item rows', async () => {
     mockDb.select
       .mockReturnValueOnce(chainable([{ id: 'bom-id' }]))
       .mockReturnValueOnce(chainable([component('c1', null, 2)]));
@@ -109,7 +109,7 @@ describe('ItemsService.getItemIssues', () => {
       [
         component('c1', null, 2),
         component('c2', 'c1', 3),
-        direct('d1', 'c2', 'bolt-id', 4),
+        supply('d1', 'c2', 'bolt-id', 4),
       ],
       [materialRow('bolt-id', 'BL-01')],
     );
@@ -127,9 +127,9 @@ describe('ItemsService.getItemIssues', () => {
     });
   });
 
-  it('takes a DIRECT directly under Level 0 at its own quantity', async () => {
+  it('takes a SUPPLY directly under Level 0 at its own quantity', async () => {
     stubBom(
-      [direct('d1', null, 'bolt-id', 2.5)],
+      [supply('d1', null, 'bolt-id', 2.5)],
       [materialRow('bolt-id', 'BL-01')],
     );
 
@@ -143,9 +143,9 @@ describe('ItemsService.getItemIssues', () => {
       [
         component('c1', null, 2),
         component('c2', null, 5),
-        direct('d1', 'c1', 'bolt-id', 3),
-        direct('d2', 'c2', 'bolt-id', 1),
-        direct('d3', 'c2', 'nut-id', 2),
+        supply('d1', 'c1', 'bolt-id', 3),
+        supply('d2', 'c2', 'bolt-id', 1),
+        supply('d3', 'c2', 'nut-id', 2),
       ],
       [materialRow('bolt-id', 'BL-01'), materialRow('nut-id', 'DAI-01')],
     );
@@ -168,8 +168,8 @@ describe('ItemsService.getItemIssues', () => {
     stubBom(
       [
         component('c1', null, 3),
-        direct('d1', 'c1', 'bolt-id', 0.1),
-        direct('d2', 'c1', 'bolt-id', 0.2),
+        supply('d1', 'c1', 'bolt-id', 0.1),
+        supply('d2', 'c1', 'bolt-id', 0.2),
       ],
       [materialRow('bolt-id', 'BL-01')],
     );
@@ -183,10 +183,10 @@ describe('ItemsService.getItemIssues', () => {
   it('pages the merged list, counting the merged rows rather than the tree nodes', async () => {
     stubBom(
       [
-        direct('d1', null, 'a-id', 1),
-        direct('d2', null, 'b-id', 1),
-        direct('d3', null, 'b-id', 1),
-        direct('d4', null, 'c-id', 1),
+        supply('d1', null, 'a-id', 1),
+        supply('d2', null, 'b-id', 1),
+        supply('d3', null, 'b-id', 1),
+        supply('d4', null, 'c-id', 1),
       ],
       [
         materialRow('a-id', 'A'),

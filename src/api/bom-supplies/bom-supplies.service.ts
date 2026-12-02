@@ -9,27 +9,27 @@ import { unaccentILike, containsPattern } from '../../common/utils/search';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
 import { bomItems, BomType, files, items, units } from '../../database/schemas';
-import { BomDirectResDto } from './dto/bom-direct.res.dto';
-import { GetBomDirectsReqDto } from './dto/get-bom-directs.req.dto';
+import { BomSupplyResDto } from './dto/bom-supply.res.dto';
+import { GetBomSuppliesReqDto } from './dto/get-bom-supplies.req.dto';
 
 @Injectable()
-export class BomDirectsService {
+export class BomSuppliesService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly bomsService: BomsService,
   ) {}
 
-  async getBomDirects(
+  async getBomSupplies(
     itemId: string,
     bomItemId: string,
-    reqDto: GetBomDirectsReqDto,
-  ): Promise<OffsetPaginatedDto<BomDirectResDto>> {
+    reqDto: GetBomSuppliesReqDto,
+  ): Promise<OffsetPaginatedDto<BomSupplyResDto>> {
     await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
     const where = and(
       eq(bomItems.parentId, bomItemId),
-      eq(bomItems.type, BomType.DIRECT),
+      eq(bomItems.type, BomType.SUPPLY),
       isNull(bomItems.deletedAt),
       keyword
         ? or(
@@ -39,7 +39,7 @@ export class BomDirectsService {
         : undefined,
     );
 
-    const [bomDirects, [{ total }]] = await Promise.all([
+    const [bomSupplies, [{ total }]] = await Promise.all([
       this.db
         .select({
           id: bomItems.id,
@@ -68,7 +68,7 @@ export class BomDirectsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(BomDirectResDto, bomDirects, {
+      plainToInstance(BomSupplyResDto, bomSupplies, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
