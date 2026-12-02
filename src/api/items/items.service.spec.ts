@@ -594,6 +594,66 @@ describe('ItemsService', () => {
       },
     );
 
+    describe('changing the code or the unit of an item that is already used', () => {
+      it('answers 409 E255 when an order, production order or job holds the item', async () => {
+        mockDb.select = chainableMock([{ code: 'SO0001' }]);
+
+        await expect(
+          service.updateItem(itemId, { unitId: 'other-unit-id' }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.CONFLICT,
+          response: { errorCode: ErrorCode.E255 },
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+      });
+
+      it('answers 409 E255 when a receipt, issue or purchase request line holds the item', async () => {
+        mockDb.query.units.findFirst.mockResolvedValue({ id: 'other-unit-id' });
+        mockDb.select = jest
+          .fn()
+          .mockReturnValueOnce(chainableMock([])())
+          .mockReturnValueOnce(chainableMock([])())
+          .mockReturnValueOnce(chainableMock([])())
+          .mockReturnValueOnce(chainableMock([{ id: 'receipt-line-id' }])())
+          .mockReturnValue(chainableMock([])());
+
+        await expect(
+          service.updateItem(itemId, { unitId: 'other-unit-id' }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.CONFLICT,
+          response: { errorCode: ErrorCode.E255 },
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+      });
+
+      it('lets an unused item change its code', async () => {
+        mockDb.select = chainableMock([]);
+        mockDb.query.items.findFirst
+          .mockResolvedValueOnce(storedItem)
+          .mockResolvedValueOnce(undefined);
+
+        await service.updateItem(itemId, { code: 'MA-MOI' });
+
+        expect(itemUpdateSet).toHaveBeenCalledWith(
+          expect.objectContaining({ code: 'MA-MOI' }),
+        );
+      });
+
+      it('does not look for documents when the code and the unit stay the same', async () => {
+        mockDb.select = chainableMock([{ code: 'SO0001' }]);
+        mockDb.query.items.findFirst
+          .mockResolvedValueOnce(storedItem)
+          .mockResolvedValueOnce(undefined);
+
+        await service.updateItem(itemId, {
+          code: storedItem.code,
+          name: 'Tên mới',
+        });
+
+        expect(mockDb.select).not.toHaveBeenCalled();
+      });
+    });
+
     it('answers 404 E323 for a missing item category', async () => {
       mockDb.select = chainableMock([]);
 

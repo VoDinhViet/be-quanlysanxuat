@@ -57,6 +57,7 @@ const purchaseOrderLine = (overrides: Record<string, unknown> = {}) => ({
   id: purchaseOrderLineId,
   purchaseOrderId: 'po-1',
   quotationUnit: null,
+  itemId: directItem.id,
   supplierId,
   status: PurchaseOrderStatus.ORDERED,
   ...overrides,
@@ -421,6 +422,27 @@ describe('InventoryReceiptsService update, delete and files', () => {
           }),
         );
       });
+    });
+
+    it('rejects a line of a purchase order of another supplier with 400 E342 and keeps the old lines', async () => {
+      queueSelects([purchaseOrderLine({ supplierId: 'other-supplier' })]);
+
+      expect(
+        await errorOf(
+          update(
+            updateBody({
+              items: [
+                {
+                  itemId: 'item-1',
+                  quantity: 1,
+                  purchaseOrderItemId: purchaseOrderLineId,
+                },
+              ],
+            }),
+          ),
+        ),
+      ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E342 });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
     it('rejects a line over the ordered quantity with 400 E154 and keeps the old lines', async () => {

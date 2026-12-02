@@ -320,7 +320,7 @@ describe('BomsService.createBomItem', () => {
 
     it('links the image only after every check passed', async () => {
       queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }]);
+      queueSelects(tx.select, [{ id: bomId }], []);
 
       await service.createBomItem(
         fgItemId,
@@ -334,7 +334,7 @@ describe('BomsService.createBomItem', () => {
 
     it('does not link a null image', async () => {
       queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }]);
+      queueSelects(tx.select, [{ id: bomId }], []);
 
       await service.createBomItem(
         fgItemId,
@@ -349,7 +349,7 @@ describe('BomsService.createBomItem', () => {
   describe('writing a COMPONENT node', () => {
     it('creates the BOM header with the first node and inserts at level 1 under Level 0', async () => {
       queueSelects(mockDb.select, []);
-      queueSelects(tx.select, [{ id: bomId }]);
+      queueSelects(tx.select, [{ id: bomId }], []);
 
       await service.createBomItem(fgItemId, createComponent(), userId);
 
@@ -373,7 +373,7 @@ describe('BomsService.createBomItem', () => {
 
     it('reuses an existing header without inserting a new one', async () => {
       queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }]);
+      queueSelects(tx.select, [{ id: bomId }], []);
 
       await service.createBomItem(fgItemId, createComponent(), userId);
 
@@ -388,6 +388,7 @@ describe('BomsService.createBomItem', () => {
         tx.select,
         [{ id: 'winner-bom-id' }], // đọc lại header
         [{ id: 'winner-bom-id' }], // khoá cấu trúc
+        [], // không còn vật tư DIRECT trên node cha
       );
 
       await service.createBomItem(fgItemId, createComponent(), userId);
@@ -411,6 +412,7 @@ describe('BomsService.createBomItem', () => {
       queueSelects(
         tx.select,
         [{ id: bomId }], // khoá cấu trúc
+        [], // không còn vật tư DIRECT trên node cha
         [{ level: 3, code: 'CHA' }], // khoá node cha
       );
 
@@ -439,7 +441,7 @@ describe('BomsService.createBomItem', () => {
         bomId,
         bom: { itemId: fgItemId },
       });
-      queueSelects(tx.select, [{ id: bomId }], []);
+      queueSelects(tx.select, [{ id: bomId }], [], []);
 
       await expect(
         service.createBomItem(fgItemId, createComponent({ parentId }), userId),
@@ -447,18 +449,18 @@ describe('BomsService.createBomItem', () => {
       expect(insertedInto(bomItems)).toHaveLength(0);
     });
 
-    it('soft-deletes the plain DIRECT siblings before inserting the COMPONENT', async () => {
+    it('rejects a COMPONENT under a node that still holds a DIRECT material with 409 E340 and writes nothing', async () => {
       queueSelects(mockDb.select, [{ id: bomId }]);
-      queueSelects(tx.select, [{ id: bomId }]);
+      queueSelects(tx.select, [{ id: bomId }], [{ id: 'direct-sibling' }]);
 
-      await service.createBomItem(fgItemId, createComponent(), userId);
-
-      expect(updated).toHaveLength(1);
-      expect(updated[0].table).toBe(bomItems);
-      expect(updated[0].values).toMatchObject({ deletedBy: userId });
-      expect(
-        (updated[0].values as { deletedAt: Date }).deletedAt,
-      ).toBeInstanceOf(Date);
+      await expect(
+        service.createBomItem(fgItemId, createComponent(), userId),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E340 },
+      });
+      expect(insertedInto(bomItems)).toHaveLength(0);
+      expect(updated).toHaveLength(0);
     });
   });
 

@@ -7,6 +7,7 @@ import { DRIZZLE } from '../../database/database.module';
 import {
   OutsourcingOrderStatus,
   outsourcingOrders,
+  OperationType,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { chainable } from '../../test-utils/chainable-mock';
@@ -102,7 +103,13 @@ describe('OutsourcingOrdersService workflow', () => {
       queueTxSelects(
         [storedOrder(status)],
         jobItems,
-        [{ productionJobOperationId: 'job-operation-1', plannedQuantity }],
+        [
+          {
+            productionJobOperationId: 'job-operation-1',
+            operationType: OperationType.OUTSOURCE,
+            plannedQuantity,
+          },
+        ],
         [{ productionJobOperationId: 'job-operation-1', sentQuantity }],
       );
 

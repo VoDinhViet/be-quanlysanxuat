@@ -42,6 +42,8 @@ import {
   BomType,
   clients,
   files,
+  inventoryIssueItems,
+  inventoryReceiptItems,
   itemCategories,
   itemFiles,
   ItemOperationLogAction,
@@ -55,6 +57,7 @@ import {
   productionJobs,
   productionOrderItems,
   productionOrders,
+  purchaseRequestItems,
   routingOperations,
   suppliers,
   units,
@@ -573,6 +576,13 @@ export class ItemsService {
     if (reqDto.itemCategoryId) {
       await this.ensureItemCategoryExists(reqDto.itemCategoryId);
     }
+    const changesCodeOrUnit =
+      (reqDto.code !== undefined && reqDto.code !== existing.code) ||
+      (reqDto.unitId !== undefined && reqDto.unitId !== existing.unitId);
+    if (changesCodeOrUnit) {
+      await this.ensureItemNotInUse(itemId);
+      await this.ensureItemHasNoStockDocuments(itemId);
+    }
     await this.linkSuppliedFiles(reqDto);
 
     const { fileIds, ...itemFields } = reqDto;
@@ -610,6 +620,32 @@ export class ItemsService {
       .update(items)
       .set({ deletedAt: new Date() })
       .where(eq(items.id, itemId));
+  }
+
+  /** Mã và đơn vị tính không đổi được khi vật tư đã nằm trong phiếu nhập, phiếu xuất hoặc đề xuất
+   * mua (kéo theo PO, IQC và tồn kho): số lượng cũ sẽ đổi nghĩa theo đơn vị mới (`E255`). */
+  private async ensureItemHasNoStockDocuments(itemId: string): Promise<void> {
+    const [receiptLine, issueLine, purchaseRequestLine] = await Promise.all([
+      this.db
+        .select({ id: inventoryReceiptItems.id })
+        .from(inventoryReceiptItems)
+        .where(eq(inventoryReceiptItems.itemId, itemId))
+        .limit(1),
+      this.db
+        .select({ id: inventoryIssueItems.id })
+        .from(inventoryIssueItems)
+        .where(eq(inventoryIssueItems.itemId, itemId))
+        .limit(1),
+      this.db
+        .select({ id: purchaseRequestItems.id })
+        .from(purchaseRequestItems)
+        .where(eq(purchaseRequestItems.itemId, itemId))
+        .limit(1),
+    ]);
+
+    if (receiptLine.length || issueLine.length || purchaseRequestLine.length) {
+      throw new AppException(ErrorCode.E255, HttpStatus.CONFLICT);
+    }
   }
 
   /**

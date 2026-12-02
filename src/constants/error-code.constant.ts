@@ -741,6 +741,18 @@ export enum ErrorCode {
   E338 = 'common.error.date_in_past',
   // Ngày kết thúc (hạn giao SO, hẹn về OS-OUT, ngày nhận OS-IN) trước ngày bắt đầu của cùng chứng từ.
   E339 = 'common.error.date_before_start',
+  // Thêm node COMPONENT dưới node còn vật tư DIRECT trong cấu trúc.
+  E340 = 'bom_item.error.has_direct_materials',
+  // Dòng đơn hàng trỏ tới vật tư không phải thành phẩm (`items.type != FG`).
+  E341 = 'order.error.item_not_finished_good',
+  // Phiếu nhập kho có dòng thuộc đơn mua của NCC khác `supplierId` của phiếu.
+  E342 = 'inventory_receipt.error.supplier_mismatch',
+  // Dòng phiếu nhập trỏ dòng đơn mua nhưng `itemId` khác vật tư của dòng đơn mua đó.
+  E343 = 'inventory_receipt.error.item_mismatch',
+  // OS-OUT từ Job có dòng trỏ công đoạn không phải `OUTSOURCE`.
+  E344 = 'outsourcing_order.error.operation_not_outsourced',
+  // `reworkOperationIds` của NCR chứa công đoạn không nằm trong `GET /ncrs/:id/operations`.
+  E345 = 'ncr.error.rework_operation_invalid',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

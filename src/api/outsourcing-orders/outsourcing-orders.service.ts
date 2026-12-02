@@ -721,7 +721,8 @@ export class OutsourcingOrdersService {
   }
 
   /**
-   * Chặn tổng SL gửi của một công đoạn Job vượt định mức của node BOM.
+   * Chặn tổng SL gửi của một công đoạn Job vượt định mức của node BOM (`E184`); mọi công đoạn phải là
+   * `OUTSOURCE` (`E344`).
    *
    * Rules:
    * - Khoá các công đoạn `FOR UPDATE` để hai phiếu cùng lập/gửi duyệt không cùng đọc "còn lại"
@@ -757,6 +758,7 @@ export class OutsourcingOrdersService {
     const plannedJobOperations = await tx
       .select({
         productionJobOperationId: productionJobOperations.id,
+        operationType: productionJobOperations.type,
         plannedQuantity: productionJobBomItems.plannedQuantity,
       })
       .from(productionJobOperations)
@@ -770,6 +772,15 @@ export class OutsourcingOrdersService {
       .where(inArray(productionJobOperations.id, jobOperationIds))
       .orderBy(asc(productionJobOperations.id))
       .for('update', { of: productionJobOperations });
+
+    if (
+      plannedJobOperations.some(
+        (plannedJobOperation) =>
+          plannedJobOperation.operationType !== OperationType.OUTSOURCE,
+      )
+    ) {
+      throw new AppException(ErrorCode.E344, HttpStatus.BAD_REQUEST);
+    }
 
     const sentByOtherOrders = await tx
       .select({

@@ -12,6 +12,7 @@ import {
   OutsourcingOrderOrigin,
   outsourcingOrderItems,
   outsourcingOrders,
+  OperationType,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { chainable } from '../../test-utils/chainable-mock';
@@ -160,6 +161,7 @@ describe('OutsourcingOrdersService create', () => {
         [
           {
             productionJobOperationId: 'job-operation-1',
+            operationType: OperationType.OUTSOURCE,
             plannedQuantity,
           },
         ],
@@ -253,13 +255,37 @@ describe('OutsourcingOrdersService create', () => {
       ]);
       queueTxSelects(
         [
-          { productionJobOperationId: 'job-operation-1', plannedQuantity: 99 },
-          { productionJobOperationId: 'job-operation-2', plannedQuantity: 99 },
+          {
+            productionJobOperationId: 'job-operation-1',
+            operationType: OperationType.OUTSOURCE,
+            plannedQuantity: 99,
+          },
+          {
+            productionJobOperationId: 'job-operation-2',
+            operationType: OperationType.OUTSOURCE,
+            plannedQuantity: 99,
+          },
         ],
         [],
       );
       await create(sameCode);
       expect(insertedInto(outsourcingOrders)).toHaveLength(1);
+    });
+
+    it('rejects a line whose operation is not an outsourced one with 400 E344 and writes nothing', async () => {
+      queueTxSelects([
+        {
+          productionJobOperationId: 'job-operation-1',
+          operationType: OperationType.INHOUSE,
+          plannedQuantity: 99,
+        },
+      ]);
+
+      expect(await errorOf(create(jobBody([jobLine()])))).toEqual({
+        status: HttpStatus.BAD_REQUEST,
+        errorCode: ErrorCode.E344,
+      });
+      expect(insertedInto(outsourcingOrders)).toHaveLength(0);
     });
 
     describe('planned quantity', () => {
@@ -307,9 +333,14 @@ describe('OutsourcingOrdersService create', () => {
           [
             {
               productionJobOperationId: 'job-operation-1',
+              operationType: OperationType.OUTSOURCE,
               plannedQuantity: 10,
             },
-            { productionJobOperationId: 'job-operation-2', plannedQuantity: 3 },
+            {
+              productionJobOperationId: 'job-operation-2',
+              operationType: OperationType.OUTSOURCE,
+              plannedQuantity: 3,
+            },
           ],
           [],
         );
@@ -362,10 +393,12 @@ describe('OutsourcingOrdersService create', () => {
           [
             {
               productionJobOperationId: 'job-operation-1',
+              operationType: OperationType.OUTSOURCE,
               plannedQuantity: 10,
             },
             {
               productionJobOperationId: 'job-operation-2',
+              operationType: OperationType.OUTSOURCE,
               plannedQuantity: 10,
             },
           ],

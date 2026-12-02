@@ -5,6 +5,7 @@ import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import {
   Currency,
+  ItemType,
   OrderDiscountType,
   orderFiles,
   orderItems,
@@ -151,7 +152,9 @@ describe('OrdersService (create, update, delete)', () => {
 
     beforeEach(() => {
       mockDb.query.clients.findFirst.mockResolvedValue({ id: clientId });
-      mockDb.query.items.findMany.mockResolvedValue([{ id: itemId }]);
+      mockDb.query.items.findMany.mockResolvedValue([
+        { id: itemId, type: ItemType.FG },
+      ]);
       totalsReturned('100.00', '0.00');
       // `getOrder` đọc lại đơn vừa tạo: câu đầu là đơn, câu hai là file đính kèm.
       mockDb.select
@@ -346,6 +349,23 @@ describe('OrdersService (create, update, delete)', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
+    it('rejects a line whose item is not a finished good with 400 E341', async () => {
+      mockDb.query.items.findMany.mockResolvedValue([
+        { id: itemId, type: ItemType.DIRECT },
+      ]);
+
+      await expect(
+        service.createOrder(
+          { ...newOrder, items: [{ itemId, quantity: 1 }] },
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        response: { errorCode: ErrorCode.E341 },
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
     it('rejects a missing item with 404 E061', async () => {
       mockDb.query.items.findMany.mockResolvedValue([]);
 
@@ -416,7 +436,9 @@ describe('OrdersService (create, update, delete)', () => {
     beforeEach(() => {
       mockDb.query.orders.findFirst.mockResolvedValue(storedOrder());
       mockDb.query.clients.findFirst.mockResolvedValue({ id: clientId });
-      mockDb.query.items.findMany.mockResolvedValue([{ id: itemId }]);
+      mockDb.query.items.findMany.mockResolvedValue([
+        { id: itemId, type: ItemType.FG },
+      ]);
       mockDb.query.productionOrders.findFirst.mockResolvedValue(undefined);
       totalsReturned('100.00', '0.00');
     });

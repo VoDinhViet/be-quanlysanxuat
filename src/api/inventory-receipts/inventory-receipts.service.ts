@@ -58,6 +58,7 @@ import {
   ProductionOrderStatus,
   purchaseOrderItems,
   purchaseOrders,
+  purchaseRequestItems,
   PurchaseOrderStatus,
   purchaseRequests,
   QualityInspectionOriginType,
@@ -802,7 +803,7 @@ export class InventoryReceiptsService {
       reqDto.productionJobId,
     );
     const quotationUnitPurchaseOrderItemIds =
-      await this.ensurePurchaseOrderItemsValid(reqDto.items);
+      await this.ensurePurchaseOrderItemsValid(reqDto.items, reqDto.supplierId);
     this.ensureOtherReceiptShape(reqDto, reqDto.items);
     this.ensureReceiptDateAllowed(reqDto.receiptDate);
 
@@ -867,7 +868,10 @@ export class InventoryReceiptsService {
       reqDto.productionJobId ?? inventoryReceipt.productionJobId,
     );
     const quotationUnitPurchaseOrderItemIds =
-      await this.ensurePurchaseOrderItemsValid(reqDto.items);
+      await this.ensurePurchaseOrderItemsValid(
+        reqDto.items,
+        reqDto.supplierId ?? inventoryReceipt.supplierId,
+      );
 
     const effective = {
       receiptType: reqDto.receiptType ?? inventoryReceipt.receiptType,
@@ -1650,10 +1654,12 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** Dòng có `purchaseOrderItemId` phải thuộc PO còn `ORDERED` (`E145`) và mọi PO của một phiếu
-   * phải cùng nhà cung cấp (`E334`). Dòng PO không tồn tại là `E123`. */
+  /** Dòng có `purchaseOrderItemId` phải thuộc PO còn `ORDERED` (`E145`), mọi PO của một phiếu phải
+   * cùng nhà cung cấp (`E334`) và là NCC của phiếu (`E342`), còn vật tư của dòng phiếu phải đúng vật
+   * tư của dòng PO (`E343`). Dòng PO không tồn tại là `E123`. */
   private async ensurePurchaseOrderItemsValid(
     itemsToValidate: InventoryReceiptItemReqDto[],
+    receiptSupplierId: string | null | undefined,
   ): Promise<Set<string>> {
     const purchaseOrderItemIds = [
       ...new Set(
@@ -1672,6 +1678,7 @@ export class InventoryReceiptsService {
         id: purchaseOrderItems.id,
         purchaseOrderId: purchaseOrderItems.purchaseOrderId,
         quotationUnit: purchaseOrderItems.quotationUnit,
+        itemId: purchaseRequestItems.itemId,
         supplierId: purchaseOrders.supplierId,
         status: purchaseOrders.status,
       })
@@ -1679,6 +1686,10 @@ export class InventoryReceiptsService {
       .innerJoin(
         purchaseOrders,
         eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
+      )
+      .innerJoin(
+        purchaseRequestItems,
+        eq(purchaseRequestItems.id, purchaseOrderItems.purchaseRequestItemId),
       )
       .where(inArray(purchaseOrderItems.id, purchaseOrderItemIds));
 
@@ -1690,6 +1701,24 @@ export class InventoryReceiptsService {
     }
     if (new Set(found.map((item) => item.supplierId)).size > 1) {
       throw new AppException(ErrorCode.E334, HttpStatus.BAD_REQUEST);
+    }
+    if (receiptSupplierId && found[0].supplierId !== receiptSupplierId) {
+      throw new AppException(ErrorCode.E342, HttpStatus.BAD_REQUEST);
+    }
+    const itemIdByPurchaseOrderItemId = new Map(
+      found.map((purchaseOrderItem) => [
+        purchaseOrderItem.id,
+        purchaseOrderItem.itemId,
+      ]),
+    );
+    const hasItemMismatch = itemsToValidate.some(
+      (item) =>
+        item.purchaseOrderItemId &&
+        itemIdByPurchaseOrderItemId.get(item.purchaseOrderItemId) !==
+          item.itemId,
+    );
+    if (hasItemMismatch) {
+      throw new AppException(ErrorCode.E343, HttpStatus.BAD_REQUEST);
     }
 
     // Dòng PO có ĐVBG thì dòng phiếu nhập phải ghi SL thực tế theo ĐVBG (`E315`).

@@ -262,7 +262,7 @@ export class BomsService {
           reqDto.itemId!,
         );
       } else {
-        await this.softDeleteDirectChildren(tx, bomId, parentId, userId);
+        await this.ensureBomItemHasNoDirectMaterials(tx, bomId, parentId);
       }
 
       let parentLevel = 0;
@@ -594,17 +594,16 @@ export class BomsService {
     }
   }
 
-  /** Side-effect của `createBomItem` khi thêm COMPONENT: node cha vừa thành node cấu trúc nên vật tư
-   * đang khai trực tiếp trên nó bị xoá ngầm, trừ vật tư ngoài cấu trúc (`docs/CODEMAPS/product-structure.md`). */
-  private async softDeleteDirectChildren(
+  /** Thêm COMPONENT biến node cha thành node cấu trúc, nên node đó không được còn vật tư DIRECT khai
+   * trực tiếp (`E340`); người dùng xoá vật tư trước. Vật tư ngoài cấu trúc không bị tính. */
+  private async ensureBomItemHasNoDirectMaterials(
     tx: DbTransaction,
     bomId: string,
     parentId: string | null,
-    userId: string,
   ): Promise<void> {
-    await tx
-      .update(bomItems)
-      .set({ deletedAt: new Date(), deletedBy: userId })
+    const [directMaterial] = await tx
+      .select({ id: bomItems.id })
+      .from(bomItems)
       .where(
         and(
           eq(bomItems.bomId, bomId),
@@ -615,7 +614,12 @@ export class BomsService {
           eq(bomItems.isOffStructure, false),
           isNull(bomItems.deletedAt),
         ),
-      );
+      )
+      .limit(1);
+
+    if (directMaterial) {
+      throw new AppException(ErrorCode.E340, HttpStatus.CONFLICT);
+    }
   }
 
   /** Chặn thêm cùng `itemId` hai lần dưới cùng node cha — nổ BOM sẽ cộng trùng nhu cầu nếu lọt.

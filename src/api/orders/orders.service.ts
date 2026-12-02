@@ -66,6 +66,7 @@ import {
   ProductionOrderSourceType,
   ProductionOrderStatus,
   items,
+  ItemType,
   units,
   users,
 } from '../../database/schemas';
@@ -1190,12 +1191,16 @@ export class OrdersService {
   private async ensureItemsExist(itemIds: string[]): Promise<void> {
     const uniqueIds = [...new Set(itemIds)];
     const found = await this.db.query.items.findMany({
-      columns: { id: true },
+      columns: { id: true, type: true },
       where: { id: { in: uniqueIds }, deletedAt: { isNull: true } },
     });
 
     if (found.length !== uniqueIds.length) {
       throw new AppException(ErrorCode.E061, HttpStatus.NOT_FOUND);
+    }
+    // Đơn hàng chỉ bán thành phẩm; vật tư DIRECT lọt vào sẽ sinh LSX không có BOM để nổ.
+    if (found.some((item) => item.type !== ItemType.FG)) {
+      throw new AppException(ErrorCode.E341, HttpStatus.BAD_REQUEST);
     }
   }
 

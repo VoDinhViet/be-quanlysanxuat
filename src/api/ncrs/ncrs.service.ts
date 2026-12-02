@@ -144,6 +144,36 @@ export class NcrsService {
     });
   }
 
+  /** Công đoạn sửa chữa phải nằm trong danh sách `getNcrOperations` của chính NCR (`E345`). */
+  private async ensureReworkOperationsBelongToItem(
+    ncrId: string,
+    reworkOperationIds: string[],
+  ): Promise<void> {
+    const itemOperations = await this.getNcrOperations(ncrId);
+    const itemOperationIds = new Set(
+      itemOperations.map((itemOperation) => itemOperation.operationId),
+    );
+
+    if (
+      reworkOperationIds.some(
+        (reworkOperationId) => !itemOperationIds.has(reworkOperationId),
+      )
+    ) {
+      throw new AppException(ErrorCode.E345, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  private async ensureItemExists(itemId: string): Promise<void> {
+    const item = await this.db.query.items.findFirst({
+      columns: { id: true },
+      where: { id: itemId, deletedAt: { isNull: true } },
+    });
+
+    if (!item) {
+      throw new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND);
+    }
+  }
+
   async createNcr(reqDto: CreateNcrReqDto, userId: string): Promise<void> {
     if (reqDto.type === NcrType.CUSTOMER) {
       if (!reqDto.clientId) {
@@ -153,6 +183,8 @@ export class NcrsService {
         throw new AppException(ErrorCode.E302, HttpStatus.BAD_REQUEST);
       }
     }
+
+    await this.ensureItemExists(reqDto.itemId);
 
     await this.db.transaction(async (tx) => {
       const code = await generateNcrCode(tx, new Date());
@@ -194,6 +226,13 @@ export class NcrsService {
     const remakeQty = reqDto.remakeQty ?? ncr.remakeQty;
     if (reworkQty + remakeQty > ngQty) {
       throw new AppException(ErrorCode.E303, HttpStatus.BAD_REQUEST);
+    }
+
+    if (reqDto.reworkOperationIds?.length) {
+      await this.ensureReworkOperationsBelongToItem(
+        ncrId,
+        reqDto.reworkOperationIds,
+      );
     }
 
     await this.db.transaction(async (tx) => {

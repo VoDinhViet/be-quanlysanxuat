@@ -9,6 +9,7 @@ import {
   outsourcingOrderItems,
   OutsourcingOrderStatus,
   outsourcingOrders,
+  OperationType,
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { chainable } from '../../test-utils/chainable-mock';
@@ -175,7 +176,13 @@ describe('OutsourcingOrdersService update', () => {
       service.updateOutsourcingOrder(orderId, body as never);
     const queueQuota = (plannedQuantity: number, sentQuantity = 0) =>
       queueTxSelects(
-        [{ productionJobOperationId: 'job-operation-1', plannedQuantity }],
+        [
+          {
+            productionJobOperationId: 'job-operation-1',
+            operationType: OperationType.OUTSOURCE,
+            plannedQuantity,
+          },
+        ],
         [{ productionJobOperationId: 'job-operation-1', sentQuantity }],
       );
 

@@ -57,6 +57,7 @@ const purchaseOrderLine = (overrides: Record<string, unknown> = {}) => ({
   id: purchaseOrderLineId,
   purchaseOrderId: 'po-1',
   quotationUnit: null,
+  itemId: directItem.id,
   supplierId,
   status: PurchaseOrderStatus.ORDERED,
   ...overrides,
@@ -477,6 +478,60 @@ describe('InventoryReceiptsService create', () => {
           });
         },
       );
+
+      it('rejects a purchase order of another supplier than the receipt with 400 E342', async () => {
+        queueSelects(
+          [{ id: supplierId }],
+          [purchaseOrderLine({ supplierId: 'other-supplier' })],
+        );
+
+        expect(
+          await errorOf(
+            create(
+              purchaseBody({
+                items: [
+                  {
+                    itemId: 'item-1',
+                    quantity: 1,
+                    purchaseOrderItemId: purchaseOrderLineId,
+                  },
+                ],
+              }),
+            ),
+          ),
+        ).toEqual({
+          status: HttpStatus.BAD_REQUEST,
+          errorCode: ErrorCode.E342,
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+      });
+
+      it('rejects a line whose item differs from the purchase order line with 400 E343', async () => {
+        queueSelects(
+          [{ id: supplierId }],
+          [purchaseOrderLine({ itemId: 'other-item' })],
+        );
+
+        expect(
+          await errorOf(
+            create(
+              purchaseBody({
+                items: [
+                  {
+                    itemId: 'item-1',
+                    quantity: 1,
+                    purchaseOrderItemId: purchaseOrderLineId,
+                  },
+                ],
+              }),
+            ),
+          ),
+        ).toEqual({
+          status: HttpStatus.BAD_REQUEST,
+          errorCode: ErrorCode.E343,
+        });
+        expect(mockDb.transaction).not.toHaveBeenCalled();
+      });
 
       it('rejects lines of purchase orders from different suppliers with 400 E334', async () => {
         queueSelects(

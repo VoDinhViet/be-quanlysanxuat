@@ -21,6 +21,7 @@ import {
 } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
 import { chainable } from '../../test-utils/chainable-mock';
+import { buildJobPlan } from '../production-jobs/production-job-snapshot.query';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service';
 import { CreateNcrReqDto } from './dto/create-ncr.req.dto';
 import { UpdateNcrReqDto } from './dto/update-ncr.req.dto';
@@ -29,6 +30,9 @@ import { NcrsService } from './ncrs.service';
 // `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
 jest.mock('../production-jobs/production-jobs.service', () => ({
   ProductionJobsService: class {},
+}));
+jest.mock('../production-jobs/production-job-snapshot.query', () => ({
+  buildJobPlan: jest.fn(),
 }));
 jest.mock('../../common/utils/document-sequence', () => ({
   ...jest.requireActual<object>('../../common/utils/document-sequence'),
@@ -78,6 +82,7 @@ const statusesExcept = (...allowed: NcrStatus[]) =>
 describe('NcrsService workflow', () => {
   let service: NcrsService;
   let findNcr: jest.Mock;
+  let findItem: jest.Mock;
   let inserts: { table: unknown; values: unknown }[];
   let updates: { table: unknown; set: Record<string, unknown> }[];
   let tx: { insert: jest.Mock; update: jest.Mock; delete: jest.Mock };
@@ -95,6 +100,7 @@ describe('NcrsService workflow', () => {
     inserts = [];
     updates = [];
     findNcr = jest.fn();
+    findItem = jest.fn().mockResolvedValue({ id: 'item-id' });
     tx = {
       insert: jest.fn((table: unknown) => ({
         values: jest.fn((values: unknown) => {
@@ -122,7 +128,13 @@ describe('NcrsService workflow', () => {
         NcrsService,
         {
           provide: DRIZZLE,
-          useValue: { ...mockDb, query: { ncrs: { findFirst: findNcr } } },
+          useValue: {
+            ...mockDb,
+            query: {
+              ncrs: { findFirst: findNcr },
+              items: { findFirst: findItem },
+            },
+          },
         },
         { provide: ProductionJobsService, useValue: { createJobs: jest.fn() } },
       ],
@@ -140,6 +152,16 @@ describe('NcrsService workflow', () => {
         },
         userId,
       );
+
+    it('rejects an unknown item with 404 E007 and writes nothing', async () => {
+      findItem.mockResolvedValue(undefined);
+
+      expect(await errorOf(create({}))).toEqual({
+        status: HttpStatus.NOT_FOUND,
+        errorCode: ErrorCode.E007,
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
 
     it('creates an internal NCR as a manual OPEN NCR with a generated code and a log', async () => {
       await create({
@@ -248,10 +270,28 @@ describe('NcrsService workflow', () => {
       },
     );
 
+    it('rejects a rework operation outside the routing of the item with 400 E345', async () => {
+      findNcr.mockResolvedValue(ncrRow({ status: NcrStatus.OPEN }));
+      (buildJobPlan as jest.Mock).mockResolvedValue({
+        operations: [{ operationId: 'op-1', code: 'CUT', name: 'Cắt' }],
+      });
+
+      expect(
+        await errorOf(update({ reworkOperationIds: ['op-1', 'op-unknown'] })),
+      ).toEqual({
+        status: HttpStatus.BAD_REQUEST,
+        errorCode: ErrorCode.E345,
+      });
+      expect(mockDb.transaction).not.toHaveBeenCalled();
+    });
+
     it.each([NcrStatus.OPEN, NcrStatus.REJECTED])(
       'saves the analysis of an NCR in %s and logs UPDATED',
       async (status) => {
         findNcr.mockResolvedValue(ncrRow({ status }));
+        (buildJobPlan as jest.Mock).mockResolvedValue({
+          operations: [{ operationId: 'op-1', code: 'CUT', name: 'Cắt' }],
+        });
 
         await update({
           rootCause: 'Mòn dao',
