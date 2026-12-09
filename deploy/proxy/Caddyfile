@@ -55,6 +55,15 @@
 	import monitor_app 127.0.0.1:8081
 }
 
+# Sơ đồ nhóm quyền (repo qlsx-role-flows): trang tĩnh, container qlsx-role-flows nghe 127.0.0.1:8082. Có mật khẩu vì
+# trang liệt kê nhóm quyền thật của prod. ROLES_BASIC_HASH là kết quả của `caddy hash-password`.
+{$ROLES_DOMAIN}, http://{$ROLES_DOMAIN} {
+	basic_auth {
+		{$ROLES_BASIC_USER} {$ROLES_BASIC_HASH}
+	}
+	import monitor_app 127.0.0.1:8082
+}
+
 # Môi trường test (deploy/staging): container qlsx-staging-* nghe trên loopback. Chặn công cụ tìm kiếm vì staging
 # chứa bản sao dữ liệu prod.
 (staging_app) {

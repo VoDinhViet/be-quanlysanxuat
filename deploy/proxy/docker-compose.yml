@@ -6,6 +6,8 @@
 #   WEB_DOMAIN   e.g. app.example.com   (the frontend)
 #   API_DOMAIN   e.g. api.example.com   (the backend)
 #   DOCS_DOMAIN  e.g. docs.example.com  (the user manual, repo docs-quanlysanxuat)
+#   ROLES_DOMAIN, ROLES_BASIC_USER, ROLES_BASIC_HASH  the role-flows page (repo qlsx-role-flows) and its login;
+#                the hash comes from `caddy hash-password`, and every `$` in it is written `$$` in this .env
 #   STAGING_WEB_DOMAIN, STAGING_API_DOMAIN  the test environment (deploy/staging)
 # Both names must already have an A record pointing at the VPS, and ports 80/443 must be open, otherwise
 # Let's Encrypt cannot issue the certificates.
@@ -21,6 +23,9 @@ services:
       WEB_DOMAIN: ${WEB_DOMAIN:?set WEB_DOMAIN in .env}
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
       DOCS_DOMAIN: ${DOCS_DOMAIN:?set DOCS_DOMAIN in .env}
+      ROLES_DOMAIN: ${ROLES_DOMAIN:?set ROLES_DOMAIN in .env}
+      ROLES_BASIC_USER: ${ROLES_BASIC_USER:?set ROLES_BASIC_USER in .env}
+      ROLES_BASIC_HASH: ${ROLES_BASIC_HASH:?set ROLES_BASIC_HASH in .env}
       STAGING_WEB_DOMAIN: ${STAGING_WEB_DOMAIN:?set STAGING_WEB_DOMAIN in .env}
       STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:?set STAGING_API_DOMAIN in .env}
     volumes:
