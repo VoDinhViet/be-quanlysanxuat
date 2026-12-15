@@ -3,11 +3,11 @@ import { plainToInstance } from 'class-transformer';
 import { or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { CountryResDto } from './dto/country.res.dto';
-import { GetCountriesReqDto } from './dto/get-countries.req.dto';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { CountryResDto } from './dto/country.res.dto.js';
+import { GetCountriesReqDto } from './dto/get-countries.req.dto.js';
 
 @Injectable()
 export class CountriesService {

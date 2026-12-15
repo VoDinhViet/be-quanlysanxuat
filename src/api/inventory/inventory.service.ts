@@ -13,25 +13,25 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   inventoryBalances,
   inventoryTransactions,
   items,
-} from '../../database/schemas';
-import { reservedQuantitySubquery } from '../inventory-requisitions/inventory-requisitions.query';
-import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query';
-import { GetInventoryBalancesReqDto } from './dto/get-inventory-balances.req.dto';
-import { GetInventoryTransactionsReqDto } from './dto/get-inventory-transactions.req.dto';
-import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto';
-import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto';
+} from '../../database/schemas/index.js';
+import { reservedQuantitySubquery } from '../inventory-requisitions/inventory-requisitions.query.js';
+import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query.js';
+import { GetInventoryBalancesReqDto } from './dto/get-inventory-balances.req.dto.js';
+import { GetInventoryTransactionsReqDto } from './dto/get-inventory-transactions.req.dto.js';
+import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto.js';
+import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto.js';
 import {
   balanceByItemSubquery,
   openOrderDemandByItemSubquery,
-} from './inventory.query';
+} from './inventory.query.js';
 
 /** Đọc tồn thô theo item + sổ cái + tra cứu nội bộ cho các module khác. List tồn kho thành
  * phẩm/vật tư nằm ở `inventory-products`/`inventory-supplies` (`docs/CODEMAPS/inventory.md`). */

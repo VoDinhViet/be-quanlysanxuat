@@ -1,8 +1,8 @@
 import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { productionJobOperationReports } from './production-job-operation-reports';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { productionJobOperationReports } from './production-job-operation-reports.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh đính kèm của một lần báo cáo (`production_job_operation_reports`), nhiều ảnh mỗi lần.

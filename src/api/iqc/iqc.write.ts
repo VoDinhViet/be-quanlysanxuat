@@ -1,8 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import type { DbTransaction } from '../../database/database.type';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   QualityEvidenceKind,
@@ -12,10 +12,10 @@ import {
   QualityInspectionType,
   qualityInspections,
   supplierReturns,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write';
-import { closeJobIfQcCovered } from '../oqc/oqc.query';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
+import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
 
 /** Hoàn tất phiếu IQC sau khi phiếu trả NCC liên kết được `post` — gọi bởi
  *  `SupplierReturnsService.postSupplierReturn`, trong CÙNG transaction với việc trừ tồn.

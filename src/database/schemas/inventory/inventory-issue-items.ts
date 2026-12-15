@@ -8,11 +8,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { inventoryIssues } from './inventory-issues';
-import { items } from '../items/items';
-import { orderItems } from '../orders/order-items';
-import { units } from '../units/units';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { inventoryIssues } from './inventory-issues.js';
+import { items } from '../items/items.js';
+import { orderItems } from '../orders/order-items.js';
+import { units } from '../units/units.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu xuất — cùng khuôn `inventory_receipt_items`, không có `unitPrice`. `orderItemId`
  * là mối nối duy nhất sang Orders (cơ sở tính `reserved`), chỉ hợp lệ khi item là FG

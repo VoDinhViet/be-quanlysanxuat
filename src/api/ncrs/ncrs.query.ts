@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   ncrs,
   NcrOriginType,
@@ -9,7 +9,7 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Nguồn NCR lấy từ SL của Job: OQC sàng lọc và phiếu nhập thành phẩm đếm thiếu. */
 const jobQuantityNcrOrigins = [NcrOriginType.OQC, NcrOriginType.RECEIPT];

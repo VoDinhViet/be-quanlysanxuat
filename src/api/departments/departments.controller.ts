@@ -10,15 +10,15 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { DepartmentsService } from './departments.service';
-import { CreateDepartmentReqDto } from './dto/create-department.req.dto';
-import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto';
-import { GetDepartmentsReqDto } from './dto/get-departments.req.dto';
-import { UpdateDepartmentReqDto } from './dto/update-department.req.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { DepartmentsService } from './departments.service.js';
+import { CreateDepartmentReqDto } from './dto/create-department.req.dto.js';
+import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto.js';
+import { GetDepartmentsReqDto } from './dto/get-departments.req.dto.js';
+import { UpdateDepartmentReqDto } from './dto/update-department.req.dto.js';
 
 @ApiTags('Departments')
 @Controller('departments')

@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 
-import { FilesModule } from '../files/files.module';
-import { UnitsModule } from '../units/units.module';
-import { BomsController } from './boms.controller';
-import { BomsService } from './boms.service';
+import { FilesModule } from '../files/files.module.js';
+import { UnitsModule } from '../units/units.module.js';
+import { BomsController } from './boms.controller.js';
+import { BomsService } from './boms.service.js';
 
 @Module({
   imports: [FilesModule, UnitsModule],

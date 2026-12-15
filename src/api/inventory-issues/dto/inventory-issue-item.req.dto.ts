@@ -3,7 +3,7 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class InventoryIssueItemReqDto {
   @UUIDField({ description: 'Id mặt hàng (item)' })

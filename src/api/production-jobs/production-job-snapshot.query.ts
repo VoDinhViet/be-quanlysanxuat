@@ -1,7 +1,7 @@
 import { and, asc, eq, getTableColumns, inArray, isNull } from 'drizzle-orm';
 
-import { groupBy } from '../../common/utils/array';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { groupBy } from '../../common/utils/array.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   bomItems,
   bomOperations,
@@ -22,7 +22,7 @@ import {
   routingOperations,
   units,
   UnitSelect,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 type SnapshotJob = Pick<ProductionJobSelect, 'id' | 'itemId' | 'quantity'>;
 

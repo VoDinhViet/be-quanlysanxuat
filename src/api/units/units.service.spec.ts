@@ -1,12 +1,13 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { UnitStatus, UnitType } from '../../database/schemas';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { UnitsService } from './units.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { UnitStatus, UnitType } from '../../database/schemas/index.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { UnitsService } from './units.service.js';
 
 const unitId = 'unit-id';
 const storedUnit = {
@@ -31,30 +32,30 @@ const postgresError = (code: string) =>
 
 describe('UnitsService', () => {
   let service: UnitsService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
-  let updateWhere: jest.Mock;
-  let deleteWhere: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
+  let updateWhere: Mock;
+  let deleteWhere: Mock;
   let mockDb: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
-    query: { units: { findMany: jest.Mock; findFirst: jest.Mock } };
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
+    query: { units: { findMany: Mock; findFirst: Mock } };
   };
 
   beforeEach(async () => {
-    insertedValues = jest.fn().mockResolvedValue(undefined);
-    updateWhere = jest.fn().mockResolvedValue(undefined);
-    updatedValues = jest.fn(() => ({ where: updateWhere }));
-    deleteWhere = jest.fn().mockResolvedValue(undefined);
+    insertedValues = vi.fn().mockResolvedValue(undefined);
+    updateWhere = vi.fn().mockResolvedValue(undefined);
+    updatedValues = vi.fn(() => ({ where: updateWhere }));
+    deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
       // Mặc định không có đơn vị trùng mã và không có chứng từ nào dùng đơn vị.
       select: chainableMock([]),
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
-      delete: jest.fn(() => ({ where: deleteWhere })),
-      query: { units: { findMany: jest.fn(), findFirst: jest.fn() } },
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
+      query: { units: { findMany: vi.fn(), findFirst: vi.fn() } },
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -262,7 +263,7 @@ describe('UnitsService', () => {
     ] as const)(
       'blocks the delete with 409 E242 when %s uses the unit',
       async (_user, usedAtIndex) => {
-        mockDb.select = jest.fn();
+        mockDb.select = vi.fn();
         [0, 1, 2].forEach((index) =>
           mockDb.select.mockReturnValueOnce(
             chainable(index === usedAtIndex ? [{ id: 'user-id' }] : []),

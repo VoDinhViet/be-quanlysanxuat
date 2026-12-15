@@ -1,11 +1,11 @@
 import { boolean, jsonb, pgTable, varchar } from 'drizzle-orm/pg-core';
 
-import type { PermissionCode } from '../../../constants/permission.constant';
+import type { PermissionCode } from '../../../constants/permission.constant.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 /**
  * A role is a named bundle of permission codes.

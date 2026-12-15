@@ -7,13 +7,13 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { customerGroups } from './customer-groups';
-import { users } from '../identity-access/users';
+import { customerGroups } from './customer-groups.js';
+import { users } from '../identity-access/users.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 export enum CustomerStatus {
   ACTIVE = 'ACTIVE',

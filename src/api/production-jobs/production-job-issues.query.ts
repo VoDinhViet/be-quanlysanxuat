@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpStatus } from '@nestjs/common';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import type { DbTransaction } from '../../database/database.type';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   items,
   ItemType,
@@ -11,13 +11,13 @@ import {
   productionJobLogs,
   productionJobs,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   dimensionKey,
   getOrCreateJobItemIds,
   getOrCreateJobUnitIds,
-} from './production-job-snapshot.query';
+} from './production-job-snapshot.query.js';
 
 /** Ghi vật tư riêng của Job `PENDING` (`production_job_issues`) — chạy trong transaction của
  * `ProductionJobsService`, sau `getProductionJobForUpdate` + `ensureStatus(PENDING)`. Mỗi lần ghi

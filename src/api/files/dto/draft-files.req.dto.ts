@@ -1,6 +1,6 @@
 import { ArrayMaxSize, IsArray } from 'class-validator';
 
-import { UUIDField } from '../../../decorators/field.decorators';
+import { UUIDField } from '../../../decorators/field.decorators.js';
 
 const MAX_DRAFT_FILES = 500;
 

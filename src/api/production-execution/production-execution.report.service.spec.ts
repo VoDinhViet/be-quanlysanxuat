@@ -1,9 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { vnToday } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { vnToday } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OperationType,
   productionJobOperationReportFiles,
@@ -11,23 +12,25 @@ import {
   productionJobOperations,
   ProductionJobBomItemType,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { FilesService } from '../files/files.service';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { closeJobIfFinalAssemblyDone } from '../production-jobs/production-jobs.query';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { ProductionExecutionService } from './production-execution.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { FilesService } from '../files/files.service.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { closeJobIfFinalAssemblyDone } from '../production-jobs/production-jobs.query.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { ProductionExecutionService } from './production-execution.service.js';
 
 // `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('../production-jobs/production-jobs.service', () => ({
+vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
-jest.mock('../production-jobs/production-jobs.query', () => ({
-  ...jest.requireActual<object>('../production-jobs/production-jobs.query'),
-  closeJobIfFinalAssemblyDone: jest.fn(),
+vi.mock('../production-jobs/production-jobs.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../production-jobs/production-jobs.query.js',
+  )),
+  closeJobIfFinalAssemblyDone: vi.fn(),
 }));
 
 const jobOperationId = 'job-operation-id';
@@ -77,20 +80,20 @@ const lockedOperation = (
 
 describe('ProductionExecutionService createJobOperationReport', () => {
   let service: ProductionExecutionService;
-  let operationAccess: { assertCanAccess: jest.Mock };
-  let filesService: { linkFiles: jest.Mock };
-  let findOperation: jest.Mock;
+  let operationAccess: { assertCanAccess: Mock };
+  let filesService: { linkFiles: Mock };
+  let findOperation: Mock;
   let mockDb: {
-    select: jest.Mock;
-    transaction: jest.Mock;
-    query: { productionJobOperations: { findFirst: jest.Mock } };
+    select: Mock;
+    transaction: Mock;
+    query: { productionJobOperations: { findFirst: Mock } };
   };
   let lockModes: unknown[];
   let lockedRows: unknown[];
-  let reportInsertValues: jest.Mock;
-  let fileInsertValues: jest.Mock;
-  let operationUpdateSet: jest.Mock;
-  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
+  let reportInsertValues: Mock;
+  let fileInsertValues: Mock;
+  let operationUpdateSet: Mock;
+  let tx: { select: Mock; insert: Mock; update: Mock };
   let callOrder: string[];
 
   const report = (
@@ -106,11 +109,11 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     lockModes = [];
     lockedRows = [lockedOperation()];
     callOrder = [];
-    reportInsertValues = jest.fn(() => ({
+    reportInsertValues = vi.fn(() => ({
       returning: () => Promise.resolve([{ id: 'report-id' }]),
     }));
-    fileInsertValues = jest.fn(() => Promise.resolve());
-    operationUpdateSet = jest.fn(() => ({
+    fileInsertValues = vi.fn(() => Promise.resolve());
+    operationUpdateSet = vi.fn(() => ({
       where: () => {
         callOrder.push('update');
         return Promise.resolve();
@@ -118,7 +121,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     }));
 
     tx = {
-      select: jest.fn(() => ({
+      select: vi.fn(() => ({
         from: () => ({
           where: () => ({
             for: (mode: unknown) => {
@@ -128,29 +131,29 @@ describe('ProductionExecutionService createJobOperationReport', () => {
           }),
         }),
       })),
-      insert: jest.fn((table: unknown) => ({
+      insert: vi.fn((table: unknown) => ({
         values:
           table === productionJobOperationReportFiles
             ? fileInsertValues
             : reportInsertValues,
       })),
-      update: jest.fn(() => ({ set: operationUpdateSet })),
+      update: vi.fn(() => ({ set: operationUpdateSet })),
     };
-    findOperation = jest.fn().mockResolvedValue(storedOperation());
+    findOperation = vi.fn().mockResolvedValue(storedOperation());
     mockDb = {
       // Đếm công đoạn chưa xong của gate `E210`: mặc định không còn công đoạn nào dở.
       select: chainableMock([{ total: 0 }]),
-      transaction: jest.fn((callback: (executor: unknown) => unknown) =>
+      transaction: vi.fn((callback: (executor: unknown) => unknown) =>
         Promise.resolve(callback(tx)),
       ),
       query: { productionJobOperations: { findFirst: findOperation } },
     };
     operationAccess = {
-      assertCanAccess: jest.fn().mockResolvedValue(undefined),
+      assertCanAccess: vi.fn().mockResolvedValue(undefined),
     };
-    filesService = { linkFiles: jest.fn().mockResolvedValue(undefined) };
-    (closeJobIfFinalAssemblyDone as jest.Mock).mockReset();
-    (closeJobIfFinalAssemblyDone as jest.Mock).mockImplementation(() => {
+    filesService = { linkFiles: vi.fn().mockResolvedValue(undefined) };
+    (closeJobIfFinalAssemblyDone as Mock).mockReset();
+    (closeJobIfFinalAssemblyDone as Mock).mockImplementation(() => {
       callOrder.push('closeJob');
       return Promise.resolve();
     });
@@ -442,11 +445,11 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
   describe('accumulating the quantities', () => {
     beforeEach(() => {
-      jest.useFakeTimers().setSystemTime(new Date('2026-12-01T03:00:00Z'));
+      vi.useFakeTimers().setSystemTime(new Date('2026-12-01T03:00:00Z'));
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it('locks the job operation row for update', async () => {

@@ -1,8 +1,8 @@
 import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { suppliers } from './suppliers';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { suppliers } from './suppliers.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Join table onto the `files` registry, same shape as `order_files`/`qc_files`. It

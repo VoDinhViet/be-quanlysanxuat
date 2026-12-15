@@ -1,7 +1,7 @@
 import { index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { departments } from './departments';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { departments } from './departments.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * A chức vụ (position) always belongs to exactly one phòng ban (department) — e.g. "NV Kinh

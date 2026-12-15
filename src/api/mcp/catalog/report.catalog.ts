@@ -1,5 +1,5 @@
-import { ReportsController } from '../../reports/reports.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { ReportsController } from '../../reports/reports.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const REPORT_TOOLS = [
   defineMcpTool({

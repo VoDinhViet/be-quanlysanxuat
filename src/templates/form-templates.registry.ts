@@ -1,6 +1,6 @@
 import { join } from 'path';
 
-import { getFileDate } from '../common/utils/time';
+import { getFileDate } from '../common/utils/time.js';
 
 /** Các biểu mẫu PDF của công ty, mỗi loại ứng với một file HTML:
  * - `ORDER`: chi tiết 1 đơn hàng bán (mã BM 10-03), file `order.html`
@@ -417,10 +417,10 @@ export const FORM_TEMPLATES: Record<FormTemplateType, FormTemplateDefinition> =
     },
   };
 
-/** Đường dẫn tuyệt đối tới file template đã build — `__dirname` là thư mục chứa file .js đã biên
+/** Đường dẫn tuyệt đối tới file template đã build — `import.meta.dirname` là thư mục chứa file .js đã biên
  * dịch (`dist/src/templates`), nên trỏ đúng cả khi chạy `nest start` lẫn `node dist/src/main`. */
 export function getFormTemplatePath(type: FormTemplateType): string {
-  return join(__dirname, FORM_TEMPLATES[type].fileName);
+  return join(import.meta.dirname, FORM_TEMPLATES[type].fileName);
 }
 
 /**

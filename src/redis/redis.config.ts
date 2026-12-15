@@ -1,7 +1,7 @@
 import { registerAs } from '@nestjs/config';
 import { IsString } from 'class-validator';
-import { RedisConfig } from './redis-config.type';
-import validateConfig from '../utils/validate-config';
+import { RedisConfig } from './redis-config.type.js';
+import validateConfig from '../utils/validate-config.js';
 
 class EnvironmentVariablesValidator {
   @IsString()

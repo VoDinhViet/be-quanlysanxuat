@@ -1,17 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   customerContacts,
   customers,
   CustomerStatus,
-} from '../../database/schemas';
-import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
-import { CustomersService } from './customers.service';
+} from '../../database/schemas/index.js';
+import {
+  chainableMock,
+  QueryMockArgs,
+} from '../../test-utils/chainable-mock.js';
+import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import { CustomersService } from './customers.service.js';
 
 const customerId = 'customer-id';
 const userId = 'user-id';
@@ -40,36 +44,36 @@ const uniqueViolation = () => {
 
 describe('CustomersService', () => {
   let service: CustomersService;
-  let insertedValues: jest.Mock;
-  let insertedContactValues: jest.Mock;
-  let updatedValues: jest.Mock;
-  let softDeleteValues: jest.Mock;
-  let txDelete: jest.Mock;
-  let txUpdate: jest.Mock;
+  let insertedValues: Mock;
+  let insertedContactValues: Mock;
+  let updatedValues: Mock;
+  let softDeleteValues: Mock;
+  let txDelete: Mock;
+  let txUpdate: Mock;
   let mockDb: {
     query: {
-      customers: { findFirst: jest.Mock; findMany: jest.Mock };
-      customerGroups: { findFirst: jest.Mock };
-      customerContacts: { findMany: jest.Mock };
-      orders: { findFirst: jest.Mock };
+      customers: { findFirst: Mock; findMany: Mock };
+      customerGroups: { findFirst: Mock };
+      customerContacts: { findMany: Mock };
+      orders: { findFirst: Mock };
     };
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
   };
 
   beforeEach(async () => {
-    insertedContactValues = jest.fn().mockResolvedValue(undefined);
-    insertedValues = jest.fn(() => ({
-      returning: jest.fn().mockResolvedValue([storedCustomer]),
+    insertedContactValues = vi.fn().mockResolvedValue(undefined);
+    insertedValues = vi.fn(() => ({
+      returning: vi.fn().mockResolvedValue([storedCustomer]),
     }));
-    updatedValues = jest.fn(() => ({ where: jest.fn() }));
-    txUpdate = jest.fn(() => ({ set: updatedValues }));
-    txDelete = jest.fn(() => ({
-      where: jest.fn().mockResolvedValue(undefined),
+    updatedValues = vi.fn(() => ({ where: vi.fn() }));
+    txUpdate = vi.fn(() => ({ set: updatedValues }));
+    txDelete = vi.fn(() => ({
+      where: vi.fn().mockResolvedValue(undefined),
     }));
     const tx = {
-      insert: jest.fn((table: unknown) =>
+      insert: vi.fn((table: unknown) =>
         table === customerContacts
           ? { values: insertedContactValues }
           : { values: insertedValues },
@@ -80,19 +84,19 @@ describe('CustomersService', () => {
         return mockDb.query;
       },
     };
-    softDeleteValues = jest.fn(() => ({ where: jest.fn() }));
+    softDeleteValues = vi.fn(() => ({ where: vi.fn() }));
     mockDb = {
       query: {
-        customers: { findFirst: jest.fn(), findMany: jest.fn() },
-        customerGroups: { findFirst: jest.fn() },
+        customers: { findFirst: vi.fn(), findMany: vi.fn() },
+        customerGroups: { findFirst: vi.fn() },
         customerContacts: {
-          findMany: jest.fn().mockResolvedValue([{ id: 'stored-contact-id' }]),
+          findMany: vi.fn().mockResolvedValue([{ id: 'stored-contact-id' }]),
         },
-        orders: { findFirst: jest.fn() },
+        orders: { findFirst: vi.fn() },
       },
       select: chainableMock([]),
-      update: jest.fn(() => ({ set: softDeleteValues })),
-      transaction: jest.fn(
+      update: vi.fn(() => ({ set: softDeleteValues })),
+      transaction: vi.fn(
         (callback: (transaction: typeof tx) => Promise<void>) => callback(tx),
       ),
     };
@@ -326,7 +330,7 @@ describe('CustomersService', () => {
         id: 'group-id',
       });
       insertedValues.mockImplementation(() => ({
-        returning: jest.fn().mockRejectedValue(uniqueViolation()),
+        returning: vi.fn().mockRejectedValue(uniqueViolation()),
       }));
 
       await expect(
@@ -343,7 +347,7 @@ describe('CustomersService', () => {
         id: 'group-id',
       });
       insertedValues.mockImplementation(() => ({
-        returning: jest.fn().mockRejectedValue(new Error('connection lost')),
+        returning: vi.fn().mockRejectedValue(new Error('connection lost')),
       }));
 
       await expect(service.createCustomer(newCustomer, userId)).rejects.toThrow(
@@ -458,7 +462,7 @@ describe('CustomersService', () => {
     it('turns a unique violation raised by the update into 409 E024 and keeps the contacts', async () => {
       mockDb.query.customers.findFirst.mockResolvedValue(storedCustomer);
       updatedValues.mockImplementation(() => ({
-        where: jest.fn().mockRejectedValue(uniqueViolation()),
+        where: vi.fn().mockRejectedValue(uniqueViolation()),
       }));
 
       await expect(
@@ -488,7 +492,7 @@ describe('CustomersService', () => {
       'refuses to delete a customer that still has %s with 409 E246',
       async (_label, orders, outboundOrders) => {
         mockDb.query.customers.findFirst.mockResolvedValue(storedCustomer);
-        mockDb.select = jest
+        mockDb.select = vi
           .fn()
           .mockReturnValueOnce(chainableMock(orders)())
           .mockReturnValueOnce(chainableMock(outboundOrders)());

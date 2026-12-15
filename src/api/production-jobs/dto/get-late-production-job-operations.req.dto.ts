@@ -1,6 +1,6 @@
-import { SUMMARY_MAX_DAYS } from '../../../common/summary/summary.constant';
-import { LimitReqDto } from '../../../common/summary/summary.dto';
-import { NumberFieldOptional } from '../../../decorators/field.decorators';
+import { SUMMARY_MAX_DAYS } from '../../../common/summary/summary.constant.js';
+import { LimitReqDto } from '../../../common/summary/summary.dto.js';
+import { NumberFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class GetLateProductionJobOperationsReqDto extends LimitReqDto {
   @NumberFieldOptional({

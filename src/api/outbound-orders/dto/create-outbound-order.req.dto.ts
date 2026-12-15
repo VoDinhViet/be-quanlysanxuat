@@ -1,12 +1,12 @@
-import { FulfillmentType } from '../../../database/schemas';
+import { FulfillmentType } from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateField,
   EnumField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { OutboundOrderItemReqDto } from './outbound-order-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { OutboundOrderItemReqDto } from './outbound-order-item.req.dto.js';
 
 export class CreateOutboundOrderReqDto {
   @UUIDField({ description: 'Khách hàng — 1 phiếu chỉ giao cho 1 khách hàng' })

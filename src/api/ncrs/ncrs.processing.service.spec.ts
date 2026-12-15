@@ -1,14 +1,15 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   ncrLogs,
   NcrLogAction,
@@ -23,29 +24,29 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { getNcrRequestedReinspectionQty } from './ncrs.query';
-import { NcrsService } from './ncrs.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { getNcrRequestedReinspectionQty } from './ncrs.query.js';
+import { NcrsService } from './ncrs.service.js';
 
-// `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../production-jobs/production-jobs.service', () => ({
+// `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
-jest.mock('../oqc/oqc.query', () => ({
-  generateOqcCode: jest.fn(),
-  getJobFinalOperation: jest.fn(),
+vi.mock('../oqc/oqc.query.js', () => ({
+  generateOqcCode: vi.fn(),
+  getJobFinalOperation: vi.fn(),
 }));
-jest.mock('./ncrs.query', () => ({
-  getNcrTrace: jest.fn(),
-  getNcrRequestedReinspectionQty: jest.fn(),
+vi.mock('./ncrs.query.js', () => ({
+  getNcrTrace: vi.fn(),
+  getNcrRequestedReinspectionQty: vi.fn(),
 }));
 
 const ncrId = 'ncr-id';
@@ -86,13 +87,13 @@ const statusesExcept = (...allowed: NcrStatus[]) =>
 
 describe('NcrsService secondary production order and re-OQC', () => {
   let service: NcrsService;
-  let findNcr: jest.Mock;
+  let findNcr: Mock;
   let txSelectResults: unknown[][];
-  let createJobs: jest.Mock;
+  let createJobs: Mock;
   let inserts: { table: unknown; values: Record<string, unknown> }[];
   let updates: { table: unknown; set: Record<string, unknown> }[];
-  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
-  let mockDb: { transaction: jest.Mock; query: unknown };
+  let tx: { select: Mock; insert: Mock; update: Mock };
+  let mockDb: { transaction: Mock; query: unknown };
 
   const insertedInto = (table: unknown) =>
     inserts
@@ -102,42 +103,40 @@ describe('NcrsService secondary production order and re-OQC', () => {
     updates.filter((update) => update.table === ncrs).map((u) => u.set);
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     inserts = [];
     updates = [];
-    findNcr = jest.fn();
+    findNcr = vi.fn();
     // Thứ tự `tx.select`: khoá dòng NCR, rồi (chỉ ở `createProductionOrder`) kiểm LSX trùng.
     txSelectResults = [];
-    createJobs = jest.fn().mockResolvedValue(undefined);
+    createJobs = vi.fn().mockResolvedValue(undefined);
     tx = {
-      select: jest.fn(
-        () => chainable(txSelectResults.shift() ?? []) as unknown,
-      ),
-      insert: jest.fn((table: unknown) => ({
-        values: jest.fn((values: Record<string, unknown>) => {
+      select: vi.fn(() => chainable(txSelectResults.shift() ?? []) as unknown),
+      insert: vi.fn((table: unknown) => ({
+        values: vi.fn((values: Record<string, unknown>) => {
           inserts.push({ table, values });
           return chainable([{ id: 'new-production-order-id' }]) as unknown;
         }),
       })),
-      update: jest.fn((table: unknown) => ({
-        set: jest.fn((set: Record<string, unknown>) => {
+      update: vi.fn((table: unknown) => ({
+        set: vi.fn((set: Record<string, unknown>) => {
           updates.push({ table, set });
           return chainable([{ id: ncrId }]) as unknown;
         }),
       })),
     };
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
       query: {
         ncrs: { findFirst: findNcr },
       },
     };
-    (generateDocumentCode as jest.Mock).mockResolvedValue('LSX-2026-00042');
-    (generateOqcCode as jest.Mock).mockResolvedValue('OQC-2026-00007');
-    (getNcrRequestedReinspectionQty as jest.Mock).mockResolvedValue(0);
-    (getJobFinalOperation as jest.Mock).mockResolvedValue({
+    (generateDocumentCode as Mock).mockResolvedValue('LSX-2026-00042');
+    (generateOqcCode as Mock).mockResolvedValue('OQC-2026-00007');
+    (getNcrRequestedReinspectionQty as Mock).mockResolvedValue(0);
+    (getJobFinalOperation as Mock).mockResolvedValue({
       operationId: 'final-operation-id',
     });
 
@@ -244,7 +243,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
     it('rolls back with 409 E301 when the NCR left the allowed statuses before the write', async () => {
       findNcr.mockResolvedValue(ncrRow());
       tx.update.mockReturnValue({
-        set: jest.fn(() => chainable([]) as unknown),
+        set: vi.fn(() => chainable([]) as unknown),
       });
 
       expect(await errorOf(create(ProductionOrderNcrAction.REWORK))).toEqual({
@@ -419,7 +418,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it('rejects a quantity above the processing quantity left after earlier requests with 400 E308', async () => {
       findNcr.mockResolvedValue(ncrRow({ reworkQty: 6, remakeQty: 4 }));
-      (getNcrRequestedReinspectionQty as jest.Mock).mockResolvedValue(7);
+      (getNcrRequestedReinspectionQty as Mock).mockResolvedValue(7);
 
       expect(await errorOf(request(4))).toEqual({
         status: HttpStatus.BAD_REQUEST,
@@ -432,7 +431,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
     it('rolls back with 409 E301 when the NCR left the allowed statuses before the write', async () => {
       findNcr.mockResolvedValue(ncrRow());
       tx.update.mockReturnValue({
-        set: jest.fn(() => chainable([]) as unknown),
+        set: vi.fn(() => chainable([]) as unknown),
       });
 
       expect(await errorOf(request(5))).toEqual({
@@ -448,7 +447,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
       expect(tx.select).toHaveBeenCalledTimes(1);
       expect(tx.select.mock.invocationCallOrder[0]).toBeLessThan(
-        jest.mocked(getNcrRequestedReinspectionQty).mock.invocationCallOrder[0],
+        vi.mocked(getNcrRequestedReinspectionQty).mock.invocationCallOrder[0],
       );
     });
 
@@ -465,7 +464,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it('rejects a default request when everything was already requested with 400 E308', async () => {
       findNcr.mockResolvedValue(ncrRow({ reworkQty: 6, remakeQty: 4 }));
-      (getNcrRequestedReinspectionQty as jest.Mock).mockResolvedValue(10);
+      (getNcrRequestedReinspectionQty as Mock).mockResolvedValue(10);
 
       expect(await errorOf(request())).toEqual({
         status: HttpStatus.BAD_REQUEST,
@@ -477,7 +476,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
       'rejects a job whose final operation is missing (%s) with 400 E213',
       async (finalOperation) => {
         findNcr.mockResolvedValue(ncrRow());
-        (getJobFinalOperation as jest.Mock).mockResolvedValue(finalOperation);
+        (getJobFinalOperation as Mock).mockResolvedValue(finalOperation);
 
         expect(await errorOf(request())).toEqual({
           status: HttpStatus.BAD_REQUEST,
@@ -489,7 +488,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it('rejects a job whose final operation has no valid operation row with 400 E213', async () => {
       findNcr.mockResolvedValue(ncrRow());
-      (getJobFinalOperation as jest.Mock).mockResolvedValue({
+      (getJobFinalOperation as Mock).mockResolvedValue({
         operationId: null,
       });
 
@@ -500,7 +499,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it('defaults the quantity to the processing quantity not yet requested', async () => {
       findNcr.mockResolvedValue(ncrRow({ reworkQty: 6, remakeQty: 4 }));
-      (getNcrRequestedReinspectionQty as jest.Mock).mockResolvedValue(3);
+      (getNcrRequestedReinspectionQty as Mock).mockResolvedValue(3);
 
       await request();
 
@@ -510,7 +509,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it('accepts a quantity equal to what is left', async () => {
       findNcr.mockResolvedValue(ncrRow({ reworkQty: 6, remakeQty: 4 }));
-      (getNcrRequestedReinspectionQty as jest.Mock).mockResolvedValue(3);
+      (getNcrRequestedReinspectionQty as Mock).mockResolvedValue(3);
 
       await request(7);
 

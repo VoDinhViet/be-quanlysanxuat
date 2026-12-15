@@ -1,24 +1,25 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { ProductionOrdersSummaryService } from './production-orders-summary.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { ProductionOrdersSummaryService } from './production-orders-summary.service.js';
 
 // Phần lọc, nối và đếm nằm trong câu SQL nên không test được ở đây (cần DB); spec này chỉ kiểm
 // trần `limit`, kiểm khoảng ngày trước khi chạy query và dạng kết quả trả về.
 describe('ProductionOrdersSummaryService', () => {
   let service: ProductionOrdersSummaryService;
   let limitArguments: unknown[];
-  let mockDb: { select: jest.Mock };
+  let mockDb: { select: Mock };
 
   const queueSelect = (selected: unknown[]) => {
     const chain: Record<string, unknown> = {};
     for (const step of ['from', 'innerJoin', 'where', 'groupBy', 'orderBy']) {
-      chain[step] = jest.fn(() => chain);
+      chain[step] = vi.fn(() => chain);
     }
-    chain.limit = jest.fn((limit: unknown) => {
+    chain.limit = vi.fn((limit: unknown) => {
       limitArguments.push(limit);
       return chain;
     });
@@ -28,7 +29,7 @@ describe('ProductionOrdersSummaryService', () => {
 
   beforeEach(async () => {
     limitArguments = [];
-    mockDb = { select: jest.fn() };
+    mockDb = { select: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

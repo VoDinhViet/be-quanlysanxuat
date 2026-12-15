@@ -1,8 +1,8 @@
 import { index, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { inventoryReceipts } from './inventory-receipts';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { inventoryReceipts } from './inventory-receipts.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh/file đính kèm của phiếu nhập kho; thêm/bớt được ở mọi trạng thái trừ `CANCELLED`.

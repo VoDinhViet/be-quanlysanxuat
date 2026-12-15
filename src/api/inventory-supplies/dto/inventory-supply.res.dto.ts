@@ -6,11 +6,11 @@ import {
   NumberField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemCategoryRefResDto } from '../../item-categories/dto/item-category-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemCategoryRefResDto } from '../../item-categories/dto/item-category-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 /** Không trả `status` đã suy diễn — FE tự tính từ `available`/`minStock` (ba ngưỡng
  * NORMAL/WARNING/SHORTAGE, `docs/CODEMAPS/inventory.md`). `GET /inventory-supplies?status=`

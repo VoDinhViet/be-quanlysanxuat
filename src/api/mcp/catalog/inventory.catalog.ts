@@ -1,13 +1,13 @@
-import { InventoryAdjustmentsController } from '../../inventory-adjustments/inventory-adjustments.controller';
-import { InventorySuppliesController } from '../../inventory-supplies/inventory-supplies.controller';
-import { FinishedGoodsReceiptsController } from '../../inventory-receipts/finished-goods-receipts.controller';
-import { InventoryIssuesController } from '../../inventory-issues/inventory-issues.controller';
-import { InventoryProductsController } from '../../inventory-products/inventory-products.controller';
-import { InventoryReceiptsController } from '../../inventory-receipts/inventory-receipts.controller';
-import { InventoryRequisitionsController } from '../../inventory-requisitions/inventory-requisitions.controller';
-import { InventoryController } from '../../inventory/inventory.controller';
-import { SupplierReturnsController } from '../../supplier-returns/supplier-returns.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { InventoryAdjustmentsController } from '../../inventory-adjustments/inventory-adjustments.controller.js';
+import { InventorySuppliesController } from '../../inventory-supplies/inventory-supplies.controller.js';
+import { FinishedGoodsReceiptsController } from '../../inventory-receipts/finished-goods-receipts.controller.js';
+import { InventoryIssuesController } from '../../inventory-issues/inventory-issues.controller.js';
+import { InventoryProductsController } from '../../inventory-products/inventory-products.controller.js';
+import { InventoryReceiptsController } from '../../inventory-receipts/inventory-receipts.controller.js';
+import { InventoryRequisitionsController } from '../../inventory-requisitions/inventory-requisitions.controller.js';
+import { InventoryController } from '../../inventory/inventory.controller.js';
+import { SupplierReturnsController } from '../../supplier-returns/supplier-returns.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const INVENTORY_TOOLS = [
   defineMcpTool({

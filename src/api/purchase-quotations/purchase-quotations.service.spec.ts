@@ -1,12 +1,13 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PurchaseQuotationStatus,
   purchaseQuotationItemAllocations,
@@ -14,20 +15,20 @@ import {
   purchaseQuotationItemSuppliers,
   purchaseQuotationItems,
   purchaseQuotations,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service';
-import { PurchaseQuotationsService } from './purchase-quotations.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
+import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../purchase-orders/purchase-orders.service', () => ({
+// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const quotationId = 'quotation-id';
@@ -68,24 +69,24 @@ const quotationItem = (
 
 describe('PurchaseQuotationsService create, update and delete', () => {
   let service: PurchaseQuotationsService;
-  let filesService: { linkFiles: jest.Mock };
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
+  let filesService: { linkFiles: Mock };
+  let insertedValues: Mock;
+  let updatedValues: Mock;
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
   };
   let mockDb: {
-    select: jest.Mock;
-    selectDistinctOn: jest.Mock;
-    delete: jest.Mock;
-    transaction: jest.Mock;
-    query: { purchaseQuotations: { findFirst: jest.Mock } };
+    select: Mock;
+    selectDistinctOn: Mock;
+    delete: Mock;
+    transaction: Mock;
+    query: { purchaseQuotations: { findFirst: Mock } };
   };
-  let deleteWhere: jest.Mock;
-  const generateCode = jest.mocked(generateDocumentCode);
+  let deleteWhere: Mock;
+  const generateCode = vi.mocked(generateDocumentCode);
 
   const findFirstQuotation = () => mockDb.query.purchaseQuotations.findFirst;
   const foundQuotation = (status: PurchaseQuotationStatus) =>
@@ -142,22 +143,22 @@ describe('PurchaseQuotationsService create, update and delete', () => {
     insertedValues = chainableMock([{ id: quotationId }]);
     updatedValues = chainableMock(undefined);
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
-      delete: jest.fn(() => ({ where: jest.fn() })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
+      delete: vi.fn(() => ({ where: vi.fn() })),
     };
-    deleteWhere = jest.fn();
+    deleteWhere = vi.fn();
     mockDb = {
-      select: jest.fn(),
+      select: vi.fn(),
       selectDistinctOn: chainableMock([]),
-      delete: jest.fn(() => ({ where: deleteWhere })),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      delete: vi.fn(() => ({ where: deleteWhere })),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
-      query: { purchaseQuotations: { findFirst: jest.fn() } },
+      query: { purchaseQuotations: { findFirst: vi.fn() } },
     };
-    filesService = { linkFiles: jest.fn() };
+    filesService = { linkFiles: vi.fn() };
     generateCode.mockResolvedValue('RFQ-2026-00001');
 
     const moduleRef = await Test.createTestingModule({
@@ -172,7 +173,7 @@ describe('PurchaseQuotationsService create, update and delete', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('getQuotation and getQuotationComparison', () => {

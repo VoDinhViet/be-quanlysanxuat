@@ -11,23 +11,23 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { PermissionsService } from '../auth/permissions.service';
-import { SUPER_PERMISSION } from '../../constants/permission.constant';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto';
-import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto';
-import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto';
-import { InventoryIssueResDto } from './dto/inventory-issue.res.dto';
-import { PostInventoryIssueReqDto } from './dto/post-inventory-issue.req.dto';
-import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto';
-import { UpdateInventoryIssueReqDto } from './dto/update-inventory-issue.req.dto';
-import { InventoryIssuesService } from './inventory-issues.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto.js';
+import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto.js';
+import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto.js';
+import { InventoryIssueResDto } from './dto/inventory-issue.res.dto.js';
+import { PostInventoryIssueReqDto } from './dto/post-inventory-issue.req.dto.js';
+import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto.js';
+import { UpdateInventoryIssueReqDto } from './dto/update-inventory-issue.req.dto.js';
+import { InventoryIssuesService } from './inventory-issues.service.js';
 
 @ApiTags('Inventory Issues')
 @Controller('inventory-issues')

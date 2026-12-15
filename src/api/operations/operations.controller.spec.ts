@@ -1,27 +1,28 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto';
-import { OperationsController } from './operations.controller';
-import { OperationsService } from './operations.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
+import { OperationsController } from './operations.controller.js';
+import { OperationsService } from './operations.service.js';
 
 describe('OperationsController', () => {
   let controller: OperationsController;
-  let operationsService: Record<keyof OperationsService, jest.Mock>;
+  let operationsService: Record<keyof OperationsService, Mock>;
 
   beforeEach(async () => {
     operationsService = {
-      getOperations: jest.fn(),
-      getOperationOptions: jest.fn(),
-      getOperation: jest.fn(),
-      getOperationAssignments: jest.fn(),
-      getOperationAssignmentIds: jest.fn(),
-      createOperation: jest.fn(),
-      updateOperation: jest.fn(),
-      setOperationAssignments: jest.fn(),
-      deleteOperation: jest.fn(),
+      getOperations: vi.fn(),
+      getOperationOptions: vi.fn(),
+      getOperation: vi.fn(),
+      getOperationAssignments: vi.fn(),
+      getOperationAssignmentIds: vi.fn(),
+      createOperation: vi.fn(),
+      updateOperation: vi.fn(),
+      setOperationAssignments: vi.fn(),
+      deleteOperation: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [OperationsController],

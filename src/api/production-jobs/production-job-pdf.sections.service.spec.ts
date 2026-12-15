@@ -3,18 +3,19 @@ import { Test } from '@nestjs/testing';
 import { mkdir, mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd';
-import { DRIZZLE } from '../../database/database.module';
-import { ProductionJobBomItemType } from '../../database/schemas';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { chainable } from '../../test-utils/chainable-mock';
-import { ProductionJobPdfService } from './production-job-pdf.service';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { ProductionJobBomItemType } from '../../database/schemas/index.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { ProductionJobPdfService } from './production-job-pdf.service.js';
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -94,9 +95,9 @@ type OutlineRow = {
 
 describe('ProductionJobPdfService (stages and BOM outline)', () => {
   let service: ProductionJobPdfService;
-  let selectMock: jest.Mock;
-  let findCreationLog: jest.Mock;
-  let renderPdf: jest.Mock;
+  let selectMock: Mock;
+  let findCreationLog: Mock;
+  let renderPdf: Mock;
   let uploadDir: string;
   let tempRoot: string;
 
@@ -146,9 +147,9 @@ describe('ProductionJobPdfService (stages and BOM outline)', () => {
   });
 
   beforeEach(async () => {
-    selectMock = jest.fn();
-    findCreationLog = jest.fn();
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
+    selectMock = vi.fn();
+    findCreationLog = vi.fn();
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -163,7 +164,7 @@ describe('ProductionJobPdfService (stages and BOM outline)', () => {
         { provide: PdfRendererService, useValue: { render: renderPdf } },
         {
           provide: ConfigService,
-          useValue: { getOrThrow: jest.fn(() => uploadDir) },
+          useValue: { getOrThrow: vi.fn(() => uploadDir) },
         },
       ],
     }).compile();
@@ -172,7 +173,7 @@ describe('ProductionJobPdfService (stages and BOM outline)', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe('stages', () => {

@@ -1,10 +1,10 @@
 import { index, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 
-import { bomItems } from './bom-items';
-import { items } from './items';
-import { operations } from '../core/operations';
-import { users } from '../identity-access/users';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { bomItems } from './bom-items.js';
+import { items } from './items.js';
+import { operations } from '../core/operations.js';
+import { users } from '../identity-access/users.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** `DELETED_WITH_PART` tách khỏi `DELETED` vì công đoạn mất theo Part (cascade), không phải do
  * người dùng bấm xoá chính nó. */

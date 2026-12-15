@@ -5,8 +5,8 @@ import {
   DateField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class ProductionJobNoteResDto {

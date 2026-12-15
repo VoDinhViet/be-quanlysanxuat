@@ -1,11 +1,11 @@
 import { asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryBalances,
   productionJobIssues,
   productionJobs,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Khoá (`FOR UPDATE`) các dòng `inventory_balances` của `itemIds`, sort tăng dần theo `itemId` —
  * thứ tự khoá cố định để hai chứng từ chồng vật tư (phiếu lãnh, DO) không deadlock. Vật tư chưa có

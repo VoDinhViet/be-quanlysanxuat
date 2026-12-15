@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { PurchaseQuotationStatus } from '../../../database/schemas';
+import { PurchaseQuotationStatus } from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
@@ -9,9 +9,9 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { QuotationItemResDto } from './quotation-item.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { QuotationItemResDto } from './quotation-item.res.dto.js';
 
 @Exclude()
 export class QuotationResDto {

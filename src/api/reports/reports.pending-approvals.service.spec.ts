@@ -1,14 +1,15 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
 import { getTableName } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { PgTable } from 'drizzle-orm/pg-core';
+import { vi } from 'vitest';
 
-import { SUPER_PERMISSION } from '../../constants/permission.constant';
-import type { PermissionCode } from '../../constants/permission.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
+import type { PermissionCode } from '../../constants/permission.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   InventoryRequisitionStatus,
@@ -23,15 +24,15 @@ import {
   PurchaseRequestStatus,
   QualityInspectionStatus,
   ReceiptStockKind,
-} from '../../database/schemas';
-import { PermissionsService } from '../auth/permissions.service';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { ProductionExecutionService } from '../production-execution/production-execution.service';
-import { ReportsService } from './reports.service';
+} from '../../database/schemas/index.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
+import { ReportsService } from './reports.service.js';
 
-// `ProductionExecutionService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../production-execution/production-execution.service', () => ({
+// `ProductionExecutionService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../production-execution/production-execution.service.js', () => ({
   ProductionExecutionService: class {},
 }));
 
@@ -47,7 +48,7 @@ const queryKey = ({ table, params, isNegated }: CountQuery) =>
 // Mọi câu đếm là `select ... from <bảng> where ...`: ghi lại bảng + where rồi trả `[{ count }]`.
 function countingDb(countOf: (query: CountQuery) => number) {
   const queries: CountQuery[] = [];
-  const select = jest.fn(() => {
+  const select = vi.fn(() => {
     let fromTable: unknown;
     let whereCondition: unknown;
     const chain: unknown = new Proxy(
@@ -113,11 +114,11 @@ const OPEN_FIELDS = [
 
 describe('ReportsService.getPendingApprovals', () => {
   let service: ReportsService;
-  const mockDb = { select: jest.fn() };
-  const permissionsService = { getPermissionCodes: jest.fn() };
-  const operationAccess = { getAllowedOperationIds: jest.fn() };
+  const mockDb = { select: vi.fn() };
+  const permissionsService = { getPermissionCodes: vi.fn() };
+  const operationAccess = { getAllowedOperationIds: vi.fn() };
   const productionExecutionService = {
-    getWaitingPartCountByOperationId: jest.fn(),
+    getWaitingPartCountByOperationId: vi.fn(),
   };
   const caller = {
     sub: 'credential-id',
@@ -128,7 +129,7 @@ describe('ReportsService.getPendingApprovals', () => {
     permissionsService.getPermissionCodes.mockResolvedValue(permissions);
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     operationAccess.getAllowedOperationIds.mockResolvedValue(null);
     productionExecutionService.getWaitingPartCountByOperationId.mockResolvedValue(
       new Map(),

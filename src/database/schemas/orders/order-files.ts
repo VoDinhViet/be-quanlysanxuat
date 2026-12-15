@@ -1,8 +1,8 @@
 import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { orders } from './orders';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { orders } from './orders.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * 1-many with orders: the "tài liệu đính kèm" panel. Each row is a link to a `files` registry

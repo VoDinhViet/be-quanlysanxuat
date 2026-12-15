@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { DateField, UUIDField } from '../../../decorators/field.decorators';
+import { DateField, UUIDField } from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class HoldDraftFilesResDto {

@@ -1,4 +1,4 @@
-import { UUIDField } from '../../../decorators/field.decorators';
+import { UUIDField } from '../../../decorators/field.decorators.js';
 
 export class ApproveQuotationSelectedSupplierReqDto {
   @UUIDField({ description: 'Id dòng vật tư (purchase_quotation_items)' })

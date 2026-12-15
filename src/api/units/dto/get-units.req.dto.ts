@@ -1,8 +1,8 @@
-import { UnitStatus, UnitType } from '../../../database/schemas';
+import { UnitStatus, UnitType } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetUnitsReqDto {
   @StringFieldOptional({

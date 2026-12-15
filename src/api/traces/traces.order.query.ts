@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
-import { asNumber, asText, TODAY } from '../../common/summary/summary.sql';
-import type { DbTransaction } from '../../database/database.type';
+import { asNumber, asText, TODAY } from '../../common/summary/summary.sql.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   items,
@@ -15,10 +15,10 @@ import {
   qualityInspections,
   QualityInspectionType,
   suppliers,
-} from '../../database/schemas';
-import { TRACE_STEP_LIMIT, TraceStep } from './traces.constant';
-import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query';
-import type { TraceStepRow } from './traces.shared.query';
+} from '../../database/schemas/index.js';
+import { TRACE_STEP_LIMIT, TraceStep } from './traces.constant.js';
+import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query.js';
+import type { TraceStepRow } from './traces.shared.query.js';
 
 export function findOrderByCode(
   tx: DbTransaction,

@@ -1,2 +1,2 @@
-export * from './purchase-request-items';
-export * from './purchase-requests';
+export * from './purchase-request-items.js';
+export * from './purchase-requests.js';

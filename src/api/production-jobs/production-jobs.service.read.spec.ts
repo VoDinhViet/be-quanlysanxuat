@@ -1,53 +1,54 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   productionJobNotes,
   ProductionJobLogAction,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { getOqcRequestableQuantity } from '../oqc/oqc.query';
-import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service';
-import { UsersService } from '../users/users.service';
-import { ProductionJobsService } from './production-jobs.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { getOqcRequestableQuantity } from '../oqc/oqc.query.js';
+import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
+import { UsersService } from '../users/users.service.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../purchase-requests/purchase-requests.service', () => ({
+vi.mock('../purchase-requests/purchase-requests.service.js', () => ({
   PurchaseRequestsService: class {},
 }));
-jest.mock('../users/users.service', () => ({ UsersService: class {} }));
-jest.mock('../oqc/oqc.query', () => ({ getOqcRequestableQuantity: jest.fn() }));
-jest.mock('../inventory/available-quantity.query', () => ({
-  availableQuantityByItemSubquery: jest.fn(() => ({
+vi.mock('../users/users.service.js', () => ({ UsersService: class {} }));
+vi.mock('../oqc/oqc.query.js', () => ({ getOqcRequestableQuantity: vi.fn() }));
+vi.mock('../inventory/available-quantity.query.js', () => ({
+  availableQuantityByItemSubquery: vi.fn(() => ({
     itemId: 'available.itemId',
     availableQuantity: 'available.availableQuantity',
   })),
-  getAvailableQuantities: jest.fn(),
+  getAvailableQuantities: vi.fn(),
 }));
-jest.mock('../inventory/inventory.query', () => ({
-  balanceByItemSubquery: jest.fn(() => ({
+vi.mock('../inventory/inventory.query.js', () => ({
+  balanceByItemSubquery: vi.fn(() => ({
     itemId: 'balance.itemId',
     onHand: 'balance.onHand',
   })),
 }));
-jest.mock('../inventory-requisitions/inventory-requisitions.query', () => ({
-  issuedQuantityByJobItemSubquery: jest.fn(() => ({
+vi.mock('../inventory-requisitions/inventory-requisitions.query.js', () => ({
+  issuedQuantityByJobItemSubquery: vi.fn(() => ({
     productionJobId: 'issued.productionJobId',
     itemId: 'issued.itemId',
     issuedQuantity: 'issued.issuedQuantity',
   })),
 }));
-jest.mock('./production-job-snapshot.query', () => ({
-  createJobSnapshot: jest.fn(),
-  clearJobSnapshot: jest.fn(),
+vi.mock('./production-job-snapshot.query.js', () => ({
+  createJobSnapshot: vi.fn(),
+  clearJobSnapshot: vi.fn(),
 }));
 
 const jobId = 'job-id';
@@ -56,7 +57,7 @@ const pageOptions = { page: 2, limit: 5, offset: 5 };
 type RecordedCall = { method: string; args: unknown[] };
 
 // Giống `chainable`, nhưng ghi lại từng lời gọi để kiểm `limit`/`offset` được truyền xuống.
-function recordingSelect(result: unknown, calls: RecordedCall[]): jest.Mock {
+function recordingSelect(result: unknown, calls: RecordedCall[]): Mock {
   const build = (): unknown =>
     new Proxy(
       {},
@@ -72,7 +73,7 @@ function recordingSelect(result: unknown, calls: RecordedCall[]): jest.Mock {
         },
       },
     );
-  return jest.fn(build);
+  return vi.fn(build);
 }
 
 const errorOf = async (promise: Promise<unknown>) => {
@@ -91,28 +92,28 @@ const errorOf = async (promise: Promise<unknown>) => {
 describe('ProductionJobsService reads', () => {
   let service: ProductionJobsService;
   let mockDb: {
-    select: jest.Mock;
-    insert: jest.Mock;
+    select: Mock;
+    insert: Mock;
     query: {
-      productionJobs: { findFirst: jest.Mock };
-      productionJobNotes: { findMany: jest.Mock };
-      productionJobLogs: { findMany: jest.Mock };
-      itemFiles: { findMany: jest.Mock };
+      productionJobs: { findFirst: Mock };
+      productionJobNotes: { findMany: Mock };
+      productionJobLogs: { findMany: Mock };
+      itemFiles: { findMany: Mock };
     };
   };
-  let insertValues: jest.Mock;
+  let insertValues: Mock;
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    insertValues = jest.fn();
+    vi.clearAllMocks();
+    insertValues = vi.fn();
     mockDb = {
       select: chainableMock([]),
-      insert: jest.fn(() => ({ values: insertValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
       query: {
-        productionJobs: { findFirst: jest.fn() },
-        productionJobNotes: { findMany: jest.fn().mockResolvedValue([]) },
-        productionJobLogs: { findMany: jest.fn().mockResolvedValue([]) },
-        itemFiles: { findMany: jest.fn().mockResolvedValue([]) },
+        productionJobs: { findFirst: vi.fn() },
+        productionJobNotes: { findMany: vi.fn().mockResolvedValue([]) },
+        productionJobLogs: { findMany: vi.fn().mockResolvedValue([]) },
+        itemFiles: { findMany: vi.fn().mockResolvedValue([]) },
       },
     };
 
@@ -158,7 +159,7 @@ describe('ProductionJobsService reads', () => {
 
     it('returns the page with the total and the page options', async () => {
       const calls: RecordedCall[] = [];
-      mockDb.select = jest
+      mockDb.select = vi
         .fn()
         .mockReturnValueOnce(recordingSelect([jobRow], calls)())
         .mockReturnValueOnce(recordingSelect([{ total: 12 }], calls)());
@@ -242,7 +243,7 @@ describe('ProductionJobsService reads', () => {
 
     it('reads the OQC requestable quantity of this job and the files of its item', async () => {
       mockDb.select = chainableMock([detailRow]);
-      (getOqcRequestableQuantity as jest.Mock).mockResolvedValue(4);
+      (getOqcRequestableQuantity as Mock).mockResolvedValue(4);
 
       const record = await service.getProductionJobRecord(jobId);
 
@@ -272,7 +273,7 @@ describe('ProductionJobsService reads', () => {
       total: number,
       calls: RecordedCall[] = [],
     ) => {
-      mockDb.select = jest
+      mockDb.select = vi
         .fn()
         .mockReturnValueOnce(recordingSelect(bomRows, calls)())
         .mockReturnValueOnce(recordingSelect([{ total }], calls)());

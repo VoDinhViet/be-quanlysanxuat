@@ -1,12 +1,12 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { PaymentMethod, PaymentTerm } from '../../../database/schemas';
+import { PaymentMethod, PaymentTerm } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   NumberFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class SupplierPaymentResDto {

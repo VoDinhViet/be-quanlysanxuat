@@ -1,11 +1,11 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto';
-import { SupplierGroupResDto } from './dto/supplier-group.res.dto';
-import { SupplierGroupsService } from './supplier-groups.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto.js';
+import { SupplierGroupResDto } from './dto/supplier-group.res.dto.js';
+import { SupplierGroupsService } from './supplier-groups.service.js';
 
 @ApiTags('Supplier Groups')
 @Controller('supplier-groups')

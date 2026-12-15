@@ -1,22 +1,23 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { ItemCategoriesController } from './item-categories.controller';
-import { ItemCategoriesService } from './item-categories.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { ItemCategoriesController } from './item-categories.controller.js';
+import { ItemCategoriesService } from './item-categories.service.js';
 
 describe('ItemCategoriesController', () => {
   let controller: ItemCategoriesController;
-  let itemCategoriesService: Record<keyof ItemCategoriesService, jest.Mock>;
+  let itemCategoriesService: Record<keyof ItemCategoriesService, Mock>;
 
   beforeEach(async () => {
     itemCategoriesService = {
-      getItemCategories: jest.fn(),
-      getItemCategory: jest.fn(),
-      createItemCategory: jest.fn(),
-      updateItemCategory: jest.fn(),
-      deleteItemCategory: jest.fn(),
-      ensureItemCategoryExists: jest.fn(),
+      getItemCategories: vi.fn(),
+      getItemCategory: vi.fn(),
+      createItemCategory: vi.fn(),
+      updateItemCategory: vi.fn(),
+      deleteItemCategory: vi.fn(),
+      ensureItemCategoryExists: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [ItemCategoriesController],

@@ -1,38 +1,39 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PaymentRequestsController } from './payment-requests.controller';
-import { PaymentRequestsService } from './payment-requests.service';
-import { PaymentRequestsSummaryService } from './payment-requests-summary.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PaymentRequestsController } from './payment-requests.controller.js';
+import { PaymentRequestsService } from './payment-requests.service.js';
+import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
 
 describe('PaymentRequestsController', () => {
   let controller: PaymentRequestsController;
-  let paymentRequestsService: Record<string, jest.Mock>;
-  let summaryService: Record<string, jest.Mock>;
+  let paymentRequestsService: Record<string, Mock>;
+  let summaryService: Record<string, Mock>;
   const caller = { userId: 'caller-user-id' } as never;
   const paymentRequestId = 'payment-request-id';
 
   beforeEach(async () => {
     paymentRequestsService = {
-      getPaymentRequests: jest.fn(),
-      exportPaymentRequests: jest.fn(),
-      getPaymentRequest: jest.fn(),
-      markPaymentRequestPaid: jest.fn(),
-      sendPaymentRequest: jest.fn(),
-      rejectPaymentRequest: jest.fn(),
-      updatePaymentRequestInvoice: jest.fn(),
-      updatePaymentRequestNote: jest.fn(),
-      updatePaymentRequestFiles: jest.fn(),
-      updatePaymentRequestUrgency: jest.fn(),
-      updatePaymentRequestExtraCost: jest.fn(),
-      recreatePaymentRequest: jest.fn(),
-      cancelPaymentRequest: jest.fn(),
-      getPaymentRequestLogs: jest.fn(),
+      getPaymentRequests: vi.fn(),
+      exportPaymentRequests: vi.fn(),
+      getPaymentRequest: vi.fn(),
+      markPaymentRequestPaid: vi.fn(),
+      sendPaymentRequest: vi.fn(),
+      rejectPaymentRequest: vi.fn(),
+      updatePaymentRequestInvoice: vi.fn(),
+      updatePaymentRequestNote: vi.fn(),
+      updatePaymentRequestFiles: vi.fn(),
+      updatePaymentRequestUrgency: vi.fn(),
+      updatePaymentRequestExtraCost: vi.fn(),
+      recreatePaymentRequest: vi.fn(),
+      cancelPaymentRequest: vi.fn(),
+      getPaymentRequestLogs: vi.fn(),
     };
     summaryService = {
-      getOverduePaymentRequests: jest.fn(),
-      getValueSummary: jest.fn(),
+      getOverduePaymentRequests: vi.fn(),
+      getValueSummary: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

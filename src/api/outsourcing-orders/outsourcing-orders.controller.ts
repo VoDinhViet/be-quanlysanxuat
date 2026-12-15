@@ -10,29 +10,29 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { CreateOutsourcingOrderReqDto } from './dto/create-outsourcing-order.req.dto';
-import { CreateStandaloneOutsourcingOrderReqDto } from './dto/create-standalone-outsourcing-order.req.dto';
-import { GetOutsourceableOperationsReqDto } from './dto/get-outsourceable-operations.req.dto';
-import { GetOutsourcingOrderSummaryReqDto } from './dto/get-outsourcing-order-summary.req.dto';
-import { GetOutsourcingOrdersReqDto } from './dto/get-outsourcing-orders.req.dto';
-import { GetOverdueOutsourcingOrdersReqDto } from './dto/get-overdue-outsourcing-orders.req.dto';
-import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto';
-import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto';
-import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto';
-import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto';
-import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto';
-import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto';
-import { RejectOutsourcingOrderReqDto } from './dto/reject-outsourcing-order.req.dto';
-import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service';
-import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service';
-import { OutsourcingOrdersService } from './outsourcing-orders.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { CreateOutsourcingOrderReqDto } from './dto/create-outsourcing-order.req.dto.js';
+import { CreateStandaloneOutsourcingOrderReqDto } from './dto/create-standalone-outsourcing-order.req.dto.js';
+import { GetOutsourceableOperationsReqDto } from './dto/get-outsourceable-operations.req.dto.js';
+import { GetOutsourcingOrderSummaryReqDto } from './dto/get-outsourcing-order-summary.req.dto.js';
+import { GetOutsourcingOrdersReqDto } from './dto/get-outsourcing-orders.req.dto.js';
+import { GetOverdueOutsourcingOrdersReqDto } from './dto/get-overdue-outsourcing-orders.req.dto.js';
+import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto.js';
+import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto.js';
+import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto.js';
+import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto.js';
+import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto.js';
+import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto.js';
+import { RejectOutsourcingOrderReqDto } from './dto/reject-outsourcing-order.req.dto.js';
+import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service.js';
+import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
+import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 
 @ApiTags('Outsourcing Orders')
 @Controller('outsourcing-orders')

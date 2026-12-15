@@ -1,50 +1,51 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service';
-import { OutsourcingOrdersController } from './outsourcing-orders.controller';
-import { OutsourcingOrdersService } from './outsourcing-orders.service';
-import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service.js';
+import { OutsourcingOrdersController } from './outsourcing-orders.controller.js';
+import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
+import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
 
-// `OutsourcingOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./outsourcing-order-pdf.service', () => ({
+// `OutsourcingOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./outsourcing-order-pdf.service.js', () => ({
   OutsourcingOrderPdfService: class {},
 }));
 
 describe('OutsourcingOrdersController', () => {
   let controller: OutsourcingOrdersController;
-  let outsourcingOrdersService: Record<string, jest.Mock>;
-  let summaryService: Record<string, jest.Mock>;
-  let pdfService: { exportOutsourcingOrderPdf: jest.Mock };
-  let operationAccess: { assertCanAccess: jest.Mock };
+  let outsourcingOrdersService: Record<string, Mock>;
+  let summaryService: Record<string, Mock>;
+  let pdfService: { exportOutsourcingOrderPdf: Mock };
+  let operationAccess: { assertCanAccess: Mock };
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const orderId = 'outsourcing-order-id';
 
   beforeEach(async () => {
     outsourcingOrdersService = {
-      getOutsourcingOrders: jest.fn(),
-      getOutsourceableOperations: jest.fn(),
-      getOutsourcingOrder: jest.fn(),
-      getOrderItems: jest.fn(),
-      createOutsourcingOrder: jest.fn(),
-      createStandaloneOutsourcingOrder: jest.fn(),
-      updateStandaloneOutsourcingOrder: jest.fn(),
-      updateOutsourcingOrder: jest.fn(),
-      submitOutsourcingOrder: jest.fn(),
-      approveOutsourcingOrder: jest.fn(),
-      rejectOutsourcingOrder: jest.fn(),
-      confirmSendOutsourcingOrder: jest.fn(),
-      cancelOutsourcingOrder: jest.fn(),
+      getOutsourcingOrders: vi.fn(),
+      getOutsourceableOperations: vi.fn(),
+      getOutsourcingOrder: vi.fn(),
+      getOrderItems: vi.fn(),
+      createOutsourcingOrder: vi.fn(),
+      createStandaloneOutsourcingOrder: vi.fn(),
+      updateStandaloneOutsourcingOrder: vi.fn(),
+      updateOutsourcingOrder: vi.fn(),
+      submitOutsourcingOrder: vi.fn(),
+      approveOutsourcingOrder: vi.fn(),
+      rejectOutsourcingOrder: vi.fn(),
+      confirmSendOutsourcingOrder: vi.fn(),
+      cancelOutsourcingOrder: vi.fn(),
     };
     summaryService = {
-      getOrderSummary: jest.fn(),
-      getOverdueOrders: jest.fn(),
+      getOrderSummary: vi.fn(),
+      getOverdueOrders: vi.fn(),
     };
-    pdfService = { exportOutsourcingOrderPdf: jest.fn() };
+    pdfService = { exportOutsourcingOrderPdf: vi.fn() };
     operationAccess = {
-      assertCanAccess: jest.fn().mockResolvedValue(undefined),
+      assertCanAccess: vi.fn().mockResolvedValue(undefined),
     };
 
     const moduleRef = await Test.createTestingModule({

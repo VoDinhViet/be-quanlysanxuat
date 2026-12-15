@@ -1,68 +1,69 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { OqcService } from '../oqc/oqc.service';
-import { ProductionJobPdfService } from './production-job-pdf.service';
-import { ProductionJobsSummaryService } from './production-jobs-summary.service';
-import { ProductionJobsController } from './production-jobs.controller';
-import { ProductionJobsService } from './production-jobs.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { OqcService } from '../oqc/oqc.service.js';
+import { ProductionJobPdfService } from './production-job-pdf.service.js';
+import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
+import { ProductionJobsController } from './production-jobs.controller.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
 // Các service dưới kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('./production-jobs.service', () => ({
+vi.mock('./production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
-jest.mock('./production-job-pdf.service', () => ({
+vi.mock('./production-job-pdf.service.js', () => ({
   ProductionJobPdfService: class {},
 }));
-jest.mock('./production-jobs-summary.service', () => ({
+vi.mock('./production-jobs-summary.service.js', () => ({
   ProductionJobsSummaryService: class {},
 }));
-jest.mock('../oqc/oqc.service', () => ({ OqcService: class {} }));
-jest.mock('../operations/operation-access.service', () => ({
+vi.mock('../oqc/oqc.service.js', () => ({ OqcService: class {} }));
+vi.mock('../operations/operation-access.service.js', () => ({
   OperationAccessService: class {},
 }));
 
 describe('ProductionJobsController', () => {
   let controller: ProductionJobsController;
-  let productionJobsService: Record<string, jest.Mock>;
-  let summaryService: Record<string, jest.Mock>;
-  let pdfService: Record<string, jest.Mock>;
-  let oqcService: Record<string, jest.Mock>;
-  let operationAccess: { assertCanAccess: jest.Mock };
+  let productionJobsService: Record<string, Mock>;
+  let summaryService: Record<string, Mock>;
+  let pdfService: Record<string, Mock>;
+  let oqcService: Record<string, Mock>;
+  let operationAccess: { assertCanAccess: Mock };
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const jobId = 'job-id';
   const issueId = 'issue-id';
 
   beforeEach(async () => {
     productionJobsService = {
-      getProductionJobs: jest.fn(),
-      getProductionJobStats: jest.fn(),
-      exportProductionPlanPdf: jest.fn(),
-      getProductionJob: jest.fn(),
-      getProductionJobBom: jest.fn(),
-      getProductionJobOperations: jest.fn(),
-      getProductionJobNotes: jest.fn(),
-      getProductionJobLogs: jest.fn(),
-      createProductionJobNote: jest.fn(),
-      addIssues: jest.fn(),
-      updateIssue: jest.fn(),
-      removeIssue: jest.fn(),
-      reloadSnapshot: jest.fn(),
-      startJob: jest.fn(),
-      getProductionJobPlanOperations: jest.fn(),
-      updateProductionJobOperationsPlan: jest.fn(),
-      updateProductionJobOperationDueDate: jest.fn(),
+      getProductionJobs: vi.fn(),
+      getProductionJobStats: vi.fn(),
+      exportProductionPlanPdf: vi.fn(),
+      getProductionJob: vi.fn(),
+      getProductionJobBom: vi.fn(),
+      getProductionJobOperations: vi.fn(),
+      getProductionJobNotes: vi.fn(),
+      getProductionJobLogs: vi.fn(),
+      createProductionJobNote: vi.fn(),
+      addIssues: vi.fn(),
+      updateIssue: vi.fn(),
+      removeIssue: vi.fn(),
+      reloadSnapshot: vi.fn(),
+      startJob: vi.fn(),
+      getProductionJobPlanOperations: vi.fn(),
+      updateProductionJobOperationsPlan: vi.fn(),
+      updateProductionJobOperationDueDate: vi.fn(),
     };
     summaryService = {
-      getItemSummary: jest.fn(),
-      getLateOperations: jest.fn(),
-      getOperationTypeStats: jest.fn(),
+      getItemSummary: vi.fn(),
+      getLateOperations: vi.fn(),
+      getOperationTypeStats: vi.fn(),
     };
-    pdfService = { exportProductionJobPdf: jest.fn() };
-    oqcService = { createOqcForJob: jest.fn() };
-    operationAccess = { assertCanAccess: jest.fn() };
+    pdfService = { exportProductionJobPdf: vi.fn() };
+    oqcService = { createOqcForJob: vi.fn() };
+    operationAccess = { assertCanAccess: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [ProductionJobsController],

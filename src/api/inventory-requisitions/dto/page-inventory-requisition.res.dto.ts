@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   InventoryRequisitionStatus,
   InventoryRequisitionType,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
@@ -11,11 +11,11 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { DepartmentResDto } from '../../departments/dto/department.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { RequisitionProductionOrderResDto } from './requisition-production-order.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { RequisitionProductionOrderResDto } from './requisition-production-order.res.dto.js';
 
 @Exclude()
 export class PageInventoryRequisitionResDto {

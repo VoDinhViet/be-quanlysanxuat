@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { AnyColumn } from 'drizzle-orm';
 
-import type { TraceStep } from './traces.constant';
+import type { TraceStep } from './traces.constant.js';
 
 /** Một chứng từ trên đường truy vết; `parentCode` là mã chứng từ cha mà nó nối vào. */
 export type TraceStepNode = {

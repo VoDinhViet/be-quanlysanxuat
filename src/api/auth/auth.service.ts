@@ -11,15 +11,19 @@ import { compare } from 'bcryptjs';
 import { plainToInstance } from 'class-transformer';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { authSessions, credentials, UserStatus } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { LoginReqDto } from './dto/login.req.dto';
-import { LoginResDto } from './dto/login.res.dto';
-import { RefreshTokenReqDto } from './dto/refresh-token.req.dto';
-import { JwtPayloadType } from './types/jwt-payload.type';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import {
+  authSessions,
+  credentials,
+  UserStatus,
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { LoginReqDto } from './dto/login.req.dto.js';
+import { LoginResDto } from './dto/login.res.dto.js';
+import { RefreshTokenReqDto } from './dto/refresh-token.req.dto.js';
+import { JwtPayloadType } from './types/jwt-payload.type.js';
 
 // Hash bcrypt cost 10 (như mọi credential hiện có) của một mật khẩu bỏ đi, để so sánh khi không có
 // tài khoản: thời gian phản hồi của username không tồn tại và của sai mật khẩu phải như nhau.

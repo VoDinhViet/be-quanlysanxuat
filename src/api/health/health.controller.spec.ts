@@ -1,24 +1,25 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { HealthCheckService, TerminusModule } from '@nestjs/terminus';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { HealthController } from './health.controller';
-import { DatabaseHealthIndicator } from './indicators/database.health';
-import { RedisHealthIndicator } from './indicators/redis.health';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { HealthController } from './health.controller.js';
+import { DatabaseHealthIndicator } from './indicators/database.health.js';
+import { RedisHealthIndicator } from './indicators/redis.health.js';
 
 describe('HealthController', () => {
   let controller: HealthController;
-  let databaseHealthIndicator: { isHealthy: jest.Mock };
-  let redisHealthIndicator: { isHealthy: jest.Mock };
+  let databaseHealthIndicator: { isHealthy: Mock };
+  let redisHealthIndicator: { isHealthy: Mock };
 
   beforeEach(async () => {
     databaseHealthIndicator = {
-      isHealthy: jest.fn().mockResolvedValue({ database: { status: 'up' } }),
+      isHealthy: vi.fn().mockResolvedValue({ database: { status: 'up' } }),
     };
     redisHealthIndicator = {
-      isHealthy: jest.fn().mockResolvedValue({ redis: { status: 'up' } }),
+      isHealthy: vi.fn().mockResolvedValue({ redis: { status: 'up' } }),
     };
     const moduleRef = await Test.createTestingModule({
       imports: [TerminusModule.forRoot({ logger: false })],
@@ -99,12 +100,12 @@ describe('HealthController', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [HealthController],
       providers: [
-        { provide: HealthCheckService, useValue: { check: jest.fn() } },
+        { provide: HealthCheckService, useValue: { check: vi.fn() } },
         { provide: DatabaseHealthIndicator, useValue: databaseHealthIndicator },
         { provide: RedisHealthIndicator, useValue: redisHealthIndicator },
       ],
     }).compile();
-    const healthCheckService = moduleRef.get<{ check: jest.Mock }>(
+    const healthCheckService = moduleRef.get<{ check: Mock }>(
       HealthCheckService,
     );
 

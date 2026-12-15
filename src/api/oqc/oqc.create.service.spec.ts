@@ -1,30 +1,31 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   ProductionJobStatus,
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { OqcService } from './oqc.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { OqcService } from './oqc.service.js';
 import {
   generateOqcCode,
   getInspectedQuantityByBomItemId,
   getInspectedQuantityByOperationId,
   getJobFinalOperation,
-} from './oqc.query';
+} from './oqc.query.js';
 
-jest.mock('./oqc.query');
-jest.mock('../inventory-receipts/inventory-receipts.write');
-jest.mock('../iqc/iqc.write');
-jest.mock('../ncrs/ncrs.query');
-jest.mock('../ncrs/ncrs.write');
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
+vi.mock('./oqc.query.js');
+vi.mock('../inventory-receipts/inventory-receipts.write.js');
+vi.mock('../iqc/iqc.write.js');
+vi.mock('../ncrs/ncrs.query.js');
+vi.mock('../ncrs/ncrs.write.js');
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
 
 const jobId = 'job-id';
 const userId = 'user-id';
@@ -45,9 +46,9 @@ const finalOperation = (overrides: Record<string, unknown> = {}) => ({
 
 describe('OqcService createOqcForJob', () => {
   let service: OqcService;
-  let mockDb: { transaction: jest.Mock };
-  let tx: { insert: jest.Mock };
-  let insertValues: jest.Mock;
+  let mockDb: { transaction: Mock };
+  let tx: { insert: Mock };
+  let insertValues: Mock;
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -68,33 +69,33 @@ describe('OqcService createOqcForJob', () => {
   };
 
   beforeEach(async () => {
-    insertValues = jest.fn().mockResolvedValue(undefined);
-    tx = { insert: jest.fn(() => ({ values: insertValues })) };
+    insertValues = vi.fn().mockResolvedValue(undefined);
+    tx = { insert: vi.fn(() => ({ values: insertValues })) };
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    jest.mocked(getJobFinalOperation).mockResolvedValue(finalOperation());
-    jest.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(0);
-    jest.mocked(getInspectedQuantityByOperationId).mockResolvedValue(0);
-    jest.mocked(generateOqcCode).mockResolvedValue(oqcCode);
+    vi.mocked(getJobFinalOperation).mockResolvedValue(finalOperation());
+    vi.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(0);
+    vi.mocked(getInspectedQuantityByOperationId).mockResolvedValue(0);
+    vi.mocked(generateOqcCode).mockResolvedValue(oqcCode);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         OqcService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(OqcService);
   });
 
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   describe('job and operation checks', () => {
     it('rejects an unknown job with E082 and 404', async () => {
-      jest.mocked(getJobFinalOperation).mockResolvedValue(undefined as never);
+      vi.mocked(getJobFinalOperation).mockResolvedValue(undefined as never);
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -117,9 +118,9 @@ describe('OqcService createOqcForJob', () => {
       ProductionJobStatus.WAITING_DELIVERY,
       ProductionJobStatus.COMPLETED,
     ])('rejects a job in %s with E175 and 409', async (jobStatus) => {
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(finalOperation({ jobStatus }));
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ jobStatus }),
+      );
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -133,9 +134,9 @@ describe('OqcService createOqcForJob', () => {
     it.each([ProductionJobStatus.IN_PROGRESS, ProductionJobStatus.WAITING_QC])(
       'accepts a job in %s',
       async (jobStatus) => {
-        jest
-          .mocked(getJobFinalOperation)
-          .mockResolvedValue(finalOperation({ jobStatus }));
+        vi.mocked(getJobFinalOperation).mockResolvedValue(
+          finalOperation({ jobStatus }),
+        );
 
         await service.createOqcForJob(jobId, {}, userId);
 
@@ -144,9 +145,9 @@ describe('OqcService createOqcForJob', () => {
     );
 
     it('rejects a job without a usable final operation with E213 and 400', async () => {
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(finalOperation({ operationId: null }));
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ operationId: null }),
+      );
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -159,9 +160,9 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('rejects a final node without an item with E199 and 409', async () => {
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(finalOperation({ itemId: null }));
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ itemId: null }),
+      );
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -173,7 +174,7 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('checks the job status before the operation, and the operation before the item', async () => {
-      jest.mocked(getJobFinalOperation).mockResolvedValue(
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
         finalOperation({
           jobStatus: ProductionJobStatus.COMPLETED,
           operationId: null,
@@ -184,9 +185,9 @@ describe('OqcService createOqcForJob', () => {
         errorOf(service.createOqcForJob(jobId, {}, userId)),
       ).resolves.toMatchObject({ errorCode: ErrorCode.E175 });
 
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(finalOperation({ operationId: null, itemId: null }));
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ operationId: null, itemId: null }),
+      );
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
       ).resolves.toMatchObject({ errorCode: ErrorCode.E213 });
@@ -195,7 +196,7 @@ describe('OqcService createOqcForJob', () => {
 
   describe('lot quantity', () => {
     it('asks for every uninspected unit when the request has no quantity', async () => {
-      jest.mocked(getInspectedQuantityByOperationId).mockResolvedValue(30);
+      vi.mocked(getInspectedQuantityByOperationId).mockResolvedValue(30);
 
       await service.createOqcForJob(jobId, {}, userId);
 
@@ -226,7 +227,7 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('accepts a lot exactly equal to the requestable quantity', async () => {
-      jest.mocked(getInspectedQuantityByOperationId).mockResolvedValue(60);
+      vi.mocked(getInspectedQuantityByOperationId).mockResolvedValue(60);
 
       await service.createOqcForJob(jobId, { quantity: 40 }, userId);
 
@@ -236,7 +237,7 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('rejects a lot above the requestable quantity with E198 and 400', async () => {
-      jest.mocked(getInspectedQuantityByOperationId).mockResolvedValue(60);
+      vi.mocked(getInspectedQuantityByOperationId).mockResolvedValue(60);
 
       await expect(
         errorOf(service.createOqcForJob(jobId, { quantity: 41 }, userId)),
@@ -248,7 +249,7 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('rejects a request when every completed unit is already inspected', async () => {
-      jest.mocked(getInspectedQuantityByOperationId).mockResolvedValue(100);
+      vi.mocked(getInspectedQuantityByOperationId).mockResolvedValue(100);
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -257,9 +258,9 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('rejects a request when the operation has completed nothing', async () => {
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(finalOperation({ completedQuantity: 0 }));
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ completedQuantity: 0 }),
+      );
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -276,12 +277,10 @@ describe('OqcService createOqcForJob', () => {
 
   describe('planned quantity of the BOM node', () => {
     it('rejects a lot that pushes the node total over the plan with E176 and 400', async () => {
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(
-          finalOperation({ completedQuantity: 100, plannedQuantity: 50 }),
-        );
-      jest.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(30);
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ completedQuantity: 100, plannedQuantity: 50 }),
+      );
+      vi.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(30);
 
       await expect(
         errorOf(service.createOqcForJob(jobId, { quantity: 21 }, userId)),
@@ -293,12 +292,10 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('accepts a lot that brings the node total exactly to the plan', async () => {
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(
-          finalOperation({ completedQuantity: 100, plannedQuantity: 50 }),
-        );
-      jest.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(30);
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ completedQuantity: 100, plannedQuantity: 50 }),
+      );
+      vi.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(30);
 
       await service.createOqcForJob(jobId, { quantity: 20 }, userId);
 
@@ -306,11 +303,9 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('checks the operation quantity (E198) before the node plan (E176)', async () => {
-      jest
-        .mocked(getJobFinalOperation)
-        .mockResolvedValue(
-          finalOperation({ completedQuantity: 10, plannedQuantity: 5 }),
-        );
+      vi.mocked(getJobFinalOperation).mockResolvedValue(
+        finalOperation({ completedQuantity: 10, plannedQuantity: 5 }),
+      );
 
       await expect(
         errorOf(service.createOqcForJob(jobId, { quantity: 20 }, userId)),
@@ -340,7 +335,7 @@ describe('OqcService createOqcForJob', () => {
     it('numbers the code inside the transaction with the same date as the request', async () => {
       await service.createOqcForJob(jobId, { quantity: 25 }, userId);
 
-      const [codeTx, codeDate] = jest.mocked(generateOqcCode).mock
+      const [codeTx, codeDate] = vi.mocked(generateOqcCode).mock
         .calls[0] as unknown[];
       const [insertedValues] = insertValues.mock.calls[0] as [
         { requestedAt: Date },
@@ -350,7 +345,7 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('does not insert when the code cannot be generated', async () => {
-      jest.mocked(generateOqcCode).mockRejectedValue(new Error('sequence'));
+      vi.mocked(generateOqcCode).mockRejectedValue(new Error('sequence'));
 
       await expect(
         service.createOqcForJob(jobId, { quantity: 25 }, userId),

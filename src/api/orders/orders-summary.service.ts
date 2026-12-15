@@ -14,15 +14,15 @@ import {
 } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
-import { limitOf, SummaryMetric } from '../../common/summary/summary.dto';
-import type { DateRangeReqDto } from '../../common/summary/summary.dto';
+import { limitOf, SummaryMetric } from '../../common/summary/summary.dto.js';
+import type { DateRangeReqDto } from '../../common/summary/summary.dto.js';
 import {
   asText,
   dateRangeConditions,
   TODAY,
-} from '../../common/summary/summary.sql';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../common/summary/summary.sql.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   customers,
   OrderStatus,
@@ -32,22 +32,22 @@ import {
   productionOrders,
   ProductionOrderSourceType,
   users,
-} from '../../database/schemas';
-import { GetOrderTopValueReqDto } from './dto/get-order-top-value.req.dto';
-import { GetOrderProgressReqDto } from './dto/get-order-progress.req.dto';
+} from '../../database/schemas/index.js';
+import { GetOrderTopValueReqDto } from './dto/get-order-top-value.req.dto.js';
+import { GetOrderProgressReqDto } from './dto/get-order-progress.req.dto.js';
 import {
   GetOrderValueSummaryReqDto,
   OrderValueGroupBy,
-} from './dto/get-order-value-summary.req.dto';
-import { GetOverdueOrdersReqDto } from './dto/get-overdue-orders.req.dto';
-import { OrderProgressResDto } from './dto/order-progress.res.dto';
-import { OrderTopValueResDto } from './dto/order-top-value.res.dto';
-import { OrderValueSummaryResDto } from './dto/order-value-summary.res.dto';
-import { OverdueOrderResDto } from './dto/overdue-order.res.dto';
+} from './dto/get-order-value-summary.req.dto.js';
+import { GetOverdueOrdersReqDto } from './dto/get-overdue-orders.req.dto.js';
+import { OrderProgressResDto } from './dto/order-progress.res.dto.js';
+import { OrderTopValueResDto } from './dto/order-top-value.res.dto.js';
+import { OrderValueSummaryResDto } from './dto/order-value-summary.res.dto.js';
+import { OverdueOrderResDto } from './dto/overdue-order.res.dto.js';
 import {
   DEFAULT_ORDER_RANKING_LIMIT,
   IN_PRODUCTION_STATUSES,
-} from './orders-summary.constant';
+} from './orders-summary.constant.js';
 
 interface OrderFilterInput {
   range: DateRangeReqDto;

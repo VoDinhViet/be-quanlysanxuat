@@ -8,12 +8,12 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { items } from '../items/items';
-import { productionJobItems } from './production-job-items';
-import { productionJobs } from './production-jobs';
-import { productionJobUnits } from './production-job-units';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { items } from '../items/items.js';
+import { productionJobItems } from './production-job-items.js';
+import { productionJobs } from './production-jobs.js';
+import { productionJobUnits } from './production-job-units.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Danh sách vật tư của một Job — gộp `production_job_bom_items.plannedQuantity` (đã nổ cấp) theo

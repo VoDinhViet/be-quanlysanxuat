@@ -1,22 +1,23 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Workbook } from 'exceljs';
+import ExcelJS from 'exceljs';
+import { vi, type Mock } from 'vitest';
 
-import { XLSX_MIME } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryAdjustmentReason,
   InventoryAdjustmentType,
   inventoryBalances,
   ItemStatus,
   ItemType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service';
-import { INVENTORY_IMPORT_MAX_ROWS } from './inventory-supply.import';
-import { InventorySupplyImportService } from './inventory-supply-import.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service.js';
+import { INVENTORY_IMPORT_MAX_ROWS } from './inventory-supply.import.js';
+import { InventorySupplyImportService } from './inventory-supply-import.service.js';
 
 const userId = 'user-id';
 const adjustmentDate = new Date('2026-11-30T00:00:00.000Z');
@@ -39,11 +40,11 @@ const importRow = (
 
 describe('InventorySupplyImportService', () => {
   let service: InventorySupplyImportService;
-  let createPostedAdjustment: jest.Mock;
-  let mockDb: { select: jest.Mock; transaction: jest.Mock };
-  let tx: { insert: jest.Mock; select: jest.Mock };
-  let insertValues: jest.Mock;
-  let onConflictDoNothing: jest.Mock;
+  let createPostedAdjustment: Mock;
+  let mockDb: { select: Mock; transaction: Mock };
+  let tx: { insert: Mock; select: Mock };
+  let insertValues: Mock;
+  let onConflictDoNothing: Mock;
 
   // `db.select` của bước tra mã, rồi `tx.select` của lượt khoá tồn.
   const givenCandidates = (...candidates: unknown[]) =>
@@ -90,25 +91,25 @@ describe('InventorySupplyImportService', () => {
     for await (const chunk of file.getStream()) {
       chunks.push(chunk as Buffer);
     }
-    const workbook = new Workbook();
+    const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.concat(chunks) as unknown as ArrayBuffer);
     return workbook.worksheets[0];
   };
 
   beforeEach(async () => {
-    onConflictDoNothing = jest.fn().mockResolvedValue(undefined);
-    insertValues = jest.fn(() => ({ onConflictDoNothing }));
+    onConflictDoNothing = vi.fn().mockResolvedValue(undefined);
+    insertValues = vi.fn(() => ({ onConflictDoNothing }));
     tx = {
-      insert: jest.fn(() => ({ values: insertValues })),
-      select: jest.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
     };
     mockDb = {
-      select: jest.fn(),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      select: vi.fn(),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    createPostedAdjustment = jest.fn(
+    createPostedAdjustment = vi.fn(
       (_tx: unknown, input: { adjustmentType: string }) =>
         Promise.resolve({
           id: `adjustment-${input.adjustmentType}`,

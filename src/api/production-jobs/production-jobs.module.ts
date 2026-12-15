@@ -1,14 +1,14 @@
 import { Module } from '@nestjs/common';
 
-import { TemplatesModule } from '../../templates/templates.module';
-import { OperationsModule } from '../operations/operations.module';
-import { OqcModule } from '../oqc/oqc.module';
-import { PurchaseRequestsModule } from '../purchase-requests/purchase-requests.module';
-import { UsersModule } from '../users/users.module';
-import { ProductionJobPdfService } from './production-job-pdf.service';
-import { ProductionJobsController } from './production-jobs.controller';
-import { ProductionJobsSummaryService } from './production-jobs-summary.service';
-import { ProductionJobsService } from './production-jobs.service';
+import { TemplatesModule } from '../../templates/templates.module.js';
+import { OperationsModule } from '../operations/operations.module.js';
+import { OqcModule } from '../oqc/oqc.module.js';
+import { PurchaseRequestsModule } from '../purchase-requests/purchase-requests.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { ProductionJobPdfService } from './production-job-pdf.service.js';
+import { ProductionJobsController } from './production-jobs.controller.js';
+import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
 @Module({
   imports: [

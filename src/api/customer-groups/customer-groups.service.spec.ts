@@ -1,10 +1,14 @@
 import { Test } from '@nestjs/testing';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
-import { CustomerGroupsService } from './customer-groups.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import {
+  chainableMock,
+  QueryMockArgs,
+} from '../../test-utils/chainable-mock.js';
+import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import { CustomerGroupsService } from './customer-groups.service.js';
 
 const pageOptions = (overrides: Partial<PageOptionsDto> = {}) =>
   Object.assign(new PageOptionsDto(), overrides);
@@ -12,13 +16,13 @@ const pageOptions = (overrides: Partial<PageOptionsDto> = {}) =>
 describe('CustomerGroupsService', () => {
   let service: CustomerGroupsService;
   let mockDb: {
-    query: { customerGroups: { findMany: jest.Mock } };
-    select: jest.Mock;
+    query: { customerGroups: { findMany: Mock } };
+    select: Mock;
   };
 
   beforeEach(async () => {
     mockDb = {
-      query: { customerGroups: { findMany: jest.fn() } },
+      query: { customerGroups: { findMany: vi.fn() } },
       select: chainableMock([{ total: 0 }]),
     };
     const moduleRef = await Test.createTestingModule({

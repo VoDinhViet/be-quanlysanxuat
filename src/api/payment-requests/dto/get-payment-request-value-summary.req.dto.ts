@@ -1,6 +1,6 @@
-import { DateRangeReqDto } from '../../../common/summary/summary.dto';
-import { PaymentRequestStatus } from '../../../database/schemas';
-import { EnumFieldOptional } from '../../../decorators/field.decorators';
+import { DateRangeReqDto } from '../../../common/summary/summary.dto.js';
+import { PaymentRequestStatus } from '../../../database/schemas/index.js';
+import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class GetPaymentRequestValueSummaryReqDto extends DateRangeReqDto {
   @EnumFieldOptional(() => PaymentRequestStatus, {

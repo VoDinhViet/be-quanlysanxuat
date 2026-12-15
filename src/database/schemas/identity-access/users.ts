@@ -7,14 +7,14 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { departments } from '../core/departments';
-import { files } from '../core/files';
-import { positions } from '../core/positions';
+import { departments } from '../core/departments.js';
+import { files } from '../core/files.js';
+import { positions } from '../core/positions.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 export enum UserGender {
   MALE = 'MALE',

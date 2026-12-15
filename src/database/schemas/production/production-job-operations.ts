@@ -12,10 +12,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { operationTypeEnum, operations } from '../core/operations';
-import { productionJobBomItems } from './production-job-bom-items';
-import { productionJobs } from './production-jobs';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { operationTypeEnum, operations } from '../core/operations.js';
+import { productionJobBomItems } from './production-job-bom-items.js';
+import { productionJobs } from './production-jobs.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Snapshot công đoạn as-used của từng node BOM trong một Job — copy `bom_operations` (khoá theo

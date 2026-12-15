@@ -3,16 +3,16 @@ import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
-import { asNumber } from '../../common/summary/summary.sql';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { inventoryBalances, items } from '../../database/schemas';
+import { limitOf } from '../../common/summary/summary.dto.js';
+import { asNumber } from '../../common/summary/summary.sql.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { inventoryBalances, items } from '../../database/schemas/index.js';
 import {
   GetStockRankingReqDto,
   StockRankingOrder,
-} from './dto/get-stock-ranking.req.dto';
-import { StockRankingResDto } from './dto/stock-ranking.res.dto';
+} from './dto/get-stock-ranking.req.dto.js';
+import { StockRankingResDto } from './dto/stock-ranking.res.dto.js';
 
 @Injectable()
 export class InventorySummaryService {

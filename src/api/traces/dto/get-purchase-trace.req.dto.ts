@@ -1,5 +1,5 @@
-import { StringField } from '../../../decorators/field.decorators';
-import { TRACE_CODE_FIELD_OPTIONS } from '../traces.constant';
+import { StringField } from '../../../decorators/field.decorators.js';
+import { TRACE_CODE_FIELD_OPTIONS } from '../traces.constant.js';
 
 export class GetPurchaseTraceReqDto {
   @StringField({

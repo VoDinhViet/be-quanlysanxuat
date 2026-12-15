@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 
-import { TemplatesModule } from '../../templates/templates.module';
-import { IqcModule } from '../iqc/iqc.module';
-import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service';
-import { OutsourcingReceiptsController } from './outsourcing-receipts.controller';
-import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
+import { TemplatesModule } from '../../templates/templates.module.js';
+import { IqcModule } from '../iqc/iqc.module.js';
+import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.js';
+import { OutsourcingReceiptsController } from './outsourcing-receipts.controller.js';
+import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
 @Module({
   imports: [IqcModule, TemplatesModule],

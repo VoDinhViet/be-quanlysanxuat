@@ -4,7 +4,7 @@ import {
   FulfillmentType,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -15,9 +15,9 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class PageOutboundOrderResDto {

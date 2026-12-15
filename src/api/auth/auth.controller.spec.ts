@@ -1,19 +1,20 @@
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
 
 describe('AuthController', () => {
   let controller: AuthController;
-  let authService: Record<'login' | 'refresh' | 'logout', jest.Mock>;
+  let authService: Record<'login' | 'refresh' | 'logout', Mock>;
 
   beforeEach(async () => {
     authService = {
-      login: jest.fn(),
-      refresh: jest.fn(),
-      logout: jest.fn(),
+      login: vi.fn(),
+      refresh: vi.fn(),
+      logout: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [AuthController],

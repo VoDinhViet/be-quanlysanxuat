@@ -1,14 +1,14 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { FileKind, UploadType } from '../../../database/schemas';
+import { FileKind, UploadType } from '../../../database/schemas/index.js';
 import {
   DateField,
   EnumField,
   NumberField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileUrlField } from './file-url.field';
+} from '../../../decorators/field.decorators.js';
+import { FileUrlField } from './file-url.field.js';
 
 @Exclude()
 export class FileResDto {

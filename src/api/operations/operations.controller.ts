@@ -11,22 +11,22 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { PageUserResDto } from '../users/dto/page-user.res.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CreateOperationReqDto } from './dto/create-operation.req.dto';
-import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto';
-import { GetOperationOptionsReqDto } from './dto/get-operation-options.req.dto';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto';
-import { OperationRefResDto } from './dto/operation-ref.res.dto';
-import { OperationResDto } from './dto/operation.res.dto';
-import { UpdateOperationAssignmentsReqDto } from './dto/update-operation-assignments.req.dto';
-import { UpdateOperationReqDto } from './dto/update-operation.req.dto';
-import { OperationsService } from './operations.service';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { PageUserResDto } from '../users/dto/page-user.res.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CreateOperationReqDto } from './dto/create-operation.req.dto.js';
+import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto.js';
+import { GetOperationOptionsReqDto } from './dto/get-operation-options.req.dto.js';
+import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
+import { OperationRefResDto } from './dto/operation-ref.res.dto.js';
+import { OperationResDto } from './dto/operation.res.dto.js';
+import { UpdateOperationAssignmentsReqDto } from './dto/update-operation-assignments.req.dto.js';
+import { UpdateOperationReqDto } from './dto/update-operation.req.dto.js';
+import { OperationsService } from './operations.service.js';
 
 @ApiTags('Operations')
 @Controller('operations')

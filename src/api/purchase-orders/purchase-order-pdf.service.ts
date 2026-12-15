@@ -2,12 +2,12 @@ import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { format } from 'date-fns';
 import { asc, desc, eq, getTableColumns } from 'drizzle-orm';
 
-import { vnZone } from '../../common/utils/time';
-import { formatQuantity, formatVnd } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { vnZone } from '../../common/utils/time.js';
+import { formatQuantity, formatVnd } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   items,
   purchaseOrderItems,
@@ -16,14 +16,14 @@ import {
   purchaseRequests,
   supplierRepresentatives,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { calculatePurchaseOrderAmounts } from './purchase-orders.query';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { calculatePurchaseOrderAmounts } from './purchase-orders.query.js';
 
 /** Chỉ đọc PO và in biểu mẫu BM 05-04. */
 @Injectable()

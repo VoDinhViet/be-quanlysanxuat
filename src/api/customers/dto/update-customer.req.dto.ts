@@ -1,4 +1,4 @@
-import { CustomerStatus } from '../../../database/schemas';
+import { CustomerStatus } from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   EmailFieldOptional,
@@ -6,8 +6,8 @@ import {
   PhoneFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { CustomerContactReqDto } from './customer-contact.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { CustomerContactReqDto } from './customer-contact.req.dto.js';
 
 export class UpdateCustomerReqDto {
   @StringFieldOptional({ description: 'Customer name', maxLength: 255 })

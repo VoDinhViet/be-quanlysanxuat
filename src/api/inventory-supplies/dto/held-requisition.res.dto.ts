@@ -6,7 +6,7 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 /** Một phiếu lãnh `APPROVED` đang giữ chỗ vật tư — một dòng của "Chi tiết số lượng đã giữ". */
 @Exclude()

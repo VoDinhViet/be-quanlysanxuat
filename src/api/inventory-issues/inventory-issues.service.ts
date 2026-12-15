@@ -4,25 +4,25 @@ import { format } from 'date-fns';
 import { and, count, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
+} from '../../common/utils/document-sequence.js';
 import {
   buildXlsxBuffer,
   ensureExportWithinLimit,
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
-} from '../../common/utils/excel';
-import { hasFields } from '../../common/utils/object';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp, vnZone } from '../../common/utils/time';
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/excel.js';
+import { hasFields } from '../../common/utils/object.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp, vnZone } from '../../common/utils/time.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   departments,
@@ -44,29 +44,29 @@ import {
   productionJobs,
   productionOrders,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { hasPendingIqcForItems } from '../iqc/iqc.query';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { hasPendingIqcForItems } from '../iqc/iqc.query.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import {
   INVENTORY_ISSUE_EXPORT_COLUMNS,
   InventoryIssueExport,
-} from './inventory-issues.export';
-import { closeOrdersIfFullyDelivered } from '../outbound-orders/outbound-orders.query';
-import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto';
-import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto';
-import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto';
-import { InventoryIssueItemReqDto } from './dto/inventory-issue-item.req.dto';
-import { InventoryIssueResDto } from './dto/inventory-issue.res.dto';
-import { PostInventoryIssueReqDto } from './dto/post-inventory-issue.req.dto';
-import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto';
-import { UpdateInventoryIssueReqDto } from './dto/update-inventory-issue.req.dto';
+} from './inventory-issues.export.js';
+import { closeOrdersIfFullyDelivered } from '../outbound-orders/outbound-orders.query.js';
+import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto.js';
+import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto.js';
+import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto.js';
+import { InventoryIssueItemReqDto } from './dto/inventory-issue-item.req.dto.js';
+import { InventoryIssueResDto } from './dto/inventory-issue.res.dto.js';
+import { PostInventoryIssueReqDto } from './dto/post-inventory-issue.req.dto.js';
+import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto.js';
+import { UpdateInventoryIssueReqDto } from './dto/update-inventory-issue.req.dto.js';
 
 /** Loại phiếu → loại bút toán lúc `post` — bảng đầy đủ ở `docs/CODEMAPS/inventory.md`. */
 const issueTypeTransactionType: Record<

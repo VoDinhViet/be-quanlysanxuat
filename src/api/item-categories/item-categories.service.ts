@@ -3,18 +3,18 @@ import { plainToInstance } from 'class-transformer';
 import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { hasFields } from '../../common/utils/object';
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { itemCategories, items } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { CreateItemCategoryReqDto } from './dto/create-item-category.req.dto';
-import { GetItemCategoriesReqDto } from './dto/get-item-categories.req.dto';
-import { ItemCategoryResDto } from './dto/item-category.res.dto';
-import { UpdateItemCategoryReqDto } from './dto/update-item-category.req.dto';
+import { hasFields } from '../../common/utils/object.js';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { itemCategories, items } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { CreateItemCategoryReqDto } from './dto/create-item-category.req.dto.js';
+import { GetItemCategoriesReqDto } from './dto/get-item-categories.req.dto.js';
+import { ItemCategoryResDto } from './dto/item-category.res.dto.js';
+import { UpdateItemCategoryReqDto } from './dto/update-item-category.req.dto.js';
 
 @Injectable()
 export class ItemCategoriesService {

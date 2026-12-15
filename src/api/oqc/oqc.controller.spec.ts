@@ -1,26 +1,27 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PermissionsService } from '../auth/permissions.service';
-import { OqcController } from './oqc.controller';
-import { OqcService } from './oqc.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { OqcController } from './oqc.controller.js';
+import { OqcService } from './oqc.service.js';
 
-jest.mock('./oqc.service', () => ({ OqcService: class {} }));
+vi.mock('./oqc.service.js', () => ({ OqcService: class {} }));
 
 describe('OqcController', () => {
   let controller: OqcController;
-  let oqcService: Record<string, jest.Mock>;
+  let oqcService: Record<string, Mock>;
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const oqcId = 'oqc-id';
 
   beforeEach(async () => {
     oqcService = {
-      getOqcs: jest.fn(),
-      exportOqc: jest.fn(),
-      getOqc: jest.fn(),
-      confirmOqc: jest.fn(),
-      deleteOqc: jest.fn(),
+      getOqcs: vi.fn(),
+      exportOqc: vi.fn(),
+      getOqc: vi.fn(),
+      confirmOqc: vi.fn(),
+      deleteOqc: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -29,7 +30,7 @@ describe('OqcController', () => {
         { provide: OqcService, useValue: oqcService },
         {
           provide: PermissionsService,
-          useValue: { getPermissionCodes: jest.fn() },
+          useValue: { getPermissionCodes: vi.fn() },
         },
       ],
     }).compile();

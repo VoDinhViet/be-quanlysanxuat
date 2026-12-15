@@ -15,9 +15,9 @@ import {
   ApiSecurity,
 } from '@nestjs/swagger';
 import { STATUS_CODES } from 'http';
-import { ErrorDto } from '../common/dto/error.dto';
-import { ApiPaginatedResponse } from './swagger.decorators';
-import { Public } from './public.decorator';
+import { ErrorDto } from '../common/dto/error.dto.js';
+import { ApiPaginatedResponse } from './swagger.decorators.js';
+import { Public } from './public.decorator.js';
 
 type ApiResponseType = number;
 type ApiAuthType = 'basic' | 'api-key' | 'jwt';

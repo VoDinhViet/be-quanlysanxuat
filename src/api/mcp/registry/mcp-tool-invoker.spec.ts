@@ -3,17 +3,19 @@ import { HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Exclude, Expose } from 'class-transformer';
-import { ErrorCode } from '../../../constants/error-code.constant';
+import { vi, type Mock, type MockInstance } from 'vitest';
+
+import { ErrorCode } from '../../../constants/error-code.constant.js';
 import {
   NumberFieldOptional,
   StringField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
-import { AppException } from '../../../exceptions/app.exception';
-import { MCP_MAX_RESULT_CHARS } from '../mcp.constant';
-import type { HandlerArg } from './handler-args';
-import { McpToolInvoker } from './mcp-tool-invoker';
-import type { McpTool } from './mcp-tool.type';
+} from '../../../decorators/field.decorators.js';
+import { AppException } from '../../../exceptions/app.exception.js';
+import { MCP_MAX_RESULT_CHARS } from '../mcp.constant.js';
+import type { HandlerArg } from './handler-args.js';
+import { McpToolInvoker } from './mcp-tool-invoker.js';
+import type { McpTool } from './mcp-tool.type.js';
 
 class InvoiceQueryDto {
   @StringField({ minLength: 3 })
@@ -40,7 +42,7 @@ class InvoiceResDto {
 }
 
 interface SampleControllerMock {
-  getInvoices: jest.Mock;
+  getInvoices: Mock;
 }
 
 class SampleController {}
@@ -81,13 +83,13 @@ function parseToolError(callResult: {
 describe('McpToolInvoker', () => {
   let invoker: McpToolInvoker;
   let controller: SampleControllerMock;
-  let moduleRefGet: jest.Mock;
-  let logSpy: jest.SpyInstance;
-  let errorSpy: jest.SpyInstance;
+  let moduleRefGet: Mock;
+  let logSpy: MockInstance;
+  let errorSpy: MockInstance;
 
   beforeEach(async () => {
-    controller = { getInvoices: jest.fn().mockResolvedValue([]) };
-    moduleRefGet = jest.fn().mockReturnValue(controller);
+    controller = { getInvoices: vi.fn().mockResolvedValue([]) };
+    moduleRefGet = vi.fn().mockReturnValue(controller);
     const moduleRef = await Test.createTestingModule({
       providers: [
         McpToolInvoker,
@@ -95,11 +97,15 @@ describe('McpToolInvoker', () => {
       ],
     }).compile();
     invoker = moduleRef.get(McpToolInvoker);
-    logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
-    errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    logSpy = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    errorSpy = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   describe('calling the controller', () => {
     it('looks the controller up outside the module boundary and calls the route method on it', async () => {
@@ -138,7 +144,7 @@ describe('McpToolInvoker', () => {
     });
 
     it('runs a custom argument factory against a request with no user', async () => {
-      const factory = jest.fn(
+      const factory = vi.fn(
         (data: unknown, context: { switchToHttp: () => unknown }) => {
           const request = (
             context.switchToHttp() as {

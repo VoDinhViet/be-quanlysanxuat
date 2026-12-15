@@ -1,5 +1,7 @@
-import { chainable } from '../../test-utils/chainable-mock';
-import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query';
+import { vi } from 'vitest';
+
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query.js';
 
 describe('getReceivedQuantityByOrderItemIds', () => {
   // Hàm đọc song song hai truy vấn: SL nhận trước, SL đã trả NCC sau.
@@ -7,14 +9,14 @@ describe('getReceivedQuantityByOrderItemIds', () => {
     receivedLines: { outsourcingOrderItemId: string; received: number }[],
     returnedLines: { outsourcingOrderItemId: string; returned: number }[],
   ) => ({
-    select: jest
+    select: vi
       .fn()
       .mockReturnValueOnce(chainable(receivedLines))
       .mockReturnValueOnce(chainable(returnedLines)),
   });
 
   it('answers an empty map without querying when there is no line', async () => {
-    const db = { select: jest.fn() };
+    const db = { select: vi.fn() };
 
     expect(await getReceivedQuantityByOrderItemIds(db as never, [])).toEqual(
       new Map(),

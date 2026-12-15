@@ -3,23 +3,24 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { createHash } from 'crypto';
 import postgres from 'postgres';
+import { vi, type Mock, type MockedFunction } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { FileKind, UploadType } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { STORAGE_PROVIDER } from '../../storage/storage.constants';
-import { PermissionsService } from '../auth/permissions.service';
-import { FileResDto } from './dto/file.res.dto';
-import { FilesService } from './files.service';
-import { uploadPolicies } from './upload-policy';
-import { detectFileType } from './util/file-type';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { FileKind, UploadType } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { STORAGE_PROVIDER } from '../../storage/storage.constants.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { FileResDto } from './dto/file.res.dto.js';
+import { FilesService } from './files.service.js';
+import { uploadPolicies } from './upload-policy.js';
+import { detectFileType } from './util/file-type.js';
 
-// `file-type` là ESM thuần, Jest (CommonJS) không nạp được bản thật.
-jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
-jest.mock('./util/file-type', () => ({ detectFileType: jest.fn() }));
+// `file-type` là ESM thuần và nặng, spec mock nó thay vì nạp bản thật.
+vi.mock('file-type', () => ({ fileTypeFromBuffer: vi.fn() }));
+vi.mock('./util/file-type.js', () => ({ detectFileType: vi.fn() }));
 
-const detectFileTypeMock = detectFileType as jest.MockedFunction<
+const detectFileTypeMock = detectFileType as MockedFunction<
   typeof detectFileType
 >;
 
@@ -80,55 +81,55 @@ const buildMulterFile = (
 
 describe('FilesService', () => {
   let service: FilesService;
-  let storageProvider: { save: jest.Mock; delete: jest.Mock };
-  let permissionsService: { getPermissionCodes: jest.Mock };
-  let insertValues: jest.Mock;
+  let storageProvider: { save: Mock; delete: Mock };
+  let permissionsService: { getPermissionCodes: Mock };
+  let insertValues: Mock;
   let insertedFile: Record<string, unknown>;
-  let updateSet: jest.Mock;
-  let updateWhere: jest.Mock;
-  let deleteWhere: jest.Mock;
-  let selectWhere: jest.Mock;
+  let updateSet: Mock;
+  let updateWhere: Mock;
+  let deleteWhere: Mock;
+  let selectWhere: Mock;
   let mockDb: {
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
-    select: jest.Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
+    select: Mock;
     query: {
-      files: { findFirst: jest.Mock; findMany: jest.Mock };
-      qualityInspectionEvidences: { findFirst: jest.Mock };
+      files: { findFirst: Mock; findMany: Mock };
+      qualityInspectionEvidences: { findFirst: Mock };
     };
   };
 
   beforeEach(async () => {
     detectFileTypeMock.mockReset();
     storageProvider = {
-      save: jest.fn().mockResolvedValue(undefined),
-      delete: jest.fn().mockResolvedValue(undefined),
+      save: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
     };
     permissionsService = {
-      getPermissionCodes: jest.fn().mockResolvedValue([]),
+      getPermissionCodes: vi.fn().mockResolvedValue([]),
     };
 
     // Giá trị `returning` lấy lại từ chính `values` để bản ghi trả về phản ánh đúng thứ đã ghi.
-    insertValues = jest.fn((values: Record<string, unknown>) => {
+    insertValues = vi.fn((values: Record<string, unknown>) => {
       insertedFile = { ...storedFile, ...values, id: fileId };
-      return { returning: jest.fn().mockResolvedValue([insertedFile]) };
+      return { returning: vi.fn().mockResolvedValue([insertedFile]) };
     });
-    updateWhere = jest.fn().mockResolvedValue(undefined);
-    updateSet = jest.fn(() => ({ where: updateWhere }));
-    deleteWhere = jest.fn().mockResolvedValue(undefined);
-    selectWhere = jest.fn().mockResolvedValue([]);
+    updateWhere = vi.fn().mockResolvedValue(undefined);
+    updateSet = vi.fn(() => ({ where: updateWhere }));
+    deleteWhere = vi.fn().mockResolvedValue(undefined);
+    selectWhere = vi.fn().mockResolvedValue([]);
 
     mockDb = {
-      insert: jest.fn(() => ({ values: insertValues })),
-      update: jest.fn(() => ({ set: updateSet })),
-      delete: jest.fn(() => ({ where: deleteWhere })),
-      select: jest.fn(() => ({
-        from: jest.fn(() => ({ where: selectWhere })),
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: updateSet })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
+      select: vi.fn(() => ({
+        from: vi.fn(() => ({ where: selectWhere })),
       })),
       query: {
-        files: { findFirst: jest.fn(), findMany: jest.fn() },
-        qualityInspectionEvidences: { findFirst: jest.fn() },
+        files: { findFirst: vi.fn(), findMany: vi.fn() },
+        qualityInspectionEvidences: { findFirst: vi.fn() },
       },
     };
 
@@ -147,7 +148,7 @@ describe('FilesService', () => {
         { provide: PermissionsService, useValue: permissionsService },
         {
           provide: ConfigService,
-          useValue: { getOrThrow: jest.fn((key: string) => configValues[key]) },
+          useValue: { getOrThrow: vi.fn((key: string) => configValues[key]) },
         },
       ],
     }).compile();
@@ -743,11 +744,11 @@ describe('FilesService', () => {
 
   describe('holdDraftFiles', () => {
     beforeEach(() => {
-      jest.useFakeTimers().setSystemTime(new Date('2026-11-30T00:00:00Z'));
+      vi.useFakeTimers().setSystemTime(new Date('2026-11-30T00:00:00Z'));
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it('returns the expiry and touches no table for an empty list', async () => {
@@ -828,11 +829,11 @@ describe('FilesService', () => {
 
   describe('releaseDraftFiles', () => {
     beforeEach(() => {
-      jest.useFakeTimers().setSystemTime(new Date('2026-11-30T00:00:00Z'));
+      vi.useFakeTimers().setSystemTime(new Date('2026-11-30T00:00:00Z'));
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it('does nothing for an empty list', async () => {

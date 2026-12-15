@@ -5,18 +5,19 @@ import {
 import { HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { compare as bcryptCompare, hashSync } from 'bcryptjs';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { authSessions, UserStatus } from '../../database/schemas';
-import { AuthService } from './auth.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { authSessions, UserStatus } from '../../database/schemas/index.js';
+import { AuthService } from './auth.service.js';
 
-jest.mock('bcryptjs', () => {
-  const actual = jest.requireActual<typeof import('bcryptjs')>('bcryptjs');
+vi.mock('bcryptjs', async () => {
+  const actual = await vi.importActual<typeof import('bcryptjs')>('bcryptjs');
 
   return {
     ...actual,
-    compare: jest.fn((password: string, hash: string) =>
+    compare: vi.fn((password: string, hash: string) =>
       actual.compare(password, hash),
     ),
   };
@@ -33,15 +34,15 @@ const credential = {
 
 describe('AuthService', () => {
   let service: AuthService;
-  let tokenService: Record<'issue' | 'refresh' | 'revokeAll', jest.Mock>;
-  let revokeWhere: jest.Mock;
-  let revokeSet: jest.Mock;
+  let tokenService: Record<'issue' | 'refresh' | 'revokeAll', Mock>;
+  let revokeWhere: Mock;
+  let revokeSet: Mock;
   let mockDb: {
     query: {
-      credentials: { findFirst: jest.Mock };
-      users: { findFirst: jest.Mock };
+      credentials: { findFirst: Mock };
+      users: { findFirst: Mock };
     };
-    update: jest.Mock;
+    update: Mock;
   };
 
   const givenEnabledCredential = (userStatus = UserStatus.WORKING) => {
@@ -59,23 +60,23 @@ describe('AuthService', () => {
     ).then(() => ({ accessToken: 'new-access', refreshToken: 'new-refresh' }));
 
   beforeEach(async () => {
-    revokeWhere = jest.fn().mockResolvedValue(undefined);
-    revokeSet = jest.fn(() => ({ where: revokeWhere }));
+    revokeWhere = vi.fn().mockResolvedValue(undefined);
+    revokeSet = vi.fn(() => ({ where: revokeWhere }));
     mockDb = {
       query: {
-        credentials: { findFirst: jest.fn() },
-        users: { findFirst: jest.fn() },
+        credentials: { findFirst: vi.fn() },
+        users: { findFirst: vi.fn() },
       },
-      update: jest.fn(() => ({ set: revokeSet })),
+      update: vi.fn(() => ({ set: revokeSet })),
     };
     tokenService = {
-      issue: jest.fn().mockResolvedValue({
+      issue: vi.fn().mockResolvedValue({
         accessToken: 'access',
         refreshToken: 'refresh',
         expiresIn: 900,
       }),
-      refresh: jest.fn(refreshRunningMapper),
-      revokeAll: jest.fn().mockResolvedValue(undefined),
+      refresh: vi.fn(refreshRunningMapper),
+      revokeAll: vi.fn().mockResolvedValue(undefined),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -115,7 +116,7 @@ describe('AuthService', () => {
 
     it('rejects an unknown identifier with 401 E004 after still hashing the password', async () => {
       mockDb.query.credentials.findFirst.mockResolvedValue(undefined);
-      const compareSpy = jest.mocked(bcryptCompare);
+      const compareSpy = vi.mocked(bcryptCompare);
       compareSpy.mockClear();
 
       await expect(

@@ -3,9 +3,9 @@ import { and, eq } from 'drizzle-orm';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { vnZone } from '../../common/utils/time';
-import type { DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { vnZone } from '../../common/utils/time.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   ncrLogs,
   NcrLogAction,
@@ -17,7 +17,7 @@ import {
   ProductionOrderStatus,
   productionOrders,
   qualityInspections,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 type CreateNcrFromOqcInput = {
   qualityInspectionId: string;

@@ -1,10 +1,12 @@
+import { vi, type Mock } from 'vitest';
+
 /**
  * Mocks a single link of Drizzle's fluent query builder (`.from()`, `.where()`, `.values()`,
  * `.returning()`, `.set()`, `.groupBy()`, `.orderBy()`, `.limit()`, `.offset()`, ...).
  *
  * Drizzle's builders are chainable AND themselves awaitable (thenable) — a real call like
  * `db.select({...}).from(table).where(where)` can be awaited directly, or chained further
- * first. `chainable(result)` mirrors that: every property access returns a `jest.fn()` that,
+ * first. `chainable(result)` mirrors that: every property access returns a `vi.fn()` that,
  * when called with any arguments, returns another `chainable(result)` — so any sequence of
  * chained calls a given Drizzle statement happens to use keeps working — while `await`-ing
  * (or `.then()`-ing) the object at any point in the chain resolves to `result`.
@@ -18,7 +20,7 @@
  *   update: chainableMock(undefined),
  *   delete: chainableMock(undefined),
  *   query: {
- *     customers: { findMany: jest.fn(), findFirst: jest.fn() },
+ *     customers: { findMany: vi.fn(), findFirst: vi.fn() },
  *   },
  * };
  * ```
@@ -35,22 +37,20 @@ export function chainable<T>(result: T): any {
         if (prop === 'then') {
           return (resolve: (value: T) => void) => resolve(result);
         }
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return jest.fn(() => chainable(result));
+        return vi.fn(() => chainable(result));
       },
     },
   );
 }
 
 /**
- * `jest.fn(() => chainable(result))`, wrapped so spec files get a properly-typed `jest.Mock`
+ * `vi.fn(() => chainable(result))`, wrapped so spec files get a properly-typed `Mock`
  * back instead of needing to reason about `chainable()`'s inherent `any`. Use this in a
  * `mockDb` object (`select: chainableMock([{ total: 0 }])`) or to swap a mock mid-test
  * (`mockDb.select = chainableMock([{ total: 1 }])`).
  */
-export function chainableMock<T>(result: T): jest.Mock {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-  return jest.fn(() => chainable(result));
+export function chainableMock<T>(result: T): Mock {
+  return vi.fn(() => chainable(result));
 }
 
 /**

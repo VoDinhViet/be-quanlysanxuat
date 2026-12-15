@@ -3,17 +3,17 @@ import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { vnZone } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { vnZone } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   inventoryReceipts,
@@ -29,18 +29,18 @@ import {
   supplierReturnFiles,
   supplierReturns,
   type SupplierReturnSelect,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write';
-import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query';
-import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto';
-import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto';
-import { PostSupplierReturnReqDto } from './dto/post-supplier-return.req.dto';
-import { UpdateSupplierReturnReqDto } from './dto/update-supplier-return.req.dto';
-import { SupplierReturnResDto } from './dto/supplier-return.res.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
+import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto.js';
+import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto.js';
+import { PostSupplierReturnReqDto } from './dto/post-supplier-return.req.dto.js';
+import { UpdateSupplierReturnReqDto } from './dto/update-supplier-return.req.dto.js';
+import { SupplierReturnResDto } from './dto/supplier-return.res.dto.js';
 
 @Injectable()
 export class SupplierReturnsService {

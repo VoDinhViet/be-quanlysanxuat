@@ -3,13 +3,13 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   InventoryDocumentStatus,
   InventoryReceiptType,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   DateField,
   EnumField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class InventoryReceiptRefResDto {

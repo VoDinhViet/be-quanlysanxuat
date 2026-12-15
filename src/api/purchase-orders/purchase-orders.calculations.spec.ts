@@ -1,9 +1,11 @@
-import type { Database } from '../../database/database.type';
-import { chainable } from '../../test-utils/chainable-mock';
+import { vi } from 'vitest';
+
+import type { Database } from '../../database/database.type.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   calculatePurchaseOrderAmounts,
   getBilledQuotationQuantityByPurchaseOrderItemId,
-} from './purchase-orders.query';
+} from './purchase-orders.query.js';
 
 type AmountsInput = Parameters<typeof calculatePurchaseOrderAmounts>[0];
 
@@ -136,14 +138,14 @@ describe('getBilledQuotationQuantityByPurchaseOrderItemId', () => {
     returnedLines: unknown[] = [],
   ) =>
     ({
-      select: jest
+      select: vi
         .fn()
         .mockReturnValueOnce(chainable(receiptLines))
         .mockReturnValueOnce(chainable(returnedLines)),
     }) as unknown as Database;
 
   it('returns an empty map without querying when there are no order lines', async () => {
-    const select = jest.fn();
+    const select = vi.fn();
 
     const billed = await getBilledQuotationQuantityByPurchaseOrderItemId(
       { select } as unknown as Database,

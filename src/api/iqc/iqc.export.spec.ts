@@ -1,10 +1,10 @@
-import { buildXlsxBuffer, readXlsxRows } from '../../common/utils/excel';
+import { buildXlsxBuffer, readXlsxRows } from '../../common/utils/excel.js';
 import {
   IqcDisposition,
   QualityInspectionDecision,
   QualityInspectionStatus,
-} from '../../database/schemas';
-import { IQC_EXPORT_COLUMNS, IqcExport } from './iqc.export';
+} from '../../database/schemas/index.js';
+import { IQC_EXPORT_COLUMNS, IqcExport } from './iqc.export.js';
 
 const exportedIqc = (overrides: Partial<IqcExport> = {}): IqcExport => ({
   code: 'IQC-2026-00001',

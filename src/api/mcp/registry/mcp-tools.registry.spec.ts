@@ -17,15 +17,17 @@ import type { CanActivate, NestInterceptor } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { ApiOperation } from '@nestjs/swagger';
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { StringFieldOptional } from '../../../decorators/field.decorators';
-import { UUIDParam } from '../../../decorators/param.decorators';
-import { MCP_CATALOG } from '../catalog';
-import type { McpCatalogEntry } from '../catalog/define-mcp-tool';
-import { McpToolsRegistry } from './mcp-tools.registry';
+import { vi, type Mock, type MockInstance } from 'vitest';
 
-jest.mock('../catalog', () => ({ MCP_CATALOG: [] }));
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { CurrentUser } from '../../../decorators/current-user.decorator.js';
+import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { UUIDParam } from '../../../decorators/param.decorators.js';
+import { MCP_CATALOG } from '../catalog/index.js';
+import type { McpCatalogEntry } from '../catalog/define-mcp-tool.js';
+import { McpToolsRegistry } from './mcp-tools.registry.js';
+
+vi.mock('../catalog/index.js', () => ({ MCP_CATALOG: [] }));
 
 class AllowGuard implements CanActivate {
   canActivate() {
@@ -145,9 +147,9 @@ describe('McpToolsRegistry', () => {
   const apiKey = 'k'.repeat(32);
   let configuredApiKey: string | undefined;
   let discoveredControllers: Array<{ metatype: unknown }>;
-  let getControllers: jest.Mock;
-  let warnSpy: jest.SpyInstance;
-  let logSpy: jest.SpyInstance;
+  let getControllers: Mock;
+  let warnSpy: MockInstance;
+  let logSpy: MockInstance;
   let registry: McpToolsRegistry;
 
   const boot = (...entries: McpCatalogEntry[]) => {
@@ -158,9 +160,13 @@ describe('McpToolsRegistry', () => {
   beforeEach(() => {
     configuredApiKey = apiKey;
     discoveredControllers = [];
-    getControllers = jest.fn(() => discoveredControllers);
-    warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
-    logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    getControllers = vi.fn(() => discoveredControllers);
+    warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    logSpy = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
     registry = new McpToolsRegistry(
       { get: () => configuredApiKey } as unknown as ConfigService,
       { getControllers } as unknown as DiscoveryService,
@@ -170,7 +176,7 @@ describe('McpToolsRegistry', () => {
 
   afterEach(() => {
     MCP_CATALOG.splice(0, MCP_CATALOG.length);
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe('when MCP_API_KEY is not set', () => {

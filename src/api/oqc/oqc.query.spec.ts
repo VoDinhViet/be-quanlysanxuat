@@ -1,13 +1,15 @@
-import { DocumentType } from '../../common/utils/document-sequence';
+import { vi, type Mock } from 'vitest';
+
+import { DocumentType } from '../../common/utils/document-sequence.js';
 import {
   ProductionJobLogAction,
   ProductionJobStatus,
   productionJobLogs,
   productionJobs,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write';
-import { countPendingJobOperations } from '../production-jobs/production-jobs.query';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { countPendingJobOperations } from '../production-jobs/production-jobs.query.js';
 import {
   closeJobIfQcCovered,
   generateOqcCode,
@@ -17,16 +19,16 @@ import {
   getJobQcCoverage,
   getOqcRequestableQuantity,
   getPassedOqcQuantityByJobId,
-} from './oqc.query';
+} from './oqc.query.js';
 
-jest.mock('../inventory-receipts/inventory-receipts.write');
-jest.mock('../production-jobs/production-jobs.query');
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../inventory-receipts/inventory-receipts.write.js');
+vi.mock('../production-jobs/production-jobs.query.js');
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
-import { generateDocumentCode } from '../../common/utils/document-sequence';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 
 const jobId = 'job-id';
 const userId = 'user-id';
@@ -34,7 +36,7 @@ const operationId = 'operation-id';
 
 // Mỗi lần `select` trả về kết quả kế tiếp: thứ tự khớp thứ tự các câu truy vấn trong hàm.
 const dbSelecting = (...queryResults: unknown[][]) => {
-  const select = jest.fn();
+  const select = vi.fn();
   queryResults.forEach((queryResult) =>
     select.mockReturnValueOnce(chainable(queryResult)),
   );
@@ -60,7 +62,7 @@ const coverage = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-afterEach(() => jest.resetAllMocks());
+afterEach(() => vi.resetAllMocks());
 
 describe('inspected quantity helpers', () => {
   it.each([
@@ -202,9 +204,9 @@ describe('getJobQcCoverage', () => {
 });
 
 describe('closeJobIfQcCovered', () => {
-  let tx: { select: jest.Mock; update: jest.Mock; insert: jest.Mock };
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
+  let tx: { select: Mock; update: Mock; insert: Mock };
+  let setValues: Mock;
+  let insertValues: Mock;
   let closedJobs: { id: string }[];
 
   // Thứ tự select trong hàm: bao phủ QC, công đoạn cuối, SL đã xin QC của công đoạn cuối,
@@ -212,19 +214,19 @@ describe('closeJobIfQcCovered', () => {
   const arrangeTx = (...queryResults: unknown[][]) => {
     tx = {
       ...dbSelecting(...queryResults),
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
     };
   };
 
   beforeEach(() => {
     closedJobs = [{ id: jobId }];
-    setValues = jest.fn(() => ({
+    setValues = vi.fn(() => ({
       where: () => ({ returning: () => Promise.resolve(closedJobs) }),
     }));
-    insertValues = jest.fn().mockResolvedValue(undefined);
-    jest.mocked(countPendingJobOperations).mockResolvedValue(0);
-    jest.mocked(createProductionReceiptForJob).mockResolvedValue(undefined);
+    insertValues = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(countPendingJobOperations).mockResolvedValue(0);
+    vi.mocked(createProductionReceiptForJob).mockResolvedValue(undefined);
   });
 
   const expectJobUntouched = () => {
@@ -306,7 +308,7 @@ describe('closeJobIfQcCovered', () => {
 
   it('does nothing while an operation is still pending', async () => {
     arrangeTx([coverage()], [finalOperation()]);
-    jest.mocked(countPendingJobOperations).mockResolvedValue(1);
+    vi.mocked(countPendingJobOperations).mockResolvedValue(1);
 
     await closeJobIfQcCovered(tx as never, jobId, userId);
 
@@ -340,7 +342,7 @@ describe('closeJobIfQcCovered', () => {
 
 describe('generateOqcCode', () => {
   beforeEach(() => {
-    jest.mocked(generateDocumentCode).mockResolvedValue('OQC-2026-00001');
+    vi.mocked(generateDocumentCode).mockResolvedValue('OQC-2026-00001');
   });
 
   it('numbers an OQC document by the year of the inspection date', async () => {

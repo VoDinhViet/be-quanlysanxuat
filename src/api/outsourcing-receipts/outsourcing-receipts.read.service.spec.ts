@@ -1,26 +1,27 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { IqcService } from '../iqc/iqc.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { IqcService } from '../iqc/iqc.service.js';
 import {
   receivedQuantityByOrderItemIdSubquery,
   returnedQuantityByReceiptIdSubquery,
   returnedQuantityByReceiptItemIdSubquery,
   totalQuantityByReceiptIdSubquery,
-} from './outsourcing-receipts.query';
-import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
+} from './outsourcing-receipts.query.js';
+import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
-jest.mock('../iqc/iqc.service', () => ({ IqcService: class {} }));
-jest.mock('./outsourcing-receipts.query', () => ({
-  ...jest.requireActual<object>('./outsourcing-receipts.query'),
-  receivedQuantityByOrderItemIdSubquery: jest.fn(),
-  returnedQuantityByReceiptIdSubquery: jest.fn(),
-  returnedQuantityByReceiptItemIdSubquery: jest.fn(),
-  totalQuantityByReceiptIdSubquery: jest.fn(),
+vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
+vi.mock('./outsourcing-receipts.query.js', async () => ({
+  ...(await vi.importActual<object>('./outsourcing-receipts.query.js')),
+  receivedQuantityByOrderItemIdSubquery: vi.fn(),
+  returnedQuantityByReceiptIdSubquery: vi.fn(),
+  returnedQuantityByReceiptItemIdSubquery: vi.fn(),
+  totalQuantityByReceiptIdSubquery: vi.fn(),
 }));
 
 const receiptId = 'outsourcing-receipt-id';
@@ -40,33 +41,33 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 describe('OutsourcingReceiptsService read', () => {
   let service: OutsourcingReceiptsService;
-  let findReceipt: jest.Mock;
+  let findReceipt: Mock;
   let mockDb: {
-    query: { outsourcingReceipts: { findFirst: jest.Mock } };
-    select: jest.Mock;
+    query: { outsourcingReceipts: { findFirst: Mock } };
+    select: Mock;
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    findReceipt = jest.fn();
+    vi.clearAllMocks();
+    findReceipt = vi.fn();
     mockDb = {
       query: { outsourcingReceipts: { findFirst: findReceipt } },
-      select: jest.fn((): unknown => chainable([])),
+      select: vi.fn((): unknown => chainable([])),
     };
     // Các subquery tự gọi `db.select`, thế bằng cột giả để thứ tự `select` của service còn nguyên.
-    jest.mocked(receivedQuantityByOrderItemIdSubquery).mockReturnValue({
+    vi.mocked(receivedQuantityByOrderItemIdSubquery).mockReturnValue({
       outsourcingOrderItemId: 'order-item-column',
       receivedQuantity: 'received-column',
     } as never);
-    jest.mocked(returnedQuantityByReceiptIdSubquery).mockReturnValue({
+    vi.mocked(returnedQuantityByReceiptIdSubquery).mockReturnValue({
       outsourcingReceiptId: 'returned-receipt-column',
       returnedQuantity: 'returned-column',
     } as never);
-    jest.mocked(returnedQuantityByReceiptItemIdSubquery).mockReturnValue({
+    vi.mocked(returnedQuantityByReceiptItemIdSubquery).mockReturnValue({
       outsourcingReceiptItemId: 'returned-receipt-item-column',
       returnedQuantity: 'returned-item-column',
     } as never);
-    jest.mocked(totalQuantityByReceiptIdSubquery).mockReturnValue({
+    vi.mocked(totalQuantityByReceiptIdSubquery).mockReturnValue({
       outsourcingReceiptId: 'receipt-column',
       totalQuantity: 'total-column',
     } as never);

@@ -4,14 +4,14 @@ import {
   NcrStatus,
   QualityInspectionDecision,
   QualityInspectionStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   EnumField,
   EnumFieldOptional,
   NumberField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 /** Tham chiếu NCR để truy vết (NCR cha / NCR con / NCR sinh ra từ một phiếu OQC). */
 @Exclude()

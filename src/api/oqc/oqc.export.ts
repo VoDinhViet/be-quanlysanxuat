@@ -1,11 +1,11 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel';
-import { vnZone } from '../../common/utils/time';
+import { type ExcelColumn } from '../../common/utils/excel.js';
+import { vnZone } from '../../common/utils/time.js';
 import {
   OqcDisposition,
   QualityInspectionDecision,
   QualityInspectionStatus,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 export interface OqcExport {
   code: string;
@@ -15,7 +15,7 @@ export interface OqcExport {
   operationCode: string;
   operationName: string;
   itemCode: string;
-  itemRevision: string;
+  itemRevision: string | null;
   itemName: string;
   bomItemCode: string;
   bomItemName: string;

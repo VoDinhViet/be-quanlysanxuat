@@ -5,7 +5,7 @@ import {
   OrderDiscountType,
   OrderStatus,
   PaymentTerm,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
@@ -16,8 +16,8 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto.js';
 
 @Exclude()
 export class OrderBaseResDto {

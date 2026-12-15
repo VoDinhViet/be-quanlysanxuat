@@ -2,7 +2,7 @@ import {
   ORDER_ITEM_TRACKING_COLUMNS,
   ORDER_TRACKING_FIRST_DATA_ROW,
   OrderItemTracking,
-} from './orders.export';
+} from './orders.export.js';
 
 const tracking = (
   overrides: Partial<OrderItemTracking> = {},

@@ -1,13 +1,13 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OutsourcingReceiptStatus } from '../../../database/schemas';
+import { OutsourcingReceiptStatus } from '../../../database/schemas/index.js';
 import {
   BooleanField,
   DateField,
   EnumField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 // Khai riêng thay vì `PickType(OutsourcingReceiptResDto, ...)`: `iqc` và `supplier-returns` nhúng
 // ref này, không cần kéo theo DTO phiếu đầy đủ.

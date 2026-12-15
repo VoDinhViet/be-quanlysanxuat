@@ -1,13 +1,13 @@
 import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryReceipts,
   QualityInspectionOriginType,
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** `true` nếu còn ≥1 phiếu IQC chưa `COMPLETED` (chưa kiểm/FAIL chưa xử lý/đang chờ trả NCC) của
  * bất kỳ item nào trong danh sách — dùng bởi `InventoryIssuesService.postInventoryIssue` để chặn

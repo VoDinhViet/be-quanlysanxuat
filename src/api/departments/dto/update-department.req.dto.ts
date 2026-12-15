@@ -1,7 +1,7 @@
 import {
   BooleanFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class UpdateDepartmentReqDto {
   @StringFieldOptional({ maxLength: 50, description: 'Department code' })

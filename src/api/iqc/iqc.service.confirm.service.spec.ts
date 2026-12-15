@@ -1,10 +1,11 @@
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcDisposition,
   IqcResult,
@@ -15,27 +16,27 @@ import {
   QualityInspectionType,
   qualityInspectionResults,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write';
-import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service';
-import { IqcService } from './iqc.service';
-import { linkQcFiles } from './iqc.write';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
+import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service.js';
+import { IqcService } from './iqc.service.js';
+import { linkQcFiles } from './iqc.write.js';
 
-jest.mock('../supplier-returns/supplier-returns.service', () => ({
+vi.mock('../supplier-returns/supplier-returns.service.js', () => ({
   SupplierReturnsService: class {},
 }));
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
-jest.mock('../inventory-receipts/inventory-receipts.write', () => ({
-  syncReceiptIqcStatus: jest.fn(),
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
+vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
+  syncReceiptIqcStatus: vi.fn(),
 }));
-jest.mock('../oqc/oqc.query', () => ({ closeJobIfQcCovered: jest.fn() }));
-jest.mock('../outsourcing-orders/outsourcing-orders.query', () => ({
-  recomputeOutsourcingOrderStatus: jest.fn(),
+vi.mock('../oqc/oqc.query.js', () => ({ closeJobIfQcCovered: vi.fn() }));
+vi.mock('../outsourcing-orders/outsourcing-orders.query.js', () => ({
+  recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-jest.mock('./iqc.write', () => ({ linkQcFiles: jest.fn() }));
+vi.mock('./iqc.write.js', () => ({ linkQcFiles: vi.fn() }));
 
 const errorOf = async (promise: Promise<unknown>) => {
   try {
@@ -53,18 +54,18 @@ const errorOf = async (promise: Promise<unknown>) => {
 describe('IqcService confirmIqc', () => {
   let service: IqcService;
   let mockDb: {
-    query: { qualityInspections: { findFirst: jest.Mock } };
-    transaction: jest.Mock;
+    query: { qualityInspections: { findFirst: Mock } };
+    transaction: Mock;
   };
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
+    select: Mock;
+    insert: Mock;
+    update: Mock;
   };
-  let filesService: { linkFiles: jest.Mock };
-  let supplierReturnsService: { createFromIqcDisposition: jest.Mock };
-  let attemptValues: jest.Mock;
-  let setValues: jest.Mock;
+  let filesService: { linkFiles: Mock };
+  let supplierReturnsService: { createFromIqcDisposition: Mock };
+  let attemptValues: Mock;
+  let setValues: Mock;
 
   const iqcId = 'iqc-id';
   const userId = 'caller-user-id';
@@ -117,23 +118,23 @@ describe('IqcService confirmIqc', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    attemptValues = jest.fn(() => chainable([{ id: 'attempt-id' }]) as unknown);
-    setValues = jest.fn(() => chainable(undefined) as unknown);
+    vi.clearAllMocks();
+    attemptValues = vi.fn(() => chainable([{ id: 'attempt-id' }]) as unknown);
+    setValues = vi.fn(() => chainable(undefined) as unknown);
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: attemptValues })),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: attemptValues })),
+      update: vi.fn(() => ({ set: setValues })),
     };
     mockDb = {
-      query: { qualityInspections: { findFirst: jest.fn() } },
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      query: { qualityInspections: { findFirst: vi.fn() } },
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    filesService = { linkFiles: jest.fn().mockResolvedValue(undefined) };
+    filesService = { linkFiles: vi.fn().mockResolvedValue(undefined) };
     supplierReturnsService = {
-      createFromIqcDisposition: jest.fn().mockResolvedValue(undefined),
+      createFromIqcDisposition: vi.fn().mockResolvedValue(undefined),
     };
 
     const moduleRef = await Test.createTestingModule({

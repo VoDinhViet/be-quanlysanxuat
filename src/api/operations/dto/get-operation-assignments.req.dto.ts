@@ -1,5 +1,5 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { UUIDFieldOptional } from '../../../decorators/field.decorators';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { UUIDFieldOptional } from '../../../decorators/field.decorators.js';
 
 /** Phân trang + tìm kiếm (`q` theo mã hoặc họ tên) và lọc theo phòng ban / chức vụ nhân sự được
  * phân công vào một công đoạn. */

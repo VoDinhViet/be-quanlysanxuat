@@ -7,11 +7,11 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { QuotationItemSupplierLastPurchaseResDto } from './quotation-item-supplier-last-purchase.res.dto';
-import { FileResDto } from '../../files/dto/file.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { QuotationItemSupplierLastPurchaseResDto } from './quotation-item-supplier-last-purchase.res.dto.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
 
 @Exclude()
 export class QuotationItemSupplierResDto {

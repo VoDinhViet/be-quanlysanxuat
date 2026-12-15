@@ -1,5 +1,5 @@
-import { ClassField } from '../../../decorators/field.decorators';
-import { ApproveQuotationSelectedSupplierReqDto } from './approve-quotation-selected-supplier.req.dto';
+import { ClassField } from '../../../decorators/field.decorators.js';
+import { ApproveQuotationSelectedSupplierReqDto } from './approve-quotation-selected-supplier.req.dto.js';
 
 export class ApproveQuotationReqDto {
   @ClassField(() => ApproveQuotationSelectedSupplierReqDto, {

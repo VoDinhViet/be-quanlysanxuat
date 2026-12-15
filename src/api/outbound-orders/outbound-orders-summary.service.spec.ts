@@ -1,13 +1,14 @@
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { OutboundOrdersSummaryService } from './outbound-orders-summary.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
 
 describe('OutboundOrdersSummaryService', () => {
   let service: OutboundOrdersSummaryService;
-  let where: jest.Mock;
-  let limit: jest.Mock;
+  let where: Mock;
+  let limit: Mock;
   let pendingRows: Record<string, unknown>[];
 
   const paramsOfWhere = () => {
@@ -17,12 +18,12 @@ describe('OutboundOrdersSummaryService', () => {
 
   beforeEach(async () => {
     pendingRows = [];
-    limit = jest.fn(() => Promise.resolve(pendingRows));
-    const orderBy = jest.fn(() => ({ limit }));
-    where = jest.fn(() => ({ orderBy }));
-    const innerJoin = jest.fn(() => ({ where }));
-    const from = jest.fn(() => ({ innerJoin }));
-    const mockDb = { select: jest.fn(() => ({ from })) };
+    limit = vi.fn(() => Promise.resolve(pendingRows));
+    const orderBy = vi.fn(() => ({ limit }));
+    where = vi.fn(() => ({ orderBy }));
+    const innerJoin = vi.fn(() => ({ where }));
+    const from = vi.fn(() => ({ innerJoin }));
+    const mockDb = { select: vi.fn(() => ({ from })) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

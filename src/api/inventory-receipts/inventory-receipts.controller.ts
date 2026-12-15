@@ -11,27 +11,27 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { XLSX_MIME } from '../../common/utils/excel';
-import { ReceiptStockKind } from '../../database/schemas';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto';
-import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto';
-import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
-import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto';
-import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto';
-import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto';
-import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
-import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto';
-import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
-import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
-import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto';
-import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
-import { InventoryReceiptsService } from './inventory-receipts.service';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { ReceiptStockKind } from '../../database/schemas/index.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
+import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto.js';
+import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto.js';
+import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto.js';
+import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto.js';
+import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
+import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
+import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
+import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto.js';
+import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
+import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
 @ApiTags('Inventory Receipts')
 @Controller('inventory-receipts')

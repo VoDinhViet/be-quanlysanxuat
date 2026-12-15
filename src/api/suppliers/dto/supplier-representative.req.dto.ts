@@ -2,7 +2,7 @@ import {
   BooleanFieldOptional,
   PhoneFieldOptional,
   StringField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class SupplierRepresentativeReqDto {
   @StringField({ description: 'Representative full name', maxLength: 255 })

@@ -2,8 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { eq, inArray, or, sql } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   inventoryReceiptItems,
   inventoryReceipts,
@@ -17,8 +17,8 @@ import {
   purchaseQuotations,
   purchaseRequestItems,
   purchaseRequests,
-} from '../../database/schemas';
-import { PurchaseChainNotesResDto } from './dto/purchase-chain-notes.res.dto';
+} from '../../database/schemas/index.js';
+import { PurchaseChainNotesResDto } from './dto/purchase-chain-notes.res.dto.js';
 
 type ChainIds = {
   requestIds: string[];

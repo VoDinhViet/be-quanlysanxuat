@@ -1,31 +1,32 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { ProductionExecutionController } from './production-execution.controller';
-import { ProductionExecutionService } from './production-execution.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { ProductionExecutionController } from './production-execution.controller.js';
+import { ProductionExecutionService } from './production-execution.service.js';
 
 // `ProductionExecutionService` kéo theo `ProductionJobsService`, `PdfRendererService` và puppeteer
 // (chỉ có bản ESM).
-jest.mock('./production-execution.service', () => ({
+vi.mock('./production-execution.service.js', () => ({
   ProductionExecutionService: class {},
 }));
 
 describe('ProductionExecutionController', () => {
   let controller: ProductionExecutionController;
-  let productionExecutionService: Record<string, jest.Mock>;
+  let productionExecutionService: Record<string, Mock>;
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const productionJobId = 'production-job-id';
   const operationId = 'operation-id';
 
   beforeEach(async () => {
     productionExecutionService = {
-      getOperations: jest.fn(),
-      getJobs: jest.fn(),
-      getJob: jest.fn(),
-      getJobOperations: jest.fn(),
-      getJobOperationReports: jest.fn(),
-      createJobOperationReport: jest.fn(),
+      getOperations: vi.fn(),
+      getJobs: vi.fn(),
+      getJob: vi.fn(),
+      getJobOperations: vi.fn(),
+      getJobOperationReports: vi.fn(),
+      createJobOperationReport: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

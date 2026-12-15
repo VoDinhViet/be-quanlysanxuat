@@ -1,8 +1,8 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import { TRACE_SUPPLIER_KEYWORD_MAX_LENGTH } from '../traces.constant';
-import { GetSupplierTraceReqDto } from './get-supplier-trace.req.dto';
+import { TRACE_SUPPLIER_KEYWORD_MAX_LENGTH } from '../traces.constant.js';
+import { GetSupplierTraceReqDto } from './get-supplier-trace.req.dto.js';
 
 describe('GetSupplierTraceReqDto', () => {
   const errorsOf = (supplier: unknown) =>

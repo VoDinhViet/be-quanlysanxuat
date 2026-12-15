@@ -1,8 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
-import { Workbook } from 'exceljs';
+import ExcelJS from 'exceljs';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { AppException } from '../../exceptions/app.exception';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { AppException } from '../../exceptions/app.exception.js';
 
 export const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -29,11 +29,7 @@ export interface ExcelColumn<T> {
 
 /** Ô nhận công thức kèm kết quả đã tính: trình xem không tính lại công thức vẫn hiện đúng số. */
 export type ExcelCellValue =
-  | string
-  | number
-  | Date
-  | null
-  | { formula: string; result: number };
+  string | number | Date | null | { formula: string; result: number };
 
 export interface ExcelTemplateColumn<T> {
   value: (record: T, rowNumber: number) => ExcelCellValue;
@@ -49,7 +45,7 @@ export async function buildXlsxBuffer<T>(
   columns: ExcelColumn<T>[],
   rows: T[],
 ): Promise<Buffer> {
-  const workbook = new Workbook();
+  const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(sheetName, {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
@@ -93,7 +89,7 @@ export async function buildXlsxFromTemplate<T>(options: {
 }): Promise<Buffer> {
   const { template, firstDataRow, columns, records } = options;
 
-  const workbook = new Workbook();
+  const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(template as unknown as ArrayBuffer);
   const worksheet = workbook.worksheets[0];
 
@@ -161,7 +157,7 @@ export async function readXlsxRows(
   buffer: Buffer,
   columnCount: number,
 ): Promise<XlsxRow[]> {
-  const workbook = new Workbook();
+  const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
 
   const worksheet = workbook.worksheets[0];

@@ -1,11 +1,11 @@
-import { PaymentRequestsController } from '../../payment-requests/payment-requests.controller';
-import { PurchaseLedgerController } from '../../purchase-ledger/purchase-ledger.controller';
-import { PurchaseOrdersController } from '../../purchase-orders/purchase-orders.controller';
-import { PurchaseQuotationsController } from '../../purchase-quotations/purchase-quotations.controller';
-import { PurchaseRequestsController } from '../../purchase-requests/purchase-requests.controller';
-import { SupplierGroupsController } from '../../supplier-groups/supplier-groups.controller';
-import { SuppliersController } from '../../suppliers/suppliers.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { PaymentRequestsController } from '../../payment-requests/payment-requests.controller.js';
+import { PurchaseLedgerController } from '../../purchase-ledger/purchase-ledger.controller.js';
+import { PurchaseOrdersController } from '../../purchase-orders/purchase-orders.controller.js';
+import { PurchaseQuotationsController } from '../../purchase-quotations/purchase-quotations.controller.js';
+import { PurchaseRequestsController } from '../../purchase-requests/purchase-requests.controller.js';
+import { SupplierGroupsController } from '../../supplier-groups/supplier-groups.controller.js';
+import { SuppliersController } from '../../suppliers/suppliers.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const PURCHASING_TOOLS = [
   defineMcpTool({

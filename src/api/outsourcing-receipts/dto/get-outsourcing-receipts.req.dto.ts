@@ -1,11 +1,11 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { OutsourcingReceiptStatus } from '../../../database/schemas';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { OutsourcingReceiptStatus } from '../../../database/schemas/index.js';
 import {
   BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetOutsourcingReceiptsReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter theo phiếu gửi (OS-OUT)' })

@@ -1,8 +1,8 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import { DOCUMENT_CODE_MAX_LENGTH } from '../../../common/summary/summary.constant';
-import { GetOrderTraceReqDto } from './get-order-trace.req.dto';
+import { DOCUMENT_CODE_MAX_LENGTH } from '../../../common/summary/summary.constant.js';
+import { GetOrderTraceReqDto } from './get-order-trace.req.dto.js';
 
 // Mã truy vết dùng chung TRACE_CODE_FIELD_OPTIONS: chỉ chữ, số, . _ / - và tối đa 40 ký tự
 describe('GetOrderTraceReqDto', () => {

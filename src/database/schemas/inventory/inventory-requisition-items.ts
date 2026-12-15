@@ -10,10 +10,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { units } from '../units/units';
-import { inventoryRequisitions } from './inventory-requisitions';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { units } from '../units/units.js';
+import { inventoryRequisitions } from './inventory-requisitions.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu lãnh vật tư — luôn SUPPLY (service-enforced, `E229`). Unique
  * `(requisitionId, itemId)` bắt buộc: phép SUM "Đã giữ"/"Đã lãnh"

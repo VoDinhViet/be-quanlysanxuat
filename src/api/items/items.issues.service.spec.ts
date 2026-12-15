@@ -1,16 +1,17 @@
 // Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
 // trước thì `PickType` nhận class chưa khai báo.
-import './dto/item-ref.res.dto';
+import './dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { BomType } from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { ItemsService } from './items.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { BomType } from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { ItemsService } from './items.service.js';
 
 const itemId = 'finished-good-id';
 
@@ -39,7 +40,7 @@ const materialRow = (materialId: string, code: string) => ({
 
 describe('ItemsService.getItemIssues', () => {
   let service: ItemsService;
-  let mockDb: { select: jest.Mock; query: { items: { findFirst: jest.Mock } } };
+  let mockDb: { select: Mock; query: { items: { findFirst: Mock } } };
 
   /** Ba lần `db.select` theo thứ tự service gọi: header BOM, cây node, rồi thông tin vật tư. */
   const stubBom = (
@@ -57,16 +58,16 @@ describe('ItemsService.getItemIssues', () => {
 
   beforeEach(async () => {
     mockDb = {
-      select: jest.fn(),
+      select: vi.fn(),
       query: {
-        items: { findFirst: jest.fn().mockResolvedValue({ id: itemId }) },
+        items: { findFirst: vi.fn().mockResolvedValue({ id: itemId }) },
       },
     };
     const moduleRef = await Test.createTestingModule({
       providers: [
         ItemsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(ItemsService);

@@ -1,23 +1,23 @@
 import { Body, Controller, Get, HttpStatus, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto';
-import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto';
-import { GetJobOperationReportsReqDto } from './dto/get-job-operation-reports.req.dto';
-import { GetProductionExecutionJobReqDto } from './dto/get-production-execution-job.req.dto';
-import { GetProductionExecutionJobsReqDto } from './dto/get-production-execution-jobs.req.dto';
-import { GetProductionExecutionOperationsReqDto } from './dto/get-production-execution-operations.req.dto';
-import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto';
-import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto';
-import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto';
-import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto';
-import { ProductionExecutionService } from './production-execution.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto.js';
+import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto.js';
+import { GetJobOperationReportsReqDto } from './dto/get-job-operation-reports.req.dto.js';
+import { GetProductionExecutionJobReqDto } from './dto/get-production-execution-job.req.dto.js';
+import { GetProductionExecutionJobsReqDto } from './dto/get-production-execution-jobs.req.dto.js';
+import { GetProductionExecutionOperationsReqDto } from './dto/get-production-execution-operations.req.dto.js';
+import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto.js';
+import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto.js';
+import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
+import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto.js';
+import { ProductionExecutionService } from './production-execution.service.js';
 
 @ApiTags('Production Execution')
 @Controller('production-execution')

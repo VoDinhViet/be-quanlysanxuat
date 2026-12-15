@@ -1,15 +1,15 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   FulfillmentType,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetOutboundOrdersReqDto extends PageOptionsDto {
   @UUIDFieldOptional()

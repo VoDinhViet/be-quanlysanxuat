@@ -1,13 +1,14 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PaymentRequestLogAction,
   paymentRequestLogs,
@@ -15,32 +16,34 @@ import {
   paymentRequests,
   PaymentTerm,
   PurchaseOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
 import {
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
-} from '../purchase-orders/purchase-orders.query';
-import { PaymentRequestsService } from './payment-requests.service';
+} from '../purchase-orders/purchase-orders.query.js';
+import { PaymentRequestsService } from './payment-requests.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
-jest.mock('../purchase-orders/purchase-orders.query', () => ({
-  ...jest.requireActual<object>('../purchase-orders/purchase-orders.query'),
-  orderAggregateSubquery: jest.fn(() => ({
+vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../purchase-orders/purchase-orders.query.js',
+  )),
+  orderAggregateSubquery: vi.fn(() => ({
     purchaseOrderId: 'ordered.purchaseOrderId',
     orderedQuantity: 'ordered.orderedQuantity',
   })),
-  orderReceivedQuantitySubquery: jest.fn(() => ({
+  orderReceivedQuantitySubquery: vi.fn(() => ({
     purchaseOrderId: 'received.purchaseOrderId',
     receivedQuantity: 'received.receivedQuantity',
   })),
-  getBilledQuotationQuantityByPurchaseOrderItemId: jest.fn(),
-  getReceivedQuantityByPurchaseOrderItemId: jest.fn(),
+  getBilledQuotationQuantityByPurchaseOrderItemId: vi.fn(),
+  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
 }));
 
 const paymentRequestId = 'payment-request-id';
@@ -52,18 +55,18 @@ const dayInMilliseconds = 24 * 60 * 60 * 1000;
 describe('PaymentRequestsService sync with the purchase order', () => {
   let service: PaymentRequestsService;
   let tx: {
-    select: jest.Mock;
-    update: jest.Mock;
-    insert: jest.Mock;
+    select: Mock;
+    update: Mock;
+    insert: Mock;
   };
-  let mockDb: { transaction: jest.Mock };
-  let setValues: jest.Mock;
-  let returning: jest.Mock;
-  let insertedPaymentRequest: jest.Mock;
-  let insertedLog: jest.Mock;
-  const generateCode = jest.mocked(generateDocumentCode);
-  const received = jest.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const billed = jest.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
+  let mockDb: { transaction: Mock };
+  let setValues: Mock;
+  let returning: Mock;
+  let insertedPaymentRequest: Mock;
+  let insertedLog: Mock;
+  const generateCode = vi.mocked(generateDocumentCode);
+  const received = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
+  const billed = vi.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
 
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
@@ -101,7 +104,7 @@ describe('PaymentRequestsService sync with the purchase order', () => {
     }
     throw new Error('expected the call to throw');
   };
-  const argOf = (mock: jest.Mock, callIndex = 0) =>
+  const argOf = (mock: Mock, callIndex = 0) =>
     (mock.mock.calls[callIndex] as unknown[])[0];
   const noWrites = () => {
     expect(tx.update).not.toHaveBeenCalled();
@@ -116,14 +119,14 @@ describe('PaymentRequestsService sync with the purchase order', () => {
   };
 
   beforeEach(async () => {
-    returning = jest.fn(() => Promise.resolve([{ id: paymentRequestId }]));
-    setValues = jest.fn(() => ({ where: () => ({ returning }) }));
-    insertedPaymentRequest = jest.fn(() => Promise.resolve(undefined));
-    insertedLog = jest.fn(() => Promise.resolve(undefined));
+    returning = vi.fn(() => Promise.resolve([{ id: paymentRequestId }]));
+    setValues = vi.fn(() => ({ where: () => ({ returning }) }));
+    insertedPaymentRequest = vi.fn(() => Promise.resolve(undefined));
+    insertedLog = vi.fn(() => Promise.resolve(undefined));
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn((table: unknown) => ({
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn((table: unknown) => ({
         values: (values: unknown) => {
           if (table !== paymentRequests) {
             insertedLog(values);
@@ -138,7 +141,7 @@ describe('PaymentRequestsService sync with the purchase order', () => {
       })),
     };
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -150,14 +153,14 @@ describe('PaymentRequestsService sync with the purchase order', () => {
       providers: [
         PaymentRequestsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(PaymentRequestsService);
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('createIfOrderCompleted', () => {

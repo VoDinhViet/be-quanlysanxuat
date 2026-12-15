@@ -1,9 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
+import { vi } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import type { DbTransaction } from '../../database/database.type';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   QualityEvidenceKind,
@@ -13,24 +14,24 @@ import {
   QualityInspectionType,
   qualityInspections,
   supplierReturns,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write';
-import { closeJobIfQcCovered } from '../oqc/oqc.query';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
+import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
 import {
   cancelReceiptInspections,
   completeIqcAfterSupplierReturn,
   linkQcFiles,
-} from './iqc.write';
+} from './iqc.write.js';
 
 // Hai module này kéo theo cả miền kho/OQC; spec chỉ cần biết chúng được gọi đúng tham số và thứ tự.
-jest.mock('../inventory-receipts/inventory-receipts.write', () => ({
-  syncReceiptIqcStatus: jest.fn(),
+vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
+  syncReceiptIqcStatus: vi.fn(),
 }));
-jest.mock('../oqc/oqc.query', () => ({ closeJobIfQcCovered: jest.fn() }));
+vi.mock('../oqc/oqc.query.js', () => ({ closeJobIfQcCovered: vi.fn() }));
 
-const syncReceiptIqcStatusMock = jest.mocked(syncReceiptIqcStatus);
-const closeJobIfQcCoveredMock = jest.mocked(closeJobIfQcCovered);
+const syncReceiptIqcStatusMock = vi.mocked(syncReceiptIqcStatus);
+const closeJobIfQcCoveredMock = vi.mocked(closeJobIfQcCovered);
 
 const iqcId = 'iqc-id';
 const receiptId = 'receipt-id';
@@ -71,14 +72,14 @@ function buildTransaction(options: {
   const tx = {
     query: {
       qualityInspections: {
-        findFirst: jest.fn().mockResolvedValue(options.inspection),
+        findFirst: vi.fn().mockResolvedValue(options.inspection),
       },
     },
-    select: jest.fn(() => {
+    select: vi.fn(() => {
       options.events.push('select');
       return selectChain;
     }),
-    update: jest.fn((table: unknown) => ({
+    update: vi.fn((table: unknown) => ({
       set: (set: unknown) => ({
         where: (where: SQL) => {
           updates.push({ table, set, where });
@@ -91,7 +92,7 @@ function buildTransaction(options: {
         },
       }),
     })),
-    insert: jest.fn((table: unknown) => ({
+    insert: vi.fn((table: unknown) => ({
       values: (values: unknown) => {
         inserts.push({ table, values });
         options.events.push('insert');

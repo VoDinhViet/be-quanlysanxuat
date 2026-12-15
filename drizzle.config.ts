@@ -1,5 +1,5 @@
 import { defineConfig } from 'drizzle-kit';
-import { loadEnvFiles } from './src/config/env-files';
+import { loadEnvFiles } from './src/config/env-files.js';
 
 loadEnvFiles();
 

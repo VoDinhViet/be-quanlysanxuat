@@ -1,10 +1,10 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { OrderStatus } from '../../../database/schemas';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { OrderStatus } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetOrdersReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter by customer id' })

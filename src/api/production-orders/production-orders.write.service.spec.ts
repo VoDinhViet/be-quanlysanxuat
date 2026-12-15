@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OrderStatus,
   productionOrderItems,
@@ -10,16 +11,16 @@ import {
   productionOrderLogs,
   productionOrders,
   ProductionOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryService } from '../inventory/inventory.service';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { ProductionOrdersService } from './production-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryService } from '../inventory/inventory.service.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { ProductionOrdersService } from './production-orders.service.js';
 
 // `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('../production-jobs/production-jobs.service', () => ({
+vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
 
@@ -63,14 +64,14 @@ const storedDetail = {
 describe('ProductionOrdersService edit flows', () => {
   let service: ProductionOrdersService;
   let mockDb: {
-    select: jest.Mock;
-    transaction: jest.Mock;
-    query: { productionOrders: { findFirst: jest.Mock } };
+    select: Mock;
+    transaction: Mock;
+    query: { productionOrders: { findFirst: Mock } };
   };
-  let filesService: { linkFiles: jest.Mock };
+  let filesService: { linkFiles: Mock };
   let writes: { kind: string; table: unknown; values: unknown }[];
   let updateFilters: unknown[];
-  let tx: { select: jest.Mock; update: jest.Mock; insert: jest.Mock };
+  let tx: { select: Mock; update: Mock; insert: Mock };
   let lockedStatus: ProductionOrderStatus;
 
   const errorOf = async (promise: Promise<unknown>) => {
@@ -97,13 +98,13 @@ describe('ProductionOrdersService edit flows', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     writes = [];
     updateFilters = [];
     lockedStatus = ProductionOrderStatus.PENDING;
     tx = {
-      select: jest.fn(() => chainable([{ status: lockedStatus }]) as unknown),
-      update: jest.fn((table: unknown) => ({
+      select: vi.fn(() => chainable([{ status: lockedStatus }]) as unknown),
+      update: vi.fn((table: unknown) => ({
         set: (values: unknown) => {
           writes.push({ kind: 'update', table, values });
           return {
@@ -114,7 +115,7 @@ describe('ProductionOrdersService edit flows', () => {
           };
         },
       })),
-      insert: jest.fn((table: unknown) => ({
+      insert: vi.fn((table: unknown) => ({
         values: (values: unknown) => {
           writes.push({ kind: 'insert', table, values });
           return Promise.resolve();
@@ -126,12 +127,12 @@ describe('ProductionOrdersService edit flows', () => {
         { id: 'item-1', name: 'Bàn' },
         { id: 'item-2', name: 'Ghế' },
       ]),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
         callback(tx),
       ),
-      query: { productionOrders: { findFirst: jest.fn() } },
+      query: { productionOrders: { findFirst: vi.fn() } },
     };
-    filesService = { linkFiles: jest.fn() };
+    filesService = { linkFiles: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

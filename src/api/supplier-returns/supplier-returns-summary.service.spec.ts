@@ -1,20 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { InventoryDocumentStatus } from '../../database/schemas';
-import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant';
-import { SupplierReturnsSummaryService } from './supplier-returns-summary.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { InventoryDocumentStatus } from '../../database/schemas/index.js';
+import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant.js';
+import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
 
 describe('SupplierReturnsSummaryService', () => {
   let service: SupplierReturnsSummaryService;
-  let from: jest.Mock;
-  let innerJoin: jest.Mock;
-  let where: jest.Mock;
-  let groupBy: jest.Mock;
-  let limit: jest.Mock;
+  let from: Mock;
+  let innerJoin: Mock;
+  let where: Mock;
+  let groupBy: Mock;
+  let limit: Mock;
   let summaries: Record<string, unknown>[];
 
   const paramsOfWhere = () => {
@@ -25,15 +26,15 @@ describe('SupplierReturnsSummaryService', () => {
   beforeEach(async () => {
     summaries = [];
     // Nhóm theo trạng thái dừng ở `orderBy`, nhóm theo NCC còn `limit`: một `orderBy` trả cả hai.
-    limit = jest.fn(() => Promise.resolve(summaries));
-    const orderBy = jest.fn(() =>
+    limit = vi.fn(() => Promise.resolve(summaries));
+    const orderBy = vi.fn(() =>
       Object.assign(Promise.resolve(summaries), { limit }),
     );
-    groupBy = jest.fn(() => ({ orderBy }));
-    where = jest.fn(() => ({ groupBy }));
-    innerJoin = jest.fn(() => ({ where }));
-    from = jest.fn(() => ({ where, innerJoin }));
-    const mockDb = { select: jest.fn(() => ({ from })) };
+    groupBy = vi.fn(() => ({ orderBy }));
+    where = vi.fn(() => ({ groupBy }));
+    innerJoin = vi.fn(() => ({ where }));
+    from = vi.fn(() => ({ where, innerJoin }));
+    const mockDb = { select: vi.fn(() => ({ from })) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

@@ -8,8 +8,8 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-import { McpConfig } from './mcp-config.type';
-import validateConfig from '../utils/validate-config';
+import { McpConfig } from './mcp-config.type.js';
+import validateConfig from '../utils/validate-config.js';
 
 const DEFAULT_RATE_LIMIT_PER_MINUTE = 120;
 

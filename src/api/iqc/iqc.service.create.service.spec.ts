@@ -1,15 +1,16 @@
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
   generateDocumentCodes,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcDisposition,
   IqcResult,
@@ -19,25 +20,25 @@ import {
   QualityInspectionType,
   qualityInspectionResults,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write';
-import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service';
-import { IqcService } from './iqc.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
+import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service.js';
+import { IqcService } from './iqc.service.js';
 
-jest.mock('../supplier-returns/supplier-returns.service', () => ({
+vi.mock('../supplier-returns/supplier-returns.service.js', () => ({
   SupplierReturnsService: class {},
 }));
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
-  generateDocumentCodes: jest.fn(),
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
+  generateDocumentCodes: vi.fn(),
 }));
-jest.mock('../inventory-receipts/inventory-receipts.write', () => ({
-  syncReceiptIqcStatus: jest.fn(),
+vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
+  syncReceiptIqcStatus: vi.fn(),
 }));
 
 const errorOf = async (promise: Promise<unknown>) => {
@@ -55,11 +56,11 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 describe('IqcService create', () => {
   let service: IqcService;
-  let tx: { insert: jest.Mock };
+  let tx: { insert: Mock };
   let mockDb: {
-    query: Record<string, { findFirst: jest.Mock }>;
-    select: jest.Mock;
-    transaction: jest.Mock;
+    query: Record<string, { findFirst: Mock }>;
+    select: Mock;
+    transaction: Mock;
   };
   let inserted: { table: unknown; values: unknown }[];
 
@@ -74,11 +75,11 @@ describe('IqcService create', () => {
     inserted.filter((write) => write.table === table);
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     inserted = [];
     tx = {
-      insert: jest.fn((table: unknown) => ({
-        values: jest.fn((values: unknown): unknown => {
+      insert: vi.fn((table: unknown) => ({
+        values: vi.fn((values: unknown): unknown => {
           inserted.push({ table, values });
           return chainable([{ id: 'inspection-id' }]);
         }),
@@ -87,32 +88,31 @@ describe('IqcService create', () => {
     mockDb = {
       query: {
         suppliers: {
-          findFirst: jest.fn().mockResolvedValue({ id: supplierId }),
+          findFirst: vi.fn().mockResolvedValue({ id: supplierId }),
         },
-        items: { findFirst: jest.fn().mockResolvedValue({ id: itemId }) },
+        items: { findFirst: vi.fn().mockResolvedValue({ id: itemId }) },
         inventoryReceipts: {
-          findFirst: jest.fn().mockResolvedValue({ id: inventoryReceiptId }),
+          findFirst: vi.fn().mockResolvedValue({ id: inventoryReceiptId }),
         },
         purchaseOrders: {
-          findFirst: jest.fn().mockResolvedValue({ id: purchaseOrderId }),
+          findFirst: vi.fn().mockResolvedValue({ id: purchaseOrderId }),
         },
       },
       select: chainableMock([]),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    jest.mocked(generateDocumentCode).mockResolvedValue('IQC-2026-00001');
-    jest
-      .mocked(generateDocumentCodes)
-      .mockImplementation((_tx, _type, _year, quantity) =>
+    vi.mocked(generateDocumentCode).mockResolvedValue('IQC-2026-00001');
+    vi.mocked(generateDocumentCodes).mockImplementation(
+      (_tx, _type, _year, quantity) =>
         Promise.resolve(
           Array.from(
             { length: quantity },
             (_, index) => `IQC-2026-0000${index + 1}`,
           ),
         ),
-      );
+    );
 
     const moduleRef = await Test.createTestingModule({
       providers: [

@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   inventoryReceiptItems,
@@ -8,7 +8,7 @@ import {
   purchaseOrderItems,
   purchaseOrders,
   supplierReturns,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Tổng tiền PO = tiền hàng + VAT (`vat_percent`% trên tiền hàng, làm tròn 2 số lẻ) + chi phí khác.
  * `subtotal` là `orderAggregateSubquery().totalAmount`; truy vấn gọi phải có bảng `purchase_orders`. */

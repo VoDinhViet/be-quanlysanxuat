@@ -2,13 +2,13 @@ import { Body, Controller, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
-import { AuthService } from './auth.service';
-import { LoginReqDto } from './dto/login.req.dto';
-import { LoginResDto } from './dto/login.res.dto';
-import { RefreshTokenReqDto } from './dto/refresh-token.req.dto';
-import type { JwtPayloadType } from './types/jwt-payload.type';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth, ApiPublic } from '../../decorators/http.decorators.js';
+import { AuthService } from './auth.service.js';
+import { LoginReqDto } from './dto/login.req.dto.js';
+import { LoginResDto } from './dto/login.res.dto.js';
+import { RefreshTokenReqDto } from './dto/refresh-token.req.dto.js';
+import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
 const LOGIN_ATTEMPT_LIMIT = 10;
 const LOGIN_ATTEMPT_WINDOW_MS = 5 * 60_000;

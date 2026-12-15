@@ -1,9 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   inventoryReceiptItems,
   inventoryReceipts,
@@ -13,19 +14,20 @@ import {
   purchaseQuotationItemSuppliers,
   PurchaseQuotationStatus,
   purchaseQuotations,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
-import { PurchaseOrdersService } from './purchase-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import { PurchaseOrdersService } from './purchase-orders.service.js';
 
 // Truy vấn con chọn phiếu nhập của PO dùng cùng `select` với các truy vấn khác nên thay bằng SQL cố định.
-jest.mock('../inventory-receipts/inventory-receipts.query', () => ({
-  ...jest.requireActual<object>(
-    '../inventory-receipts/inventory-receipts.query',
-  ),
-  receiptIdsOfPurchaseOrder: jest.fn(
-    () => jest.requireActual<{ sql: typeof sql }>('drizzle-orm').sql`select 1`,
+vi.mock('../inventory-receipts/inventory-receipts.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../inventory-receipts/inventory-receipts.query.js',
+  )),
+  receiptIdsOfPurchaseOrder: vi.fn(
+    async () =>
+      (await vi.importActual<{ sql: typeof sql }>('drizzle-orm')).sql`select 1`,
   ),
 }));
 
@@ -45,20 +47,20 @@ const cancellableOrder = (overrides: Record<string, unknown> = {}) => ({
 
 describe('PurchaseOrdersService cancel', () => {
   let service: PurchaseOrdersService;
-  let findPurchaseOrder: jest.Mock;
-  let selectPostedReceiptCount: jest.Mock;
-  let setValues: jest.Mock;
+  let findPurchaseOrder: Mock;
+  let selectPostedReceiptCount: Mock;
+  let setValues: Mock;
   let mockDb: {
-    query: Record<string, Record<string, jest.Mock>>;
-    select: jest.Mock;
-    transaction: jest.Mock;
+    query: Record<string, Record<string, Mock>>;
+    select: Mock;
+    transaction: Mock;
   };
   let tx: {
-    select: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
+    select: Mock;
+    update: Mock;
+    delete: Mock;
   };
-  let cancelForOrder: jest.Mock;
+  let cancelForOrder: Mock;
 
   // Các `tx.select` theo thứ tự service gọi: phiếu nhập nháp, rồi PO ORDERED khác hoặc PO còn hoạt động.
   const queueTxSelects = (...selectResults: unknown[]) => {
@@ -91,14 +93,14 @@ describe('PurchaseOrdersService cancel', () => {
     (tx.delete.mock.calls as unknown[][]).filter((call) => call[0] === table);
 
   beforeEach(async () => {
-    findPurchaseOrder = jest.fn().mockResolvedValue(cancellableOrder());
+    findPurchaseOrder = vi.fn().mockResolvedValue(cancellableOrder());
     selectPostedReceiptCount = chainableMock([{ total: 0 }]);
     setValues = chainableMock(undefined);
-    cancelForOrder = jest.fn().mockResolvedValue(undefined);
+    cancelForOrder = vi.fn().mockResolvedValue(undefined);
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      delete: jest.fn((): unknown => chainable(undefined)),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      delete: vi.fn((): unknown => chainable(undefined)),
     };
     // Mặc định: không có phiếu nhập nháp, RFQ không còn PO hoạt động nào khác.
     tx.select
@@ -108,7 +110,7 @@ describe('PurchaseOrdersService cancel', () => {
     mockDb = {
       query: { purchaseOrders: { findFirst: findPurchaseOrder } },
       select: selectPostedReceiptCount,
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };

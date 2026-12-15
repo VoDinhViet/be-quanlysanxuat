@@ -9,9 +9,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { purchaseRequestItems } from '../purchase-requests/purchase-request-items';
-import { purchaseQuotationItems } from './purchase-quotation-items';
-import { idColumn } from '../_shared/columns';
+import { purchaseRequestItems } from '../purchase-requests/purchase-request-items.js';
+import { purchaseQuotationItems } from './purchase-quotation-items.js';
+import { idColumn } from '../_shared/columns.js';
 
 /**
  * SL báo giá của một vật tư, phân bổ về từng dòng ĐXMH nguồn đã gộp vào đó — nguồn duy nhất của SL

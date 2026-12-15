@@ -1,5 +1,8 @@
-import { MAX_DOCUMENT_QUANTITY } from '../../../constants/app.constant';
-import { NumberField, UUIDField } from '../../../decorators/field.decorators';
+import { MAX_DOCUMENT_QUANTITY } from '../../../constants/app.constant.js';
+import {
+  NumberField,
+  UUIDField,
+} from '../../../decorators/field.decorators.js';
 
 export class UpdateProductionOrderItemReqDto {
   @UUIDField({

@@ -2,7 +2,7 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class UpdateNcrReqDto {
   @StringFieldOptional({ maxLength: 1000 })

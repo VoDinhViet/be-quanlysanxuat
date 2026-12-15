@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
@@ -12,14 +12,14 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { DepartmentResDto } from '../../departments/dto/department.res.dto';
-import { OutboundOrderCustomerRefResDto } from '../../outbound-orders/dto/outbound-order-customer-ref.res.dto';
-import { InventoryRequisitionRefResDto } from '../../inventory-requisitions/dto/inventory-requisition-ref.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { InventoryIssueItemResDto } from './inventory-issue-item.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
+import { OutboundOrderCustomerRefResDto } from '../../outbound-orders/dto/outbound-order-customer-ref.res.dto.js';
+import { InventoryRequisitionRefResDto } from '../../inventory-requisitions/dto/inventory-requisition-ref.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { InventoryIssueItemResDto } from './inventory-issue-item.res.dto.js';
 
 @Exclude()
 export class PageInventoryIssueResDto {

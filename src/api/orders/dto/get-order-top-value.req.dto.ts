@@ -1,9 +1,9 @@
 import {
   BooleanFieldOptional,
   EnumFieldOptional,
-} from '../../../decorators/field.decorators';
-import { OrderStatus } from '../../../database/schemas';
-import { OrderTotalRangeReqDto } from './order-total-range.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { OrderStatus } from '../../../database/schemas/index.js';
+import { OrderTotalRangeReqDto } from './order-total-range.req.dto.js';
 
 export class GetOrderTopValueReqDto extends OrderTotalRangeReqDto {
   @EnumFieldOptional(() => OrderStatus, {

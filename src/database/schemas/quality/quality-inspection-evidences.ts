@@ -1,8 +1,8 @@
 import { index, pgEnum, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { qualityInspectionResults } from './quality-inspection-results';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { qualityInspectionResults } from './quality-inspection-results.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Hai bộ file đính kèm mỗi lần kiểm (`quality_inspection_results`): bằng chứng kiểm tra

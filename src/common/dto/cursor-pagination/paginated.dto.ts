@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Expose } from 'class-transformer';
-import { CursorPaginationDto } from './cursor-pagination.dto';
+import { CursorPaginationDto } from './cursor-pagination.dto.js';
 
 export class CursorPaginatedDto<TData> {
   @ApiProperty({ type: [Object] })

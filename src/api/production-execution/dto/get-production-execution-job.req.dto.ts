@@ -1,4 +1,4 @@
-import { UUIDField } from '../../../decorators/field.decorators';
+import { UUIDField } from '../../../decorators/field.decorators.js';
 
 export class GetProductionExecutionJobReqDto {
   @UUIDField({

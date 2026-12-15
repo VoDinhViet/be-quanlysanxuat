@@ -9,23 +9,25 @@ import {
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import type { Request, Response } from 'express';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { AppException } from '../../exceptions/app.exception';
-import { McpApiKeyGuard } from './guards/mcp-api-key.guard';
-import { McpController } from './mcp.controller';
-import { MCP_DOMAINS } from './mcp.constant';
-import { McpServerFactory } from './mcp-server.factory';
+import { vi, type Mock, type MockInstance } from 'vitest';
+
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { McpApiKeyGuard } from './guards/mcp-api-key.guard.js';
+import { McpController } from './mcp.controller.js';
+import { MCP_DOMAINS } from './mcp.constant.js';
+import { McpServerFactory } from './mcp-server.factory.js';
 
 // Token `McpServerFactory` kéo theo cả catalog, tức mọi controller và `PdfRendererService` (puppeteer
 // chỉ có bản ESM)
-jest.mock('../../templates/pdf-renderer.service', () => ({
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
-jest.mock('@modelcontextprotocol/sdk/server/streamableHttp.js', () => ({
-  StreamableHTTPServerTransport: jest.fn(),
+vi.mock('@modelcontextprotocol/sdk/server/streamableHttp.js', () => ({
+  StreamableHTTPServerTransport: vi.fn(),
 }));
 
 const SWAGGER_EXCLUDE_CONTROLLER = 'swagger/apiExcludeController';
@@ -34,10 +36,10 @@ function responseDouble() {
   const response = {
     headersSent: false,
     closeListeners: [] as Array<() => void>,
-    status: jest.fn(),
-    json: jest.fn(),
-    set: jest.fn(),
-    on: jest.fn((event: string, listener: () => void) => {
+    status: vi.fn(),
+    json: vi.fn(),
+    set: vi.fn(),
+    on: vi.fn((event: string, listener: () => void) => {
       if (event === 'close') {
         response.closeListeners.push(listener);
       }
@@ -51,25 +53,28 @@ function responseDouble() {
 
 describe('McpController', () => {
   let controller: McpController;
-  let serverFactory: { create: jest.Mock };
-  let server: { connect: jest.Mock; close: jest.Mock };
-  let transport: { handleRequest: jest.Mock; close: jest.Mock };
-  let errorSpy: jest.SpyInstance;
+  let serverFactory: { create: Mock };
+  let server: { connect: Mock; close: Mock };
+  let transport: { handleRequest: Mock; close: Mock };
+  let errorSpy: MockInstance;
 
   beforeEach(async () => {
     server = {
-      connect: jest.fn().mockResolvedValue(undefined),
-      close: jest.fn().mockResolvedValue(undefined),
+      connect: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
     };
     transport = {
-      handleRequest: jest.fn().mockResolvedValue(undefined),
-      close: jest.fn().mockResolvedValue(undefined),
+      handleRequest: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
     };
-    (StreamableHTTPServerTransport as unknown as jest.Mock).mockReset();
-    (StreamableHTTPServerTransport as unknown as jest.Mock).mockReturnValue(
-      transport,
+    (StreamableHTTPServerTransport as unknown as Mock).mockReset();
+    // Hàm thường (không phải arrow) để `new StreamableHTTPServerTransport()` trả về `transport`.
+    (StreamableHTTPServerTransport as unknown as Mock).mockImplementation(
+      function () {
+        return transport;
+      },
     );
-    serverFactory = { create: jest.fn().mockReturnValue(server) };
+    serverFactory = { create: vi.fn().mockReturnValue(server) };
     const moduleRef = await Test.createTestingModule({
       controllers: [McpController],
       providers: [{ provide: McpServerFactory, useValue: serverFactory }],
@@ -80,10 +85,12 @@ describe('McpController', () => {
       .useValue({})
       .compile();
     controller = moduleRef.get(McpController);
-    errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    errorSpy = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   describe('authentication metadata', () => {
     it('is @Public (skips the global JWT) and is protected only by the API key guard then the throttler', () => {

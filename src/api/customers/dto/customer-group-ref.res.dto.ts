@@ -1,6 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { StringField, UUIDField } from '../../../decorators/field.decorators';
+import {
+  StringField,
+  UUIDField,
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class CustomerGroupRefResDto {

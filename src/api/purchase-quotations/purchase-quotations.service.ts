@@ -16,18 +16,18 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { hasFields } from '../../common/utils/object';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { hasFields } from '../../common/utils/object.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   items,
   PurchaseQuotationItemAllocationSelect,
@@ -43,26 +43,26 @@ import {
   purchaseQuotationItemSupplierFiles,
   purchaseQuotations,
   suppliers,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service';
-import type { PurchaseOrderPendingLine } from '../purchase-orders/types/pending-order.type';
-import { ApproveQuotationSelectedSupplierReqDto } from './dto/approve-quotation-selected-supplier.req.dto';
-import { ApproveQuotationReqDto } from './dto/approve-quotation.req.dto';
-import { CreateQuotationItemReqDto } from './dto/create-quotation-item.req.dto';
-import { CreateQuotationItemSupplierReqDto } from './dto/create-quotation-item-supplier.req.dto';
-import { CreateQuotationReqDto } from './dto/create-quotation.req.dto';
-import { GetQuotationsReqDto } from './dto/get-quotations.req.dto';
-import { PageQuotationResDto } from './dto/page-quotation.res.dto';
-import { QuotationItemResDto } from './dto/quotation-item.res.dto';
-import { QuotationResDto } from './dto/quotation.res.dto';
-import { CancelQuotationReqDto } from './dto/cancel-quotation.req.dto';
-import { RejectQuotationReqDto } from './dto/reject-quotation.req.dto';
-import { UpdateQuotationReqDto } from './dto/update-quotation.req.dto';
-import { GetQuotationLastPurchasesReqDto } from './dto/get-quotation-last-purchases.req.dto';
-import { QuotationLastPurchaseResDto } from './dto/quotation-last-purchase.res.dto';
-import { lastPurchaseQuery } from './purchase-quotations.query';
-import { FilesService } from '../files/files.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
+import type { PurchaseOrderPendingLine } from '../purchase-orders/types/pending-order.type.js';
+import { ApproveQuotationSelectedSupplierReqDto } from './dto/approve-quotation-selected-supplier.req.dto.js';
+import { ApproveQuotationReqDto } from './dto/approve-quotation.req.dto.js';
+import { CreateQuotationItemReqDto } from './dto/create-quotation-item.req.dto.js';
+import { CreateQuotationItemSupplierReqDto } from './dto/create-quotation-item-supplier.req.dto.js';
+import { CreateQuotationReqDto } from './dto/create-quotation.req.dto.js';
+import { GetQuotationsReqDto } from './dto/get-quotations.req.dto.js';
+import { PageQuotationResDto } from './dto/page-quotation.res.dto.js';
+import { QuotationItemResDto } from './dto/quotation-item.res.dto.js';
+import { QuotationResDto } from './dto/quotation.res.dto.js';
+import { CancelQuotationReqDto } from './dto/cancel-quotation.req.dto.js';
+import { RejectQuotationReqDto } from './dto/reject-quotation.req.dto.js';
+import { UpdateQuotationReqDto } from './dto/update-quotation.req.dto.js';
+import { GetQuotationLastPurchasesReqDto } from './dto/get-quotation-last-purchases.req.dto.js';
+import { QuotationLastPurchaseResDto } from './dto/quotation-last-purchase.res.dto.js';
+import { lastPurchaseQuery } from './purchase-quotations.query.js';
+import { FilesService } from '../files/files.service.js';
 
 type QuotationAllocationDetail = PurchaseQuotationItemAllocationSelect & {
   purchaseRequest: PurchaseRequestSelect;

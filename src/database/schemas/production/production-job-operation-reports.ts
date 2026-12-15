@@ -9,9 +9,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { users } from '../identity-access/users';
-import { productionJobOperations } from './production-job-operations';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { users } from '../identity-access/users.js';
+import { productionJobOperations } from './production-job-operations.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Nhật ký từng lần báo cáo hoàn thành của một công đoạn (`production_job_operations`),

@@ -9,10 +9,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { orderItems } from '../orders/order-items';
-import { users } from '../identity-access/users';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { orderItems } from '../orders/order-items.js';
+import { users } from '../identity-access/users.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** `_IN`/`RECEIPT` cộng tồn, `_OUT`/`ISSUE` trừ tồn — dấu bắt buộc khớp `type` (DB CHECK
  * `chk_inventory_transactions_quantity_sign`). `TRANSFER_IN`/`TRANSFER_OUT` là chỗ cắm cho chuyển

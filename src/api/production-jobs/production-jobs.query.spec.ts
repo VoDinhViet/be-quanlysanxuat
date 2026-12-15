@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import {
   OperationType,
   ProductionJobBomItemType,
@@ -6,19 +8,19 @@ import {
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   closeJobIfFinalAssemblyDone,
   countPendingJobOperations,
   recomputeOutsourcedOperationProgress,
-} from './production-jobs.query';
+} from './production-jobs.query.js';
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-jest.mock('../../common/utils/time', () => ({
-  ...jest.requireActual<object>('../../common/utils/time'),
-  vnToday: jest.fn(() => new Date('2026-12-06T00:00:00Z')),
+vi.mock('../../common/utils/time.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/time.js')),
+  vnToday: vi.fn(() => new Date('2026-12-06T00:00:00Z')),
 }));
 
 // Chỉ phần quyết định theo kết quả đếm/cộng và những gì được ghi. Việc đếm công đoạn FG chưa xong,
@@ -33,15 +35,15 @@ function buildTx(selectResults: unknown[]) {
   const updates: { table: unknown; values: unknown }[] = [];
 
   const tx = {
-    select: jest.fn(() => chain(queue.shift())),
-    update: jest.fn((table: unknown) => ({
-      set: jest.fn((values: unknown) => {
+    select: vi.fn(() => chain(queue.shift())),
+    update: vi.fn((table: unknown) => ({
+      set: vi.fn((values: unknown) => {
         updates.push({ table, values });
         return chain(queue.shift());
       }),
     })),
-    insert: jest.fn((table: unknown) => ({
-      values: jest.fn((values: unknown) => {
+    insert: vi.fn((table: unknown) => ({
+      values: vi.fn((values: unknown) => {
         inserts.push({ table, values });
         return chain(undefined);
       }),

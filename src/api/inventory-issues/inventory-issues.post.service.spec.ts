@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   inventoryIssueFiles,
@@ -14,26 +15,28 @@ import {
   InventoryTransactionType,
   outboundOrders,
   OutboundOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { FilesService } from '../files/files.service';
-import { hasPendingIqcForItems } from '../iqc/iqc.query';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { closeOrdersIfFullyDelivered } from '../outbound-orders/outbound-orders.query';
-import { InventoryIssuesService } from './inventory-issues.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { FilesService } from '../files/files.service.js';
+import { hasPendingIqcForItems } from '../iqc/iqc.query.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { closeOrdersIfFullyDelivered } from '../outbound-orders/outbound-orders.query.js';
+import { InventoryIssuesService } from './inventory-issues.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../iqc/iqc.query', () => ({
-  ...jest.requireActual<object>('../iqc/iqc.query'),
-  hasPendingIqcForItems: jest.fn(),
+vi.mock('../iqc/iqc.query.js', async () => ({
+  ...(await vi.importActual<object>('../iqc/iqc.query.js')),
+  hasPendingIqcForItems: vi.fn(),
 }));
-jest.mock('../outbound-orders/outbound-orders.query', () => ({
-  ...jest.requireActual<object>('../outbound-orders/outbound-orders.query'),
-  closeOrdersIfFullyDelivered: jest.fn(),
+vi.mock('../outbound-orders/outbound-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../outbound-orders/outbound-orders.query.js',
+  )),
+  closeOrdersIfFullyDelivered: vi.fn(),
 }));
 
 const issueId = 'issue-id';
@@ -58,20 +61,20 @@ const issueLines = [
 
 describe('InventoryIssuesService post and cancel', () => {
   let service: InventoryIssuesService;
-  let postDocument: jest.Mock;
-  let linkFiles: jest.Mock;
-  let findIssueLines: jest.Mock;
+  let postDocument: Mock;
+  let linkFiles: Mock;
+  let findIssueLines: Mock;
   let lockModes: unknown[];
   let selectResults: unknown[][];
   let tx: {
-    select: jest.Mock;
-    update: jest.Mock;
-    insert: jest.Mock;
-    query: { inventoryIssueItems: { findMany: jest.Mock } };
+    select: Mock;
+    update: Mock;
+    insert: Mock;
+    query: { inventoryIssueItems: { findMany: Mock } };
   };
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
-  let mockDb: { transaction: jest.Mock };
+  let setValues: Mock;
+  let insertValues: Mock;
+  let mockDb: { transaction: Mock };
 
   // Một `tx.select`: `.where()` đọc thẳng được, `.for('update')` ghi lại chế độ khoá.
   const selectOf = (selected: unknown[]) => ({
@@ -129,25 +132,25 @@ describe('InventoryIssuesService post and cancel', () => {
 
   beforeEach(async () => {
     lockModes = [];
-    postDocument = jest.fn().mockResolvedValue(undefined);
-    linkFiles = jest.fn().mockResolvedValue(undefined);
-    findIssueLines = jest.fn().mockResolvedValue(issueLines);
-    setValues = jest.fn(() => ({ where: () => Promise.resolve(undefined) }));
-    insertValues = jest.fn().mockResolvedValue(undefined);
+    postDocument = vi.fn().mockResolvedValue(undefined);
+    linkFiles = vi.fn().mockResolvedValue(undefined);
+    findIssueLines = vi.fn().mockResolvedValue(issueLines);
+    setValues = vi.fn(() => ({ where: () => Promise.resolve(undefined) }));
+    insertValues = vi.fn().mockResolvedValue(undefined);
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
       query: { inventoryIssueItems: { findMany: findIssueLines } },
     };
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    (hasPendingIqcForItems as jest.Mock).mockReset();
-    (hasPendingIqcForItems as jest.Mock).mockResolvedValue(false);
-    (closeOrdersIfFullyDelivered as jest.Mock).mockReset();
+    (hasPendingIqcForItems as Mock).mockReset();
+    (hasPendingIqcForItems as Mock).mockResolvedValue(false);
+    (closeOrdersIfFullyDelivered as Mock).mockReset();
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -207,7 +210,7 @@ describe('InventoryIssuesService post and cancel', () => {
     describe('PRODUCTION issues', () => {
       it('rejects with E203 while an item still has a pending IQC', async () => {
         queueSelects(storedIssue({ issueType: InventoryIssueType.PRODUCTION }));
-        (hasPendingIqcForItems as jest.Mock).mockResolvedValue(true);
+        (hasPendingIqcForItems as Mock).mockResolvedValue(true);
 
         const failure = await errorOf(
           service.postInventoryIssue(issueId, {}, userId),
@@ -412,7 +415,7 @@ describe('InventoryIssuesService post and cancel', () => {
         storedIssue({ outboundOrderId, issueDate: new Date('2026-11-01') });
 
       afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
       });
 
       it('locks the delivery order before the issue', async () => {
@@ -460,7 +463,7 @@ describe('InventoryIssuesService post and cancel', () => {
       });
 
       it('dates the ledger entry and the issue by the real posting day, not the approval day', async () => {
-        jest.useFakeTimers({ now: new Date('2026-12-05T08:00:00Z') });
+        vi.useFakeTimers({ now: new Date('2026-12-05T08:00:00Z') });
         queueSelects(deliveryIssue(), {
           status: OutboundOrderStatus.PENDING_DELIVERY,
         });
@@ -493,8 +496,7 @@ describe('InventoryIssuesService post and cancel', () => {
           'order-item-2',
         ]);
         expect(postDocument.mock.invocationCallOrder[0]).toBeLessThan(
-          (closeOrdersIfFullyDelivered as jest.Mock).mock
-            .invocationCallOrder[0],
+          (closeOrdersIfFullyDelivered as Mock).mock.invocationCallOrder[0],
         );
       });
     });

@@ -1,10 +1,10 @@
-import { ItemStatus, ItemType } from '../../../database/schemas';
+import { ItemStatus, ItemType } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { ToArrayFromCsv } from '../../../decorators/transform.decorators';
+} from '../../../decorators/field.decorators.js';
+import { ToArrayFromCsv } from '../../../decorators/transform.decorators.js';
 
 export class ExportItemsReqDto {
   @StringFieldOptional()

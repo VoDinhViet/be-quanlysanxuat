@@ -10,25 +10,25 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { AssignRoleReqDto } from './dto/assign-role.req.dto';
-import { CreateUserReqDto } from './dto/create-user.req.dto';
-import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto';
-import { CurrentUserResDto } from './dto/current-user.res.dto';
-import { ExportUsersReqDto } from './dto/export-users.req.dto';
-import { GetUserOptionsReqDto } from './dto/get-user-options.req.dto';
-import { GetUsersReqDto } from './dto/get-users.req.dto';
-import { PageUserResDto } from './dto/page-user.res.dto';
-import { UpdateUserReqDto } from './dto/update-user.req.dto';
-import { UserRefResDto } from './dto/user-ref.res.dto';
-import { UserResDto } from './dto/user.res.dto';
-import { UsersService } from './users.service';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { AssignRoleReqDto } from './dto/assign-role.req.dto.js';
+import { CreateUserReqDto } from './dto/create-user.req.dto.js';
+import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto.js';
+import { CurrentUserResDto } from './dto/current-user.res.dto.js';
+import { ExportUsersReqDto } from './dto/export-users.req.dto.js';
+import { GetUserOptionsReqDto } from './dto/get-user-options.req.dto.js';
+import { GetUsersReqDto } from './dto/get-users.req.dto.js';
+import { PageUserResDto } from './dto/page-user.res.dto.js';
+import { UpdateUserReqDto } from './dto/update-user.req.dto.js';
+import { UserRefResDto } from './dto/user-ref.res.dto.js';
+import { UserResDto } from './dto/user.res.dto.js';
+import { UsersService } from './users.service.js';
 
 @ApiTags('Users')
 @Controller('users')

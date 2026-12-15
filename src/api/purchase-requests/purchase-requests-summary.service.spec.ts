@@ -1,13 +1,14 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { chainable } from '../../test-utils/chainable-mock';
-import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
 describe('PurchaseRequestsSummaryService', () => {
   let service: PurchaseRequestsSummaryService;
-  let limit: jest.Mock;
-  let mockDb: { select: jest.Mock };
+  let limit: Mock;
+  let mockDb: { select: Mock };
 
   beforeEach(async () => {
     const stuckPurchaseRequests = [
@@ -20,7 +21,7 @@ describe('PurchaseRequestsSummaryService', () => {
         unorderedQuantity: 15,
       },
     ];
-    limit = jest.fn(() => Promise.resolve(stuckPurchaseRequests));
+    limit = vi.fn(() => Promise.resolve(stuckPurchaseRequests));
     // Chuỗi của truy vấn chính kết thúc ở `.limit()`; truy vấn con `ordered` chỉ cần `.as()`.
     const orderedSubquery: unknown = chainable([]);
     const mainQuery: Record<string, unknown> = {};
@@ -32,11 +33,11 @@ describe('PurchaseRequestsSummaryService', () => {
       'groupBy',
       'orderBy',
     ]) {
-      mainQuery[step] = jest.fn(() => mainQuery);
+      mainQuery[step] = vi.fn(() => mainQuery);
     }
     mainQuery.limit = limit;
     mockDb = {
-      select: jest
+      select: vi
         .fn()
         .mockReturnValueOnce(orderedSubquery)
         .mockReturnValueOnce(mainQuery),

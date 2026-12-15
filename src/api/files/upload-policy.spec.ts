@@ -1,5 +1,5 @@
-import { FileKind, UploadType } from '../../database/schemas';
-import { uploadPolicies } from './upload-policy';
+import { FileKind, UploadType } from '../../database/schemas/index.js';
+import { uploadPolicies } from './upload-policy.js';
 
 describe('uploadPolicies', () => {
   it('has a policy for every upload type and nothing else', () => {

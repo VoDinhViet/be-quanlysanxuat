@@ -1,6 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { SupplierStatus, SupplierType } from '../../../database/schemas';
+import {
+  SupplierStatus,
+  SupplierType,
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -10,15 +13,15 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { CountryRefResDto } from './country-ref.res.dto';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { SupplierFileResDto } from './supplier-file.res.dto';
-import { SupplierGroupRefResDto } from './supplier-group-ref.res.dto';
-import { SupplierPaymentResDto } from './supplier-payment.res.dto';
-import { SupplierRepresentativeResDto } from './supplier-representative.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { CountryRefResDto } from './country-ref.res.dto.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { SupplierFileResDto } from './supplier-file.res.dto.js';
+import { SupplierGroupRefResDto } from './supplier-group-ref.res.dto.js';
+import { SupplierPaymentResDto } from './supplier-payment.res.dto.js';
+import { SupplierRepresentativeResDto } from './supplier-representative.res.dto.js';
 
 @Exclude()
 export class PageSupplierResDto {

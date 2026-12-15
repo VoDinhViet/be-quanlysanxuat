@@ -2,11 +2,11 @@ import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
-import type { ErrorDetailDto } from '../../common/dto/error-detail.dto';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   InventoryAdjustmentReason,
   InventoryAdjustmentType,
@@ -15,19 +15,19 @@ import {
   ItemStatus,
   ItemType,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service';
-import { ImportInventorySupplyRowReqDto } from './dto/import-inventory-supply-row.req.dto';
-import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto';
-import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service.js';
+import { ImportInventorySupplyRowReqDto } from './dto/import-inventory-supply-row.req.dto.js';
+import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto.js';
+import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto.js';
 import {
   INVENTORY_IMPORT_MAX_ROWS,
   INVENTORY_IMPORT_TEMPLATE_COLUMNS,
   INVENTORY_IMPORT_TEMPLATE_NAME,
   parseActualQuantity,
   roundQuantity,
-} from './inventory-supply.import';
+} from './inventory-supply.import.js';
 
 type ImportCandidateItem = {
   id: string;

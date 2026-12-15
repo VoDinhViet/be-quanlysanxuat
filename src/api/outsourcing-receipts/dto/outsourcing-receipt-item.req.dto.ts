@@ -3,7 +3,7 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class OutsourcingReceiptItemReqDto {
   @UUIDField({

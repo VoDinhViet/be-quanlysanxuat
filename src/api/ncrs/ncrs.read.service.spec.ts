@@ -1,38 +1,39 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { NcrStatus, ncrs } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import type { QueryMockArgs } from '../../test-utils/chainable-mock';
-import { buildJobPlan } from '../production-jobs/production-job-snapshot.query';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { GetNcrsReqDto } from './dto/get-ncrs.req.dto';
-import { NcrDetailResDto } from './dto/ncr-detail.res.dto';
-import { NcrOperationResDto } from './dto/ncr-operation.res.dto';
-import { NcrResDto } from './dto/ncr.res.dto';
-import { getNcrTrace } from './ncrs.query';
-import { NcrsService } from './ncrs.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { NcrStatus, ncrs } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import type { QueryMockArgs } from '../../test-utils/chainable-mock.js';
+import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
+import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
+import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
+import { NcrResDto } from './dto/ncr.res.dto.js';
+import { getNcrTrace } from './ncrs.query.js';
+import { NcrsService } from './ncrs.service.js';
 
-// `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../production-jobs/production-jobs.service', () => ({
+// `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
-jest.mock('../production-jobs/production-job-snapshot.query', () => ({
-  buildJobPlan: jest.fn(),
+vi.mock('../production-jobs/production-job-snapshot.query.js', () => ({
+  buildJobPlan: vi.fn(),
 }));
-jest.mock('./ncrs.query', () => ({
-  getNcrTrace: jest.fn(),
-  getNcrRequestedReinspectionQty: jest.fn(),
+vi.mock('./ncrs.query.js', () => ({
+  getNcrTrace: vi.fn(),
+  getNcrRequestedReinspectionQty: vi.fn(),
 }));
-jest.mock('../oqc/oqc.query', () => ({
-  generateOqcCode: jest.fn(),
-  getJobFinalOperation: jest.fn(),
+vi.mock('../oqc/oqc.query.js', () => ({
+  generateOqcCode: vi.fn(),
+  getJobFinalOperation: vi.fn(),
 }));
 
 const ncrId = 'ncr-id';
@@ -62,17 +63,17 @@ const listedNcr = (overrides: Record<string, unknown> = {}) => ({
 
 describe('NcrsService reads', () => {
   let service: NcrsService;
-  let findNcr: jest.Mock;
-  let findNcrs: jest.Mock;
+  let findNcr: Mock;
+  let findNcrs: Mock;
   let mockDb: {
-    select: jest.Mock;
-    query: { ncrs: { findFirst: jest.Mock; findMany: jest.Mock } };
+    select: Mock;
+    query: { ncrs: { findFirst: Mock; findMany: Mock } };
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    findNcr = jest.fn();
-    findNcrs = jest.fn().mockResolvedValue([]);
+    vi.clearAllMocks();
+    findNcr = vi.fn();
+    findNcrs = vi.fn().mockResolvedValue([]);
     mockDb = {
       select: chainableMock([{ total: 0 }]),
       query: { ncrs: { findFirst: findNcr, findMany: findNcrs } },
@@ -82,7 +83,7 @@ describe('NcrsService reads', () => {
       providers: [
         NcrsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: ProductionJobsService, useValue: { createJobs: jest.fn() } },
+        { provide: ProductionJobsService, useValue: { createJobs: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(NcrsService);
@@ -176,7 +177,7 @@ describe('NcrsService reads', () => {
     };
 
     beforeEach(() => {
-      (getNcrTrace as jest.Mock).mockResolvedValue(trace);
+      (getNcrTrace as Mock).mockResolvedValue(trace);
     });
 
     it('rejects an unknown NCR with 404 E300 and does not read the trace', async () => {
@@ -256,12 +257,11 @@ describe('NcrsService reads', () => {
 
     it('plans a hypothetical one-unit job of the NCR item, without any write', async () => {
       findNcr.mockResolvedValue({ id: ncrId, itemId });
-      (buildJobPlan as jest.Mock).mockResolvedValue({ operations: [] });
+      (buildJobPlan as Mock).mockResolvedValue({ operations: [] });
 
       await service.getNcrOperations(ncrId);
 
-      const [dbArg, jobArg] = (buildJobPlan as jest.Mock).mock
-        .calls[0] as unknown[];
+      const [dbArg, jobArg] = (buildJobPlan as Mock).mock.calls[0] as unknown[];
       expect(dbArg).toBe(mockDb);
       expect(jobArg).toMatchObject({ itemId, quantity: 1 });
       expect(typeof (jobArg as { id: string }).id).toBe('string');
@@ -269,7 +269,7 @@ describe('NcrsService reads', () => {
 
     it('lists each master operation once even when several BOM nodes use it', async () => {
       findNcr.mockResolvedValue({ id: ncrId, itemId });
-      (buildJobPlan as jest.Mock).mockResolvedValue({
+      (buildJobPlan as Mock).mockResolvedValue({
         operations: [
           { operationId: 'op-cut', code: 'CUT', name: 'Cắt', bomNode: 'a' },
           { operationId: 'op-weld', code: 'WELD', name: 'Hàn', bomNode: 'a' },
@@ -293,7 +293,7 @@ describe('NcrsService reads', () => {
 
     it('returns an empty list for a product that has no BOM', async () => {
       findNcr.mockResolvedValue({ id: ncrId, itemId });
-      (buildJobPlan as jest.Mock).mockResolvedValue({ operations: [] });
+      (buildJobPlan as Mock).mockResolvedValue({ operations: [] });
 
       expect(await service.getNcrOperations(ncrId)).toEqual([]);
     });

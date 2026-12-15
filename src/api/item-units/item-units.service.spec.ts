@@ -1,10 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { ItemUnitsService } from './item-units.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { ItemUnitsService } from './item-units.service.js';
 
 const itemId = 'item-id';
 const baseUnitId = 'base-unit-id';
@@ -22,39 +23,39 @@ const postgresError = (code: string) =>
 
 describe('ItemUnitsService', () => {
   let service: ItemUnitsService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
-  let updateWhere: jest.Mock;
-  let deleteWhere: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
+  let updateWhere: Mock;
+  let deleteWhere: Mock;
   let mockDb: {
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
     query: {
-      items: { findFirst: jest.Mock };
-      units: { findFirst: jest.Mock };
-      itemUnits: { findFirst: jest.Mock; findMany: jest.Mock };
+      items: { findFirst: Mock };
+      units: { findFirst: Mock };
+      itemUnits: { findFirst: Mock; findMany: Mock };
     };
   };
 
   beforeEach(async () => {
-    insertedValues = jest.fn().mockResolvedValue(undefined);
-    updateWhere = jest.fn().mockResolvedValue(undefined);
-    updatedValues = jest.fn(() => ({ where: updateWhere }));
-    deleteWhere = jest.fn().mockResolvedValue(undefined);
+    insertedValues = vi.fn().mockResolvedValue(undefined);
+    updateWhere = vi.fn().mockResolvedValue(undefined);
+    updatedValues = vi.fn(() => ({ where: updateWhere }));
+    deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
-      delete: jest.fn(() => ({ where: deleteWhere })),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
       query: {
         // Mặc định: item còn sống, đơn vị phụ tồn tại, item chưa khai báo đơn vị phụ nào.
         items: {
-          findFirst: jest.fn().mockResolvedValue({ unitId: baseUnitId }),
+          findFirst: vi.fn().mockResolvedValue({ unitId: baseUnitId }),
         },
-        units: { findFirst: jest.fn().mockResolvedValue({ id: 'unit' }) },
+        units: { findFirst: vi.fn().mockResolvedValue({ id: 'unit' }) },
         itemUnits: {
-          findFirst: jest.fn().mockResolvedValue({ itemId }),
-          findMany: jest.fn().mockResolvedValue([]),
+          findFirst: vi.fn().mockResolvedValue({ itemId }),
+          findMany: vi.fn().mockResolvedValue([]),
         },
       },
     };

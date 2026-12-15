@@ -1,13 +1,13 @@
 import { and, eq, inArray, isNotNull, sql, type SQLWrapper } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryTransactions,
   OutboundOrderInvoiceStatus,
   outboundOrderItems,
   outboundOrders,
   OutboundOrderStatus,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** SL đã xuất/giao thật theo từng dòng đơn — cùng logic `InventoryService.deliveredSubquery`
  * (`src/api/inventory/inventory.service.ts`), copy có chủ ý vì khác domain tiêu thụ (cùng quy ước

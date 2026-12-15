@@ -1,1 +1,1 @@
-export * from './pending-order.type';
+export * from './pending-order.type.js';

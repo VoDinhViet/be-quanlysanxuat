@@ -1,11 +1,11 @@
-import { PaymentTerm } from '../../../database/schemas';
+import { PaymentTerm } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   NumberFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class UpdatePurchaseOrderReqDto {
   @DateFieldOptional({ description: 'Ngày giao dự kiến' })

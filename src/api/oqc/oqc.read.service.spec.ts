@@ -1,41 +1,42 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { XLSX_MIME } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   QualityEvidenceKind,
   QualityInspectionStatus,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
 import {
   getNcrRefById,
   getNcrRefsByQualityInspectionId,
-} from '../ncrs/ncrs.query';
-import { GetOqcsReqDto } from './dto/get-oqcs.req.dto';
-import { OQC_EXPORT_COLUMNS } from './oqc.export';
-import { OqcService } from './oqc.service';
+} from '../ncrs/ncrs.query.js';
+import { GetOqcsReqDto } from './dto/get-oqcs.req.dto.js';
+import { OQC_EXPORT_COLUMNS } from './oqc.export.js';
+import { OqcService } from './oqc.service.js';
 
-jest.mock('./oqc.query');
-jest.mock('../inventory-receipts/inventory-receipts.write');
-jest.mock('../iqc/iqc.write');
-jest.mock('../ncrs/ncrs.query');
-jest.mock('../ncrs/ncrs.write');
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
-jest.mock('../../common/utils/excel', () => ({
-  ...jest.requireActual<object>('../../common/utils/excel'),
-  buildXlsxBuffer: jest.fn(),
+vi.mock('./oqc.query.js');
+vi.mock('../inventory-receipts/inventory-receipts.write.js');
+vi.mock('../iqc/iqc.write.js');
+vi.mock('../ncrs/ncrs.query.js');
+vi.mock('../ncrs/ncrs.write.js');
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
+vi.mock('../../common/utils/excel.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/excel.js')),
+  buildXlsxBuffer: vi.fn(),
 }));
-jest.mock('../../common/utils/time', () => ({
-  ...jest.requireActual<object>('../../common/utils/time'),
-  getFileTimestamp: jest.fn(() => '20261201-0800'),
+vi.mock('../../common/utils/time.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/time.js')),
+  getFileTimestamp: vi.fn(() => '20261201-0800'),
 }));
 
-import { buildXlsxBuffer } from '../../common/utils/excel';
+import { buildXlsxBuffer } from '../../common/utils/excel.js';
 
 const oqcId = 'oqc-id';
 const ncrId = 'ncr-id';
@@ -55,8 +56,8 @@ const detailRow = (overrides: Record<string, unknown> = {}) => ({
 describe('OqcService reading', () => {
   let service: OqcService;
   let mockDb: {
-    select: jest.Mock;
-    query: { qualityInspectionResults: { findFirst: jest.Mock } };
+    select: Mock;
+    query: { qualityInspectionResults: { findFirst: Mock } };
   };
 
   const errorOf = async (promise: Promise<unknown>) => {
@@ -76,22 +77,22 @@ describe('OqcService reading', () => {
   beforeEach(async () => {
     mockDb = {
       select: chainableMock([]),
-      query: { qualityInspectionResults: { findFirst: jest.fn() } },
+      query: { qualityInspectionResults: { findFirst: vi.fn() } },
     };
-    jest.mocked(getNcrRefsByQualityInspectionId).mockResolvedValue([]);
-    jest.mocked(getNcrRefById).mockResolvedValue(null as never);
+    vi.mocked(getNcrRefsByQualityInspectionId).mockResolvedValue([]);
+    vi.mocked(getNcrRefById).mockResolvedValue(null as never);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         OqcService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(OqcService);
   });
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => vi.clearAllMocks());
 
   describe('getOqcs', () => {
     it('runs the page query and the count query', async () => {
@@ -158,11 +159,9 @@ describe('OqcService reading', () => {
     });
 
     it('lists the NCRs spawned by this OQC', async () => {
-      jest
-        .mocked(getNcrRefsByQualityInspectionId)
-        .mockResolvedValue([
-          { id: 'spawned-ncr-id', code: 'NCR-2026-00001' } as never,
-        ]);
+      vi.mocked(getNcrRefsByQualityInspectionId).mockResolvedValue([
+        { id: 'spawned-ncr-id', code: 'NCR-2026-00001' } as never,
+      ]);
 
       const oqc = await service.getOqc(oqcId);
 
@@ -182,9 +181,10 @@ describe('OqcService reading', () => {
 
     it('returns the NCR the OQC re-inspects', async () => {
       mockDb.select = chainableMock([detailRow({ ncrId })]);
-      jest
-        .mocked(getNcrRefById)
-        .mockResolvedValue({ id: ncrId, code: 'NCR-2026-00002' } as never);
+      vi.mocked(getNcrRefById).mockResolvedValue({
+        id: ncrId,
+        code: 'NCR-2026-00002',
+      } as never);
 
       const oqc = await service.getOqc(oqcId);
 
@@ -259,8 +259,8 @@ describe('OqcService reading', () => {
 
     beforeEach(() => {
       selectCalls = [];
-      mockDb.select = jest.fn(() => recordingChain(exportedRows));
-      jest.mocked(buildXlsxBuffer).mockResolvedValue(Buffer.from('xlsx'));
+      mockDb.select = vi.fn(() => recordingChain(exportedRows));
+      vi.mocked(buildXlsxBuffer).mockResolvedValue(Buffer.from('xlsx'));
     });
 
     it('builds the OQC sheet from the queried rows and the OQC columns', async () => {

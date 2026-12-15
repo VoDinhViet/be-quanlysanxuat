@@ -1,8 +1,8 @@
 import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { users } from '../identity-access/users';
-import { paymentRequests } from './payment-requests';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { users } from '../identity-access/users.js';
+import { paymentRequests } from './payment-requests.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** Mốc ghi log của một yêu cầu thanh toán — 1 dòng đời chỉ rời PENDING đúng 1 lần (PAID hoặc
  * CANCELLED), cộng mốc CREATED lúc tự sinh và mỗi lần PO đổi tiền tạm ứng khi còn PENDING. */

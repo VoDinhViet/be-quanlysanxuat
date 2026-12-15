@@ -1,20 +1,21 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { ProductionOrdersService } from '../production-orders/production-orders.service';
-import { OrdersService } from './orders.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { ProductionOrdersService } from '../production-orders/production-orders.service.js';
+import { OrdersService } from './orders.service.js';
 
 // `chainable` trả `any` vì không thể kiểu hoá chuỗi vô hạn; ép về `unknown` để lint không báo rò.
 const chain = (queryRecords: unknown): unknown => chainable(queryRecords);
 
-// puppeteer chỉ có bản ESM nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// puppeteer chỉ có bản ESM nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class PdfRendererService {},
 }));
 
@@ -23,8 +24,8 @@ const MAX_SUMMARY_PDF_ORDERS = 1_000;
 
 describe('OrdersService (exports)', () => {
   let service: OrdersService;
-  let mockDb: { select: jest.Mock };
-  let pdfRendererService: { render: jest.Mock };
+  let mockDb: { select: Mock };
+  let pdfRendererService: { render: Mock };
 
   const selectReturns = (...queryRecordSets: unknown[][]) => {
     for (const queryRecords of queryRecordSets) {
@@ -41,9 +42,9 @@ describe('OrdersService (exports)', () => {
   };
 
   beforeEach(async () => {
-    mockDb = { select: jest.fn() };
+    mockDb = { select: vi.fn() };
     pdfRendererService = {
-      render: jest.fn().mockResolvedValue(Buffer.from('%PDF')),
+      render: vi.fn().mockResolvedValue(Buffer.from('%PDF')),
     };
 
     const moduleRef = await Test.createTestingModule({

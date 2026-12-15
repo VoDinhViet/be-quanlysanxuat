@@ -1,10 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { PermissionsService } from '../auth/permissions.service';
-import { RolesService } from './roles.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { RolesService } from './roles.service.js';
 
 const actorCredentialId = 'actor-credential-id';
 const roleId = 'role-id';
@@ -20,30 +21,30 @@ const storedRole = {
 
 describe('RolesService', () => {
   let service: RolesService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
   let mockDb: {
     query: {
-      roles: { findFirst: jest.Mock; findMany: jest.Mock };
-      credentials: { findFirst: jest.Mock };
+      roles: { findFirst: Mock; findMany: Mock };
+      credentials: { findFirst: Mock };
     };
-    insert: jest.Mock;
-    update: jest.Mock;
+    insert: Mock;
+    update: Mock;
   };
-  let permissionsService: { getPermissionCodes: jest.Mock };
+  let permissionsService: { getPermissionCodes: Mock };
 
   beforeEach(async () => {
-    insertedValues = jest.fn().mockResolvedValue(undefined);
-    updatedValues = jest.fn(() => ({ where: jest.fn() }));
+    insertedValues = vi.fn().mockResolvedValue(undefined);
+    updatedValues = vi.fn(() => ({ where: vi.fn() }));
     mockDb = {
       query: {
-        roles: { findFirst: jest.fn(), findMany: jest.fn() },
-        credentials: { findFirst: jest.fn() },
+        roles: { findFirst: vi.fn(), findMany: vi.fn() },
+        credentials: { findFirst: vi.fn() },
       },
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
     };
-    permissionsService = { getPermissionCodes: jest.fn() };
+    permissionsService = { getPermissionCodes: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

@@ -1,33 +1,34 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   ProductionJobLogAction,
   productionJobLogs,
   productionJobs,
-} from '../../database/schemas';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service';
-import { UsersService } from '../users/users.service';
-import { createJobSnapshot } from './production-job-snapshot.query';
-import { ProductionJobsService } from './production-jobs.service';
+} from '../../database/schemas/index.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
+import { UsersService } from '../users/users.service.js';
+import { createJobSnapshot } from './production-job-snapshot.query.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../purchase-requests/purchase-requests.service', () => ({
+vi.mock('../purchase-requests/purchase-requests.service.js', () => ({
   PurchaseRequestsService: class {},
 }));
-jest.mock('../users/users.service', () => ({ UsersService: class {} }));
-jest.mock('../oqc/oqc.query', () => ({ getOqcRequestableQuantity: jest.fn() }));
-jest.mock('../inventory/available-quantity.query', () => ({
-  availableQuantityByItemSubquery: jest.fn(),
-  getAvailableQuantities: jest.fn(),
+vi.mock('../users/users.service.js', () => ({ UsersService: class {} }));
+vi.mock('../oqc/oqc.query.js', () => ({ getOqcRequestableQuantity: vi.fn() }));
+vi.mock('../inventory/available-quantity.query.js', () => ({
+  availableQuantityByItemSubquery: vi.fn(),
+  getAvailableQuantities: vi.fn(),
 }));
-jest.mock('./production-job-snapshot.query', () => ({
-  createJobSnapshot: jest.fn(),
-  clearJobSnapshot: jest.fn(),
+vi.mock('./production-job-snapshot.query.js', () => ({
+  createJobSnapshot: vi.fn(),
+  clearJobSnapshot: vi.fn(),
 }));
 
 const userId = 'approver-user-id';
@@ -41,21 +42,21 @@ type InsertedJob = {
 
 describe('ProductionJobsService createJobs', () => {
   let service: ProductionJobsService;
-  let tx: { insert: jest.Mock };
-  let jobValues: jest.Mock;
-  let logValues: jest.Mock;
-  let returningJobs: jest.Mock;
+  let tx: { insert: Mock };
+  let jobValues: Mock;
+  let logValues: Mock;
+  let returningJobs: Mock;
 
   const insertedJobs = () =>
     (jobValues.mock.calls[0] as unknown[])[0] as InsertedJob[];
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    returningJobs = jest.fn();
-    jobValues = jest.fn(() => ({ returning: returningJobs }));
-    logValues = jest.fn();
+    vi.clearAllMocks();
+    returningJobs = vi.fn();
+    jobValues = vi.fn(() => ({ returning: returningJobs }));
+    logValues = vi.fn();
     tx = {
-      insert: jest.fn((table: unknown) => ({
+      insert: vi.fn((table: unknown) => ({
         values: table === productionJobs ? jobValues : logValues,
       })),
     };
@@ -73,7 +74,7 @@ describe('ProductionJobsService createJobs', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   const create = (
@@ -126,9 +127,9 @@ describe('ProductionJobsService createJobs', () => {
   describe('job code', () => {
     it('numbers the jobs of one production order in order, padded to 3 digits', async () => {
       returningJobs.mockResolvedValue([]);
-      jest.useFakeTimers({
+      vi.useFakeTimers({
         now: new Date('2026-12-05T03:00:00Z'),
-        doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+        toFake: ['Date'],
       });
 
       await create(
@@ -148,9 +149,9 @@ describe('ProductionJobsService createJobs', () => {
 
     it('pads a short production order number to 5 digits and drops the letters', async () => {
       returningJobs.mockResolvedValue([]);
-      jest.useFakeTimers({
+      vi.useFakeTimers({
         now: new Date('2026-12-05T03:00:00Z'),
-        doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+        toFake: ['Date'],
       });
 
       await create(new Map([['finished-good-1', 1]]), {
@@ -163,9 +164,9 @@ describe('ProductionJobsService createJobs', () => {
 
     it('takes the year in Vietnam time, which is already next year at 18:00 UTC', async () => {
       returningJobs.mockResolvedValue([]);
-      jest.useFakeTimers({
+      vi.useFakeTimers({
         now: new Date('2026-12-31T18:00:00Z'),
-        doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+        toFake: ['Date'],
       });
 
       await create(new Map([['finished-good-1', 1]]));
@@ -238,13 +239,13 @@ describe('ProductionJobsService createJobs', () => {
         },
       ]);
       expect(
-        (createJobSnapshot as jest.Mock).mock.invocationCallOrder[1],
+        (createJobSnapshot as Mock).mock.invocationCallOrder[1],
       ).toBeLessThan(logValues.mock.invocationCallOrder[0]);
     });
 
     it('writes no log when the snapshot of a job fails', async () => {
       returningJobs.mockResolvedValue(createdJobs);
-      (createJobSnapshot as jest.Mock).mockRejectedValueOnce(
+      (createJobSnapshot as Mock).mockRejectedValueOnce(
         new Error('snapshot failed'),
       );
 

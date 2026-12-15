@@ -1,9 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import { FulfillmentType } from '../../../database/schemas';
-import { CreateOutboundOrderReqDto } from './create-outbound-order.req.dto';
-import { UpdateOutboundOrderReqDto } from './update-outbound-order.req.dto';
+import { FulfillmentType } from '../../../database/schemas/index.js';
+import { CreateOutboundOrderReqDto } from './create-outbound-order.req.dto.js';
+import { UpdateOutboundOrderReqDto } from './update-outbound-order.req.dto.js';
 
 // Một phiếu xuất không dòng làm `insert ... values []` ném lỗi Drizzle và trả 500.
 describe('outbound order items', () => {

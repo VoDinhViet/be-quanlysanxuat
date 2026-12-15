@@ -6,9 +6,9 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { authSessions, refreshTokens } from '../../database/schemas';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { authSessions, refreshTokens } from '../../database/schemas/index.js';
 
 /**
  * Kho refresh token của `@nestjs/authentication` trên PostgreSQL: một "họ" token là một dòng

@@ -3,30 +3,30 @@ import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { hasFields } from '../../common/utils/object';
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { hasFields } from '../../common/utils/object.js';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customerContacts,
   customers,
   CustomerSelect,
   orders,
   outboundOrders,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { CustomerContactResDto } from './dto/customer-contact.res.dto';
-import { CustomerOptionResDto } from './dto/customer-option.res.dto';
-import { CustomerResDto } from './dto/customer.res.dto';
-import { CreateCustomerReqDto } from './dto/create-customer.req.dto';
-import { GetCustomerOptionsReqDto } from './dto/get-customer-options.req.dto';
-import { GetCustomersReqDto } from './dto/get-customers.req.dto';
-import { PageCustomerResDto } from './dto/page-customer.res.dto';
-import { UpdateCustomerReqDto } from './dto/update-customer.req.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { CustomerContactResDto } from './dto/customer-contact.res.dto.js';
+import { CustomerOptionResDto } from './dto/customer-option.res.dto.js';
+import { CustomerResDto } from './dto/customer.res.dto.js';
+import { CreateCustomerReqDto } from './dto/create-customer.req.dto.js';
+import { GetCustomerOptionsReqDto } from './dto/get-customer-options.req.dto.js';
+import { GetCustomersReqDto } from './dto/get-customers.req.dto.js';
+import { PageCustomerResDto } from './dto/page-customer.res.dto.js';
+import { UpdateCustomerReqDto } from './dto/update-customer.req.dto.js';
 
 @Injectable()
 export class CustomersService {

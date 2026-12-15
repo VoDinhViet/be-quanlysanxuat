@@ -10,24 +10,24 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CustomersSummaryService } from './customers-summary.service';
-import { CustomersService } from './customers.service';
-import { CustomerContactResDto } from './dto/customer-contact.res.dto';
-import { CustomerOptionResDto } from './dto/customer-option.res.dto';
-import { CustomerStatusStatResDto } from './dto/customer-status-stat.res.dto';
-import { CustomerResDto } from './dto/customer.res.dto';
-import { CreateCustomerReqDto } from './dto/create-customer.req.dto';
-import { GetCustomerStatusStatsReqDto } from './dto/get-customer-status-stats.req.dto';
-import { GetCustomerOptionsReqDto } from './dto/get-customer-options.req.dto';
-import { GetCustomersReqDto } from './dto/get-customers.req.dto';
-import { PageCustomerResDto } from './dto/page-customer.res.dto';
-import { UpdateCustomerReqDto } from './dto/update-customer.req.dto';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CustomersSummaryService } from './customers-summary.service.js';
+import { CustomersService } from './customers.service.js';
+import { CustomerContactResDto } from './dto/customer-contact.res.dto.js';
+import { CustomerOptionResDto } from './dto/customer-option.res.dto.js';
+import { CustomerStatusStatResDto } from './dto/customer-status-stat.res.dto.js';
+import { CustomerResDto } from './dto/customer.res.dto.js';
+import { CreateCustomerReqDto } from './dto/create-customer.req.dto.js';
+import { GetCustomerStatusStatsReqDto } from './dto/get-customer-status-stats.req.dto.js';
+import { GetCustomerOptionsReqDto } from './dto/get-customer-options.req.dto.js';
+import { GetCustomersReqDto } from './dto/get-customers.req.dto.js';
+import { PageCustomerResDto } from './dto/page-customer.res.dto.js';
+import { UpdateCustomerReqDto } from './dto/update-customer.req.dto.js';
 
 @ApiTags('Customers')
 @Controller('customers')

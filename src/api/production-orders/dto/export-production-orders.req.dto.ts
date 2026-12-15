@@ -1,10 +1,10 @@
-import { ProductionOrderStatus } from '../../../database/schemas';
+import { ProductionOrderStatus } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class ExportProductionOrdersReqDto {
   @StringFieldOptional()

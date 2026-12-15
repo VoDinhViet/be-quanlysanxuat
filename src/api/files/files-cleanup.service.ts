@@ -3,12 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { inArray } from 'drizzle-orm';
 
-import { AllConfigType } from '../../config/config.type';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { files } from '../../database/schemas';
-import { STORAGE_PROVIDER } from '../../storage/storage.constants';
-import type { StorageProvider } from '../../storage/storage-provider.interface';
+import { AllConfigType } from '../../config/config.type.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { files } from '../../database/schemas/index.js';
+import { STORAGE_PROVIDER } from '../../storage/storage.constants.js';
+import type { StorageProvider } from '../../storage/storage-provider.interface.js';
 
 /**
  * Deletes uploads that were never linked to an entity — the cost of the upload-then-link flow: a

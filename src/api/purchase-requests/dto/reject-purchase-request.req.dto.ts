@@ -1,4 +1,4 @@
-import { StringField } from '../../../decorators/field.decorators';
+import { StringField } from '../../../decorators/field.decorators.js';
 
 export class RejectPurchaseRequestReqDto {
   @StringField({ maxLength: 1000, description: 'Lý do từ chối' })

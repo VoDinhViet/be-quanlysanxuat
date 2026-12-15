@@ -5,11 +5,11 @@ import {
   NumberField,
   BooleanField,
   NumberFieldOptional,
-} from '../../../decorators/field.decorators';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 @Exclude()
 export class RequisitionLineResDto {

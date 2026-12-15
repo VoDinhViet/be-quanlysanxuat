@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 
-import { UnitsController } from './units.controller';
-import { UnitsService } from './units.service';
+import { UnitsController } from './units.controller.js';
+import { UnitsService } from './units.service.js';
 
 @Module({
   controllers: [UnitsController],

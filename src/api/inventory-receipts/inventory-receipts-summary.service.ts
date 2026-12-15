@@ -2,12 +2,18 @@ import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
-import { asText, dateRangeConditions } from '../../common/summary/summary.sql';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { inventoryReceipts, ReceiptStockKind } from '../../database/schemas';
-import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto';
-import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto';
+import {
+  asText,
+  dateRangeConditions,
+} from '../../common/summary/summary.sql.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import {
+  inventoryReceipts,
+  ReceiptStockKind,
+} from '../../database/schemas/index.js';
+import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto.js';
+import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
 
 @Injectable()
 export class InventoryReceiptsSummaryService {

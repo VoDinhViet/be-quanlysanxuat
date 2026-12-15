@@ -1,7 +1,7 @@
 import { and, Column, eq, getTableColumns, gte, lt, sql } from 'drizzle-orm';
 
-import type { Database } from '../../database/database.type';
-import { inventoryTransactions } from '../../database/schemas';
+import type { Database } from '../../database/database.type.js';
+import { inventoryTransactions } from '../../database/schemas/index.js';
 
 /** Sổ cái của một item, tồn luỹ kế (`balanceAfter`) tính bằng window function trên TOÀN BỘ lịch sử
  * — không lọc theo khoảng ngày ở đây, nếu không số luỹ kế của các dòng còn lại sẽ sai. Nơi gọi lọc

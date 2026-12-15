@@ -2,7 +2,7 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateQuotationItemAllocationReqDto {
   @UUIDField({

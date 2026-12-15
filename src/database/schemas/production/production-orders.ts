@@ -11,11 +11,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { orders } from '../orders/orders';
-import { users } from '../identity-access/users';
-import { ncrs } from '../quality/ncrs';
-import { files } from '../core/files';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { orders } from '../orders/orders.js';
+import { users } from '../identity-access/users.js';
+import { ncrs } from '../quality/ncrs.js';
+import { files } from '../core/files.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * `PENDING` còn sửa số lượng từng dòng (`updateProductionOrder`); `APPROVED` đã chốt, hết sửa;

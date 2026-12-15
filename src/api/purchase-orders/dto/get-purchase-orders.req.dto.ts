@@ -1,13 +1,13 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { PurchaseOrderStatus } from '../../../database/schemas';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { PurchaseOrderStatus } from '../../../database/schemas/index.js';
 import {
   BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { PurchaseOrderProgress } from '../purchase-orders.constant';
+} from '../../../decorators/field.decorators.js';
+import { PurchaseOrderProgress } from '../purchase-orders.constant.js';
 
 export class GetPurchaseOrdersReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter theo NCC' })

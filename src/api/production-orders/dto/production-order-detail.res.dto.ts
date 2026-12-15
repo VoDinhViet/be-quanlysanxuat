@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   ProductionOrderSourceType,
   ProductionOrderStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -12,10 +12,10 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { OrderSummaryResDto } from '../../orders/dto/order-summary.res.dto';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ProductionOrderItemResDto } from './production-order-item.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { OrderSummaryResDto } from '../../orders/dto/order-summary.res.dto.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ProductionOrderItemResDto } from './production-order-item.res.dto.js';
 
 @Exclude()
 export class ProductionOrderDetailResDto {

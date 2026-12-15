@@ -1,13 +1,13 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import type { PermissionCode } from '../../../constants/permission.constant';
+import type { PermissionCode } from '../../../constants/permission.constant.js';
 import {
   BooleanField,
   DateField,
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class RoleResDto {

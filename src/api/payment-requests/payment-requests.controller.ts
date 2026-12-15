@@ -10,32 +10,32 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto';
-import { CancelPaymentRequestReqDto } from './dto/cancel-payment-request.req.dto';
-import { ExportPaymentRequestsReqDto } from './dto/export-payment-requests.req.dto';
-import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-requests.req.dto';
-import { GetPaymentRequestLogsReqDto } from './dto/get-payment-request-logs.req.dto';
-import { GetPaymentRequestValueSummaryReqDto } from './dto/get-payment-request-value-summary.req.dto';
-import { GetPaymentRequestsReqDto } from './dto/get-payment-requests.req.dto';
-import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto';
-import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto';
-import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto';
-import { PaymentRequestResDto } from './dto/payment-request.res.dto';
-import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto';
-import { RejectPaymentRequestReqDto } from './dto/reject-payment-request.req.dto';
-import { UpdatePaymentRequestUrgencyReqDto } from './dto/update-payment-request-urgency.req.dto';
-import { UpdatePaymentRequestInvoiceReqDto } from './dto/update-payment-request-invoice.req.dto';
-import { UpdatePaymentRequestNoteReqDto } from './dto/update-payment-request-note.req.dto';
-import { UpdatePaymentRequestExtraCostReqDto } from './dto/update-payment-request-extra-cost.req.dto';
-import { PaymentRequestsService } from './payment-requests.service';
-import { PaymentRequestsSummaryService } from './payment-requests-summary.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import { CancelPaymentRequestReqDto } from './dto/cancel-payment-request.req.dto.js';
+import { ExportPaymentRequestsReqDto } from './dto/export-payment-requests.req.dto.js';
+import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-requests.req.dto.js';
+import { GetPaymentRequestLogsReqDto } from './dto/get-payment-request-logs.req.dto.js';
+import { GetPaymentRequestValueSummaryReqDto } from './dto/get-payment-request-value-summary.req.dto.js';
+import { GetPaymentRequestsReqDto } from './dto/get-payment-requests.req.dto.js';
+import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto.js';
+import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto.js';
+import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto.js';
+import { PaymentRequestResDto } from './dto/payment-request.res.dto.js';
+import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto.js';
+import { RejectPaymentRequestReqDto } from './dto/reject-payment-request.req.dto.js';
+import { UpdatePaymentRequestUrgencyReqDto } from './dto/update-payment-request-urgency.req.dto.js';
+import { UpdatePaymentRequestInvoiceReqDto } from './dto/update-payment-request-invoice.req.dto.js';
+import { UpdatePaymentRequestNoteReqDto } from './dto/update-payment-request-note.req.dto.js';
+import { UpdatePaymentRequestExtraCostReqDto } from './dto/update-payment-request-extra-cost.req.dto.js';
+import { PaymentRequestsService } from './payment-requests.service.js';
+import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
 
 @ApiTags('Payment Requests')
 @Controller('payment-requests')

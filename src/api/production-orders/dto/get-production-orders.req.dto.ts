@@ -1,10 +1,10 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { ProductionOrderStatus } from '../../../database/schemas';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { ProductionOrderStatus } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetProductionOrdersReqDto extends PageOptionsDto {
   @EnumFieldOptional(() => ProductionOrderStatus, {

@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
-import { StockStatus } from './inventory.constant';
-import { stockStatusCondition } from './inventory.query';
+import { StockStatus } from './inventory.constant.js';
+import { stockStatusCondition } from './inventory.query.js';
 
 describe('stockStatusCondition', () => {
   const availableSql = () => sql<number>`available_quantity`;

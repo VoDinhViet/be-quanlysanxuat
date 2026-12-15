@@ -1,7 +1,7 @@
 import { type Type, applyDecorators } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
-import { CursorPaginatedDto } from '../common/dto/cursor-pagination/paginated.dto';
-import { OffsetPaginatedDto } from '../common/dto/offset-pagination/paginated.dto';
+import { CursorPaginatedDto } from '../common/dto/cursor-pagination/paginated.dto.js';
+import { OffsetPaginatedDto } from '../common/dto/offset-pagination/paginated.dto.js';
 
 export const ApiPaginatedResponse = <T extends Type<any>>(options: {
   type: T;

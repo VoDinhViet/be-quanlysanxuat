@@ -1,8 +1,8 @@
-import { OutsourcingOrdersController } from '../../outsourcing-orders/outsourcing-orders.controller';
-import { OutsourcingReceiptsController } from '../../outsourcing-receipts/outsourcing-receipts.controller';
-import { ProductionJobsController } from '../../production-jobs/production-jobs.controller';
-import { ProductionOrdersController } from '../../production-orders/production-orders.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { OutsourcingOrdersController } from '../../outsourcing-orders/outsourcing-orders.controller.js';
+import { OutsourcingReceiptsController } from '../../outsourcing-receipts/outsourcing-receipts.controller.js';
+import { ProductionJobsController } from '../../production-jobs/production-jobs.controller.js';
+import { ProductionOrdersController } from '../../production-orders/production-orders.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const PRODUCTION_TOOLS = [
   defineMcpTool({

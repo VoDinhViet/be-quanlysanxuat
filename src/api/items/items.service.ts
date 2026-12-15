@@ -16,24 +16,24 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import type { ErrorDetailDto } from '../../common/dto/error-detail.dto';
+} from '../../common/utils/document-sequence.js';
+import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
 import {
   buildXlsxBuffer,
   readXlsxRows,
   XLSX_MIME,
-} from '../../common/utils/excel';
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/excel.js';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   bomItems,
   ItemSelect,
@@ -62,25 +62,25 @@ import {
   suppliers,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { buildItemOperationLog } from '../boms/item-operation-log';
-import { FilesService } from '../files/files.service';
-import { getOnHandQuantityByItemId } from '../inventory/item-stock.query';
-import { CopyItemReqDto } from './dto/copy-item.req.dto';
-import { CreateItemReqDto } from './dto/create-item.req.dto';
-import { ExportItemsReqDto } from './dto/export-items.req.dto';
-import { GetItemIssuesReqDto } from './dto/get-item-issues.req.dto';
-import { GetItemOptionsReqDto } from './dto/get-item-options.req.dto';
-import { GetItemsReqDto } from './dto/get-items.req.dto';
-import { ItemIssueResDto } from './dto/item-issue.res.dto';
-import { ItemOptionResDto } from './dto/item-option.res.dto';
-import { ItemResDto } from './dto/item.res.dto';
-import { PageItemResDto } from './dto/page-item.res.dto';
-import { UpdateItemReqDto } from './dto/update-item.req.dto';
-import type { ItemCopyIdentity } from './types/item-copy-identity.type';
-import type { ItemBomStructure } from './types/item-bom-structure.type';
-import { ITEM_EXPORT_COLUMNS } from './items.export';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { buildItemOperationLog } from '../boms/item-operation-log.js';
+import { FilesService } from '../files/files.service.js';
+import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
+import { CopyItemReqDto } from './dto/copy-item.req.dto.js';
+import { CreateItemReqDto } from './dto/create-item.req.dto.js';
+import { ExportItemsReqDto } from './dto/export-items.req.dto.js';
+import { GetItemIssuesReqDto } from './dto/get-item-issues.req.dto.js';
+import { GetItemOptionsReqDto } from './dto/get-item-options.req.dto.js';
+import { GetItemsReqDto } from './dto/get-items.req.dto.js';
+import { ItemIssueResDto } from './dto/item-issue.res.dto.js';
+import { ItemOptionResDto } from './dto/item-option.res.dto.js';
+import { ItemResDto } from './dto/item.res.dto.js';
+import { PageItemResDto } from './dto/page-item.res.dto.js';
+import { UpdateItemReqDto } from './dto/update-item.req.dto.js';
+import type { ItemCopyIdentity } from './types/item-copy-identity.type.js';
+import type { ItemBomStructure } from './types/item-bom-structure.type.js';
+import { ITEM_EXPORT_COLUMNS } from './items.export.js';
 import {
   hasMatchingImportHeader,
   ITEM_IMPORT_FIELDS,
@@ -88,7 +88,7 @@ import {
   ITEM_IMPORT_TEMPLATE_DOWNLOAD_NAME,
   ITEM_IMPORT_TEMPLATE_FILE,
   parseImportRows,
-} from './items.import';
+} from './items.import.js';
 
 @Injectable()
 export class ItemsService {
@@ -349,7 +349,7 @@ export class ItemsService {
   /** File mẫu lưu sẵn trong repo (`templates/`), không sinh lại mỗi lần gọi. */
   async downloadImportTemplate(): Promise<StreamableFile> {
     const buffer = await readFile(
-      join(__dirname, 'templates', ITEM_IMPORT_TEMPLATE_FILE),
+      join(import.meta.dirname, 'templates', ITEM_IMPORT_TEMPLATE_FILE),
     );
 
     return new StreamableFile(buffer, {

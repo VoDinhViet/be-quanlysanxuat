@@ -1,9 +1,9 @@
-import { UserStatus } from '../../../database/schemas';
+import { UserStatus } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class ExportUsersReqDto {
   @StringFieldOptional({

@@ -22,35 +22,35 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { buildXlsxFromTemplate, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
+} from '../../common/utils/document-sequence.js';
+import { buildXlsxFromTemplate, XLSX_MIME } from '../../common/utils/excel.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   VN_NOW,
   getFileTimestamp,
   vnTimestamp,
   vnZone,
-} from '../../common/utils/time';
+} from '../../common/utils/time.js';
 import {
   formatQuantity,
   formatLineAmount,
   formatVnd,
   formatVndInWords,
-} from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { ORDER_PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant';
+} from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { ORDER_PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customerContacts,
   customers,
@@ -69,32 +69,32 @@ import {
   ItemType,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { ProductionOrdersService } from '../production-orders/production-orders.service';
-import { CreateOrderReqDto } from './dto/create-order.req.dto';
-import { ExportOrdersSummaryPdfReqDto } from './dto/export-orders-summary-pdf.req.dto';
-import { ExportOrdersReqDto } from './dto/export-orders.req.dto';
-import { GetOrdersReqDto } from './dto/get-orders.req.dto';
-import { OrderItemReqDto } from './dto/order-item.req.dto';
-import { OrderItemResDto } from './dto/order-item.res.dto';
-import { OrderResDto } from './dto/order.res.dto';
-import { OrderStatsResDto } from './dto/order-stats.res.dto';
-import { PageOrderResDto } from './dto/page-order.res.dto';
-import { RejectOrderReqDto } from './dto/reject-order.req.dto';
-import { UpdateOrderBuyerPoReqDto } from './dto/update-order-buyer-po.req.dto';
-import { UpdateOrderReqDto } from './dto/update-order.req.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { ProductionOrdersService } from '../production-orders/production-orders.service.js';
+import { CreateOrderReqDto } from './dto/create-order.req.dto.js';
+import { ExportOrdersSummaryPdfReqDto } from './dto/export-orders-summary-pdf.req.dto.js';
+import { ExportOrdersReqDto } from './dto/export-orders.req.dto.js';
+import { GetOrdersReqDto } from './dto/get-orders.req.dto.js';
+import { OrderItemReqDto } from './dto/order-item.req.dto.js';
+import { OrderItemResDto } from './dto/order-item.res.dto.js';
+import { OrderResDto } from './dto/order.res.dto.js';
+import { OrderStatsResDto } from './dto/order-stats.res.dto.js';
+import { PageOrderResDto } from './dto/page-order.res.dto.js';
+import { RejectOrderReqDto } from './dto/reject-order.req.dto.js';
+import { UpdateOrderBuyerPoReqDto } from './dto/update-order-buyer-po.req.dto.js';
+import { UpdateOrderReqDto } from './dto/update-order.req.dto.js';
 import {
   ORDER_ITEM_TRACKING_COLUMNS,
   ORDER_TRACKING_FIRST_DATA_ROW,
   ORDER_TRACKING_TEMPLATE_PATH,
   OrderItemTracking,
-} from './orders.export';
+} from './orders.export.js';
 import {
   invoicesByOrderItemIdSubquery,
   issuedQuantityByOrderItemIdSubquery,
-} from './orders.query';
+} from './orders.query.js';
 
 /** Đơn hàng: `DRAFT` → ... → `AWAITING_PRODUCTION` (duyệt Giám đốc) → `IN_PROGRESS`. Vòng đời +
  * business rule đầy đủ: `docs/CODEMAPS/sales.md`. */

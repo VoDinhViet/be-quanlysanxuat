@@ -1,11 +1,11 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OperationType } from '../../../database/schemas';
+import { OperationType } from '../../../database/schemas/index.js';
 import {
   EnumField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class OperationRefResDto {

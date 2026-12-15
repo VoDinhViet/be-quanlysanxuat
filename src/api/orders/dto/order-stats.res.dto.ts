@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   NumberField,
   NumberFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class OrderStatsResDto {

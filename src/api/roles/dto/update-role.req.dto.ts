@@ -1,5 +1,5 @@
-import type { PermissionCode } from '../../../constants/permission.constant';
-import { StringFieldOptional } from '../../../decorators/field.decorators';
+import type { PermissionCode } from '../../../constants/permission.constant.js';
+import { StringFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class UpdateRoleReqDto {
   @StringFieldOptional({

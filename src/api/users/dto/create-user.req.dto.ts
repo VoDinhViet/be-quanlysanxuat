@@ -1,4 +1,4 @@
-import { UserGender, UserStatus } from '../../../database/schemas';
+import { UserGender, UserStatus } from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
@@ -10,8 +10,8 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { CreateCredentialReqDto } from './create-credential.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { CreateCredentialReqDto } from './create-credential.req.dto.js';
 
 export class CreateUserReqDto {
   @StringField({ description: 'Full name', maxLength: 255 })

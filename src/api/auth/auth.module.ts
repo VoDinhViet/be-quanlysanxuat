@@ -2,14 +2,14 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import { AllConfigType } from '../../config/config.type';
-import { AuthSessionsCleanupService } from './auth-sessions-cleanup.service';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { PermissionsGuard } from './guards/permissions.guard';
-import { JwtAuthProvider } from './jwt-auth.provider';
-import { PermissionsService } from './permissions.service';
-import { RefreshTokenRepository } from './refresh-token.repository';
+import { AllConfigType } from '../../config/config.type.js';
+import { AuthSessionsCleanupService } from './auth-sessions-cleanup.service.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { PermissionsGuard } from './guards/permissions.guard.js';
+import { JwtAuthProvider } from './jwt-auth.provider.js';
+import { PermissionsService } from './permissions.service.js';
+import { RefreshTokenRepository } from './refresh-token.repository.js';
 
 @Module({
   imports: [

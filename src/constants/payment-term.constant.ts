@@ -1,4 +1,4 @@
-import { PaymentTerm } from '../database/schemas';
+import { PaymentTerm } from '../database/schemas/index.js';
 
 export const PAYMENT_TERM_LABELS: Record<PaymentTerm, string> = {
   [PaymentTerm.IMMEDIATE]: 'Thanh toán ngay',

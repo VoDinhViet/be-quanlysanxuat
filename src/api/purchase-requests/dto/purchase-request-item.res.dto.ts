@@ -7,8 +7,8 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { OrderItemRefResDto } from '../../orders/dto/order-item-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { OrderItemRefResDto } from '../../orders/dto/order-item-ref.res.dto.js';
 
 @Exclude()
 export class PurchaseRequestItemResDto {

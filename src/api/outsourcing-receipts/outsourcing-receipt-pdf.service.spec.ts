@@ -1,17 +1,18 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { chainable } from '../../test-utils/chainable-mock';
-import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -49,9 +50,9 @@ const receiptLine = (overrides: Record<string, unknown> = {}) => ({
 
 describe('OutsourcingReceiptPdfService', () => {
   let service: OutsourcingReceiptPdfService;
-  let findReceipt: jest.Mock;
-  let selectMock: jest.Mock;
-  let renderPdf: jest.Mock;
+  let findReceipt: Mock;
+  let selectMock: Mock;
+  let renderPdf: Mock;
 
   // Hai `select` song song: dòng phiếu, rồi IQC đầu tiên.
   const setReads = (lines: unknown[], inspections: unknown[] = []) => {
@@ -70,10 +71,10 @@ describe('OutsourcingReceiptPdfService', () => {
   };
 
   beforeEach(async () => {
-    findReceipt = jest.fn().mockResolvedValue(storedReceipt());
-    selectMock = jest.fn();
+    findReceipt = vi.fn().mockResolvedValue(storedReceipt());
+    selectMock = vi.fn();
     setReads([receiptLine()]);
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
     const mockDb = {
       query: { outsourcingReceipts: { findFirst: findReceipt } },
       select: selectMock,

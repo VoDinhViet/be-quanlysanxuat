@@ -11,26 +11,29 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { InventoryReceiptType, ReceiptStockKind } from '../../database/schemas';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto';
-import { CreateFinishedGoodsReceiptReqDto } from './dto/create-finished-goods-receipt.req.dto';
-import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto';
-import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
-import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto';
-import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
-import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto';
-import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
-import { PostFinishedGoodsReceiptReqDto } from './dto/post-finished-goods-receipt.req.dto';
-import { UpdateFinishedGoodsReceiptReqDto } from './dto/update-finished-goods-receipt.req.dto';
-import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
-import { InventoryReceiptsService } from './inventory-receipts.service';
+import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import {
+  InventoryReceiptType,
+  ReceiptStockKind,
+} from '../../database/schemas/index.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import { CreateFinishedGoodsReceiptReqDto } from './dto/create-finished-goods-receipt.req.dto.js';
+import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto.js';
+import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto.js';
+import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
+import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
+import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto.js';
+import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
+import { PostFinishedGoodsReceiptReqDto } from './dto/post-finished-goods-receipt.req.dto.js';
+import { UpdateFinishedGoodsReceiptReqDto } from './dto/update-finished-goods-receipt.req.dto.js';
+import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
+import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
 @ApiTags('Finished Goods Receipts')
 @Controller('finished-goods-receipts')

@@ -2,28 +2,29 @@ import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { TraceStep } from './traces.constant';
-import * as itemQuery from './traces.item.query';
-import * as orderQuery from './traces.order.query';
-import * as purchaseQuery from './traces.purchase.query';
-import type { TraceStepRow } from './traces.shared.query';
-import * as supplierQuery from './traces.supplier.query';
-import { TracesService } from './traces.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { TraceStep } from './traces.constant.js';
+import * as itemQuery from './traces.item.query.js';
+import * as orderQuery from './traces.order.query.js';
+import * as purchaseQuery from './traces.purchase.query.js';
+import type { TraceStepRow } from './traces.shared.query.js';
+import * as supplierQuery from './traces.supplier.query.js';
+import { TracesService } from './traces.service.js';
 
-jest.mock('./traces.item.query');
-jest.mock('./traces.order.query');
-jest.mock('./traces.purchase.query');
-jest.mock('./traces.supplier.query');
+vi.mock('./traces.item.query.js');
+vi.mock('./traces.order.query.js');
+vi.mock('./traces.purchase.query.js');
+vi.mock('./traces.supplier.query.js');
 
 // Chỉ kiểm cách service nối các truy vấn (thứ tự, tham số truyền tiếp, thoát sớm, gộp kết quả).
 // Nội dung từng câu SQL (join, lọc, giới hạn) cần DB nên không nằm trong spec này.
 
-const itemMock = jest.mocked(itemQuery);
-const orderMock = jest.mocked(orderQuery);
-const purchaseMock = jest.mocked(purchaseQuery);
-const supplierMock = jest.mocked(supplierQuery);
+const itemMock = vi.mocked(itemQuery);
+const orderMock = vi.mocked(orderQuery);
+const purchaseMock = vi.mocked(purchaseQuery);
+const supplierMock = vi.mocked(supplierQuery);
 
 const renderSql = (query: SQL | undefined) =>
   new PgDialect().sqlToQuery(query as SQL);
@@ -50,10 +51,10 @@ const stepCodes = (stepNodes: { code: string | null }[]) =>
 describe('TracesService', () => {
   let service: TracesService;
   const tx = { name: 'read-only-transaction' };
-  const mockDb = { transaction: jest.fn() };
+  const mockDb = { transaction: vi.fn() };
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     mockDb.transaction.mockImplementation(
       (collect: (transaction: unknown) => Promise<unknown>) => collect(tx),
     );
@@ -66,7 +67,7 @@ describe('TracesService', () => {
     ]) {
       for (const queryName of Object.keys(queryModule)) {
         const query = (queryModule as Record<string, unknown>)[queryName];
-        if (jest.isMockFunction(query)) {
+        if (vi.isMockFunction(query)) {
           query.mockResolvedValue([]);
         }
       }

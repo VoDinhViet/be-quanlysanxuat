@@ -1,8 +1,8 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemRefResDto } from './item-ref.res.dto';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemRefResDto } from './item-ref.res.dto.js';
 
 /** `ItemRefResDto` kèm ảnh vật tư — nguồn dữ liệu phải có quan hệ `imageFile` trên object item. */
 @Exclude()

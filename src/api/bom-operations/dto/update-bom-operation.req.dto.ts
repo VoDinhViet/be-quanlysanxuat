@@ -1,9 +1,9 @@
-import { OperationType } from '../../../database/schemas';
+import { OperationType } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   NumberFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class UpdateBomOperationReqDto {
   @EnumFieldOptional(() => OperationType)

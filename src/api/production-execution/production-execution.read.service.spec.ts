@@ -1,19 +1,20 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { FilesService } from '../files/files.service';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto';
-import { ProductionExecutionService } from './production-execution.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { FilesService } from '../files/files.service.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
+import { ProductionExecutionService } from './production-execution.service.js';
 
 // `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('../production-jobs/production-jobs.service', () => ({
+vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
 
@@ -28,17 +29,17 @@ const pageOptions = { limit: 10, page: 1, offset: 0 };
 describe('ProductionExecutionService reads', () => {
   let service: ProductionExecutionService;
   let operationAccess: {
-    getAllowedOperationIds: jest.Mock;
-    assertCanAccess: jest.Mock;
-    assertOperationAllowed: jest.Mock;
+    getAllowedOperationIds: Mock;
+    assertCanAccess: Mock;
+    assertOperationAllowed: Mock;
   };
   let productionJobsService: {
-    getProductionJobRecord: jest.Mock;
-    getProductionJobOperations: jest.Mock;
+    getProductionJobRecord: Mock;
+    getProductionJobOperations: Mock;
   };
   let mockDb: {
-    select: jest.Mock;
-    query: { productionJobOperationReports: { findMany: jest.Mock } };
+    select: Mock;
+    query: { productionJobOperationReports: { findMany: Mock } };
   };
 
   // Mỗi lần `db.select` trả kết quả kế tiếp theo đúng thứ tự service gọi.
@@ -64,18 +65,18 @@ describe('ProductionExecutionService reads', () => {
 
   beforeEach(async () => {
     operationAccess = {
-      getAllowedOperationIds: jest.fn().mockResolvedValue(null),
-      assertCanAccess: jest.fn().mockResolvedValue(undefined),
-      assertOperationAllowed: jest.fn(),
+      getAllowedOperationIds: vi.fn().mockResolvedValue(null),
+      assertCanAccess: vi.fn().mockResolvedValue(undefined),
+      assertOperationAllowed: vi.fn(),
     };
     productionJobsService = {
-      getProductionJobRecord: jest.fn(),
-      getProductionJobOperations: jest.fn(),
+      getProductionJobRecord: vi.fn(),
+      getProductionJobOperations: vi.fn(),
     };
     mockDb = {
       // Truy vấn con không được await (exists, as) nhận kết quả rỗng mặc định.
       select: chainableMock([]),
-      query: { productionJobOperationReports: { findMany: jest.fn() } },
+      query: { productionJobOperationReports: { findMany: vi.fn() } },
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -179,7 +180,7 @@ describe('ProductionExecutionService reads', () => {
 
     it('counts the waiting parts over the same allowed operations as the tiles', async () => {
       operationAccess.getAllowedOperationIds.mockResolvedValue(['cutting']);
-      const waitingSpy = jest
+      const waitingSpy = vi
         .spyOn(service, 'getWaitingPartCountByOperationId')
         .mockResolvedValue(new Map());
       queueSelects([], []);

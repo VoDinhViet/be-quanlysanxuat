@@ -1,7 +1,7 @@
 import {
   NumberField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class UpdatePurchaseOrderAdvancePaymentReqDto {
   @NumberField({

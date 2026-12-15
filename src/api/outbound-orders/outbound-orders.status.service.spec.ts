@@ -1,12 +1,13 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryIssueType,
   inventoryIssueItems,
@@ -14,35 +15,35 @@ import {
   outboundOrders,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query';
-import { getJobFinalOperation, getJobQcCoverage } from '../oqc/oqc.query';
-import { getOutboundHeldQuantities } from './outbound-orders.query';
-import { OutboundOrdersService } from './outbound-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
+import { getJobFinalOperation, getJobQcCoverage } from '../oqc/oqc.query.js';
+import { getOutboundHeldQuantities } from './outbound-orders.query.js';
+import { OutboundOrdersService } from './outbound-orders.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
-jest.mock('../inventory/item-stock.query', () => ({
-  ...jest.requireActual<object>('../inventory/item-stock.query'),
-  getInventoryBalancesForUpdate: jest.fn(),
+vi.mock('../inventory/item-stock.query.js', async () => ({
+  ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
+  getInventoryBalancesForUpdate: vi.fn(),
 }));
-jest.mock('./outbound-orders.query', () => ({
-  ...jest.requireActual<object>('./outbound-orders.query'),
-  getOutboundHeldQuantities: jest.fn(),
+vi.mock('./outbound-orders.query.js', async () => ({
+  ...(await vi.importActual<object>('./outbound-orders.query.js')),
+  getOutboundHeldQuantities: vi.fn(),
 }));
-jest.mock('../oqc/oqc.query', () => ({
-  ...jest.requireActual<object>('../oqc/oqc.query'),
-  getJobQcCoverage: jest.fn(),
-  getJobFinalOperation: jest.fn(),
+vi.mock('../oqc/oqc.query.js', async () => ({
+  ...(await vi.importActual<object>('../oqc/oqc.query.js')),
+  getJobQcCoverage: vi.fn(),
+  getJobFinalOperation: vi.fn(),
 }));
 
-jest.mock('../orders/orders.query', () => ({
-  ...jest.requireActual<object>('../orders/orders.query'),
-  issuedQuantityByOrderItemIdSubquery: jest.fn(() => ({})),
+vi.mock('../orders/orders.query.js', async () => ({
+  ...(await vi.importActual<object>('../orders/orders.query.js')),
+  issuedQuantityByOrderItemIdSubquery: vi.fn(() => ({})),
 }));
 
 const outboundOrderId = 'outbound-order-id';
@@ -53,19 +54,19 @@ const noQcLots = { total: 0, open: 0, openIqc: 0, finalCompleted: 0 };
 
 describe('OutboundOrdersService status transitions', () => {
   let service: OutboundOrdersService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
   let tx: {
-    select: jest.Mock;
-    selectDistinct: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
+    select: Mock;
+    selectDistinct: Mock;
+    insert: Mock;
+    update: Mock;
   };
-  const generateCode = jest.mocked(generateDocumentCode);
-  const lockBalances = jest.mocked(getInventoryBalancesForUpdate);
-  const heldByOthers = jest.mocked(getOutboundHeldQuantities);
-  const qcCoverage = jest.mocked(getJobQcCoverage);
-  const finalOperation = jest.mocked(getJobFinalOperation);
+  const generateCode = vi.mocked(generateDocumentCode);
+  const lockBalances = vi.mocked(getInventoryBalancesForUpdate);
+  const heldByOthers = vi.mocked(getOutboundHeldQuantities);
+  const qcCoverage = vi.mocked(getJobQcCoverage);
+  const finalOperation = vi.mocked(getJobFinalOperation);
 
   let queuedSelects: unknown[];
   const queueSelects = (...selectResults: unknown[]) => {
@@ -112,13 +113,13 @@ describe('OutboundOrdersService status transitions', () => {
     insertedValues = chainableMock([{ id: 'issue-id' }]);
     updatedValues = chainableMock(undefined);
     tx = {
-      select: jest.fn(),
-      selectDistinct: jest.fn(),
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
+      select: vi.fn(),
+      selectDistinct: vi.fn(),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
     };
     const mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -154,8 +155,8 @@ describe('OutboundOrdersService status transitions', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
-    jest.useRealTimers();
+    vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   describe('sendOutboundOrder', () => {
@@ -472,20 +473,9 @@ describe('OutboundOrdersService status transitions', () => {
 
     it('numbers the issue by the Vietnam year and dates it with the Vietnam day', async () => {
       // 20:00 UTC ngày 31/12 đã là 03:00 ngày 01/01 năm sau ở Việt Nam.
-      jest.useFakeTimers({
+      vi.useFakeTimers({
         now: new Date('2026-12-31T20:00:00Z'),
-        doNotFake: [
-          'nextTick',
-          'setImmediate',
-          'clearImmediate',
-          'setTimeout',
-          'clearTimeout',
-          'setInterval',
-          'clearInterval',
-          'queueMicrotask',
-          'hrtime',
-          'performance',
-        ],
+        toFake: ['Date'],
       });
       queueSelects(
         lockedOutboundOrder(OutboundOrderStatus.PENDING_APPROVAL),

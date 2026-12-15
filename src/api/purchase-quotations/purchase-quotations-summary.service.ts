@@ -1,13 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, sql } from 'drizzle-orm';
 
-import { asText, dateRangeConditions } from '../../common/summary/summary.sql';
-import { vnTimestamp } from '../../common/utils/time';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { purchaseQuotations } from '../../database/schemas';
-import { GetQuotationStatusStatsReqDto } from './dto/get-quotation-status-stats.req.dto';
-import { QuotationStatusStatResDto } from './dto/quotation-status-stat.res.dto';
+import {
+  asText,
+  dateRangeConditions,
+} from '../../common/summary/summary.sql.js';
+import { vnTimestamp } from '../../common/utils/time.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { purchaseQuotations } from '../../database/schemas/index.js';
+import { GetQuotationStatusStatsReqDto } from './dto/get-quotation-status-stats.req.dto.js';
+import { QuotationStatusStatResDto } from './dto/quotation-status-stat.res.dto.js';
 
 @Injectable()
 export class PurchaseQuotationsSummaryService {

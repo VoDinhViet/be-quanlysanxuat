@@ -1,6 +1,6 @@
-import { DateRangeLimitReqDto } from '../../../common/summary/summary.dto';
-import { OutsourcingOrderStatus } from '../../../database/schemas';
-import { EnumFieldOptional } from '../../../decorators/field.decorators';
+import { DateRangeLimitReqDto } from '../../../common/summary/summary.dto.js';
+import { OutsourcingOrderStatus } from '../../../database/schemas/index.js';
+import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
 
 export enum OutsourcingOrderSummaryGroupBy {
   STATUS = 'status',

@@ -1,9 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { PositionsService } from './positions.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { PositionsService } from './positions.service.js';
 
 const positionId = 'position-id';
 const departmentId = 'department-id';
@@ -17,33 +18,33 @@ const storedPosition = {
 
 describe('PositionsService', () => {
   let service: PositionsService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
-  let deleteWhere: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
+  let deleteWhere: Mock;
   let mockDb: {
     query: {
-      departments: { findFirst: jest.Mock };
-      positions: { findFirst: jest.Mock };
-      users: { findFirst: jest.Mock };
+      departments: { findFirst: Mock };
+      positions: { findFirst: Mock };
+      users: { findFirst: Mock };
     };
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
   };
 
   beforeEach(async () => {
-    insertedValues = jest.fn().mockResolvedValue(undefined);
-    updatedValues = jest.fn(() => ({ where: jest.fn() }));
-    deleteWhere = jest.fn().mockResolvedValue(undefined);
+    insertedValues = vi.fn().mockResolvedValue(undefined);
+    updatedValues = vi.fn(() => ({ where: vi.fn() }));
+    deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
       query: {
-        departments: { findFirst: jest.fn() },
-        positions: { findFirst: jest.fn() },
-        users: { findFirst: jest.fn() },
+        departments: { findFirst: vi.fn() },
+        positions: { findFirst: vi.fn() },
+        users: { findFirst: vi.fn() },
       },
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
-      delete: jest.fn(() => ({ where: deleteWhere })),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
     };
 
     const moduleRef = await Test.createTestingModule({

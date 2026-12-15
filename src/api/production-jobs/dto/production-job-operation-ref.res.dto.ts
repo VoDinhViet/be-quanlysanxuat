@@ -1,7 +1,7 @@
 import { PickType } from '@nestjs/swagger';
 import { Exclude } from 'class-transformer';
 
-import { ProductionJobOperationResDto } from './production-job-operation.res.dto';
+import { ProductionJobOperationResDto } from './production-job-operation.res.dto.js';
 
 @Exclude()
 export class ProductionJobOperationRefResDto extends PickType(

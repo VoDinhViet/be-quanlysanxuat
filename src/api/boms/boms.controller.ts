@@ -9,15 +9,15 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { BomItemResDto } from './dto/bom-item.res.dto';
-import { CreateBomItemReqDto } from './dto/create-bom-item.req.dto';
-import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto';
-import { BomsService } from './boms.service';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { BomItemResDto } from './dto/bom-item.res.dto.js';
+import { CreateBomItemReqDto } from './dto/create-bom-item.req.dto.js';
+import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto.js';
+import { BomsService } from './boms.service.js';
 
 @ApiTags('Boms')
 @Controller('items/:itemId/bom')

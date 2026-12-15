@@ -3,7 +3,7 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class PostFinishedGoodsReceiptLineReqDto {
   @UUIDField({ description: 'Id dòng phiếu nhập (inventory_receipt_items)' })

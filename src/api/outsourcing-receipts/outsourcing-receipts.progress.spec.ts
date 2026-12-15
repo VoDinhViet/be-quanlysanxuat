@@ -1,4 +1,6 @@
-import { vnToday } from '../../common/utils/time';
+import { vi, type Mock } from 'vitest';
+
+import { vnToday } from '../../common/utils/time.js';
 import {
   OperationType,
   ProductionJobBomItemType,
@@ -7,9 +9,9 @@ import {
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
 
 const operationId = 'job-operation-1';
 const jobId = 'job-1';
@@ -18,9 +20,9 @@ const now = new Date('2026-11-30T05:00:00Z');
 // Hàm này là nguồn ghi duy nhất tiến độ công đoạn gia công ngoài; OS-IN tạo/huỷ và phiếu trả
 // NCC sinh từ OS-IN đều gọi nó, nên spec đặt cạnh phiếu nhận.
 describe('recomputeOutsourcedOperationProgress', () => {
-  let tx: { select: jest.Mock; update: jest.Mock; insert: jest.Mock };
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
+  let tx: { select: Mock; update: Mock; insert: Mock };
+  let setValues: Mock;
+  let insertValues: Mock;
 
   const operation = (overrides: Record<string, unknown> = {}) => ({
     type: OperationType.OUTSOURCE,
@@ -58,21 +60,21 @@ describe('recomputeOutsourcedOperationProgress', () => {
     recomputeOutsourcedOperationProgress(tx as never, operationId);
 
   beforeEach(() => {
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now,
-      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+      toFake: ['Date'],
     });
-    setValues = jest.fn((): unknown => chainable([{ id: jobId }]));
-    insertValues = jest.fn((): unknown => chainable(undefined));
+    setValues = vi.fn((): unknown => chainable([{ id: jobId }]));
+    insertValues = vi.fn((): unknown => chainable(undefined));
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
     };
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('does nothing for an operation that no longer exists', async () => {

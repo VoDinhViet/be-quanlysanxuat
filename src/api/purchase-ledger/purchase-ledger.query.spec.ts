@@ -1,19 +1,21 @@
-import type { Database } from '../../database/database.type';
-import { receivedQuantitySubquery } from './purchase-ledger.query';
+import { vi, type Mock } from 'vitest';
+
+import type { Database } from '../../database/database.type.js';
+import { receivedQuantitySubquery } from './purchase-ledger.query.js';
 
 describe('purchase-ledger.query', () => {
   describe('receivedQuantitySubquery', () => {
     it('builds subquery with receipt and return aggregations for purchase request items', () => {
-      const mockChain: Record<string, jest.Mock> = {
-        select: jest.fn().mockReturnThis(),
-        from: jest.fn().mockReturnThis(),
-        innerJoin: jest.fn().mockReturnThis(),
-        leftJoin: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        groupBy: jest.fn().mockReturnThis(),
-        as: jest.fn().mockImplementation((alias: string) => ({ alias })),
+      const mockChain: Record<string, Mock> = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        innerJoin: vi.fn().mockReturnThis(),
+        leftJoin: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        groupBy: vi.fn().mockReturnThis(),
+        as: vi.fn().mockImplementation((alias: string) => ({ alias })),
       };
-      const select = jest.fn().mockReturnValue(mockChain);
+      const select = vi.fn().mockReturnValue(mockChain);
       const mockDb = { select } as unknown as Database;
 
       const subquery = receivedQuantitySubquery(mockDb);

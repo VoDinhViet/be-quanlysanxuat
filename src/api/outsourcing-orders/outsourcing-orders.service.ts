@@ -15,16 +15,16 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   items,
   OperationStatus,
@@ -43,29 +43,29 @@ import {
   units,
   UnitStatus,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { receivedQuantityByOrderItemIdSubquery } from '../outsourcing-receipts/outsourcing-receipts.query';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { receivedQuantityByOrderItemIdSubquery } from '../outsourcing-receipts/outsourcing-receipts.query.js';
 import {
   CreateStandaloneOutsourcingOrderReqDto,
   StandaloneOutsourcingOrderItemReqDto,
-} from './dto/create-standalone-outsourcing-order.req.dto';
-import { CreateOutsourcingOrderReqDto } from './dto/create-outsourcing-order.req.dto';
-import { GetOutsourceableOperationsReqDto } from './dto/get-outsourceable-operations.req.dto';
-import { GetOutsourcingOrdersReqDto } from './dto/get-outsourcing-orders.req.dto';
-import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto';
-import { OutsourcingOrderItemReqDto } from './dto/outsourcing-order-item.req.dto';
-import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto';
-import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto';
-import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto';
-import { RejectOutsourcingOrderReqDto } from './dto/reject-outsourcing-order.req.dto';
+} from './dto/create-standalone-outsourcing-order.req.dto.js';
+import { CreateOutsourcingOrderReqDto } from './dto/create-outsourcing-order.req.dto.js';
+import { GetOutsourceableOperationsReqDto } from './dto/get-outsourceable-operations.req.dto.js';
+import { GetOutsourcingOrdersReqDto } from './dto/get-outsourcing-orders.req.dto.js';
+import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto.js';
+import { OutsourcingOrderItemReqDto } from './dto/outsourcing-order-item.req.dto.js';
+import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto.js';
+import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto.js';
+import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto.js';
+import { RejectOutsourcingOrderReqDto } from './dto/reject-outsourcing-order.req.dto.js';
 import {
   hasActiveReceiptsForOrder,
   receivedQuantityByOrderIdSubquery,
   sentQuantityByJobOperationSubquery,
   sentQuantityByOrderIdSubquery,
   sentQuantityByOtherOrdersSubquery,
-} from './outsourcing-orders.query';
+} from './outsourcing-orders.query.js';
 
 /** Trạng thái còn sửa được và gửi duyệt được. */
 const EDITABLE_STATUSES: readonly OutsourcingOrderStatus[] = [

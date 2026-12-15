@@ -5,8 +5,8 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto.js';
 
 @Exclude()
 export class QuotationAllocationPurchaseRequestItemResDto {

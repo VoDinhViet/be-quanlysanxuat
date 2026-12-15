@@ -1,25 +1,26 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { InventoryController } from './inventory.controller';
-import { InventorySummaryService } from './inventory-summary.service';
-import { InventoryService } from './inventory.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { InventoryController } from './inventory.controller.js';
+import { InventorySummaryService } from './inventory-summary.service.js';
+import { InventoryService } from './inventory.service.js';
 
 describe('InventoryController', () => {
   let controller: InventoryController;
   let inventoryService: {
-    getInventoryBalances: jest.Mock;
-    getInventoryTransactions: jest.Mock;
+    getInventoryBalances: Mock;
+    getInventoryTransactions: Mock;
   };
-  let inventorySummaryService: { getStockRanking: jest.Mock };
+  let inventorySummaryService: { getStockRanking: Mock };
 
   beforeEach(async () => {
     inventoryService = {
-      getInventoryBalances: jest.fn(),
-      getInventoryTransactions: jest.fn(),
+      getInventoryBalances: vi.fn(),
+      getInventoryTransactions: vi.fn(),
     };
-    inventorySummaryService = { getStockRanking: jest.fn() };
+    inventorySummaryService = { getStockRanking: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       controllers: [InventoryController],
       providers: [

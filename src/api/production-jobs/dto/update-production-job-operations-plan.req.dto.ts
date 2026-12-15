@@ -2,7 +2,7 @@ import {
   ClassField,
   DateField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class UpdateProductionJobOperationPlanItemReqDto {
   @UUIDFieldOptional({ description: 'ID công đoạn cụ thể trong Job' })

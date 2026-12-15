@@ -16,15 +16,15 @@ import {
   type SQL,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { groupBy } from '../../common/utils/array';
-import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
-import { formatQuantity } from '../../common/utils/vnd';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { groupBy } from '../../common/utils/array.js';
+import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   files,
@@ -44,52 +44,52 @@ import {
   ProductionOrderNcrAction,
   productionOrders,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { getOqcRequestableQuantity } from '../oqc/oqc.query';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { getOqcRequestableQuantity } from '../oqc/oqc.query.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { issuedQuantityByJobItemSubquery } from '../inventory-requisitions/inventory-requisitions.query';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { issuedQuantityByJobItemSubquery } from '../inventory-requisitions/inventory-requisitions.query.js';
 import {
   availableQuantityByItemSubquery,
   getAvailableQuantities,
-} from '../inventory/available-quantity.query';
-import { balanceByItemSubquery } from '../inventory/inventory.query';
-import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service';
-import { PurchaseRequestShortageItem } from '../purchase-requests/types/shortage-request.type';
-import { UsersService } from '../users/users.service';
-import { ExportProductionJobsPlanReqDto } from './dto/export-production-jobs-plan.req.dto';
-import { CreateProductionJobIssuesReqDto } from './dto/create-production-job-issues.req.dto';
-import { UpdateProductionJobIssueReqDto } from './dto/update-production-job-issue.req.dto';
-import { CreateProductionJobNoteReqDto } from './dto/create-production-job-note.req.dto';
-import { GetProductionJobBomReqDto } from './dto/get-production-job-bom.req.dto';
-import { GetProductionJobLogsReqDto } from './dto/get-production-job-logs.req.dto';
-import { GetProductionJobNotesReqDto } from './dto/get-production-job-notes.req.dto';
-import { GetProductionJobStatsReqDto } from './dto/get-production-job-stats.req.dto';
-import { GetProductionJobsReqDto } from './dto/get-production-jobs.req.dto';
-import { ProductionJobBomItemResDto } from './dto/production-job-bom-operation.res.dto';
-import { ProductionJobPlanOperationResDto } from './dto/production-job-plan-operation.res.dto';
-import { ProductionJobDetailResDto } from './dto/production-job-detail.res.dto';
-import { ProductionJobIssueResDto } from './dto/production-job-issue.res.dto';
-import { ProductionJobLogResDto } from './dto/production-job-log.res.dto';
-import { ProductionJobNoteResDto } from './dto/production-job-note.res.dto';
-import { ProductionJobStatsResDto } from './dto/production-job-stats.res.dto';
-import { ProductionJobResDto } from './dto/production-job.res.dto';
-import { UpdateProductionJobOperationDueDateReqDto } from './dto/update-production-job-operation-due-date.req.dto';
-import { UpdateProductionJobOperationsPlanReqDto } from './dto/update-production-job-operations-plan.req.dto';
+} from '../inventory/available-quantity.query.js';
+import { balanceByItemSubquery } from '../inventory/inventory.query.js';
+import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
+import { PurchaseRequestShortageItem } from '../purchase-requests/types/shortage-request.type.js';
+import { UsersService } from '../users/users.service.js';
+import { ExportProductionJobsPlanReqDto } from './dto/export-production-jobs-plan.req.dto.js';
+import { CreateProductionJobIssuesReqDto } from './dto/create-production-job-issues.req.dto.js';
+import { UpdateProductionJobIssueReqDto } from './dto/update-production-job-issue.req.dto.js';
+import { CreateProductionJobNoteReqDto } from './dto/create-production-job-note.req.dto.js';
+import { GetProductionJobBomReqDto } from './dto/get-production-job-bom.req.dto.js';
+import { GetProductionJobLogsReqDto } from './dto/get-production-job-logs.req.dto.js';
+import { GetProductionJobNotesReqDto } from './dto/get-production-job-notes.req.dto.js';
+import { GetProductionJobStatsReqDto } from './dto/get-production-job-stats.req.dto.js';
+import { GetProductionJobsReqDto } from './dto/get-production-jobs.req.dto.js';
+import { ProductionJobBomItemResDto } from './dto/production-job-bom-operation.res.dto.js';
+import { ProductionJobPlanOperationResDto } from './dto/production-job-plan-operation.res.dto.js';
+import { ProductionJobDetailResDto } from './dto/production-job-detail.res.dto.js';
+import { ProductionJobIssueResDto } from './dto/production-job-issue.res.dto.js';
+import { ProductionJobLogResDto } from './dto/production-job-log.res.dto.js';
+import { ProductionJobNoteResDto } from './dto/production-job-note.res.dto.js';
+import { ProductionJobStatsResDto } from './dto/production-job-stats.res.dto.js';
+import { ProductionJobResDto } from './dto/production-job.res.dto.js';
+import { UpdateProductionJobOperationDueDateReqDto } from './dto/update-production-job-operation-due-date.req.dto.js';
+import { UpdateProductionJobOperationsPlanReqDto } from './dto/update-production-job-operations-plan.req.dto.js';
 import {
   addJobIssues,
   removeJobIssue,
   updateJobIssue,
-} from './production-job-issues.query';
+} from './production-job-issues.query.js';
 import {
   clearJobSnapshot,
   createJobSnapshot,
   type ReworkSnapshotOptions,
-} from './production-job-snapshot.query';
+} from './production-job-snapshot.query.js';
 
 const NCR_ACTION_PLAN_LABELS: Record<ProductionOrderNcrAction, string> = {
   [ProductionOrderNcrAction.REWORK]: 'sửa chữa',

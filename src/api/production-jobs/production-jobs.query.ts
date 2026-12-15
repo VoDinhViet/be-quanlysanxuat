@@ -1,7 +1,7 @@
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
 
-import { vnToday } from '../../common/utils/time';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { vnToday } from '../../common/utils/time.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   OperationType,
@@ -17,7 +17,7 @@ import {
   productionJobs,
   ProductionJobStatus,
   supplierReturns,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /**
  * Đẩy Job `IN_PROGRESS → WAITING_QC` khi không còn công đoạn nào của node FG dở. Dùng chung cho

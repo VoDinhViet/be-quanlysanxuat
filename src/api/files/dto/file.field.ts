@@ -1,8 +1,8 @@
 import { applyDecorators } from '@nestjs/common';
 import { plainToInstance, Transform } from 'class-transformer';
 
-import { ClassFieldOptional } from '../../../decorators/field.decorators';
-import { FileResDto } from './file.res.dto';
+import { ClassFieldOptional } from '../../../decorators/field.decorators.js';
+import { FileResDto } from './file.res.dto.js';
 
 /** Bắt buộc vì property có `@Transform` riêng sẽ bỏ qua `@Type(() => FileResDto)` của
  * `ClassFieldOptional` bên dưới — trả thẳng row Drizzle sẽ thiếu `url` (ảnh 404 âm thầm) và lộ

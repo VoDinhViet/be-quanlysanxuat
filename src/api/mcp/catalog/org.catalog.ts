@@ -1,9 +1,9 @@
-import { CountriesController } from '../../countries/countries.controller';
-import { DepartmentsController } from '../../departments/departments.controller';
-import { PositionsController } from '../../positions/positions.controller';
-import { RolesController } from '../../roles/roles.controller';
-import { UsersController } from '../../users/users.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { CountriesController } from '../../countries/countries.controller.js';
+import { DepartmentsController } from '../../departments/departments.controller.js';
+import { PositionsController } from '../../positions/positions.controller.js';
+import { RolesController } from '../../roles/roles.controller.js';
+import { UsersController } from '../../users/users.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const ORG_TOOLS = [
   defineMcpTool({

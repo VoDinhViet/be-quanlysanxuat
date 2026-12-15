@@ -1,14 +1,14 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiAuth } from '../../decorators/http.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { GetItemTraceReqDto } from './dto/get-item-trace.req.dto';
-import { GetOrderTraceReqDto } from './dto/get-order-trace.req.dto';
-import { GetPurchaseTraceReqDto } from './dto/get-purchase-trace.req.dto';
-import { GetSupplierTraceReqDto } from './dto/get-supplier-trace.req.dto';
-import { TraceStepResDto } from './dto/trace-step.res.dto';
-import { TracesService } from './traces.service';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { GetItemTraceReqDto } from './dto/get-item-trace.req.dto.js';
+import { GetOrderTraceReqDto } from './dto/get-order-trace.req.dto.js';
+import { GetPurchaseTraceReqDto } from './dto/get-purchase-trace.req.dto.js';
+import { GetSupplierTraceReqDto } from './dto/get-supplier-trace.req.dto.js';
+import { TraceStepResDto } from './dto/trace-step.res.dto.js';
+import { TracesService } from './traces.service.js';
 
 // Truy vết đi qua nhiều miền nên mỗi route đòi đủ quyền đọc của mọi miền nó chạm tới
 @ApiTags('Traces')

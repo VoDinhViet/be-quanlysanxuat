@@ -1,6 +1,6 @@
 import { and, desc, eq, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
 
-import type { Database } from '../../database/database.type';
+import type { Database } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   inventoryReceiptItems,
@@ -15,7 +15,7 @@ import {
   purchaseQuotations,
   supplierReturns,
   suppliers,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** SL đặt mua theo dòng đề xuất — Σ `quantity` của đơn mua đã `ORDERED`. Không đếm `DRAFT` (đơn
  * đang soạn, chưa đặt) hay `CANCELLED`. */

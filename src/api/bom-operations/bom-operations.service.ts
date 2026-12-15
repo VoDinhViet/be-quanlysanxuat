@@ -3,17 +3,17 @@ import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { BomsService } from '../boms/boms.service';
+import { BomsService } from '../boms/boms.service.js';
 import {
   buildItemOperationLog,
   describeStepChanges,
-} from '../boms/item-operation-log';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../boms/item-operation-log.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   bomItems,
   bomOperations,
@@ -22,12 +22,12 @@ import {
   itemOperationLogs,
   operations,
   OperationType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { BomOperationResDto } from './dto/bom-operation.res.dto';
-import { CreateBomOperationReqDto } from './dto/create-bom-operation.req.dto';
-import { GetBomOperationsReqDto } from './dto/get-bom-operations.req.dto';
-import { UpdateBomOperationReqDto } from './dto/update-bom-operation.req.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { BomOperationResDto } from './dto/bom-operation.res.dto.js';
+import { CreateBomOperationReqDto } from './dto/create-bom-operation.req.dto.js';
+import { GetBomOperationsReqDto } from './dto/get-bom-operations.req.dto.js';
+import { UpdateBomOperationReqDto } from './dto/update-bom-operation.req.dto.js';
 
 @Injectable()
 export class BomOperationsService {

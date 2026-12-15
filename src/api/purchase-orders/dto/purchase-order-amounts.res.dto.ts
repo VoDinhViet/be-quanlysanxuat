@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   NumberField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 /** Cách ra tổng tiền PO: tiền hàng + VAT + chi phí khác — dùng chung cho chi tiết PO và chi tiết yêu cầu thanh toán. */
 @Exclude()

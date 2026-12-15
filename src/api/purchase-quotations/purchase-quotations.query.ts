@@ -1,12 +1,12 @@
 import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 
-import type { Database } from '../../database/database.type';
+import type { Database } from '../../database/database.type.js';
 import {
   PurchaseOrderStatus,
   purchaseOrderItems,
   purchaseOrders,
   purchaseRequestItems,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Giá + ngày đặt mua gần nhất cho mỗi cặp (vật tư, NCC) trong `itemIds`/`supplierIds` (bỏ trống
  * `supplierIds` = mọi NCC) — chỉ đơn

@@ -1,11 +1,11 @@
-import { NcrType } from '../../../database/schemas';
+import { NcrType } from '../../../database/schemas/index.js';
 import {
   EnumField,
   NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateNcrReqDto {
   @EnumField(() => NcrType, {

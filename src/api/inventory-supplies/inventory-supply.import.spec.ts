@@ -2,7 +2,7 @@ import {
   INVENTORY_IMPORT_TEMPLATE_COLUMNS,
   parseActualQuantity,
   roundQuantity,
-} from './inventory-supply.import';
+} from './inventory-supply.import.js';
 
 describe('parseActualQuantity', () => {
   it.each([

@@ -1,44 +1,45 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { OutboundOrderPdfService } from './outbound-order-pdf.service';
-import { OutboundOrdersController } from './outbound-orders.controller';
-import { OutboundOrdersService } from './outbound-orders.service';
-import { OutboundOrdersSummaryService } from './outbound-orders-summary.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
+import { OutboundOrdersController } from './outbound-orders.controller.js';
+import { OutboundOrdersService } from './outbound-orders.service.js';
+import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
 
-// `OutboundOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./outbound-order-pdf.service', () => ({
+// `OutboundOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./outbound-order-pdf.service.js', () => ({
   OutboundOrderPdfService: class {},
 }));
 
 describe('OutboundOrdersController', () => {
   let controller: OutboundOrdersController;
-  let outboundOrdersService: Record<string, jest.Mock>;
-  let summaryService: { getPendingDeliveryOutboundOrders: jest.Mock };
-  let pdfService: { exportOutboundOrderPdf: jest.Mock };
+  let outboundOrdersService: Record<string, Mock>;
+  let summaryService: { getPendingDeliveryOutboundOrders: Mock };
+  let pdfService: { exportOutboundOrderPdf: Mock };
   const caller = { userId: 'caller-user-id' } as never;
   const outboundOrderId = 'outbound-order-id';
 
   beforeEach(async () => {
     outboundOrdersService = {
-      getOutboundOrders: jest.fn(),
-      getOutboundOrderStats: jest.fn(),
-      getUnfulfilledOrderItems: jest.fn(),
-      exportOutboundOrders: jest.fn(),
-      getOutboundOrder: jest.fn(),
-      getOutboundOrderItems: jest.fn(),
-      createOutboundOrder: jest.fn(),
-      updateOutboundOrder: jest.fn(),
-      sendOutboundOrder: jest.fn(),
-      approveOutboundOrder: jest.fn(),
-      rejectOutboundOrder: jest.fn(),
-      updateOutboundOrderInvoice: jest.fn(),
-      cancelOutboundOrder: jest.fn(),
-      deleteOutboundOrder: jest.fn(),
+      getOutboundOrders: vi.fn(),
+      getOutboundOrderStats: vi.fn(),
+      getUnfulfilledOrderItems: vi.fn(),
+      exportOutboundOrders: vi.fn(),
+      getOutboundOrder: vi.fn(),
+      getOutboundOrderItems: vi.fn(),
+      createOutboundOrder: vi.fn(),
+      updateOutboundOrder: vi.fn(),
+      sendOutboundOrder: vi.fn(),
+      approveOutboundOrder: vi.fn(),
+      rejectOutboundOrder: vi.fn(),
+      updateOutboundOrderInvoice: vi.fn(),
+      cancelOutboundOrder: vi.fn(),
+      deleteOutboundOrder: vi.fn(),
     };
-    summaryService = { getPendingDeliveryOutboundOrders: jest.fn() };
-    pdfService = { exportOutboundOrderPdf: jest.fn() };
+    summaryService = { getPendingDeliveryOutboundOrders: vi.fn() };
+    pdfService = { exportOutboundOrderPdf: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [OutboundOrdersController],

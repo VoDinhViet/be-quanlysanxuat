@@ -1,26 +1,27 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { BomsController } from './boms.controller';
-import { BomsService } from './boms.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { BomsController } from './boms.controller.js';
+import { BomsService } from './boms.service.js';
 
 describe('BomsController', () => {
   let controller: BomsController;
   let bomsService: {
-    getBomItems: jest.Mock;
-    createBomItem: jest.Mock;
-    updateBomItem: jest.Mock;
-    deleteBomItem: jest.Mock;
+    getBomItems: Mock;
+    createBomItem: Mock;
+    updateBomItem: Mock;
+    deleteBomItem: Mock;
   };
   const caller = { userId: 'caller-user-id' } as never;
 
   beforeEach(async () => {
     bomsService = {
-      getBomItems: jest.fn(),
-      createBomItem: jest.fn(),
-      updateBomItem: jest.fn(),
-      deleteBomItem: jest.fn(),
+      getBomItems: vi.fn(),
+      createBomItem: vi.fn(),
+      updateBomItem: vi.fn(),
+      deleteBomItem: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [BomsController],

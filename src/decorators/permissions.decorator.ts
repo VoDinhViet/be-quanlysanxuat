@@ -1,6 +1,6 @@
 import { SetMetadata } from '@nestjs/common';
 
-import type { PermissionCode } from '../constants/permission.constant';
+import type { PermissionCode } from '../constants/permission.constant.js';
 
 export const PERMISSIONS_KEY = 'permissions';
 

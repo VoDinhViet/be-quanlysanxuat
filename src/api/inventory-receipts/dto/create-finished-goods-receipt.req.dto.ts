@@ -3,8 +3,8 @@ import {
   DateField,
   StringField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
-import { InventoryReceiptItemReqDto } from './inventory-receipt-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { InventoryReceiptItemReqDto } from './inventory-receipt-item.req.dto.js';
 
 export class CreateFinishedGoodsReceiptReqDto {
   @DateField({ description: 'Ngày chứng từ' })

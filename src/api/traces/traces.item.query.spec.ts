@@ -1,11 +1,13 @@
-import type { DbTransaction } from '../../database/database.type';
-import { BOM_TREE_LIMIT, TRACE_STEP_LIMIT } from './traces.constant';
+import { vi } from 'vitest';
+
+import type { DbTransaction } from '../../database/database.type.js';
+import { BOM_TREE_LIMIT, TRACE_STEP_LIMIT } from './traces.constant.js';
 import {
   findBomOperations,
   findBomTree,
   findItemsByCode,
   findProductsUsingItems,
-} from './traces.item.query';
+} from './traces.item.query.js';
 
 // Chỉ phần JS quanh câu SQL: giới hạn số dòng và trả nguyên kết quả. Join BOM, cây theo level,
 // tồn kho và lọc đề nghị/đơn mua còn mở cần DB.
@@ -29,7 +31,7 @@ function recordedQuery(result: unknown) {
   );
   return {
     calls,
-    asTx: { select: jest.fn(() => chain) } as unknown as DbTransaction,
+    asTx: { select: vi.fn(() => chain) } as unknown as DbTransaction,
   };
 }
 

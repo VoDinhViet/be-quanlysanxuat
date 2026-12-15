@@ -4,8 +4,8 @@ import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { PurchaseLedgerStatus } from '../purchase-ledger.constant';
+} from '../../../decorators/field.decorators.js';
+import { PurchaseLedgerStatus } from '../purchase-ledger.constant.js';
 
 export class ExportPurchaseLedgerReqDto {
   @StringFieldOptional()

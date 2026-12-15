@@ -1,4 +1,7 @@
-import { DateField, StringField } from '../../../decorators/field.decorators';
+import {
+  DateField,
+  StringField,
+} from '../../../decorators/field.decorators.js';
 
 export class UpdateOutboundOrderInvoiceReqDto {
   @StringField({ maxLength: 100, trim: true, description: 'Số hóa đơn' })

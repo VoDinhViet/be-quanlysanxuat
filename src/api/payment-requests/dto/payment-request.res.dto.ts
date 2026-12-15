@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { PaymentRequestStatus } from '../../../database/schemas';
+import { PaymentRequestStatus } from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassField,
@@ -12,13 +12,13 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { PurchaseOrderAmountsResDto } from '../../purchase-orders/dto/purchase-order-amounts.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { PaymentRequestItemResDto } from './payment-request-item.res.dto';
-import { PaymentRequestPurchaseOrderRefResDto } from './payment-request-purchase-order-ref.res.dto';
-import { PaymentRequestSupplierRefResDto } from './payment-request-supplier-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { PurchaseOrderAmountsResDto } from '../../purchase-orders/dto/purchase-order-amounts.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { PaymentRequestItemResDto } from './payment-request-item.res.dto.js';
+import { PaymentRequestPurchaseOrderRefResDto } from './payment-request-purchase-order-ref.res.dto.js';
+import { PaymentRequestSupplierRefResDto } from './payment-request-supplier-ref.res.dto.js';
 
 @Exclude()
 export class PaymentRequestResDto extends PurchaseOrderAmountsResDto {

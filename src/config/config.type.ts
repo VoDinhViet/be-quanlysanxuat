@@ -1,9 +1,9 @@
-import { AppConfig } from './app-config.type';
-import { McpConfig } from './mcp-config.type';
-import { UploadConfig } from './upload-config.type';
-import { AuthConfig } from '../api/auth/config/auth-config.type';
-import { DatabaseConfig } from '../database/config/database-config.type';
-import { RedisConfig } from '../redis/redis-config.type';
+import { AppConfig } from './app-config.type.js';
+import { McpConfig } from './mcp-config.type.js';
+import { UploadConfig } from './upload-config.type.js';
+import { AuthConfig } from '../api/auth/config/auth-config.type.js';
+import { DatabaseConfig } from '../database/config/database-config.type.js';
+import { RedisConfig } from '../redis/redis-config.type.js';
 
 export type AllConfigType = {
   app: AppConfig;

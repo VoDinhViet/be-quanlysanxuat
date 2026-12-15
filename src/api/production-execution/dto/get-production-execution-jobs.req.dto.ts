@@ -1,11 +1,11 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { JobOperationProgress } from '../production-execution.constant';
+} from '../../../decorators/field.decorators.js';
+import { JobOperationProgress } from '../production-execution.constant.js';
 
 export class GetProductionExecutionJobsReqDto extends PageOptionsDto {
   @UUIDFieldOptional({

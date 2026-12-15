@@ -1,9 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
-import { BomOperationResDto } from '../../bom-operations/dto/bom-operation.res.dto';
-import { BomType } from '../../../database/schemas';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
+import { BomOperationResDto } from '../../bom-operations/dto/bom-operation.res.dto.js';
+import { BomType } from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassField,
@@ -14,7 +14,7 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class BomItemResDto {

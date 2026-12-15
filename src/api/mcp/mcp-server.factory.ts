@@ -1,9 +1,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Injectable } from '@nestjs/common';
 
-import type { McpDomain } from './mcp.constant';
-import { McpToolInvoker } from './registry/mcp-tool-invoker';
-import { McpToolsRegistry } from './registry/mcp-tools.registry';
+import type { McpDomain } from './mcp.constant.js';
+import { McpToolInvoker } from './registry/mcp-tool-invoker.js';
+import { McpToolsRegistry } from './registry/mcp-tools.registry.js';
 
 const MCP_SERVER_NAME = 'qlsx-mcp';
 const MCP_SERVER_VERSION = '1.0.0';

@@ -1,33 +1,34 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service';
-import { OutsourcingReceiptsController } from './outsourcing-receipts.controller';
-import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.js';
+import { OutsourcingReceiptsController } from './outsourcing-receipts.controller.js';
+import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
-// `OutsourcingReceiptPdfService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./outsourcing-receipt-pdf.service', () => ({
+// `OutsourcingReceiptPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./outsourcing-receipt-pdf.service.js', () => ({
   OutsourcingReceiptPdfService: class {},
 }));
 
 describe('OutsourcingReceiptsController', () => {
   let controller: OutsourcingReceiptsController;
-  let receiptsService: Record<string, jest.Mock>;
-  let pdfService: { exportOutsourcingReceiptPdf: jest.Mock };
+  let receiptsService: Record<string, Mock>;
+  let pdfService: { exportOutsourcingReceiptPdf: Mock };
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const receiptId = 'outsourcing-receipt-id';
 
   beforeEach(async () => {
     receiptsService = {
-      getOutsourcingReceipts: jest.fn(),
-      getPendingOrderItems: jest.fn(),
-      getOutsourcingReceipt: jest.fn(),
-      getReceiptItems: jest.fn(),
-      createOutsourcingReceipt: jest.fn(),
-      cancelOutsourcingReceipt: jest.fn(),
+      getOutsourcingReceipts: vi.fn(),
+      getPendingOrderItems: vi.fn(),
+      getOutsourcingReceipt: vi.fn(),
+      getReceiptItems: vi.fn(),
+      createOutsourcingReceipt: vi.fn(),
+      cancelOutsourcingReceipt: vi.fn(),
     };
-    pdfService = { exportOutsourcingReceiptPdf: jest.fn() };
+    pdfService = { exportOutsourcingReceiptPdf: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [OutsourcingReceiptsController],

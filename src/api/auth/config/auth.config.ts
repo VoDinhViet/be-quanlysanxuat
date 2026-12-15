@@ -2,8 +2,8 @@ import type { Duration } from '@nestjs/authentication';
 import { registerAs } from '@nestjs/config';
 import { IsOptional, IsString, Matches, MinLength } from 'class-validator';
 
-import validateConfig from '../../../utils/validate-config';
-import { AuthConfig } from './auth-config.type';
+import validateConfig from '../../../utils/validate-config.js';
+import { AuthConfig } from './auth-config.type.js';
 
 // Dạng hạn `@nestjs/authentication` chấp nhận, ví dụ `15m`, `7d`.
 const DURATION_PATTERN = /^[1-9]\d*(ms|s|m|h|d|w)$/;

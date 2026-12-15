@@ -17,17 +17,17 @@ import {
   type SQL,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
   getFileTimestamp,
   startOfVnDay,
-} from '../../common/utils/time';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../common/utils/time.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   files,
   items,
@@ -37,18 +37,18 @@ import {
   purchaseRequests,
   PurchaseRequestStatus,
   units,
-} from '../../database/schemas';
-import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto';
-import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto';
-import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto';
-import { PurchaseLedgerStatus } from './purchase-ledger.constant';
-import { PURCHASE_LEDGER_EXPORT_COLUMNS } from './purchase-ledger.export';
+} from '../../database/schemas/index.js';
+import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto.js';
+import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto.js';
+import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto.js';
+import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
+import { PURCHASE_LEDGER_EXPORT_COLUMNS } from './purchase-ledger.export.js';
 import {
   awardedSupplierSubquery,
   orderedQuantitySubquery,
   quotedQuantitySubquery,
   receivedQuantitySubquery,
-} from './purchase-ledger.query';
+} from './purchase-ledger.query.js';
 
 type LedgerQuantityRefs = {
   orderedQuantity: SQL<number>;

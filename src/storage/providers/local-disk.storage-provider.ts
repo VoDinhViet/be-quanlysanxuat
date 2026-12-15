@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { mkdir, rm, writeFile } from 'fs/promises';
 import { dirname, join } from 'path';
 
-import { AllConfigType } from '../../config/config.type';
-import { StorageProvider } from '../storage-provider.interface';
+import { AllConfigType } from '../../config/config.type.js';
+import { StorageProvider } from '../storage-provider.interface.js';
 
 /** Stores bytes on the local filesystem under `upload.dir`, served back by `ServeStaticModule`
  *  at the domain root (see `app.module.ts`). */

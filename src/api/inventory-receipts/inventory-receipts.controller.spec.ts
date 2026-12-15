@@ -1,42 +1,43 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ReceiptStockKind } from '../../database/schemas';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
-import { InventoryReceiptsController } from './inventory-receipts.controller';
-import { InventoryReceiptsService } from './inventory-receipts.service';
-import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
+import { ReceiptStockKind } from '../../database/schemas/index.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { InventoryReceiptsController } from './inventory-receipts.controller.js';
+import { InventoryReceiptsService } from './inventory-receipts.service.js';
+import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
 describe('InventoryReceiptsController', () => {
   let controller: InventoryReceiptsController;
-  let receiptsService: Record<string, jest.Mock>;
-  let summaryService: { getReceiptStatusStats: jest.Mock };
-  let notesService: { getChainNotesFromReceipt: jest.Mock };
+  let receiptsService: Record<string, Mock>;
+  let summaryService: { getReceiptStatusStats: Mock };
+  let notesService: { getChainNotesFromReceipt: Mock };
   const caller = { userId: 'caller-user-id' } as never;
   const receiptId = 'receipt-id';
 
   beforeEach(async () => {
     receiptsService = {
-      getInventoryReceipts: jest.fn(),
-      exportInventoryReceipts: jest.fn(),
-      getInventoryReceipt: jest.fn(),
-      createInventoryReceipt: jest.fn(),
-      updateInventoryReceipt: jest.fn(),
-      updateInventoryReceiptFiles: jest.fn(),
-      deleteInventoryReceipt: jest.fn(),
-      confirmInventoryReceipt: jest.fn(),
-      postInventoryReceipt: jest.fn(),
-      cancelInventoryReceipt: jest.fn(),
-      exportInventoryReceiptPdf: jest.fn(),
+      getInventoryReceipts: vi.fn(),
+      exportInventoryReceipts: vi.fn(),
+      getInventoryReceipt: vi.fn(),
+      createInventoryReceipt: vi.fn(),
+      updateInventoryReceipt: vi.fn(),
+      updateInventoryReceiptFiles: vi.fn(),
+      deleteInventoryReceipt: vi.fn(),
+      confirmInventoryReceipt: vi.fn(),
+      postInventoryReceipt: vi.fn(),
+      cancelInventoryReceipt: vi.fn(),
+      exportInventoryReceiptPdf: vi.fn(),
     };
-    summaryService = { getReceiptStatusStats: jest.fn() };
-    notesService = { getChainNotesFromReceipt: jest.fn() };
+    summaryService = { getReceiptStatusStats: vi.fn() };
+    notesService = { getChainNotesFromReceipt: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [InventoryReceiptsController],

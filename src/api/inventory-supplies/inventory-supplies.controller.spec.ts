@@ -1,21 +1,22 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { InventorySupplyImportService } from './inventory-supply-import.service';
-import { InventorySuppliesController } from './inventory-supplies.controller';
-import { InventorySuppliesService } from './inventory-supplies.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { InventorySupplyImportService } from './inventory-supply-import.service.js';
+import { InventorySuppliesController } from './inventory-supplies.controller.js';
+import { InventorySuppliesService } from './inventory-supplies.service.js';
 
 describe('InventorySuppliesController', () => {
   let controller: InventorySuppliesController;
   let inventorySuppliesService: {
-    getInventorySupplies: jest.Mock;
-    exportInventorySupplies: jest.Mock;
-    getHeldRequisitions: jest.Mock;
+    getInventorySupplies: Mock;
+    exportInventorySupplies: Mock;
+    getHeldRequisitions: Mock;
   };
   let importService: {
-    downloadImportTemplate: jest.Mock;
-    importStock: jest.Mock;
+    downloadImportTemplate: Mock;
+    importStock: Mock;
   };
   const caller = {
     userId: 'caller-user-id',
@@ -24,13 +25,13 @@ describe('InventorySuppliesController', () => {
 
   beforeEach(async () => {
     inventorySuppliesService = {
-      getInventorySupplies: jest.fn(),
-      exportInventorySupplies: jest.fn(),
-      getHeldRequisitions: jest.fn(),
+      getInventorySupplies: vi.fn(),
+      exportInventorySupplies: vi.fn(),
+      getHeldRequisitions: vi.fn(),
     };
     importService = {
-      downloadImportTemplate: jest.fn(),
-      importStock: jest.fn(),
+      downloadImportTemplate: vi.fn(),
+      importStock: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [InventorySuppliesController],

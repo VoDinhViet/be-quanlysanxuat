@@ -10,17 +10,17 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { RoutingsService } from './routings.service';
-import { CreateRoutingOperationReqDto } from './dto/create-routing-operation.req.dto';
-import { GetRoutingOperationsReqDto } from './dto/get-routing-operations.req.dto';
-import { RoutingOperationResDto } from './dto/routing-operation.res.dto';
-import { UpdateRoutingOperationReqDto } from './dto/update-routing-operation.req.dto';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { RoutingsService } from './routings.service.js';
+import { CreateRoutingOperationReqDto } from './dto/create-routing-operation.req.dto.js';
+import { GetRoutingOperationsReqDto } from './dto/get-routing-operations.req.dto.js';
+import { RoutingOperationResDto } from './dto/routing-operation.res.dto.js';
+import { UpdateRoutingOperationReqDto } from './dto/update-routing-operation.req.dto.js';
 
 @ApiTags('Boms')
 @Controller('items/:itemId/operations')

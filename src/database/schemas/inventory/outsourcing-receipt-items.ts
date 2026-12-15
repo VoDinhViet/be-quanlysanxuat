@@ -10,10 +10,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { outsourcingOrderItems } from './outsourcing-order-items';
-import { outsourcingReceipts } from './outsourcing-receipts';
-import { items } from '../items/items';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { outsourcingOrderItems } from './outsourcing-order-items.js';
+import { outsourcingReceipts } from './outsourcing-receipts.js';
+import { items } from '../items/items.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng phiếu nhận gia công ngoài (OS-IN) — mỗi dòng trỏ đúng 1 dòng OS-OUT nguồn

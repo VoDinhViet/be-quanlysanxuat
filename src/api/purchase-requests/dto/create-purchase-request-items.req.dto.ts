@@ -1,5 +1,5 @@
-import { ClassField } from '../../../decorators/field.decorators';
-import { CreatePurchaseRequestItemReqDto } from './create-purchase-request-item.req.dto';
+import { ClassField } from '../../../decorators/field.decorators.js';
+import { CreatePurchaseRequestItemReqDto } from './create-purchase-request-item.req.dto.js';
 
 export class CreatePurchaseRequestItemsReqDto {
   @ClassField(() => CreatePurchaseRequestItemReqDto, {

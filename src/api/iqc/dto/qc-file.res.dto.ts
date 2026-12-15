@@ -1,12 +1,12 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { QualityEvidenceKind } from '../../../database/schemas';
+import { QualityEvidenceKind } from '../../../database/schemas/index.js';
 import {
   ClassField,
   EnumField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileResDto } from '../../files/dto/file.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
 
 @Exclude()
 export class QcFileResDto {

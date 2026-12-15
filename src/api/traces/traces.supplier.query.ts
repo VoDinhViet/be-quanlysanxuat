@@ -11,8 +11,8 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { asNumber, asText } from '../../common/summary/summary.sql';
-import type { DbTransaction } from '../../database/database.type';
+import { asNumber, asText } from '../../common/summary/summary.sql.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   InventoryDocumentStatus,
@@ -27,14 +27,14 @@ import {
   qualityInspections,
   supplierReturns,
   suppliers,
-} from '../../database/schemas';
-import { isActiveFailedInspection } from '../iqc/iqc.predicate';
-import { OUTSOURCING_AWAITING_RETURN_STATUSES } from '../outsourcing-orders/outsourcing-orders.constant';
-import { isOpenPurchaseOrder } from '../purchase-orders/purchase-orders.predicate';
-import { TRACE_STEP_LIMIT, TraceStep } from './traces.constant';
-import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query';
-import type { TraceStepRow } from './traces.shared.query';
-import { containsPattern } from '../../common/utils/search';
+} from '../../database/schemas/index.js';
+import { isActiveFailedInspection } from '../iqc/iqc.predicate.js';
+import { OUTSOURCING_AWAITING_RETURN_STATUSES } from '../outsourcing-orders/outsourcing-orders.constant.js';
+import { isOpenPurchaseOrder } from '../purchase-orders/purchase-orders.predicate.js';
+import { TRACE_STEP_LIMIT, TraceStep } from './traces.constant.js';
+import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query.js';
+import type { TraceStepRow } from './traces.shared.query.js';
+import { containsPattern } from '../../common/utils/search.js';
 
 // Số nhà cung cấp tối đa một lần truy vết, khi từ khoá tên khớp nhiều nhà cung cấp
 const MAX_MATCHED_SUPPLIERS = 3;

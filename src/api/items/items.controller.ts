@@ -15,26 +15,26 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { memoryStorage } from 'multer';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CopyItemReqDto } from './dto/copy-item.req.dto';
-import { CreateItemReqDto } from './dto/create-item.req.dto';
-import { ExportItemsReqDto } from './dto/export-items.req.dto';
-import { GetItemIssuesReqDto } from './dto/get-item-issues.req.dto';
-import { GetItemOptionsReqDto } from './dto/get-item-options.req.dto';
-import { GetItemsReqDto } from './dto/get-items.req.dto';
-import { ItemIssueResDto } from './dto/item-issue.res.dto';
-import { ItemOptionResDto } from './dto/item-option.res.dto';
-import { ItemResDto } from './dto/item.res.dto';
-import { PageItemResDto } from './dto/page-item.res.dto';
-import { UpdateItemReqDto } from './dto/update-item.req.dto';
-import { ITEM_IMPORT_MAX_FILE_SIZE } from './items.import';
-import { ItemsService } from './items.service';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CopyItemReqDto } from './dto/copy-item.req.dto.js';
+import { CreateItemReqDto } from './dto/create-item.req.dto.js';
+import { ExportItemsReqDto } from './dto/export-items.req.dto.js';
+import { GetItemIssuesReqDto } from './dto/get-item-issues.req.dto.js';
+import { GetItemOptionsReqDto } from './dto/get-item-options.req.dto.js';
+import { GetItemsReqDto } from './dto/get-items.req.dto.js';
+import { ItemIssueResDto } from './dto/item-issue.res.dto.js';
+import { ItemOptionResDto } from './dto/item-option.res.dto.js';
+import { ItemResDto } from './dto/item.res.dto.js';
+import { PageItemResDto } from './dto/page-item.res.dto.js';
+import { UpdateItemReqDto } from './dto/update-item.req.dto.js';
+import { ITEM_IMPORT_MAX_FILE_SIZE } from './items.import.js';
+import { ItemsService } from './items.service.js';
 
 @ApiTags('Items')
 @Controller('items')

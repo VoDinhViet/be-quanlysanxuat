@@ -1,8 +1,8 @@
-import { CustomerGroupsController } from '../../customer-groups/customer-groups.controller';
-import { CustomersController } from '../../customers/customers.controller';
-import { OrdersController } from '../../orders/orders.controller';
-import { OutboundOrdersController } from '../../outbound-orders/outbound-orders.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { CustomerGroupsController } from '../../customer-groups/customer-groups.controller.js';
+import { CustomersController } from '../../customers/customers.controller.js';
+import { OrdersController } from '../../orders/orders.controller.js';
+import { OutboundOrdersController } from '../../outbound-orders/outbound-orders.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const SALES_TOOLS = [
   defineMcpTool({

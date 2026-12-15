@@ -1,14 +1,14 @@
 import {
   InventoryAdjustmentReason,
   InventoryAdjustmentType,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateField,
   EnumField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
-import { InventoryAdjustmentItemReqDto } from './inventory-adjustment-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { InventoryAdjustmentItemReqDto } from './inventory-adjustment-item.req.dto.js';
 
 export class CreateInventoryAdjustmentReqDto {
   @EnumField(() => InventoryAdjustmentType)

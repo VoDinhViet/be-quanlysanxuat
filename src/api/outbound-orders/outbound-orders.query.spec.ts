@@ -1,17 +1,18 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { orders, OrderStatus } from '../../database/schemas';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { orders, OrderStatus } from '../../database/schemas/index.js';
 import {
   closeOrdersIfFullyDelivered,
   getOutboundHeldQuantities,
   outboundOrderLineMatchExists,
-} from './outbound-orders.query';
+} from './outbound-orders.query.js';
 
 describe('outbound-orders.query', () => {
   describe('getOutboundHeldQuantities', () => {
     it('returns an empty map without querying when there is no item', async () => {
-      const db = { select: jest.fn() };
+      const db = { select: vi.fn() };
 
       const held = await getOutboundHeldQuantities(db as never, {
         itemIds: [],
@@ -46,7 +47,7 @@ describe('outbound-orders.query', () => {
 
   describe('outboundOrderLineMatchExists', () => {
     it('returns no condition without a line criterion, so the list is not narrowed', () => {
-      const db = { select: jest.fn() };
+      const db = { select: vi.fn() };
 
       expect(outboundOrderLineMatchExists(db as never, {})).toBeUndefined();
       expect(db.select).not.toHaveBeenCalled();
@@ -55,23 +56,23 @@ describe('outbound-orders.query', () => {
 
   describe('closeOrdersIfFullyDelivered', () => {
     let tx: {
-      selectDistinct: jest.Mock;
-      select: jest.Mock;
-      update: jest.Mock;
+      selectDistinct: Mock;
+      select: Mock;
+      update: Mock;
     };
-    let updatedValues: jest.Mock;
-    let updatedWhere: jest.Mock;
+    let updatedValues: Mock;
+    let updatedWhere: Mock;
 
     // `tx.select` lần đầu dựng subquery "đã xuất", các lần sau đọc dòng của từng đơn theo thứ tự.
     const setup = (affectedOrderIds: string[], ...orderLines: unknown[][]) => {
-      updatedWhere = jest.fn();
-      updatedValues = jest.fn(() => ({ where: updatedWhere }));
+      updatedWhere = vi.fn();
+      updatedValues = vi.fn(() => ({ where: updatedWhere }));
       tx = {
         selectDistinct: chainableMock(
           affectedOrderIds.map((orderId) => ({ orderId })),
         ),
-        select: jest.fn(),
-        update: jest.fn(() => ({ set: updatedValues })),
+        select: vi.fn(),
+        update: vi.fn(() => ({ set: updatedValues })),
       };
       tx.select.mockReturnValueOnce(chainable([]));
       for (const lines of orderLines) {

@@ -1,9 +1,9 @@
-import type { XlsxRow } from '../../common/utils/excel';
+import type { XlsxRow } from '../../common/utils/excel.js';
 import {
   hasMatchingImportHeader,
   ITEM_IMPORT_FIELDS,
   parseImportRows,
-} from './items.import';
+} from './items.import.js';
 
 const headerCells = ITEM_IMPORT_FIELDS.map((field) => field.header);
 

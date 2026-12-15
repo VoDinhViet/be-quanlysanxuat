@@ -4,8 +4,8 @@ import {
   EnumField,
   NumberFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
-import { TraceStep } from '../traces.constant';
+} from '../../../decorators/field.decorators.js';
+import { TraceStep } from '../traces.constant.js';
 
 @Exclude()
 export class TraceStepResDto {

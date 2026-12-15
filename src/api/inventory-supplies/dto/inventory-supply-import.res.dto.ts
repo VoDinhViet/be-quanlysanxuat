@@ -1,13 +1,13 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { InventoryAdjustmentType } from '../../../database/schemas';
+import { InventoryAdjustmentType } from '../../../database/schemas/index.js';
 import {
   ClassField,
   EnumField,
   NumberField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class InventorySupplyImportDocumentResDto {

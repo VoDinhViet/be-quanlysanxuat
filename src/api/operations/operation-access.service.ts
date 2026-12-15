@@ -1,18 +1,18 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { SUPER_PERMISSION } from '../../constants/permission.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   operationAssignments,
   operations,
   OperationStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { PermissionsService } from '../auth/permissions.service';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 
 /** Phạm vi công đoạn của người dùng ở màn "Thực hiện sản xuất": RBAC (`production-execution:read-all`)
  * kết hợp phân công (`operation_assignments`). */

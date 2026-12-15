@@ -3,7 +3,7 @@ import { join, resolve } from 'path';
 
 import postgres from 'postgres';
 
-import { loadEnvFiles } from '../../config/env-files';
+import { loadEnvFiles } from '../../config/env-files.js';
 
 loadEnvFiles();
 

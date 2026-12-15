@@ -1,10 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
+import { vi, type Mock } from 'vitest';
 
-import { EXPORT_ROW_LIMIT } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { EXPORT_ROW_LIMIT } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   outsourcingOrders,
   outsourcingReceipts,
@@ -17,13 +18,16 @@ import {
   suppliers,
   SupplierStatus,
   SupplierType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { CreateSupplierReqDto } from './dto/create-supplier.req.dto';
-import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto';
-import { SuppliersService } from './suppliers.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import {
+  chainableMock,
+  QueryMockArgs,
+} from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { CreateSupplierReqDto } from './dto/create-supplier.req.dto.js';
+import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto.js';
+import { SuppliersService } from './suppliers.service.js';
 
 const supplierId = 'supplier-id';
 const userId = 'user-id';
@@ -84,21 +88,21 @@ const expectAppException = async (
 
 describe('SuppliersService', () => {
   let service: SuppliersService;
-  let linkFiles: jest.Mock;
+  let linkFiles: Mock;
   let txInsertedTables: unknown[];
   let txInsertedValues: unknown[];
   let txDeletedTables: unknown[];
   let txUpdates: { table: unknown; values: unknown }[];
-  let softDeleteValues: jest.Mock;
+  let softDeleteValues: Mock;
   let mockDb: {
     query: {
-      suppliers: { findFirst: jest.Mock; findMany: jest.Mock };
-      supplierGroups: { findFirst: jest.Mock };
-      countries: { findFirst: jest.Mock };
+      suppliers: { findFirst: Mock; findMany: Mock };
+      supplierGroups: { findFirst: Mock };
+      countries: { findFirst: Mock };
     };
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
   };
 
   beforeEach(async () => {
@@ -106,42 +110,42 @@ describe('SuppliersService', () => {
     txInsertedValues = [];
     txDeletedTables = [];
     txUpdates = [];
-    linkFiles = jest.fn().mockResolvedValue(undefined);
-    softDeleteValues = jest.fn(() => ({ where: jest.fn() }));
+    linkFiles = vi.fn().mockResolvedValue(undefined);
+    softDeleteValues = vi.fn(() => ({ where: vi.fn() }));
 
     const tx = {
-      insert: jest.fn((table: unknown) => {
+      insert: vi.fn((table: unknown) => {
         txInsertedTables.push(table);
         return {
-          values: jest.fn((values: unknown) => {
+          values: vi.fn((values: unknown) => {
             txInsertedValues.push(values);
             return Object.assign(Promise.resolve(), {
-              returning: jest.fn().mockResolvedValue([storedSupplier]),
+              returning: vi.fn().mockResolvedValue([storedSupplier]),
             });
           }),
         };
       }),
-      update: jest.fn((table: unknown) => ({
-        set: jest.fn((values: unknown) => {
+      update: vi.fn((table: unknown) => ({
+        set: vi.fn((values: unknown) => {
           txUpdates.push({ table, values });
-          return { where: jest.fn().mockResolvedValue(undefined) };
+          return { where: vi.fn().mockResolvedValue(undefined) };
         }),
       })),
-      delete: jest.fn((table: unknown) => {
+      delete: vi.fn((table: unknown) => {
         txDeletedTables.push(table);
-        return { where: jest.fn().mockResolvedValue(undefined) };
+        return { where: vi.fn().mockResolvedValue(undefined) };
       }),
     };
 
     mockDb = {
       query: {
-        suppliers: { findFirst: jest.fn(), findMany: jest.fn() },
-        supplierGroups: { findFirst: jest.fn() },
-        countries: { findFirst: jest.fn() },
+        suppliers: { findFirst: vi.fn(), findMany: vi.fn() },
+        supplierGroups: { findFirst: vi.fn() },
+        countries: { findFirst: vi.fn() },
       },
       select: chainableMock([]),
-      update: jest.fn(() => ({ set: softDeleteValues })),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      update: vi.fn(() => ({ set: softDeleteValues })),
+      transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
         callback(tx),
       ),
     };
@@ -243,7 +247,7 @@ describe('SuppliersService', () => {
           id: `supplier-${index}`,
         })),
       );
-      const selectDistinctOn = jest.fn();
+      const selectDistinctOn = vi.fn();
       (mockDb as Record<string, unknown>).selectDistinctOn = selectDistinctOn;
 
       await expectAppException(
@@ -677,13 +681,13 @@ describe('SuppliersService', () => {
       async (_name, referencingTable) => {
         mockDb.query.suppliers.findFirst.mockResolvedValue(storedSupplier);
         const fromTables: unknown[] = [];
-        mockDb.select = jest.fn(() => ({
-          from: jest.fn((table: unknown) => {
+        mockDb.select = vi.fn(() => ({
+          from: vi.fn((table: unknown) => {
             fromTables.push(table);
             const referenced = table === referencingTable;
             return {
-              where: jest.fn(() => ({
-                limit: jest
+              where: vi.fn(() => ({
+                limit: vi
                   .fn()
                   .mockResolvedValue(referenced ? [{ id: 'x' }] : []),
               })),

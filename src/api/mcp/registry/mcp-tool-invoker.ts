@@ -10,10 +10,10 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { instanceToPlain, plainToInstance } from 'class-transformer';
 import { validate, type ValidationError } from 'class-validator';
 
-import { ErrorCode } from '../../../constants/error-code.constant';
-import { MCP_MAX_RESULT_CHARS } from '../mcp.constant';
-import type { HandlerArg } from './handler-args';
-import type { McpTool } from './mcp-tool.type';
+import { ErrorCode } from '../../../constants/error-code.constant.js';
+import { MCP_MAX_RESULT_CHARS } from '../mcp.constant.js';
+import type { HandlerArg } from './handler-args.js';
+import type { McpTool } from './mcp-tool.type.js';
 
 interface ValidationIssue {
   field: string;

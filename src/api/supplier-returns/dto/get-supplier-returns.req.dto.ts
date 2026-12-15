@@ -1,10 +1,10 @@
-import { InventoryDocumentStatus } from '../../../database/schemas';
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { InventoryDocumentStatus } from '../../../database/schemas/index.js';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetSupplierReturnsReqDto extends PageOptionsDto {
   @StringFieldOptional({ description: 'Tìm theo tên hoặc mã vật tư' })

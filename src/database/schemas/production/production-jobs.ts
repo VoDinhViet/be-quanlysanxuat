@@ -11,10 +11,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { productionOrders } from './production-orders';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { productionOrders } from './production-orders.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Vòng đời Job. `WAITING_QC`/`WAITING_DELIVERY`/`COMPLETED` chuyển tự động theo tiến độ QC và nhập

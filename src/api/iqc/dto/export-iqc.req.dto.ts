@@ -2,12 +2,12 @@ import {
   IqcDisposition,
   IqcResult,
   QualityInspectionStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class ExportIqcReqDto {
   @StringFieldOptional()

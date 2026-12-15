@@ -7,9 +7,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { customers } from '../customers/customers';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { customers } from '../customers/customers.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum FulfillmentType {
   STANDARD = 'STANDARD',

@@ -10,28 +10,28 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { ExportProductionOrdersReqDto } from './dto/export-production-orders.req.dto';
-import { GetOpenProductionOrdersReqDto } from './dto/get-open-production-orders.req.dto';
-import { GetProductionOrderLogsReqDto } from './dto/get-production-order-logs.req.dto';
-import { GetProductionOrderStatusStatsReqDto } from './dto/get-production-order-status-stats.req.dto';
-import { GetProductionOrdersReqDto } from './dto/get-production-orders.req.dto';
-import { OpenProductionOrderResDto } from './dto/open-production-order.res.dto';
-import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto';
-import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto';
-import { ProductionOrderStatusStatResDto } from './dto/production-order-status-stat.res.dto';
-import { ProductionOrderResDto } from './dto/production-order.res.dto';
-import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto';
-import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto';
-import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto';
-import { ProductionOrdersSummaryService } from './production-orders-summary.service';
-import { ProductionOrdersService } from './production-orders.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { ExportProductionOrdersReqDto } from './dto/export-production-orders.req.dto.js';
+import { GetOpenProductionOrdersReqDto } from './dto/get-open-production-orders.req.dto.js';
+import { GetProductionOrderLogsReqDto } from './dto/get-production-order-logs.req.dto.js';
+import { GetProductionOrderStatusStatsReqDto } from './dto/get-production-order-status-stats.req.dto.js';
+import { GetProductionOrdersReqDto } from './dto/get-production-orders.req.dto.js';
+import { OpenProductionOrderResDto } from './dto/open-production-order.res.dto.js';
+import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto.js';
+import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
+import { ProductionOrderStatusStatResDto } from './dto/production-order-status-stat.res.dto.js';
+import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
+import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto.js';
+import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto.js';
+import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto.js';
+import { ProductionOrdersSummaryService } from './production-orders-summary.service.js';
+import { ProductionOrdersService } from './production-orders.service.js';
 
 @ApiTags('Production Orders')
 @Controller('production-orders')

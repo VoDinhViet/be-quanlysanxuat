@@ -10,9 +10,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { orders } from './orders';
-import { items } from '../items/items';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { orders } from './orders.js';
+import { items } from '../items/items.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** "Bình thường" / "Đã hủy" on a single order line — a cancelled line is excluded from `subtotal`. */
 export enum OrderItemStatus {

@@ -1,11 +1,11 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { ItemStatus, ItemType } from '../../../database/schemas';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { ItemStatus, ItemType } from '../../../database/schemas/index.js';
 import {
   BooleanFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { ToArrayFromCsv } from '../../../decorators/transform.decorators';
+} from '../../../decorators/field.decorators.js';
+import { ToArrayFromCsv } from '../../../decorators/transform.decorators.js';
 
 export class GetItemsReqDto extends PageOptionsDto {
   @ToArrayFromCsv()

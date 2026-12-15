@@ -1,17 +1,17 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryBalances,
   InventoryReferenceType,
   inventoryTransactions,
   InventoryTransactionType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { getInventoryBalancesForUpdate } from './item-stock.query';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { getInventoryBalancesForUpdate } from './item-stock.query.js';
 
 export interface InventoryPostingLine {
   itemId: string;

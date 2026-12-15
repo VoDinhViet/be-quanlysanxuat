@@ -1,4 +1,6 @@
-import { chainable } from '../../test-utils/chainable-mock';
+import { vi } from 'vitest';
+
+import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   ncrLogs,
   NcrLogAction,
@@ -7,15 +9,15 @@ import {
   NcrStatus,
   NcrType,
   ProductionOrderStatus,
-} from '../../database/schemas';
-import type { DbTransaction } from '../../database/database.type';
+} from '../../database/schemas/index.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   closeNcrAfterOqc,
   closeNcrIfProductionOrdersDone,
   createNcrFromOqc,
   createNcrFromReceiptShortage,
   generateNcrCode,
-} from './ncrs.write';
+} from './ncrs.write.js';
 
 const userId = 'user-id';
 const jobId = 'job-id';
@@ -29,21 +31,21 @@ const buildTx = (
 ) => {
   const inserts: Write[] = [];
   const updates: Write[] = [];
-  const select = jest.fn();
+  const select = vi.fn();
   for (const selectResult of selectResults) {
     select.mockReturnValueOnce(chainable(selectResult));
   }
   const tx = {
-    execute: jest.fn().mockResolvedValue(undefined),
+    execute: vi.fn().mockResolvedValue(undefined),
     select,
-    insert: jest.fn((table: unknown) => ({
-      values: jest.fn((payload: Record<string, unknown>) => {
+    insert: vi.fn((table: unknown) => ({
+      values: vi.fn((payload: Record<string, unknown>) => {
         inserts.push({ table, payload });
         return chainable([{ id: 'new-ncr-id' }]) as unknown;
       }),
     })),
-    update: jest.fn((table: unknown) => ({
-      set: jest.fn((payload: Record<string, unknown>) => {
+    update: vi.fn((table: unknown) => ({
+      set: vi.fn((payload: Record<string, unknown>) => {
         updates.push({ table, payload });
         return chainable(closeResult) as unknown;
       }),
@@ -99,10 +101,10 @@ describe('createNcrFromOqc', () => {
   };
 
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-11-30T05:00:00Z'));
+    vi.useFakeTimers().setSystemTime(new Date('2026-11-30T05:00:00Z'));
   });
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('writes nothing when the job no longer exists', async () => {
@@ -188,10 +190,10 @@ describe('createNcrFromReceiptShortage', () => {
   };
 
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-11-30T05:00:00Z'));
+    vi.useFakeTimers().setSystemTime(new Date('2026-11-30T05:00:00Z'));
   });
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('writes nothing when the job no longer exists', async () => {

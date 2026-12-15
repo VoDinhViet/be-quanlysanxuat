@@ -1,15 +1,16 @@
 import { Test } from '@nestjs/testing';
 import { HealthIndicatorService } from '@nestjs/terminus';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../../database/database.module';
-import { DatabaseHealthIndicator } from './database.health';
+import { DRIZZLE } from '../../../database/database.module.js';
+import { DatabaseHealthIndicator } from './database.health.js';
 
 describe('DatabaseHealthIndicator', () => {
   let indicator: DatabaseHealthIndicator;
-  let mockDb: { execute: jest.Mock };
+  let mockDb: { execute: Mock };
 
   beforeEach(async () => {
-    mockDb = { execute: jest.fn().mockResolvedValue([{ '?column?': 1 }]) };
+    mockDb = { execute: vi.fn().mockResolvedValue([{ '?column?': 1 }]) };
     const moduleRef = await Test.createTestingModule({
       providers: [
         DatabaseHealthIndicator,

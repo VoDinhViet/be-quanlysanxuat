@@ -1,7 +1,10 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { ClassField, NumberField } from '../../../decorators/field.decorators';
-import { ProductionProgressStatusResDto } from './production-progress-status.res.dto';
+import {
+  ClassField,
+  NumberField,
+} from '../../../decorators/field.decorators.js';
+import { ProductionProgressStatusResDto } from './production-progress-status.res.dto.js';
 
 @Exclude()
 export class ProductionProgressResDto {

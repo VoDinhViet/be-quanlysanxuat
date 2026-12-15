@@ -2,17 +2,18 @@ import { StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { sql } from 'drizzle-orm';
-import { Workbook } from 'exceljs';
+import ExcelJS from 'exceljs';
+import { vi, type Mock } from 'vitest';
 
-import { XLSX_MIME } from '../../common/utils/excel';
-import { DRIZZLE } from '../../database/database.module';
-import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto';
-import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto';
-import { PurchaseLedgerStatus } from './purchase-ledger.constant';
-import { PurchaseLedgerService } from './purchase-ledger.service';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto.js';
+import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto.js';
+import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
+import { PurchaseLedgerService } from './purchase-ledger.service.js';
 
 // Các subquery là SQL thật, kiểm ở e2e; ở đây chỉ cần cột để service ráp biểu thức.
-jest.mock('./purchase-ledger.query', () => ({
+vi.mock('./purchase-ledger.query.js', () => ({
   orderedQuantitySubquery: () => ({ orderedQuantity: sql`ordered_quantity` }),
   receivedQuantitySubquery: () => ({
     receivedQuantity: sql`received_quantity`,
@@ -26,7 +27,7 @@ jest.mock('./purchase-ledger.query', () => ({
   }),
 }));
 
-type RecordedQuery = Record<string, jest.Mock>;
+type RecordedQuery = Record<string, Mock>;
 
 describe('PurchaseLedgerService', () => {
   let service: PurchaseLedgerService;
@@ -35,7 +36,7 @@ describe('PurchaseLedgerService', () => {
 
   // Mỗi `select` nhận kết quả kế tiếp trong hàng đợi; mọi bước dựng câu lệnh đều được ghi lại.
   const mockDb = {
-    select: jest.fn(() => {
+    select: vi.fn(() => {
       const query: RecordedQuery = {};
       for (const step of [
         'from',
@@ -47,7 +48,7 @@ describe('PurchaseLedgerService', () => {
         'limit',
         'offset',
       ]) {
-        query[step] = jest.fn(() => proxy);
+        query[step] = vi.fn(() => proxy);
       }
       const proxy = new Proxy(query, {
         get: (target, property: string) =>
@@ -86,7 +87,7 @@ describe('PurchaseLedgerService', () => {
     for await (const chunk of file.getStream()) {
       chunks.push(chunk as Buffer);
     }
-    const workbook = new Workbook();
+    const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.concat(chunks) as never);
     return workbook.worksheets[0];
   };

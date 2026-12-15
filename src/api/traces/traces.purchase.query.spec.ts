@@ -1,7 +1,8 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
+import { vi } from 'vitest';
 
-import type { DbTransaction } from '../../database/database.type';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   inventoryReceipts,
   paymentRequests,
@@ -11,9 +12,9 @@ import {
   purchaseRequests,
   qualityInspections,
   supplierReturns,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { TRACE_STEP_LIMIT, TraceStep } from './traces.constant';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { TRACE_STEP_LIMIT, TraceStep } from './traces.constant.js';
 import {
   findInspections,
   findPaymentRequests,
@@ -27,8 +28,8 @@ import {
   findPurchaseRequestsOfOrders,
   findReceipts,
   findSupplierReturns,
-} from './traces.purchase.query';
-import type { TraceStepRow } from './traces.shared.query';
+} from './traces.purchase.query.js';
+import type { TraceStepRow } from './traces.shared.query.js';
 
 // Chỉ phần JS quanh câu SQL: thoát sớm khi danh sách id rỗng, chọn điều kiện where, gộp và loại
 // trùng id, thứ tự nối các bước. Join, group by, string_agg, đếm dòng và lọc cần DB.
@@ -61,11 +62,11 @@ function buildTx(
   field: 'id' | 'purchaseOrderId' | 'purchaseRequestId',
   resultByColumn: Map<unknown, unknown[]> = new Map(),
 ) {
-  const select = jest.fn(
+  const select = vi.fn(
     (fields: Record<string, unknown>) =>
       chainable(resultByColumn.get(fields[field]) ?? []) as object,
   );
-  const selectDistinct = jest.fn(
+  const selectDistinct = vi.fn(
     (fields: Record<string, unknown>) =>
       chainable(resultByColumn.get(fields[field]) ?? []) as object,
   );
@@ -90,7 +91,7 @@ const stepRow = (code: string, id: string): TraceStepRow => ({
 describe('findPurchaseRequestsOfJobs', () => {
   const run = async (jobIds: string[], productionOrderIds: string[]) => {
     const { chain, calls } = recordedQuery([stepRow('DN-1', 'dn-1')]);
-    const select = jest.fn(() => chain);
+    const select = vi.fn(() => chain);
     const stepRows = await findPurchaseRequestsOfJobs(
       { select } as unknown as DbTransaction,
       jobIds,
@@ -160,7 +161,7 @@ describe('step limit', () => {
     '%s caps the result at TRACE_STEP_LIMIT rows',
     async (_name, run) => {
       const { chain, calls } = recordedQuery([stepRow('X-1', 'x-1')]);
-      const select = jest.fn(() => chain);
+      const select = vi.fn(() => chain);
 
       const stepRows = await run({ select } as unknown as DbTransaction);
 
@@ -175,11 +176,11 @@ describe('step limit', () => {
     const marker = {} as SQL;
 
     await findPurchaseRequests(
-      { select: jest.fn(() => requestQuery.chain) } as unknown as DbTransaction,
+      { select: vi.fn(() => requestQuery.chain) } as unknown as DbTransaction,
       marker,
     );
     await findPurchaseOrders(
-      { select: jest.fn(() => orderQuery.chain) } as unknown as DbTransaction,
+      { select: vi.fn(() => orderQuery.chain) } as unknown as DbTransaction,
       marker,
     );
 

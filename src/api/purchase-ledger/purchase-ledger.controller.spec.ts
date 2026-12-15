@@ -1,18 +1,19 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { PurchaseLedgerController } from './purchase-ledger.controller';
-import { PurchaseLedgerService } from './purchase-ledger.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { PurchaseLedgerController } from './purchase-ledger.controller.js';
+import { PurchaseLedgerService } from './purchase-ledger.service.js';
 
 describe('PurchaseLedgerController', () => {
   let controller: PurchaseLedgerController;
-  let purchaseLedgerService: Record<keyof PurchaseLedgerService, jest.Mock>;
+  let purchaseLedgerService: Record<keyof PurchaseLedgerService, Mock>;
 
   beforeEach(async () => {
     purchaseLedgerService = {
-      getPurchaseLedgers: jest.fn(),
-      exportPurchaseLedgers: jest.fn(),
+      getPurchaseLedgers: vi.fn(),
+      exportPurchaseLedgers: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [PurchaseLedgerController],

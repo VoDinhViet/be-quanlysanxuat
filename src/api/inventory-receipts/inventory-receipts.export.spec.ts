@@ -1,11 +1,11 @@
 import {
   InventoryDocumentStatus,
   InventoryReceiptType,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 import {
   INVENTORY_RECEIPT_EXPORT_COLUMNS,
   InventoryReceiptExport,
-} from './inventory-receipts.export';
+} from './inventory-receipts.export.js';
 
 const receiptExport = (
   overrides: Partial<InventoryReceiptExport> = {},

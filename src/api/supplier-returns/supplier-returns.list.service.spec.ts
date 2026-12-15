@@ -1,24 +1,25 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { supplierReturns } from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto';
-import { SupplierReturnsService } from './supplier-returns.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { supplierReturns } from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto.js';
+import { SupplierReturnsService } from './supplier-returns.service.js';
 
 const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
 
 describe('SupplierReturnsService list filters', () => {
   let service: SupplierReturnsService;
-  let findMany: jest.Mock;
+  let findMany: Mock;
   // Query builder thật (không kết nối) để các truy vấn con của bộ lọc ra đúng SQL khi render.
   const queryBuilderDb = drizzle.mock();
 
@@ -38,10 +39,10 @@ describe('SupplierReturnsService list filters', () => {
   };
 
   beforeEach(async () => {
-    findMany = jest.fn().mockResolvedValue([]);
+    findMany = vi.fn().mockResolvedValue([]);
     const mockDb = {
       // Câu đếm tổng chạy thật sẽ cần kết nối nên trả kết quả giả; mọi `select` khác là truy vấn con.
-      select: jest.fn((fields: SelectedFields): unknown =>
+      select: vi.fn((fields: SelectedFields): unknown =>
         'total' in fields
           ? chainable([{ total: 0 }])
           : queryBuilderDb.select(fields),

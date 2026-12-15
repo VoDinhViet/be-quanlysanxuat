@@ -1,7 +1,7 @@
 import { PickType } from '@nestjs/swagger';
 import { Exclude } from 'class-transformer';
 
-import { PurchaseOrderResDto } from '../../purchase-orders/dto/purchase-order.res.dto';
+import { PurchaseOrderResDto } from '../../purchase-orders/dto/purchase-order.res.dto.js';
 
 @Exclude()
 export class PaymentRequestPurchaseOrderRefResDto extends PickType(

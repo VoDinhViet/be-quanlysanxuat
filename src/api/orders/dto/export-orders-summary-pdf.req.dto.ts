@@ -1,12 +1,12 @@
 import { Transform } from 'class-transformer';
 import { ArrayMinSize, IsArray } from 'class-validator';
-import { OrderStatus } from '../../../database/schemas';
+import { OrderStatus } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class ExportOrdersSummaryPdfReqDto {
   @Transform(({ value }: { value: unknown }) => {

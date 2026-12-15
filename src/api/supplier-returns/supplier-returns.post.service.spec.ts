@@ -1,39 +1,42 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   InventoryReferenceType,
   InventoryTransactionType,
   supplierReturnFiles,
   supplierReturns,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write';
-import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query';
-import { SupplierReturnsService } from './supplier-returns.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
+import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { SupplierReturnsService } from './supplier-returns.service.js';
 
-jest.mock('../iqc/iqc.write', () => ({
-  ...jest.requireActual<object>('../iqc/iqc.write'),
-  completeIqcAfterSupplierReturn: jest.fn(),
+vi.mock('../iqc/iqc.write.js', async () => ({
+  ...(await vi.importActual<object>('../iqc/iqc.write.js')),
+  completeIqcAfterSupplierReturn: vi.fn(),
 }));
-jest.mock('../outsourcing-orders/outsourcing-orders.query', () => ({
-  ...jest.requireActual<object>(
-    '../outsourcing-orders/outsourcing-orders.query',
-  ),
-  recomputeOutsourcingOrderStatus: jest.fn(),
+vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../outsourcing-orders/outsourcing-orders.query.js',
+  )),
+  recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-jest.mock('../production-jobs/production-jobs.query', () => ({
-  ...jest.requireActual<object>('../production-jobs/production-jobs.query'),
-  recomputeOutsourcedOperationProgress: jest.fn(),
+vi.mock('../production-jobs/production-jobs.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../production-jobs/production-jobs.query.js',
+  )),
+  recomputeOutsourcedOperationProgress: vi.fn(),
 }));
 
 const supplierReturnId = 'supplier-return-id';
@@ -72,18 +75,18 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 describe('SupplierReturnsService postSupplierReturn', () => {
   let service: SupplierReturnsService;
-  let postDocument: jest.Mock;
-  let linkFiles: jest.Mock;
-  let findReceipt: jest.Mock;
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
+  let postDocument: Mock;
+  let linkFiles: Mock;
+  let findReceipt: Mock;
+  let setValues: Mock;
+  let insertValues: Mock;
   let tx: {
-    select: jest.Mock;
-    update: jest.Mock;
-    insert: jest.Mock;
-    query: { inventoryReceipts: { findFirst: jest.Mock } };
+    select: Mock;
+    update: Mock;
+    insert: Mock;
+    query: { inventoryReceipts: { findFirst: Mock } };
   };
-  let mockDb: { transaction: jest.Mock };
+  let mockDb: { transaction: Mock };
 
   // Lượt `tx.select` đầu là khoá phiếu; lượt sau (nếu có) là dòng đơn gia công nguồn.
   const queueSelects = (...selectResults: unknown[][]) => {
@@ -97,21 +100,21 @@ describe('SupplierReturnsService postSupplierReturn', () => {
     service.postSupplierReturn(supplierReturnId, reqDto, userId);
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    postDocument = jest.fn().mockResolvedValue(undefined);
-    linkFiles = jest.fn().mockResolvedValue(undefined);
-    findReceipt = jest.fn();
+    vi.clearAllMocks();
+    postDocument = vi.fn().mockResolvedValue(undefined);
+    linkFiles = vi.fn().mockResolvedValue(undefined);
+    findReceipt = vi.fn();
     setValues = chainableMock(undefined);
     insertValues = chainableMock(undefined);
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
       query: { inventoryReceipts: { findFirst: findReceipt } },
     };
     queueSelects([draftReturn()]);
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -320,8 +323,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
         userId,
       );
       expect(postDocument.mock.invocationCallOrder[0]).toBeLessThan(
-        (completeIqcAfterSupplierReturn as jest.Mock).mock
-          .invocationCallOrder[0],
+        (completeIqcAfterSupplierReturn as Mock).mock.invocationCallOrder[0],
       );
     });
 
@@ -333,7 +335,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
 
     it('lets the IQC state error through so the whole post rolls back', async () => {
       queueSelects([draftReturn({ qualityInspectionId: inspectionId })]);
-      (completeIqcAfterSupplierReturn as jest.Mock).mockRejectedValue(
+      (completeIqcAfterSupplierReturn as Mock).mockRejectedValue(
         new AppException(ErrorCode.E164, HttpStatus.CONFLICT),
       );
 
@@ -372,18 +374,16 @@ describe('SupplierReturnsService postSupplierReturn', () => {
 
       await post();
 
-      expect((recomputeOutsourcingOrderStatus as jest.Mock).mock.calls).toEqual(
+      expect((recomputeOutsourcingOrderStatus as Mock).mock.calls).toEqual([
+        [tx, 'os-order-1'],
+        [tx, 'os-order-2'],
+      ]);
+      expect((recomputeOutsourcedOperationProgress as Mock).mock.calls).toEqual(
         [
-          [tx, 'os-order-1'],
-          [tx, 'os-order-2'],
+          [tx, 'op-1'],
+          [tx, 'op-2'],
         ],
       );
-      expect(
-        (recomputeOutsourcedOperationProgress as jest.Mock).mock.calls,
-      ).toEqual([
-        [tx, 'op-1'],
-        [tx, 'op-2'],
-      ]);
     });
 
     it('skips the operation progress for an operation that was hard-deleted', async () => {
@@ -415,8 +415,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
       await post();
 
       expect(setValues.mock.invocationCallOrder[0]).toBeLessThan(
-        (recomputeOutsourcingOrderStatus as jest.Mock).mock
-          .invocationCallOrder[0],
+        (recomputeOutsourcingOrderStatus as Mock).mock.invocationCallOrder[0],
       );
     });
 

@@ -1,7 +1,7 @@
 import { boolean, index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { suppliers } from './suppliers';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { suppliers } from './suppliers.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** 1-many with suppliers: a supplier can have multiple representatives, replace-all on update —
  * no `updatedAt`, a row is deleted and reinserted rather than mutated. */

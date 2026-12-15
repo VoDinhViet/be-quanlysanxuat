@@ -1,19 +1,23 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { DRIZZLE } from '../../database/database.module';
-import { purchaseOrderItems, purchaseOrders } from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
-import type { PurchaseOrderPendingLine } from './types/pending-order.type';
-import { PurchaseOrdersService } from './purchase-orders.service';
+} from '../../common/utils/document-sequence.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import {
+  purchaseOrderItems,
+  purchaseOrders,
+} from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import type { PurchaseOrderPendingLine } from './types/pending-order.type.js';
+import { PurchaseOrdersService } from './purchase-orders.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,9 +38,9 @@ const pendingLine = (
 
 describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
   let service: PurchaseOrdersService;
-  let insertedValues: jest.Mock;
-  let tx: { insert: jest.Mock };
-  const generateCode = jest.mocked(generateDocumentCode);
+  let insertedValues: Mock;
+  let tx: { insert: Mock };
+  const generateCode = vi.mocked(generateDocumentCode);
 
   const valuesOfInsert = (table: unknown) => {
     const position = tx.insert.mock.calls.findIndex(
@@ -53,7 +57,7 @@ describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
 
   beforeEach(async () => {
     insertedValues = chainableMock([{ id: 'new-order-id' }]);
-    tx = { insert: jest.fn(() => ({ values: insertedValues })) };
+    tx = { insert: vi.fn(() => ({ values: insertedValues })) };
     generateCode.mockReset();
     generateCode.mockResolvedValue('DMH-2026-0001');
 

@@ -1,16 +1,17 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { BomSuppliesController } from './bom-supplies.controller';
-import { BomSuppliesService } from './bom-supplies.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { BomSuppliesController } from './bom-supplies.controller.js';
+import { BomSuppliesService } from './bom-supplies.service.js';
 
 describe('BomSuppliesController', () => {
   let controller: BomSuppliesController;
-  let bomSuppliesService: { getBomSupplies: jest.Mock };
+  let bomSuppliesService: { getBomSupplies: Mock };
 
   beforeEach(async () => {
-    bomSuppliesService = { getBomSupplies: jest.fn() };
+    bomSuppliesService = { getBomSupplies: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       controllers: [BomSuppliesController],
       providers: [

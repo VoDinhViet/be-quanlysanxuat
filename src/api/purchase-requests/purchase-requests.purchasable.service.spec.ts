@@ -1,19 +1,20 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PurchaseRequestStatus,
   purchaseRequestItems,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseRequestsService } from './purchase-requests.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -23,8 +24,8 @@ const purchaseRequestItemId = 'purchase-request-item-id';
 
 describe('PurchaseRequestsService purchasable marking', () => {
   let service: PurchaseRequestsService;
-  let updatedValues: jest.Mock;
-  let tx: { select: jest.Mock; update: jest.Mock };
+  let updatedValues: Mock;
+  let tx: { select: Mock; update: Mock };
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -59,11 +60,11 @@ describe('PurchaseRequestsService purchasable marking', () => {
   beforeEach(async () => {
     updatedValues = chainableMock(undefined);
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: updatedValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: updatedValues })),
     };
     const mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -72,15 +73,15 @@ describe('PurchaseRequestsService purchasable marking', () => {
       providers: [
         PurchaseRequestsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: PdfRendererService, useValue: { render: jest.fn() } },
+        { provide: PdfRendererService, useValue: { render: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(PurchaseRequestsService);
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
-    jest.useRealTimers();
+    vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   it('rejects an unknown request with 404 E112', async () => {
@@ -129,7 +130,7 @@ describe('PurchaseRequestsService purchasable marking', () => {
 
   describe('marking a line as not purchased', () => {
     it('stamps the time and the user when nothing else holds the line', async () => {
-      jest.useFakeTimers().setSystemTime(new Date('2026-12-03T05:00:00Z'));
+      vi.useFakeTimers().setSystemTime(new Date('2026-12-03T05:00:00Z'));
       queueSelects(approvedRequest, activeLine, [], []);
 
       await markNotPurchasable();

@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel';
-import { vnZone } from '../../common/utils/time';
-import { PurchaseLedgerStatus } from './purchase-ledger.constant';
+import { type ExcelColumn } from '../../common/utils/excel.js';
+import { vnZone } from '../../common/utils/time.js';
+import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 
 export interface PurchaseLedgerExport {
   requestCode: string;

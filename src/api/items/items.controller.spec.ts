@@ -1,32 +1,33 @@
 // Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
 // trước thì `PickType` nhận class chưa khai báo.
-import './dto/item-ref.res.dto';
+import './dto/item-ref.res.dto.js';
 
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { ItemsController } from './items.controller';
-import { ItemsService } from './items.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { ItemsController } from './items.controller.js';
+import { ItemsService } from './items.service.js';
 
 describe('ItemsController', () => {
   let controller: ItemsController;
-  let itemsService: Record<keyof ItemsService, jest.Mock>;
+  let itemsService: Record<keyof ItemsService, Mock>;
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
 
   beforeEach(async () => {
     itemsService = {
-      getItems: jest.fn(),
-      exportItems: jest.fn(),
-      getItemOptions: jest.fn(),
-      getItem: jest.fn(),
-      createItem: jest.fn(),
-      downloadImportTemplate: jest.fn(),
-      importItems: jest.fn(),
-      updateItem: jest.fn(),
-      deleteItem: jest.fn(),
-      getItemIssues: jest.fn(),
-      copyItem: jest.fn(),
+      getItems: vi.fn(),
+      exportItems: vi.fn(),
+      getItemOptions: vi.fn(),
+      getItem: vi.fn(),
+      createItem: vi.fn(),
+      downloadImportTemplate: vi.fn(),
+      importItems: vi.fn(),
+      updateItem: vi.fn(),
+      deleteItem: vi.fn(),
+      getItemIssues: vi.fn(),
+      copyItem: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [ItemsController],

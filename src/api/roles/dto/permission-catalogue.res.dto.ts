@@ -1,11 +1,11 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import type { PermissionCode } from '../../../constants/permission.constant';
+import type { PermissionCode } from '../../../constants/permission.constant.js';
 import {
   ClassField,
   StringField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class PermissionActionResDto {

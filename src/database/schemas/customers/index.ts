@@ -1,3 +1,3 @@
-export * from './customer-contacts';
-export * from './customer-groups';
-export * from './customers';
+export * from './customer-contacts.js';
+export * from './customer-groups.js';
+export * from './customers.js';

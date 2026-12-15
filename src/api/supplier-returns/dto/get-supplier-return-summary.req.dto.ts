@@ -1,7 +1,7 @@
-import { DateRangeLimitReqDto } from '../../../common/summary/summary.dto';
-import { EnumFieldOptional } from '../../../decorators/field.decorators';
-import { InventoryDocumentStatus } from '../../../database/schemas';
-import { SupplierReturnSummaryGroupBy } from '../supplier-returns.constant';
+import { DateRangeLimitReqDto } from '../../../common/summary/summary.dto.js';
+import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
+import { InventoryDocumentStatus } from '../../../database/schemas/index.js';
+import { SupplierReturnSummaryGroupBy } from '../supplier-returns.constant.js';
 
 export class GetSupplierReturnSummaryReqDto extends DateRangeLimitReqDto {
   @EnumFieldOptional(() => SupplierReturnSummaryGroupBy, {

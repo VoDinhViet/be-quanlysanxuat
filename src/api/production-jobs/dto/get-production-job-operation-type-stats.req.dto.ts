@@ -1,5 +1,5 @@
-import { OperationType } from '../../../database/schemas';
-import { EnumFieldOptional } from '../../../decorators/field.decorators';
+import { OperationType } from '../../../database/schemas/index.js';
+import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class GetProductionJobOperationTypeStatsReqDto {
   @EnumFieldOptional(() => OperationType, {

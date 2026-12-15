@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { Constructor } from '../common/types/types';
+import { Constructor } from '../common/types/types.js';
 import { ApiProperty, type ApiPropertyOptions } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -29,8 +29,8 @@ import {
   ToLowerCase,
   ToUpperCase,
   Trim,
-} from './transform.decorators';
-import { IsNullable } from './validators/is-nullable.decorator';
+} from './transform.decorators.js';
+import { IsNullable } from './validators/is-nullable.decorator.js';
 
 interface IFieldOptions {
   each?: boolean;

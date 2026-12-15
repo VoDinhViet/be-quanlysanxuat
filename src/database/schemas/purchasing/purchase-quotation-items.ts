@@ -1,8 +1,8 @@
 import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { purchaseQuotations } from './purchase-quotations';
-import { idColumn } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { purchaseQuotations } from './purchase-quotations.js';
+import { idColumn } from '../_shared/columns.js';
 
 /**
  * Một vật tư được hỏi giá trong một phiếu báo giá. Bảng không giữ số lượng — SL báo giá là `SUM`

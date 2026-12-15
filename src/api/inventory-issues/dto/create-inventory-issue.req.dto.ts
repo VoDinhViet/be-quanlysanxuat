@@ -1,12 +1,12 @@
-import { InventoryIssueType } from '../../../database/schemas';
+import { InventoryIssueType } from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateField,
   EnumField,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { InventoryIssueItemReqDto } from './inventory-issue-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { InventoryIssueItemReqDto } from './inventory-issue-item.req.dto.js';
 
 export class CreateInventoryIssueReqDto {
   @EnumField(() => InventoryIssueType)

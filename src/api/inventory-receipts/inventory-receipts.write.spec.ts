@@ -1,7 +1,9 @@
+import { vi, type Mock } from 'vitest';
+
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
+} from '../../common/utils/document-sequence.js';
 import {
   InventoryDocumentStatus,
   inventoryReceiptItems,
@@ -9,26 +11,26 @@ import {
   InventoryReceiptType,
   QualityInspectionOriginType,
   ReceiptStockKind,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query';
-import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
+import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
 import {
   CONFIRMED_RECEIPT_STATUSES,
   createProductionReceiptForJob,
   generateReceiptCode,
   syncReceiptIqcStatus,
-} from './inventory-receipts.write';
+} from './inventory-receipts.write.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
-jest.mock('../iqc/iqc.query', () => ({
-  areReceiptIqcInspectionsCompleted: jest.fn(),
+vi.mock('../iqc/iqc.query.js', () => ({
+  areReceiptIqcInspectionsCompleted: vi.fn(),
 }));
-jest.mock('../ncrs/ncrs.query', () => ({
-  getReceiptShortageQtyByJobId: jest.fn(),
+vi.mock('../ncrs/ncrs.query.js', () => ({
+  getReceiptShortageQtyByJobId: vi.fn(),
 }));
 
 type Tx = Parameters<typeof generateReceiptCode>[0];
@@ -51,7 +53,7 @@ describe('CONFIRMED_RECEIPT_STATUSES', () => {
 
 describe('generateReceiptCode', () => {
   it('asks the sequence for the year of the receipt date in Vietnam time', async () => {
-    jest.mocked(generateDocumentCode).mockResolvedValue('PNK-2027-0001');
+    vi.mocked(generateDocumentCode).mockResolvedValue('PNK-2027-0001');
     const tx = {} as Tx;
 
     // 20:00 UTC ngày 31/12/2026 là 03:00 ngày 01/01/2027 giờ VN.
@@ -71,10 +73,10 @@ describe('generateReceiptCode', () => {
 
 describe('createProductionReceiptForJob', () => {
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
+    select: Mock;
+    insert: Mock;
   };
-  let insertValues: jest.Mock;
+  let insertValues: Mock;
 
   // Thứ tự `tx.select`: Job, rồi tổng SL phiếu PRODUCTION đã confirm.
   const arrange = (options: {
@@ -97,9 +99,9 @@ describe('createProductionReceiptForJob', () => {
       .mockReturnValueOnce(
         chainable([{ total: options.confirmedQuantity ?? 0 }]),
       );
-    jest
-      .mocked(getReceiptShortageQtyByJobId)
-      .mockResolvedValue(options.shortageQuantity ?? 0);
+    vi.mocked(getReceiptShortageQtyByJobId).mockResolvedValue(
+      options.shortageQuantity ?? 0,
+    );
   };
   const insertedInto = (table: unknown) =>
     (tx.insert.mock.calls as unknown[][]).flatMap((call, position) =>
@@ -109,23 +111,21 @@ describe('createProductionReceiptForJob', () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers({
+    vi.clearAllMocks();
+    vi.useFakeTimers({
       now: new Date('2026-11-30T05:00:00Z'),
-      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+      toFake: ['Date'],
     });
-    jest.mocked(generateDocumentCode).mockResolvedValue('PNK-2026-0009');
-    insertValues = jest.fn((): unknown =>
-      chainable([{ id: 'new-receipt-id' }]),
-    );
+    vi.mocked(generateDocumentCode).mockResolvedValue('PNK-2026-0009');
+    insertValues = vi.fn((): unknown => chainable([{ id: 'new-receipt-id' }]));
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
     };
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('does nothing when the job does not exist', async () => {
@@ -212,8 +212,8 @@ describe('createProductionReceiptForJob', () => {
 });
 
 describe('syncReceiptIqcStatus', () => {
-  let tx: { select: jest.Mock; update: jest.Mock };
-  let setValues: jest.Mock;
+  let tx: { select: Mock; update: Mock };
+  let setValues: Mock;
   const receiptId = 'receipt-id';
   const receiptInspection = {
     originType: QualityInspectionOriginType.INVENTORY_RECEIPT,
@@ -227,17 +227,17 @@ describe('syncReceiptIqcStatus', () => {
     tx.select.mockReturnValue(
       chainable(receiptStatus ? [{ status: receiptStatus }] : []),
     );
-    jest
-      .mocked(areReceiptIqcInspectionsCompleted)
-      .mockResolvedValue(iqcCompleted);
+    vi.mocked(areReceiptIqcInspectionsCompleted).mockResolvedValue(
+      iqcCompleted,
+    );
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    setValues = jest.fn((): unknown => chainable(undefined));
+    vi.clearAllMocks();
+    setValues = vi.fn((): unknown => chainable(undefined));
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
     };
   });
 

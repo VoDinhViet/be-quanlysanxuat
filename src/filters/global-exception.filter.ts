@@ -14,13 +14,13 @@ import { ConfigService } from '@nestjs/config';
 import { ValidationError } from 'class-validator';
 import { STATUS_CODES } from 'http';
 import postgres from 'postgres';
-import { ErrorDetailDto } from '../common/dto/error-detail.dto';
-import { ErrorDto } from '../common/dto/error.dto';
-import { extractPostgresError } from '../common/utils/postgres-error';
-import { AllConfigType } from '../config/config.type';
-import { ErrorCode } from '../constants/error-code.constant';
-import { AppException } from '../exceptions/app.exception';
-import { Environment } from '../constants/app.constant';
+import { ErrorDetailDto } from '../common/dto/error-detail.dto.js';
+import { ErrorDto } from '../common/dto/error.dto.js';
+import { extractPostgresError } from '../common/utils/postgres-error.js';
+import { AllConfigType } from '../config/config.type.js';
+import { ErrorCode } from '../constants/error-code.constant.js';
+import { AppException } from '../exceptions/app.exception.js';
+import { Environment } from '../constants/app.constant.js';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {

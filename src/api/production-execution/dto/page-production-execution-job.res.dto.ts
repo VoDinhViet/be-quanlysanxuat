@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   ProductionJobStatus,
   ProductionOrderNcrAction,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateField,
@@ -14,13 +14,13 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
 import {
   JobOperationEvaluation,
   JobOperationProgress,
-} from '../production-execution.constant';
+} from '../production-execution.constant.js';
 
 @Exclude()
 export class ProductionExecutionItemRefResDto {

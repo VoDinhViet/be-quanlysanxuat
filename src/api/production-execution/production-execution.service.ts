@@ -16,14 +16,14 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
-import { maxBy } from 'lodash';
+import lodash from 'lodash';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   files,
   items,
@@ -38,29 +38,29 @@ import {
   productionJobs,
   ProductionJobStatus,
   productionOrders,
-} from '../../database/schemas';
-import { vnToday } from '../../common/utils/time';
-import { AppException } from '../../exceptions/app.exception';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { FilesService } from '../files/files.service';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto';
-import { closeJobIfFinalAssemblyDone } from '../production-jobs/production-jobs.query';
-import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto';
-import { GetProductionExecutionJobsReqDto } from './dto/get-production-execution-jobs.req.dto';
-import { GetProductionExecutionOperationsReqDto } from './dto/get-production-execution-operations.req.dto';
-import { GetJobOperationReportsReqDto } from './dto/get-job-operation-reports.req.dto';
-import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto';
-import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto';
-import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto';
-import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto';
+} from '../../database/schemas/index.js';
+import { vnToday } from '../../common/utils/time.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { FilesService } from '../files/files.service.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto.js';
+import { closeJobIfFinalAssemblyDone } from '../production-jobs/production-jobs.query.js';
+import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto.js';
+import { GetProductionExecutionJobsReqDto } from './dto/get-production-execution-jobs.req.dto.js';
+import { GetProductionExecutionOperationsReqDto } from './dto/get-production-execution-operations.req.dto.js';
+import { GetJobOperationReportsReqDto } from './dto/get-job-operation-reports.req.dto.js';
+import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto.js';
+import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto.js';
+import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
+import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto.js';
 import {
   JobOperationEvaluation,
   JobOperationProgress,
   ProductionExecutionOperationSort,
-} from './production-execution.constant';
-import { readyPartCondition } from './production-execution.query';
+} from './production-execution.constant.js';
+import { readyPartCondition } from './production-execution.query.js';
 
 /**
  * Màn "Thực hiện sản xuất" (góc nhìn tổ sản xuất, đi từ công đoạn xuống): đọc snapshot của
@@ -195,7 +195,7 @@ export class ProductionExecutionService {
       waitingPartCount:
         waitingPartCountByOperationId.get(operationTile.operationId) ?? 0,
     }));
-    const busiestTile = maxBy(waitingTiles, 'waitingPartCount');
+    const busiestTile = lodash.maxBy(waitingTiles, 'waitingPartCount');
 
     return plainToInstance(
       ProductionExecutionOperationResDto,

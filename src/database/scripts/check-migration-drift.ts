@@ -5,7 +5,7 @@ import {
   LocalMigration,
   readLocalMigrations,
   timestampOf,
-} from './migration-folders';
+} from './migration-folders.js';
 
 const ENVIRONMENTS = ['development', 'production'] as const;
 

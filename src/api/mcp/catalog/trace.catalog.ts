@@ -1,5 +1,5 @@
-import { TracesController } from '../../traces/traces.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { TracesController } from '../../traces/traces.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const TRACE_TOOLS = [
   defineMcpTool({

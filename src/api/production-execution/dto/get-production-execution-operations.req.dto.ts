@@ -3,8 +3,8 @@ import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { ProductionExecutionOperationSort } from '../production-execution.constant';
+} from '../../../decorators/field.decorators.js';
+import { ProductionExecutionOperationSort } from '../production-execution.constant.js';
 
 export class GetProductionExecutionOperationsReqDto {
   @StringFieldOptional()

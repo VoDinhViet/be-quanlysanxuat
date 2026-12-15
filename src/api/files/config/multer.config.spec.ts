@@ -1,22 +1,21 @@
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
+import { vi } from 'vitest';
 
 const DEFAULT_CAP = 95 * 1024 * 1024;
 
 // Cấu hình đọc env lúc nạp module nên mỗi ca phải nạp lại module.
-const loadMulterOptions = (
+const loadMulterOptions = async (
   env: Record<string, string | undefined>,
-): MulterOptions => {
+): Promise<MulterOptions> => {
   const original = {
     image: process.env.UPLOAD_MAX_IMAGE_SIZE,
     document: process.env.UPLOAD_MAX_DOCUMENT_SIZE,
   };
   restoreEnv('UPLOAD_MAX_IMAGE_SIZE', env.image);
   restoreEnv('UPLOAD_MAX_DOCUMENT_SIZE', env.document);
-  jest.resetModules();
+  vi.resetModules();
   try {
-    return jest.requireActual<typeof import('./multer.config')>(
-      './multer.config',
-    ).multerOptions;
+    return (await import('./multer.config.js')).multerOptions;
   } finally {
     restoreEnv('UPLOAD_MAX_IMAGE_SIZE', original.image);
     restoreEnv('UPLOAD_MAX_DOCUMENT_SIZE', original.document);
@@ -32,8 +31,8 @@ const restoreEnv = (name: string, value: string | undefined) => {
 };
 
 describe('multerOptions', () => {
-  it('buffers the upload in memory so nothing reaches disk before validation', () => {
-    const options = loadMulterOptions({});
+  it('buffers the upload in memory so nothing reaches disk before validation', async () => {
+    const options = await loadMulterOptions({});
 
     expect(options.storage).toBeDefined();
     expect(Object.getPrototypeOf(options.storage as object)).toHaveProperty(
@@ -41,24 +40,24 @@ describe('multerOptions', () => {
     );
   });
 
-  it('decodes file names as utf8 to keep Vietnamese diacritics', () => {
-    const options = loadMulterOptions({});
+  it('decodes file names as utf8 to keep Vietnamese diacritics', async () => {
+    const options = await loadMulterOptions({});
 
     expect(options.defParamCharset).toBe('utf8');
   });
 
-  it('defaults the coarse size ceiling to 95MB', () => {
-    const options = loadMulterOptions({});
+  it('defaults the coarse size ceiling to 95MB', async () => {
+    const options = await loadMulterOptions({});
 
     expect(options.limits).toMatchObject({ fileSize: DEFAULT_CAP });
   });
 
-  it('uses the larger of the image and document caps', () => {
-    const documentLarger = loadMulterOptions({
+  it('uses the larger of the image and document caps', async () => {
+    const documentLarger = await loadMulterOptions({
       image: '1000',
       document: '5000',
     });
-    const imageLarger = loadMulterOptions({
+    const imageLarger = await loadMulterOptions({
       image: '9000',
       document: '2000',
     });

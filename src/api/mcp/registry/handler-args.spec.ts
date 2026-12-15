@@ -10,10 +10,10 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { CurrentUser } from '../../../decorators/current-user.decorator';
-import { UUIDParam } from '../../../decorators/param.decorators';
-import { StringFieldOptional } from '../../../decorators/field.decorators';
-import { readHandlerArgs } from './handler-args';
+import { CurrentUser } from '../../../decorators/current-user.decorator.js';
+import { UUIDParam } from '../../../decorators/param.decorators.js';
+import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { readHandlerArgs } from './handler-args.js';
 
 class SearchQueryDto {
   @StringFieldOptional()

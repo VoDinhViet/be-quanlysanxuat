@@ -1,8 +1,8 @@
 /**
  * Đối chiếu số liệu nhập kho theo từng dòng PO trước và sau migration `0253`.
  *
- * Dùng: `ts-node scripts/verify-receipt-po-migration.ts snapshot <file.json>` trước khi migrate, rồi
- * `ts-node scripts/verify-receipt-po-migration.ts compare <file.json>` sau khi migrate. Chỉ đọc DB
+ * Dùng: `tsx scripts/verify-receipt-po-migration.ts snapshot <file.json>` trước khi migrate, rồi
+ * `tsx scripts/verify-receipt-po-migration.ts compare <file.json>` sau khi migrate. Chỉ đọc DB
  * ở `DATABASE_URL`; câu lệnh chỉ dùng cột có ở cả hai phía của migration.
  */
 import { readFileSync, writeFileSync } from 'fs';

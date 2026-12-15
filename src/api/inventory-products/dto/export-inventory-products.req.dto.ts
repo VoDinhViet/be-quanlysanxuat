@@ -3,8 +3,8 @@ import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { StockStatus } from '../../inventory/inventory.constant';
+} from '../../../decorators/field.decorators.js';
+import { StockStatus } from '../../inventory/inventory.constant.js';
 
 export class ExportInventoryProductsReqDto {
   @StringFieldOptional()

@@ -8,9 +8,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { suppliers } from '../suppliers/suppliers';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { suppliers } from '../suppliers/suppliers.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum OutsourcingReceiptStatus {
   POSTED = 'POSTED',

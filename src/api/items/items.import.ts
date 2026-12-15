@@ -1,5 +1,5 @@
-import type { XlsxRow } from '../../common/utils/excel';
-import type { ErrorDetailDto } from '../../common/dto/error-detail.dto';
+import type { XlsxRow } from '../../common/utils/excel.js';
+import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
 
 /** Đường dẫn file mẫu lưu sẵn trong repo; `nest-cli.json` copy thư mục `templates` sang `dist`. */
 export const ITEM_IMPORT_TEMPLATE_FILE = 'items-import-template.xlsx';

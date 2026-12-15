@@ -12,11 +12,11 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   files,
   inventoryBalances,
@@ -25,16 +25,16 @@ import {
   ItemType,
   productionJobIssues,
   units,
-} from '../../database/schemas';
-import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query';
-import { jobIssueDemandSubquery } from '../inventory/item-stock.query';
-import { GetRequisitionLinesReqDto } from './dto/get-requisition-lines.req.dto';
-import { RequisitionLineResDto } from './dto/requisition-line.res.dto';
+} from '../../database/schemas/index.js';
+import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query.js';
+import { jobIssueDemandSubquery } from '../inventory/item-stock.query.js';
+import { GetRequisitionLinesReqDto } from './dto/get-requisition-lines.req.dto.js';
+import { RequisitionLineResDto } from './dto/requisition-line.res.dto.js';
 import {
   issuedQuantityByJobItemSubquery,
   requisitionStockColumns,
   reservedQuantitySubquery,
-} from './inventory-requisitions.query';
+} from './inventory-requisitions.query.js';
 
 /** Phần đọc thuần của phiếu lãnh, tách khỏi `InventoryRequisitionsService` vì cùng một bộ join tính
  * "6 số" (SL BOM/Đã lãnh/Tồn/Đã giữ/Có thể lãnh/Khả dụng). Không method nào ghi.

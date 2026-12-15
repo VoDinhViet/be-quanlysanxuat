@@ -1,26 +1,27 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { RoutingsController } from './routings.controller';
-import { RoutingsService } from './routings.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { RoutingsController } from './routings.controller.js';
+import { RoutingsService } from './routings.service.js';
 
 describe('RoutingsController', () => {
   let controller: RoutingsController;
   let routingsService: {
-    getRoutingOperations: jest.Mock;
-    createRoutingOperation: jest.Mock;
-    updateRoutingOperation: jest.Mock;
-    deleteRoutingOperation: jest.Mock;
+    getRoutingOperations: Mock;
+    createRoutingOperation: Mock;
+    updateRoutingOperation: Mock;
+    deleteRoutingOperation: Mock;
   };
   const caller = { userId: 'caller-user-id' } as never;
 
   beforeEach(async () => {
     routingsService = {
-      getRoutingOperations: jest.fn(),
-      createRoutingOperation: jest.fn(),
-      updateRoutingOperation: jest.fn(),
-      deleteRoutingOperation: jest.fn(),
+      getRoutingOperations: vi.fn(),
+      createRoutingOperation: vi.fn(),
+      updateRoutingOperation: vi.fn(),
+      deleteRoutingOperation: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [RoutingsController],

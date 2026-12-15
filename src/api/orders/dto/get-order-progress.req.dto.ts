@@ -1,13 +1,13 @@
 import {
   EnumFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
-import { OrderStatus } from '../../../database/schemas';
+} from '../../../decorators/field.decorators.js';
+import { OrderStatus } from '../../../database/schemas/index.js';
 import {
   DOCUMENT_CODE_MAX_LENGTH,
   DOCUMENT_CODE_PATTERN,
-} from '../../../common/summary/summary.constant';
-import { LimitReqDto } from '../../../common/summary/summary.dto';
+} from '../../../common/summary/summary.constant.js';
+import { LimitReqDto } from '../../../common/summary/summary.dto.js';
 
 export class GetOrderProgressReqDto extends LimitReqDto {
   @StringFieldOptional({

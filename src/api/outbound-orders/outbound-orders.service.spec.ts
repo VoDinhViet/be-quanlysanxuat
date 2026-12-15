@@ -1,39 +1,40 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { DocumentType } from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { DocumentType } from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   inventoryIssues,
   outboundOrderItems,
   outboundOrders,
   OutboundOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query';
-import { OutboundOrdersService } from './outbound-orders.service';
-import { getOutboundHeldQuantities } from './outbound-orders.query';
-import { generateDocumentCode } from '../../common/utils/document-sequence';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
+import { OutboundOrdersService } from './outbound-orders.service.js';
+import { getOutboundHeldQuantities } from './outbound-orders.query.js';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
-jest.mock('../inventory/item-stock.query', () => ({
-  ...jest.requireActual<object>('../inventory/item-stock.query'),
-  getInventoryBalancesForUpdate: jest.fn(),
+vi.mock('../inventory/item-stock.query.js', async () => ({
+  ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
+  getInventoryBalancesForUpdate: vi.fn(),
 }));
-jest.mock('./outbound-orders.query', () => ({
-  ...jest.requireActual<object>('./outbound-orders.query'),
-  getOutboundHeldQuantities: jest.fn(),
+vi.mock('./outbound-orders.query.js', async () => ({
+  ...(await vi.importActual<object>('./outbound-orders.query.js')),
+  getOutboundHeldQuantities: vi.fn(),
 }));
 
-jest.mock('../orders/orders.query', () => ({
-  ...jest.requireActual<object>('../orders/orders.query'),
-  issuedQuantityByOrderItemIdSubquery: jest.fn(() => ({})),
+vi.mock('../orders/orders.query.js', async () => ({
+  ...(await vi.importActual<object>('../orders/orders.query.js')),
+  issuedQuantityByOrderItemIdSubquery: vi.fn(() => ({})),
 }));
 
 const outboundOrderId = 'outbound-order-id';
@@ -48,27 +49,27 @@ const lineOf = (quantity: number, overrides: Record<string, unknown> = {}) => ({
 
 describe('OutboundOrdersService', () => {
   let service: OutboundOrdersService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
-    query: { orderItems: { findMany: jest.Mock } };
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
+    query: { orderItems: { findMany: Mock } };
   };
   let mockDb: {
     query: {
-      outboundOrders: { findFirst: jest.Mock };
-      customers: { findFirst: jest.Mock };
+      outboundOrders: { findFirst: Mock };
+      customers: { findFirst: Mock };
     };
-    select: jest.Mock;
-    delete: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    delete: Mock;
+    transaction: Mock;
   };
-  const generateCode = jest.mocked(generateDocumentCode);
-  const lockBalances = jest.mocked(getInventoryBalancesForUpdate);
-  const heldByOthers = jest.mocked(getOutboundHeldQuantities);
+  const generateCode = vi.mocked(generateDocumentCode);
+  const lockBalances = vi.mocked(getInventoryBalancesForUpdate);
+  const heldByOthers = vi.mocked(getOutboundHeldQuantities);
 
   // `tx.select` lần lượt trả: dòng DO bị khoá (nếu có), rồi các dòng của `ensureOutboundLinesIssuable`.
   let queuedSelects: unknown[];
@@ -107,13 +108,13 @@ describe('OutboundOrdersService', () => {
     insertedValues = chainableMock([{ id: outboundOrderId }]);
     updatedValues = chainableMock(undefined);
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
       delete: chainableMock(undefined),
       query: {
         orderItems: {
-          findMany: jest.fn().mockResolvedValue([
+          findMany: vi.fn().mockResolvedValue([
             { id: 'order-item-id', itemId, order: { customerId } },
             { id: 'other-order-item-id', itemId, order: { customerId } },
           ]),
@@ -122,12 +123,12 @@ describe('OutboundOrdersService', () => {
     };
     mockDb = {
       query: {
-        outboundOrders: { findFirst: jest.fn() },
-        customers: { findFirst: jest.fn() },
+        outboundOrders: { findFirst: vi.fn() },
+        customers: { findFirst: vi.fn() },
       },
-      select: jest.fn(),
+      select: vi.fn(),
       delete: chainableMock(undefined),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -157,8 +158,8 @@ describe('OutboundOrdersService', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
-    jest.useRealTimers();
+    vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   describe('createOutboundOrder', () => {
@@ -210,20 +211,9 @@ describe('OutboundOrdersService', () => {
 
     it('numbers the document by the Vietnam day it is created, not the fulfillment date', async () => {
       // 20:00 UTC ngày 01/12 đã là 03:00 ngày 02/12 ở Việt Nam.
-      jest.useFakeTimers({
+      vi.useFakeTimers({
         now: new Date('2026-12-01T20:00:00Z'),
-        doNotFake: [
-          'nextTick',
-          'setImmediate',
-          'clearImmediate',
-          'setTimeout',
-          'clearTimeout',
-          'setInterval',
-          'clearInterval',
-          'queueMicrotask',
-          'hrtime',
-          'performance',
-        ],
+        toFake: ['Date'],
       });
 
       await service.createOutboundOrder(reqDto, 'user-1');

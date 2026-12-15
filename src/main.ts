@@ -13,11 +13,11 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationError } from 'class-validator';
 import compression from 'compression';
 import helmet from 'helmet';
-import { AppModule } from './app.module';
-import { GlobalExceptionFilter } from './filters/global-exception.filter';
-import { Environment } from './constants/app.constant';
-import { AllConfigType } from './config/config.type';
-import { setupSwagger } from './utils/swagger';
+import { AppModule } from './app.module.js';
+import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
+import { Environment } from './constants/app.constant.js';
+import { AllConfigType } from './config/config.type.js';
+import { setupSwagger } from './utils/swagger.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);

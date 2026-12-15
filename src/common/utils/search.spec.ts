@@ -1,4 +1,4 @@
-import { containsPattern } from './search';
+import { containsPattern } from './search.js';
 
 describe('containsPattern', () => {
   it('wraps a plain keyword in wildcards', () => {

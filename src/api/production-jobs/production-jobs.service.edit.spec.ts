@@ -1,45 +1,49 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { productionJobs, ProductionJobStatus } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service';
-import { UsersService } from '../users/users.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import {
+  productionJobs,
+  ProductionJobStatus,
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
+import { UsersService } from '../users/users.service.js';
 import {
   addJobIssues,
   removeJobIssue,
   updateJobIssue,
-} from './production-job-issues.query';
+} from './production-job-issues.query.js';
 import {
   clearJobSnapshot,
   createJobSnapshot,
-} from './production-job-snapshot.query';
-import { ProductionJobsService } from './production-jobs.service';
+} from './production-job-snapshot.query.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../purchase-requests/purchase-requests.service', () => ({
+vi.mock('../purchase-requests/purchase-requests.service.js', () => ({
   PurchaseRequestsService: class {},
 }));
-jest.mock('../users/users.service', () => ({ UsersService: class {} }));
-jest.mock('../oqc/oqc.query', () => ({ getOqcRequestableQuantity: jest.fn() }));
-jest.mock('../inventory/available-quantity.query', () => ({
-  availableQuantityByItemSubquery: jest.fn(),
-  getAvailableQuantities: jest.fn(),
+vi.mock('../users/users.service.js', () => ({ UsersService: class {} }));
+vi.mock('../oqc/oqc.query.js', () => ({ getOqcRequestableQuantity: vi.fn() }));
+vi.mock('../inventory/available-quantity.query.js', () => ({
+  availableQuantityByItemSubquery: vi.fn(),
+  getAvailableQuantities: vi.fn(),
 }));
-jest.mock('./production-job-snapshot.query', () => ({
-  createJobSnapshot: jest.fn(),
-  clearJobSnapshot: jest.fn(),
+vi.mock('./production-job-snapshot.query.js', () => ({
+  createJobSnapshot: vi.fn(),
+  clearJobSnapshot: vi.fn(),
 }));
-jest.mock('./production-job-issues.query', () => ({
-  addJobIssues: jest.fn(),
-  updateJobIssue: jest.fn(),
-  removeJobIssue: jest.fn(),
+vi.mock('./production-job-issues.query.js', () => ({
+  addJobIssues: vi.fn(),
+  updateJobIssue: vi.fn(),
+  removeJobIssue: vi.fn(),
 }));
 
 const jobId = 'job-id';
@@ -65,8 +69,8 @@ const notPendingStatuses = [
 describe('ProductionJobsService snapshot and material edits', () => {
   let service: ProductionJobsService;
   let lockModes: unknown[];
-  let tx: { select: jest.Mock; update: jest.Mock };
-  let setValues: jest.Mock;
+  let tx: { select: Mock; update: Mock };
+  let setValues: Mock;
 
   // `.where()` đọc thẳng được; `.for('update')` ghi lại chế độ khoá hàng Job.
   const lockJob = (job: Record<string, unknown> | undefined) =>
@@ -95,15 +99,15 @@ describe('ProductionJobsService snapshot and material edits', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     lockModes = [];
-    setValues = jest.fn(() => ({ where: jest.fn() }));
+    setValues = vi.fn(() => ({ where: vi.fn() }));
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
     };
     const mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -135,12 +139,10 @@ describe('ProductionJobsService snapshot and material edits', () => {
         Object.keys((setValues.mock.calls[0] as unknown[])[0] as object),
       ).toEqual(['itemRevision']);
       expect(
-        (clearJobSnapshot as jest.Mock).mock.invocationCallOrder[0],
-      ).toBeLessThan(
-        (createJobSnapshot as jest.Mock).mock.invocationCallOrder[0],
-      );
+        (clearJobSnapshot as Mock).mock.invocationCallOrder[0],
+      ).toBeLessThan((createJobSnapshot as Mock).mock.invocationCallOrder[0]);
       expect(
-        (createJobSnapshot as jest.Mock).mock.invocationCallOrder[0],
+        (createJobSnapshot as Mock).mock.invocationCallOrder[0],
       ).toBeLessThan(tx.update.mock.invocationCallOrder[0]);
     });
 
@@ -244,7 +246,7 @@ describe('ProductionJobsService snapshot and material edits', () => {
 
     it('lets the error of the query pass through', async () => {
       lockJob(storedJob(ProductionJobStatus.PENDING));
-      (addJobIssues as jest.Mock).mockRejectedValueOnce(
+      (addJobIssues as Mock).mockRejectedValueOnce(
         new AppException(ErrorCode.E281, HttpStatus.CONFLICT),
       );
 

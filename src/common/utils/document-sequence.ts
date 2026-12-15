@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 
-import type { DbTransaction } from '../../database/database.type';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   inventoryAdjustments,
   inventoryIssues,
@@ -21,7 +21,7 @@ import {
   qualityInspections,
   supplierReturns,
   users,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 export enum DocumentType {
   ITEM_FG = 'ITEM_FG',

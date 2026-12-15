@@ -1,5 +1,5 @@
-import { type ExcelColumn } from '../../common/utils/excel';
-import { InventoryProductResDto } from './dto/inventory-product.res.dto';
+import { type ExcelColumn } from '../../common/utils/excel.js';
+import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
 
 export const INVENTORY_PRODUCT_EXPORT_COLUMNS: ExcelColumn<InventoryProductResDto>[] =
   [

@@ -6,12 +6,12 @@ import {
   MCP_MAX_ARGUMENT_ITEMS,
   MCP_MAX_ARGUMENT_LENGTH,
   MCP_MAX_PAGE_LIMIT,
-} from '../mcp.constant';
-import { readMetadata } from './read-metadata';
+} from '../mcp.constant.js';
+import { readMetadata } from './read-metadata.js';
 import {
   SWAGGER_API_MODEL_PROPERTIES,
   SWAGGER_API_MODEL_PROPERTIES_ARRAY,
-} from './swagger-metadata';
+} from './swagger-metadata.js';
 
 type LeafSchema = Record<string, unknown>;
 

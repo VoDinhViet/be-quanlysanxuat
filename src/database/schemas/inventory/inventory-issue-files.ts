@@ -1,8 +1,8 @@
 import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { inventoryIssues } from './inventory-issues';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { inventoryIssues } from './inventory-issues.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh/file bằng chứng lúc kho xác nhận xuất (`post`) một phiếu xuất kho — cùng khuôn

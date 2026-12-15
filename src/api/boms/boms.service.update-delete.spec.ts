@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   bomItems,
   bomOperations,
@@ -11,12 +12,12 @@ import {
   itemOperationLogs,
   ItemType,
   OperationType,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { UnitsService } from '../units/units.service';
-import { AppException } from '../../exceptions/app.exception';
-import { BomsService } from './boms.service';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { UnitsService } from '../units/units.service.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { BomsService } from './boms.service.js';
 
 // `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
@@ -37,18 +38,18 @@ describe('BomsService update, delete and shared guards', () => {
   let writes: RecordedWrite[];
   let mockDb: {
     query: {
-      items: { findFirst: jest.Mock };
-      bomItems: { findFirst: jest.Mock };
+      items: { findFirst: Mock };
+      bomItems: { findFirst: Mock };
     };
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
   };
-  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
-  let filesService: { linkFiles: jest.Mock };
-  let unitsService: { ensureUnitExists: jest.Mock };
+  let tx: { select: Mock; insert: Mock; update: Mock };
+  let filesService: { linkFiles: Mock };
+  let unitsService: { ensureUnitExists: Mock };
 
-  const queueSelects = (select: jest.Mock, ...resultsInOrder: unknown[]) => {
+  const queueSelects = (select: Mock, ...resultsInOrder: unknown[]) => {
     resultsInOrder.forEach((selectResult) =>
       select.mockReturnValueOnce(chainable(selectResult)),
     );
@@ -58,7 +59,7 @@ describe('BomsService update, delete and shared guards', () => {
     writes.filter((write) => write.kind === kind && write.table === table);
 
   const recordingWriter = (kind: RecordedWrite['kind']) =>
-    jest.fn((table: unknown) => {
+    vi.fn((table: unknown) => {
       const record = (values: unknown) => {
         writes.push({ kind, table, values });
         return chained(undefined);
@@ -71,26 +72,26 @@ describe('BomsService update, delete and shared guards', () => {
     mockDb = {
       query: {
         items: {
-          findFirst: jest
+          findFirst: vi
             .fn()
             .mockResolvedValue({ id: itemId, type: ItemType.FG }),
         },
-        bomItems: { findFirst: jest.fn() },
+        bomItems: { findFirst: vi.fn() },
       },
-      select: jest.fn(),
+      select: vi.fn(),
       update: recordingWriter('update'),
-      transaction: jest.fn(),
+      transaction: vi.fn(),
     };
     tx = {
-      select: jest.fn(),
+      select: vi.fn(),
       insert: recordingWriter('insert'),
       update: recordingWriter('update'),
     };
     mockDb.transaction.mockImplementation((work: (tx: unknown) => unknown) =>
       work(tx),
     );
-    filesService = { linkFiles: jest.fn() };
-    unitsService = { ensureUnitExists: jest.fn() };
+    filesService = { linkFiles: vi.fn() };
+    unitsService = { ensureUnitExists: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

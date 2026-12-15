@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 
-import { TemplatesModule } from '../../templates/templates.module';
-import { PurchaseNotesModule } from '../purchase-notes/purchase-notes.module';
-import { PurchaseRequestsController } from './purchase-requests.controller';
-import { PurchaseRequestsService } from './purchase-requests.service';
-import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service';
+import { TemplatesModule } from '../../templates/templates.module.js';
+import { PurchaseNotesModule } from '../purchase-notes/purchase-notes.module.js';
+import { PurchaseRequestsController } from './purchase-requests.controller.js';
+import { PurchaseRequestsService } from './purchase-requests.service.js';
+import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
 @Module({
   imports: [PurchaseNotesModule, TemplatesModule],

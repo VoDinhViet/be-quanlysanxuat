@@ -1,3 +1,3 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 
 export class GetProductionJobLogsReqDto extends PageOptionsDto {}

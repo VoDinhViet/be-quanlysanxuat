@@ -9,25 +9,25 @@ import { plainToInstance } from 'class-transformer';
 import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   isPermissionCode,
   PERMISSION_CATALOGUE_RESOURCES,
   SUPER_PERMISSION,
-} from '../../constants/permission.constant';
-import type { PermissionCode } from '../../constants/permission.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { roles } from '../../database/schemas';
-import type { RoleSelect } from '../../database/schemas/identity-access/roles';
-import { AppException } from '../../exceptions/app.exception';
-import { PermissionsService } from '../auth/permissions.service';
-import { CreateRoleReqDto } from './dto/create-role.req.dto';
-import { GetRolesReqDto } from './dto/get-roles.req.dto';
-import { RoleResDto } from './dto/role.res.dto';
-import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto';
-import { UpdateRoleReqDto } from './dto/update-role.req.dto';
+} from '../../constants/permission.constant.js';
+import type { PermissionCode } from '../../constants/permission.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { roles } from '../../database/schemas/index.js';
+import type { RoleSelect } from '../../database/schemas/identity-access/roles.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { CreateRoleReqDto } from './dto/create-role.req.dto.js';
+import { GetRolesReqDto } from './dto/get-roles.req.dto.js';
+import { RoleResDto } from './dto/role.res.dto.js';
+import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto.js';
+import { UpdateRoleReqDto } from './dto/update-role.req.dto.js';
 
 @Injectable()
 export class RolesService implements OnModuleInit {

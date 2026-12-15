@@ -3,7 +3,7 @@ import {
   OrderDiscountType,
   OrderStatus,
   PaymentTerm,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateFieldOptional,
@@ -11,8 +11,8 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { OrderItemReqDto } from './order-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { OrderItemReqDto } from './order-item.req.dto.js';
 
 export class UpdateOrderReqDto {
   @UUIDFieldOptional({ description: 'Customer (khách hàng) id' })

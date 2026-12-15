@@ -1,16 +1,17 @@
 import { Test } from '@nestjs/testing';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { QueryMockArgs } from '../../test-utils/chainable-mock';
-import { DRIZZLE } from '../../database/database.module';
-import { CountriesService } from './countries.service';
+import { QueryMockArgs } from '../../test-utils/chainable-mock.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { CountriesService } from './countries.service.js';
 
 describe('CountriesService', () => {
   let service: CountriesService;
-  let mockDb: { query: { countries: { findMany: jest.Mock } } };
+  let mockDb: { query: { countries: { findMany: Mock } } };
 
   beforeEach(async () => {
-    mockDb = { query: { countries: { findMany: jest.fn() } } };
+    mockDb = { query: { countries: { findMany: vi.fn() } } };
     const moduleRef = await Test.createTestingModule({
       providers: [CountriesService, { provide: DRIZZLE, useValue: mockDb }],
     }).compile();

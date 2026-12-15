@@ -1,31 +1,32 @@
 import { ConfigService } from '@nestjs/config';
 import { CronExpression } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { STORAGE_PROVIDER } from '../../storage/storage.constants';
-import { FilesCleanupService } from './files-cleanup.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { STORAGE_PROVIDER } from '../../storage/storage.constants.js';
+import { FilesCleanupService } from './files-cleanup.service.js';
 
 const ORPHAN_TTL_SECONDS = 3600;
 const SCHEDULE_CRON_OPTIONS = 'SCHEDULE_CRON_OPTIONS';
 
 describe('FilesCleanupService', () => {
   let service: FilesCleanupService;
-  let storageProvider: { delete: jest.Mock };
-  let findOrphans: jest.Mock;
-  let deleteWhere: jest.Mock;
-  let mockDb: { delete: jest.Mock; query: { files: { findMany: jest.Mock } } };
-  let getOrThrow: jest.Mock;
+  let storageProvider: { delete: Mock };
+  let findOrphans: Mock;
+  let deleteWhere: Mock;
+  let mockDb: { delete: Mock; query: { files: { findMany: Mock } } };
+  let getOrThrow: Mock;
 
   beforeEach(async () => {
-    storageProvider = { delete: jest.fn().mockResolvedValue(undefined) };
-    findOrphans = jest.fn().mockResolvedValue([]);
-    deleteWhere = jest.fn().mockResolvedValue(undefined);
+    storageProvider = { delete: vi.fn().mockResolvedValue(undefined) };
+    findOrphans = vi.fn().mockResolvedValue([]);
+    deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
-      delete: jest.fn(() => ({ where: deleteWhere })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
       query: { files: { findMany: findOrphans } },
     };
-    getOrThrow = jest.fn(() => ORPHAN_TTL_SECONDS);
+    getOrThrow = vi.fn(() => ORPHAN_TTL_SECONDS);
 
     const moduleRef = await Test.createTestingModule({
       providers: [

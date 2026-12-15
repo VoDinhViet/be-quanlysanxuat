@@ -1,7 +1,7 @@
 import { boolean, index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { customers } from './customers';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { customers } from './customers.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** 1-many with customers. Update sửa tại chỗ theo `id` để `orders.customerContactId` không mất
  * (`CustomersService.replaceContacts`). */

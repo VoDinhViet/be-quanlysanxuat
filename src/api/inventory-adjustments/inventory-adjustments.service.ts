@@ -3,17 +3,17 @@ import { plainToInstance } from 'class-transformer';
 import { and, count, eq, gte, lt } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { hasFields } from '../../common/utils/object';
-import { vnToday, vnZone } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { hasFields } from '../../common/utils/object.js';
+import { vnToday, vnZone } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryAdjustmentReason,
   InventoryAdjustmentType,
@@ -22,15 +22,15 @@ import {
   InventoryTransactionType,
   inventoryAdjustmentItems,
   inventoryAdjustments,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { CreateInventoryAdjustmentReqDto } from './dto/create-inventory-adjustment.req.dto';
-import { GetInventoryAdjustmentsReqDto } from './dto/get-inventory-adjustments.req.dto';
-import { InventoryAdjustmentItemReqDto } from './dto/inventory-adjustment-item.req.dto';
-import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto';
-import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto';
-import { UpdateInventoryAdjustmentReqDto } from './dto/update-inventory-adjustment.req.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { CreateInventoryAdjustmentReqDto } from './dto/create-inventory-adjustment.req.dto.js';
+import { GetInventoryAdjustmentsReqDto } from './dto/get-inventory-adjustments.req.dto.js';
+import { InventoryAdjustmentItemReqDto } from './dto/inventory-adjustment-item.req.dto.js';
+import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto.js';
+import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto.js';
+import { UpdateInventoryAdjustmentReqDto } from './dto/update-inventory-adjustment.req.dto.js';
 
 const adjustmentTypeTransactionType: Record<
   InventoryAdjustmentType,

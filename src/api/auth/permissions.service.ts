@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import type { PermissionCode } from '../../constants/permission.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { credentials, roles } from '../../database/schemas';
+import type { PermissionCode } from '../../constants/permission.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { credentials, roles } from '../../database/schemas/index.js';
 
 /**
  * Resolves the effective permission set for an authenticated identity (the JWT `sub`, which is

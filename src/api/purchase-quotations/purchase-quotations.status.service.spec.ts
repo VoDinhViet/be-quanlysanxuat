@@ -1,22 +1,23 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PurchaseQuotationStatus,
   purchaseQuotationItemSuppliers,
   purchaseQuotations,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service';
-import type { PurchaseOrderPendingLine } from '../purchase-orders/types/pending-order.type';
-import { PurchaseQuotationsService } from './purchase-quotations.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
+import type { PurchaseOrderPendingLine } from '../purchase-orders/types/pending-order.type.js';
+import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../purchase-orders/purchase-orders.service', () => ({
+// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));
 
@@ -50,17 +51,17 @@ const supplierRow = (
 describe('PurchaseQuotationsService status transitions', () => {
   let service: PurchaseQuotationsService;
   let purchaseOrdersService: {
-    createPendingOrdersFromQuotation: jest.Mock;
-    hasOrderedOrdersForQuotation: jest.Mock;
-    deletePendingOrdersByQuotation: jest.Mock;
+    createPendingOrdersFromQuotation: Mock;
+    hasOrderedOrdersForQuotation: Mock;
+    deletePendingOrdersByQuotation: Mock;
   };
-  let updatedValues: jest.Mock;
-  let tx: { update: jest.Mock };
+  let updatedValues: Mock;
+  let tx: { update: Mock };
   let mockDb: {
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
-    query: { purchaseQuotations: { findFirst: jest.Mock } };
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
+    query: { purchaseQuotations: { findFirst: Mock } };
   };
 
   const foundQuotation = (status: PurchaseQuotationStatus | undefined) =>
@@ -178,19 +179,19 @@ describe('PurchaseQuotationsService status transitions', () => {
 
   beforeEach(async () => {
     updatedValues = chainableMock([{ id: quotationId }]);
-    tx = { update: jest.fn(() => ({ set: updatedValues })) };
+    tx = { update: vi.fn(() => ({ set: updatedValues })) };
     mockDb = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: updatedValues })),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: updatedValues })),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
-      query: { purchaseQuotations: { findFirst: jest.fn() } },
+      query: { purchaseQuotations: { findFirst: vi.fn() } },
     };
     purchaseOrdersService = {
-      createPendingOrdersFromQuotation: jest.fn(),
-      hasOrderedOrdersForQuotation: jest.fn().mockResolvedValue(false),
-      deletePendingOrdersByQuotation: jest.fn(),
+      createPendingOrdersFromQuotation: vi.fn(),
+      hasOrderedOrdersForQuotation: vi.fn().mockResolvedValue(false),
+      deletePendingOrdersByQuotation: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -198,14 +199,14 @@ describe('PurchaseQuotationsService status transitions', () => {
         PurchaseQuotationsService,
         { provide: DRIZZLE, useValue: mockDb },
         { provide: PurchaseOrdersService, useValue: purchaseOrdersService },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(PurchaseQuotationsService);
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('sendQuotation', () => {

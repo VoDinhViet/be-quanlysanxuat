@@ -1,36 +1,38 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   purchaseOrderItems,
   purchaseOrders,
   PurchaseOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import {
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
-} from './purchase-orders.query';
-import { PurchaseOrdersService } from './purchase-orders.service';
+} from './purchase-orders.query.js';
+import { PurchaseOrdersService } from './purchase-orders.service.js';
 
 // Truy vấn con chọn phiếu nhập của PO dùng cùng `select` với các truy vấn khác nên thay bằng SQL cố định.
-jest.mock('../inventory-receipts/inventory-receipts.query', () => ({
-  ...jest.requireActual<object>(
-    '../inventory-receipts/inventory-receipts.query',
-  ),
-  receiptIdsOfPurchaseOrder: jest.fn(
-    () => jest.requireActual<{ sql: typeof sql }>('drizzle-orm').sql`select 1`,
+vi.mock('../inventory-receipts/inventory-receipts.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../inventory-receipts/inventory-receipts.query.js',
+  )),
+  receiptIdsOfPurchaseOrder: vi.fn(
+    async () =>
+      (await vi.importActual<{ sql: typeof sql }>('drizzle-orm')).sql`select 1`,
   ),
 }));
-jest.mock('./purchase-orders.query', () => ({
-  ...jest.requireActual<object>('./purchase-orders.query'),
-  getReceivedQuantityByPurchaseOrderItemId: jest.fn(),
-  getBilledQuotationQuantityByPurchaseOrderItemId: jest.fn(),
+vi.mock('./purchase-orders.query.js', async () => ({
+  ...(await vi.importActual<object>('./purchase-orders.query.js')),
+  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
+  getBilledQuotationQuantityByPurchaseOrderItemId: vi.fn(),
 }));
 
 const purchaseOrderId = 'purchase-order-id';
@@ -39,16 +41,16 @@ const userId = 'user-id';
 describe('PurchaseOrdersService close early and advance payment', () => {
   let service: PurchaseOrdersService;
   let tx: {
-    select: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
-    query: Record<string, Record<string, jest.Mock>>;
+    select: Mock;
+    update: Mock;
+    delete: Mock;
+    query: Record<string, Record<string, Mock>>;
   };
-  let setValues: jest.Mock;
-  let findPurchaseOrder: jest.Mock;
-  let paymentRequestsService: Record<string, jest.Mock>;
-  const receivedByLine = jest.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const billedByLine = jest.mocked(
+  let setValues: Mock;
+  let findPurchaseOrder: Mock;
+  let paymentRequestsService: Record<string, Mock>;
+  const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
+  const billedByLine = vi.mocked(
     getBilledQuotationQuantityByPurchaseOrderItemId,
   );
 
@@ -79,22 +81,22 @@ describe('PurchaseOrdersService close early and advance payment', () => {
 
   beforeEach(async () => {
     setValues = chainableMock(undefined);
-    findPurchaseOrder = jest.fn();
+    findPurchaseOrder = vi.fn();
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      delete: jest.fn((): unknown => chainable(undefined)),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      delete: vi.fn((): unknown => chainable(undefined)),
       query: { purchaseOrders: { findFirst: findPurchaseOrder } },
     };
     paymentRequestsService = {
-      createIfOrderCompleted: jest.fn().mockResolvedValue(undefined),
-      getSettledTotalAmount: jest.fn().mockResolvedValue(null),
-      applyAdvancePayment: jest.fn().mockResolvedValue(undefined),
+      createIfOrderCompleted: vi.fn().mockResolvedValue(undefined),
+      getSettledTotalAmount: vi.fn().mockResolvedValue(null),
+      applyAdvancePayment: vi.fn().mockResolvedValue(undefined),
     };
     receivedByLine.mockResolvedValue(new Map());
     billedByLine.mockResolvedValue(new Map());
     const mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };

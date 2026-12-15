@@ -1,4 +1,4 @@
-import { ItemStatus, ItemType } from '../../../database/schemas';
+import { ItemStatus, ItemType } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   NumberFieldOptional,
@@ -6,7 +6,7 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateItemReqDto {
   @StringField({ description: 'Tên hàng hoá', maxLength: 255 })

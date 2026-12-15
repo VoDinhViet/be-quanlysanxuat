@@ -1,8 +1,9 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
+import { vi } from 'vitest';
 
-import type { DbTransaction } from '../../database/database.type';
-import { TRACE_STEP_LIMIT } from './traces.constant';
+import type { DbTransaction } from '../../database/database.type.js';
+import { TRACE_STEP_LIMIT } from './traces.constant.js';
 import {
   findOpenOutsourcingOrders,
   findOrdersWaitingOnPurchaseOrders,
@@ -10,7 +11,7 @@ import {
   findRecentFailedInspections,
   findSuppliersByKeyword,
   openPurchaseOrdersOf,
-} from './traces.supplier.query';
+} from './traces.supplier.query.js';
 
 // Chỉ phần JS quanh câu SQL: thoát sớm khi rỗng, thoát ký tự LIKE, giới hạn số dòng. Lọc đơn mua
 // còn mở, IQC không đạt trong 90 ngày, phiếu trả nháp, đơn bán chưa đóng và các join cần DB.
@@ -34,7 +35,7 @@ function recordedQuery(result: unknown) {
       },
     },
   );
-  const select = jest.fn(() => chain);
+  const select = vi.fn(() => chain);
   return { calls, select, asTx: { select } as unknown as DbTransaction };
 }
 

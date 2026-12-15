@@ -1,23 +1,24 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { BomsService } from '../boms/boms.service';
-import { BomSuppliesService } from './bom-supplies.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { BomsService } from '../boms/boms.service.js';
+import { BomSuppliesService } from './bom-supplies.service.js';
 
 describe('BomSuppliesService.getBomSupplies', () => {
   let service: BomSuppliesService;
-  let mockDb: { select: jest.Mock };
-  let bomsService: { ensureParentBomItemExists: jest.Mock };
+  let mockDb: { select: Mock };
+  let bomsService: { ensureParentBomItemExists: Mock };
   const query = { limit: 2, page: 2, offset: 2 } as never;
 
   beforeEach(async () => {
-    mockDb = { select: jest.fn() };
+    mockDb = { select: vi.fn() };
     bomsService = {
-      ensureParentBomItemExists: jest.fn().mockResolvedValue({}),
+      ensureParentBomItemExists: vi.fn().mockResolvedValue({}),
     };
 
     const moduleRef = await Test.createTestingModule({

@@ -1,5 +1,5 @@
-import { type ExcelColumn } from '../../common/utils/excel';
-import { StockStatus } from '../inventory/inventory.constant';
+import { type ExcelColumn } from '../../common/utils/excel.js';
+import { StockStatus } from '../inventory/inventory.constant.js';
 
 export interface InventorySupplyExport {
   code: string;

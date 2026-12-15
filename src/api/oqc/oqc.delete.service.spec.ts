@@ -1,32 +1,33 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   QualityInspectionStatus,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { OqcService } from './oqc.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { OqcService } from './oqc.service.js';
 
-jest.mock('./oqc.query');
-jest.mock('../inventory-receipts/inventory-receipts.write');
-jest.mock('../iqc/iqc.write');
-jest.mock('../ncrs/ncrs.query');
-jest.mock('../ncrs/ncrs.write');
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
+vi.mock('./oqc.query.js');
+vi.mock('../inventory-receipts/inventory-receipts.write.js');
+vi.mock('../iqc/iqc.write.js');
+vi.mock('../ncrs/ncrs.query.js');
+vi.mock('../ncrs/ncrs.write.js');
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
 
 const oqcId = 'oqc-id';
 
 describe('OqcService deleteOqc', () => {
   let service: OqcService;
   let mockDb: {
-    query: { qualityInspections: { findFirst: jest.Mock } };
-    delete: jest.Mock;
+    query: { qualityInspections: { findFirst: Mock } };
+    delete: Mock;
   };
-  let deleteWhere: jest.Mock;
+  let deleteWhere: Mock;
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -43,23 +44,23 @@ describe('OqcService deleteOqc', () => {
   };
 
   beforeEach(async () => {
-    deleteWhere = jest.fn().mockResolvedValue(undefined);
+    deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
       query: {
         qualityInspections: {
-          findFirst: jest
+          findFirst: vi
             .fn()
             .mockResolvedValue({ status: QualityInspectionStatus.DRAFT }),
         },
       },
-      delete: jest.fn(() => ({ where: deleteWhere })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
     };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         OqcService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(OqcService);

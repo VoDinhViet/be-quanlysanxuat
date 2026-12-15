@@ -1,21 +1,22 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { PaymentRequestsSummaryService } from './payment-requests-summary.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
 
 describe('PaymentRequestsSummaryService', () => {
   let service: PaymentRequestsSummaryService;
-  let overdueWhere: jest.Mock;
-  let overdueLimit: jest.Mock;
-  let summaryWhere: jest.Mock;
+  let overdueWhere: Mock;
+  let overdueLimit: Mock;
+  let summaryWhere: Mock;
   let overduePaymentRequests: Record<string, unknown>[];
   let valueSummaries: Record<string, unknown>[];
 
-  const paramsOf = (where: jest.Mock) => {
+  const paramsOf = (where: Mock) => {
     const [condition] = where.mock.calls[0] as unknown[];
     return new PgDialect().sqlToQuery(condition as never).params;
   };
@@ -23,18 +24,18 @@ describe('PaymentRequestsSummaryService', () => {
   beforeEach(async () => {
     overduePaymentRequests = [];
     valueSummaries = [];
-    overdueLimit = jest.fn(() => Promise.resolve(overduePaymentRequests));
-    const overdueOrderBy = jest.fn(() => ({ limit: overdueLimit }));
-    overdueWhere = jest.fn(() => ({ orderBy: overdueOrderBy }));
-    const innerJoin = jest.fn();
+    overdueLimit = vi.fn(() => Promise.resolve(overduePaymentRequests));
+    const overdueOrderBy = vi.fn(() => ({ limit: overdueLimit }));
+    overdueWhere = vi.fn(() => ({ orderBy: overdueOrderBy }));
+    const innerJoin = vi.fn();
     innerJoin.mockReturnValue({ innerJoin, where: overdueWhere });
 
-    const summaryOrderBy = jest.fn(() => Promise.resolve(valueSummaries));
-    const groupBy = jest.fn(() => ({ orderBy: summaryOrderBy }));
-    summaryWhere = jest.fn(() => ({ groupBy }));
+    const summaryOrderBy = vi.fn(() => Promise.resolve(valueSummaries));
+    const groupBy = vi.fn(() => ({ orderBy: summaryOrderBy }));
+    summaryWhere = vi.fn(() => ({ groupBy }));
 
     const mockDb = {
-      select: jest.fn((fields: Record<string, unknown>) =>
+      select: vi.fn((fields: Record<string, unknown>) =>
         'daysOverdue' in fields
           ? { from: () => ({ innerJoin }) }
           : { from: () => ({ where: summaryWhere }) },

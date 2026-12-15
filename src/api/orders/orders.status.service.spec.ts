@@ -1,25 +1,26 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   ItemType,
   OrderItemStatus,
   orders,
   OrderStatus,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { ProductionOrdersService } from '../production-orders/production-orders.service';
-import { OrdersService } from './orders.service';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { ProductionOrdersService } from '../production-orders/production-orders.service.js';
+import { OrdersService } from './orders.service.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
 // `chainable` trả `any` vì không thể kiểu hoá chuỗi vô hạn; ép về `unknown` để lint không báo rò.
 const chain = (queryRecords: unknown): unknown => chainable(queryRecords);
 
-// puppeteer chỉ có bản ESM nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// puppeteer chỉ có bản ESM nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class PdfRendererService {},
 }));
 
@@ -35,20 +36,20 @@ describe('OrdersService (status flow)', () => {
   let writes: Write[];
   let mockDb: {
     query: {
-      orders: { findFirst: jest.Mock };
-      productionOrders: { findFirst: jest.Mock };
-      orderItems: { findFirst: jest.Mock };
-      items: { findMany: jest.Mock };
+      orders: { findFirst: Mock };
+      productionOrders: { findFirst: Mock };
+      orderItems: { findFirst: Mock };
+      items: { findMany: Mock };
     };
-    update: jest.Mock;
-    transaction: jest.Mock;
+    update: Mock;
+    transaction: Mock;
   };
   let productionOrdersService: {
-    getInitialPlanItems: jest.Mock;
-    seedPlan: jest.Mock;
+    getInitialPlanItems: Mock;
+    seedPlan: Mock;
   };
   let updateReturns: unknown[];
-  let transactionDb: Record<string, jest.Mock>;
+  let transactionDb: Record<string, Mock>;
 
   const storedStatus = (status: OrderStatus) =>
     mockDb.query.orders.findFirst.mockResolvedValue({
@@ -59,7 +60,7 @@ describe('OrdersService (status flow)', () => {
     });
 
   const updateStatement = (table: unknown) => ({
-    set: jest.fn((values: Record<string, unknown>) => {
+    set: vi.fn((values: Record<string, unknown>) => {
       writes.push({ table, values });
       return chain(updateReturns);
     }),
@@ -69,29 +70,29 @@ describe('OrdersService (status flow)', () => {
     writes = [];
     updateReturns = [{ id: orderId }];
     productionOrdersService = {
-      getInitialPlanItems: jest.fn().mockResolvedValue([{ itemId: 'item' }]),
-      seedPlan: jest.fn().mockResolvedValue(undefined),
+      getInitialPlanItems: vi.fn().mockResolvedValue([{ itemId: 'item' }]),
+      seedPlan: vi.fn().mockResolvedValue(undefined),
     };
     mockDb = {
       query: {
-        orders: { findFirst: jest.fn() },
-        productionOrders: { findFirst: jest.fn() },
-        orderItems: { findFirst: jest.fn().mockResolvedValue({ id: 'line' }) },
+        orders: { findFirst: vi.fn() },
+        productionOrders: { findFirst: vi.fn() },
+        orderItems: { findFirst: vi.fn().mockResolvedValue({ id: 'line' }) },
         items: {
-          findMany: jest
+          findMany: vi
             .fn()
             .mockResolvedValue([{ id: 'item', type: ItemType.FG }]),
         },
       },
-      update: jest.fn(updateStatement),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) => {
+      update: vi.fn(updateStatement),
+      transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) => {
         transactionDb = {
-          update: jest.fn(updateStatement),
-          delete: jest.fn(() => ({
-            where: jest.fn(() => chain(undefined)),
+          update: vi.fn(updateStatement),
+          delete: vi.fn(() => ({
+            where: vi.fn(() => chain(undefined)),
           })),
-          insert: jest.fn(() => ({ values: jest.fn(() => chain([])) })),
-          execute: jest
+          insert: vi.fn(() => ({ values: vi.fn(() => chain([])) })),
+          execute: vi
             .fn()
             .mockResolvedValueOnce(undefined)
             .mockResolvedValueOnce([
@@ -113,7 +114,7 @@ describe('OrdersService (status flow)', () => {
         { provide: DRIZZLE, useValue: mockDb },
         {
           provide: FilesService,
-          useValue: { linkFiles: jest.fn().mockResolvedValue(undefined) },
+          useValue: { linkFiles: vi.fn().mockResolvedValue(undefined) },
         },
         { provide: ProductionOrdersService, useValue: productionOrdersService },
         { provide: PdfRendererService, useValue: {} },

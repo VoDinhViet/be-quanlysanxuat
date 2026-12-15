@@ -4,26 +4,26 @@ import { plainToInstance } from 'class-transformer';
 import { createHash, randomUUID } from 'crypto';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { AllConfigType } from '../../config/config.type';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { SUPER_PERMISSION } from '../../constants/permission.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { AllConfigType } from '../../config/config.type.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   files,
   FileKind,
   FileSelect,
   UploadType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { STORAGE_PROVIDER } from '../../storage/storage.constants';
-import type { StorageProvider } from '../../storage/storage-provider.interface';
-import { PermissionsService } from '../auth/permissions.service';
-import { FileResDto } from './dto/file.res.dto';
-import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto';
-import { uploadPolicies } from './upload-policy';
-import { detectFileType } from './util/file-type';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { STORAGE_PROVIDER } from '../../storage/storage.constants.js';
+import type { StorageProvider } from '../../storage/storage-provider.interface.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { FileResDto } from './dto/file.res.dto.js';
+import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
+import { uploadPolicies } from './upload-policy.js';
+import { detectFileType } from './util/file-type.js';
 
 type UploadOptions = {
   type: UploadType;

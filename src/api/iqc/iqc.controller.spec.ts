@@ -1,38 +1,39 @@
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { IqcController } from './iqc.controller';
-import { IqcService } from './iqc.service';
-import { IqcSummaryService } from './iqc-summary.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { IqcController } from './iqc.controller.js';
+import { IqcService } from './iqc.service.js';
+import { IqcSummaryService } from './iqc-summary.service.js';
 
-jest.mock('./iqc.service', () => ({ IqcService: class {} }));
-jest.mock('./iqc-summary.service', () => ({ IqcSummaryService: class {} }));
+vi.mock('./iqc.service.js', () => ({ IqcService: class {} }));
+vi.mock('./iqc-summary.service.js', () => ({ IqcSummaryService: class {} }));
 
 describe('IqcController', () => {
   let controller: IqcController;
-  let iqcService: Record<string, jest.Mock>;
-  let iqcSummaryService: Record<string, jest.Mock>;
+  let iqcService: Record<string, Mock>;
+  let iqcSummaryService: Record<string, Mock>;
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const iqcId = 'iqc-id';
 
   beforeEach(async () => {
     iqcService = {
-      getIqcs: jest.fn(),
-      getIqcStats: jest.fn(),
-      exportIqc: jest.fn(),
-      getIqc: jest.fn(),
-      createIqc: jest.fn(),
-      confirmIqc: jest.fn(),
-      updateIqc: jest.fn(),
-      deleteIqc: jest.fn(),
+      getIqcs: vi.fn(),
+      getIqcStats: vi.fn(),
+      exportIqc: vi.fn(),
+      getIqc: vi.fn(),
+      createIqc: vi.fn(),
+      confirmIqc: vi.fn(),
+      updateIqc: vi.fn(),
+      deleteIqc: vi.fn(),
     };
     iqcSummaryService = {
-      getInspectionRate: jest.fn(),
-      getSupplierFailRate: jest.fn(),
-      getOpenIqcFailures: jest.fn(),
+      getInspectionRate: vi.fn(),
+      getSupplierFailRate: vi.fn(),
+      getOpenIqcFailures: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

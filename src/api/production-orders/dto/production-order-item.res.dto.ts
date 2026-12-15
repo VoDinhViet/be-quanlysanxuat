@@ -1,12 +1,12 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OrderItemRefResDto } from '../../orders/dto/order-item-ref.res.dto';
+import { OrderItemRefResDto } from '../../orders/dto/order-item-ref.res.dto.js';
 import {
   ClassField,
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class ProductionOrderItemResDto {

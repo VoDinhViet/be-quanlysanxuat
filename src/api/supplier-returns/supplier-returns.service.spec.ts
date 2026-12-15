@@ -1,27 +1,28 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { generateDocumentCode } from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   QualityInspectionType,
   qualityInspectionResults,
   qualityInspections,
   supplierReturns,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { SupplierReturnsService } from './supplier-returns.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { SupplierReturnsService } from './supplier-returns.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const supplierReturnId = 'supplier-return-id';
@@ -69,16 +70,16 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 describe('SupplierReturnsService', () => {
   let service: SupplierReturnsService;
-  let findSupplierReturn: jest.Mock;
-  let findSupplierReturns: jest.Mock;
-  let selectTotal: jest.Mock;
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
-  let tx: { update: jest.Mock; insert: jest.Mock };
+  let findSupplierReturn: Mock;
+  let findSupplierReturns: Mock;
+  let selectTotal: Mock;
+  let setValues: Mock;
+  let insertValues: Mock;
+  let tx: { update: Mock; insert: Mock };
   let mockDb: {
-    query: Record<string, Record<string, jest.Mock>>;
-    select: jest.Mock;
-    transaction: jest.Mock;
+    query: Record<string, Record<string, Mock>>;
+    select: Mock;
+    transaction: Mock;
   };
 
   const updatedValuesOf = (table: unknown) =>
@@ -89,14 +90,14 @@ describe('SupplierReturnsService', () => {
     );
 
   beforeEach(async () => {
-    findSupplierReturn = jest.fn();
-    findSupplierReturns = jest.fn().mockResolvedValue([]);
+    findSupplierReturn = vi.fn();
+    findSupplierReturns = vi.fn().mockResolvedValue([]);
     selectTotal = chainableMock([{ total: 0 }]);
     setValues = chainableMock(undefined);
     insertValues = chainableMock(undefined);
     tx = {
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
     };
     mockDb = {
       query: {
@@ -106,12 +107,12 @@ describe('SupplierReturnsService', () => {
         },
       },
       select: selectTotal,
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    (generateDocumentCode as jest.Mock).mockReset();
-    (generateDocumentCode as jest.Mock).mockResolvedValue('PTNCC-2026-0001');
+    (generateDocumentCode as Mock).mockReset();
+    (generateDocumentCode as Mock).mockResolvedValue('PTNCC-2026-0001');
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -399,7 +400,7 @@ describe('SupplierReturnsService', () => {
     it('numbers the document by the Vietnam year of the return date, in the caller transaction', async () => {
       await service.createFromIqcDisposition(tx as never, params);
 
-      expect((generateDocumentCode as jest.Mock).mock.calls[0]).toEqual([
+      expect((generateDocumentCode as Mock).mock.calls[0]).toEqual([
         tx,
         'SUPPLIER_RETURN',
         2027,

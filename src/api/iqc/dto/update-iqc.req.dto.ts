@@ -1,4 +1,4 @@
-import { DateFieldOptional } from '../../../decorators/field.decorators';
+import { DateFieldOptional } from '../../../decorators/field.decorators.js';
 
 // PATCH /iqc/:iqcId — only lets the QC correct the inspection date after confirm (`result` drives
 // the PASS/FAIL outcome and stays locked once confirmed). The column itself is NOT NULL, so this

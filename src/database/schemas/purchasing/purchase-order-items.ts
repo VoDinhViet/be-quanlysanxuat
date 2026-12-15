@@ -8,10 +8,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { purchaseRequestItems } from '../purchase-requests/purchase-request-items';
-import { purchaseOrders } from './purchase-orders';
-import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers';
-import { idColumn } from '../_shared/columns';
+import { purchaseRequestItems } from '../purchase-requests/purchase-request-items.js';
+import { purchaseOrders } from './purchase-orders.js';
+import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers.js';
+import { idColumn } from '../_shared/columns.js';
 
 /**
  * Một dòng đơn mua — SL/giá đặt mua cho một dòng đề xuất. `quotationItemSupplierId` tuỳ chọn, trỏ

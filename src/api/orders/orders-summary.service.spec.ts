@@ -2,13 +2,14 @@ import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi } from 'vitest';
 
-import { SummaryMetric } from '../../common/summary/summary.dto';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { OrderStatus } from '../../database/schemas';
-import { OrderValueGroupBy } from './dto/get-order-value-summary.req.dto';
-import { OrdersSummaryService } from './orders-summary.service';
+import { SummaryMetric } from '../../common/summary/summary.dto.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { OrderStatus } from '../../database/schemas/index.js';
+import { OrderValueGroupBy } from './dto/get-order-value-summary.req.dto.js';
+import { OrdersSummaryService } from './orders-summary.service.js';
 
 type Call = { method: string; args: unknown[] };
 
@@ -48,7 +49,7 @@ describe('OrdersSummaryService', () => {
     calls = [];
     storedRows = [];
     const mockDb = {
-      select: jest.fn(() => recordingQuery(storedRows, calls)),
+      select: vi.fn(() => recordingQuery(storedRows, calls)),
     };
     const moduleRef = await Test.createTestingModule({
       providers: [OrdersSummaryService, { provide: DRIZZLE, useValue: mockDb }],

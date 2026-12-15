@@ -10,22 +10,22 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { GetSupplierReturnSummaryReqDto } from './dto/get-supplier-return-summary.req.dto';
-import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto';
-import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto';
-import { PostSupplierReturnReqDto } from './dto/post-supplier-return.req.dto';
-import { SupplierReturnResDto } from './dto/supplier-return.res.dto';
-import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto';
-import { UpdateSupplierReturnReqDto } from './dto/update-supplier-return.req.dto';
-import { SupplierReturnPdfService } from './supplier-return-pdf.service';
-import { SupplierReturnsService } from './supplier-returns.service';
-import { SupplierReturnsSummaryService } from './supplier-returns-summary.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { GetSupplierReturnSummaryReqDto } from './dto/get-supplier-return-summary.req.dto.js';
+import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto.js';
+import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto.js';
+import { PostSupplierReturnReqDto } from './dto/post-supplier-return.req.dto.js';
+import { SupplierReturnResDto } from './dto/supplier-return.res.dto.js';
+import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto.js';
+import { UpdateSupplierReturnReqDto } from './dto/update-supplier-return.req.dto.js';
+import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
+import { SupplierReturnsService } from './supplier-returns.service.js';
+import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
 
 @ApiTags('Supplier Returns')
 @Controller('supplier-returns')

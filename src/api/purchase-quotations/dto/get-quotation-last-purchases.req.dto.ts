@@ -1,5 +1,5 @@
-import { UUIDField } from '../../../decorators/field.decorators';
-import { ToArrayFromCsv } from '../../../decorators/transform.decorators';
+import { UUIDField } from '../../../decorators/field.decorators.js';
+import { ToArrayFromCsv } from '../../../decorators/transform.decorators.js';
 
 export class GetQuotationLastPurchasesReqDto {
   @ToArrayFromCsv()

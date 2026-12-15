@@ -1,4 +1,4 @@
-import { BooleanField } from '../../../decorators/field.decorators';
+import { BooleanField } from '../../../decorators/field.decorators.js';
 
 export class UpdatePaymentRequestUrgencyReqDto {
   @BooleanField({

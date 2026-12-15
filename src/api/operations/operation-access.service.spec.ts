@@ -1,13 +1,14 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { AppException } from '../../exceptions/app.exception';
-import { PermissionsService } from '../auth/permissions.service';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OperationAccessService } from './operation-access.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OperationAccessService } from './operation-access.service.js';
 
 const payload = {
   sub: 'credential-id',
@@ -16,12 +17,12 @@ const payload = {
 
 describe('OperationAccessService', () => {
   let service: OperationAccessService;
-  let permissionsService: { getPermissionCodes: jest.Mock };
-  let mockDb: { select: jest.Mock };
+  let permissionsService: { getPermissionCodes: Mock };
+  let mockDb: { select: Mock };
 
   beforeEach(async () => {
     permissionsService = {
-      getPermissionCodes: jest.fn().mockResolvedValue([]),
+      getPermissionCodes: vi.fn().mockResolvedValue([]),
     };
     mockDb = { select: chainableMock([]) };
 

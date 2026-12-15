@@ -10,13 +10,13 @@ import Handlebars from 'handlebars';
 import { join } from 'path';
 import puppeteer, { Browser } from 'puppeteer';
 
-import { ErrorCode } from '../constants/error-code.constant';
-import { AppException } from '../exceptions/app.exception';
+import { ErrorCode } from '../constants/error-code.constant.js';
+import { AppException } from '../exceptions/app.exception.js';
 import {
   FORM_TEMPLATES,
   FormTemplateType,
   getFormTemplatePath,
-} from './form-templates.registry';
+} from './form-templates.registry.js';
 
 @Injectable()
 export class PdfRendererService implements OnModuleInit, OnModuleDestroy {
@@ -28,7 +28,7 @@ export class PdfRendererService implements OnModuleInit, OnModuleDestroy {
   private browser: Browser | undefined;
 
   async onModuleInit(): Promise<void> {
-    const partialsDir = join(__dirname, 'partials');
+    const partialsDir = join(import.meta.dirname, 'partials');
     for (const partialFileName of readdirSync(partialsDir)) {
       Handlebars.registerPartial(
         partialFileName.replace('.html', ''),

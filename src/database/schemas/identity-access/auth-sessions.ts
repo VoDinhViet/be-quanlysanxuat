@@ -1,7 +1,7 @@
 import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
-import { credentials } from './credentials';
-import { createdAtColumn } from '../_shared/columns';
+import { credentials } from './credentials.js';
+import { createdAtColumn } from '../_shared/columns.js';
 
 /**
  * Một lần đăng nhập (một thiết bị). Access token mang `id` này trong claim `sid`, nên đăng xuất

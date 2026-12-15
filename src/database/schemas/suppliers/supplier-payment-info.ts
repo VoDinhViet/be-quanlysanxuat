@@ -9,8 +9,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { suppliers } from './suppliers';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { suppliers } from './suppliers.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum PaymentMethod {
   CASH = 'CASH',

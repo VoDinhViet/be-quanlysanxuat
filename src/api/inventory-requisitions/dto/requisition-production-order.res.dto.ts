@@ -1,9 +1,9 @@
 import { PickType } from '@nestjs/swagger';
 import { Exclude, Expose } from 'class-transformer';
 
-import { ClassField } from '../../../decorators/field.decorators';
-import { OrderResDto } from '../../orders/dto/order.res.dto';
-import { ProductionOrderResDto } from '../../production-orders/dto/production-order.res.dto';
+import { ClassField } from '../../../decorators/field.decorators.js';
+import { OrderResDto } from '../../orders/dto/order.res.dto.js';
+import { ProductionOrderResDto } from '../../production-orders/dto/production-order.res.dto.js';
 
 /** Đơn hàng của LSX: `code` là mã SO nội bộ, `buyerPoNo` là số PO của khách (cột "PO / Lý do"). */
 @Exclude()

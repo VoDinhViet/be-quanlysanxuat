@@ -1,8 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { AppException } from '../../exceptions/app.exception';
-import { ensureExportWithinLimit, EXPORT_ROW_LIMIT } from './excel';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { ensureExportWithinLimit, EXPORT_ROW_LIMIT } from './excel.js';
 
 describe('ensureExportWithinLimit', () => {
   it('lets a list with exactly the limit through', () => {

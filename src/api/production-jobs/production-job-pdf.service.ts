@@ -12,13 +12,13 @@ import { asc, eq } from 'drizzle-orm';
 import { readFile } from 'fs/promises';
 import { resolve, sep } from 'path';
 
-import { groupBy } from '../../common/utils/array';
-import { vnZone } from '../../common/utils/time';
-import { formatQuantity } from '../../common/utils/vnd';
-import { AllConfigType } from '../../config/config.type';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { groupBy } from '../../common/utils/array.js';
+import { vnZone } from '../../common/utils/time.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { AllConfigType } from '../../config/config.type.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   customers,
   files,
@@ -35,13 +35,13 @@ import {
   productionJobUnits,
   productionOrders,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
 type JobOperation = typeof productionJobOperations.$inferSelect;
 type JobBomItem = typeof productionJobBomItems.$inferSelect;

@@ -1,4 +1,4 @@
-import { UUIDFieldOptional } from '../../../decorators/field.decorators';
+import { UUIDFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class UpdateProductionOrderSignedFileReqDto {
   @UUIDFieldOptional({

@@ -12,10 +12,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { items } from '../items/items';
-import { productionJobs } from './production-jobs';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { items } from '../items/items.js';
+import { productionJobs } from './production-jobs.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * `FG` — node "Cấp 0" đại diện chính thành phẩm (đúng 1 mỗi Job); `COMPONENT`/`SUPPLY` — nhân bản

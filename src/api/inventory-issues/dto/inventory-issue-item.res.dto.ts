@@ -6,9 +6,9 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 @Exclude()
 export class InventoryIssueItemResDto {

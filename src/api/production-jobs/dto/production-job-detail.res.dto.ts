@@ -3,12 +3,12 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   ProductionJobStatus,
   ProductionOrderNcrAction,
-} from '../../../database/schemas';
-import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto';
-import { ItemFileResDto } from '../../items/dto/item-file.res.dto';
-import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
-import { OrderSummaryResDto } from '../../orders/dto/order-summary.res.dto';
+} from '../../../database/schemas/index.js';
+import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto.js';
+import { ItemFileResDto } from '../../items/dto/item-file.res.dto.js';
+import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
+import { OrderSummaryResDto } from '../../orders/dto/order-summary.res.dto.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -21,7 +21,7 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class ProductionJobDetailResDto {

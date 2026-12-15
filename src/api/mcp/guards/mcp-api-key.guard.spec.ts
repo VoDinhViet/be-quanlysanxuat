@@ -4,20 +4,22 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { AllConfigType } from '../../../config/config.type';
-import * as secureCompareModule from '../../../common/utils/secure-compare';
-import { MCP_API_KEY_HEADER } from '../mcp.constant';
-import { McpApiKeyGuard } from './mcp-api-key.guard';
+import { vi, type MockInstance } from 'vitest';
+
+import { AllConfigType } from '../../../config/config.type.js';
+import * as secureCompareModule from '../../../common/utils/secure-compare.js';
+import { MCP_API_KEY_HEADER } from '../mcp.constant.js';
+import { McpApiKeyGuard } from './mcp-api-key.guard.js';
 
 const configuredKey = 'a-secret-api-key-with-32-chars-min!';
 
 describe('McpApiKeyGuard', () => {
   let configuredApiKey: string | undefined;
   let guard: McpApiKeyGuard;
-  let warnSpy: jest.SpyInstance;
+  let warnSpy: MockInstance;
 
   const configService = {
-    get: jest.fn((path: string) =>
+    get: vi.fn((path: string) =>
       path === 'mcp.apiKey' ? configuredApiKey : undefined,
     ),
   } as unknown as ConfigService<AllConfigType>;
@@ -36,10 +38,12 @@ describe('McpApiKeyGuard', () => {
   beforeEach(() => {
     configuredApiKey = configuredKey;
     guard = new McpApiKeyGuard(configService);
-    warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('reads the key from the lower-case api-key header', () => {
     expect(MCP_API_KEY_HEADER).toBe('api-key');
@@ -84,7 +88,7 @@ describe('McpApiKeyGuard', () => {
   });
 
   it('compares through secureCompare with the provided key first, not with ===', () => {
-    const compareSpy = jest.spyOn(secureCompareModule, 'secureCompare');
+    const compareSpy = vi.spyOn(secureCompareModule, 'secureCompare');
 
     guard.canActivate(contextWithHeaders({ 'api-key': configuredKey }));
 
@@ -92,7 +96,7 @@ describe('McpApiKeyGuard', () => {
   });
 
   it('does not call secureCompare when the header is missing', () => {
-    const compareSpy = jest.spyOn(secureCompareModule, 'secureCompare');
+    const compareSpy = vi.spyOn(secureCompareModule, 'secureCompare');
 
     expect(() => guard.canActivate(contextWithHeaders({}))).toThrow(
       UnauthorizedException,

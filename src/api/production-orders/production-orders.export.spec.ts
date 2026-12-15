@@ -1,8 +1,8 @@
-import { ProductionOrderStatus } from '../../database/schemas';
+import { ProductionOrderStatus } from '../../database/schemas/index.js';
 import {
   PRODUCTION_ORDER_EXPORT_COLUMNS,
   ProductionOrderExport,
-} from './production-orders.export';
+} from './production-orders.export.js';
 
 const exportedProductionOrder = (
   overrides: Partial<ProductionOrderExport> = {},

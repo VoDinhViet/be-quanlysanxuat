@@ -3,18 +3,18 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { departments, positions, users } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { CreateDepartmentReqDto } from './dto/create-department.req.dto';
-import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto';
-import { GetDepartmentsReqDto } from './dto/get-departments.req.dto';
-import { UpdateDepartmentReqDto } from './dto/update-department.req.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { departments, positions, users } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { CreateDepartmentReqDto } from './dto/create-department.req.dto.js';
+import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto.js';
+import { GetDepartmentsReqDto } from './dto/get-departments.req.dto.js';
+import { UpdateDepartmentReqDto } from './dto/update-department.req.dto.js';
 
 @Injectable()
 export class DepartmentsService {

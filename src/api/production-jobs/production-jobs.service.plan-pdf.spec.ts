@@ -1,33 +1,34 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { ProductionOrderNcrAction } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service';
-import { UsersService } from '../users/users.service';
-import { ProductionJobsService } from './production-jobs.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { ProductionOrderNcrAction } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
+import { UsersService } from '../users/users.service.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../purchase-requests/purchase-requests.service', () => ({
+vi.mock('../purchase-requests/purchase-requests.service.js', () => ({
   PurchaseRequestsService: class {},
 }));
-jest.mock('../users/users.service', () => ({ UsersService: class {} }));
-jest.mock('../oqc/oqc.query', () => ({ getOqcRequestableQuantity: jest.fn() }));
-jest.mock('../inventory/available-quantity.query', () => ({
-  availableQuantityByItemSubquery: jest.fn(),
-  getAvailableQuantities: jest.fn(),
+vi.mock('../users/users.service.js', () => ({ UsersService: class {} }));
+vi.mock('../oqc/oqc.query.js', () => ({ getOqcRequestableQuantity: vi.fn() }));
+vi.mock('../inventory/available-quantity.query.js', () => ({
+  availableQuantityByItemSubquery: vi.fn(),
+  getAvailableQuantities: vi.fn(),
 }));
-jest.mock('./production-job-snapshot.query', () => ({
-  createJobSnapshot: jest.fn(),
-  clearJobSnapshot: jest.fn(),
+vi.mock('./production-job-snapshot.query.js', () => ({
+  createJobSnapshot: vi.fn(),
+  clearJobSnapshot: vi.fn(),
 }));
 
 type PlanLine = {
@@ -55,8 +56,8 @@ const planRow = (overrides: Record<string, unknown> = {}) => ({
 
 describe('ProductionJobsService exportProductionPlanPdf', () => {
   let service: ProductionJobsService;
-  let mockDb: { select: jest.Mock };
-  let pdfRendererService: { render: jest.Mock };
+  let mockDb: { select: Mock };
+  let pdfRendererService: { render: Mock };
 
   const renderedContext = () =>
     (pdfRendererService.render.mock.calls[0] as unknown[])[1] as {
@@ -68,9 +69,9 @@ describe('ProductionJobsService exportProductionPlanPdf', () => {
     };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     pdfRendererService = {
-      render: jest.fn().mockResolvedValue(Buffer.from('%PDF')),
+      render: vi.fn().mockResolvedValue(Buffer.from('%PDF')),
     };
     mockDb = { select: chainableMock([planRow()]) };
 
@@ -194,15 +195,15 @@ describe('ProductionJobsService exportProductionPlanPdf', () => {
   );
 
   it('stamps the report with a KH- code and the Vietnam date', async () => {
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now: new Date('2026-12-31T18:30:00Z'),
-      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+      toFake: ['Date'],
     });
 
     try {
       await service.exportProductionPlanPdf({ jobIds: ['job-1'] });
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
 
     expect(renderedContext().report_code).toBe('KH-20270101-0130');

@@ -8,15 +8,15 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto';
-import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
-import { PurchaseLedgerStatus } from '../purchase-ledger.constant';
+} from '../../../decorators/field.decorators.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
+import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto.js';
+import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
+import { PurchaseLedgerStatus } from '../purchase-ledger.constant.js';
 
 @Exclude()
 export class PurchaseLedgerItemResDto {

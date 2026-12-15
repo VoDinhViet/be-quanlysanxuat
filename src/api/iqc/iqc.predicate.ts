@@ -4,7 +4,7 @@ import {
   qualityInspections,
   QualityInspectionDecision,
   QualityInspectionStatus,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Phiếu kiểm không đạt và chưa bị huỷ. */
 export function isActiveFailedInspection() {

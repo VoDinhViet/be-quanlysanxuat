@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   DateField,
   NumberFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class QcPassRateResDto {

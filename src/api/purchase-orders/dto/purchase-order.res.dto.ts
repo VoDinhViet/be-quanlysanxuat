@@ -4,7 +4,7 @@ import {
   PaymentTerm,
   PurchaseOrderStatus,
   PurchaseQuotationStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   BooleanField,
@@ -17,13 +17,13 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { QuotationRefResDto } from '../../purchase-quotations/dto/quotation-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { PurchaseOrderProgress } from '../purchase-orders.constant';
-import { PurchaseOrderAmountsResDto } from './purchase-order-amounts.res.dto';
-import { PurchaseOrderItemResDto } from './purchase-order-item.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { QuotationRefResDto } from '../../purchase-quotations/dto/quotation-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { PurchaseOrderProgress } from '../purchase-orders.constant.js';
+import { PurchaseOrderAmountsResDto } from './purchase-order-amounts.res.dto.js';
+import { PurchaseOrderItemResDto } from './purchase-order-item.res.dto.js';
 
 @Exclude()
 export class OrderBlockerResDto {

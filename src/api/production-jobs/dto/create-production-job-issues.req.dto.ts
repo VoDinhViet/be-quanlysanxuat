@@ -1,5 +1,5 @@
-import { ClassField } from '../../../decorators/field.decorators';
-import { CreateProductionJobIssueReqDto } from './create-production-job-issue.req.dto';
+import { ClassField } from '../../../decorators/field.decorators.js';
+import { CreateProductionJobIssueReqDto } from './create-production-job-issue.req.dto.js';
 
 export class CreateProductionJobIssuesReqDto {
   @ClassField(() => CreateProductionJobIssueReqDto, {

@@ -1,16 +1,17 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { CountriesController } from './countries.controller';
-import { CountriesService } from './countries.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { CountriesController } from './countries.controller.js';
+import { CountriesService } from './countries.service.js';
 
 describe('CountriesController', () => {
   let controller: CountriesController;
-  let countriesService: Record<keyof CountriesService, jest.Mock>;
+  let countriesService: Record<keyof CountriesService, Mock>;
 
   beforeEach(async () => {
-    countriesService = { getCountries: jest.fn() };
+    countriesService = { getCountries: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       controllers: [CountriesController],
       providers: [{ provide: CountriesService, useValue: countriesService }],

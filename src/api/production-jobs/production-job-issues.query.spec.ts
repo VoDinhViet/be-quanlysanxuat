@@ -1,19 +1,20 @@
 import { HttpStatus } from '@nestjs/common';
+import { vi } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
+import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   ItemType,
   productionJobIssues,
   ProductionJobLogAction,
   productionJobLogs,
   productionJobs,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   addJobIssues,
   removeJobIssue,
   updateJobIssue,
-} from './production-job-issues.query';
+} from './production-job-issues.query.js';
 
 const chain = (result: unknown): object => chainable(result) as object;
 
@@ -48,26 +49,26 @@ function buildTx(selectResults: unknown[][], foundIssue: unknown = undefined) {
   const deletes: unknown[] = [];
 
   const tx = {
-    select: jest.fn(() => chain(queue.shift())),
-    insert: jest.fn((table: unknown) => ({
-      values: jest.fn((values: unknown) => {
+    select: vi.fn(() => chain(queue.shift())),
+    insert: vi.fn((table: unknown) => ({
+      values: vi.fn((values: unknown) => {
         inserts.push({ table, values });
         return chain(undefined);
       }),
     })),
-    update: jest.fn((table: unknown) => ({
-      set: jest.fn((values: unknown) => {
+    update: vi.fn((table: unknown) => ({
+      set: vi.fn((values: unknown) => {
         updates.push({ table, values });
         return chain(undefined);
       }),
     })),
-    delete: jest.fn((table: unknown) => {
+    delete: vi.fn((table: unknown) => {
       deletes.push(table);
       return chain(undefined);
     }),
     query: {
       productionJobIssues: {
-        findFirst: jest.fn().mockResolvedValue(foundIssue),
+        findFirst: vi.fn().mockResolvedValue(foundIssue),
       },
     },
   };

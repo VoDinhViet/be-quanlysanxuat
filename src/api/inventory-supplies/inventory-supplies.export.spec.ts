@@ -1,4 +1,4 @@
-import { INVENTORY_SUPPLY_EXPORT_COLUMNS } from './inventory-supplies.export';
+import { INVENTORY_SUPPLY_EXPORT_COLUMNS } from './inventory-supplies.export.js';
 
 describe('INVENTORY_SUPPLY_EXPORT_COLUMNS', () => {
   const inventorySupply = {

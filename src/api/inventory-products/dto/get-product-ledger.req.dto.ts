@@ -1,5 +1,5 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { DateFieldOptional } from '../../../decorators/field.decorators';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { DateFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class GetProductLedgerReqDto extends PageOptionsDto {
   @DateFieldOptional({ description: 'Filter: transactionDate >= startDate' })

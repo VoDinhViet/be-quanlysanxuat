@@ -1,6 +1,6 @@
 import { registerAs } from '@nestjs/config';
-import { DatabaseConfig } from './database-config.type';
-import validateConfig from '../../utils/validate-config';
+import { DatabaseConfig } from './database-config.type.js';
+import validateConfig from '../../utils/validate-config.js';
 import { IsIn, IsNumber, IsOptional, IsString } from 'class-validator';
 
 const databaseSslModes = [

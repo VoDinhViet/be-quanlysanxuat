@@ -16,19 +16,19 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { hasFields } from '../../common/utils/object';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { hasFields } from '../../common/utils/object.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   files,
@@ -50,29 +50,29 @@ import {
   ProductionOrderSourceType,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   getInventoryBalancesForUpdate,
   onHandQuantityByItemSubquery,
-} from '../inventory/item-stock.query';
-import { getJobFinalOperation, getJobQcCoverage } from '../oqc/oqc.query';
-import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query';
-import { CreateOutboundOrderReqDto } from './dto/create-outbound-order.req.dto';
-import { ExportOutboundOrdersReqDto } from './dto/export-outbound-orders.req.dto';
-import { GetOutboundOrderStatsReqDto } from './dto/get-outbound-order-stats.req.dto';
-import { GetOutboundOrdersReqDto } from './dto/get-outbound-orders.req.dto';
-import { GetUnfulfilledOrderItemsReqDto } from './dto/get-unfulfilled-order-items.req.dto';
-import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto';
-import { OutboundOrderResDto } from './dto/outbound-order.res.dto';
-import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto';
-import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto';
-import { OutboundOrderItemReqDto } from './dto/outbound-order-item.req.dto';
-import { RejectOutboundOrderReqDto } from './dto/reject-outbound-order.req.dto';
-import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto';
-import { UpdateOutboundOrderInvoiceReqDto } from './dto/update-outbound-order-invoice.req.dto';
-import { UpdateOutboundOrderReqDto } from './dto/update-outbound-order.req.dto';
-import { OUTBOUND_ORDER_EXPORT_COLUMNS } from './outbound-orders.export';
+} from '../inventory/item-stock.query.js';
+import { getJobFinalOperation, getJobQcCoverage } from '../oqc/oqc.query.js';
+import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query.js';
+import { CreateOutboundOrderReqDto } from './dto/create-outbound-order.req.dto.js';
+import { ExportOutboundOrdersReqDto } from './dto/export-outbound-orders.req.dto.js';
+import { GetOutboundOrderStatsReqDto } from './dto/get-outbound-order-stats.req.dto.js';
+import { GetOutboundOrdersReqDto } from './dto/get-outbound-orders.req.dto.js';
+import { GetUnfulfilledOrderItemsReqDto } from './dto/get-unfulfilled-order-items.req.dto.js';
+import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto.js';
+import { OutboundOrderResDto } from './dto/outbound-order.res.dto.js';
+import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto.js';
+import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto.js';
+import { OutboundOrderItemReqDto } from './dto/outbound-order-item.req.dto.js';
+import { RejectOutboundOrderReqDto } from './dto/reject-outbound-order.req.dto.js';
+import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto.js';
+import { UpdateOutboundOrderInvoiceReqDto } from './dto/update-outbound-order-invoice.req.dto.js';
+import { UpdateOutboundOrderReqDto } from './dto/update-outbound-order.req.dto.js';
+import { OUTBOUND_ORDER_EXPORT_COLUMNS } from './outbound-orders.export.js';
 import {
   getOutboundHeldQuantities,
   HOLDING_STATUSES,
@@ -80,7 +80,7 @@ import {
   orderPoNoMatch,
   outboundOrderLineMatchExists,
   outboundOrderSummarySubquery,
-} from './outbound-orders.query';
+} from './outbound-orders.query.js';
 
 @Injectable()
 export class OutboundOrdersService {

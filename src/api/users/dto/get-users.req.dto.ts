@@ -1,9 +1,9 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { UserStatus } from '../../../database/schemas';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { UserStatus } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetUsersReqDto extends PageOptionsDto {
   @EnumFieldOptional(() => UserStatus, { description: 'Filter by user status' })

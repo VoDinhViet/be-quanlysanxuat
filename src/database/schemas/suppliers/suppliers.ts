@@ -8,15 +8,15 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { countries } from '../core/countries';
-import { files } from '../core/files';
-import { supplierGroups } from './supplier-groups';
-import { users } from '../identity-access/users';
+import { countries } from '../core/countries.js';
+import { files } from '../core/files.js';
+import { supplierGroups } from './supplier-groups.js';
+import { users } from '../identity-access/users.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 export enum SupplierStatus {
   ACTIVE = 'ACTIVE',

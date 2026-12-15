@@ -1,37 +1,38 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { SUPER_PERMISSION } from '../../constants/permission.constant';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PermissionsService } from '../auth/permissions.service';
-import { InventoryIssuesController } from './inventory-issues.controller';
-import { InventoryIssuesService } from './inventory-issues.service';
+import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { InventoryIssuesController } from './inventory-issues.controller.js';
+import { InventoryIssuesService } from './inventory-issues.service.js';
 
 // `InventoryIssuesService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('./inventory-issues.service', () => ({
+vi.mock('./inventory-issues.service.js', () => ({
   InventoryIssuesService: class {},
 }));
 
 describe('InventoryIssuesController', () => {
   let controller: InventoryIssuesController;
-  let inventoryIssuesService: Record<string, jest.Mock>;
-  let permissionsService: { getPermissionCodes: jest.Mock };
+  let inventoryIssuesService: Record<string, Mock>;
+  let permissionsService: { getPermissionCodes: Mock };
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const issueId = 'issue-id';
 
   beforeEach(async () => {
     inventoryIssuesService = {
-      getInventoryIssues: jest.fn(),
-      exportInventoryIssues: jest.fn(),
-      getInventoryIssue: jest.fn(),
-      exportInventoryIssuePdf: jest.fn(),
-      createInventoryIssue: jest.fn(),
-      updateInventoryIssue: jest.fn(),
-      deleteInventoryIssue: jest.fn(),
-      postInventoryIssue: jest.fn(),
-      cancelInventoryIssue: jest.fn(),
+      getInventoryIssues: vi.fn(),
+      exportInventoryIssues: vi.fn(),
+      getInventoryIssue: vi.fn(),
+      exportInventoryIssuePdf: vi.fn(),
+      createInventoryIssue: vi.fn(),
+      updateInventoryIssue: vi.fn(),
+      deleteInventoryIssue: vi.fn(),
+      postInventoryIssue: vi.fn(),
+      cancelInventoryIssue: vi.fn(),
     };
-    permissionsService = { getPermissionCodes: jest.fn() };
+    permissionsService = { getPermissionCodes: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [InventoryIssuesController],

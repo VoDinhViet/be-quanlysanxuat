@@ -1,4 +1,4 @@
-import { IqcDisposition, IqcResult } from '../../../database/schemas';
+import { IqcDisposition, IqcResult } from '../../../database/schemas/index.js';
 import {
   DateField,
   EnumFieldOptional,
@@ -6,7 +6,7 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateIqcReqDto {
   @UUIDFieldOptional({ description: 'Phiếu nhập kho liên quan (nếu có)' })

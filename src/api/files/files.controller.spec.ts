@@ -1,20 +1,21 @@
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { vi, type Mock } from 'vitest';
 
-import { UploadType } from '../../database/schemas';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { DraftFilesReqDto } from './dto/draft-files.req.dto';
-import { UploadFileReqDto } from './dto/upload-file.req.dto';
-import { FilesController } from './files.controller';
-import { FilesService } from './files.service';
+import { UploadType } from '../../database/schemas/index.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { DraftFilesReqDto } from './dto/draft-files.req.dto.js';
+import { UploadFileReqDto } from './dto/upload-file.req.dto.js';
+import { FilesController } from './files.controller.js';
+import { FilesService } from './files.service.js';
 
 const fileId = '3f2b8c1e-5a47-4d0e-9b1c-6a7d2f4e8c10';
 
 describe('FilesController', () => {
   let controller: FilesController;
-  let filesService: Record<string, jest.Mock>;
+  let filesService: Record<string, Mock>;
   const caller = {
     sub: 'caller-credential-id',
     userId: 'caller-user-id',
@@ -22,11 +23,11 @@ describe('FilesController', () => {
 
   beforeEach(async () => {
     filesService = {
-      upload: jest.fn(),
-      holdDraftFiles: jest.fn(),
-      releaseDraftFiles: jest.fn(),
-      getFileById: jest.fn(),
-      deleteFile: jest.fn(),
+      upload: vi.fn(),
+      holdDraftFiles: vi.fn(),
+      releaseDraftFiles: vi.fn(),
+      getFileById: vi.fn(),
+      deleteFile: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [FilesController],

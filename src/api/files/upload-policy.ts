@@ -1,4 +1,4 @@
-import { FileKind, UploadType } from '../../database/schemas';
+import { FileKind, UploadType } from '../../database/schemas/index.js';
 
 /**
  * Per-`UploadType` rules applied by `FilesService.upload`.

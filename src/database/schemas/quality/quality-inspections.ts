@@ -12,15 +12,15 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { inventoryReceiptItems } from '../inventory/inventory-receipt-items';
-import { items } from '../items/items';
-import { productionJobOperations } from '../production/production-job-operations';
-import { productionJobs } from '../production/production-jobs';
-import { purchaseOrders } from '../purchasing/purchase-orders';
-import { suppliers } from '../suppliers/suppliers';
-import { customers } from '../customers/customers';
-import { users } from '../identity-access/users';
-import { ncrs } from './ncrs';
+import { inventoryReceiptItems } from '../inventory/inventory-receipt-items.js';
+import { items } from '../items/items.js';
+import { productionJobOperations } from '../production/production-job-operations.js';
+import { productionJobs } from '../production/production-jobs.js';
+import { purchaseOrders } from '../purchasing/purchase-orders.js';
+import { suppliers } from '../suppliers/suppliers.js';
+import { customers } from '../customers/customers.js';
+import { users } from '../identity-access/users.js';
+import { ncrs } from './ncrs.js';
 import {
   IqcDisposition,
   OqcDisposition,
@@ -31,8 +31,8 @@ import {
   qualityInspectionTypeEnum,
   QualityInspectionOriginType,
   QualityInspectionStatus,
-} from './quality-enums';
-import { idColumn, timestampColumns } from '../_shared/columns';
+} from './quality-enums.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Phiếu kiểm tra chất lượng — IQC (hàng nhập) và OQC (công đoạn của Job) dùng chung bảng qua

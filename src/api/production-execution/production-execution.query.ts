@@ -5,7 +5,7 @@ import {
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /**
  * Điều kiện một dòng `production_job_operations` (kèm `production_jobs`) là công đoạn của Part đã

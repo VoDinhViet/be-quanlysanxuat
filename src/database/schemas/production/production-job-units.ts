@@ -1,7 +1,7 @@
 import { pgTable, unique, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { units } from '../units/units';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { units } from '../units/units.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Snapshot **mã/tên ĐVT** đóng băng lúc dựng snapshot Job — song song với `productionJobItems`,

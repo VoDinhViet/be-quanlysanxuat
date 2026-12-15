@@ -4,7 +4,7 @@ import {
   MCP_MAX_PAGE_LIMIT,
   MCP_TOOL_ACTIONS,
   MCP_TOOL_NAME_PATTERN,
-} from './mcp.constant';
+} from './mcp.constant.js';
 
 describe('MCP constants', () => {
   it('pins the domains the ?domains= filter and the tool names accept', () => {

@@ -8,9 +8,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { roles } from './roles';
-import { users } from './users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { roles } from './roles.js';
+import { users } from './users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Login credentials only — personal/HR info (name, gender, DOB, phone) lives on `users`. Mỗi

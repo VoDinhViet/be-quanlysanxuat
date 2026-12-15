@@ -1,13 +1,13 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { BomSuppliesService } from './bom-supplies.service';
-import { BomSupplyResDto } from './dto/bom-supply.res.dto';
-import { GetBomSuppliesReqDto } from './dto/get-bom-supplies.req.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { BomSuppliesService } from './bom-supplies.service.js';
+import { BomSupplyResDto } from './dto/bom-supply.res.dto.js';
+import { GetBomSuppliesReqDto } from './dto/get-bom-supplies.req.dto.js';
 
 @ApiTags('Boms')
 @Controller('items/:itemId/bom/items/:bomItemId/supplies')

@@ -1,6 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { DateField, NumberField } from '../../../decorators/field.decorators';
+import {
+  DateField,
+  NumberField,
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class QuotationItemSupplierLastPurchaseResDto {

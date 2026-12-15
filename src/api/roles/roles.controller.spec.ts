@@ -1,23 +1,24 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { RolesController } from './roles.controller';
-import { RolesService } from './roles.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { RolesController } from './roles.controller.js';
+import { RolesService } from './roles.service.js';
 
 describe('RolesController', () => {
   let controller: RolesController;
-  let rolesService: Record<keyof RolesService, jest.Mock>;
+  let rolesService: Record<keyof RolesService, Mock>;
   const actor = { sub: 'actor-credential-id' } as never;
 
   beforeEach(async () => {
     rolesService = {
-      getRoles: jest.fn(),
-      getRole: jest.fn(),
-      createRole: jest.fn(),
-      updateRole: jest.fn(),
-      deleteRole: jest.fn(),
-      getPermissionCatalogue: jest.fn(),
-      onModuleInit: jest.fn(),
+      getRoles: vi.fn(),
+      getRole: vi.fn(),
+      createRole: vi.fn(),
+      updateRole: vi.fn(),
+      deleteRole: vi.fn(),
+      getPermissionCatalogue: vi.fn(),
+      onModuleInit: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [RolesController],

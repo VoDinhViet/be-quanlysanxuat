@@ -1,7 +1,7 @@
 import { PickType } from '@nestjs/swagger';
 import { Exclude } from 'class-transformer';
 
-import { QuotationResDto } from './quotation.res.dto';
+import { QuotationResDto } from './quotation.res.dto.js';
 
 @Exclude()
 export class QuotationRefResDto extends PickType(QuotationResDto, [

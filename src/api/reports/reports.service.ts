@@ -18,13 +18,13 @@ import {
   exclusiveEndOfDay,
   startOfVnDay,
   vnTimestamp,
-} from '../../common/utils/time';
+} from '../../common/utils/time.js';
 import {
   PermissionCode,
   SUPER_PERMISSION,
-} from '../../constants/permission.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../constants/permission.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
@@ -61,21 +61,21 @@ import {
   qualityInspections,
   supplierReturns,
   suppliers,
-} from '../../database/schemas';
-import { PermissionsService } from '../auth/permissions.service';
-import { quotedQuantitySubquery } from '../purchase-ledger/purchase-ledger.query';
-import { GetProductionProgressReqDto } from './dto/get-production-progress.req.dto';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { ProductionExecutionService } from '../production-execution/production-execution.service';
-import { GetReportStatsReqDto } from './dto/get-report-stats.req.dto';
-import { JobDueDateResDto } from './dto/job-due-date.res.dto';
-import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto';
-import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto';
-import { ProductionProgressResDto } from './dto/production-progress.res.dto';
-import { QcPassRateResDto } from './dto/qc-pass-rate.res.dto';
-import { ReportAlertsResDto } from './dto/report-alerts.res.dto';
-import { ReportStatsResDto } from './dto/report-stats.res.dto';
+} from '../../database/schemas/index.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { quotedQuantitySubquery } from '../purchase-ledger/purchase-ledger.query.js';
+import { GetProductionProgressReqDto } from './dto/get-production-progress.req.dto.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
+import { GetReportStatsReqDto } from './dto/get-report-stats.req.dto.js';
+import { JobDueDateResDto } from './dto/job-due-date.res.dto.js';
+import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto.js';
+import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto.js';
+import { ProductionProgressResDto } from './dto/production-progress.res.dto.js';
+import { QcPassRateResDto } from './dto/qc-pass-rate.res.dto.js';
+import { ReportAlertsResDto } from './dto/report-alerts.res.dto.js';
+import { ReportStatsResDto } from './dto/report-stats.res.dto.js';
 
 type ReportDateRange = { startDate?: Date; endDate?: Date };
 

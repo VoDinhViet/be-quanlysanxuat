@@ -1,16 +1,17 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { SupplierReturnPdfService } from './supplier-return-pdf.service';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -59,9 +60,9 @@ const storedReturn = (overrides: Record<string, unknown> = {}) => ({
 
 describe('SupplierReturnPdfService', () => {
   let service: SupplierReturnPdfService;
-  let findSupplierReturn: jest.Mock;
-  let findUnit: jest.Mock;
-  let renderPdf: jest.Mock;
+  let findSupplierReturn: Mock;
+  let findUnit: Mock;
+  let renderPdf: Mock;
 
   const renderedContext = async () => {
     await service.exportSupplierReturnPdf(supplierReturnId);
@@ -73,9 +74,9 @@ describe('SupplierReturnPdfService', () => {
   };
 
   beforeEach(async () => {
-    findSupplierReturn = jest.fn().mockResolvedValue(storedReturn());
-    findUnit = jest.fn().mockResolvedValue(undefined);
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
+    findSupplierReturn = vi.fn().mockResolvedValue(storedReturn());
+    findUnit = vi.fn().mockResolvedValue(undefined);
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
     const mockDb = {
       query: {
         supplierReturns: { findFirst: findSupplierReturn },

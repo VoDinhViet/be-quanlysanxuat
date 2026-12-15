@@ -16,18 +16,18 @@ import {
   type SQL,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { hasFields } from '../../common/utils/object';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
-import { vnToday } from '../../common/utils/time';
+} from '../../common/utils/document-sequence.js';
+import { hasFields } from '../../common/utils/object.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
+import { vnToday } from '../../common/utils/time.js';
 import {
   InventoryDocumentStatus,
   inventoryReceiptItems,
@@ -42,20 +42,20 @@ import {
   purchaseRequestItems,
   purchaseRequests,
   PurchaseOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { getOnHandQuantityByItemId } from '../inventory/item-stock.query';
-import { receiptIdsOfPurchaseOrder } from '../inventory-receipts/inventory-receipts.query';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
-import { CancelPurchaseOrderReqDto } from './dto/cancel-purchase-order.req.dto';
-import { ClosePurchaseOrderReqDto } from './dto/close-purchase-order.req.dto';
-import { GetPurchaseOrdersReqDto } from './dto/get-purchase-orders.req.dto';
-import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto';
-import { PurchaseOrderResDto } from './dto/purchase-order.res.dto';
-import { UpdatePurchaseOrderAdvancePaymentReqDto } from './dto/update-purchase-order-advance-payment.req.dto';
-import { UpdatePurchaseOrderItemReqDto } from './dto/update-purchase-order-item.req.dto';
-import { UpdatePurchaseOrderReqDto } from './dto/update-purchase-order.req.dto';
-import { PurchaseOrderProgress } from './purchase-orders.constant';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
+import { receiptIdsOfPurchaseOrder } from '../inventory-receipts/inventory-receipts.query.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import { CancelPurchaseOrderReqDto } from './dto/cancel-purchase-order.req.dto.js';
+import { ClosePurchaseOrderReqDto } from './dto/close-purchase-order.req.dto.js';
+import { GetPurchaseOrdersReqDto } from './dto/get-purchase-orders.req.dto.js';
+import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto.js';
+import { PurchaseOrderResDto } from './dto/purchase-order.res.dto.js';
+import { UpdatePurchaseOrderAdvancePaymentReqDto } from './dto/update-purchase-order-advance-payment.req.dto.js';
+import { UpdatePurchaseOrderItemReqDto } from './dto/update-purchase-order-item.req.dto.js';
+import { UpdatePurchaseOrderReqDto } from './dto/update-purchase-order.req.dto.js';
+import { PurchaseOrderProgress } from './purchase-orders.constant.js';
 import {
   calculatePurchaseOrderAmounts,
   getBilledQuotationQuantityByPurchaseOrderItemId,
@@ -63,11 +63,11 @@ import {
   orderAggregateSubquery,
   purchaseOrderGrandTotalSql,
   orderReceivedQuantitySubquery,
-} from './purchase-orders.query';
+} from './purchase-orders.query.js';
 import type {
   CreatePendingOrdersFromQuotationInput,
   PurchaseOrderPendingLine,
-} from './types/pending-order.type';
+} from './types/pending-order.type.js';
 
 type OrderProgressRefs = {
   orderedQuantity: SQL<number>;

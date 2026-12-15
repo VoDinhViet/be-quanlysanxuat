@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcResult,
   OqcDisposition,
@@ -11,22 +12,25 @@ import {
   QualityInspectionType,
   qualityInspectionResults,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write';
-import { linkQcFiles } from '../iqc/iqc.write';
-import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write';
-import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto';
-import { OqcService } from './oqc.service';
-import { closeJobIfQcCovered, getPassedOqcQuantityByJobId } from './oqc.query';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { linkQcFiles } from '../iqc/iqc.write.js';
+import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write.js';
+import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto.js';
+import { OqcService } from './oqc.service.js';
+import {
+  closeJobIfQcCovered,
+  getPassedOqcQuantityByJobId,
+} from './oqc.query.js';
 
-jest.mock('./oqc.query');
-jest.mock('../inventory-receipts/inventory-receipts.write');
-jest.mock('../iqc/iqc.write');
-jest.mock('../ncrs/ncrs.query');
-jest.mock('../ncrs/ncrs.write');
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
+vi.mock('./oqc.query.js');
+vi.mock('../inventory-receipts/inventory-receipts.write.js');
+vi.mock('../iqc/iqc.write.js');
+vi.mock('../ncrs/ncrs.query.js');
+vi.mock('../ncrs/ncrs.write.js');
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
 
 const oqcId = 'oqc-id';
 const userId = 'user-id';
@@ -60,14 +64,14 @@ const confirmBody = (overrides: Partial<ConfirmOqcReqDto> = {}) => ({
 describe('OqcService confirmOqc', () => {
   let service: OqcService;
   let mockDb: {
-    query: { qualityInspections: { findFirst: jest.Mock } };
-    transaction: jest.Mock;
+    query: { qualityInspections: { findFirst: Mock } };
+    transaction: Mock;
   };
-  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
-  let lockForUpdate: jest.Mock;
-  let insertValues: jest.Mock;
-  let setValues: jest.Mock;
-  let linkFiles: jest.Mock;
+  let tx: { select: Mock; insert: Mock; update: Mock };
+  let lockForUpdate: Mock;
+  let insertValues: Mock;
+  let setValues: Mock;
+  let linkFiles: Mock;
   let callOrder: string[];
 
   const errorOf = async (promise: Promise<unknown>) => {
@@ -100,49 +104,49 @@ describe('OqcService confirmOqc', () => {
 
   beforeEach(async () => {
     callOrder = [];
-    lockForUpdate = jest.fn().mockResolvedValue([lockedRow()]);
-    insertValues = jest.fn(() => ({
-      returning: jest.fn().mockResolvedValue([{ id: attemptId }]),
+    lockForUpdate = vi.fn().mockResolvedValue([lockedRow()]);
+    insertValues = vi.fn(() => ({
+      returning: vi.fn().mockResolvedValue([{ id: attemptId }]),
     }));
-    setValues = jest.fn(() => ({
-      where: jest.fn().mockResolvedValue(undefined),
+    setValues = vi.fn(() => ({
+      where: vi.fn().mockResolvedValue(undefined),
     }));
     tx = {
-      select: jest.fn(() => ({
+      select: vi.fn(() => ({
         from: () => ({ where: () => ({ for: lockForUpdate }) }),
       })),
-      insert: jest.fn(() => ({ values: insertValues })),
-      update: jest.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
     };
-    linkFiles = jest.fn().mockResolvedValue(undefined);
+    linkFiles = vi.fn().mockResolvedValue(undefined);
     mockDb = {
       query: {
         qualityInspections: {
-          findFirst: jest.fn().mockResolvedValue({
+          findFirst: vi.fn().mockResolvedValue({
             quantity: lotQuantity,
             requestedAt,
             status: QualityInspectionStatus.DRAFT,
           }),
         },
       },
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    jest.mocked(getPassedOqcQuantityByJobId).mockResolvedValue(8);
-    jest.mocked(createProductionReceiptForJob).mockImplementation(() => {
+    vi.mocked(getPassedOqcQuantityByJobId).mockResolvedValue(8);
+    vi.mocked(createProductionReceiptForJob).mockImplementation(() => {
       callOrder.push('receipt');
       return Promise.resolve();
     });
-    jest.mocked(closeJobIfQcCovered).mockImplementation(() => {
+    vi.mocked(closeJobIfQcCovered).mockImplementation(() => {
       callOrder.push('closeJob');
       return Promise.resolve();
     });
-    jest.mocked(closeNcrAfterOqc).mockImplementation(() => {
+    vi.mocked(closeNcrAfterOqc).mockImplementation(() => {
       callOrder.push('closeNcr');
       return Promise.resolve();
     });
-    jest.mocked(createNcrFromOqc).mockImplementation(() => {
+    vi.mocked(createNcrFromOqc).mockImplementation(() => {
       callOrder.push('createNcr');
       return Promise.resolve();
     });
@@ -157,7 +161,7 @@ describe('OqcService confirmOqc', () => {
     service = moduleRef.get(OqcService);
   });
 
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   describe('checks before anything is written', () => {
     it('rejects an unknown OQC with E174 and 404', async () => {

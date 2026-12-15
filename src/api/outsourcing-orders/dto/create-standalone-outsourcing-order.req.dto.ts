@@ -7,7 +7,7 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class StandaloneOutsourcingOrderItemReqDto {
   @StringField({

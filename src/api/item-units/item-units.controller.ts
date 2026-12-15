@@ -9,13 +9,13 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CreateItemUnitReqDto } from './dto/create-item-unit.req.dto';
-import { ItemUnitResDto } from './dto/item-unit.res.dto';
-import { UpdateItemUnitReqDto } from './dto/update-item-unit.req.dto';
-import { ItemUnitsService } from './item-units.service';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CreateItemUnitReqDto } from './dto/create-item-unit.req.dto.js';
+import { ItemUnitResDto } from './dto/item-unit.res.dto.js';
+import { UpdateItemUnitReqDto } from './dto/update-item-unit.req.dto.js';
+import { ItemUnitsService } from './item-units.service.js';
 
 @ApiTags('Items')
 @Controller('items/:itemId/units')

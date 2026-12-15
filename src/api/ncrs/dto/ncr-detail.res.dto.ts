@@ -5,7 +5,7 @@ import {
   NcrLogAction,
   ProductionOrderNcrAction,
   ProductionOrderStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassField,
@@ -16,11 +16,11 @@ import {
   StringField,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { NcrResDto } from './ncr.res.dto';
-import { NcrOqcRefResDto, NcrRefResDto } from './ncr-trace.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { NcrResDto } from './ncr.res.dto.js';
+import { NcrOqcRefResDto, NcrRefResDto } from './ncr-trace.res.dto.js';
 
 @Exclude()
 export class NcrCostLineResDto {

@@ -1,4 +1,4 @@
-import { OrderStatus } from '../../database/schemas';
+import { OrderStatus } from '../../database/schemas/index.js';
 
 // Xếp hạng đơn/nhóm theo giá trị: mặc định ngắn hơn `SUMMARY_DEFAULT_LIMIT` vì chỉ cần top đầu
 export const DEFAULT_ORDER_RANKING_LIMIT = 10;

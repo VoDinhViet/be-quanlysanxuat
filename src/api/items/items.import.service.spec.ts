@@ -1,25 +1,26 @@
 // Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
 // trước thì `PickType` nhận class chưa khai báo.
-import './dto/item-ref.res.dto';
+import './dto/item-ref.res.dto.js';
 
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Workbook } from 'exceljs';
+import ExcelJS from 'exceljs';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { readXlsxRows, XLSX_MIME } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { items, ItemType } from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
+import { readXlsxRows, XLSX_MIME } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { items, ItemType } from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
 import {
   hasMatchingImportHeader,
   ITEM_IMPORT_FIELDS,
   ITEM_IMPORT_MAX_ROWS,
   ITEM_IMPORT_TEMPLATE_DOWNLOAD_NAME,
-} from './items.import';
-import { ItemsService } from './items.service';
+} from './items.import.js';
+import { ItemsService } from './items.service.js';
 
 const userId = 'user-id';
 const headerCells = ITEM_IMPORT_FIELDS.map((field) => field.header);
@@ -30,7 +31,7 @@ const buildWorkbookBuffer = async (
   header: string[],
   dataRows: ImportCells[],
 ): Promise<Buffer> => {
-  const workbook = new Workbook();
+  const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Vật tư');
   worksheet.addRow(header);
   for (const cellsByHeader of dataRows) {
@@ -67,8 +68,8 @@ const postgresError = (code: string) =>
 
 describe('ItemsService import', () => {
   let service: ItemsService;
-  let insertValues: jest.Mock;
-  let mockDb: { select: jest.Mock; insert: jest.Mock };
+  let insertValues: Mock;
+  let mockDb: { select: Mock; insert: Mock };
 
   /** Năm lần `db.select` theo thứ tự service gọi: đơn vị, NCC, khách, nhóm vật tư, rồi vật tư đã có. */
   const stubReferenceData = ({
@@ -98,17 +99,17 @@ describe('ItemsService import', () => {
   };
 
   beforeEach(async () => {
-    insertValues = jest.fn().mockResolvedValue(undefined);
+    insertValues = vi.fn().mockResolvedValue(undefined);
     mockDb = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
     };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         ItemsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(ItemsService);
@@ -185,7 +186,7 @@ describe('ItemsService import', () => {
     });
 
     it('rejects a workbook with no row at all', async () => {
-      const emptyWorkbook = new Workbook();
+      const emptyWorkbook = new ExcelJS.Workbook();
       emptyWorkbook.addWorksheet('Trống');
       const buffer = Buffer.from(await emptyWorkbook.xlsx.writeBuffer());
 

@@ -1,17 +1,18 @@
 // Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
 // trước thì `PickType` nhận class chưa khai báo.
-import './dto/item-ref.res.dto';
+import './dto/item-ref.res.dto.js';
 
 import { Test } from '@nestjs/testing';
-import { Workbook } from 'exceljs';
+import ExcelJS from 'exceljs';
+import { vi, type Mock } from 'vitest';
 
-import { XLSX_MIME } from '../../common/utils/excel';
-import { DRIZZLE } from '../../database/database.module';
-import { ItemStatus, ItemType } from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { ITEM_EXPORT_COLUMNS, type ItemExport } from './items.export';
-import { ItemsService } from './items.service';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { ItemStatus, ItemType } from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { ITEM_EXPORT_COLUMNS, type ItemExport } from './items.export.js';
+import { ItemsService } from './items.service.js';
 
 const exportedItem: ItemExport = {
   code: 'BL-01',
@@ -68,7 +69,7 @@ describe('ITEM_EXPORT_COLUMNS', () => {
 
 describe('ItemsService.exportItems', () => {
   let service: ItemsService;
-  let mockDb: { select: jest.Mock };
+  let mockDb: { select: Mock };
 
   beforeEach(async () => {
     mockDb = { select: chainableMock([exportedItem]) };
@@ -76,7 +77,7 @@ describe('ItemsService.exportItems', () => {
       providers: [
         ItemsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(ItemsService);
@@ -88,7 +89,7 @@ describe('ItemsService.exportItems', () => {
     for await (const chunk of file.getStream()) {
       chunks.push(chunk as Buffer);
     }
-    const workbook = new Workbook();
+    const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.concat(chunks) as unknown as ArrayBuffer);
     return { file, worksheet: workbook.worksheets[0] };
   };

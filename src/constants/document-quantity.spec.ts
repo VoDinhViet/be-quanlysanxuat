@@ -1,9 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import { MAX_DOCUMENT_QUANTITY } from './app.constant';
-import { OrderItemReqDto } from '../api/orders/dto/order-item.req.dto';
-import { UpdateProductionOrderItemReqDto } from '../api/production-orders/dto/update-production-order-item.req.dto';
+import { MAX_DOCUMENT_QUANTITY } from './app.constant.js';
+import { OrderItemReqDto } from '../api/orders/dto/order-item.req.dto.js';
+import { UpdateProductionOrderItemReqDto } from '../api/production-orders/dto/update-production-order-item.req.dto.js';
 
 const itemId = '1c1f3e5f-7e1f-4c8f-8e4b-3a7b8d2e0f22';
 

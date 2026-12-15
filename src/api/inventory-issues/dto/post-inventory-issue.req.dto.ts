@@ -1,7 +1,7 @@
 import {
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class PostInventoryIssueReqDto {
   @StringFieldOptional({ maxLength: 500, description: 'Ghi chú xác nhận xuất' })

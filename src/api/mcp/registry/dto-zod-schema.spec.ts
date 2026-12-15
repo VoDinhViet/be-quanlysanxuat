@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { z } from 'zod';
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   BooleanFieldOptional,
   DateFieldOptional,
@@ -12,14 +12,14 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 import {
   MCP_DEFAULT_PAGE_LIMIT,
   MCP_MAX_ARGUMENT_ITEMS,
   MCP_MAX_ARGUMENT_LENGTH,
   MCP_MAX_PAGE_LIMIT,
-} from '../mcp.constant';
-import { buildDtoShape } from './dto-zod-schema';
+} from '../mcp.constant.js';
+import { buildDtoShape } from './dto-zod-schema.js';
 
 enum SampleStatus {
   Draft = 'DRAFT',

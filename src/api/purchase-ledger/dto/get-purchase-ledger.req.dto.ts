@@ -1,11 +1,11 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { PurchaseLedgerStatus } from '../purchase-ledger.constant';
+} from '../../../decorators/field.decorators.js';
+import { PurchaseLedgerStatus } from '../purchase-ledger.constant.js';
 
 export class GetPurchaseLedgerReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter theo đề xuất mua hàng' })

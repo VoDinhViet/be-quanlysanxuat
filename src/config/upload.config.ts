@@ -2,8 +2,8 @@ import { registerAs } from '@nestjs/config';
 import { IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { join } from 'path';
 
-import { StorageDriver, UploadConfig } from './upload-config.type';
-import validateConfig from '../utils/validate-config';
+import { StorageDriver, UploadConfig } from './upload-config.type.js';
+import validateConfig from '../utils/validate-config.js';
 
 class EnvironmentVariablesValidator {
   @IsEnum(StorageDriver)

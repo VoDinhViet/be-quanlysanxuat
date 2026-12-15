@@ -10,18 +10,18 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { customerContacts } from '../customers/customer-contacts';
-import { customers } from '../customers/customers';
+import { customerContacts } from '../customers/customer-contacts.js';
+import { customers } from '../customers/customers.js';
 import {
   PaymentTerm,
   paymentTermEnum,
-} from '../suppliers/supplier-payment-info';
-import { users } from '../identity-access/users';
+} from '../suppliers/supplier-payment-info.js';
+import { users } from '../identity-access/users.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 /**
  * DRAFT is back (re-added 2026-07-29, reversing the 2026-07-27 "no DRAFT" decision): an order now

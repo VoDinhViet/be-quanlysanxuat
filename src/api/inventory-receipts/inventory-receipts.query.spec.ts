@@ -1,9 +1,9 @@
-import { chainableMock } from '../../test-utils/chainable-mock';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
 import {
   getPurchaseOrderIdsByReceiptIds,
   getPurchaseSourcesByReceiptId,
   purchaseRequestSource,
-} from './inventory-receipts.query';
+} from './inventory-receipts.query.js';
 
 type Executor = Parameters<typeof getPurchaseOrderIdsByReceiptIds>[0];
 

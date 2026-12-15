@@ -11,9 +11,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { ncrs } from './ncrs';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { ncrs } from './ncrs.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 export enum NcrCostKind {
   MATERIAL = 'MATERIAL',

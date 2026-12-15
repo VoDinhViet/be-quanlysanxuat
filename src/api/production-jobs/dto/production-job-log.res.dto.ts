@@ -1,14 +1,14 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { ProductionJobLogAction } from '../../../database/schemas';
+import { ProductionJobLogAction } from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
   EnumField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class ProductionJobLogResDto {

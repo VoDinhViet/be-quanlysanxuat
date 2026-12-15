@@ -1,20 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { OutsourcingOrderStatus } from '../../database/schemas';
-import { OutsourcingOrderSummaryGroupBy } from './dto/get-outsourcing-order-summary.req.dto';
-import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.constant';
-import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service';
+import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { OutsourcingOrderStatus } from '../../database/schemas/index.js';
+import { OutsourcingOrderSummaryGroupBy } from './dto/get-outsourcing-order-summary.req.dto.js';
+import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.constant.js';
+import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
 
 describe('OutsourcingOrdersSummaryService', () => {
   let service: OutsourcingOrdersSummaryService;
-  let innerJoin: jest.Mock;
-  let where: jest.Mock;
-  let limit: jest.Mock;
+  let innerJoin: Mock;
+  let where: Mock;
+  let limit: Mock;
   let storedSummaries: Record<string, unknown>[];
 
   const paramsOfWhere = () => {
@@ -24,13 +25,13 @@ describe('OutsourcingOrdersSummaryService', () => {
 
   beforeEach(async () => {
     storedSummaries = [];
-    limit = jest.fn(() => Promise.resolve(storedSummaries));
-    const orderBy = jest.fn(() => ({ limit }));
-    const groupBy = jest.fn(() => ({ orderBy }));
-    where = jest.fn(() => ({ groupBy, orderBy }));
-    innerJoin = jest.fn(() => ({ where }));
-    const from = jest.fn(() => ({ where, innerJoin }));
-    const mockDb = { select: jest.fn(() => ({ from })) };
+    limit = vi.fn(() => Promise.resolve(storedSummaries));
+    const orderBy = vi.fn(() => ({ limit }));
+    const groupBy = vi.fn(() => ({ orderBy }));
+    where = vi.fn(() => ({ groupBy, orderBy }));
+    innerJoin = vi.fn(() => ({ where }));
+    const from = vi.fn(() => ({ where, innerJoin }));
+    const mockDb = { select: vi.fn(() => ({ from })) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

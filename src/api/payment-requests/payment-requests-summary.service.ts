@@ -1,27 +1,27 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
+import { limitOf } from '../../common/summary/summary.dto.js';
 import {
   asNumber,
   asText,
   dateRangeAndStatusConditions,
   daysSince,
   TODAY,
-} from '../../common/summary/summary.sql';
-import { vnTimestamp } from '../../common/utils/time';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../common/summary/summary.sql.js';
+import { vnTimestamp } from '../../common/utils/time.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   paymentRequests,
   PaymentRequestStatus,
   purchaseOrders,
   suppliers,
-} from '../../database/schemas';
-import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-requests.req.dto';
-import { GetPaymentRequestValueSummaryReqDto } from './dto/get-payment-request-value-summary.req.dto';
-import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto';
-import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto';
+} from '../../database/schemas/index.js';
+import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-requests.req.dto.js';
+import { GetPaymentRequestValueSummaryReqDto } from './dto/get-payment-request-value-summary.req.dto.js';
+import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto.js';
+import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto.js';
 
 // PAID và CANCELLED đã xong nên không bao giờ "quá hạn"
 const UNPAID_OPEN_STATUSES: PaymentRequestStatus[] = [

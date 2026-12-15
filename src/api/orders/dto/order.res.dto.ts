@@ -5,7 +5,7 @@ import {
   OrderDiscountType,
   OrderStatus,
   PaymentTerm,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassFieldOptional,
@@ -17,11 +17,11 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto';
-import { CustomerContactResDto } from '../../customers/dto/customer-contact.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { OrderFileResDto } from './order-file.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto.js';
+import { CustomerContactResDto } from '../../customers/dto/customer-contact.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { OrderFileResDto } from './order-file.res.dto.js';
 
 @Exclude()
 export class OrderResDto {

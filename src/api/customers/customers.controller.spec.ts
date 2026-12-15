@@ -1,15 +1,16 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { CustomersSummaryService } from './customers-summary.service';
-import { CustomersController } from './customers.controller';
-import { CustomersService } from './customers.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { CustomersSummaryService } from './customers-summary.service.js';
+import { CustomersController } from './customers.controller.js';
+import { CustomersService } from './customers.service.js';
 
 describe('CustomersController', () => {
   let controller: CustomersController;
-  let customersService: Record<keyof CustomersService, jest.Mock>;
-  let customersSummaryService: Record<keyof CustomersSummaryService, jest.Mock>;
+  let customersService: Record<keyof CustomersService, Mock>;
+  let customersSummaryService: Record<keyof CustomersSummaryService, Mock>;
   const caller = {
     userId: 'caller-user-id',
     sub: 'caller-credential-id',
@@ -17,15 +18,15 @@ describe('CustomersController', () => {
 
   beforeEach(async () => {
     customersService = {
-      getCustomers: jest.fn(),
-      getCustomerOptions: jest.fn(),
-      getCustomer: jest.fn(),
-      getCustomerContacts: jest.fn(),
-      createCustomer: jest.fn(),
-      updateCustomer: jest.fn(),
-      deleteCustomer: jest.fn(),
+      getCustomers: vi.fn(),
+      getCustomerOptions: vi.fn(),
+      getCustomer: vi.fn(),
+      getCustomerContacts: vi.fn(),
+      createCustomer: vi.fn(),
+      updateCustomer: vi.fn(),
+      deleteCustomer: vi.fn(),
     };
-    customersSummaryService = { getCustomerStatusStats: jest.fn() };
+    customersSummaryService = { getCustomerStatusStats: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       controllers: [CustomersController],
       providers: [

@@ -1,24 +1,25 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { OutsourcingOrdersService } from './outsourcing-orders.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 import {
   receivedQuantityByOrderIdSubquery,
   sentQuantityByJobOperationSubquery,
   sentQuantityByOrderIdSubquery,
   sentQuantityByOtherOrdersSubquery,
-} from './outsourcing-orders.query';
+} from './outsourcing-orders.query.js';
 
-jest.mock('./outsourcing-orders.query', () => ({
-  ...jest.requireActual<object>('./outsourcing-orders.query'),
-  sentQuantityByJobOperationSubquery: jest.fn(),
-  sentQuantityByOtherOrdersSubquery: jest.fn(),
-  sentQuantityByOrderIdSubquery: jest.fn(),
-  receivedQuantityByOrderIdSubquery: jest.fn(),
+vi.mock('./outsourcing-orders.query.js', async () => ({
+  ...(await vi.importActual<object>('./outsourcing-orders.query.js')),
+  sentQuantityByJobOperationSubquery: vi.fn(),
+  sentQuantityByOtherOrdersSubquery: vi.fn(),
+  sentQuantityByOrderIdSubquery: vi.fn(),
+  receivedQuantityByOrderIdSubquery: vi.fn(),
 }));
 
 const orderId = 'outsourcing-order-id';
@@ -38,7 +39,7 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 describe('OutsourcingOrdersService read', () => {
   let service: OutsourcingOrdersService;
-  let mockDb: { select: jest.Mock };
+  let mockDb: { select: Mock };
 
   // Thứ tự `select`: nhóm đọc bình thường chạy song song, danh sách rồi tổng.
   const queueSelects = (...selectResults: unknown[]) => {
@@ -48,24 +49,24 @@ describe('OutsourcingOrdersService read', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    mockDb = { select: jest.fn((): unknown => chainable([])) };
+    vi.clearAllMocks();
+    mockDb = { select: vi.fn((): unknown => chainable([])) };
     const sentSubquery = {
       productionJobOperationId: 'job-operation-column',
       sentQuantity: 'sent-quantity-column',
     };
-    jest
-      .mocked(sentQuantityByJobOperationSubquery)
-      .mockReturnValue(sentSubquery as never);
-    jest
-      .mocked(sentQuantityByOtherOrdersSubquery)
-      .mockReturnValue(sentSubquery as never);
+    vi.mocked(sentQuantityByJobOperationSubquery).mockReturnValue(
+      sentSubquery as never,
+    );
+    vi.mocked(sentQuantityByOtherOrdersSubquery).mockReturnValue(
+      sentSubquery as never,
+    );
     // Hai subquery tổng theo phiếu tự gọi `db.select` nên thế bằng cột giả để thứ tự `select` còn nguyên.
-    jest.mocked(sentQuantityByOrderIdSubquery).mockReturnValue({
+    vi.mocked(sentQuantityByOrderIdSubquery).mockReturnValue({
       outsourcingOrderId: 'order-column',
       totalQuantity: 'total-column',
     } as never);
-    jest.mocked(receivedQuantityByOrderIdSubquery).mockReturnValue({
+    vi.mocked(receivedQuantityByOrderIdSubquery).mockReturnValue({
       outsourcingOrderId: 'order-column',
       receivedQuantity: 'received-column',
     } as never);

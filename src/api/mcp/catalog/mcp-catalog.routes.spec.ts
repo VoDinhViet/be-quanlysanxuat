@@ -8,22 +8,27 @@ import {
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ConfigService } from '@nestjs/config';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
-import { AppModule } from '../../../app.module';
+import { vi, type MockInstance } from 'vitest';
+
+import { AppModule } from '../../../app.module.js';
 import {
   MCP_DEFAULT_PAGE_LIMIT,
   MCP_DOMAINS,
   MCP_MAX_PAGE_LIMIT,
   MCP_TOOL_NAME_MAX_LENGTH,
   MCP_TOOL_NAME_PATTERN,
-} from '../mcp.constant';
-import { readHandlerArgs } from '../registry/handler-args';
-import { McpToolsRegistry } from '../registry/mcp-tools.registry';
-import { readMetadata, readPrototypeMember } from '../registry/read-metadata';
-import { MCP_CATALOG } from '.';
-import { MCP_EXCLUDED_ROUTES, type McpRouteInfo } from './excluded-routes';
+} from '../mcp.constant.js';
+import { readHandlerArgs } from '../registry/handler-args.js';
+import { McpToolsRegistry } from '../registry/mcp-tools.registry.js';
+import {
+  readMetadata,
+  readPrototypeMember,
+} from '../registry/read-metadata.js';
+import { MCP_CATALOG } from './index.js';
+import { MCP_EXCLUDED_ROUTES, type McpRouteInfo } from './excluded-routes.js';
 
-// `AppModule` kéo theo `PdfRendererService`, mà puppeteer chỉ có bản ESM nên jest không nạp được.
-jest.mock('../../../templates/pdf-renderer.service', () => ({
+// `AppModule` kéo theo `PdfRendererService`, mà puppeteer chỉ có bản ESM nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -279,13 +284,17 @@ describe('MCP catalog against the real controllers', () => {
 
   describe('registry built on the real catalog', () => {
     const apiKey = 'k'.repeat(32);
-    let warnSpy: jest.SpyInstance;
-    let logSpy: jest.SpyInstance;
+    let warnSpy: MockInstance;
+    let logSpy: MockInstance;
     let registry: McpToolsRegistry;
 
     beforeEach(() => {
-      warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
-      logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+      warnSpy = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      logSpy = vi
+        .spyOn(Logger.prototype, 'log')
+        .mockImplementation(() => undefined);
       const discoveryService = {
         getControllers: () =>
           controllers.map((controller) => ({ metatype: controller })),
@@ -297,7 +306,7 @@ describe('MCP catalog against the real controllers', () => {
       );
     });
 
-    afterEach(() => jest.restoreAllMocks());
+    afterEach(() => vi.restoreAllMocks());
 
     it('boots every entry, reports no uncovered route and counts the exclusions', () => {
       registry.onApplicationBootstrap();

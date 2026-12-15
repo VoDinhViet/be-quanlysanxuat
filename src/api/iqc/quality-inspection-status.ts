@@ -2,7 +2,7 @@ import {
   IqcStatus,
   OqcStatus,
   QualityInspectionStatus,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Đường ghi (`confirmIqc`/`confirmOqc`, `createIqc`) tính state machine theo
  * `IqcStatus`/`OqcStatus` (rõ nghĩa nghiệp vụ hơn `IN_PROGRESS` gộp chung) rồi dịch sang

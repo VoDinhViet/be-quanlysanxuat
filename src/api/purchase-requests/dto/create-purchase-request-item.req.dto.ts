@@ -2,7 +2,7 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreatePurchaseRequestItemReqDto {
   @UUIDField({ description: 'Id vật tư — bắt buộc type = SUPPLY' })

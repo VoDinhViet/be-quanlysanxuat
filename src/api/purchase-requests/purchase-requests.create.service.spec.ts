@@ -1,30 +1,31 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   ItemType,
   PurchaseRequestStatus,
   purchaseRequestItems,
   purchaseRequests,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseRequestsService } from './purchase-requests.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const userId = 'user-id';
@@ -46,24 +47,24 @@ const newRequest = (overrides: Record<string, unknown> = {}) => ({
 
 describe('PurchaseRequestsService creating', () => {
   let service: PurchaseRequestsService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
   let tx: {
-    insert: jest.Mock;
-    update: jest.Mock;
+    insert: Mock;
+    update: Mock;
     query: {
-      purchaseRequests: { findFirst: jest.Mock };
-      purchaseRequestItems: { findMany: jest.Mock };
+      purchaseRequests: { findFirst: Mock };
+      purchaseRequestItems: { findMany: Mock };
     };
   };
   let mockDb: {
-    transaction: jest.Mock;
+    transaction: Mock;
     query: {
-      departments: { findFirst: jest.Mock };
-      items: { findMany: jest.Mock };
+      departments: { findFirst: Mock };
+      items: { findMany: Mock };
     };
   };
-  const generateCode = jest.mocked(generateDocumentCode);
+  const generateCode = vi.mocked(generateDocumentCode);
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -93,20 +94,20 @@ describe('PurchaseRequestsService creating', () => {
     insertedValues = chainableMock([{ id: purchaseRequestId }]);
     updatedValues = chainableMock(undefined);
     tx = {
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
       query: {
-        purchaseRequests: { findFirst: jest.fn() },
-        purchaseRequestItems: { findMany: jest.fn() },
+        purchaseRequests: { findFirst: vi.fn() },
+        purchaseRequestItems: { findMany: vi.fn() },
       },
     };
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
       query: {
-        departments: { findFirst: jest.fn().mockResolvedValue({ id: 'd' }) },
-        items: { findMany: jest.fn() },
+        departments: { findFirst: vi.fn().mockResolvedValue({ id: 'd' }) },
+        items: { findMany: vi.fn() },
       },
     };
     generateCode.mockResolvedValue('PR-00001');
@@ -116,14 +117,14 @@ describe('PurchaseRequestsService creating', () => {
       providers: [
         PurchaseRequestsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: PdfRendererService, useValue: { render: jest.fn() } },
+        { provide: PdfRendererService, useValue: { render: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(PurchaseRequestsService);
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('createPurchaseRequest', () => {

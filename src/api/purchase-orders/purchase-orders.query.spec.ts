@@ -1,23 +1,25 @@
-import type { Database } from '../../database/database.type';
-import { InventoryDocumentStatus } from '../../database/schemas';
+import { vi, type Mock } from 'vitest';
+
+import type { Database } from '../../database/database.type.js';
+import { InventoryDocumentStatus } from '../../database/schemas/index.js';
 import {
   getReceivedQuantityByPurchaseOrderItemId,
   orderReceivedQuantitySubquery,
-} from './purchase-orders.query';
+} from './purchase-orders.query.js';
 
 describe('purchase-orders.query', () => {
   describe('orderReceivedQuantitySubquery', () => {
     it('builds subquery with receipt and return aggregations', () => {
-      const mockChain: Record<string, jest.Mock> = {
-        select: jest.fn().mockReturnThis(),
-        from: jest.fn().mockReturnThis(),
-        innerJoin: jest.fn().mockReturnThis(),
-        leftJoin: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        groupBy: jest.fn().mockReturnThis(),
-        as: jest.fn().mockImplementation((alias: string) => ({ alias })),
+      const mockChain: Record<string, Mock> = {
+        select: vi.fn().mockReturnThis(),
+        from: vi.fn().mockReturnThis(),
+        innerJoin: vi.fn().mockReturnThis(),
+        leftJoin: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        groupBy: vi.fn().mockReturnThis(),
+        as: vi.fn().mockImplementation((alias: string) => ({ alias })),
       };
-      const select = jest.fn().mockReturnValue(mockChain);
+      const select = vi.fn().mockReturnValue(mockChain);
       const mockDb = { select } as unknown as Database;
 
       const subquery = orderReceivedQuantitySubquery(mockDb);
@@ -28,7 +30,7 @@ describe('purchase-orders.query', () => {
   });
   describe('getReceivedQuantityByPurchaseOrderItemId', () => {
     it('returns empty Map when purchaseOrderItemIds is empty', async () => {
-      const select = jest.fn();
+      const select = vi.fn();
       const mockDb = { select } as unknown as Database;
 
       const result = await getReceivedQuantityByPurchaseOrderItemId(mockDb, {
@@ -48,14 +50,14 @@ describe('purchase-orders.query', () => {
       const returnedRows = [{ purchaseOrderItemId: 'poi-1', returned: 30 }];
 
       let callCount = 0;
-      const select = jest.fn().mockImplementation(() => {
+      const select = vi.fn().mockImplementation(() => {
         callCount++;
         const currentCall = callCount;
         return {
-          from: jest.fn().mockReturnValue({
-            innerJoin: jest.fn().mockReturnValue({
-              where: jest.fn().mockReturnValue({
-                groupBy: jest.fn().mockImplementation(() => {
+          from: vi.fn().mockReturnValue({
+            innerJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockReturnValue({
+                groupBy: vi.fn().mockImplementation(() => {
                   if (currentCall === 1) {
                     return Promise.resolve(receivedRows);
                   }
@@ -84,14 +86,14 @@ describe('purchase-orders.query', () => {
       const returnedRows = [{ purchaseOrderItemId: 'poi-1', returned: 30 }];
 
       let callCount = 0;
-      const select = jest.fn().mockImplementation(() => {
+      const select = vi.fn().mockImplementation(() => {
         callCount++;
         const currentCall = callCount;
         return {
-          from: jest.fn().mockReturnValue({
-            innerJoin: jest.fn().mockReturnValue({
-              where: jest.fn().mockReturnValue({
-                groupBy: jest.fn().mockImplementation(() => {
+          from: vi.fn().mockReturnValue({
+            innerJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockReturnValue({
+                groupBy: vi.fn().mockImplementation(() => {
                   if (currentCall === 1) {
                     return Promise.resolve(receivedRows);
                   }

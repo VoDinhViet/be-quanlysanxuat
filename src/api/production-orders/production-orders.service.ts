@@ -13,18 +13,18 @@ import {
   or,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   items as itemsTable,
@@ -40,21 +40,21 @@ import {
   ProductionOrderSourceType,
   ProductionOrderStatus,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { InventoryService } from '../inventory/inventory.service';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { ExportProductionOrdersReqDto } from './dto/export-production-orders.req.dto';
-import { GetProductionOrderLogsReqDto } from './dto/get-production-order-logs.req.dto';
-import { GetProductionOrdersReqDto } from './dto/get-production-orders.req.dto';
-import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto';
-import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto';
-import { ProductionOrderResDto } from './dto/production-order.res.dto';
-import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto';
-import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto';
-import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto';
-import { FilesService } from '../files/files.service';
-import { PRODUCTION_ORDER_EXPORT_COLUMNS } from './production-orders.export';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { InventoryService } from '../inventory/inventory.service.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { ExportProductionOrdersReqDto } from './dto/export-production-orders.req.dto.js';
+import { GetProductionOrderLogsReqDto } from './dto/get-production-order-logs.req.dto.js';
+import { GetProductionOrdersReqDto } from './dto/get-production-orders.req.dto.js';
+import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto.js';
+import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
+import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
+import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto.js';
+import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto.js';
+import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto.js';
+import { FilesService } from '../files/files.service.js';
+import { PRODUCTION_ORDER_EXPORT_COLUMNS } from './production-orders.export.js';
 
 interface PlanItem {
   orderItemId: string;

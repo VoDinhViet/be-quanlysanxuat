@@ -1,8 +1,8 @@
-import { PaymentRequestStatus } from '../../database/schemas';
+import { PaymentRequestStatus } from '../../database/schemas/index.js';
 import {
   PAYMENT_REQUEST_EXPORT_COLUMNS,
   PaymentRequestExport,
-} from './payment-requests.export';
+} from './payment-requests.export.js';
 
 const exportedPaymentRequest = (
   overrides: Partial<PaymentRequestExport> = {},

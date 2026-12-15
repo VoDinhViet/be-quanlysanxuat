@@ -1,5 +1,7 @@
-import { chainable } from '../../test-utils/chainable-mock';
-import type { Database } from '../../database/database.type';
+import { vi } from 'vitest';
+
+import { chainable } from '../../test-utils/chainable-mock.js';
+import type { Database } from '../../database/database.type.js';
 import {
   getNcrRefById,
   getNcrRefsByQualityInspectionId,
@@ -7,11 +9,11 @@ import {
   getNcrTrace,
   getNcrTransferredQtyByJobId,
   getReceiptShortageQtyByJobId,
-} from './ncrs.query';
+} from './ncrs.query.js';
 
 // Giả `db.select` trả lần lượt các kết quả xếp sẵn, theo đúng thứ tự hàm gọi.
 const buildDb = (...selectResults: unknown[][]) => {
-  const select = jest.fn();
+  const select = vi.fn();
   for (const selectResult of selectResults) {
     select.mockReturnValueOnce(chainable(selectResult));
   }

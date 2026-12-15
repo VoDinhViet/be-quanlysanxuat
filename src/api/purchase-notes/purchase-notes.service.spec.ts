@@ -1,8 +1,9 @@
 import { Test } from '@nestjs/testing';
+import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { inventoryReceipts } from '../../database/schemas';
-import { PurchaseNotesService } from './purchase-notes.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { inventoryReceipts } from '../../database/schemas/index.js';
+import { PurchaseNotesService } from './purchase-notes.service.js';
 
 type NoteRow = { id: string; code: string; note: string | null };
 
@@ -12,7 +13,7 @@ describe('PurchaseNotesService', () => {
   let service: PurchaseNotesService;
   let queuedResults: unknown[];
   let selectedTables: unknown[];
-  const mockDb = { select: jest.fn() };
+  const mockDb = { select: vi.fn() };
 
   const noteRow = (code: string, note: string | null = null): NoteRow => ({
     id: `${code}-id`,

@@ -1,7 +1,7 @@
 import {
   PasswordField,
   StringField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class LoginReqDto {
   @StringField({ description: 'Username hoặc email', toLowerCase: true })

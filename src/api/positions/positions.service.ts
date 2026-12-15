@@ -3,18 +3,18 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { departments, positions, users } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { CreatePositionReqDto } from './dto/create-position.req.dto';
-import { PositionResDto } from './dto/position.res.dto';
-import { GetPositionsReqDto } from './dto/get-positions.req.dto';
-import { UpdatePositionReqDto } from './dto/update-position.req.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { departments, positions, users } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { CreatePositionReqDto } from './dto/create-position.req.dto.js';
+import { PositionResDto } from './dto/position.res.dto.js';
+import { GetPositionsReqDto } from './dto/get-positions.req.dto.js';
+import { UpdatePositionReqDto } from './dto/update-position.req.dto.js';
 
 @Injectable()
 export class PositionsService {

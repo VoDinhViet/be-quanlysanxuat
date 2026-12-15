@@ -2,7 +2,7 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreatePositionReqDto {
   @UUIDField({ description: 'Department this position belongs to' })

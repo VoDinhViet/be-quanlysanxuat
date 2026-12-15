@@ -6,11 +6,11 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemFileResDto } from '../../items/dto/item-file.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemFileResDto } from '../../items/dto/item-file.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 @Exclude()
 export class OrderItemRefResDto {

@@ -1,13 +1,13 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   InventoryRequisitionStatus,
   InventoryRequisitionType,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetInventoryRequisitionsReqDto extends PageOptionsDto {
   @EnumFieldOptional(() => InventoryRequisitionType)

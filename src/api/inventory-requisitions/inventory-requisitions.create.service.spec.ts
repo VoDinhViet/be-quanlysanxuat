@@ -1,36 +1,37 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   inventoryRequisitionItems,
   inventoryRequisitions,
   InventoryRequisitionType,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
-import { InventoryRequisitionsService } from './inventory-requisitions.service';
+} from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
+import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 import {
   getIssuedQuantities,
   getReservedQuantities,
-} from './inventory-requisitions.query';
+} from './inventory-requisitions.query.js';
 
 // Số mã phiếu lấy từ bảng đếm trong DB nên thay bằng mã cố định.
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 // Hai hàm này là SQL tổng hợp (đã giữ, đã lãnh) nên ở đây chỉ cấp số liệu đầu vào.
-jest.mock('./inventory-requisitions.query', () => ({
-  ...jest.requireActual<object>('./inventory-requisitions.query'),
-  getReservedQuantities: jest.fn(),
-  getIssuedQuantities: jest.fn(),
+vi.mock('./inventory-requisitions.query.js', async () => ({
+  ...(await vi.importActual<object>('./inventory-requisitions.query.js')),
+  getReservedQuantities: vi.fn(),
+  getIssuedQuantities: vi.fn(),
 }));
 
 const jobId = 'job-id';
@@ -42,13 +43,13 @@ const boltUnitId = 'unit-piece';
 const boxUnitId = 'unit-box';
 
 type Store = {
-  query: Record<string, Record<string, jest.Mock>>;
-  select: jest.Mock;
-  insert: jest.Mock;
-  update: jest.Mock;
-  delete: jest.Mock;
-  setValues: jest.Mock;
-  insertValues: jest.Mock;
+  query: Record<string, Record<string, Mock>>;
+  select: Mock;
+  insert: Mock;
+  update: Mock;
+  delete: Mock;
+  setValues: Mock;
+  insertValues: Mock;
 };
 
 const makeStore = (): Store => {
@@ -56,15 +57,15 @@ const makeStore = (): Store => {
   const insertValues = chainableMock([{ id: 'inserted-id' }]);
   return {
     query: {
-      items: { findMany: jest.fn() },
-      productionJobs: { findFirst: jest.fn() },
-      productionJobIssues: { findMany: jest.fn() },
-      inventoryBalances: { findMany: jest.fn() },
-      inventoryRequisitions: { findFirst: jest.fn() },
+      items: { findMany: vi.fn() },
+      productionJobs: { findFirst: vi.fn() },
+      productionJobIssues: { findMany: vi.fn() },
+      inventoryBalances: { findMany: vi.fn() },
+      inventoryRequisitions: { findFirst: vi.fn() },
     },
-    select: jest.fn(),
-    insert: jest.fn(() => ({ values: insertValues })),
-    update: jest.fn(() => ({ set: setValues })),
+    select: vi.fn(),
+    insert: vi.fn(() => ({ values: insertValues })),
+    update: vi.fn(() => ({ set: setValues })),
     delete: chainableMock(undefined),
     setValues,
     insertValues,
@@ -86,11 +87,11 @@ const createBody = (overrides: Record<string, unknown> = {}) => ({
 
 describe('InventoryRequisitionsService create', () => {
   let service: InventoryRequisitionsService;
-  let mockDb: Store & { transaction: jest.Mock };
+  let mockDb: Store & { transaction: Mock };
   let tx: Store;
-  const generateCode = jest.mocked(generateDocumentCode);
-  const reservedQuantities = jest.mocked(getReservedQuantities);
-  const issuedQuantities = jest.mocked(getIssuedQuantities);
+  const generateCode = vi.mocked(generateDocumentCode);
+  const reservedQuantities = vi.mocked(getReservedQuantities);
+  const issuedQuantities = vi.mocked(getIssuedQuantities);
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -126,7 +127,7 @@ describe('InventoryRequisitionsService create', () => {
   beforeEach(async () => {
     mockDb = {
       ...makeStore(),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };

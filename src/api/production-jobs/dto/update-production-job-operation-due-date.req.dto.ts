@@ -1,4 +1,4 @@
-import { DateField } from '../../../decorators/field.decorators';
+import { DateField } from '../../../decorators/field.decorators.js';
 
 export class UpdateProductionJobOperationDueDateReqDto {
   @DateField({ description: 'Hạn cần hoàn thành công đoạn' })

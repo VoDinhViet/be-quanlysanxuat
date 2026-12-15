@@ -1,6 +1,6 @@
-import { DateRangeLimitReqDto } from '../../../common/summary/summary.dto';
-import { ProductionJobStatus } from '../../../database/schemas';
-import { EnumFieldOptional } from '../../../decorators/field.decorators';
+import { DateRangeLimitReqDto } from '../../../common/summary/summary.dto.js';
+import { ProductionJobStatus } from '../../../database/schemas/index.js';
+import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class GetProductionJobItemSummaryReqDto extends DateRangeLimitReqDto {
   @EnumFieldOptional(() => ProductionJobStatus, {

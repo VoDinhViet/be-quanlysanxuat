@@ -2,15 +2,21 @@ import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
 
-import { BomsService } from '../boms/boms.service';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { bomItems, BomType, files, items, units } from '../../database/schemas';
-import { BomSupplyResDto } from './dto/bom-supply.res.dto';
-import { GetBomSuppliesReqDto } from './dto/get-bom-supplies.req.dto';
+import { BomsService } from '../boms/boms.service.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import {
+  bomItems,
+  BomType,
+  files,
+  items,
+  units,
+} from '../../database/schemas/index.js';
+import { BomSupplyResDto } from './dto/bom-supply.res.dto.js';
+import { GetBomSuppliesReqDto } from './dto/get-bom-supplies.req.dto.js';
 
 @Injectable()
 export class BomSuppliesService {

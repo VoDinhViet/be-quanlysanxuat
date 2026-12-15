@@ -3,20 +3,20 @@ import { plainToInstance } from 'class-transformer';
 import { and, asc, count, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import {
   buildXlsxBuffer,
   ensureExportWithinLimit,
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
-} from '../../common/utils/excel';
-import { hasFields } from '../../common/utils/object';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/excel.js';
+import { hasFields } from '../../common/utils/object.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   outsourcingOrders,
   outsourcingReceipts,
@@ -29,19 +29,19 @@ import {
   supplierReturns,
   suppliers,
   SupplierStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { CreateSupplierReqDto } from './dto/create-supplier.req.dto';
-import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto';
-import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto';
-import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto';
-import { PageSupplierResDto } from './dto/page-supplier.res.dto';
-import { SupplierRefResDto } from './dto/supplier-ref.res.dto';
-import { SupplierResDto } from './dto/supplier.res.dto';
-import { SupplierStatsResDto } from './dto/supplier-stats.res.dto';
-import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto';
-import { SUPPLIER_EXPORT_COLUMNS, SupplierExport } from './suppliers.export';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { CreateSupplierReqDto } from './dto/create-supplier.req.dto.js';
+import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto.js';
+import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto.js';
+import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto.js';
+import { PageSupplierResDto } from './dto/page-supplier.res.dto.js';
+import { SupplierRefResDto } from './dto/supplier-ref.res.dto.js';
+import { SupplierResDto } from './dto/supplier.res.dto.js';
+import { SupplierStatsResDto } from './dto/supplier-stats.res.dto.js';
+import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto.js';
+import { SUPPLIER_EXPORT_COLUMNS, SupplierExport } from './suppliers.export.js';
 
 @Injectable()
 export class SuppliersService {

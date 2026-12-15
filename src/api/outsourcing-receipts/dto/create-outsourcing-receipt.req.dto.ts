@@ -4,8 +4,8 @@ import {
   DateField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { OutsourcingReceiptItemReqDto } from './outsourcing-receipt-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { OutsourcingReceiptItemReqDto } from './outsourcing-receipt-item.req.dto.js';
 
 export class CreateOutsourcingReceiptReqDto {
   @UUIDField({

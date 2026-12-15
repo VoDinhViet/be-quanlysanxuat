@@ -3,7 +3,7 @@ import {
   ItemOperationStepLevel,
   type itemOperationLogs,
   type OperationType,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Công đoạn đang được ghi log. Có `bomItemId` là công đoạn của Part, không có là công đoạn Cấp 0. */
 type LoggedStep = {

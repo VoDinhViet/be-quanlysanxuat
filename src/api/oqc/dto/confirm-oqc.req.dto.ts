@@ -1,4 +1,4 @@
-import { IqcResult, OqcDisposition } from '../../../database/schemas';
+import { IqcResult, OqcDisposition } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumField,
@@ -6,7 +6,7 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class ConfirmOqcReqDto {
   @DateFieldOptional({

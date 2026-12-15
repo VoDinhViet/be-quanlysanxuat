@@ -5,8 +5,8 @@ import {
 } from '@nestjs/terminus';
 import { sql } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../../database/database.module';
-import type { Database } from '../../../database/database.type';
+import { DRIZZLE } from '../../../database/database.module.js';
+import type { Database } from '../../../database/database.type.js';
 
 @Injectable()
 export class DatabaseHealthIndicator {

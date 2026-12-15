@@ -15,24 +15,24 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
+} from '../../common/utils/document-sequence.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
   getFileTimestamp,
   startOfVnDay,
-} from '../../common/utils/time';
-import { formatVnd } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/time.js';
+import { formatVnd } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   PaymentRequestLogAction,
@@ -46,30 +46,30 @@ import {
   purchaseOrders,
   suppliers,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto';
-import { FilesService } from '../files/files.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import { FilesService } from '../files/files.service.js';
 import {
   calculatePurchaseOrderAmounts,
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
   orderAggregateSubquery,
   orderReceivedQuantitySubquery,
-} from '../purchase-orders/purchase-orders.query';
-import { CancelPaymentRequestReqDto } from './dto/cancel-payment-request.req.dto';
-import { ExportPaymentRequestsReqDto } from './dto/export-payment-requests.req.dto';
-import { GetPaymentRequestLogsReqDto } from './dto/get-payment-request-logs.req.dto';
-import { GetPaymentRequestsReqDto } from './dto/get-payment-requests.req.dto';
-import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto';
-import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto';
-import { PaymentRequestResDto } from './dto/payment-request.res.dto';
-import { RejectPaymentRequestReqDto } from './dto/reject-payment-request.req.dto';
-import { UpdatePaymentRequestExtraCostReqDto } from './dto/update-payment-request-extra-cost.req.dto';
-import { UpdatePaymentRequestInvoiceReqDto } from './dto/update-payment-request-invoice.req.dto';
-import { UpdatePaymentRequestNoteReqDto } from './dto/update-payment-request-note.req.dto';
-import { UpdatePaymentRequestUrgencyReqDto } from './dto/update-payment-request-urgency.req.dto';
-import { PAYMENT_REQUEST_EXPORT_COLUMNS } from './payment-requests.export';
+} from '../purchase-orders/purchase-orders.query.js';
+import { CancelPaymentRequestReqDto } from './dto/cancel-payment-request.req.dto.js';
+import { ExportPaymentRequestsReqDto } from './dto/export-payment-requests.req.dto.js';
+import { GetPaymentRequestLogsReqDto } from './dto/get-payment-request-logs.req.dto.js';
+import { GetPaymentRequestsReqDto } from './dto/get-payment-requests.req.dto.js';
+import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto.js';
+import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto.js';
+import { PaymentRequestResDto } from './dto/payment-request.res.dto.js';
+import { RejectPaymentRequestReqDto } from './dto/reject-payment-request.req.dto.js';
+import { UpdatePaymentRequestExtraCostReqDto } from './dto/update-payment-request-extra-cost.req.dto.js';
+import { UpdatePaymentRequestInvoiceReqDto } from './dto/update-payment-request-invoice.req.dto.js';
+import { UpdatePaymentRequestNoteReqDto } from './dto/update-payment-request-note.req.dto.js';
+import { UpdatePaymentRequestUrgencyReqDto } from './dto/update-payment-request-urgency.req.dto.js';
+import { PAYMENT_REQUEST_EXPORT_COLUMNS } from './payment-requests.export.js';
 
 /** Số ngày tính hạn thanh toán từ `orderDate` của PO — `createIfOrderCompleted` là consumer thật
  * đầu tiên của `purchase_orders.paymentTerm`. */

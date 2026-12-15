@@ -1,7 +1,7 @@
 import { and, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 
-import { unaccentILike } from '../../common/utils/search';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { unaccentILike } from '../../common/utils/search.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   departments,
   inventoryBalances,
@@ -15,7 +15,7 @@ import {
   ProductionJobStatus,
   productionOrders,
   users,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 // Giữ chỗ bắt đầu từ lúc duyệt — `DRAFT`/`PENDING_APPROVAL` chưa giữ, `ISSUED` thôi giữ vì đã trừ
 // tồn thật (tính tiếp là trừ hai lần), `REJECTED`/`CANCELLED` nhả chỗ.

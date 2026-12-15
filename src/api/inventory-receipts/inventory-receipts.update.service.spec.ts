@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock, type MockInstance } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   inventoryReceiptFiles,
@@ -12,37 +13,39 @@ import {
   ItemType,
   PurchaseOrderStatus,
   ReceiptStockKind,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { IqcService } from '../iqc/iqc.service';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { generateReceiptCode } from './inventory-receipts.write';
-import { InventoryReceiptsService } from './inventory-receipts.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { IqcService } from '../iqc/iqc.service.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { generateReceiptCode } from './inventory-receipts.write.js';
+import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
-jest.mock('../inventory/inventory-posting.service', () => ({
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
+vi.mock('../inventory/inventory-posting.service.js', () => ({
   InventoryPostingService: class {},
 }));
-jest.mock('../iqc/iqc.service', () => ({ IqcService: class {} }));
-jest.mock('../payment-requests/payment-requests.service', () => ({
+vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
+vi.mock('../payment-requests/payment-requests.service.js', () => ({
   PaymentRequestsService: class {},
 }));
-jest.mock('./inventory-receipts.write', () => ({
-  ...jest.requireActual<object>('./inventory-receipts.write'),
-  generateReceiptCode: jest.fn(),
+vi.mock('./inventory-receipts.write.js', async () => ({
+  ...(await vi.importActual<object>('./inventory-receipts.write.js')),
+  generateReceiptCode: vi.fn(),
 }));
-jest.mock('../purchase-orders/purchase-orders.query', () => ({
-  ...jest.requireActual<object>('../purchase-orders/purchase-orders.query'),
-  getReceivedQuantityByPurchaseOrderItemId: jest.fn(),
+vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../purchase-orders/purchase-orders.query.js',
+  )),
+  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
 }));
 
 const receiptId = 'receipt-id';
@@ -79,23 +82,23 @@ const errorOf = async (promise: Promise<unknown>) => {
 describe('InventoryReceiptsService update, delete and files', () => {
   let service: InventoryReceiptsService;
   let mockDb: {
-    query: Record<string, Record<string, jest.Mock>>;
-    select: jest.Mock;
-    transaction: jest.Mock;
-    delete: jest.Mock;
+    query: Record<string, Record<string, Mock>>;
+    select: Mock;
+    transaction: Mock;
+    delete: Mock;
   };
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
   };
-  let insertValues: jest.Mock;
-  let setValues: jest.Mock;
-  let linkFiles: jest.Mock;
-  let getReceipt: jest.SpyInstance;
+  let insertValues: Mock;
+  let setValues: Mock;
+  let linkFiles: Mock;
+  let getReceipt: MockInstance;
   let writeOrder: string[];
-  const receivedByLine = jest.mocked(getReceivedQuantityByPurchaseOrderItemId);
+  const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
 
   // Các `db.select` theo thứ tự service gọi (tham chiếu tồn tại, rồi dòng đơn mua).
   const queueSelects = (...selectResults: unknown[]) => {
@@ -111,43 +114,43 @@ describe('InventoryReceiptsService update, delete and files', () => {
     );
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    jest.useFakeTimers({
+    vi.clearAllMocks();
+    vi.useFakeTimers({
       now: new Date('2026-11-30T05:00:00Z'),
-      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+      toFake: ['Date'],
     });
     writeOrder = [];
-    insertValues = jest.fn((): unknown => {
+    insertValues = vi.fn((): unknown => {
       writeOrder.push('insert');
       return chainable([{ id: receiptId }]);
     });
-    setValues = jest.fn((): unknown => {
+    setValues = vi.fn((): unknown => {
       writeOrder.push('update');
       return chainable(undefined);
     });
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertValues })),
-      update: jest.fn(() => ({ set: setValues })),
-      delete: jest.fn((): unknown => {
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
+      delete: vi.fn((): unknown => {
         writeOrder.push('delete');
         return chainable(undefined);
       }),
     };
     mockDb = {
       query: {
-        items: { findMany: jest.fn().mockResolvedValue([supplyItem]) },
-        inventoryReceipts: { findFirst: jest.fn() },
-        purchaseOrderItems: { findMany: jest.fn().mockResolvedValue([]) },
+        items: { findMany: vi.fn().mockResolvedValue([supplyItem]) },
+        inventoryReceipts: { findFirst: vi.fn() },
+        purchaseOrderItems: { findMany: vi.fn().mockResolvedValue([]) },
       },
-      select: jest.fn((): unknown => chainable([{ id: 'exists' }])),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      select: vi.fn((): unknown => chainable([{ id: 'exists' }])),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
-      delete: jest.fn((): unknown => chainable(undefined)),
+      delete: vi.fn((): unknown => chainable(undefined)),
     };
-    linkFiles = jest.fn().mockResolvedValue(undefined);
-    jest.mocked(generateReceiptCode).mockResolvedValue('PNK-2026-0001');
+    linkFiles = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(generateReceiptCode).mockResolvedValue('PNK-2026-0001');
     receivedByLine.mockResolvedValue(new Map());
 
     const moduleRef = await Test.createTestingModule({
@@ -162,13 +165,13 @@ describe('InventoryReceiptsService update, delete and files', () => {
       ],
     }).compile();
     service = moduleRef.get(InventoryReceiptsService);
-    getReceipt = jest
+    getReceipt = vi
       .spyOn(service, 'getInventoryReceipt')
       .mockResolvedValue({ id: receiptId } as never);
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe('updateInventoryReceipt', () => {

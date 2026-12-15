@@ -4,7 +4,7 @@ import {
   PasswordField,
   StringField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateCredentialReqDto {
   @StringField({

@@ -5,7 +5,7 @@ import {
   OqcDisposition,
   ProductionOrderNcrAction,
   QualityInspectionStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateField,
@@ -15,14 +15,14 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { OqcBomItemResDto } from './oqc.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
+import { OqcBomItemResDto } from './oqc.res.dto.js';
 
 @Exclude()
 export class PageOqcResDto {

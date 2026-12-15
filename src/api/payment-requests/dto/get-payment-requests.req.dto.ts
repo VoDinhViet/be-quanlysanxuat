@@ -1,12 +1,12 @@
-import { PaymentRequestStatus } from '../../../database/schemas';
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PaymentRequestStatus } from '../../../database/schemas/index.js';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetPaymentRequestsReqDto extends PageOptionsDto {
   @StringFieldOptional({ description: 'Tìm theo mã PO' })

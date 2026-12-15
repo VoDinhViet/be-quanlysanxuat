@@ -5,12 +5,12 @@ import {
   ClassFieldOptional,
   NumberField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { OrderItemRefResDto } from '../../orders/dto/order-item-ref.res.dto';
-import { QuotationItemAllocationResDto } from './quotation-item-allocation.res.dto';
-import { QuotationItemSupplierResDto } from './quotation-item-supplier.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { OrderItemRefResDto } from '../../orders/dto/order-item-ref.res.dto.js';
+import { QuotationItemAllocationResDto } from './quotation-item-allocation.res.dto.js';
+import { QuotationItemSupplierResDto } from './quotation-item-supplier.res.dto.js';
 
 @Exclude()
 export class QuotationItemResDto {

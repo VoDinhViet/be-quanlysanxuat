@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   Currency,
   ItemType,
@@ -12,24 +13,24 @@ import {
   orders,
   OrderStatus,
   productionOrders,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { ProductionOrdersService } from '../production-orders/production-orders.service';
-import { OrdersService } from './orders.service';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { generateDocumentCode } from '../../common/utils/document-sequence';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { ProductionOrdersService } from '../production-orders/production-orders.service.js';
+import { OrdersService } from './orders.service.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 
 // `chainable` trả `any` vì không thể kiểu hoá chuỗi vô hạn; ép về `unknown` để lint không báo rò.
 const chain = (queryRecords: unknown): unknown => chainable(queryRecords);
 
-// puppeteer chỉ có bản ESM nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// puppeteer chỉ có bản ESM nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class PdfRendererService {},
 }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const orderId = 'order-id';
@@ -48,30 +49,30 @@ describe('OrdersService (create, update, delete)', () => {
   let writes: Write[];
   let mockDb: {
     query: {
-      orders: { findFirst: jest.Mock };
-      customers: { findFirst: jest.Mock };
-      customerContacts: { findFirst: jest.Mock };
-      users: { findFirst: jest.Mock };
-      items: { findMany: jest.Mock };
-      productionOrders: { findFirst: jest.Mock };
+      orders: { findFirst: Mock };
+      customers: { findFirst: Mock };
+      customerContacts: { findFirst: Mock };
+      users: { findFirst: Mock };
+      items: { findMany: Mock };
+      productionOrders: { findFirst: Mock };
     };
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
   };
-  let transaction: { execute: jest.Mock };
-  let filesService: { linkFiles: jest.Mock };
+  let transaction: { execute: Mock };
+  let filesService: { linkFiles: Mock };
 
   const record = (operation: Write['operation'], table: unknown) => ({
-    values: jest.fn((values: Write['values']) => {
+    values: vi.fn((values: Write['values']) => {
       writes.push({ operation, table, values });
       return chain([{ id: orderId }]);
     }),
-    set: jest.fn((values: Write['values']) => {
+    set: vi.fn((values: Write['values']) => {
       writes.push({ operation, table, values });
       return chain(undefined);
     }),
-    where: jest.fn(() => {
+    where: vi.fn(() => {
       writes.push({ operation, table });
       return chain(undefined);
     }),
@@ -106,31 +107,31 @@ describe('OrdersService (create, update, delete)', () => {
 
   beforeEach(async () => {
     writes = [];
-    transaction = { execute: jest.fn() };
+    transaction = { execute: vi.fn() };
     const transactionDb = {
       ...transaction,
-      insert: jest.fn((table: unknown) => record('insert', table)),
-      update: jest.fn((table: unknown) => record('update', table)),
-      delete: jest.fn((table: unknown) => record('delete', table)),
+      insert: vi.fn((table: unknown) => record('insert', table)),
+      update: vi.fn((table: unknown) => record('update', table)),
+      delete: vi.fn((table: unknown) => record('delete', table)),
     };
     mockDb = {
       query: {
-        orders: { findFirst: jest.fn() },
-        customers: { findFirst: jest.fn() },
-        customerContacts: { findFirst: jest.fn() },
-        users: { findFirst: jest.fn() },
-        items: { findMany: jest.fn() },
-        productionOrders: { findFirst: jest.fn() },
+        orders: { findFirst: vi.fn() },
+        customers: { findFirst: vi.fn() },
+        customerContacts: { findFirst: vi.fn() },
+        users: { findFirst: vi.fn() },
+        items: { findMany: vi.fn() },
+        productionOrders: { findFirst: vi.fn() },
       },
-      select: jest.fn(),
-      update: jest.fn((table: unknown) => record('update', table)),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      select: vi.fn(),
+      update: vi.fn((table: unknown) => record('update', table)),
+      transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
         callback(transactionDb),
       ),
     };
     transaction.execute = transactionDb.execute;
-    filesService = { linkFiles: jest.fn().mockResolvedValue(undefined) };
-    (generateDocumentCode as jest.Mock).mockResolvedValue('SO0042');
+    filesService = { linkFiles: vi.fn().mockResolvedValue(undefined) };
+    (generateDocumentCode as Mock).mockResolvedValue('SO0042');
 
     const moduleRef = await Test.createTestingModule({
       providers: [

@@ -1,7 +1,7 @@
 import postgres from 'postgres';
 
-import { loadEnvFiles } from '../../config/env-files';
-import { readLocalMigrations, timestampOf } from './migration-folders';
+import { loadEnvFiles } from '../../config/env-files.js';
+import { readLocalMigrations, timestampOf } from './migration-folders.js';
 
 interface AppliedMigration {
   id: number;

@@ -1,6 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OperationStatus, OperationType } from '../../../database/schemas';
+import {
+  OperationStatus,
+  OperationType,
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateField,
@@ -8,8 +11,8 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class OperationResDto {

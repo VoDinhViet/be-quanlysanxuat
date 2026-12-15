@@ -9,11 +9,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { outboundOrders } from './outbound-orders';
-import { items } from '../items/items';
-import { orderItems } from '../orders/order-items';
-import { productionJobs } from '../production/production-jobs';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { outboundOrders } from './outbound-orders.js';
+import { items } from '../items/items.js';
+import { orderItems } from '../orders/order-items.js';
+import { productionJobs } from '../production/production-jobs.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng phiếu giao hàng (DO) — mỗi dòng trỏ 1 `order_items` (dòng SO nguồn), **không unique**: một

@@ -14,19 +14,19 @@ import {
 import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
-} from './inventory-documents';
-import { inventoryReceiptItems } from './inventory-receipt-items';
-import { inventoryReceipts } from './inventory-receipts';
-import { outsourcingReceiptItems } from './outsourcing-receipt-items';
-import { outsourcingReceipts } from './outsourcing-receipts';
-import { items } from '../items/items';
-import { purchaseOrders } from '../purchasing/purchase-orders';
-import { qualityInspectionTypeEnum } from '../quality/quality-enums';
-import { qualityInspectionResults } from '../quality/quality-inspection-results';
-import { qualityInspections } from '../quality/quality-inspections';
-import { suppliers } from '../suppliers/suppliers';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+} from './inventory-documents.js';
+import { inventoryReceiptItems } from './inventory-receipt-items.js';
+import { inventoryReceipts } from './inventory-receipts.js';
+import { outsourcingReceiptItems } from './outsourcing-receipt-items.js';
+import { outsourcingReceipts } from './outsourcing-receipts.js';
+import { items } from '../items/items.js';
+import { purchaseOrders } from '../purchasing/purchase-orders.js';
+import { qualityInspectionTypeEnum } from '../quality/quality-enums.js';
+import { qualityInspectionResults } from '../quality/quality-inspection-results.js';
+import { qualityInspections } from '../quality/quality-inspections.js';
+import { suppliers } from '../suppliers/suppliers.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Phiếu trả NCC — bảng phẳng, 1 phiếu = đúng 1 dòng vật tư (không có bảng con). Chỉ sinh `DRAFT`

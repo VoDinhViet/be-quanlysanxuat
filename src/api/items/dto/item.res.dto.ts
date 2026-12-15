@@ -1,8 +1,8 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemStatus, ItemType } from '../../../database/schemas';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemStatus, ItemType } from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -13,12 +13,16 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { ItemCategoryRefResDto } from '../../item-categories/dto/item-category-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { ItemFileResDto } from './item-file.res.dto';
-import { ItemRefResDto } from './item-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { ItemCategoryRefResDto } from '../../item-categories/dto/item-category-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { ItemFileResDto } from './item-file.res.dto.js';
+import { ItemRefResDto } from './item-ref.res.dto.js';
+
+// `ItemRefResDto` kế thừa từ `ItemResDto` nên hai file import vòng nhau; ESM phát metadata
+// `design:type` bằng tham chiếu trực tiếp và nổ TDZ. Bọc kiểu để metadata thành `Object`.
+type Relation<T> = T;
 
 @Exclude()
 export class ItemResDto {
@@ -62,7 +66,7 @@ export class ItemResDto {
 
   @Expose()
   @ClassField(() => ItemRefResDto)
-  unit!: ItemRefResDto;
+  unit!: Relation<ItemRefResDto>;
 
   @Expose()
   @ClassFieldOptional(() => SupplierRefResDto, {

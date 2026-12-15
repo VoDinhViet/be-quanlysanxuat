@@ -10,17 +10,17 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { BomOperationsService } from './bom-operations.service';
-import { BomOperationResDto } from './dto/bom-operation.res.dto';
-import { CreateBomOperationReqDto } from './dto/create-bom-operation.req.dto';
-import { GetBomOperationsReqDto } from './dto/get-bom-operations.req.dto';
-import { UpdateBomOperationReqDto } from './dto/update-bom-operation.req.dto';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { BomOperationsService } from './bom-operations.service.js';
+import { BomOperationResDto } from './dto/bom-operation.res.dto.js';
+import { CreateBomOperationReqDto } from './dto/create-bom-operation.req.dto.js';
+import { GetBomOperationsReqDto } from './dto/get-bom-operations.req.dto.js';
+import { UpdateBomOperationReqDto } from './dto/update-bom-operation.req.dto.js';
 
 @ApiTags('Boms')
 @Controller('items/:itemId/bom/items/:bomItemId/operations')

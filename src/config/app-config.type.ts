@@ -1,4 +1,4 @@
-import { Environment } from '../constants/app.constant';
+import { Environment } from '../constants/app.constant.js';
 
 export type AppConfig = {
   nodeEnv: Environment;

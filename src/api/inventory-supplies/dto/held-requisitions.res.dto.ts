@@ -1,8 +1,11 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OffsetPaginationDto } from '../../../common/dto/offset-pagination/offset-pagination.dto';
-import { ClassField, NumberField } from '../../../decorators/field.decorators';
-import { HeldRequisitionResDto } from './held-requisition.res.dto';
+import { OffsetPaginationDto } from '../../../common/dto/offset-pagination/offset-pagination.dto.js';
+import {
+  ClassField,
+  NumberField,
+} from '../../../decorators/field.decorators.js';
+import { HeldRequisitionResDto } from './held-requisition.res.dto.js';
 
 /** Trang `OffsetPaginatedDto` kèm tổng số lượng giữ của toàn bộ kết quả lọc, để dòng TỔNG CỘNG
  * đúng cả khi có nhiều trang. */

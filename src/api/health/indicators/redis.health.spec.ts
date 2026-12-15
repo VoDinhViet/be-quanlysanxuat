@@ -1,17 +1,18 @@
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Test } from '@nestjs/testing';
 import { HealthIndicatorService } from '@nestjs/terminus';
+import { vi, type Mock } from 'vitest';
 
-import { RedisHealthIndicator } from './redis.health';
+import { RedisHealthIndicator } from './redis.health.js';
 
 describe('RedisHealthIndicator', () => {
   let indicator: RedisHealthIndicator;
-  let cacheManager: { set: jest.Mock; get: jest.Mock };
+  let cacheManager: { set: Mock; get: Mock };
 
   beforeEach(async () => {
     cacheManager = {
-      set: jest.fn().mockResolvedValue(undefined),
-      get: jest.fn().mockResolvedValue('pong'),
+      set: vi.fn().mockResolvedValue(undefined),
+      get: vi.fn().mockResolvedValue('pong'),
     };
     const moduleRef = await Test.createTestingModule({
       providers: [

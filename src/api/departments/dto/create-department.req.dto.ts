@@ -2,7 +2,7 @@ import {
   BooleanFieldOptional,
   StringField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateDepartmentReqDto {
   @StringField({ maxLength: 50, description: 'Department code' })

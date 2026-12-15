@@ -1,19 +1,20 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PaymentRequestLogAction,
   paymentRequestLogs,
   PaymentRequestStatus,
   paymentRequests,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { PaymentRequestsService } from './payment-requests.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { PaymentRequestsService } from './payment-requests.service.js';
 
 const paymentRequestId = 'payment-request-id';
 const userId = 'user-id';
@@ -22,15 +23,15 @@ const allStatuses = Object.values(PaymentRequestStatus);
 describe('PaymentRequestsService status transitions', () => {
   let service: PaymentRequestsService;
   let mockDb: {
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
   };
-  let tx: { update: jest.Mock; insert: jest.Mock };
-  let setValues: jest.Mock;
-  let whereCondition: jest.Mock;
-  let returning: jest.Mock;
-  let insertedValues: jest.Mock;
+  let tx: { update: Mock; insert: Mock };
+  let setValues: Mock;
+  let whereCondition: Mock;
+  let returning: Mock;
+  let insertedValues: Mock;
 
   const currentStatus = (status: PaymentRequestStatus | null) => {
     mockDb.select.mockReturnValueOnce(chainable(status ? [{ status }] : []));
@@ -48,7 +49,7 @@ describe('PaymentRequestsService status transitions', () => {
     }
     throw new Error('expected the call to throw');
   };
-  const argOf = (mock: jest.Mock, callIndex = 0) =>
+  const argOf = (mock: Mock, callIndex = 0) =>
     (mock.mock.calls[callIndex] as unknown[])[0];
   const paramsOfWhere = () =>
     new PgDialect().sqlToQuery(argOf(whereCondition) as never).params;
@@ -60,20 +61,20 @@ describe('PaymentRequestsService status transitions', () => {
   };
 
   beforeEach(async () => {
-    returning = jest.fn(() => Promise.resolve([{ id: paymentRequestId }]));
-    whereCondition = jest.fn(() =>
+    returning = vi.fn(() => Promise.resolve([{ id: paymentRequestId }]));
+    whereCondition = vi.fn(() =>
       Object.assign(Promise.resolve(undefined), { returning }),
     );
-    setValues = jest.fn(() => ({ where: whereCondition }));
-    insertedValues = jest.fn(() => Promise.resolve(undefined));
+    setValues = vi.fn(() => ({ where: whereCondition }));
+    insertedValues = vi.fn(() => Promise.resolve(undefined));
     tx = {
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertedValues })),
     };
     mockDb = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -82,7 +83,7 @@ describe('PaymentRequestsService status transitions', () => {
       providers: [
         PaymentRequestsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(PaymentRequestsService);

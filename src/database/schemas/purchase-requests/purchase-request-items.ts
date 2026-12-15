@@ -9,10 +9,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { users } from '../identity-access/users';
-import { purchaseRequests } from './purchase-requests';
-import { idColumn } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { users } from '../identity-access/users.js';
+import { purchaseRequests } from './purchase-requests.js';
+import { idColumn } from '../_shared/columns.js';
 
 /**
  * Một dòng vật tư của đề xuất mua hàng — luôn `type = SUPPLY`, sửa/xoá qua

@@ -1,9 +1,9 @@
-import { NumberFieldOptional } from '../../../decorators/field.decorators';
-import { LimitReqDto } from '../../../common/summary/summary.dto';
+import { NumberFieldOptional } from '../../../decorators/field.decorators.js';
+import { LimitReqDto } from '../../../common/summary/summary.dto.js';
 import {
   DEFAULT_PENDING_DELIVERY_DAYS_AHEAD,
   MAX_PENDING_DELIVERY_DAYS_AHEAD,
-} from '../outbound-orders-summary.constant';
+} from '../outbound-orders-summary.constant.js';
 
 export class GetPendingDeliveryOutboundOrdersReqDto extends LimitReqDto {
   @NumberFieldOptional({

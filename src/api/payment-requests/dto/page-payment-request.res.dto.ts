@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { PaymentRequestStatus } from '../../../database/schemas';
+import { PaymentRequestStatus } from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassField,
@@ -10,9 +10,9 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { PaymentRequestPurchaseOrderRefResDto } from './payment-request-purchase-order-ref.res.dto';
-import { PaymentRequestSupplierRefResDto } from './payment-request-supplier-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { PaymentRequestPurchaseOrderRefResDto } from './payment-request-purchase-order-ref.res.dto.js';
+import { PaymentRequestSupplierRefResDto } from './payment-request-supplier-ref.res.dto.js';
 
 @Exclude()
 export class PagePaymentRequestResDto {

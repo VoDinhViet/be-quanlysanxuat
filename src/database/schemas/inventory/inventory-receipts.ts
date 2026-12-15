@@ -14,14 +14,14 @@ import {
 import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
-} from './inventory-documents';
-import { customers } from '../customers/customers';
-import { productionJobs } from '../production/production-jobs';
-import { productionOrders } from '../production/production-orders';
-import { purchaseRequests } from '../purchase-requests/purchase-requests';
-import { suppliers } from '../suppliers/suppliers';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+} from './inventory-documents.js';
+import { customers } from '../customers/customers.js';
+import { productionJobs } from '../production/production-jobs.js';
+import { productionOrders } from '../production/production-orders.js';
+import { purchaseRequests } from '../purchase-requests/purchase-requests.js';
+import { suppliers } from '../suppliers/suppliers.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Nguồn nhập (cột `receipt_type`). `OTHER` = "Nhập từ khác": không có đối tác bên ngoài (không PO,

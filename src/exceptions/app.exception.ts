@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import { ErrorDetailDto } from '../common/dto/error-detail.dto';
-import { ErrorCode } from '../constants/error-code.constant';
+import { ErrorDetailDto } from '../common/dto/error-detail.dto.js';
+import { ErrorCode } from '../constants/error-code.constant.js';
 
 /**
  * AppException used to throw business errors with a custom error code,

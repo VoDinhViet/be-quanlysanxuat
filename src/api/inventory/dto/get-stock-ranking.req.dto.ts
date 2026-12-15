@@ -1,8 +1,8 @@
 import {
   BooleanFieldOptional,
   EnumFieldOptional,
-} from '../../../decorators/field.decorators';
-import { LimitReqDto } from '../../../common/summary/summary.dto';
+} from '../../../decorators/field.decorators.js';
+import { LimitReqDto } from '../../../common/summary/summary.dto.js';
 
 export enum StockRankingOrder {
   HIGHEST = 'highest',

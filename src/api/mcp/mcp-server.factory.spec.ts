@@ -2,15 +2,17 @@ import 'reflect-metadata';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { z } from 'zod';
-import type { McpDomain } from './mcp.constant';
-import { McpServerFactory } from './mcp-server.factory';
-import type { McpToolInvoker } from './registry/mcp-tool-invoker';
-import type { McpTool } from './registry/mcp-tool.type';
-import type { McpToolsRegistry } from './registry/mcp-tools.registry';
+import { vi, type Mock } from 'vitest';
+
+import type { McpDomain } from './mcp.constant.js';
+import { McpServerFactory } from './mcp-server.factory.js';
+import type { McpToolInvoker } from './registry/mcp-tool-invoker.js';
+import type { McpTool } from './registry/mcp-tool.type.js';
+import type { McpToolsRegistry } from './registry/mcp-tools.registry.js';
 
 // Token `McpToolsRegistry` kéo theo cả catalog, tức mọi controller và `PdfRendererService`
 // (puppeteer chỉ có bản ESM)
-jest.mock('../../templates/pdf-renderer.service', () => ({
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -38,12 +40,12 @@ const inventoryTool = toolOf('inventory_balance_list', 'inventory');
 
 describe('McpServerFactory', () => {
   const registeredTools = [salesTool, qualityTool, inventoryTool];
-  let invoke: jest.Mock;
+  let invoke: Mock;
   let factory: McpServerFactory;
   let client: Client;
 
   beforeEach(() => {
-    invoke = jest.fn().mockResolvedValue({
+    invoke = vi.fn().mockResolvedValue({
       content: [{ type: 'text', text: '{"ok":true}' }],
     });
     const registry = {

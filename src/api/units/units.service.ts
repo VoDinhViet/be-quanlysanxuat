@@ -3,23 +3,23 @@ import { plainToInstance } from 'class-transformer';
 import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { hasFields } from '../../common/utils/object';
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { hasFields } from '../../common/utils/object.js';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   items,
   outsourcingOrderItems,
   productionJobUnits,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { CreateUnitReqDto } from './dto/create-unit.req.dto';
-import { GetUnitsReqDto } from './dto/get-units.req.dto';
-import { UnitResDto } from './dto/unit.res.dto';
-import { UpdateUnitReqDto } from './dto/update-unit.req.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { CreateUnitReqDto } from './dto/create-unit.req.dto.js';
+import { GetUnitsReqDto } from './dto/get-units.req.dto.js';
+import { UnitResDto } from './dto/unit.res.dto.js';
+import { UpdateUnitReqDto } from './dto/update-unit.req.dto.js';
 
 @Injectable()
 export class UnitsService {

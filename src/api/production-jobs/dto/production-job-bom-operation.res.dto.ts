@@ -3,9 +3,9 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   OperationType,
   ProductionJobBomItemType,
-} from '../../../database/schemas';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
+} from '../../../database/schemas/index.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
 import {
   BooleanField,
   ClassField,
@@ -16,7 +16,7 @@ import {
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class ProductionJobBomOperationResDto {

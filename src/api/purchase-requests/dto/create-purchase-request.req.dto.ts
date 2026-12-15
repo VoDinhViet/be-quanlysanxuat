@@ -3,8 +3,8 @@ import {
   DateField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { CreatePurchaseRequestItemReqDto } from './create-purchase-request-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { CreatePurchaseRequestItemReqDto } from './create-purchase-request-item.req.dto.js';
 
 export class CreatePurchaseRequestReqDto {
   @DateField({ description: 'Ngày cần vật tư' })

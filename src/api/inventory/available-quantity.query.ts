@@ -1,12 +1,12 @@
 import { eq, inArray, sql } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
-import { items } from '../../database/schemas';
+import type { Database, DbTransaction } from '../../database/database.type.js';
+import { items } from '../../database/schemas/index.js';
 import {
   remainingBomDemandByItemSubquery,
   requisitionHeldQuantityByItemSubquery,
-} from '../inventory-requisitions/inventory-requisitions.query';
-import { balanceByItemSubquery } from './inventory.query';
+} from '../inventory-requisitions/inventory-requisitions.query.js';
+import { balanceByItemSubquery } from './inventory.query.js';
 
 /** Biểu thức SQL tồn khả dụng = tồn thực tế − giữ chỗ − nhu cầu BOM còn lại (nhu cầu đã trừ phần
  * giữ chỗ gắn Job để không trừ trùng). Dùng chung giữa danh sách tồn kho và

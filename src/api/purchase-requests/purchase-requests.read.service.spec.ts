@@ -1,18 +1,19 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, QueryMockArgs } from '../../test-utils/chainable-mock';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto';
-import { PurchaseRequestsService } from './purchase-requests.service';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, QueryMockArgs } from '../../test-utils/chainable-mock.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
+import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -40,13 +41,13 @@ const pageOptions = (query: Partial<GetPurchaseRequestsReqDto> = {}) =>
 describe('PurchaseRequestsService reading', () => {
   let service: PurchaseRequestsService;
   let mockDb: {
-    select: jest.Mock;
+    select: Mock;
     query: {
-      purchaseRequests: { findMany: jest.Mock; findFirst: jest.Mock };
-      inventoryReceipts: { findMany: jest.Mock };
+      purchaseRequests: { findMany: Mock; findFirst: Mock };
+      inventoryReceipts: { findMany: Mock };
     };
   };
-  let renderPdf: jest.Mock;
+  let renderPdf: Mock;
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -63,12 +64,12 @@ describe('PurchaseRequestsService reading', () => {
   };
 
   beforeEach(async () => {
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('pdf'));
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('pdf'));
     mockDb = {
-      select: jest.fn().mockReturnValue(chainable([{ total: 0 }])),
+      select: vi.fn().mockReturnValue(chainable([{ total: 0 }])),
       query: {
-        purchaseRequests: { findMany: jest.fn(), findFirst: jest.fn() },
-        inventoryReceipts: { findMany: jest.fn() },
+        purchaseRequests: { findMany: vi.fn(), findFirst: vi.fn() },
+        inventoryReceipts: { findMany: vi.fn() },
       },
     };
 
@@ -83,7 +84,7 @@ describe('PurchaseRequestsService reading', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('getPurchaseRequests', () => {

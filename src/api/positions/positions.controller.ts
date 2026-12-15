@@ -10,15 +10,15 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CreatePositionReqDto } from './dto/create-position.req.dto';
-import { GetPositionsReqDto } from './dto/get-positions.req.dto';
-import { PositionResDto } from './dto/position.res.dto';
-import { UpdatePositionReqDto } from './dto/update-position.req.dto';
-import { PositionsService } from './positions.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CreatePositionReqDto } from './dto/create-position.req.dto.js';
+import { GetPositionsReqDto } from './dto/get-positions.req.dto.js';
+import { PositionResDto } from './dto/position.res.dto.js';
+import { UpdatePositionReqDto } from './dto/update-position.req.dto.js';
+import { PositionsService } from './positions.service.js';
 
 @ApiTags('Positions')
 @Controller('positions')

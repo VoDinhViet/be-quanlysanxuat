@@ -3,17 +3,17 @@ import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { BomsService } from '../boms/boms.service';
+import { BomsService } from '../boms/boms.service.js';
 import {
   buildItemOperationLog,
   describeStepChanges,
-} from '../boms/item-operation-log';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../boms/item-operation-log.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   boms,
   ItemOperationLogAction,
@@ -22,12 +22,12 @@ import {
   operations,
   OperationType,
   routingOperations,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { CreateRoutingOperationReqDto } from './dto/create-routing-operation.req.dto';
-import { GetRoutingOperationsReqDto } from './dto/get-routing-operations.req.dto';
-import { RoutingOperationResDto } from './dto/routing-operation.res.dto';
-import { UpdateRoutingOperationReqDto } from './dto/update-routing-operation.req.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { CreateRoutingOperationReqDto } from './dto/create-routing-operation.req.dto.js';
+import { GetRoutingOperationsReqDto } from './dto/get-routing-operations.req.dto.js';
+import { RoutingOperationResDto } from './dto/routing-operation.res.dto.js';
+import { UpdateRoutingOperationReqDto } from './dto/update-routing-operation.req.dto.js';
 
 /**
  * Công đoạn Cấp 0 (as-used của chính item FG gốc, không phải một node `bom_items`) — bảng riêng

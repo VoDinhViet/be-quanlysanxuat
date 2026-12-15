@@ -1,5 +1,5 @@
 import { pgEnum, pgTable, varchar } from 'drizzle-orm/pg-core';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Nhóm đại lượng của đơn vị tính — chỉ để phân loại/lọc trên màn quản lý danh mục, không dùng
  * để quy đổi (quy đổi theo từng sản phẩm nằm ở `item_units`). */

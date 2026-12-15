@@ -1,12 +1,12 @@
-import { MAX_DOCUMENT_QUANTITY } from '../../../constants/app.constant';
-import { OrderItemStatus } from '../../../database/schemas';
+import { MAX_DOCUMENT_QUANTITY } from '../../../constants/app.constant.js';
+import { OrderItemStatus } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   NumberField,
   NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class OrderItemReqDto {
   @UUIDField({ description: 'Item id (FG)' })

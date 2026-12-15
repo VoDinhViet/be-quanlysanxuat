@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
+import { limitOf } from '../../common/summary/summary.dto.js';
 import {
   asNumber,
   asText,
@@ -21,10 +21,10 @@ import {
   daysSince,
   equalsText,
   TODAY,
-} from '../../common/summary/summary.sql';
-import { vnTimestamp } from '../../common/utils/time';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../common/summary/summary.sql.js';
+import { vnTimestamp } from '../../common/utils/time.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   items,
   orders,
@@ -33,13 +33,13 @@ import {
   productionJobs,
   ProductionJobStatus,
   productionOrders,
-} from '../../database/schemas';
-import { GetLateProductionJobOperationsReqDto } from './dto/get-late-production-job-operations.req.dto';
-import { GetProductionJobItemSummaryReqDto } from './dto/get-production-job-item-summary.req.dto';
-import { GetProductionJobOperationTypeStatsReqDto } from './dto/get-production-job-operation-type-stats.req.dto';
-import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto';
-import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto';
-import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto';
+} from '../../database/schemas/index.js';
+import { GetLateProductionJobOperationsReqDto } from './dto/get-late-production-job-operations.req.dto.js';
+import { GetProductionJobItemSummaryReqDto } from './dto/get-production-job-item-summary.req.dto.js';
+import { GetProductionJobOperationTypeStatsReqDto } from './dto/get-production-job-operation-type-stats.req.dto.js';
+import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
+import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto.js';
+import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto.js';
 
 const DEFAULT_ITEM_SUMMARY_STATUS = ProductionJobStatus.COMPLETED;
 const INACTIVE_ORDER_STATUSES = [OrderStatus.CANCELLED, OrderStatus.REJECTED];

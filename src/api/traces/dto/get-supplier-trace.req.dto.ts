@@ -1,5 +1,5 @@
-import { StringField } from '../../../decorators/field.decorators';
-import { TRACE_SUPPLIER_KEYWORD_MAX_LENGTH } from '../traces.constant';
+import { StringField } from '../../../decorators/field.decorators.js';
+import { TRACE_SUPPLIER_KEYWORD_MAX_LENGTH } from '../traces.constant.js';
 
 export class GetSupplierTraceReqDto {
   @StringField({

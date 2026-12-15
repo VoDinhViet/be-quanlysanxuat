@@ -1,33 +1,34 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { DocumentType } from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { DocumentType } from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   inventoryIssueItems,
   InventoryIssueType,
   inventoryIssues,
   ItemType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { InventoryIssuesService } from './inventory-issues.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { InventoryIssuesService } from './inventory-issues.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
-import { generateDocumentCode } from '../../common/utils/document-sequence';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 
 const issueId = 'issue-id';
 const userId = 'user-id';
@@ -64,14 +65,14 @@ const issueBody = (overrides: Record<string, unknown> = {}) => ({
 describe('InventoryIssuesService create, update and delete', () => {
   let service: InventoryIssuesService;
   let mockDb: {
-    query: Record<string, Record<string, jest.Mock>>;
-    select: jest.Mock;
-    delete: jest.Mock;
-    transaction: jest.Mock;
+    query: Record<string, Record<string, Mock>>;
+    select: Mock;
+    delete: Mock;
+    transaction: Mock;
   };
-  let tx: { insert: jest.Mock; update: jest.Mock; delete: jest.Mock };
-  let insertValues: jest.Mock;
-  let setValues: jest.Mock;
+  let tx: { insert: Mock; update: Mock; delete: Mock };
+  let insertValues: Mock;
+  let setValues: Mock;
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -104,21 +105,21 @@ describe('InventoryIssuesService create, update and delete', () => {
   };
 
   beforeEach(async () => {
-    insertValues = jest.fn(() =>
+    insertValues = vi.fn(() =>
       Object.assign(Promise.resolve(undefined), {
         returning: () => Promise.resolve([{ id: issueId }]),
       }),
     );
     setValues = chainableMock(undefined);
     tx = {
-      insert: jest.fn(() => ({ values: insertValues })),
-      update: jest.fn(() => ({ set: setValues })),
-      delete: jest.fn((): unknown => chainable(undefined)),
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
+      delete: vi.fn((): unknown => chainable(undefined)),
     };
     mockDb = {
       query: {
         items: {
-          findMany: jest.fn().mockResolvedValue([
+          findMany: vi.fn().mockResolvedValue([
             { id: materialId, type: ItemType.SUPPLY, unitId: materialUnitId },
             {
               id: finishedGoodId,
@@ -128,26 +129,26 @@ describe('InventoryIssuesService create, update and delete', () => {
           ]),
         },
         orderItems: {
-          findMany: jest
+          findMany: vi
             .fn()
             .mockResolvedValue([{ id: orderItemId, itemId: finishedGoodId }]),
         },
-        productionOrders: { findFirst: jest.fn().mockResolvedValue({}) },
-        productionJobs: { findFirst: jest.fn().mockResolvedValue({}) },
-        departments: { findFirst: jest.fn().mockResolvedValue({}) },
-        users: { findFirst: jest.fn().mockResolvedValue({}) },
+        productionOrders: { findFirst: vi.fn().mockResolvedValue({}) },
+        productionJobs: { findFirst: vi.fn().mockResolvedValue({}) },
+        departments: { findFirst: vi.fn().mockResolvedValue({}) },
+        users: { findFirst: vi.fn().mockResolvedValue({}) },
         inventoryIssues: {
-          findFirst: jest.fn().mockResolvedValue(draftIssue()),
+          findFirst: vi.fn().mockResolvedValue(draftIssue()),
         },
       },
       select: chainableMock([]),
-      delete: jest.fn((): unknown => chainable(undefined)),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      delete: vi.fn((): unknown => chainable(undefined)),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    (generateDocumentCode as jest.Mock).mockReset();
-    (generateDocumentCode as jest.Mock).mockResolvedValue(issueCode);
+    (generateDocumentCode as Mock).mockReset();
+    (generateDocumentCode as Mock).mockResolvedValue(issueCode);
 
     const moduleRef = await Test.createTestingModule({
       providers: [

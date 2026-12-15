@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel';
-import { vnZone } from '../../common/utils/time';
-import { UserGender, UserStatus } from '../../database/schemas';
+import { type ExcelColumn } from '../../common/utils/excel.js';
+import { vnZone } from '../../common/utils/time.js';
+import { UserGender, UserStatus } from '../../database/schemas/index.js';
 
 export interface UserExport {
   code: string;

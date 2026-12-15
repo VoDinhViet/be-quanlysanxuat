@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import {
   type ExcelCellValue,
   type ExcelTemplateColumn,
-} from '../../common/utils/excel';
+} from '../../common/utils/excel.js';
 
 export const ORDER_TRACKING_TEMPLATE_PATH = join(
-  __dirname,
+  import.meta.dirname,
   'templates',
   'order-tracking-template.xlsx',
 );

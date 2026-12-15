@@ -3,9 +3,9 @@ import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { vnZone } from '../../common/utils/time';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { vnZone } from '../../common/utils/time.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   OqcDisposition,
   productionJobBomItems,
@@ -18,9 +18,9 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
-} from '../../database/schemas';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write';
-import { countPendingJobOperations } from '../production-jobs/production-jobs.query';
+} from '../../database/schemas/index.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { countPendingJobOperations } from '../production-jobs/production-jobs.query.js';
 
 /** Dòng `disposition = SCRAP` không tính vào SL đã xin QC của một công đoạn — hàng đã loại bỏ hẳn,
  * giải phóng lại quota lô để xưởng làm bù (`docs/CODEMAPS/quality.md`). Chỉ cần lọc trên

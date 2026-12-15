@@ -1,10 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiAuth } from '../../decorators/http.decorators';
-import { CountriesService } from './countries.service';
-import { CountryResDto } from './dto/country.res.dto';
-import { GetCountriesReqDto } from './dto/get-countries.req.dto';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { CountriesService } from './countries.service.js';
+import { CountryResDto } from './dto/country.res.dto.js';
+import { GetCountriesReqDto } from './dto/get-countries.req.dto.js';
 
 @ApiTags('Countries')
 @Controller('countries')

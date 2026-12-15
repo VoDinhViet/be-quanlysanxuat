@@ -1,11 +1,11 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel';
-import { vnZone } from '../../common/utils/time';
+import { type ExcelColumn } from '../../common/utils/excel.js';
+import { vnZone } from '../../common/utils/time.js';
 import {
   FulfillmentType,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 export interface OutboundOrderExport {
   code: string;

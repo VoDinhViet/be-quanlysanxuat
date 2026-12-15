@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   InventoryReferenceType,
   InventoryTransactionType,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -11,9 +11,9 @@ import {
   EnumField,
   NumberField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class InventoryTransactionResDto {

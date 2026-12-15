@@ -1,15 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { bomItems, boms, BomType, ItemType } from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { UnitsService } from '../units/units.service';
-import { AppException } from '../../exceptions/app.exception';
-import { BomsService } from './boms.service';
-import type { CreateBomItemReqDto } from './dto/create-bom-item.req.dto';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import {
+  bomItems,
+  boms,
+  BomType,
+  ItemType,
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { UnitsService } from '../units/units.service.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { BomsService } from './boms.service.js';
+import type { CreateBomItemReqDto } from './dto/create-bom-item.req.dto.js';
 
 // `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
@@ -29,23 +35,23 @@ describe('BomsService.createBomItem', () => {
   let createdBoms: { id: string }[];
   let mockDb: {
     query: {
-      items: { findFirst: jest.Mock };
-      bomItems: { findFirst: jest.Mock };
-      boms: { findFirst: jest.Mock };
+      items: { findFirst: Mock };
+      bomItems: { findFirst: Mock };
+      boms: { findFirst: Mock };
     };
-    select: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    transaction: Mock;
   };
   let tx: {
-    query: { bomItems: { findFirst: jest.Mock } };
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
+    query: { bomItems: { findFirst: Mock } };
+    select: Mock;
+    insert: Mock;
+    update: Mock;
   };
-  let filesService: { linkFiles: jest.Mock };
-  let unitsService: { ensureUnitExists: jest.Mock };
+  let filesService: { linkFiles: Mock };
+  let unitsService: { ensureUnitExists: Mock };
 
-  const queueSelects = (select: jest.Mock, ...resultsInOrder: unknown[]) => {
+  const queueSelects = (select: Mock, ...resultsInOrder: unknown[]) => {
     resultsInOrder.forEach((selectResult) =>
       select.mockReturnValueOnce(chainable(selectResult)),
     );
@@ -86,27 +92,27 @@ describe('BomsService.createBomItem', () => {
     mockDb = {
       query: {
         items: {
-          findFirst: jest
+          findFirst: vi
             .fn()
             .mockResolvedValue({ id: fgItemId, type: ItemType.FG }),
         },
-        bomItems: { findFirst: jest.fn() },
-        boms: { findFirst: jest.fn() },
+        bomItems: { findFirst: vi.fn() },
+        boms: { findFirst: vi.fn() },
       },
-      select: jest.fn(),
-      transaction: jest.fn(),
+      select: vi.fn(),
+      transaction: vi.fn(),
     };
     tx = {
-      query: { bomItems: { findFirst: jest.fn() } },
-      select: jest.fn(),
-      insert: jest.fn((table: unknown) => ({
-        values: jest.fn((values: unknown) => {
+      query: { bomItems: { findFirst: vi.fn() } },
+      select: vi.fn(),
+      insert: vi.fn((table: unknown) => ({
+        values: vi.fn((values: unknown) => {
           inserted.push({ table, values });
           return chained(table === boms ? createdBoms : undefined);
         }),
       })),
-      update: jest.fn((table: unknown) => ({
-        set: jest.fn((values: unknown) => {
+      update: vi.fn((table: unknown) => ({
+        set: vi.fn((values: unknown) => {
           updated.push({ table, values });
           return chained(undefined);
         }),
@@ -115,8 +121,8 @@ describe('BomsService.createBomItem', () => {
     mockDb.transaction.mockImplementation((work: (tx: unknown) => unknown) =>
       work(tx),
     );
-    filesService = { linkFiles: jest.fn() };
-    unitsService = { ensureUnitExists: jest.fn() };
+    filesService = { linkFiles: vi.fn() };
+    unitsService = { ensureUnitExists: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

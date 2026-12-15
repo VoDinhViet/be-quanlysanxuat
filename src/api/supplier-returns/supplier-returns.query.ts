@@ -1,10 +1,10 @@
 import { and, eq, sql } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   supplierReturns,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** SL đã trả NCC theo từng dòng của một phiếu nhập (khoá `inventory_receipt_items.id`), chỉ tính
  *  phiếu trả `POSTED` — dùng bởi

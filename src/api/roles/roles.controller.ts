@@ -10,17 +10,17 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CreateRoleReqDto } from './dto/create-role.req.dto';
-import { GetRolesReqDto } from './dto/get-roles.req.dto';
-import { RoleResDto } from './dto/role.res.dto';
-import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto';
-import { UpdateRoleReqDto } from './dto/update-role.req.dto';
-import { RolesService } from './roles.service';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CreateRoleReqDto } from './dto/create-role.req.dto.js';
+import { GetRolesReqDto } from './dto/get-roles.req.dto.js';
+import { RoleResDto } from './dto/role.res.dto.js';
+import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto.js';
+import { UpdateRoleReqDto } from './dto/update-role.req.dto.js';
+import { RolesService } from './roles.service.js';
 
 @ApiTags('Roles')
 @Controller('roles')

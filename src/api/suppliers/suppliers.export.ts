@@ -1,5 +1,5 @@
-import { type ExcelColumn } from '../../common/utils/excel';
-import { SupplierStatus } from '../../database/schemas';
+import { type ExcelColumn } from '../../common/utils/excel.js';
+import { SupplierStatus } from '../../database/schemas/index.js';
 
 export interface SupplierExport {
   code: string;

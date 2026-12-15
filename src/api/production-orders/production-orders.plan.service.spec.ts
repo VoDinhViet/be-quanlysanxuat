@@ -1,29 +1,30 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   productionOrderItems,
   ProductionOrderLogAction,
   productionOrderLogs,
   productionOrders,
-} from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryService } from '../inventory/inventory.service';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { ProductionOrdersService } from './production-orders.service';
+} from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryService } from '../inventory/inventory.service.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { ProductionOrdersService } from './production-orders.service.js';
 
 // `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('../production-jobs/production-jobs.service', () => ({
+vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const orderId = 'order-id';
@@ -49,14 +50,14 @@ const planItem = (overrides: Record<string, unknown> = {}) => ({
 
 describe('ProductionOrdersService initial plan and seeding', () => {
   let service: ProductionOrdersService;
-  let mockDb: { select: jest.Mock };
-  let inventoryService: { getStockLevels: jest.Mock };
+  let mockDb: { select: Mock };
+  let inventoryService: { getStockLevels: Mock };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockDb = { select: chainableMock([]) };
     inventoryService = {
-      getStockLevels: jest.fn().mockResolvedValue(new Map()),
+      getStockLevels: vi.fn().mockResolvedValue(new Map()),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -211,24 +212,24 @@ describe('ProductionOrdersService initial plan and seeding', () => {
     let calls: string[];
     let insertedValues: { table: unknown; values: unknown }[];
     let tx: {
-      select: jest.Mock;
-      delete: jest.Mock;
-      insert: jest.Mock;
+      select: Mock;
+      delete: Mock;
+      insert: Mock;
     };
 
     beforeEach(() => {
       calls = [];
       insertedValues = [];
-      (generateDocumentCode as jest.Mock).mockResolvedValue('LSX0007');
+      (generateDocumentCode as Mock).mockResolvedValue('LSX0007');
       tx = {
         select: chainableMock([]),
-        delete: jest.fn((table: unknown) => ({
+        delete: vi.fn((table: unknown) => ({
           where: () => {
             calls.push(table === productionOrders ? 'delete lsx' : 'delete ?');
             return Promise.resolve();
           },
         })),
-        insert: jest.fn((table: unknown) => ({
+        insert: vi.fn((table: unknown) => ({
           values: (values: unknown) => {
             insertedValues.push({ table, values });
             calls.push(

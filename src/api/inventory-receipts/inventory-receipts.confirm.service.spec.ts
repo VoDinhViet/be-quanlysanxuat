@@ -1,60 +1,63 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   inventoryReceipts,
   InventoryReceiptType,
   PurchaseOrderStatus,
   ReceiptStockKind,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { IqcService } from '../iqc/iqc.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { IqcService } from '../iqc/iqc.service.js';
 import {
   getJobFinalOperation,
   getJobQcCoverage,
   getPassedOqcQuantityByJobId,
-} from '../oqc/oqc.query';
-import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query';
-import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query';
-import { InventoryReceiptsService } from './inventory-receipts.service';
+} from '../oqc/oqc.query.js';
+import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query.js';
+import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
-jest.mock('../inventory/inventory-posting.service', () => ({
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
+vi.mock('../inventory/inventory-posting.service.js', () => ({
   InventoryPostingService: class {},
 }));
-jest.mock('../iqc/iqc.service', () => ({ IqcService: class {} }));
-jest.mock('../payment-requests/payment-requests.service', () => ({
+vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
+vi.mock('../payment-requests/payment-requests.service.js', () => ({
   PaymentRequestsService: class {},
 }));
-jest.mock('./inventory-receipts.query', () => ({
-  ...jest.requireActual<object>('./inventory-receipts.query'),
-  getPurchaseOrderIdsByReceiptIds: jest.fn(),
+vi.mock('./inventory-receipts.query.js', async () => ({
+  ...(await vi.importActual<object>('./inventory-receipts.query.js')),
+  getPurchaseOrderIdsByReceiptIds: vi.fn(),
 }));
-jest.mock('../purchase-orders/purchase-orders.query', () => ({
-  ...jest.requireActual<object>('../purchase-orders/purchase-orders.query'),
-  getReceivedQuantityByPurchaseOrderItemId: jest.fn(),
+vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../purchase-orders/purchase-orders.query.js',
+  )),
+  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
 }));
-jest.mock('../oqc/oqc.query', () => ({
-  getJobQcCoverage: jest.fn(),
-  getJobFinalOperation: jest.fn(),
-  getPassedOqcQuantityByJobId: jest.fn(),
+vi.mock('../oqc/oqc.query.js', () => ({
+  getJobQcCoverage: vi.fn(),
+  getJobFinalOperation: vi.fn(),
+  getPassedOqcQuantityByJobId: vi.fn(),
 }));
-jest.mock('../ncrs/ncrs.query', () => ({
-  getReceiptShortageQtyByJobId: jest.fn(),
-  getNcrTransferredQtyByJobId: jest.fn(),
+vi.mock('../ncrs/ncrs.query.js', () => ({
+  getReceiptShortageQtyByJobId: vi.fn(),
+  getNcrTransferredQtyByJobId: vi.fn(),
 }));
 
 const receiptId = 'receipt-id';
@@ -99,22 +102,22 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 describe('InventoryReceiptsService confirm', () => {
   let service: InventoryReceiptsService;
-  let mockDb: { transaction: jest.Mock };
+  let mockDb: { transaction: Mock };
   let tx: {
-    select: jest.Mock;
-    update: jest.Mock;
-    query: Record<string, Record<string, jest.Mock>>;
+    select: Mock;
+    update: Mock;
+    query: Record<string, Record<string, Mock>>;
   };
-  let setValues: jest.Mock;
-  let createInspectionsFromReceipt: jest.Mock;
-  const purchaseOrderIdsByReceiptId = jest.mocked(
+  let setValues: Mock;
+  let createInspectionsFromReceipt: Mock;
+  const purchaseOrderIdsByReceiptId = vi.mocked(
     getPurchaseOrderIdsByReceiptIds,
   );
-  const receivedByLine = jest.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const qcCoverage = jest.mocked(getJobQcCoverage);
-  const finalOperation = jest.mocked(getJobFinalOperation);
-  const passedOqcQuantity = jest.mocked(getPassedOqcQuantityByJobId);
-  const shortageQuantity = jest.mocked(getReceiptShortageQtyByJobId);
+  const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
+  const qcCoverage = vi.mocked(getJobQcCoverage);
+  const finalOperation = vi.mocked(getJobFinalOperation);
+  const passedOqcQuantity = vi.mocked(getPassedOqcQuantityByJobId);
+  const shortageQuantity = vi.mocked(getReceiptShortageQtyByJobId);
 
   // Các `tx.select` theo thứ tự service gọi: khoá phiếu, rồi các truy vấn con của từng bước.
   const queueTxSelects = (...selectResults: unknown[]) => {
@@ -136,24 +139,24 @@ describe('InventoryReceiptsService confirm', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    jest.useFakeTimers({
+    vi.clearAllMocks();
+    vi.useFakeTimers({
       now,
-      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+      toFake: ['Date'],
     });
-    setValues = jest.fn((): unknown => chainable(undefined));
-    createInspectionsFromReceipt = jest.fn().mockResolvedValue(undefined);
+    setValues = vi.fn((): unknown => chainable(undefined));
+    createInspectionsFromReceipt = vi.fn().mockResolvedValue(undefined);
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
       query: {
-        inventoryReceiptItems: { findMany: jest.fn() },
-        purchaseOrderItems: { findMany: jest.fn().mockResolvedValue([]) },
-        productionJobs: { findFirst: jest.fn() },
+        inventoryReceiptItems: { findMany: vi.fn() },
+        purchaseOrderItems: { findMany: vi.fn().mockResolvedValue([]) },
+        productionJobs: { findFirst: vi.fn() },
       },
     };
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -189,7 +192,7 @@ describe('InventoryReceiptsService confirm', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe('status checks', () => {

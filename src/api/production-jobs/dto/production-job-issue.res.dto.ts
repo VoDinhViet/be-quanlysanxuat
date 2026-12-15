@@ -5,9 +5,9 @@ import {
   NumberField,
   UUIDField,
   StringField,
-} from '../../../decorators/field.decorators';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
 
 @Exclude()
 export class ProductionJobItemResDto {

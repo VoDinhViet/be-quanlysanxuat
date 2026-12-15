@@ -9,10 +9,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { inventoryAdjustments } from './inventory-adjustments';
-import { items } from '../items/items';
-import { units } from '../units/units';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { inventoryAdjustments } from './inventory-adjustments.js';
+import { items } from '../items/items.js';
+import { units } from '../units/units.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu điều chỉnh — `quantity` luôn dương, dấu suy từ `adjustmentType` của header lúc
  * `post` (cùng khuôn `inventory_receipt_items`). `unitId` chỉ để hiển thị, không quy đổi: mọi

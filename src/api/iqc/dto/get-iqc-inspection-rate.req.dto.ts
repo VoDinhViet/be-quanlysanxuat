@@ -1,8 +1,8 @@
 import {
   EnumFieldOptional,
   NumberFieldOptional,
-} from '../../../decorators/field.decorators';
-import { SUMMARY_MAX_DAYS } from '../../../common/summary/summary.constant';
+} from '../../../decorators/field.decorators.js';
+import { SUMMARY_MAX_DAYS } from '../../../common/summary/summary.constant.js';
 
 export enum IqcInspectionRateGroupBy {
   DECISION = 'decision',

@@ -1,9 +1,9 @@
-import { SupplierStatus } from '../../../database/schemas';
+import { SupplierStatus } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class ExportSuppliersReqDto {
   @StringFieldOptional()

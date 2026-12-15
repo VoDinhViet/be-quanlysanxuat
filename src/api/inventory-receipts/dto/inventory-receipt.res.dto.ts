@@ -5,7 +5,7 @@ import {
   InventoryReceiptAssetType,
   InventoryReceiptType,
   ReceiptStockKind,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassField,
@@ -16,16 +16,16 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto';
-import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto';
-import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { InventoryReceiptItemResDto } from './inventory-receipt-item.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto.js';
+import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto.js';
+import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { InventoryReceiptItemResDto } from './inventory-receipt-item.res.dto.js';
 
 @Exclude()
 export class InventoryReceiptResDto {

@@ -1,10 +1,10 @@
 import {
   BooleanFieldOptional,
   EnumFieldOptional,
-} from '../../../decorators/field.decorators';
-import { OrderStatus } from '../../../database/schemas';
-import { SummaryMetric } from '../../../common/summary/summary.dto';
-import { OrderTotalRangeReqDto } from './order-total-range.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { OrderStatus } from '../../../database/schemas/index.js';
+import { SummaryMetric } from '../../../common/summary/summary.dto.js';
+import { OrderTotalRangeReqDto } from './order-total-range.req.dto.js';
 
 export enum OrderValueGroupBy {
   MONTH = 'month',

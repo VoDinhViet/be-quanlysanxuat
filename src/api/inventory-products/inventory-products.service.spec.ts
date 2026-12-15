@@ -1,44 +1,46 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getTableColumns, sql } from 'drizzle-orm';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { inventoryTransactions } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { StockStatus } from '../inventory/inventory.constant';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { inventoryTransactions } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { StockStatus } from '../inventory/inventory.constant.js';
 import {
   balanceByItemSubquery,
   stockStatusCondition,
-} from '../inventory/inventory.query';
-import { InventoryProductsService } from './inventory-products.service';
-import { productLedgerSubquery } from './product-ledger.query';
+} from '../inventory/inventory.query.js';
+import { InventoryProductsService } from './inventory-products.service.js';
+import { productLedgerSubquery } from './product-ledger.query.js';
 
 // Các truy vấn con tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
 // `select` chỉ còn các truy vấn của chính service.
-jest.mock('../inventory/inventory.query', () => ({
-  balanceByItemSubquery: jest.fn(() => ({
+vi.mock('../inventory/inventory.query.js', () => ({
+  balanceByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     onHand: 'on_hand',
   })),
-  openOrderDemandByItemSubquery: jest.fn(() => ({
+  openOrderDemandByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     demand: 'demand',
   })),
-  stockStatusCondition: jest.fn(
-    () => jest.requireActual<{ sql: typeof sql }>('drizzle-orm').sql`true`,
+  stockStatusCondition: vi.fn(
+    async () =>
+      (await vi.importActual<{ sql: typeof sql }>('drizzle-orm')).sql`true`,
   ),
 }));
-jest.mock('../outbound-orders/outbound-orders.query', () => ({
-  outboundHeldQuantityByItemSubquery: jest.fn(() => ({
+vi.mock('../outbound-orders/outbound-orders.query.js', () => ({
+  outboundHeldQuantityByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     heldQuantity: 'held_quantity',
   })),
 }));
-jest.mock('./product-ledger.query', () => ({
-  ...jest.requireActual<object>('./product-ledger.query'),
-  productLedgerSubquery: jest.fn(),
+vi.mock('./product-ledger.query.js', async () => ({
+  ...(await vi.importActual<object>('./product-ledger.query.js')),
+  productLedgerSubquery: vi.fn(),
 }));
 
 const page = (overrides: Record<string, unknown> = {}) => ({
@@ -50,7 +52,7 @@ const page = (overrides: Record<string, unknown> = {}) => ({
 
 describe('InventoryProductsService', () => {
   let service: InventoryProductsService;
-  let mockDb: { select: jest.Mock };
+  let mockDb: { select: Mock };
 
   // `select` theo thứ tự service gọi, mỗi lượt là một kết quả đã chọn trước.
   const queueSelects = (...selectResults: unknown[]) => {
@@ -73,8 +75,8 @@ describe('InventoryProductsService', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    mockDb = { select: jest.fn() };
+    vi.clearAllMocks();
+    mockDb = { select: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventoryProductsService,
@@ -169,7 +171,7 @@ describe('InventoryProductsService', () => {
 
   describe('getProductLedger', () => {
     beforeEach(() => {
-      (productLedgerSubquery as jest.Mock).mockReturnValue({
+      (productLedgerSubquery as Mock).mockReturnValue({
         ...getTableColumns(inventoryTransactions),
         balanceAfter: sql`balance_after`,
       });

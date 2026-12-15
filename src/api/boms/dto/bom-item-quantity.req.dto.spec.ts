@@ -1,9 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import { BomType } from '../../../database/schemas';
-import { CreateBomItemReqDto } from './create-bom-item.req.dto';
-import { UpdateBomItemReqDto } from './update-bom-item.req.dto';
+import { BomType } from '../../../database/schemas/index.js';
+import { CreateBomItemReqDto } from './create-bom-item.req.dto.js';
+import { UpdateBomItemReqDto } from './update-bom-item.req.dto.js';
 
 // Cột `bom_items.quantity` là numeric(12, 6): từ 1.000.000 trở lên Postgres báo tràn số (500).
 describe('BOM item quantity limit', () => {

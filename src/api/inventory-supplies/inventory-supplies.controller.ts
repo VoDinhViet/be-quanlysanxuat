@@ -8,22 +8,22 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto';
-import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto';
-import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto';
-import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto';
-import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto';
-import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto';
-import { InventorySupplyResDto } from './dto/inventory-supply.res.dto';
-import { InventorySupplyImportService } from './inventory-supply-import.service';
-import { InventorySuppliesService } from './inventory-supplies.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto.js';
+import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto.js';
+import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto.js';
+import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto.js';
+import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto.js';
+import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto.js';
+import { InventorySupplyResDto } from './dto/inventory-supply.res.dto.js';
+import { InventorySupplyImportService } from './inventory-supply-import.service.js';
+import { InventorySuppliesService } from './inventory-supplies.service.js';
 
 @ApiTags('Inventory Supplies')
 @Controller('inventory-supplies')

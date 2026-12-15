@@ -1,17 +1,18 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   inventoryBalances,
   InventoryReferenceType,
   inventoryTransactions,
   InventoryTransactionType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { InventoryPostingService } from './inventory-posting.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { InventoryPostingService } from './inventory-posting.service.js';
 
 const receiptId = 'receipt-id';
 const userId = 'user-id';
@@ -26,14 +27,14 @@ const context = {
 describe('InventoryPostingService', () => {
   let service: InventoryPostingService;
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    query: { inventoryTransactions: { findMany: jest.Mock } };
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    query: { inventoryTransactions: { findMany: Mock } };
   };
-  let insertValues: jest.Mock;
-  let setValues: jest.Mock;
-  let updateWhere: jest.Mock;
+  let insertValues: Mock;
+  let setValues: Mock;
+  let updateWhere: Mock;
 
   // `tx.select` theo thứ tự service gọi: một lượt khoá cả phiếu, rồi mỗi dòng đọc lại tồn của mình.
   const queueSelects = (
@@ -80,14 +81,14 @@ describe('InventoryPostingService', () => {
     );
 
   beforeEach(async () => {
-    insertValues = jest.fn().mockResolvedValue(undefined);
-    updateWhere = jest.fn().mockResolvedValue(undefined);
-    setValues = jest.fn(() => ({ where: updateWhere }));
+    insertValues = vi.fn().mockResolvedValue(undefined);
+    updateWhere = vi.fn().mockResolvedValue(undefined);
+    setValues = vi.fn(() => ({ where: updateWhere }));
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertValues })),
-      update: jest.fn(() => ({ set: setValues })),
-      query: { inventoryTransactions: { findMany: jest.fn() } },
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
+      query: { inventoryTransactions: { findMany: vi.fn() } },
     };
 
     const moduleRef = await Test.createTestingModule({

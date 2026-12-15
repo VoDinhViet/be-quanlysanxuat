@@ -1,8 +1,8 @@
 import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { productionJobs } from './production-jobs';
-import { users } from '../identity-access/users';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { productionJobs } from './production-jobs.js';
+import { users } from '../identity-access/users.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** `CREATED`/`STARTED` thay cho `PENDING`/`IN_PROGRESS` vì log ghi hành động, không ghi trạng
  * thái đích. */

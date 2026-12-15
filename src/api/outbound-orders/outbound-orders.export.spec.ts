@@ -2,11 +2,11 @@ import {
   FulfillmentType,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 import {
   OUTBOUND_ORDER_EXPORT_COLUMNS,
   OutboundOrderExport,
-} from './outbound-orders.export';
+} from './outbound-orders.export.js';
 
 const exportedOrder = (
   overrides: Partial<OutboundOrderExport> = {},

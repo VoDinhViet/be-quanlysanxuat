@@ -1,8 +1,8 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 
-import { FileSelect } from '../../../database/schemas';
-import { StringField } from '../../../decorators/field.decorators';
+import { FileSelect } from '../../../database/schemas/index.js';
+import { StringField } from '../../../decorators/field.decorators.js';
 
 /** Đặt ở đây, không phải `file.field.ts` (nơi đó import `FileResDto`) — `FileResDto` sẽ import
  * `FileUrlField` từ đây, import ngược lại sẽ tạo vòng lặp. `toClassOnly` bắt buộc: cùng lý do

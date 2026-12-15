@@ -4,8 +4,8 @@ import type { SQL } from 'drizzle-orm';
 import {
   QualityInspectionDecision,
   QualityInspectionStatus,
-} from '../../database/schemas';
-import { isActiveFailedInspection } from './iqc.predicate';
+} from '../../database/schemas/index.js';
+import { isActiveFailedInspection } from './iqc.predicate.js';
 
 describe('isActiveFailedInspection', () => {
   const rendered = new PgDialect().sqlToQuery(

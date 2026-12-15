@@ -1,39 +1,41 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Workbook } from 'exceljs';
+import ExcelJS from 'exceljs';
 import { sql } from 'drizzle-orm';
+import { vi, type Mock } from 'vitest';
 
-import { EXPORT_ROW_LIMIT, XLSX_MIME } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { InventoryRequisitionType } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
+import { EXPORT_ROW_LIMIT, XLSX_MIME } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { InventoryRequisitionType } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   balanceByItemSubquery,
   stockStatusCondition,
-} from '../inventory/inventory.query';
-import { heldRequisitionLinesSubquery } from '../inventory-requisitions/inventory-requisitions.query';
-import { StockStatus } from '../inventory/inventory.constant';
-import { InventorySuppliesService } from './inventory-supplies.service';
+} from '../inventory/inventory.query.js';
+import { heldRequisitionLinesSubquery } from '../inventory-requisitions/inventory-requisitions.query.js';
+import { StockStatus } from '../inventory/inventory.constant.js';
+import { InventorySuppliesService } from './inventory-supplies.service.js';
 
 // Các truy vấn con tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
 // `select` chỉ còn các truy vấn của chính service.
-jest.mock('../inventory/inventory.query', () => ({
-  balanceByItemSubquery: jest.fn(() => ({
+vi.mock('../inventory/inventory.query.js', () => ({
+  balanceByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     onHand: 'on_hand',
   })),
-  stockStatusCondition: jest.fn(
-    () => jest.requireActual<{ sql: typeof sql }>('drizzle-orm').sql`true`,
+  stockStatusCondition: vi.fn(
+    async () =>
+      (await vi.importActual<{ sql: typeof sql }>('drizzle-orm')).sql`true`,
   ),
 }));
-jest.mock('../inventory/available-quantity.query', () => {
-  const { sql: sqlTag } = jest.requireActual<{ sql: typeof sql }>(
+vi.mock('../inventory/available-quantity.query.js', async () => {
+  const { sql: sqlTag } = await vi.importActual<{ sql: typeof sql }>(
     'drizzle-orm',
   );
   return {
-    stockSqlFragments: jest.fn(() => ({
+    stockSqlFragments: vi.fn(() => ({
       onHandSql: () => sqlTag`on_hand`,
       reservedSql: () => sqlTag`reserved`,
       bomDemandSql: () => sqlTag`bom_demand`,
@@ -41,22 +43,25 @@ jest.mock('../inventory/available-quantity.query', () => {
     })),
   };
 });
-jest.mock('../inventory-requisitions/inventory-requisitions.query', () => {
-  const { sql: sqlTag } = jest.requireActual<{ sql: typeof sql }>(
-    'drizzle-orm',
-  );
-  return {
-    requisitionHeldQuantityByItemSubquery: jest.fn(() => ({
-      itemId: 'item_id',
-    })),
-    remainingBomDemandByItemSubquery: jest.fn(() => ({ itemId: 'item_id' })),
-    heldRequisitionLinesSubquery: jest.fn(() => ({
-      approvedAt: sqlTag`approved_at`,
-      code: sqlTag`code`,
-      quantity: sqlTag`quantity`,
-    })),
-  };
-});
+vi.mock(
+  '../inventory-requisitions/inventory-requisitions.query.js',
+  async () => {
+    const { sql: sqlTag } = await vi.importActual<{ sql: typeof sql }>(
+      'drizzle-orm',
+    );
+    return {
+      requisitionHeldQuantityByItemSubquery: vi.fn(() => ({
+        itemId: 'item_id',
+      })),
+      remainingBomDemandByItemSubquery: vi.fn(() => ({ itemId: 'item_id' })),
+      heldRequisitionLinesSubquery: vi.fn(() => ({
+        approvedAt: sqlTag`approved_at`,
+        code: sqlTag`code`,
+        quantity: sqlTag`quantity`,
+      })),
+    };
+  },
+);
 
 const page = (overrides: Record<string, unknown> = {}) => ({
   limit: 10,
@@ -67,7 +72,7 @@ const page = (overrides: Record<string, unknown> = {}) => ({
 
 describe('InventorySuppliesService', () => {
   let service: InventorySuppliesService;
-  let mockDb: { select: jest.Mock };
+  let mockDb: { select: Mock };
 
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
@@ -92,14 +97,14 @@ describe('InventorySuppliesService', () => {
     for await (const chunk of file.getStream()) {
       chunks.push(chunk as Buffer);
     }
-    const workbook = new Workbook();
+    const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.concat(chunks) as unknown as ArrayBuffer);
     return workbook.worksheets[0];
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    mockDb = { select: jest.fn() };
+    vi.clearAllMocks();
+    mockDb = { select: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventorySuppliesService,

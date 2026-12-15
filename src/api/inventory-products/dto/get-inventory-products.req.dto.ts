@@ -1,10 +1,10 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { StockStatus } from '../../inventory/inventory.constant';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { StockStatus } from '../../inventory/inventory.constant.js';
 import {
   DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetInventoryProductsReqDto extends PageOptionsDto {
   @UUIDFieldOptional({ description: 'Filter theo đúng 1 item' })

@@ -1,14 +1,14 @@
 import { Controller, Get, Query, StreamableFile } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto';
-import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto';
-import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto';
-import { PurchaseLedgerService } from './purchase-ledger.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto.js';
+import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto.js';
+import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto.js';
+import { PurchaseLedgerService } from './purchase-ledger.service.js';
 
 @ApiTags('Purchase Ledger')
 @Controller('purchase-ledger')

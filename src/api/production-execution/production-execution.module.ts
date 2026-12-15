@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 
-import { FilesModule } from '../files/files.module';
-import { OperationsModule } from '../operations/operations.module';
-import { ProductionJobsModule } from '../production-jobs/production-jobs.module';
-import { ProductionExecutionController } from './production-execution.controller';
-import { ProductionExecutionService } from './production-execution.service';
+import { FilesModule } from '../files/files.module.js';
+import { OperationsModule } from '../operations/operations.module.js';
+import { ProductionJobsModule } from '../production-jobs/production-jobs.module.js';
+import { ProductionExecutionController } from './production-execution.controller.js';
+import { ProductionExecutionService } from './production-execution.service.js';
 
 @Module({
   imports: [FilesModule, OperationsModule, ProductionJobsModule],

@@ -3,22 +3,22 @@ import { plainToInstance } from 'class-transformer';
 import { and, count, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
+} from '../../common/utils/document-sequence.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
   startOfVnDay,
   vnDateOf,
   vnZone,
-} from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
@@ -34,21 +34,21 @@ import {
   productionJobs,
   ProductionJobStatus,
   productionOrders,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query';
-import { CreateInventoryRequisitionItemReqDto } from './dto/create-inventory-requisition-item.req.dto';
-import { CreateInventoryRequisitionReqDto } from './dto/create-inventory-requisition.req.dto';
-import { GetInventoryRequisitionsReqDto } from './dto/get-inventory-requisitions.req.dto';
-import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto';
-import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto';
-import { RejectInventoryRequisitionReqDto } from './dto/reject-inventory-requisition.req.dto';
-import { UpdateInventoryRequisitionReqDto } from './dto/update-inventory-requisition.req.dto';
-import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
+import { CreateInventoryRequisitionItemReqDto } from './dto/create-inventory-requisition-item.req.dto.js';
+import { CreateInventoryRequisitionReqDto } from './dto/create-inventory-requisition.req.dto.js';
+import { GetInventoryRequisitionsReqDto } from './dto/get-inventory-requisitions.req.dto.js';
+import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto.js';
+import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto.js';
+import { RejectInventoryRequisitionReqDto } from './dto/reject-inventory-requisition.req.dto.js';
+import { UpdateInventoryRequisitionReqDto } from './dto/update-inventory-requisition.req.dto.js';
+import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import {
   getIssuedQuantities,
   getReservedQuantities,
-} from './inventory-requisitions.query';
+} from './inventory-requisitions.query.js';
 
 /**
  * Phiếu lãnh vật tư — chứng từ duy nhất đưa SUPPLY ra khỏi kho cho sản xuất. Phần đọc (tab chi tiết

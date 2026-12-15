@@ -1,8 +1,8 @@
 import type { Type } from '@nestjs/common';
 import type { z } from 'zod';
 
-import type { McpDomain } from '../mcp.constant';
-import type { HandlerArg } from './handler-args';
+import type { McpDomain } from '../mcp.constant.js';
+import type { HandlerArg } from './handler-args.js';
 
 export interface McpTool {
   name: string;

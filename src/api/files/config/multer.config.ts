@@ -1,8 +1,8 @@
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { memoryStorage } from 'multer';
 
-import uploadConfig from '../../../config/upload.config';
-import type { UploadConfig } from '../../../config/upload-config.type';
+import uploadConfig from '../../../config/upload.config.js';
+import type { UploadConfig } from '../../../config/upload-config.type.js';
 
 /**
  * Buffers the upload fully in memory instead of writing straight to disk — `FilesService` needs

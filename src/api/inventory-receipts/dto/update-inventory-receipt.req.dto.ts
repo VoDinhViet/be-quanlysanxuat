@@ -1,4 +1,4 @@
-import { InventoryReceiptType } from '../../../database/schemas';
+import { InventoryReceiptType } from '../../../database/schemas/index.js';
 import {
   BooleanFieldOptional,
   ClassField,
@@ -6,8 +6,8 @@ import {
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { InventoryReceiptItemReqDto } from './inventory-receipt-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { InventoryReceiptItemReqDto } from './inventory-receipt-item.req.dto.js';
 
 export class UpdateInventoryReceiptReqDto {
   @EnumFieldOptional(() => InventoryReceiptType)

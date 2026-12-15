@@ -1,41 +1,42 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
-import { PurchaseQuotationsController } from './purchase-quotations.controller';
-import { PurchaseQuotationsService } from './purchase-quotations.service';
-import { PurchaseQuotationsSummaryService } from './purchase-quotations-summary.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { PurchaseQuotationsController } from './purchase-quotations.controller.js';
+import { PurchaseQuotationsService } from './purchase-quotations.service.js';
+import { PurchaseQuotationsSummaryService } from './purchase-quotations-summary.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../purchase-orders/purchase-orders.service', () => ({
+// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));
 
 describe('PurchaseQuotationsController', () => {
   let controller: PurchaseQuotationsController;
-  let quotationsService: Record<string, jest.Mock>;
-  let notesService: { getChainNotesFromQuotation: jest.Mock };
-  let summaryService: { getStatusStats: jest.Mock };
+  let quotationsService: Record<string, Mock>;
+  let notesService: { getChainNotesFromQuotation: Mock };
+  let summaryService: { getStatusStats: Mock };
   const caller = { userId: 'caller-user-id' } as never;
   const quotationId = 'quotation-id';
 
   beforeEach(async () => {
     quotationsService = {
-      getQuotations: jest.fn(),
-      getLastPurchases: jest.fn(),
-      getQuotation: jest.fn(),
-      getQuotationComparison: jest.fn(),
-      createQuotation: jest.fn(),
-      updateQuotation: jest.fn(),
-      deleteQuotation: jest.fn(),
-      sendQuotation: jest.fn(),
-      approveQuotation: jest.fn(),
-      rejectQuotation: jest.fn(),
-      cancelQuotation: jest.fn(),
+      getQuotations: vi.fn(),
+      getLastPurchases: vi.fn(),
+      getQuotation: vi.fn(),
+      getQuotationComparison: vi.fn(),
+      createQuotation: vi.fn(),
+      updateQuotation: vi.fn(),
+      deleteQuotation: vi.fn(),
+      sendQuotation: vi.fn(),
+      approveQuotation: vi.fn(),
+      rejectQuotation: vi.fn(),
+      cancelQuotation: vi.fn(),
     };
-    notesService = { getChainNotesFromQuotation: jest.fn() };
-    summaryService = { getStatusStats: jest.fn() };
+    notesService = { getChainNotesFromQuotation: vi.fn() };
+    summaryService = { getStatusStats: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [PurchaseQuotationsController],

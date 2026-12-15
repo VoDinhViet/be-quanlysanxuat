@@ -10,18 +10,18 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CreateInventoryAdjustmentReqDto } from './dto/create-inventory-adjustment.req.dto';
-import { GetInventoryAdjustmentsReqDto } from './dto/get-inventory-adjustments.req.dto';
-import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto';
-import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto';
-import { UpdateInventoryAdjustmentReqDto } from './dto/update-inventory-adjustment.req.dto';
-import { InventoryAdjustmentsService } from './inventory-adjustments.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CreateInventoryAdjustmentReqDto } from './dto/create-inventory-adjustment.req.dto.js';
+import { GetInventoryAdjustmentsReqDto } from './dto/get-inventory-adjustments.req.dto.js';
+import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto.js';
+import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto.js';
+import { UpdateInventoryAdjustmentReqDto } from './dto/update-inventory-adjustment.req.dto.js';
+import { InventoryAdjustmentsService } from './inventory-adjustments.service.js';
 
 @ApiTags('Inventory Adjustments')
 @Controller('inventory-adjustments')

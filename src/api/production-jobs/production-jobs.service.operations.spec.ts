@@ -1,36 +1,37 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OperationType,
   productionJobOperations,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service';
-import { UsersService } from '../users/users.service';
-import { ProductionJobsService } from './production-jobs.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
+import { UsersService } from '../users/users.service.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../purchase-requests/purchase-requests.service', () => ({
+vi.mock('../purchase-requests/purchase-requests.service.js', () => ({
   PurchaseRequestsService: class {},
 }));
-jest.mock('../users/users.service', () => ({ UsersService: class {} }));
-jest.mock('../oqc/oqc.query', () => ({ getOqcRequestableQuantity: jest.fn() }));
-jest.mock('../inventory/available-quantity.query', () => ({
-  availableQuantityByItemSubquery: jest.fn(),
-  getAvailableQuantities: jest.fn(),
+vi.mock('../users/users.service.js', () => ({ UsersService: class {} }));
+vi.mock('../oqc/oqc.query.js', () => ({ getOqcRequestableQuantity: vi.fn() }));
+vi.mock('../inventory/available-quantity.query.js', () => ({
+  availableQuantityByItemSubquery: vi.fn(),
+  getAvailableQuantities: vi.fn(),
 }));
-jest.mock('./production-job-snapshot.query', () => ({
-  createJobSnapshot: jest.fn(),
-  clearJobSnapshot: jest.fn(),
+vi.mock('./production-job-snapshot.query.js', () => ({
+  createJobSnapshot: vi.fn(),
+  clearJobSnapshot: vi.fn(),
 }));
 
 const jobId = 'job-id';
@@ -83,18 +84,18 @@ const jobOperation = (overrides: Record<string, unknown> = {}) => ({
 describe('ProductionJobsService operations', () => {
   let service: ProductionJobsService;
   let mockDb: {
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
     query: {
-      productionJobs: { findFirst: jest.Mock };
-      productionJobOperations: { findMany: jest.Mock };
+      productionJobs: { findFirst: Mock };
+      productionJobOperations: { findMany: Mock };
     };
   };
-  let setValues: jest.Mock;
-  let returning: jest.Mock;
-  let txUpdate: jest.Mock;
-  let txSetValues: jest.Mock;
+  let setValues: Mock;
+  let returning: Mock;
+  let txUpdate: Mock;
+  let txSetValues: Mock;
 
   const jobWithStatus = (status: ProductionJobStatus) =>
     mockDb.query.productionJobs.findFirst.mockResolvedValue({
@@ -112,20 +113,20 @@ describe('ProductionJobsService operations', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    returning = jest.fn().mockResolvedValue([{ id: 'job-operation-1' }]);
-    setValues = jest.fn(() => ({ where: () => ({ returning }) }));
-    txSetValues = jest.fn(() => ({ where: jest.fn() }));
-    txUpdate = jest.fn(() => ({ set: txSetValues }));
+    vi.clearAllMocks();
+    returning = vi.fn().mockResolvedValue([{ id: 'job-operation-1' }]);
+    setValues = vi.fn(() => ({ where: () => ({ returning }) }));
+    txSetValues = vi.fn(() => ({ where: vi.fn() }));
+    txUpdate = vi.fn(() => ({ set: txSetValues }));
     mockDb = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback({ update: txUpdate, query: mockDb.query }),
       ),
       query: {
-        productionJobs: { findFirst: jest.fn() },
-        productionJobOperations: { findMany: jest.fn() },
+        productionJobs: { findFirst: vi.fn() },
+        productionJobOperations: { findMany: vi.fn() },
       },
     };
 

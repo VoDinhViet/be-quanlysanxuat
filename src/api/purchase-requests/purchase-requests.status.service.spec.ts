@@ -1,20 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PurchaseRequestStatus,
   purchaseRequestItems,
   purchaseRequests,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseRequestsService } from './purchase-requests.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -31,23 +32,23 @@ const {
 
 describe('PurchaseRequestsService status flow and edit gates', () => {
   let service: PurchaseRequestsService;
-  let updatedValues: jest.Mock;
+  let updatedValues: Mock;
   let updatedRequests: unknown[];
-  let deleteWhere: jest.Mock;
+  let deleteWhere: Mock;
   let tx: {
-    update: jest.Mock;
-    delete: jest.Mock;
-    select: jest.Mock;
+    update: Mock;
+    delete: Mock;
+    select: Mock;
     query: {
-      purchaseRequests: { findFirst: jest.Mock };
-      purchaseRequestItems: { findFirst: jest.Mock };
+      purchaseRequests: { findFirst: Mock };
+      purchaseRequestItems: { findFirst: Mock };
     };
   };
   let mockDb: {
-    update: jest.Mock;
-    delete: jest.Mock;
-    transaction: jest.Mock;
-    query: { purchaseRequests: { findFirst: jest.Mock } };
+    update: Mock;
+    delete: Mock;
+    transaction: Mock;
+    query: { purchaseRequests: { findFirst: Mock } };
   };
 
   const errorOf = async (promise: Promise<unknown>) => {
@@ -85,38 +86,38 @@ describe('PurchaseRequestsService status flow and edit gates', () => {
     updatedValues = chainableMock(updatedRequests);
     deleteWhere = chainableMock(undefined);
     tx = {
-      update: jest.fn(() => ({ set: updatedValues })),
-      delete: jest.fn(() => ({ where: deleteWhere })),
-      select: jest.fn(),
+      update: vi.fn(() => ({ set: updatedValues })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
+      select: vi.fn(),
       query: {
-        purchaseRequests: { findFirst: jest.fn() },
+        purchaseRequests: { findFirst: vi.fn() },
         purchaseRequestItems: {
-          findFirst: jest.fn().mockResolvedValue({ id: purchaseRequestItemId }),
+          findFirst: vi.fn().mockResolvedValue({ id: purchaseRequestItemId }),
         },
       },
     };
     mockDb = {
-      update: jest.fn(() => ({ set: updatedValues })),
-      delete: jest.fn(() => ({ where: deleteWhere })),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      update: vi.fn(() => ({ set: updatedValues })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
-      query: { purchaseRequests: { findFirst: jest.fn() } },
+      query: { purchaseRequests: { findFirst: vi.fn() } },
     };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         PurchaseRequestsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: PdfRendererService, useValue: { render: jest.fn() } },
+        { provide: PdfRendererService, useValue: { render: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(PurchaseRequestsService);
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
-    jest.useRealTimers();
+    vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   describe('sendPurchaseRequest', () => {
@@ -124,7 +125,7 @@ describe('PurchaseRequestsService status flow and edit gates', () => {
       'sends a %s request and records the sender',
       async (status) => {
         storedStatus(status);
-        jest.useFakeTimers().setSystemTime(new Date('2026-12-01T03:00:00Z'));
+        vi.useFakeTimers().setSystemTime(new Date('2026-12-01T03:00:00Z'));
 
         await service.sendPurchaseRequest(purchaseRequestId, userId);
 
@@ -186,7 +187,7 @@ describe('PurchaseRequestsService status flow and edit gates', () => {
   describe('approvePurchaseRequest', () => {
     it('approves a pending request and records the approver', async () => {
       storedStatus(PENDING);
-      jest.useFakeTimers().setSystemTime(new Date('2026-12-02T03:00:00Z'));
+      vi.useFakeTimers().setSystemTime(new Date('2026-12-02T03:00:00Z'));
 
       await service.approvePurchaseRequest(purchaseRequestId, userId);
 
@@ -245,7 +246,7 @@ describe('PurchaseRequestsService status flow and edit gates', () => {
   describe('rejectPurchaseRequest', () => {
     it('rejects a pending request with the reason and the rejecter', async () => {
       storedStatus(PENDING);
-      jest.useFakeTimers().setSystemTime(new Date('2026-12-02T04:00:00Z'));
+      vi.useFakeTimers().setSystemTime(new Date('2026-12-02T04:00:00Z'));
 
       await service.rejectPurchaseRequest(
         purchaseRequestId,

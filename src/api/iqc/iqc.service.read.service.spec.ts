@@ -1,30 +1,31 @@
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcResult,
   QualityEvidenceKind,
   QualityInspectionStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service';
-import { IQC_EXPORT_COLUMNS } from './iqc.export';
-import { IqcService } from './iqc.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service.js';
+import { IQC_EXPORT_COLUMNS } from './iqc.export.js';
+import { IqcService } from './iqc.service.js';
 
-jest.mock('../supplier-returns/supplier-returns.service', () => ({
+vi.mock('../supplier-returns/supplier-returns.service.js', () => ({
   SupplierReturnsService: class {},
 }));
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
-jest.mock('../../common/utils/excel', () => ({
-  ...jest.requireActual<object>('../../common/utils/excel'),
-  buildXlsxBuffer: jest.fn(),
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
+vi.mock('../../common/utils/excel.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/excel.js')),
+  buildXlsxBuffer: vi.fn(),
 }));
 
 const errorOf = async (promise: Promise<unknown>) => {
@@ -43,22 +44,22 @@ const errorOf = async (promise: Promise<unknown>) => {
 describe('IqcService read', () => {
   let service: IqcService;
   let mockDb: {
-    select: jest.Mock;
+    select: Mock;
     query: {
-      qualityInspectionResults: { findFirst: jest.Mock };
-      supplierReturns: { findFirst: jest.Mock };
+      qualityInspectionResults: { findFirst: Mock };
+      supplierReturns: { findFirst: Mock };
     };
   };
 
   const iqcId = 'iqc-id';
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockDb = {
-      select: jest.fn(),
+      select: vi.fn(),
       query: {
-        qualityInspectionResults: { findFirst: jest.fn() },
-        supplierReturns: { findFirst: jest.fn() },
+        qualityInspectionResults: { findFirst: vi.fn() },
+        supplierReturns: { findFirst: vi.fn() },
       },
     };
 
@@ -290,7 +291,7 @@ describe('IqcService read', () => {
       const exportedRows = [{ code: 'IQC-2026-00001' }];
       const buffer = Buffer.from('xlsx');
       mockDb.select.mockReturnValueOnce(chainable(exportedRows));
-      jest.mocked(buildXlsxBuffer).mockResolvedValue(buffer);
+      vi.mocked(buildXlsxBuffer).mockResolvedValue(buffer);
 
       const file = await service.exportIqc({});
 

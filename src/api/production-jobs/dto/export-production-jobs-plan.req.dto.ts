@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { ArrayMinSize, IsArray, IsDefined } from 'class-validator';
-import { UUIDField } from '../../../decorators/field.decorators';
+import { UUIDField } from '../../../decorators/field.decorators.js';
 
 export class ExportProductionJobsPlanReqDto {
   @Transform(({ value }: { value: unknown }) => {

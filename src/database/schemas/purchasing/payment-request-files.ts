@@ -1,8 +1,8 @@
 import { index, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { paymentRequests } from './payment-requests';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { paymentRequests } from './payment-requests.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh/file đính kèm của yêu cầu thanh toán; thêm/bớt được ở mọi trạng thái trừ `CANCELLED`.

@@ -6,9 +6,9 @@ import {
   HealthCheckService,
 } from '@nestjs/terminus';
 
-import { Public } from '../../decorators/public.decorator';
-import { DatabaseHealthIndicator } from './indicators/database.health';
-import { RedisHealthIndicator } from './indicators/redis.health';
+import { Public } from '../../decorators/public.decorator.js';
+import { DatabaseHealthIndicator } from './indicators/database.health.js';
+import { RedisHealthIndicator } from './indicators/redis.health.js';
 
 @ApiTags('Health')
 @Controller('health')

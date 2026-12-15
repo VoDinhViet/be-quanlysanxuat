@@ -1,11 +1,11 @@
 import {
   DEFAULT_PAGE_LIMIT,
   MAX_PAGE_LIMIT,
-} from '../../../constants/app.constant';
+} from '../../../constants/app.constant.js';
 import {
   NumberFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class PageOptionsDto {
   @StringFieldOptional()

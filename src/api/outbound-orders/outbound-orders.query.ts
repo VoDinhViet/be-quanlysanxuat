@@ -1,7 +1,7 @@
 import { and, eq, exists, inArray, ne, or, sql } from 'drizzle-orm';
 
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   items,
   OrderItemStatus,
@@ -11,8 +11,8 @@ import {
   outboundOrderItems,
   outboundOrders,
   OutboundOrderStatus,
-} from '../../database/schemas';
-import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query';
+} from '../../database/schemas/index.js';
+import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query.js';
 
 // Ba trạng thái DO đang giữ chỗ thành phẩm — giữ ngay từ lúc tạo (`DRAFT`);
 // `DELIVERED`/`REJECTED`/`CANCELLED` hết giữ.

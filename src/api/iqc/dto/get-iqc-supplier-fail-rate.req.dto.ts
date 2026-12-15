@@ -1,11 +1,11 @@
-import { SUMMARY_MAX_DAYS } from '../../../common/summary/summary.constant';
-import { LimitReqDto } from '../../../common/summary/summary.dto';
-import { NumberFieldOptional } from '../../../decorators/field.decorators';
+import { SUMMARY_MAX_DAYS } from '../../../common/summary/summary.constant.js';
+import { LimitReqDto } from '../../../common/summary/summary.dto.js';
+import { NumberFieldOptional } from '../../../decorators/field.decorators.js';
 import {
   DEFAULT_FAIL_RATE_SINCE_DAYS,
   DEFAULT_MIN_INSPECTIONS,
   MAX_MIN_INSPECTIONS,
-} from '../iqc-summary.constant';
+} from '../iqc-summary.constant.js';
 
 export class GetIqcSupplierFailRateReqDto extends LimitReqDto {
   @NumberFieldOptional({

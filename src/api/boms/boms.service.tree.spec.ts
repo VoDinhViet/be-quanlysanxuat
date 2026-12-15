@@ -1,13 +1,18 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { BomType, ItemType, OperationType } from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { UnitsService } from '../units/units.service';
-import { BomsService } from './boms.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import {
+  BomType,
+  ItemType,
+  OperationType,
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { UnitsService } from '../units/units.service.js';
+import { BomsService } from './boms.service.js';
 
 const itemId = 'fg-item-id';
 const bomId = 'bom-id';
@@ -50,8 +55,8 @@ const stepOf = (bomItemId: string, id: string, sortOrder: number) => ({
 describe('BomsService.getBomItems', () => {
   let service: BomsService;
   let mockDb: {
-    query: { items: { findFirst: jest.Mock }; boms: { findFirst: jest.Mock } };
-    select: jest.Mock;
+    query: { items: { findFirst: Mock }; boms: { findFirst: Mock } };
+    select: Mock;
   };
 
   const stubTree = (activeBomItems: unknown[], steps: unknown[] = []) => {
@@ -65,13 +70,13 @@ describe('BomsService.getBomItems', () => {
     mockDb = {
       query: {
         items: {
-          findFirst: jest
+          findFirst: vi
             .fn()
             .mockResolvedValue({ id: itemId, type: ItemType.FG }),
         },
-        boms: { findFirst: jest.fn() },
+        boms: { findFirst: vi.fn() },
       },
-      select: jest.fn(),
+      select: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

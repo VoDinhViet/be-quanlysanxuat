@@ -12,9 +12,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { users } from '../identity-access/users';
-import { purchaseOrders } from './purchase-orders';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { users } from '../identity-access/users.js';
+import { purchaseOrders } from './purchase-orders.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 // PH-134: DRAFT (người mua rà soát) → PENDING (đã đề nghị, chờ kế toán) → PAID; kế toán có thể trả về
 // REJECTED để người mua sửa rồi đề nghị lại; DRAFT/PENDING/REJECTED đều hủy được.

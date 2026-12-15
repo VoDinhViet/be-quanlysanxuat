@@ -1,12 +1,12 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
-import { StorageDriver } from '../config/upload-config.type';
-import uploadConfig from '../config/upload.config';
-import { AllConfigType } from '../config/config.type';
-import { LocalDiskStorageProvider } from './providers/local-disk.storage-provider';
-import { STORAGE_PROVIDER } from './storage.constants';
-import type { StorageProvider } from './storage-provider.interface';
+import { StorageDriver } from '../config/upload-config.type.js';
+import uploadConfig from '../config/upload.config.js';
+import { AllConfigType } from '../config/config.type.js';
+import { LocalDiskStorageProvider } from './providers/local-disk.storage-provider.js';
+import { STORAGE_PROVIDER } from './storage.constants.js';
+import type { StorageProvider } from './storage-provider.interface.js';
 
 @Global()
 @Module({

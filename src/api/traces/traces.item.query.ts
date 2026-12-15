@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { asNumber, asText } from '../../common/summary/summary.sql';
-import type { DbTransaction } from '../../database/database.type';
+import { asNumber, asText } from '../../common/summary/summary.sql.js';
+import type { DbTransaction } from '../../database/database.type.js';
 import {
   bomItems,
   bomOperations,
@@ -15,11 +15,15 @@ import {
   purchaseRequestItems,
   purchaseRequests,
   PurchaseRequestStatus,
-} from '../../database/schemas';
-import { isOpenPurchaseOrder } from '../purchase-orders/purchase-orders.predicate';
-import { BOM_TREE_LIMIT, TRACE_STEP_LIMIT, TraceStep } from './traces.constant';
-import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query';
-import type { TraceStepRow } from './traces.shared.query';
+} from '../../database/schemas/index.js';
+import { isOpenPurchaseOrder } from '../purchase-orders/purchase-orders.predicate.js';
+import {
+  BOM_TREE_LIMIT,
+  TRACE_STEP_LIMIT,
+  TraceStep,
+} from './traces.constant.js';
+import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query.js';
+import type { TraceStepRow } from './traces.shared.query.js';
 
 // Một mã có thể có nhiều revision; truy vết chỉ lấy vài revision mới nhất
 const MAX_MATCHED_ITEMS = 3;

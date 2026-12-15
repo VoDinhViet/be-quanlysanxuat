@@ -16,24 +16,24 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { hasFields } from '../../common/utils/object';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
+} from '../../common/utils/document-sequence.js';
+import { hasFields } from '../../common/utils/object.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
   startOfVnDay,
   vnToday,
   vnZone,
-} from '../../common/utils/time';
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/time.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   files,
   ItemType,
@@ -53,32 +53,32 @@ import {
   purchaseRequests,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query.js';
 import {
   onHandQuantityByItemSubquery,
   itemStockColumns,
   jobIssueDemandSubquery,
-} from '../inventory/item-stock.query';
-import { purchaseRequestSource } from '../inventory-receipts/inventory-receipts.query';
-import { CreatePurchaseRequestItemsReqDto } from './dto/create-purchase-request-items.req.dto';
-import { CreatePurchaseRequestItemReqDto } from './dto/create-purchase-request-item.req.dto';
-import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.dto';
-import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto';
-import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto';
-import { PurchaseRequestResDto } from './dto/purchase-request.res.dto';
-import { RejectPurchaseRequestReqDto } from './dto/reject-purchase-request.req.dto';
-import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-item.req.dto';
-import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto';
-import { UpdatePurchaseRequestNeededDateReqDto } from './dto/update-purchase-request-needed-date.req.dto';
-import { UpdatePurchaseRequestNoteReqDto } from './dto/update-purchase-request-note.req.dto';
-import { CreateShortageRequestInput } from './types/shortage-request.type';
+} from '../inventory/item-stock.query.js';
+import { purchaseRequestSource } from '../inventory-receipts/inventory-receipts.query.js';
+import { CreatePurchaseRequestItemsReqDto } from './dto/create-purchase-request-items.req.dto.js';
+import { CreatePurchaseRequestItemReqDto } from './dto/create-purchase-request-item.req.dto.js';
+import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.dto.js';
+import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
+import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
+import { PurchaseRequestResDto } from './dto/purchase-request.res.dto.js';
+import { RejectPurchaseRequestReqDto } from './dto/reject-purchase-request.req.dto.js';
+import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-item.req.dto.js';
+import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto.js';
+import { UpdatePurchaseRequestNeededDateReqDto } from './dto/update-purchase-request-needed-date.req.dto.js';
+import { UpdatePurchaseRequestNoteReqDto } from './dto/update-purchase-request-note.req.dto.js';
+import { CreateShortageRequestInput } from './types/shortage-request.type.js';
 
 /** Đưa `productionOrder.order.buyerPoNo` lên `productionOrder.buyerPoNo` cho ref DTO phẳng. */
 function flattenBuyerPoNo(purchaseRequest: {

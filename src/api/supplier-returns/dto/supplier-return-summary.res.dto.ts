@@ -4,7 +4,7 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class SupplierReturnSummaryResDto {

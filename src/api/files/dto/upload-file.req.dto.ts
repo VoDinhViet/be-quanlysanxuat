@@ -1,5 +1,5 @@
-import { UploadType } from '../../../database/schemas';
-import { EnumField } from '../../../decorators/field.decorators';
+import { UploadType } from '../../../database/schemas/index.js';
+import { EnumField } from '../../../decorators/field.decorators.js';
 
 export class UploadFileReqDto {
   @EnumField(() => UploadType, {

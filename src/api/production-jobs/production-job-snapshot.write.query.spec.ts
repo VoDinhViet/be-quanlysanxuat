@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import {
   productionJobBomItems,
   productionJobIssues,
@@ -5,15 +7,15 @@ import {
   productionJobOperations,
   productionJobs,
   productionJobUnits,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   clearJobSnapshot,
   createJobSnapshot,
   dimensionKey,
   getOrCreateJobItemIds,
   getOrCreateJobUnitIds,
-} from './production-job-snapshot.query';
+} from './production-job-snapshot.query.js';
 
 const chain = (result: unknown): object => chainable(result) as object;
 
@@ -121,20 +123,20 @@ function buildDb(selectResults: unknown[][]) {
   const deletes: unknown[] = [];
 
   const db = {
-    select: jest.fn(() => chain(queue.shift())),
-    insert: jest.fn((table: unknown) => ({
-      values: jest.fn((values: unknown) => {
+    select: vi.fn(() => chain(queue.shift())),
+    insert: vi.fn((table: unknown) => ({
+      values: vi.fn((values: unknown) => {
         inserts.push({ table, values });
         return chain(undefined);
       }),
     })),
-    update: jest.fn((table: unknown) => ({
-      set: jest.fn((values: unknown) => {
+    update: vi.fn((table: unknown) => ({
+      set: vi.fn((values: unknown) => {
         updates.push({ table, values });
         return chain(undefined);
       }),
     })),
-    delete: jest.fn((table: unknown) => {
+    delete: vi.fn((table: unknown) => {
       deletes.push(table);
       return chain(undefined);
     }),
@@ -142,8 +144,7 @@ function buildDb(selectResults: unknown[][]) {
 
   const insertedInto = (table: unknown) =>
     inserts.find((insert) => insert.table === table)?.values as
-      | Record<string, unknown>[]
-      | undefined;
+      Record<string, unknown>[] | undefined;
 
   return {
     db: db as never,

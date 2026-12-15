@@ -1,6 +1,6 @@
 import { registerAs } from '@nestjs/config';
-import { AppConfig } from './app-config.type';
-import validateConfig from '../utils/validate-config';
+import { AppConfig } from './app-config.type.js';
+import validateConfig from '../utils/validate-config.js';
 import {
   IsEnum,
   IsInt,
@@ -11,7 +11,7 @@ import {
   Min,
 } from 'class-validator';
 
-import { Environment } from '../constants/app.constant';
+import { Environment } from '../constants/app.constant.js';
 
 class EnvironmentVariablesValidator {
   @IsEnum(Environment)

@@ -1,25 +1,26 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { InventoryAdjustmentsController } from './inventory-adjustments.controller';
-import { InventoryAdjustmentsService } from './inventory-adjustments.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { InventoryAdjustmentsController } from './inventory-adjustments.controller.js';
+import { InventoryAdjustmentsService } from './inventory-adjustments.service.js';
 
 describe('InventoryAdjustmentsController', () => {
   let controller: InventoryAdjustmentsController;
-  let service: Record<string, jest.Mock>;
+  let service: Record<string, Mock>;
   const caller = { userId: 'caller-user-id' } as never;
   const adjustmentId = 'adjustment-id';
 
   beforeEach(async () => {
     service = {
-      getInventoryAdjustments: jest.fn(),
-      getInventoryAdjustment: jest.fn(),
-      createInventoryAdjustment: jest.fn(),
-      updateInventoryAdjustment: jest.fn(),
-      deleteInventoryAdjustment: jest.fn(),
-      postInventoryAdjustment: jest.fn(),
-      cancelInventoryAdjustment: jest.fn(),
+      getInventoryAdjustments: vi.fn(),
+      getInventoryAdjustment: vi.fn(),
+      createInventoryAdjustment: vi.fn(),
+      updateInventoryAdjustment: vi.fn(),
+      deleteInventoryAdjustment: vi.fn(),
+      postInventoryAdjustment: vi.fn(),
+      cancelInventoryAdjustment: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

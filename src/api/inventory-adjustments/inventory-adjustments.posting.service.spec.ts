@@ -1,10 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { generateDocumentCode } from '../../common/utils/document-sequence';
-import { vnToday } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
+import { vnToday } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryAdjustmentReason,
   InventoryAdjustmentType,
@@ -13,15 +14,15 @@ import {
   InventoryTransactionType,
   inventoryAdjustmentItems,
   inventoryAdjustments,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { InventoryAdjustmentsService } from './inventory-adjustments.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { InventoryAdjustmentsService } from './inventory-adjustments.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const adjustmentId = 'adjustment-id';
@@ -53,42 +54,42 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 describe('InventoryAdjustmentsService posting', () => {
   let service: InventoryAdjustmentsService;
-  let postDocument: jest.Mock;
-  let reverseDocument: jest.Mock;
-  let findLines: jest.Mock;
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
+  let postDocument: Mock;
+  let reverseDocument: Mock;
+  let findLines: Mock;
+  let setValues: Mock;
+  let insertValues: Mock;
   let tx: {
-    select: jest.Mock;
-    update: jest.Mock;
-    insert: jest.Mock;
-    query: { inventoryAdjustmentItems: { findMany: jest.Mock } };
+    select: Mock;
+    update: Mock;
+    insert: Mock;
+    query: { inventoryAdjustmentItems: { findMany: Mock } };
   };
-  let mockDb: { transaction: jest.Mock };
+  let mockDb: { transaction: Mock };
 
   const lockAdjustment = (adjustment: unknown) =>
     tx.select.mockReturnValue(chainable(adjustment ? [adjustment] : []));
 
   beforeEach(async () => {
-    postDocument = jest.fn().mockResolvedValue(undefined);
-    reverseDocument = jest.fn().mockResolvedValue(undefined);
-    findLines = jest.fn().mockResolvedValue([]);
+    postDocument = vi.fn().mockResolvedValue(undefined);
+    reverseDocument = vi.fn().mockResolvedValue(undefined);
+    findLines = vi.fn().mockResolvedValue([]);
     setValues = chainableMock(undefined);
     insertValues = chainableMock([{ id: adjustmentId, code: 'PDC-2026-0001' }]);
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
       query: { inventoryAdjustmentItems: { findMany: findLines } },
     };
     lockAdjustment(storedAdjustment());
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    (generateDocumentCode as jest.Mock).mockReset();
-    (generateDocumentCode as jest.Mock).mockResolvedValue('PDC-2026-0001');
+    (generateDocumentCode as Mock).mockReset();
+    (generateDocumentCode as Mock).mockResolvedValue('PDC-2026-0001');
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -331,7 +332,7 @@ describe('InventoryAdjustmentsService posting', () => {
     it('numbers the document by the Vietnam year of its date', async () => {
       await service.createPostedAdjustment(tx as never, input, userId);
 
-      expect((generateDocumentCode as jest.Mock).mock.calls[0]).toEqual([
+      expect((generateDocumentCode as Mock).mock.calls[0]).toEqual([
         tx,
         'INVENTORY_ADJUSTMENT',
         2027,

@@ -4,19 +4,20 @@ import { Test } from '@nestjs/testing';
 import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { chainable } from '../../test-utils/chainable-mock';
-import { ProductionJobPdfService } from './production-job-pdf.service';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { ProductionJobPdfService } from './production-job-pdf.service.js';
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -62,9 +63,9 @@ type StoredData = {
 
 describe('ProductionJobPdfService', () => {
   let service: ProductionJobPdfService;
-  let selectMock: jest.Mock;
-  let findCreationLog: jest.Mock;
-  let renderPdf: jest.Mock;
+  let selectMock: Mock;
+  let findCreationLog: Mock;
+  let renderPdf: Mock;
   let uploadDir: string;
   let tempRoot: string;
 
@@ -108,9 +109,9 @@ describe('ProductionJobPdfService', () => {
   });
 
   beforeEach(async () => {
-    selectMock = jest.fn();
-    findCreationLog = jest.fn();
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
+    selectMock = vi.fn();
+    findCreationLog = vi.fn();
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -125,7 +126,7 @@ describe('ProductionJobPdfService', () => {
         { provide: PdfRendererService, useValue: { render: renderPdf } },
         {
           provide: ConfigService,
-          useValue: { getOrThrow: jest.fn(() => uploadDir) },
+          useValue: { getOrThrow: vi.fn(() => uploadDir) },
         },
       ],
     }).compile();
@@ -134,7 +135,7 @@ describe('ProductionJobPdfService', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('rejects an unknown job with 404 E082 and renders nothing', async () => {
@@ -340,7 +341,7 @@ describe('ProductionJobPdfService', () => {
     });
 
     it('leaves the frame blank without a warning when the file is missing from disk', async () => {
-      const warn = jest.spyOn(Logger.prototype, 'warn');
+      const warn = vi.spyOn(Logger.prototype, 'warn');
       store({
         job: storedJob({
           imageStorageKey: 'missing.png',
@@ -356,7 +357,9 @@ describe('ProductionJobPdfService', () => {
     });
 
     it('leaves the frame blank and still renders when the path cannot be read for another reason, logging a warning', async () => {
-      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
       await mkdir(join(uploadDir, 'a-directory'), { recursive: true });
       store({
         job: storedJob({

@@ -7,9 +7,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { suppliers } from '../suppliers/suppliers';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { suppliers } from '../suppliers/suppliers.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Vừa là trạng thái chứng từ vừa là tiến độ nhận hàng, không tách cột `progress` riêng.

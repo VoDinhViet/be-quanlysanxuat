@@ -1,12 +1,12 @@
-import { InventoryRequisitionType } from '../../../database/schemas';
+import { InventoryRequisitionType } from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateField,
   EnumField,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { CreateInventoryRequisitionItemReqDto } from './create-inventory-requisition-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { CreateInventoryRequisitionItemReqDto } from './create-inventory-requisition-item.req.dto.js';
 
 export class CreateInventoryRequisitionReqDto {
   @DateField({ description: 'Thời điểm lãnh (ISO, UTC)' })

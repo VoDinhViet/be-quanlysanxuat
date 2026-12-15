@@ -3,12 +3,12 @@ import {
   DEFAULT_PAGE_LIMIT,
   MAX_PAGE_LIMIT,
   OrderBy,
-} from '../../../constants/app.constant';
+} from '../../../constants/app.constant.js';
 import {
   EnumFieldOptional,
   NumberFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class PageOptionsDto {
   @NumberFieldOptional({

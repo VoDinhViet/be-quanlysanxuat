@@ -1,3 +1,3 @@
-import { DateRangeReqDto } from '../../../common/summary/summary.dto';
+import { DateRangeReqDto } from '../../../common/summary/summary.dto.js';
 
 export class GetQuotationStatusStatsReqDto extends DateRangeReqDto {}

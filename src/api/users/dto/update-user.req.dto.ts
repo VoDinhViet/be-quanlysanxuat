@@ -1,4 +1,4 @@
-import { UserGender, UserStatus } from '../../../database/schemas';
+import { UserGender, UserStatus } from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateFieldOptional,
@@ -6,8 +6,8 @@ import {
   PhoneFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { UpdateCredentialReqDto } from './update-credential.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { UpdateCredentialReqDto } from './update-credential.req.dto.js';
 
 export class UpdateUserReqDto {
   @StringFieldOptional({ description: 'Full name', maxLength: 255 })

@@ -3,25 +3,25 @@ import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
+import { limitOf } from '../../common/summary/summary.dto.js';
 import {
   asText,
   dateRangeAndStatusConditions,
   daysSince,
   TODAY,
-} from '../../common/summary/summary.sql';
-import { vnTimestamp } from '../../common/utils/time';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { outsourcingOrders, suppliers } from '../../database/schemas';
+} from '../../common/summary/summary.sql.js';
+import { vnTimestamp } from '../../common/utils/time.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { outsourcingOrders, suppliers } from '../../database/schemas/index.js';
 import {
   GetOutsourcingOrderSummaryReqDto,
   OutsourcingOrderSummaryGroupBy,
-} from './dto/get-outsourcing-order-summary.req.dto';
-import { GetOverdueOutsourcingOrdersReqDto } from './dto/get-overdue-outsourcing-orders.req.dto';
-import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto';
-import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto';
-import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.constant';
+} from './dto/get-outsourcing-order-summary.req.dto.js';
+import { GetOverdueOutsourcingOrdersReqDto } from './dto/get-overdue-outsourcing-orders.req.dto.js';
+import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto.js';
+import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto.js';
+import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.constant.js';
 
 @Injectable()
 export class OutsourcingOrdersSummaryService {

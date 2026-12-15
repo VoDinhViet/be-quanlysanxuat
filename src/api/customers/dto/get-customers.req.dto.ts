@@ -1,9 +1,9 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { CustomerStatus } from '../../../database/schemas';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { CustomerStatus } from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetCustomersReqDto extends PageOptionsDto {
   @EnumFieldOptional(() => CustomerStatus)

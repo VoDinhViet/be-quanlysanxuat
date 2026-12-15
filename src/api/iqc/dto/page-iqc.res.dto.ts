@@ -4,7 +4,7 @@ import {
   IqcDisposition,
   IqcResult,
   QualityInspectionStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
@@ -14,15 +14,15 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto';
-import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto';
-import { ItemUnitRefResDto } from '../../items/dto/item-unit-ref.res.dto';
-import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto.js';
+import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
+import { ItemUnitRefResDto } from '../../items/dto/item-unit-ref.res.dto.js';
+import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class PageIqcResDto {

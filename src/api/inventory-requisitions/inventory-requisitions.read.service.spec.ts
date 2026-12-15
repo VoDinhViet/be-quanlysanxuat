@@ -1,15 +1,16 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryRequisitionStatus,
   InventoryRequisitionType,
-} from '../../database/schemas';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
-import { InventoryRequisitionsService } from './inventory-requisitions.service';
+} from '../../database/schemas/index.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
+import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 
 const requisitionId = 'requisition-id';
 const jobId = 'job-id';
@@ -47,17 +48,17 @@ const storedRequisition = (overrides: Record<string, unknown> = {}) => ({
 
 describe('InventoryRequisitionsService reads', () => {
   let service: InventoryRequisitionsService;
-  let findManyRequisitions: jest.Mock;
-  let findFirstRequisition: jest.Mock;
-  let selectMock: jest.Mock;
-  let requisitionLinesService: { getRequisitionLines: jest.Mock };
+  let findManyRequisitions: Mock;
+  let findFirstRequisition: Mock;
+  let selectMock: Mock;
+  let requisitionLinesService: { getRequisitionLines: Mock };
 
   beforeEach(async () => {
-    findManyRequisitions = jest.fn().mockResolvedValue([storedRequisition()]);
-    findFirstRequisition = jest.fn().mockResolvedValue(storedRequisition());
+    findManyRequisitions = vi.fn().mockResolvedValue([storedRequisition()]);
+    findFirstRequisition = vi.fn().mockResolvedValue(storedRequisition());
     selectMock = chainableMock([{ total: 12 }]);
     requisitionLinesService = {
-      getRequisitionLines: jest.fn().mockResolvedValue([]),
+      getRequisitionLines: vi.fn().mockResolvedValue([]),
     };
     const mockDb = {
       query: {

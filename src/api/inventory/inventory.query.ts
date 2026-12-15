@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryBalances,
   inventoryTransactions,
@@ -9,8 +9,8 @@ import {
   orders,
   OrderItemStatus,
   OrderStatus,
-} from '../../database/schemas';
-import { StockStatus } from './inventory.constant';
+} from '../../database/schemas/index.js';
+import { StockStatus } from './inventory.constant.js';
 
 /** Tồn theo item — gộp `inventory_balances` (tồn hiện tại) trừ khi `asOfDate` được truyền, khi đó
  * cộng lại từ `inventory_transactions` với `transactionDate <= asOfDate`. Không tự lọc theo loại

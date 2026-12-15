@@ -1,4 +1,4 @@
-import { NumberFieldOptional } from '../../../decorators/field.decorators';
+import { NumberFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class RequestNcrOqcReqDto {
   @NumberFieldOptional({

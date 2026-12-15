@@ -2,8 +2,8 @@ import {
   OqcDisposition,
   QualityInspectionDecision,
   QualityInspectionStatus,
-} from '../../database/schemas';
-import { OQC_EXPORT_COLUMNS, OqcExport } from './oqc.export';
+} from '../../database/schemas/index.js';
+import { OQC_EXPORT_COLUMNS, OqcExport } from './oqc.export.js';
 
 const exportedOqc = (overrides: Partial<OqcExport> = {}): OqcExport => ({
   code: 'OQC-2026-00001',

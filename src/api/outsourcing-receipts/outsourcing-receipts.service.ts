@@ -15,16 +15,16 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   files,
   items,
@@ -42,29 +42,29 @@ import {
   suppliers,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { IqcService } from '../iqc/iqc.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { IqcService } from '../iqc/iqc.service.js';
 import {
   RECEIVING_STATUSES,
   recomputeOutsourcingOrderStatus,
-} from '../outsourcing-orders/outsourcing-orders.query';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query';
-import { CreateOutsourcingReceiptReqDto } from './dto/create-outsourcing-receipt.req.dto';
-import { GetOutsourcingReceiptsReqDto } from './dto/get-outsourcing-receipts.req.dto';
-import { GetPendingOrderItemsReqDto } from './dto/get-pending-order-items.req.dto';
-import { OutsourcingReceiptItemReqDto } from './dto/outsourcing-receipt-item.req.dto';
-import { OutsourcingReceiptItemResDto } from './dto/outsourcing-receipt-item.res.dto';
-import { OutsourcingReceiptResDto } from './dto/outsourcing-receipt.res.dto';
-import { PageOutsourcingReceiptResDto } from './dto/page-outsourcing-receipt.res.dto';
-import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto';
+} from '../outsourcing-orders/outsourcing-orders.query.js';
+import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { CreateOutsourcingReceiptReqDto } from './dto/create-outsourcing-receipt.req.dto.js';
+import { GetOutsourcingReceiptsReqDto } from './dto/get-outsourcing-receipts.req.dto.js';
+import { GetPendingOrderItemsReqDto } from './dto/get-pending-order-items.req.dto.js';
+import { OutsourcingReceiptItemReqDto } from './dto/outsourcing-receipt-item.req.dto.js';
+import { OutsourcingReceiptItemResDto } from './dto/outsourcing-receipt-item.res.dto.js';
+import { OutsourcingReceiptResDto } from './dto/outsourcing-receipt.res.dto.js';
+import { PageOutsourcingReceiptResDto } from './dto/page-outsourcing-receipt.res.dto.js';
+import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto.js';
 import {
   getReceivedQuantityByOrderItemIds,
   receivedQuantityByOrderItemIdSubquery,
   returnedQuantityByReceiptIdSubquery,
   returnedQuantityByReceiptItemIdSubquery,
   totalQuantityByReceiptIdSubquery,
-} from './outsourcing-receipts.query';
+} from './outsourcing-receipts.query.js';
 
 type ResolvedReceiptItem = {
   outsourcingOrderItemId: string;

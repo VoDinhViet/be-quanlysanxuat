@@ -1,13 +1,15 @@
-import { chainableMock } from '../../test-utils/chainable-mock';
+import { vi } from 'vitest';
+
+import { chainableMock } from '../../test-utils/chainable-mock.js';
 import {
   getInventoryBalancesForUpdate,
   getOnHandQuantityByItemId,
-} from './item-stock.query';
+} from './item-stock.query.js';
 
 describe('item-stock.query', () => {
   describe('getInventoryBalancesForUpdate', () => {
     it('returns nothing without querying when there is no item', async () => {
-      const tx = { select: jest.fn() };
+      const tx = { select: vi.fn() };
 
       expect(await getInventoryBalancesForUpdate(tx as never, [])).toEqual([]);
       expect(tx.select).not.toHaveBeenCalled();
@@ -26,7 +28,7 @@ describe('item-stock.query', () => {
 
   describe('getOnHandQuantityByItemId', () => {
     it('returns an empty map without querying when there is no item', async () => {
-      const db = { select: jest.fn() };
+      const db = { select: vi.fn() };
 
       const onHandByItemId = await getOnHandQuantityByItemId(db as never, []);
 

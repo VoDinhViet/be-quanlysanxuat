@@ -5,8 +5,8 @@ import {
   DateField,
   NumberField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
 
 @Exclude()
 export class QuotationLastPurchaseResDto {

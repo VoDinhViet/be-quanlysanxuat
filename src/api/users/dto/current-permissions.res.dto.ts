@@ -1,7 +1,7 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import type { PermissionCode } from '../../../constants/permission.constant';
-import { StringField } from '../../../decorators/field.decorators';
+import type { PermissionCode } from '../../../constants/permission.constant.js';
+import { StringField } from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class CurrentPermissionsResDto {

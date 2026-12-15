@@ -1,11 +1,11 @@
-import { FulfillmentType } from '../../../database/schemas';
+import { FulfillmentType } from '../../../database/schemas/index.js';
 import {
   ClassField,
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
-import { OutboundOrderItemReqDto } from './outbound-order-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { OutboundOrderItemReqDto } from './outbound-order-item.req.dto.js';
 
 // Chỉ hợp lệ khi phiếu còn DRAFT (`E259`). Không có `customerId` vì bất biến (1 phiếu = 1 khách
 // hàng, xem `outbound_orders`). `items` là replace-all, phải gửi lại toàn bộ dòng.

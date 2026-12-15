@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { PurchaseRequestStatus } from '../../../database/schemas';
+import { PurchaseRequestStatus } from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -10,13 +10,13 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { DepartmentResDto } from '../../departments/dto/department.res.dto';
-import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { PurchaseRequestItemResDto } from './purchase-request-item.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
+import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { PurchaseRequestItemResDto } from './purchase-request-item.res.dto.js';
 
 @Exclude()
 export class PurchaseRequestResDto {

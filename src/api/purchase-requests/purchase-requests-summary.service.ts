@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
-import { asText, daysSince } from '../../common/summary/summary.sql';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { limitOf } from '../../common/summary/summary.dto.js';
+import { asText, daysSince } from '../../common/summary/summary.sql.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   purchaseOrderItems,
   purchaseOrders,
@@ -12,9 +12,9 @@ import {
   purchaseRequestItems,
   purchaseRequests,
   PurchaseRequestStatus,
-} from '../../database/schemas';
-import { GetStuckPurchaseRequestsReqDto } from './dto/get-stuck-purchase-requests.req.dto';
-import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto';
+} from '../../database/schemas/index.js';
+import { GetStuckPurchaseRequestsReqDto } from './dto/get-stuck-purchase-requests.req.dto.js';
+import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto.js';
 
 @Injectable()
 export class PurchaseRequestsSummaryService {

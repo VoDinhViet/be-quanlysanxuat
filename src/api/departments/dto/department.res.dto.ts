@@ -5,7 +5,7 @@ import {
   DateField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class DepartmentResDto {

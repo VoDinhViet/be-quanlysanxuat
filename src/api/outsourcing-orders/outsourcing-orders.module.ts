@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 
-import { TemplatesModule } from '../../templates/templates.module';
-import { OperationsModule } from '../operations/operations.module';
-import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service';
-import { OutsourcingOrdersController } from './outsourcing-orders.controller';
-import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service';
-import { OutsourcingOrdersService } from './outsourcing-orders.service';
+import { TemplatesModule } from '../../templates/templates.module.js';
+import { OperationsModule } from '../operations/operations.module.js';
+import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service.js';
+import { OutsourcingOrdersController } from './outsourcing-orders.controller.js';
+import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
+import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 
 @Module({
   imports: [OperationsModule, TemplatesModule],

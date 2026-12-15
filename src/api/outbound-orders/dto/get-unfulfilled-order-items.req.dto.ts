@@ -1,9 +1,9 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
 import {
   BooleanFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class GetUnfulfilledOrderItemsReqDto extends PageOptionsDto {
   // Bước "Chọn PO/Job cần giao" của Tạo DO không khoá khách hàng ở BE; popup trên trang Sửa DO

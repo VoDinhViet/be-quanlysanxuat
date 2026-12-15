@@ -11,9 +11,9 @@ import {
 import {
   InventoryDocumentStatus,
   inventoryDocumentStatusEnum,
-} from './inventory-documents';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+} from './inventory-documents.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum InventoryAdjustmentType {
   INCREASE = 'INCREASE',

@@ -1,4 +1,4 @@
-import { StringFieldOptional } from '../../../decorators/field.decorators';
+import { StringFieldOptional } from '../../../decorators/field.decorators.js';
 
 /** Không phân trang — luôn trả cả danh sách cho dropdown, giới hạn `SuppliersService.OPTIONS_LIMIT`
  * (100) như `GET /customers/options`. */

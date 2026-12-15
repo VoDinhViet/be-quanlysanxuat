@@ -1,13 +1,14 @@
 import { Test } from '@nestjs/testing';
+import type { Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { ReceiptStockKind } from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { ReceiptStockKind } from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 
 describe('InventoryReceiptsSummaryService', () => {
   let service: InventoryReceiptsSummaryService;
-  let mockDb: { select: jest.Mock };
+  let mockDb: { select: Mock };
 
   beforeEach(async () => {
     mockDb = { select: chainableMock([]) };

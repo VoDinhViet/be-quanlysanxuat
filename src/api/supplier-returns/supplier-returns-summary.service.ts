@@ -1,18 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
+import { limitOf } from '../../common/summary/summary.dto.js';
 import {
   asNumber,
   asText,
   dateRangeAndStatusConditions,
-} from '../../common/summary/summary.sql';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { supplierReturns, suppliers } from '../../database/schemas';
-import { GetSupplierReturnSummaryReqDto } from './dto/get-supplier-return-summary.req.dto';
-import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto';
-import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant';
+} from '../../common/summary/summary.sql.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { supplierReturns, suppliers } from '../../database/schemas/index.js';
+import { GetSupplierReturnSummaryReqDto } from './dto/get-supplier-return-summary.req.dto.js';
+import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto.js';
+import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant.js';
 
 @Injectable()
 export class SupplierReturnsSummaryService {

@@ -2,9 +2,9 @@ import { HttpStatus } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { AppException } from '../../exceptions/app.exception';
-import type { DateRangeReqDto } from './summary.dto';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import type { DateRangeReqDto } from './summary.dto.js';
 
 // "Hôm nay" theo giờ Việt Nam (máy chủ DB chạy UTC): một định nghĩa cho mọi truy vấn, tránh lệch ngày
 export const TODAY = sql.raw("(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date");

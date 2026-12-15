@@ -1,9 +1,10 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { DepartmentsController } from './departments.controller';
-import { DepartmentsService } from './departments.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { DepartmentsController } from './departments.controller.js';
+import { DepartmentsService } from './departments.service.js';
 
 describe('DepartmentsController', () => {
   let controller: DepartmentsController;
@@ -13,16 +14,16 @@ describe('DepartmentsController', () => {
     | 'createDepartment'
     | 'updateDepartment'
     | 'deleteDepartment',
-    jest.Mock
+    Mock
   >;
 
   beforeEach(async () => {
     departmentsService = {
-      getDepartments: jest.fn(),
-      getDepartment: jest.fn(),
-      createDepartment: jest.fn(),
-      updateDepartment: jest.fn(),
-      deleteDepartment: jest.fn(),
+      getDepartments: vi.fn(),
+      getDepartment: vi.fn(),
+      createDepartment: vi.fn(),
+      updateDepartment: vi.fn(),
+      deleteDepartment: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [DepartmentsController],

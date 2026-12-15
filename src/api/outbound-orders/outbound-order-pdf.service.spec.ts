@@ -1,17 +1,18 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { formatQuantity } from '../../common/utils/vnd';
-import { OutboundOrderPdfService } from './outbound-order-pdf.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -50,9 +51,9 @@ const deliveryLine = (overrides: Record<string, unknown> = {}) => ({
 
 describe('OutboundOrderPdfService', () => {
   let service: OutboundOrderPdfService;
-  let findOutboundOrder: jest.Mock;
-  let renderPdf: jest.Mock;
-  let selectLines: jest.Mock;
+  let findOutboundOrder: Mock;
+  let renderPdf: Mock;
+  let selectLines: Mock;
   const setDeliveryLines = (lines: unknown[]) => {
     selectLines.mockReturnValue(chainable(lines));
   };
@@ -67,10 +68,10 @@ describe('OutboundOrderPdfService', () => {
   };
 
   beforeEach(async () => {
-    selectLines = jest.fn();
+    selectLines = vi.fn();
     setDeliveryLines([deliveryLine()]);
-    findOutboundOrder = jest.fn().mockResolvedValue(storedOutboundOrder());
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
+    findOutboundOrder = vi.fn().mockResolvedValue(storedOutboundOrder());
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
     const mockDb = {
       query: { outboundOrders: { findFirst: findOutboundOrder } },
       select: selectLines,

@@ -1,24 +1,25 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
+import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcResult,
   OutboundOrderStatus,
   OutsourcingOrderStatus,
   ProductionJobStatus,
   QualityInspectionType,
-} from '../../database/schemas';
-import { PermissionsService } from '../auth/permissions.service';
-import { OperationAccessService } from '../operations/operation-access.service';
-import { ProductionExecutionService } from '../production-execution/production-execution.service';
-import { ReportsService } from './reports.service';
+} from '../../database/schemas/index.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { OperationAccessService } from '../operations/operation-access.service.js';
+import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
+import { ReportsService } from './reports.service.js';
 
-// `ProductionExecutionService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../production-execution/production-execution.service', () => ({
+// `ProductionExecutionService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../production-execution/production-execution.service.js', () => ({
   ProductionExecutionService: class {},
 }));
 
@@ -46,7 +47,7 @@ function recordedSelect(queryResult: unknown) {
 
 describe('ReportsService dashboard widgets', () => {
   let service: ReportsService;
-  const mockDb = { select: jest.fn() };
+  const mockDb = { select: vi.fn() };
 
   const stubSelect = (queryResult: unknown) => {
     const recorded = recordedSelect(queryResult);
@@ -55,7 +56,7 @@ describe('ReportsService dashboard widgets', () => {
   };
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     const module = await Test.createTestingModule({
       providers: [
         ReportsService,

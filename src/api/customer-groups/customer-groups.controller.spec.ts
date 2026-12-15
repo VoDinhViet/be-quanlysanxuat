@@ -1,16 +1,17 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { CustomerGroupsController } from './customer-groups.controller';
-import { CustomerGroupsService } from './customer-groups.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { CustomerGroupsController } from './customer-groups.controller.js';
+import { CustomerGroupsService } from './customer-groups.service.js';
 
 describe('CustomerGroupsController', () => {
   let controller: CustomerGroupsController;
-  let customerGroupsService: Record<keyof CustomerGroupsService, jest.Mock>;
+  let customerGroupsService: Record<keyof CustomerGroupsService, Mock>;
 
   beforeEach(async () => {
-    customerGroupsService = { getCustomerGroups: jest.fn() };
+    customerGroupsService = { getCustomerGroups: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       controllers: [CustomerGroupsController],
       providers: [

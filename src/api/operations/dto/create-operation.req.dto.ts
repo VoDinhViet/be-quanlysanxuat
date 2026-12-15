@@ -1,9 +1,12 @@
-import { OperationStatus, OperationType } from '../../../database/schemas';
+import {
+  OperationStatus,
+  OperationType,
+} from '../../../database/schemas/index.js';
 import {
   EnumFieldOptional,
   StringField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateOperationReqDto {
   @StringField({ maxLength: 50, description: 'Operation code' })

@@ -4,17 +4,17 @@ import { and, count, eq, gte, inArray, lt, sum } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   ncrCostLines,
   ncrLogs,
@@ -34,24 +34,24 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query';
-import { buildJobPlan } from '../production-jobs/production-job-snapshot.query';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto';
-import { CreateNcrReqDto } from './dto/create-ncr.req.dto';
-import { GetNcrsReqDto } from './dto/get-ncrs.req.dto';
-import { NcrDetailResDto } from './dto/ncr-detail.res.dto';
-import { NcrOperationResDto } from './dto/ncr-operation.res.dto';
-import { NcrSummaryResDto } from './dto/ncr-summary.res.dto';
-import { NcrResDto } from './dto/ncr.res.dto';
-import { RejectNcrReqDto } from './dto/reject-ncr.req.dto';
-import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto';
-import { SaveNcrCostLinesReqDto } from './dto/save-ncr-cost-lines.req.dto';
-import { UpdateNcrReqDto } from './dto/update-ncr.req.dto';
-import { getNcrRequestedReinspectionQty, getNcrTrace } from './ncrs.query';
-import { generateNcrCode } from './ncrs.write';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
+import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto.js';
+import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
+import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
+import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
+import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
+import { NcrSummaryResDto } from './dto/ncr-summary.res.dto.js';
+import { NcrResDto } from './dto/ncr.res.dto.js';
+import { RejectNcrReqDto } from './dto/reject-ncr.req.dto.js';
+import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto.js';
+import { SaveNcrCostLinesReqDto } from './dto/save-ncr-cost-lines.req.dto.js';
+import { UpdateNcrReqDto } from './dto/update-ncr.req.dto.js';
+import { getNcrRequestedReinspectionQty, getNcrTrace } from './ncrs.query.js';
+import { generateNcrCode } from './ncrs.write.js';
 
 const ncrListRelations = {
   item: true,

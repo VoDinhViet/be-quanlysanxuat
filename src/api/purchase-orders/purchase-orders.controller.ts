@@ -10,29 +10,29 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto';
-import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
-import { CancelPurchaseOrderReqDto } from './dto/cancel-purchase-order.req.dto';
-import { ClosePurchaseOrderReqDto } from './dto/close-purchase-order.req.dto';
-import { GetOverduePurchaseOrdersReqDto } from './dto/get-overdue-purchase-orders.req.dto';
-import { GetPurchaseOrderSupplierValueSummaryReqDto } from './dto/get-purchase-order-supplier-value-summary.req.dto';
-import { GetPurchaseOrdersReqDto } from './dto/get-purchase-orders.req.dto';
-import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto';
-import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto';
-import { PurchaseOrderResDto } from './dto/purchase-order.res.dto';
-import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto';
-import { UpdatePurchaseOrderAdvancePaymentReqDto } from './dto/update-purchase-order-advance-payment.req.dto';
-import { UpdatePurchaseOrderItemReqDto } from './dto/update-purchase-order-item.req.dto';
-import { UpdatePurchaseOrderReqDto } from './dto/update-purchase-order.req.dto';
-import { PurchaseOrderPdfService } from './purchase-order-pdf.service';
-import { PurchaseOrdersService } from './purchase-orders.service';
-import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
+import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { CancelPurchaseOrderReqDto } from './dto/cancel-purchase-order.req.dto.js';
+import { ClosePurchaseOrderReqDto } from './dto/close-purchase-order.req.dto.js';
+import { GetOverduePurchaseOrdersReqDto } from './dto/get-overdue-purchase-orders.req.dto.js';
+import { GetPurchaseOrderSupplierValueSummaryReqDto } from './dto/get-purchase-order-supplier-value-summary.req.dto.js';
+import { GetPurchaseOrdersReqDto } from './dto/get-purchase-orders.req.dto.js';
+import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto.js';
+import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto.js';
+import { PurchaseOrderResDto } from './dto/purchase-order.res.dto.js';
+import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto.js';
+import { UpdatePurchaseOrderAdvancePaymentReqDto } from './dto/update-purchase-order-advance-payment.req.dto.js';
+import { UpdatePurchaseOrderItemReqDto } from './dto/update-purchase-order-item.req.dto.js';
+import { UpdatePurchaseOrderReqDto } from './dto/update-purchase-order.req.dto.js';
+import { PurchaseOrderPdfService } from './purchase-order-pdf.service.js';
+import { PurchaseOrdersService } from './purchase-orders.service.js';
+import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
 
 @ApiTags('Purchase Orders')
 @Controller('purchase-orders')

@@ -1,36 +1,37 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { chainable } from '../../test-utils/chainable-mock';
-import { jobIssueDemandSubquery } from '../inventory/item-stock.query';
-import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { jobIssueDemandSubquery } from '../inventory/item-stock.query.js';
+import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 
 // Các truy vấn con tổng hợp là SQL; ở đây thay bằng bản giả để chỉ còn lại phần tính trong service.
-jest.mock('../inventory/available-quantity.query', () => ({
-  availableQuantityByItemSubquery: jest.fn(() => ({
+vi.mock('../inventory/available-quantity.query.js', () => ({
+  availableQuantityByItemSubquery: vi.fn(() => ({
     itemId: 'available.itemId',
     availableQuantity: 'available.availableQuantity',
   })),
 }));
-jest.mock('../inventory/item-stock.query', () => ({
-  ...jest.requireActual<object>('../inventory/item-stock.query'),
-  jobIssueDemandSubquery: jest.fn(() => ({
+vi.mock('../inventory/item-stock.query.js', async () => ({
+  ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
+  jobIssueDemandSubquery: vi.fn(() => ({
     itemId: 'demand.itemId',
     bomDemand: 'demand.bomDemand',
   })),
 }));
-jest.mock('./inventory-requisitions.query', () => ({
-  ...jest.requireActual<object>('./inventory-requisitions.query'),
-  issuedQuantityByJobItemSubquery: jest.fn(() => ({
+vi.mock('./inventory-requisitions.query.js', async () => ({
+  ...(await vi.importActual<object>('./inventory-requisitions.query.js')),
+  issuedQuantityByJobItemSubquery: vi.fn(() => ({
     productionJobId: 'issued.productionJobId',
     itemId: 'issued.itemId',
     issuedQuantity: 'issued.issuedQuantity',
   })),
-  reservedQuantitySubquery: jest.fn(() => ({
+  reservedQuantitySubquery: vi.fn(() => ({
     itemId: 'reserved.itemId',
     reservedQuantity: 'reserved.reservedQuantity',
   })),
-  requisitionStockColumns: jest.fn(() => ({})),
+  requisitionStockColumns: vi.fn(() => ({})),
 }));
 
 const jobId = 'job-id';
@@ -50,7 +51,7 @@ const pickerRow = (overrides: Record<string, unknown> = {}) => ({
 
 describe('InventoryRequisitionLinesService', () => {
   let service: InventoryRequisitionLinesService;
-  let selectMock: jest.Mock;
+  let selectMock: Mock;
 
   // Có `productionJobId` thì `where` dựng thêm một truy vấn con BOM, tiêu thụ một lần `select` trước truy vấn trang.
   const givenPickerRows = (
@@ -70,7 +71,7 @@ describe('InventoryRequisitionLinesService', () => {
     ({ limit: 20, page: 1, offset: 0, ...overrides }) as never;
 
   beforeEach(async () => {
-    selectMock = jest.fn();
+    selectMock = vi.fn();
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventoryRequisitionLinesService,

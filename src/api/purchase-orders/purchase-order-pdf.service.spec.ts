@@ -1,18 +1,19 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { formatQuantity, formatVnd } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { PaymentTerm } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { PurchaseOrderPdfService } from './purchase-order-pdf.service';
+import { formatQuantity, formatVnd } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { PaymentTerm } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { PurchaseOrderPdfService } from './purchase-order-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
@@ -57,9 +58,9 @@ const orderLine = (overrides: Record<string, unknown> = {}) => ({
 
 describe('PurchaseOrderPdfService', () => {
   let service: PurchaseOrderPdfService;
-  let findPurchaseOrder: jest.Mock;
-  let renderPdf: jest.Mock;
-  let selectMock: jest.Mock;
+  let findPurchaseOrder: Mock;
+  let renderPdf: Mock;
+  let selectMock: Mock;
   const setReads = (lines: unknown[], representatives: unknown[] = []) => {
     selectMock
       .mockReset()
@@ -77,10 +78,10 @@ describe('PurchaseOrderPdfService', () => {
   };
 
   beforeEach(async () => {
-    selectMock = jest.fn();
+    selectMock = vi.fn();
     setReads([orderLine()], [{ name: 'Anh Nam' }]);
-    findPurchaseOrder = jest.fn().mockResolvedValue(storedPurchaseOrder());
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
+    findPurchaseOrder = vi.fn().mockResolvedValue(storedPurchaseOrder());
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('%PDF-1.4'));
     const mockDb = {
       query: { purchaseOrders: { findFirst: findPurchaseOrder } },
       select: selectMock,

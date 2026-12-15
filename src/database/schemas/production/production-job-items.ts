@@ -1,7 +1,7 @@
 import { pgTable, unique, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Snapshot **mã/tên vật tư** đóng băng lúc dựng snapshot Job — bảng chiều dùng chung cho mọi

@@ -1,17 +1,17 @@
 import { defineRelations } from 'drizzle-orm';
 
-import * as schema from '../schemas';
-import { customersRelations } from './customers.relations';
-import { coreRelations } from './core.relations';
-import { identityAccessRelations } from './identity-access.relations';
-import { inventoryRelations } from './inventory.relations';
-import { itemsRelations } from './items.relations';
-import { ordersRelations } from './orders.relations';
-import { productionRelations } from './production.relations';
-import { purchaseRequestsRelations } from './purchase-requests.relations';
-import { purchasingRelations } from './purchasing.relations';
-import { qualityRelations } from './quality.relations';
-import { suppliersRelations } from './suppliers.relations';
+import * as schema from '../schemas/index.js';
+import { customersRelations } from './customers.relations.js';
+import { coreRelations } from './core.relations.js';
+import { identityAccessRelations } from './identity-access.relations.js';
+import { inventoryRelations } from './inventory.relations.js';
+import { itemsRelations } from './items.relations.js';
+import { ordersRelations } from './orders.relations.js';
+import { productionRelations } from './production.relations.js';
+import { purchaseRequestsRelations } from './purchase-requests.relations.js';
+import { purchasingRelations } from './purchasing.relations.js';
+import { qualityRelations } from './quality.relations.js';
+import { suppliersRelations } from './suppliers.relations.js';
 
 /**
  * Mỗi bảng chỉ khai báo quan hệ trong đúng một phần; `defineRelations(schema)` đứng đầu để bảng không có

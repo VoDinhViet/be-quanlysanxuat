@@ -13,16 +13,16 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { boms } from './boms';
-import { files } from '../core/files';
-import { items } from './items';
-import { units } from '../units/units';
-import { users } from '../identity-access/users';
+import { boms } from './boms.js';
+import { files } from '../core/files.js';
+import { items } from './items.js';
+import { units } from '../units/units.js';
+import { users } from '../identity-access/users.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 /**
  * `COMPONENT` — node cấu trúc con (thay cho WIP cũ): không trỏ

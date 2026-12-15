@@ -1,29 +1,30 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { ReportsController } from './reports.controller';
-import { ReportsService } from './reports.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { ReportsController } from './reports.controller.js';
+import { ReportsService } from './reports.service.js';
 
-// `ReportsService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./reports.service', () => ({ ReportsService: class {} }));
+// `ReportsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./reports.service.js', () => ({ ReportsService: class {} }));
 
 describe('ReportsController', () => {
   let controller: ReportsController;
-  let reportsService: Record<string, jest.Mock>;
+  let reportsService: Record<string, Mock>;
   const caller = { userId: 'caller-user-id', sub: 'credential-id' } as never;
 
   beforeEach(async () => {
     reportsService = {
-      getStats: jest.fn(),
-      getAlerts: jest.fn(),
-      getJobDueDate: jest.fn(),
-      getOutsourcingOrderDueDate: jest.fn(),
-      getQcPassRate: jest.fn(),
-      getProductionProgress: jest.fn(),
-      getPendingApprovals: jest.fn(),
+      getStats: vi.fn(),
+      getAlerts: vi.fn(),
+      getJobDueDate: vi.fn(),
+      getOutsourcingOrderDueDate: vi.fn(),
+      getQcPassRate: vi.fn(),
+      getProductionProgress: vi.fn(),
+      getPendingApprovals: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

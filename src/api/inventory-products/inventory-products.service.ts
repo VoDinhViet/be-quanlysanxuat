@@ -12,19 +12,19 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   buildXlsxBuffer,
   ensureExportWithinLimit,
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
-} from '../../common/utils/excel';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../common/utils/excel.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   files,
   inventoryIssues,
@@ -40,24 +40,24 @@ import {
   productionJobs,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   balanceByItemSubquery,
   openOrderDemandByItemSubquery,
   stockStatusCondition,
-} from '../inventory/inventory.query';
-import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query';
-import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto';
-import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto';
-import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto';
-import { InventoryProductResDto } from './dto/inventory-product.res.dto';
-import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto';
-import { INVENTORY_PRODUCT_EXPORT_COLUMNS } from './inventory-products.export';
+} from '../inventory/inventory.query.js';
+import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query.js';
+import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto.js';
+import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto.js';
+import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto.js';
+import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
+import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto.js';
+import { INVENTORY_PRODUCT_EXPORT_COLUMNS } from './inventory-products.export.js';
 import {
   productLedgerDateRangeCondition,
   productLedgerSubquery,
-} from './product-ledger.query';
+} from './product-ledger.query.js';
 
 /** Tồn kho thành phẩm (FG). Vật tư SUPPLY nằm ở `inventory-supplies`, hai nhánh không đọc chéo nhau
  * (`docs/CODEMAPS/inventory.md`). */

@@ -7,8 +7,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { authSessions } from './auth-sessions';
-import { createdAtColumn } from '../_shared/columns';
+import { authSessions } from './auth-sessions.js';
+import { createdAtColumn } from '../_shared/columns.js';
 
 /**
  * Refresh token của `@nestjs/authentication`, dùng một lần: mỗi lần làm mới đánh dấu `usedAt` rồi

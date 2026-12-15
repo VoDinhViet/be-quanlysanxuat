@@ -2,24 +2,24 @@ import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { format } from 'date-fns';
 import { asc, eq } from 'drizzle-orm';
 
-import { vnZone } from '../../common/utils/time';
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { vnZone } from '../../common/utils/time.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   items,
   orderItems,
   orders,
   outboundOrderItems,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
 /** Chỉ đọc phiếu giao hàng và in biểu mẫu BM 09-04. */
 @Injectable()

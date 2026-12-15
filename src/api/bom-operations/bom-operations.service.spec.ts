@@ -3,20 +3,21 @@ import { Test } from '@nestjs/testing';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/postgres-js';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   bomOperations,
   BomType,
   ItemOperationLogAction,
   itemOperationLogs,
   OperationType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { BomsService } from '../boms/boms.service';
-import { BomOperationsService } from './bom-operations.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { BomsService } from '../boms/boms.service.js';
+import { BomOperationsService } from './bom-operations.service.js';
 
 // `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
@@ -65,21 +66,21 @@ describe('BomOperationsService', () => {
   let writes: RecordedWrite[];
   let mockDb: {
     query: {
-      bomOperations: { findMany: jest.Mock };
-      operations: { findFirst: jest.Mock };
+      bomOperations: { findMany: Mock };
+      operations: { findFirst: Mock };
     };
-    select: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    transaction: Mock;
   };
-  let tx: { select: jest.Mock; insert: jest.Mock; update: jest.Mock };
+  let tx: { select: Mock; insert: Mock; update: Mock };
   let bomsService: {
-    ensureItemExists: jest.Mock;
-    ensureParentBomItemExists: jest.Mock;
-    lockActiveBomItem: jest.Mock;
+    ensureItemExists: Mock;
+    ensureParentBomItemExists: Mock;
+    lockActiveBomItem: Mock;
   };
 
   const recordingWriter = (kind: RecordedWrite['kind']) =>
-    jest.fn((table: unknown) => {
+    vi.fn((table: unknown) => {
       const record = (values: unknown) => {
         writes.push({ kind, table, values });
         return chained([
@@ -104,10 +105,10 @@ describe('BomOperationsService', () => {
     mockDb = {
       query: {
         bomOperations: {
-          findMany: jest.fn().mockResolvedValue([]),
+          findMany: vi.fn().mockResolvedValue([]),
         },
         operations: {
-          findFirst: jest.fn().mockResolvedValue({
+          findFirst: vi.fn().mockResolvedValue({
             id: operationId,
             code: 'CAT',
             name: 'Cắt',
@@ -115,11 +116,11 @@ describe('BomOperationsService', () => {
           }),
         },
       },
-      select: jest.fn(() => chained([{ total: 0 }])),
-      transaction: jest.fn(),
+      select: vi.fn(() => chained([{ total: 0 }])),
+      transaction: vi.fn(),
     };
     tx = {
-      select: jest.fn(),
+      select: vi.fn(),
       insert: recordingWriter('insert'),
       update: recordingWriter('update'),
     };
@@ -127,11 +128,11 @@ describe('BomOperationsService', () => {
       work(tx),
     );
     bomsService = {
-      ensureItemExists: jest.fn().mockResolvedValue({}),
-      ensureParentBomItemExists: jest
+      ensureItemExists: vi.fn().mockResolvedValue({}),
+      ensureParentBomItemExists: vi
         .fn()
         .mockResolvedValue({ type: BomType.COMPONENT }),
-      lockActiveBomItem: jest.fn().mockResolvedValue({ level: 1, code: 'CHA' }),
+      lockActiveBomItem: vi.fn().mockResolvedValue({ level: 1, code: 'CHA' }),
     };
 
     const moduleRef = await Test.createTestingModule({

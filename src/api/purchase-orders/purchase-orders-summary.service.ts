@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
+import { limitOf } from '../../common/summary/summary.dto.js';
 import {
   asNumber,
   asText,
@@ -9,9 +9,9 @@ import {
   daysSince,
   equalsText,
   TODAY,
-} from '../../common/summary/summary.sql';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../common/summary/summary.sql.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   inventoryReceiptItems,
@@ -21,12 +21,12 @@ import {
   purchaseOrders,
   PurchaseOrderStatus,
   suppliers,
-} from '../../database/schemas';
-import { GetOverduePurchaseOrdersReqDto } from './dto/get-overdue-purchase-orders.req.dto';
-import { GetPurchaseOrderSupplierValueSummaryReqDto } from './dto/get-purchase-order-supplier-value-summary.req.dto';
-import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto';
-import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto';
-import { isOpenPurchaseOrder } from './purchase-orders.predicate';
+} from '../../database/schemas/index.js';
+import { GetOverduePurchaseOrdersReqDto } from './dto/get-overdue-purchase-orders.req.dto.js';
+import { GetPurchaseOrderSupplierValueSummaryReqDto } from './dto/get-purchase-order-supplier-value-summary.req.dto.js';
+import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto.js';
+import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto.js';
+import { isOpenPurchaseOrder } from './purchase-orders.predicate.js';
 
 @Injectable()
 export class PurchaseOrdersSummaryService {

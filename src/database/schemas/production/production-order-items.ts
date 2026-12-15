@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { check, index, numeric, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { orderItems } from '../orders/order-items';
-import { items } from '../items/items';
-import { productionOrders } from './production-orders';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { orderItems } from '../orders/order-items.js';
+import { items } from '../items/items.js';
+import { productionOrders } from './production-orders.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng "quyết định sản xuất" của một LSX thường — 1 dòng cho mỗi dòng SO (`order_items`) status

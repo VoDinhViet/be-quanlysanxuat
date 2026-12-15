@@ -1,5 +1,5 @@
-import { ProductionOrderNcrAction } from '../../../database/schemas';
-import { EnumField } from '../../../decorators/field.decorators';
+import { ProductionOrderNcrAction } from '../../../database/schemas/index.js';
+import { EnumField } from '../../../decorators/field.decorators.js';
 
 export class CreateNcrProductionOrderReqDto {
   @EnumField(() => ProductionOrderNcrAction, {

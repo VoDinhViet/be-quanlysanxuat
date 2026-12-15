@@ -1,6 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { NumberField, StringField } from '../../../decorators/field.decorators';
+import {
+  NumberField,
+  StringField,
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class InventoryReceiptStatusStatResDto {

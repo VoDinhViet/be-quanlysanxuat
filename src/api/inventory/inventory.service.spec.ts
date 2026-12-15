@@ -2,42 +2,43 @@ import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryReferenceType,
   InventoryTransactionType,
   inventoryTransactions,
   ItemType,
-} from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import type { QueryMockArgs } from '../../test-utils/chainable-mock';
-import { InventoryService } from './inventory.service';
+} from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import type { QueryMockArgs } from '../../test-utils/chainable-mock.js';
+import { InventoryService } from './inventory.service.js';
 import {
   balanceByItemSubquery,
   openOrderDemandByItemSubquery,
-} from './inventory.query';
+} from './inventory.query.js';
 
 // Các truy vấn con đọc tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
 // `select` chỉ còn truy vấn chính rồi đến truy vấn đếm.
-jest.mock('./inventory.query', () => ({
-  balanceByItemSubquery: jest.fn(() => ({
+vi.mock('./inventory.query.js', () => ({
+  balanceByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     onHand: 'on_hand',
   })),
-  openOrderDemandByItemSubquery: jest.fn(() => ({
+  openOrderDemandByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     demand: 'demand',
   })),
 }));
-jest.mock('../inventory-requisitions/inventory-requisitions.query', () => ({
-  reservedQuantitySubquery: jest.fn(() => ({
+vi.mock('../inventory-requisitions/inventory-requisitions.query.js', () => ({
+  reservedQuantitySubquery: vi.fn(() => ({
     itemId: 'item_id',
     reservedQuantity: 'reserved_quantity',
   })),
 }));
-jest.mock('../outbound-orders/outbound-orders.query', () => ({
-  outboundHeldQuantityByItemSubquery: jest.fn(() => ({
+vi.mock('../outbound-orders/outbound-orders.query.js', () => ({
+  outboundHeldQuantityByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     heldQuantity: 'held_quantity',
   })),
@@ -57,8 +58,8 @@ const renderWhere = (where: unknown) =>
 describe('InventoryService', () => {
   let service: InventoryService;
   let mockDb: {
-    select: jest.Mock;
-    query: { inventoryTransactions: { findMany: jest.Mock } };
+    select: Mock;
+    query: { inventoryTransactions: { findMany: Mock } };
   };
 
   const pageOf = (overrides: Record<string, unknown> = {}) => ({
@@ -71,7 +72,7 @@ describe('InventoryService', () => {
   beforeEach(async () => {
     mockDb = {
       select: chainableMock([]),
-      query: { inventoryTransactions: { findMany: jest.fn() } },
+      query: { inventoryTransactions: { findMany: vi.fn() } },
     };
     const moduleRef = await Test.createTestingModule({
       providers: [InventoryService, { provide: DRIZZLE, useValue: mockDb }],

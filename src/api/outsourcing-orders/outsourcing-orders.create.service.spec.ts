@@ -1,26 +1,27 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OperationStatus,
   OutsourcingOrderOrigin,
   outsourcingOrderItems,
   outsourcingOrders,
   OperationType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { OutsourcingOrdersService } from './outsourcing-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const supplierId = 'supplier-id';
@@ -98,12 +99,12 @@ const errorOf = async (promise: Promise<unknown>) => {
 describe('OutsourcingOrdersService create', () => {
   let service: OutsourcingOrdersService;
   let mockDb: {
-    query: { suppliers: { findFirst: jest.Mock } };
-    select: jest.Mock;
-    transaction: jest.Mock;
+    query: { suppliers: { findFirst: Mock } };
+    select: Mock;
+    transaction: Mock;
   };
-  let tx: { select: jest.Mock; insert: jest.Mock };
-  let insertValues: jest.Mock;
+  let tx: { select: Mock; insert: Mock };
+  let insertValues: Mock;
   let writeOrder: string[];
 
   const queueTxSelects = (...selectResults: unknown[]) => {
@@ -124,24 +125,24 @@ describe('OutsourcingOrdersService create', () => {
     );
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     writeOrder = [];
-    insertValues = jest.fn((): unknown => {
+    insertValues = vi.fn((): unknown => {
       writeOrder.push('insert');
       return chainable([{ id: orderId }]);
     });
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertValues })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
     };
     mockDb = {
-      query: { suppliers: { findFirst: jest.fn().mockResolvedValue({}) } },
-      select: jest.fn(),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      query: { suppliers: { findFirst: vi.fn().mockResolvedValue({}) } },
+      select: vi.fn(),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    jest.mocked(generateDocumentCode).mockResolvedValue('OS-OUT-0001');
+    vi.mocked(generateDocumentCode).mockResolvedValue('OS-OUT-0001');
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -428,7 +429,7 @@ describe('OutsourcingOrdersService create', () => {
         await create(jobBody());
 
         expect(
-          jest.mocked(generateDocumentCode).mock.invocationCallOrder[0],
+          vi.mocked(generateDocumentCode).mock.invocationCallOrder[0],
         ).toBeGreaterThan(tx.select.mock.invocationCallOrder[1]);
         expect(
           (tx.insert.mock.calls as unknown[][]).map((call) => call[0]),

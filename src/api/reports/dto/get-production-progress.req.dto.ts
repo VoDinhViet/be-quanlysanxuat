@@ -1,4 +1,4 @@
-import { DateFieldOptional } from '../../../decorators/field.decorators';
+import { DateFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class GetProductionProgressReqDto {
   @DateFieldOptional({

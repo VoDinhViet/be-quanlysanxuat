@@ -1,8 +1,8 @@
-import type { PermissionCode } from '../../../constants/permission.constant';
+import type { PermissionCode } from '../../../constants/permission.constant.js';
 import {
   StringField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateRoleReqDto {
   @StringField({ description: 'Stable role code, e.g. QC', maxLength: 50 })

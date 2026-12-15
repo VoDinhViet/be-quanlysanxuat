@@ -1,6 +1,6 @@
 import { Expose } from 'class-transformer';
-import { NumberField } from '../../../decorators/field.decorators';
-import { DepartmentResDto } from './department.res.dto';
+import { NumberField } from '../../../decorators/field.decorators.js';
+import { DepartmentResDto } from './department.res.dto.js';
 
 export class DepartmentWithCountsResDto extends DepartmentResDto {
   @Expose()

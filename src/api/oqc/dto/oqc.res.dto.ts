@@ -4,7 +4,7 @@ import {
   IqcResult,
   OqcDisposition,
   QualityInspectionStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -17,16 +17,16 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
-import { QcFileResDto } from '../../iqc/dto/qc-file.res.dto';
-import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { NcrRefResDto } from '../../ncrs/dto/ncr-trace.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
+import { QcFileResDto } from '../../iqc/dto/qc-file.res.dto.js';
+import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { NcrRefResDto } from '../../ncrs/dto/ncr-trace.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class OqcBomItemResDto {

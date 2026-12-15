@@ -1,33 +1,37 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { buildXlsxBuffer, EXPORT_ROW_LIMIT } from '../../common/utils/excel';
-import { formatQuantity } from '../../common/utils/vnd';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { buildXlsxBuffer, EXPORT_ROW_LIMIT } from '../../common/utils/excel.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
   inventoryIssues,
   InventoryRequisitionType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FormTemplateType } from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { INVENTORY_ISSUE_EXPORT_COLUMNS } from './inventory-issues.export';
-import { InventoryIssuesService } from './inventory-issues.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FormTemplateType } from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import {
+  chainableMock,
+  QueryMockArgs,
+} from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { INVENTORY_ISSUE_EXPORT_COLUMNS } from './inventory-issues.export.js';
+import { InventoryIssuesService } from './inventory-issues.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../../common/utils/excel', () => ({
-  ...jest.requireActual<object>('../../common/utils/excel'),
-  buildXlsxBuffer: jest.fn(),
+vi.mock('../../common/utils/excel.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/excel.js')),
+  buildXlsxBuffer: vi.fn(),
 }));
 
 const issueId = 'issue-id';
@@ -55,10 +59,10 @@ const generatingRequisition = (overrides: Record<string, unknown> = {}) => ({
 
 describe('InventoryIssuesService read and export', () => {
   let service: InventoryIssuesService;
-  let renderPdf: jest.Mock;
+  let renderPdf: Mock;
   let mockDb: {
-    query: Record<string, Record<string, jest.Mock>>;
-    select: jest.Mock;
+    query: Record<string, Record<string, Mock>>;
+    select: Mock;
   };
 
   // Các `db.select` theo thứ tự service gọi (đếm tổng hoặc danh sách trước, phiếu lãnh sau).
@@ -82,19 +86,19 @@ describe('InventoryIssuesService read and export', () => {
   };
 
   beforeEach(async () => {
-    renderPdf = jest.fn().mockResolvedValue(Buffer.from('pdf'));
+    renderPdf = vi.fn().mockResolvedValue(Buffer.from('pdf'));
     mockDb = {
       query: {
         inventoryIssues: {
-          findMany: jest.fn().mockResolvedValue([]),
-          findFirst: jest.fn().mockResolvedValue(storedIssue()),
+          findMany: vi.fn().mockResolvedValue([]),
+          findFirst: vi.fn().mockResolvedValue(storedIssue()),
         },
-        inventoryRequisitions: { findFirst: jest.fn() },
+        inventoryRequisitions: { findFirst: vi.fn() },
       },
-      select: jest.fn(),
+      select: vi.fn(),
     };
-    (buildXlsxBuffer as jest.Mock).mockReset();
-    (buildXlsxBuffer as jest.Mock).mockResolvedValue(Buffer.from('xlsx'));
+    (buildXlsxBuffer as Mock).mockReset();
+    (buildXlsxBuffer as Mock).mockResolvedValue(Buffer.from('xlsx'));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -316,9 +320,8 @@ describe('InventoryIssuesService read and export', () => {
 
       await service.exportInventoryIssues({});
 
-      const [sheetName, columns, exportedIssues] = (
-        buildXlsxBuffer as jest.Mock
-      ).mock.calls[0] as [string, unknown, Record<string, unknown>[]];
+      const [sheetName, columns, exportedIssues] = (buildXlsxBuffer as Mock)
+        .mock.calls[0] as [string, unknown, Record<string, unknown>[]];
       expect(sheetName).toBe('Phiếu xuất kho');
       expect(columns).toBe(INVENTORY_ISSUE_EXPORT_COLUMNS);
       expect(exportedIssues).toEqual([
@@ -340,8 +343,11 @@ describe('InventoryIssuesService read and export', () => {
 
       await service.exportInventoryIssues({});
 
-      const [, , exportedIssues] = (buildXlsxBuffer as jest.Mock).mock
-        .calls[0] as [unknown, unknown, Record<string, unknown>[]];
+      const [, , exportedIssues] = (buildXlsxBuffer as Mock).mock.calls[0] as [
+        unknown,
+        unknown,
+        Record<string, unknown>[],
+      ];
       expect(exportedIssues[0].poOrReason).toBe('PO-9');
     });
 

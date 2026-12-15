@@ -6,9 +6,9 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 @Exclude()
 export class PageInventoryReceiptItemResDto {

@@ -1,55 +1,56 @@
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { vnToday } from '../../common/utils/time';
-import { DRIZZLE } from '../../database/database.module';
+import { vnToday } from '../../common/utils/time.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcDisposition,
   IqcResult,
   QualityInspectionOriginType,
   QualityInspectionStatus,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write';
-import { closeJobIfQcCovered } from '../oqc/oqc.query';
-import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query';
-import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service';
-import { IqcService } from './iqc.service';
-import { linkQcFiles } from './iqc.write';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
+import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
+import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service.js';
+import { IqcService } from './iqc.service.js';
+import { linkQcFiles } from './iqc.write.js';
 
-jest.mock('../supplier-returns/supplier-returns.service', () => ({
+vi.mock('../supplier-returns/supplier-returns.service.js', () => ({
   SupplierReturnsService: class {},
 }));
-jest.mock('../files/files.service', () => ({ FilesService: class {} }));
-jest.mock('../../common/utils/time', () => ({
-  ...jest.requireActual<object>('../../common/utils/time'),
-  vnToday: jest.fn(),
+vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
+vi.mock('../../common/utils/time.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/time.js')),
+  vnToday: vi.fn(),
 }));
-jest.mock('../inventory-receipts/inventory-receipts.write', () => ({
-  syncReceiptIqcStatus: jest.fn(),
+vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
+  syncReceiptIqcStatus: vi.fn(),
 }));
-jest.mock('../oqc/oqc.query', () => ({ closeJobIfQcCovered: jest.fn() }));
-jest.mock('../outsourcing-orders/outsourcing-orders.query', () => ({
-  recomputeOutsourcingOrderStatus: jest.fn(),
+vi.mock('../oqc/oqc.query.js', () => ({ closeJobIfQcCovered: vi.fn() }));
+vi.mock('../outsourcing-orders/outsourcing-orders.query.js', () => ({
+  recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-jest.mock('./iqc.write', () => ({ linkQcFiles: jest.fn() }));
+vi.mock('./iqc.write.js', () => ({ linkQcFiles: vi.fn() }));
 
 // Hiệu ứng của confirmIqc lên các module khác: phiếu trả NCC, đóng Job, trạng thái OS-OUT, phiếu nhập.
 describe('IqcService confirmIqc downstream effects', () => {
   let service: IqcService;
   let mockDb: {
-    query: { qualityInspections: { findFirst: jest.Mock } };
-    transaction: jest.Mock;
+    query: { qualityInspections: { findFirst: Mock } };
+    transaction: Mock;
   };
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    query: { outsourcingReceiptItems: { findFirst: jest.Mock } };
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    query: { outsourcingReceiptItems: { findFirst: Mock } };
   };
-  let supplierReturnsService: { createFromIqcDisposition: jest.Mock };
+  let supplierReturnsService: { createFromIqcDisposition: Mock };
   let callOrder: string[];
 
   const iqcId = 'iqc-id';
@@ -95,50 +96,50 @@ describe('IqcService confirmIqc downstream effects', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     callOrder = [];
-    jest.mocked(vnToday).mockReturnValue(returnDate);
+    vi.mocked(vnToday).mockReturnValue(returnDate);
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({
-        values: jest.fn((): unknown => {
+      select: vi.fn(),
+      insert: vi.fn(() => ({
+        values: vi.fn((): unknown => {
           callOrder.push('insert attempt');
           return chainable([{ id: 'attempt-id' }]);
         }),
       })),
-      update: jest.fn(() => ({
-        set: jest.fn((): unknown => {
+      update: vi.fn(() => ({
+        set: vi.fn((): unknown => {
           callOrder.push('update case row');
           return chainable(undefined);
         }),
       })),
-      query: { outsourcingReceiptItems: { findFirst: jest.fn() } },
+      query: { outsourcingReceiptItems: { findFirst: vi.fn() } },
     };
     mockDb = {
-      query: { qualityInspections: { findFirst: jest.fn() } },
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      query: { qualityInspections: { findFirst: vi.fn() } },
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
     supplierReturnsService = {
-      createFromIqcDisposition: jest.fn((): Promise<void> => {
+      createFromIqcDisposition: vi.fn((): Promise<void> => {
         callOrder.push('create supplier return');
         return Promise.resolve();
       }),
     };
-    jest.mocked(closeJobIfQcCovered).mockImplementation(() => {
+    vi.mocked(closeJobIfQcCovered).mockImplementation(() => {
       callOrder.push('close job');
       return Promise.resolve();
     });
-    jest.mocked(linkQcFiles).mockImplementation(() => {
+    vi.mocked(linkQcFiles).mockImplementation(() => {
       callOrder.push('link evidence');
       return Promise.resolve();
     });
-    jest.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
+    vi.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
       callOrder.push('recompute outsourcing order');
       return Promise.resolve();
     });
-    jest.mocked(syncReceiptIqcStatus).mockImplementation(() => {
+    vi.mocked(syncReceiptIqcStatus).mockImplementation(() => {
       callOrder.push('sync receipt');
       return Promise.resolve();
     });
@@ -149,7 +150,7 @@ describe('IqcService confirmIqc downstream effects', () => {
         { provide: DRIZZLE, useValue: mockDb },
         {
           provide: FilesService,
-          useValue: { linkFiles: jest.fn().mockResolvedValue(undefined) },
+          useValue: { linkFiles: vi.fn().mockResolvedValue(undefined) },
         },
         { provide: SupplierReturnsService, useValue: supplierReturnsService },
       ],

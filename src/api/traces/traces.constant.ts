@@ -1,7 +1,7 @@
 import {
   DOCUMENT_CODE_MAX_LENGTH,
   DOCUMENT_CODE_PATTERN,
-} from '../../common/summary/summary.constant';
+} from '../../common/summary/summary.constant.js';
 
 /** Loại chứng từ ở mỗi bước truy vết, giá trị của trường `step`. */
 export enum TraceStep {

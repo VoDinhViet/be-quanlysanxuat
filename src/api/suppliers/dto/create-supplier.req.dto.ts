@@ -1,4 +1,7 @@
-import { SupplierStatus, SupplierType } from '../../../database/schemas';
+import {
+  SupplierStatus,
+  SupplierType,
+} from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   EmailFieldOptional,
@@ -9,9 +12,9 @@ import {
   StringField,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
-import { SupplierPaymentReqDto } from './supplier-payment.req.dto';
-import { SupplierRepresentativeReqDto } from './supplier-representative.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { SupplierPaymentReqDto } from './supplier-payment.req.dto.js';
+import { SupplierRepresentativeReqDto } from './supplier-representative.req.dto.js';
 
 export class CreateSupplierReqDto {
   @StringField({

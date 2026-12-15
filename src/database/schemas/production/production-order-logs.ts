@@ -1,8 +1,8 @@
 import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { productionOrders } from './production-orders';
-import { users } from '../identity-access/users';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { productionOrders } from './production-orders.js';
+import { users } from '../identity-access/users.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 export enum ProductionOrderLogAction {
   CREATED = 'CREATED',

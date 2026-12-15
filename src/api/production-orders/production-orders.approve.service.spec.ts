@@ -1,12 +1,13 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OrderStatus,
   orders,
@@ -14,21 +15,21 @@ import {
   productionOrderLogs,
   productionOrders,
   ProductionOrderStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { InventoryService } from '../inventory/inventory.service';
-import { ProductionJobsService } from '../production-jobs/production-jobs.service';
-import { ProductionOrdersService } from './production-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { InventoryService } from '../inventory/inventory.service.js';
+import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
+import { ProductionOrdersService } from './production-orders.service.js';
 
 // `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('../production-jobs/production-jobs.service', () => ({
+vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const productionOrderId = 'production-order-id';
@@ -58,13 +59,13 @@ const storedDetail = {
 describe('ProductionOrdersService approveProductionOrder', () => {
   let service: ProductionOrdersService;
   let mockDb: {
-    select: jest.Mock;
-    transaction: jest.Mock;
-    query: { productionOrders: { findFirst: jest.Mock } };
+    select: Mock;
+    transaction: Mock;
+    query: { productionOrders: { findFirst: Mock } };
   };
-  let productionJobsService: { createJobs: jest.Mock };
+  let productionJobsService: { createJobs: Mock };
   let writes: { kind: string; table: unknown; values: unknown }[];
-  let tx: { select: jest.Mock; update: jest.Mock; insert: jest.Mock };
+  let tx: { select: Mock; update: Mock; insert: Mock };
   let txSelects: unknown[][];
   let updatedRows: { id: string }[];
 
@@ -96,20 +97,20 @@ describe('ProductionOrdersService approveProductionOrder', () => {
       .map((write) => write.values);
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    (generateDocumentCode as jest.Mock).mockResolvedValue('LSX0099');
+    vi.clearAllMocks();
+    (generateDocumentCode as Mock).mockResolvedValue('LSX0099');
     writes = [];
     txSelects = [];
     updatedRows = [{ id: 'updated-id' }];
     tx = {
-      select: jest.fn(() => chainable(txSelects.shift() ?? []) as unknown),
-      update: jest.fn((table: unknown) => ({
+      select: vi.fn(() => chainable(txSelects.shift() ?? []) as unknown),
+      update: vi.fn((table: unknown) => ({
         set: (values: unknown) => {
           writes.push({ kind: 'update', table, values });
           return { where: () => chainable(updatedRows) as unknown };
         },
       })),
-      insert: jest.fn((table: unknown) => ({
+      insert: vi.fn((table: unknown) => ({
         values: (values: unknown) => {
           writes.push({ kind: 'insert', table, values });
           return Promise.resolve();
@@ -117,17 +118,17 @@ describe('ProductionOrdersService approveProductionOrder', () => {
       })),
     };
     mockDb = {
-      select: jest.fn(),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      select: vi.fn(),
+      transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
         callback(tx),
       ),
       query: {
         productionOrders: {
-          findFirst: jest.fn().mockResolvedValue(storedDetail),
+          findFirst: vi.fn().mockResolvedValue(storedDetail),
         },
       },
     };
-    productionJobsService = { createJobs: jest.fn() };
+    productionJobsService = { createJobs: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

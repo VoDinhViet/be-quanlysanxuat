@@ -16,12 +16,12 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { Public } from '../../decorators/public.decorator';
-import { AppException } from '../../exceptions/app.exception';
-import { McpApiKeyGuard } from './guards/mcp-api-key.guard';
-import { MCP_DOMAINS, type McpDomain } from './mcp.constant';
-import { McpServerFactory } from './mcp-server.factory';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { Public } from '../../decorators/public.decorator.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { McpApiKeyGuard } from './guards/mcp-api-key.guard.js';
+import { MCP_DOMAINS, type McpDomain } from './mcp.constant.js';
+import { McpServerFactory } from './mcp-server.factory.js';
 
 // Mã -32000 theo ví dụ 405 của SDK; trùng số với `ConnectionClosed` nên không dùng enum của SDK
 const JSON_RPC_METHOD_NOT_ALLOWED = -32000;

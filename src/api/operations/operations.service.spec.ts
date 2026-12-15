@@ -1,14 +1,18 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { OperationStatus, OperationType } from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto';
-import { OperationsService } from './operations.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import {
+  OperationStatus,
+  OperationType,
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto.js';
+import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
+import { OperationsService } from './operations.service.js';
 
 const operationId = 'operation-id';
 const creatorId = 'creator-id';
@@ -43,49 +47,49 @@ const postgresError = (code: string) =>
 
 describe('OperationsService', () => {
   let service: OperationsService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
-  let updateWhere: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
+  let updateWhere: Mock;
   let tx: {
-    delete: jest.Mock;
-    insert: jest.Mock;
+    delete: Mock;
+    insert: Mock;
   };
-  let txDeleteWhere: jest.Mock;
-  let txInsertedValues: jest.Mock;
+  let txDeleteWhere: Mock;
+  let txInsertedValues: Mock;
   let mockDb: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
-    query: { operations: { findMany: jest.Mock; findFirst: jest.Mock } };
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    transaction: Mock;
+    query: { operations: { findMany: Mock; findFirst: Mock } };
   };
 
   // Kiểm tra tồn tại đi qua `findFirst`; `select` chỉ còn cho các truy vấn đọc và đếm, mỗi lần gọi trả kết quả kế tiếp.
   const selectReturns = (...results: unknown[][]) => {
-    mockDb.select = jest.fn();
+    mockDb.select = vi.fn();
     results.forEach((result) =>
       mockDb.select.mockReturnValueOnce(chainable(result)),
     );
   };
 
   beforeEach(async () => {
-    insertedValues = jest.fn().mockResolvedValue(undefined);
-    updateWhere = jest.fn().mockResolvedValue(undefined);
-    updatedValues = jest.fn(() => ({ where: updateWhere }));
-    txDeleteWhere = jest.fn().mockResolvedValue(undefined);
-    txInsertedValues = jest.fn().mockResolvedValue(undefined);
+    insertedValues = vi.fn().mockResolvedValue(undefined);
+    updateWhere = vi.fn().mockResolvedValue(undefined);
+    updatedValues = vi.fn(() => ({ where: updateWhere }));
+    txDeleteWhere = vi.fn().mockResolvedValue(undefined);
+    txInsertedValues = vi.fn().mockResolvedValue(undefined);
     tx = {
-      delete: jest.fn(() => ({ where: txDeleteWhere })),
-      insert: jest.fn(() => ({ values: txInsertedValues })),
+      delete: vi.fn(() => ({ where: txDeleteWhere })),
+      insert: vi.fn(() => ({ values: txInsertedValues })),
     };
     mockDb = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<void>) =>
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
+      transaction: vi.fn((callback: (tx: unknown) => Promise<void>) =>
         callback(tx),
       ),
-      query: { operations: { findMany: jest.fn(), findFirst: jest.fn() } },
+      query: { operations: { findMany: vi.fn(), findFirst: vi.fn() } },
     };
 
     const moduleRef = await Test.createTestingModule({

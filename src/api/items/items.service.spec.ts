@@ -1,28 +1,34 @@
 // Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
 // trước thì `PickType` nhận class chưa khai báo.
-import './dto/item-ref.res.dto';
+import './dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { generateDocumentCode } from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { itemFiles, items, ItemStatus, ItemType } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { getOnHandQuantityByItemId } from '../inventory/item-stock.query';
-import { ItemsService } from './items.service';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import {
+  itemFiles,
+  items,
+  ItemStatus,
+  ItemType,
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
+import { ItemsService } from './items.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
-jest.mock('../inventory/item-stock.query', () => ({
-  ...jest.requireActual<object>('../inventory/item-stock.query'),
-  getOnHandQuantityByItemId: jest.fn(),
+vi.mock('../inventory/item-stock.query.js', async () => ({
+  ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
+  getOnHandQuantityByItemId: vi.fn(),
 }));
 
 const userId = 'user-id';
@@ -81,62 +87,62 @@ const uniqueViolation = () =>
 
 describe('ItemsService', () => {
   let service: ItemsService;
-  let itemInsertValues: jest.Mock;
-  let itemFileInsertValues: jest.Mock;
-  let itemFileDeleteWhere: jest.Mock;
-  let itemUpdateSet: jest.Mock;
-  let softDeleteSet: jest.Mock;
-  let mockTx: { insert: jest.Mock; delete: jest.Mock; update: jest.Mock };
+  let itemInsertValues: Mock;
+  let itemFileInsertValues: Mock;
+  let itemFileDeleteWhere: Mock;
+  let itemUpdateSet: Mock;
+  let softDeleteSet: Mock;
+  let mockTx: { insert: Mock; delete: Mock; update: Mock };
   let mockDb: {
-    select: jest.Mock;
-    selectDistinct: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    selectDistinct: Mock;
+    update: Mock;
+    transaction: Mock;
     query: {
-      items: { findFirst: jest.Mock; findMany: jest.Mock };
-      units: { findFirst: jest.Mock };
-      customers: { findFirst: jest.Mock };
-      suppliers: { findFirst: jest.Mock };
+      items: { findFirst: Mock; findMany: Mock };
+      units: { findFirst: Mock };
+      customers: { findFirst: Mock };
+      suppliers: { findFirst: Mock };
     };
   };
-  let filesService: { linkFiles: jest.Mock };
+  let filesService: { linkFiles: Mock };
 
   beforeEach(async () => {
-    itemInsertValues = jest.fn(() => ({
-      returning: jest.fn().mockResolvedValue([{ id: newItemId }]),
+    itemInsertValues = vi.fn(() => ({
+      returning: vi.fn().mockResolvedValue([{ id: newItemId }]),
     }));
-    itemFileInsertValues = jest.fn().mockResolvedValue(undefined);
-    itemFileDeleteWhere = jest.fn().mockResolvedValue(undefined);
-    itemUpdateSet = jest.fn(() => ({ where: jest.fn() }));
-    softDeleteSet = jest.fn(() => ({ where: jest.fn() }));
+    itemFileInsertValues = vi.fn().mockResolvedValue(undefined);
+    itemFileDeleteWhere = vi.fn().mockResolvedValue(undefined);
+    itemUpdateSet = vi.fn(() => ({ where: vi.fn() }));
+    softDeleteSet = vi.fn(() => ({ where: vi.fn() }));
     mockTx = {
-      insert: jest.fn((table: unknown) => ({
+      insert: vi.fn((table: unknown) => ({
         values: table === items ? itemInsertValues : itemFileInsertValues,
       })),
-      delete: jest.fn(() => ({ where: itemFileDeleteWhere })),
-      update: jest.fn(() => ({ set: itemUpdateSet })),
+      delete: vi.fn(() => ({ where: itemFileDeleteWhere })),
+      update: vi.fn(() => ({ set: itemUpdateSet })),
     };
     mockDb = {
       // Mặc định: nhóm vật tư tồn tại, không có chứng từ nào chặn xoá.
       select: chainableMock([{ id: itemCategoryId }]),
       selectDistinct: chainableMock([]),
-      update: jest.fn(() => ({ set: softDeleteSet })),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      update: vi.fn(() => ({ set: softDeleteSet })),
+      transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
         callback(mockTx),
       ),
       query: {
-        items: { findFirst: jest.fn(), findMany: jest.fn() },
-        units: { findFirst: jest.fn().mockResolvedValue({ id: unitId }) },
+        items: { findFirst: vi.fn(), findMany: vi.fn() },
+        units: { findFirst: vi.fn().mockResolvedValue({ id: unitId }) },
         customers: {
-          findFirst: jest.fn().mockResolvedValue({ id: customerId }),
+          findFirst: vi.fn().mockResolvedValue({ id: customerId }),
         },
         suppliers: {
-          findFirst: jest.fn().mockResolvedValue({ id: supplierId }),
+          findFirst: vi.fn().mockResolvedValue({ id: supplierId }),
         },
       },
     };
-    filesService = { linkFiles: jest.fn().mockResolvedValue(undefined) };
-    (generateDocumentCode as jest.Mock).mockReset();
+    filesService = { linkFiles: vi.fn().mockResolvedValue(undefined) };
+    (generateDocumentCode as Mock).mockReset();
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -155,7 +161,7 @@ describe('ItemsService', () => {
     beforeEach(() => {
       mockDb.query.items.findMany.mockResolvedValue([storedItem]);
       mockDb.select = chainableMock([{ total: 41 }]);
-      (getOnHandQuantityByItemId as jest.Mock).mockReset();
+      (getOnHandQuantityByItemId as Mock).mockReset();
     });
 
     it('returns only the response fields and the page numbers of the request', async () => {
@@ -198,7 +204,7 @@ describe('ItemsService', () => {
         storedItem,
         { ...storedItem, id: 'other-item-id', code: 'SP0002' },
       ]);
-      (getOnHandQuantityByItemId as jest.Mock).mockResolvedValue(
+      (getOnHandQuantityByItemId as Mock).mockResolvedValue(
         new Map([[itemId, 7.5]]),
       );
 
@@ -271,7 +277,7 @@ describe('ItemsService', () => {
     };
 
     it('generates the SP code for a finished good without a code and skips the uniqueness check', async () => {
-      (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
+      (generateDocumentCode as Mock).mockResolvedValue('SP0042');
 
       await service.createItem(fgBody, userId);
 
@@ -392,7 +398,7 @@ describe('ItemsService', () => {
       'answers 404 %s when the referenced record is missing and writes nothing',
       async (_label, errorCode, lookupOf, extraBody) => {
         lookupOf(mockDb).mockResolvedValue(undefined);
-        (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
+        (generateDocumentCode as Mock).mockResolvedValue('SP0042');
 
         await expect(
           service.createItem({ ...fgBody, ...extraBody }, userId),
@@ -419,8 +425,8 @@ describe('ItemsService', () => {
     });
 
     it('does not look up the supplier or category the request leaves out', async () => {
-      (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
-      mockDb.select = jest.fn();
+      (generateDocumentCode as Mock).mockResolvedValue('SP0042');
+      mockDb.select = vi.fn();
 
       await service.createItem(fgBody, userId);
 
@@ -429,7 +435,7 @@ describe('ItemsService', () => {
     });
 
     it('links the image and attachment files before opening the transaction', async () => {
-      (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
+      (generateDocumentCode as Mock).mockResolvedValue('SP0042');
       const callOrder: string[] = [];
       filesService.linkFiles.mockImplementation(() => {
         callOrder.push('linkFiles');
@@ -469,7 +475,7 @@ describe('ItemsService', () => {
     });
 
     it('writes the attachments to item_files and keeps fileIds out of the item row', async () => {
-      (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
+      (generateDocumentCode as Mock).mockResolvedValue('SP0042');
 
       await service.createItem(
         { ...fgBody, fileIds: [documentFileId, 'second-file-id'] },
@@ -486,7 +492,7 @@ describe('ItemsService', () => {
     });
 
     it('does not touch item_files when the request carries no attachment', async () => {
-      (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
+      (generateDocumentCode as Mock).mockResolvedValue('SP0042');
 
       await service.createItem({ ...fgBody, fileIds: [] }, userId);
 
@@ -495,7 +501,7 @@ describe('ItemsService', () => {
     });
 
     it('turns a unique violation lost in a race into 409 E008', async () => {
-      (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
+      (generateDocumentCode as Mock).mockResolvedValue('SP0042');
       itemInsertValues.mockImplementation(() => {
         throw uniqueViolation();
       });
@@ -509,7 +515,7 @@ describe('ItemsService', () => {
     });
 
     it('rethrows any other database error untouched', async () => {
-      (generateDocumentCode as jest.Mock).mockResolvedValue('SP0042');
+      (generateDocumentCode as Mock).mockResolvedValue('SP0042');
       const failure = new Error('connection lost');
       itemInsertValues.mockImplementation(() => {
         throw failure;
@@ -611,7 +617,7 @@ describe('ItemsService', () => {
 
       it('answers 409 E255 when a receipt, issue or purchase request line holds the item', async () => {
         mockDb.query.units.findFirst.mockResolvedValue({ id: 'other-unit-id' });
-        mockDb.select = jest
+        mockDb.select = vi
           .fn()
           .mockReturnValueOnce(chainableMock([])())
           .mockReturnValueOnce(chainableMock([])())
@@ -747,7 +753,7 @@ describe('ItemsService', () => {
     });
 
     it('names the blocking orders, production orders and jobs in the 409 E255 details', async () => {
-      mockDb.selectDistinct = jest
+      mockDb.selectDistinct = vi
         .fn()
         .mockReturnValueOnce(
           chainable([{ code: 'SO0001' }, { code: 'SO0002' }]),
@@ -782,7 +788,7 @@ describe('ItemsService', () => {
     });
 
     it('lists only the kinds that block', async () => {
-      mockDb.selectDistinct = jest
+      mockDb.selectDistinct = vi
         .fn()
         .mockReturnValueOnce(chainable([]))
         .mockReturnValueOnce(chainable([{ code: 'LSX0001' }]));

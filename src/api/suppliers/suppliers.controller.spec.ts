@@ -1,9 +1,10 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { SuppliersController } from './suppliers.controller';
-import { SuppliersService } from './suppliers.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { SuppliersController } from './suppliers.controller.js';
+import { SuppliersService } from './suppliers.service.js';
 
 describe('SuppliersController', () => {
   let controller: SuppliersController;
@@ -16,20 +17,20 @@ describe('SuppliersController', () => {
     | 'createSupplier'
     | 'updateSupplier'
     | 'deleteSupplier',
-    jest.Mock
+    Mock
   >;
   const caller = { sub: 'credential-id', userId: 'user-id' } as never;
 
   beforeEach(async () => {
     suppliersService = {
-      getSuppliers: jest.fn(),
-      exportSuppliers: jest.fn(),
-      getSupplierOptions: jest.fn(),
-      getSupplierStats: jest.fn(),
-      getSupplier: jest.fn(),
-      createSupplier: jest.fn(),
-      updateSupplier: jest.fn(),
-      deleteSupplier: jest.fn(),
+      getSuppliers: vi.fn(),
+      exportSuppliers: vi.fn(),
+      getSupplierOptions: vi.fn(),
+      getSupplierStats: vi.fn(),
+      getSupplier: vi.fn(),
+      createSupplier: vi.fn(),
+      updateSupplier: vi.fn(),
+      deleteSupplier: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [SuppliersController],

@@ -1,45 +1,46 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
-import { PurchaseRequestsController } from './purchase-requests.controller';
-import { PurchaseRequestsService } from './purchase-requests.service';
-import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { PurchaseRequestsController } from './purchase-requests.controller.js';
+import { PurchaseRequestsService } from './purchase-requests.service.js';
+import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
 // `PurchaseRequestsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
-jest.mock('../../templates/pdf-renderer.service', () => ({
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
 describe('PurchaseRequestsController', () => {
   let controller: PurchaseRequestsController;
-  let purchaseRequestsService: Record<string, jest.Mock>;
-  let purchaseNotesService: { getChainNotesFromRequest: jest.Mock };
-  let summaryService: { getStuckPurchaseRequests: jest.Mock };
+  let purchaseRequestsService: Record<string, Mock>;
+  let purchaseNotesService: { getChainNotesFromRequest: Mock };
+  let summaryService: { getStuckPurchaseRequests: Mock };
   const caller = { userId: 'caller-user-id' } as never;
   const purchaseRequestId = 'purchase-request-id';
   const purchaseRequestItemId = 'purchase-request-item-id';
 
   beforeEach(async () => {
     purchaseRequestsService = {
-      getPurchaseRequests: jest.fn(),
-      getPurchaseRequest: jest.fn(),
-      createPurchaseRequest: jest.fn(),
-      deletePurchaseRequest: jest.fn(),
-      sendPurchaseRequest: jest.fn(),
-      approvePurchaseRequest: jest.fn(),
-      rejectPurchaseRequest: jest.fn(),
-      createPurchaseRequestItems: jest.fn(),
-      updatePurchaseRequestItem: jest.fn(),
-      deletePurchaseRequestItem: jest.fn(),
-      updatePurchaseRequestItemPurchasable: jest.fn(),
-      updatePurchaseRequestNote: jest.fn(),
-      updatePurchaseRequestNeededDate: jest.fn(),
-      exportPurchaseRequestPdf: jest.fn(),
+      getPurchaseRequests: vi.fn(),
+      getPurchaseRequest: vi.fn(),
+      createPurchaseRequest: vi.fn(),
+      deletePurchaseRequest: vi.fn(),
+      sendPurchaseRequest: vi.fn(),
+      approvePurchaseRequest: vi.fn(),
+      rejectPurchaseRequest: vi.fn(),
+      createPurchaseRequestItems: vi.fn(),
+      updatePurchaseRequestItem: vi.fn(),
+      deletePurchaseRequestItem: vi.fn(),
+      updatePurchaseRequestItemPurchasable: vi.fn(),
+      updatePurchaseRequestNote: vi.fn(),
+      updatePurchaseRequestNeededDate: vi.fn(),
+      exportPurchaseRequestPdf: vi.fn(),
     };
-    purchaseNotesService = { getChainNotesFromRequest: jest.fn() };
-    summaryService = { getStuckPurchaseRequests: jest.fn() };
+    purchaseNotesService = { getChainNotesFromRequest: vi.fn() };
+    summaryService = { getStuckPurchaseRequests: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [PurchaseRequestsController],

@@ -1,4 +1,4 @@
-import { NumberField } from '../../../decorators/field.decorators';
+import { NumberField } from '../../../decorators/field.decorators.js';
 
 export class UpdateItemUnitReqDto {
   @NumberField({

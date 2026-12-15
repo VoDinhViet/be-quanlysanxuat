@@ -17,13 +17,13 @@ import { ConfigService } from '@nestjs/config';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { z } from 'zod';
 
-import { AllConfigType } from '../../../config/config.type';
-import { MCP_CATALOG } from '../catalog';
-import type { McpCatalogEntry } from '../catalog/define-mcp-tool';
+import { AllConfigType } from '../../../config/config.type.js';
+import { MCP_CATALOG } from '../catalog/index.js';
+import type { McpCatalogEntry } from '../catalog/define-mcp-tool.js';
 import {
   MCP_EXCLUDED_ROUTES,
   type McpRouteInfo,
-} from '../catalog/excluded-routes';
+} from '../catalog/excluded-routes.js';
 import {
   MCP_DOMAINS,
   MCP_MAX_PAGE_LIMIT,
@@ -31,12 +31,12 @@ import {
   MCP_TOOL_NAME_MAX_LENGTH,
   MCP_TOOL_NAME_PATTERN,
   type McpDomain,
-} from '../mcp.constant';
-import { buildDtoShape } from './dto-zod-schema';
-import { type HandlerArg, readHandlerArgs } from './handler-args';
-import type { McpTool } from './mcp-tool.type';
-import { readMetadata, readPrototypeMember } from './read-metadata';
-import { SWAGGER_API_OPERATION } from './swagger-metadata';
+} from '../mcp.constant.js';
+import { buildDtoShape } from './dto-zod-schema.js';
+import { type HandlerArg, readHandlerArgs } from './handler-args.js';
+import type { McpTool } from './mcp-tool.type.js';
+import { readMetadata, readPrototypeMember } from './read-metadata.js';
+import { SWAGGER_API_OPERATION } from './swagger-metadata.js';
 
 // `@Controller()` và `@Get()` ghi path là chuỗi hoặc mảng chuỗi; lấy phần tử đầu như Nest
 // định tuyến

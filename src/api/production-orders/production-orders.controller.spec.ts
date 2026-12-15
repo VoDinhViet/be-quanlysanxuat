@@ -1,38 +1,39 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { ProductionOrdersSummaryService } from './production-orders-summary.service';
-import { ProductionOrdersController } from './production-orders.controller';
-import { ProductionOrdersService } from './production-orders.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { ProductionOrdersSummaryService } from './production-orders-summary.service.js';
+import { ProductionOrdersController } from './production-orders.controller.js';
+import { ProductionOrdersService } from './production-orders.service.js';
 
 // `ProductionOrdersService` kéo theo `ProductionJobsService`, `PdfRendererService` và puppeteer
 // (chỉ có bản ESM).
-jest.mock('./production-orders.service', () => ({
+vi.mock('./production-orders.service.js', () => ({
   ProductionOrdersService: class {},
 }));
 
 describe('ProductionOrdersController', () => {
   let controller: ProductionOrdersController;
-  let productionOrdersService: Record<string, jest.Mock>;
-  let summaryService: Record<string, jest.Mock>;
+  let productionOrdersService: Record<string, Mock>;
+  let summaryService: Record<string, Mock>;
   const caller = { sub: 'credential-id', userId: 'caller-user-id' } as never;
   const productionOrdersId = 'production-order-id';
 
   beforeEach(async () => {
     productionOrdersService = {
-      getProductionOrders: jest.fn(),
-      exportProductionOrders: jest.fn(),
-      getProductionOrdersById: jest.fn(),
-      updateProductionOrder: jest.fn(),
-      updateProductionOrderNote: jest.fn(),
-      updateProductionOrderSignedFile: jest.fn(),
-      getProductionOrderLogs: jest.fn(),
-      approveProductionOrder: jest.fn(),
+      getProductionOrders: vi.fn(),
+      exportProductionOrders: vi.fn(),
+      getProductionOrdersById: vi.fn(),
+      updateProductionOrder: vi.fn(),
+      updateProductionOrderNote: vi.fn(),
+      updateProductionOrderSignedFile: vi.fn(),
+      getProductionOrderLogs: vi.fn(),
+      approveProductionOrder: vi.fn(),
     };
     summaryService = {
-      getOpenProductionOrders: jest.fn(),
-      getProductionOrderStatusStats: jest.fn(),
+      getOpenProductionOrders: vi.fn(),
+      getProductionOrderStatusStats: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

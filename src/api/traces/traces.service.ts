@@ -1,9 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { inArray } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
-import { purchaseOrders, purchaseRequests } from '../../database/schemas';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
+import {
+  purchaseOrders,
+  purchaseRequests,
+} from '../../database/schemas/index.js';
 import {
   findBomOperations,
   findBomTree,
@@ -11,7 +14,7 @@ import {
   findProductsUsingItems,
   openPurchaseOrderIdsOfItems,
   openPurchaseRequestIdsOfItems,
-} from './traces.item.query';
+} from './traces.item.query.js';
 import {
   findJobInspections,
   findJobs,
@@ -19,7 +22,7 @@ import {
   findOutsourcingOrdersOfJobs,
   findProductionOrders,
   findUnfinishedOperations,
-} from './traces.order.query';
+} from './traces.order.query.js';
 import {
   findPurchaseDownstream,
   findPurchaseOrderIdsByCode,
@@ -29,9 +32,9 @@ import {
   findPurchaseRequests,
   findPurchaseRequestsOfJobs,
   findPurchaseRequestsOfOrders,
-} from './traces.purchase.query';
-import { toStepIds, toStepNodes } from './traces.shared.query';
-import type { TraceStepNode } from './traces.shared.query';
+} from './traces.purchase.query.js';
+import { toStepIds, toStepNodes } from './traces.shared.query.js';
+import type { TraceStepNode } from './traces.shared.query.js';
 import {
   findOpenOutsourcingOrders,
   findOrdersWaitingOnPurchaseOrders,
@@ -39,7 +42,7 @@ import {
   findRecentFailedInspections,
   findSuppliersByKeyword,
   openPurchaseOrdersOf,
-} from './traces.supplier.query';
+} from './traces.supplier.query.js';
 
 @Injectable()
 export class TracesService {

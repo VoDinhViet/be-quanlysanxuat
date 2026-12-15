@@ -1,7 +1,7 @@
 import {
   BooleanFieldOptional,
   StringField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CancelPurchaseOrderReqDto {
   @StringField({ maxLength: 1000, description: 'Lý do huỷ' })

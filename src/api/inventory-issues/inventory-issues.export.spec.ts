@@ -1,11 +1,11 @@
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 import {
   INVENTORY_ISSUE_EXPORT_COLUMNS,
   InventoryIssueExport,
-} from './inventory-issues.export';
+} from './inventory-issues.export.js';
 
 const exportedIssue = (
   overrides: Partial<InventoryIssueExport> = {},

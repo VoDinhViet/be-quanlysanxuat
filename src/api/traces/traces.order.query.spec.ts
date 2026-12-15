@@ -1,5 +1,7 @@
-import type { DbTransaction } from '../../database/database.type';
-import { TRACE_STEP_LIMIT } from './traces.constant';
+import { vi } from 'vitest';
+
+import type { DbTransaction } from '../../database/database.type.js';
+import { TRACE_STEP_LIMIT } from './traces.constant.js';
 import {
   findJobInspections,
   findJobs,
@@ -7,7 +9,7 @@ import {
   findOutsourcingOrdersOfJobs,
   findProductionOrders,
   findUnfinishedOperations,
-} from './traces.order.query';
+} from './traces.order.query.js';
 
 // Chỉ phần JS quanh câu SQL: thoát sớm khi danh sách id rỗng và giới hạn số dòng. Join, lọc job
 // chưa xong, LATE/OPEN theo hạn và gộp gia công ngoài theo job cần DB.
@@ -29,7 +31,7 @@ function recordedQuery(result: unknown) {
       },
     },
   );
-  const select = jest.fn(() => chain);
+  const select = vi.fn(() => chain);
   return { calls, select, asTx: { select } as unknown as DbTransaction };
 }
 

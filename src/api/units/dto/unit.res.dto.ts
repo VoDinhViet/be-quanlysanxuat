@@ -1,12 +1,12 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { UnitStatus, UnitType } from '../../../database/schemas';
+import { UnitStatus, UnitType } from '../../../database/schemas/index.js';
 import {
   DateField,
   EnumField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class UnitResDto {

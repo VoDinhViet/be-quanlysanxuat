@@ -1,8 +1,8 @@
 import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { supplierReturns } from './supplier-returns';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { supplierReturns } from './supplier-returns.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * File đính kèm lúc xác nhận xuất trả (`post`) của một phiếu trả NCC — nhiều file/phiếu, cùng khuôn

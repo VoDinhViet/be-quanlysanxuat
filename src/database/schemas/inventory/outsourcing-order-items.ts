@@ -9,14 +9,14 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { outsourcingOrders } from './outsourcing-orders';
-import { items } from '../items/items';
-import { operations } from '../core/operations';
-import { productionJobBomItems } from '../production/production-job-bom-items';
-import { productionJobOperations } from '../production/production-job-operations';
-import { productionJobs } from '../production/production-jobs';
-import { units } from '../units/units';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { outsourcingOrders } from './outsourcing-orders.js';
+import { items } from '../items/items.js';
+import { operations } from '../core/operations.js';
+import { productionJobBomItems } from '../production/production-job-bom-items.js';
+import { productionJobOperations } from '../production/production-job-operations.js';
+import { productionJobs } from '../production/production-jobs.js';
+import { units } from '../units/units.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng phiếu gửi gia công ngoài (OS-OUT) — client gửi đủ cột snapshot (`productionJobBomItemId`,

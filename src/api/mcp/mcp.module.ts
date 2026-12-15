@@ -3,11 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { DiscoveryModule } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 
-import { AllConfigType } from '../../config/config.type';
-import { McpController } from './mcp.controller';
-import { McpServerFactory } from './mcp-server.factory';
-import { McpToolInvoker } from './registry/mcp-tool-invoker';
-import { McpToolsRegistry } from './registry/mcp-tools.registry';
+import { AllConfigType } from '../../config/config.type.js';
+import { McpController } from './mcp.controller.js';
+import { McpServerFactory } from './mcp-server.factory.js';
+import { McpToolInvoker } from './registry/mcp-tool-invoker.js';
+import { McpToolsRegistry } from './registry/mcp-tools.registry.js';
 
 const ONE_MINUTE_MS = 60_000;
 

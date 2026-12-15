@@ -1,13 +1,13 @@
-import { BomSuppliesController } from '../../bom-supplies/bom-supplies.controller';
-import { BomOperationsController } from '../../bom-operations/bom-operations.controller';
-import { BomsController } from '../../boms/boms.controller';
-import { ItemCategoriesController } from '../../item-categories/item-categories.controller';
-import { ItemUnitsController } from '../../item-units/item-units.controller';
-import { ItemsController } from '../../items/items.controller';
-import { OperationsController } from '../../operations/operations.controller';
-import { RoutingsController } from '../../routings/routings.controller';
-import { UnitsController } from '../../units/units.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { BomSuppliesController } from '../../bom-supplies/bom-supplies.controller.js';
+import { BomOperationsController } from '../../bom-operations/bom-operations.controller.js';
+import { BomsController } from '../../boms/boms.controller.js';
+import { ItemCategoriesController } from '../../item-categories/item-categories.controller.js';
+import { ItemUnitsController } from '../../item-units/item-units.controller.js';
+import { ItemsController } from '../../items/items.controller.js';
+import { OperationsController } from '../../operations/operations.controller.js';
+import { RoutingsController } from '../../routings/routings.controller.js';
+import { UnitsController } from '../../units/units.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const PRODUCT_TOOLS = [
   defineMcpTool({

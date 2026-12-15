@@ -7,12 +7,12 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { departments } from '../core/departments';
-import { productionJobs } from '../production/production-jobs';
-import { productionOrders } from '../production/production-orders';
-import { users } from '../identity-access/users';
-import { inventoryIssues } from './inventory-issues';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { departments } from '../core/departments.js';
+import { productionJobs } from '../production/production-jobs.js';
+import { productionOrders } from '../production/production-orders.js';
+import { users } from '../identity-access/users.js';
+import { inventoryIssues } from './inventory-issues.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum InventoryRequisitionType {
   PRODUCTION = 'PRODUCTION',

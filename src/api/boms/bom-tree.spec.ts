@@ -2,7 +2,7 @@ import {
   buildBomItemPaths,
   collectBomSubtreeIds,
   compareBomPaths,
-} from './bom-tree';
+} from './bom-tree.js';
 
 describe('buildBomItemPaths', () => {
   it('numbers the nodes directly under Level 0 as siblings starting from [1]', () => {

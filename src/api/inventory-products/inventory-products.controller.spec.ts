@@ -1,21 +1,22 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { InventoryProductsController } from './inventory-products.controller';
-import { InventoryProductsService } from './inventory-products.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { InventoryProductsController } from './inventory-products.controller.js';
+import { InventoryProductsService } from './inventory-products.service.js';
 
 describe('InventoryProductsController', () => {
   let controller: InventoryProductsController;
   let inventoryProductsService: {
-    getInventoryProducts: jest.Mock;
-    getProductLedger: jest.Mock;
+    getInventoryProducts: Mock;
+    getProductLedger: Mock;
   };
 
   beforeEach(async () => {
     inventoryProductsService = {
-      getInventoryProducts: jest.fn(),
-      getProductLedger: jest.fn(),
+      getInventoryProducts: vi.fn(),
+      getProductLedger: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [InventoryProductsController],

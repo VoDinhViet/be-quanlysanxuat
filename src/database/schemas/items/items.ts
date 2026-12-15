@@ -10,17 +10,17 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { customers } from '../customers/customers';
-import { files } from '../core/files';
-import { suppliers } from '../suppliers/suppliers';
-import { units } from '../units/units';
-import { users } from '../identity-access/users';
-import { itemCategories } from './item-categories';
+import { customers } from '../customers/customers.js';
+import { files } from '../core/files.js';
+import { suppliers } from '../suppliers/suppliers.js';
+import { units } from '../units/units.js';
+import { users } from '../identity-access/users.js';
+import { itemCategories } from './item-categories.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 /**
  * FG (thành phẩm, gốc cây BOM của chính nó), SUPPLY (vật tư, chỉ xuất hiện như node lá —

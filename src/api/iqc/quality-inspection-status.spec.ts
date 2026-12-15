@@ -2,8 +2,8 @@ import {
   IqcStatus,
   OqcStatus,
   QualityInspectionStatus,
-} from '../../database/schemas';
-import { mapToQualityInspectionStatus } from './quality-inspection-status';
+} from '../../database/schemas/index.js';
+import { mapToQualityInspectionStatus } from './quality-inspection-status.js';
 
 describe('mapToQualityInspectionStatus', () => {
   it.each([

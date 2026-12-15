@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 
-import { FilesModule } from '../files/files.module';
-import { ItemsController } from './items.controller';
-import { ItemsService } from './items.service';
+import { FilesModule } from '../files/files.module.js';
+import { ItemsController } from './items.controller.js';
+import { ItemsService } from './items.service.js';
 
 @Module({
   imports: [FilesModule],

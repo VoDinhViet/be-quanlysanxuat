@@ -1,4 +1,4 @@
-import { BomType } from '../../../database/schemas';
+import { BomType } from '../../../database/schemas/index.js';
 import {
   BooleanFieldOptional,
   EnumField,
@@ -6,7 +6,7 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateBomItemReqDto {
   @EnumField(() => BomType, {

@@ -12,10 +12,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { suppliers } from '../suppliers/suppliers';
-import { users } from '../identity-access/users';
-import { purchaseQuotationItems } from './purchase-quotation-items';
-import { idColumn } from '../_shared/columns';
+import { suppliers } from '../suppliers/suppliers.js';
+import { users } from '../identity-access/users.js';
+import { purchaseQuotationItems } from './purchase-quotation-items.js';
+import { idColumn } from '../_shared/columns.js';
 
 /**
  * Giá một NCC báo cho một dòng vật tư. `unitPrice` nullable tới khi NCC được nhập giá. `selectedAt`

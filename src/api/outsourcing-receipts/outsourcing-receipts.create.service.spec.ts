@@ -1,44 +1,45 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OutsourcingOrderStatus,
   outsourcingOrderItems,
   outsourcingReceiptItems,
   outsourcingReceipts,
   OutsourcingReceiptStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { IqcService } from '../iqc/iqc.service';
-import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query';
-import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query';
-import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { IqcService } from '../iqc/iqc.service.js';
+import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query.js';
+import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
-jest.mock('../iqc/iqc.service', () => ({ IqcService: class {} }));
-jest.mock('../outsourcing-orders/outsourcing-orders.query', () => ({
-  ...jest.requireActual<object>(
-    '../outsourcing-orders/outsourcing-orders.query',
-  ),
-  recomputeOutsourcingOrderStatus: jest.fn(),
+vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
+vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../outsourcing-orders/outsourcing-orders.query.js',
+  )),
+  recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-jest.mock('../production-jobs/production-jobs.query', () => ({
-  recomputeOutsourcedOperationProgress: jest.fn(),
+vi.mock('../production-jobs/production-jobs.query.js', () => ({
+  recomputeOutsourcedOperationProgress: vi.fn(),
 }));
-jest.mock('./outsourcing-receipts.query', () => ({
-  ...jest.requireActual<object>('./outsourcing-receipts.query'),
-  getReceivedQuantityByOrderItemIds: jest.fn(),
+vi.mock('./outsourcing-receipts.query.js', async () => ({
+  ...(await vi.importActual<object>('./outsourcing-receipts.query.js')),
+  getReceivedQuantityByOrderItemIds: vi.fn(),
 }));
 
 const supplierId = 'supplier-id';
@@ -100,19 +101,19 @@ const errorOf = async (promise: Promise<unknown>) => {
 describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
   let service: OutsourcingReceiptsService;
   let mockDb: {
-    query: { outsourcingOrderItems: { findMany: jest.Mock } };
-    transaction: jest.Mock;
+    query: { outsourcingOrderItems: { findMany: Mock } };
+    transaction: Mock;
   };
-  let tx: { insert: jest.Mock; select: jest.Mock };
+  let tx: { insert: Mock; select: Mock };
   let lockedOrderItems: { id: string; quantity: number }[];
   let lockQuery: {
-    from: jest.Mock;
-    where: jest.Mock;
-    orderBy: jest.Mock;
-    for: jest.Mock;
+    from: Mock;
+    where: Mock;
+    orderBy: Mock;
+    for: Mock;
   };
-  let insertValues: jest.Mock;
-  let createInspections: jest.Mock;
+  let insertValues: Mock;
+  let createInspections: Mock;
   let callOrder: string[];
 
   const create = (body: unknown) =>
@@ -130,10 +131,10 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
     (insertValues.mock.calls[1] as unknown[][])[0] as Record<string, unknown>[];
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    jest.useFakeTimers({
+    vi.clearAllMocks();
+    vi.useFakeTimers({
       now,
-      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+      toFake: ['Date'],
     });
     callOrder = [];
     const insertedReceipt = {
@@ -141,7 +142,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       supplierId,
       requiresIqc: false,
     };
-    insertValues = jest.fn();
+    insertValues = vi.fn();
     insertValues
       .mockImplementationOnce((): unknown => {
         callOrder.push('insert receipt');
@@ -161,14 +162,14 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       });
     lockedOrderItems = [{ id: 'order-item-1', quantity: 10 }];
     tx = {
-      insert: jest.fn(() => ({ values: insertValues })),
-      select: jest.fn(() => {
+      insert: vi.fn(() => ({ values: insertValues })),
+      select: vi.fn(() => {
         callOrder.push('lock order items');
         lockQuery = {
-          from: jest.fn(() => lockQuery),
-          where: jest.fn(() => lockQuery),
-          orderBy: jest.fn(() => lockQuery),
-          for: jest.fn(() => Promise.resolve(lockedOrderItems)),
+          from: vi.fn(() => lockQuery),
+          where: vi.fn(() => lockQuery),
+          orderBy: vi.fn(() => lockQuery),
+          for: vi.fn(() => Promise.resolve(lockedOrderItems)),
         };
         return lockQuery;
       }),
@@ -176,27 +177,27 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
     mockDb = {
       query: {
         outsourcingOrderItems: {
-          findMany: jest.fn().mockResolvedValue([orderItem()]),
+          findMany: vi.fn().mockResolvedValue([orderItem()]),
         },
       },
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    createInspections = jest.fn((): Promise<void> => {
+    createInspections = vi.fn((): Promise<void> => {
       callOrder.push('create inspections');
       return Promise.resolve();
     });
-    jest.mocked(generateDocumentCode).mockResolvedValue('OS-IN-0001');
-    jest.mocked(getReceivedQuantityByOrderItemIds).mockImplementation(() => {
+    vi.mocked(generateDocumentCode).mockResolvedValue('OS-IN-0001');
+    vi.mocked(getReceivedQuantityByOrderItemIds).mockImplementation(() => {
       callOrder.push('read received quantity');
       return Promise.resolve(new Map());
     });
-    jest.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
+    vi.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
       callOrder.push('recompute order');
       return Promise.resolve();
     });
-    jest.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
+    vi.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
       callOrder.push('recompute progress');
       return Promise.resolve();
     });
@@ -217,7 +218,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe('checks before the transaction', () => {
@@ -360,9 +361,9 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
 
   describe('quantity against what was sent, checked inside the transaction', () => {
     it('rejects a quantity that goes over the remaining quantity with 400 E172', async () => {
-      jest
-        .mocked(getReceivedQuantityByOrderItemIds)
-        .mockResolvedValue(new Map([['order-item-1', 7]]));
+      vi.mocked(getReceivedQuantityByOrderItemIds).mockResolvedValue(
+        new Map([['order-item-1', 7]]),
+      );
 
       expect(
         await errorOf(create(receiptBody([receiptLine({ quantity: 4 })]))),
@@ -375,9 +376,9 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
     });
 
     it('accepts a quantity that exactly fills the remaining quantity', async () => {
-      jest
-        .mocked(getReceivedQuantityByOrderItemIds)
-        .mockResolvedValue(new Map([['order-item-1', 7]]));
+      vi.mocked(getReceivedQuantityByOrderItemIds).mockResolvedValue(
+        new Map([['order-item-1', 7]]),
+      );
 
       await create(receiptBody([receiptLine({ quantity: 3 })]));
 
@@ -612,7 +613,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       );
 
       expect(
-        jest
+        vi
           .mocked(recomputeOutsourcingOrderStatus)
           .mock.calls.map((call) => call[1]),
       ).toEqual(['order-1', 'order-2']);
@@ -638,7 +639,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       );
 
       expect(
-        jest
+        vi
           .mocked(recomputeOutsourcedOperationProgress)
           .mock.calls.map((call) => call[1]),
       ).toEqual(['job-operation-1']);

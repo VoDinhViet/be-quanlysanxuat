@@ -10,19 +10,19 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto';
-import { ExportOqcReqDto } from './dto/export-oqc.req.dto';
-import { GetOqcsReqDto } from './dto/get-oqcs.req.dto';
-import { OqcResDto } from './dto/oqc.res.dto';
-import { PageOqcResDto } from './dto/page-oqc.res.dto';
-import { OqcService } from './oqc.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto.js';
+import { ExportOqcReqDto } from './dto/export-oqc.req.dto.js';
+import { GetOqcsReqDto } from './dto/get-oqcs.req.dto.js';
+import { OqcResDto } from './dto/oqc.res.dto.js';
+import { PageOqcResDto } from './dto/page-oqc.res.dto.js';
+import { OqcService } from './oqc.service.js';
 
 @ApiTags('OQC')
 @Controller('oqc')

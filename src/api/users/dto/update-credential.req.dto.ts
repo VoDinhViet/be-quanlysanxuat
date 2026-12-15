@@ -4,7 +4,7 @@ import {
   PasswordFieldOptional,
   StringField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 // Wire contract for the `credential` field of PATCH /users/:userId. `username`/`email` are
 // required whenever `credential` is sent at all (mirrors `CreateCredentialReqDto`) — the

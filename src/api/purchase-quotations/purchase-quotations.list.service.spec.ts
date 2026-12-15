@@ -3,17 +3,18 @@ import type { SQL } from 'drizzle-orm';
 import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { purchaseQuotations } from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service';
-import { GetQuotationsReqDto } from './dto/get-quotations.req.dto';
-import { PurchaseQuotationsService } from './purchase-quotations.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { purchaseQuotations } from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
+import { GetQuotationsReqDto } from './dto/get-quotations.req.dto.js';
+import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../purchase-orders/purchase-orders.service', () => ({
+// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));
 
@@ -21,7 +22,7 @@ const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
 
 describe('PurchaseQuotationsService list filters', () => {
   let service: PurchaseQuotationsService;
-  let findMany: jest.Mock;
+  let findMany: Mock;
   // Query builder thật (không kết nối) để các truy vấn con của bộ lọc ra đúng SQL khi render.
   const queryBuilderDb = drizzle.mock();
 
@@ -39,10 +40,10 @@ describe('PurchaseQuotationsService list filters', () => {
   };
 
   beforeEach(async () => {
-    findMany = jest.fn().mockResolvedValue([]);
+    findMany = vi.fn().mockResolvedValue([]);
     const mockDb = {
       // Câu đếm tổng chạy thật sẽ cần kết nối nên trả kết quả giả; mọi `select` khác là truy vấn con.
-      select: jest.fn((fields: SelectedFields): unknown =>
+      select: vi.fn((fields: SelectedFields): unknown =>
         'total' in fields
           ? chainable([{ total: 0 }])
           : queryBuilderDb.select(fields),

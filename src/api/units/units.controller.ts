@@ -10,14 +10,14 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CreateUnitReqDto } from './dto/create-unit.req.dto';
-import { GetUnitsReqDto } from './dto/get-units.req.dto';
-import { UnitResDto } from './dto/unit.res.dto';
-import { UpdateUnitReqDto } from './dto/update-unit.req.dto';
-import { UnitsService } from './units.service';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CreateUnitReqDto } from './dto/create-unit.req.dto.js';
+import { GetUnitsReqDto } from './dto/get-units.req.dto.js';
+import { UnitResDto } from './dto/unit.res.dto.js';
+import { UpdateUnitReqDto } from './dto/update-unit.req.dto.js';
+import { UnitsService } from './units.service.js';
 
 @ApiTags('Units')
 @Controller('units')

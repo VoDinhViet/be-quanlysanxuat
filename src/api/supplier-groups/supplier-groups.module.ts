@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 
-import { SupplierGroupsController } from './supplier-groups.controller';
-import { SupplierGroupsService } from './supplier-groups.service';
+import { SupplierGroupsController } from './supplier-groups.controller.js';
+import { SupplierGroupsService } from './supplier-groups.service.js';
 
 @Module({
   controllers: [SupplierGroupsController],

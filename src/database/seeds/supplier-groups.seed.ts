@@ -1,10 +1,10 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
-import { loadEnvFiles } from '../../config/env-files';
-import { Database } from '../database.type';
-import { relations } from '../relations';
-import { supplierGroups } from '../schemas/suppliers/supplier-groups';
+import { loadEnvFiles } from '../../config/env-files.js';
+import { Database } from '../database.type.js';
+import { relations } from '../relations/index.js';
+import { supplierGroups } from '../schemas/suppliers/supplier-groups.js';
 
 loadEnvFiles();
 

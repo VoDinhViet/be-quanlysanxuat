@@ -1,17 +1,18 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OutsourcingOrderStatus,
   outsourcingOrders,
   OperationType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { OutsourcingOrdersService } from './outsourcing-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 
 const orderId = 'outsourcing-order-id';
 const userId = 'user-id';
@@ -39,10 +40,10 @@ const ALL_STATUSES = Object.values(OutsourcingOrderStatus);
 
 describe('OutsourcingOrdersService workflow', () => {
   let service: OutsourcingOrdersService;
-  let mockDb: { transaction: jest.Mock };
-  let tx: { select: jest.Mock; update: jest.Mock };
-  let setValues: jest.Mock;
-  let whereOfUpdate: jest.Mock;
+  let mockDb: { transaction: Mock };
+  let tx: { select: Mock; update: Mock };
+  let setValues: Mock;
+  let whereOfUpdate: Mock;
   // Số dòng UPDATE có điều kiện trả về; rỗng nghĩa là bên kia đã đổi trạng thái trước.
   let updatedOrders: { id: string }[];
 
@@ -58,20 +59,20 @@ describe('OutsourcingOrdersService workflow', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    jest.useFakeTimers({
+    vi.clearAllMocks();
+    vi.useFakeTimers({
       now,
-      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval'],
+      toFake: ['Date'],
     });
     updatedOrders = [{ id: orderId }];
-    whereOfUpdate = jest.fn((): unknown => chainable(updatedOrders));
-    setValues = jest.fn(() => ({ where: whereOfUpdate }));
+    whereOfUpdate = vi.fn((): unknown => chainable(updatedOrders));
+    setValues = vi.fn(() => ({ where: whereOfUpdate }));
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
     };
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -86,7 +87,7 @@ describe('OutsourcingOrdersService workflow', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe('submitOutsourcingOrder', () => {

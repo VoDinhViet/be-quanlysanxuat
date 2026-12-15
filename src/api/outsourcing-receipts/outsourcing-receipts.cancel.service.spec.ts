@@ -1,28 +1,29 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   outsourcingReceipts,
   OutsourcingReceiptStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { IqcService } from '../iqc/iqc.service';
-import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query';
-import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { IqcService } from '../iqc/iqc.service.js';
+import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
-jest.mock('../iqc/iqc.service', () => ({ IqcService: class {} }));
-jest.mock('../outsourcing-orders/outsourcing-orders.query', () => ({
-  ...jest.requireActual<object>(
-    '../outsourcing-orders/outsourcing-orders.query',
-  ),
-  recomputeOutsourcingOrderStatus: jest.fn(),
+vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
+vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../outsourcing-orders/outsourcing-orders.query.js',
+  )),
+  recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-jest.mock('../production-jobs/production-jobs.query', () => ({
-  recomputeOutsourcedOperationProgress: jest.fn(),
+vi.mock('../production-jobs/production-jobs.query.js', () => ({
+  recomputeOutsourcedOperationProgress: vi.fn(),
 }));
 
 const receiptId = 'outsourcing-receipt-id';
@@ -43,11 +44,11 @@ const errorOf = async (promise: Promise<unknown>) => {
 describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
   let service: OutsourcingReceiptsService;
   let tx: {
-    select: jest.Mock;
-    selectDistinct: jest.Mock;
-    update: jest.Mock;
+    select: Mock;
+    selectDistinct: Mock;
+    update: Mock;
   };
-  let setValues: jest.Mock;
+  let setValues: Mock;
   let callOrder: string[];
 
   // Thứ tự đọc: khoá phiếu, IQC đang trỏ vào phiếu (chỉ khi POSTED), rồi (selectDistinct) các
@@ -75,27 +76,27 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
   const cancel = () => service.cancelOutsourcingReceipt(receiptId);
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     callOrder = [];
-    setValues = jest.fn((): unknown => {
+    setValues = vi.fn((): unknown => {
       callOrder.push('cancel receipt');
       return chainable(undefined);
     });
     tx = {
-      select: jest.fn(),
-      selectDistinct: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      selectDistinct: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
     };
     const mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    jest.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
+    vi.mocked(recomputeOutsourcingOrderStatus).mockImplementation(() => {
       callOrder.push('recompute order');
       return Promise.resolve();
     });
-    jest.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
+    vi.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
       callOrder.push('recompute progress');
       return Promise.resolve();
     });
@@ -174,13 +175,11 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
       'recompute progress',
       'recompute progress',
     ]);
-    expect(jest.mocked(recomputeOutsourcingOrderStatus).mock.calls).toEqual([
+    expect(vi.mocked(recomputeOutsourcingOrderStatus).mock.calls).toEqual([
       [tx, 'order-1'],
       [tx, 'order-2'],
     ]);
-    expect(
-      jest.mocked(recomputeOutsourcedOperationProgress).mock.calls,
-    ).toEqual([
+    expect(vi.mocked(recomputeOutsourcedOperationProgress).mock.calls).toEqual([
       [tx, 'op-1'],
       [tx, 'op-2'],
     ]);

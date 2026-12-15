@@ -8,9 +8,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 
-import { AllConfigType } from '../../../config/config.type';
-import { secureCompare } from '../../../common/utils/secure-compare';
-import { MCP_API_KEY_HEADER } from '../mcp.constant';
+import { AllConfigType } from '../../../config/config.type.js';
+import { secureCompare } from '../../../common/utils/secure-compare.js';
+import { MCP_API_KEY_HEADER } from '../mcp.constant.js';
 
 /**
  * Xác thực máy-với-máy cho `/api/mcp`: một access key trong env, tách khỏi JWT người dùng.

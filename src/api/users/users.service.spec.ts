@@ -1,20 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { compareSync } from 'bcryptjs';
+import { vi, type Mock } from 'vitest';
 
-import { generateDocumentCode } from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { UserStatus } from '../../database/schemas';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { AuthService } from '../auth/auth.service';
-import { PermissionsService } from '../auth/permissions.service';
-import { FilesService } from '../files/files.service';
-import { UsersService } from './users.service';
+import { generateDocumentCode } from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { UserStatus } from '../../database/schemas/index.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { AuthService } from '../auth/auth.service.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { FilesService } from '../files/files.service.js';
+import { UsersService } from './users.service.js';
 
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 
 const actorCredentialId = 'actor-credential-id';
@@ -25,19 +26,19 @@ const userId = 'user-id';
 
 describe('UsersService', () => {
   let service: UsersService;
-  let permissionsService: { getPermissionCodes: jest.Mock };
-  let filesService: { linkFiles: jest.Mock };
-  let authService: { revokeCredentialSessions: jest.Mock };
-  let transactionInsertValues: jest.Mock;
-  let transactionUpdateSet: jest.Mock;
+  let permissionsService: { getPermissionCodes: Mock };
+  let filesService: { linkFiles: Mock };
+  let authService: { revokeCredentialSessions: Mock };
+  let transactionInsertValues: Mock;
+  let transactionUpdateSet: Mock;
   let mockDb: {
     query: Record<
       'departments' | 'positions' | 'users' | 'roles' | 'credentials',
-      { findFirst: jest.Mock; findMany?: jest.Mock }
+      { findFirst: Mock; findMany?: Mock }
     >;
-    select: jest.Mock;
-    update: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    update: Mock;
+    transaction: Mock;
   };
 
   const givenValidDepartmentAndPosition = () => {
@@ -61,30 +62,30 @@ describe('UsersService', () => {
   };
 
   beforeEach(async () => {
-    (generateDocumentCode as jest.Mock).mockResolvedValue('NV0001');
+    (generateDocumentCode as Mock).mockResolvedValue('NV0001');
     transactionInsertValues = chainableMock([{ id: 'new-user-id' }]);
-    transactionUpdateSet = jest.fn(() => ({ where: jest.fn() }));
+    transactionUpdateSet = vi.fn(() => ({ where: vi.fn() }));
     const transaction = {
-      insert: jest.fn(() => ({ values: transactionInsertValues })),
-      update: jest.fn(() => ({ set: transactionUpdateSet })),
+      insert: vi.fn(() => ({ values: transactionInsertValues })),
+      update: vi.fn(() => ({ set: transactionUpdateSet })),
     };
     mockDb = {
       query: {
-        departments: { findFirst: jest.fn() },
-        positions: { findFirst: jest.fn() },
-        users: { findFirst: jest.fn(), findMany: jest.fn() },
-        roles: { findFirst: jest.fn() },
-        credentials: { findFirst: jest.fn() },
+        departments: { findFirst: vi.fn() },
+        positions: { findFirst: vi.fn() },
+        users: { findFirst: vi.fn(), findMany: vi.fn() },
+        roles: { findFirst: vi.fn() },
+        credentials: { findFirst: vi.fn() },
       },
       select: chainableMock([]),
-      update: jest.fn(() => ({ set: transactionUpdateSet })),
-      transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      update: vi.fn(() => ({ set: transactionUpdateSet })),
+      transaction: vi.fn((callback: (tx: unknown) => unknown) =>
         callback(transaction),
       ),
     };
-    permissionsService = { getPermissionCodes: jest.fn() };
-    filesService = { linkFiles: jest.fn() };
-    authService = { revokeCredentialSessions: jest.fn() };
+    permissionsService = { getPermissionCodes: vi.fn() };
+    filesService = { linkFiles: vi.fn() };
+    authService = { revokeCredentialSessions: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

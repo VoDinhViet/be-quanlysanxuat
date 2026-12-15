@@ -1,6 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { PaymentTerm, PurchaseOrderStatus } from '../../../database/schemas';
+import {
+  PaymentTerm,
+  PurchaseOrderStatus,
+} from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -11,12 +14,12 @@ import {
   NumberField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto';
-import { QuotationRefResDto } from '../../purchase-quotations/dto/quotation-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { PurchaseOrderProgress } from '../purchase-orders.constant';
+} from '../../../decorators/field.decorators.js';
+import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto.js';
+import { QuotationRefResDto } from '../../purchase-quotations/dto/quotation-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { PurchaseOrderProgress } from '../purchase-orders.constant.js';
 
 @Exclude()
 export class PagePurchaseOrderResDto {

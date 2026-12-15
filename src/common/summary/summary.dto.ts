@@ -1,12 +1,12 @@
 import {
   NumberFieldOptional,
   StringFieldOptional,
-} from '../../decorators/field.decorators';
+} from '../../decorators/field.decorators.js';
 import {
   ISO_DATE_PATTERN,
   SUMMARY_DEFAULT_LIMIT,
   SUMMARY_MAX_LIMIT,
-} from './summary.constant';
+} from './summary.constant.js';
 
 export enum SummaryMetric {
   TOTAL = 'total',

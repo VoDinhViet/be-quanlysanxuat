@@ -10,24 +10,24 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto';
-import { CreateNcrReqDto } from './dto/create-ncr.req.dto';
-import { GetNcrsReqDto } from './dto/get-ncrs.req.dto';
-import { NcrDetailResDto } from './dto/ncr-detail.res.dto';
-import { NcrOperationResDto } from './dto/ncr-operation.res.dto';
-import { NcrSummaryResDto } from './dto/ncr-summary.res.dto';
-import { NcrResDto } from './dto/ncr.res.dto';
-import { RejectNcrReqDto } from './dto/reject-ncr.req.dto';
-import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto';
-import { SaveNcrCostLinesReqDto } from './dto/save-ncr-cost-lines.req.dto';
-import { UpdateNcrReqDto } from './dto/update-ncr.req.dto';
-import { NcrsService } from './ncrs.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto.js';
+import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
+import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
+import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
+import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
+import { NcrSummaryResDto } from './dto/ncr-summary.res.dto.js';
+import { NcrResDto } from './dto/ncr.res.dto.js';
+import { RejectNcrReqDto } from './dto/reject-ncr.req.dto.js';
+import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto.js';
+import { SaveNcrCostLinesReqDto } from './dto/save-ncr-cost-lines.req.dto.js';
+import { UpdateNcrReqDto } from './dto/update-ncr.req.dto.js';
+import { NcrsService } from './ncrs.service.js';
 
 @ApiTags('NCRs')
 @Controller('ncrs')

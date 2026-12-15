@@ -1,13 +1,13 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   outsourcingReceiptItems,
   outsourcingReceipts,
   OutsourcingReceiptStatus,
   supplierReturns,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Σ SL đã nhận theo từng dòng OS-OUT (`outsourcingOrderItemId`), dùng để validate `E172` khi tạo
  * OS-IN. Chỉ cộng phiếu `POSTED`, trừ SL `supplier_returns` `POSTED` nối qua

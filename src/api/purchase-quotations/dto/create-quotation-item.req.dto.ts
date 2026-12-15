@@ -1,6 +1,6 @@
-import { ClassField, UUIDField } from '../../../decorators/field.decorators';
-import { CreateQuotationItemAllocationReqDto } from './create-quotation-item-allocation.req.dto';
-import { CreateQuotationItemSupplierReqDto } from './create-quotation-item-supplier.req.dto';
+import { ClassField, UUIDField } from '../../../decorators/field.decorators.js';
+import { CreateQuotationItemAllocationReqDto } from './create-quotation-item-allocation.req.dto.js';
+import { CreateQuotationItemSupplierReqDto } from './create-quotation-item-supplier.req.dto.js';
 
 export class CreateQuotationItemReqDto {
   @UUIDField({

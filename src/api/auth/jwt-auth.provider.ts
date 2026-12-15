@@ -6,15 +6,15 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   authSessions,
   credentials,
   UserStatus,
   users,
-} from '../../database/schemas';
-import type { JwtPayloadType } from './types/jwt-payload.type';
+} from '../../database/schemas/index.js';
+import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
 /**
  * Xác thực `Authorization: Bearer <JWT>` rồi đối chiếu DB ở mỗi request bằng một truy vấn.

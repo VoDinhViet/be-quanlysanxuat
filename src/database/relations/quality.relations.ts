@@ -1,6 +1,6 @@
 import { defineRelationsPart } from 'drizzle-orm';
 
-import * as schema from '../schemas';
+import * as schema from '../schemas/index.js';
 
 export const qualityRelations = defineRelationsPart(schema, (r) => ({
   ncrCostLines: {

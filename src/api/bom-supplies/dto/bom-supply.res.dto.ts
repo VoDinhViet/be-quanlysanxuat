@@ -1,14 +1,14 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 import {
   ClassFieldOptional,
   NumberField,
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 /**
  * Một dòng SUPPLY gắn trực tiếp vào một node cha (`GET

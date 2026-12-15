@@ -1,13 +1,15 @@
+import { vi, type Mock } from 'vitest';
+
 import {
   OutsourcingOrderStatus,
   outsourcingOrders,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   hasActiveReceiptsForOrder,
   RECEIVING_STATUSES,
   recomputeOutsourcingOrderStatus,
-} from './outsourcing-orders.query';
+} from './outsourcing-orders.query.js';
 
 const orderId = 'outsourcing-order-id';
 
@@ -23,8 +25,8 @@ describe('RECEIVING_STATUSES', () => {
 });
 
 describe('recomputeOutsourcingOrderStatus', () => {
-  let tx: { select: jest.Mock; update: jest.Mock };
-  let setValues: jest.Mock;
+  let tx: { select: Mock; update: Mock };
+  let setValues: Mock;
 
   // Thứ tự đọc của hàm: phiếu, rồi SL gửi, SL nhận, SL trả (song song), cuối cùng IQC còn treo.
   const queueReads = (
@@ -59,10 +61,10 @@ describe('recomputeOutsourcingOrderStatus', () => {
     (setValues.mock.calls[0] as { status: OutsourcingOrderStatus }[])[0].status;
 
   beforeEach(() => {
-    setValues = jest.fn((): unknown => chainable(undefined));
+    setValues = vi.fn((): unknown => chainable(undefined));
     tx = {
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
     };
   });
 
@@ -204,7 +206,7 @@ describe('hasActiveReceiptsForOrder', () => {
     ['an uncancelled OS-IN points at a line of the order', [{ one: 1 }], true],
     ['no uncancelled OS-IN points at the order', [], false],
   ] as const)('is %s', async (_label, foundRows, expected) => {
-    const db = { select: jest.fn((): unknown => chainable(foundRows)) };
+    const db = { select: vi.fn((): unknown => chainable(foundRows)) };
 
     expect(await hasActiveReceiptsForOrder(db as never, orderId)).toBe(
       expected,

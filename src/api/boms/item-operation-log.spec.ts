@@ -2,11 +2,11 @@ import {
   ItemOperationLogAction,
   ItemOperationStepLevel,
   OperationType,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 import {
   buildItemOperationLog,
   describeStepChanges,
-} from './item-operation-log';
+} from './item-operation-log.js';
 
 const routingStep = {
   id: 'step-id',

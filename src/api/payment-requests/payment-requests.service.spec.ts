@@ -1,28 +1,31 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Workbook } from 'exceljs';
+import ExcelJS from 'exceljs';
+import { vi, type Mock } from 'vitest';
 
-import { XLSX_MIME } from '../../common/utils/excel';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PaymentRequestLogAction,
   PaymentRequestStatus,
   paymentRequestFiles,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
 import {
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
-} from '../purchase-orders/purchase-orders.query';
-import { PaymentRequestsService } from './payment-requests.service';
+} from '../purchase-orders/purchase-orders.query.js';
+import { PaymentRequestsService } from './payment-requests.service.js';
 
-jest.mock('../purchase-orders/purchase-orders.query', () => ({
-  ...jest.requireActual<object>('../purchase-orders/purchase-orders.query'),
-  getBilledQuotationQuantityByPurchaseOrderItemId: jest.fn(),
-  getReceivedQuantityByPurchaseOrderItemId: jest.fn(),
+vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../purchase-orders/purchase-orders.query.js',
+  )),
+  getBilledQuotationQuantityByPurchaseOrderItemId: vi.fn(),
+  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
 }));
 
 const paymentRequestId = 'payment-request-id';
@@ -30,23 +33,23 @@ const paymentRequestId = 'payment-request-id';
 describe('PaymentRequestsService reads and files', () => {
   let service: PaymentRequestsService;
   let mockDb: {
-    select: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    transaction: Mock;
     query: {
-      paymentRequests: { findFirst: jest.Mock };
-      paymentRequestLogs: { findMany: jest.Mock };
+      paymentRequests: { findFirst: Mock };
+      paymentRequestLogs: { findMany: Mock };
     };
   };
   let tx: {
-    select: jest.Mock;
-    delete: jest.Mock;
-    insert: jest.Mock;
+    select: Mock;
+    delete: Mock;
+    insert: Mock;
   };
-  let deleteWhere: jest.Mock;
-  let insertedValues: jest.Mock;
-  let linkFiles: jest.Mock;
-  const received = jest.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const billed = jest.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
+  let deleteWhere: Mock;
+  let insertedValues: Mock;
+  let linkFiles: Mock;
+  const received = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
+  const billed = vi.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -61,30 +64,30 @@ describe('PaymentRequestsService reads and files', () => {
     }
     throw new Error('expected the call to throw');
   };
-  const argOf = (mock: jest.Mock, callIndex = 0) =>
+  const argOf = (mock: Mock, callIndex = 0) =>
     (mock.mock.calls[callIndex] as unknown[])[0];
 
   beforeEach(async () => {
-    deleteWhere = jest.fn(() => Promise.resolve(undefined));
-    insertedValues = jest.fn(() => ({
+    deleteWhere = vi.fn(() => Promise.resolve(undefined));
+    insertedValues = vi.fn(() => ({
       onConflictDoNothing: () => Promise.resolve(undefined),
     }));
     tx = {
-      select: jest.fn(),
-      delete: jest.fn(() => ({ where: deleteWhere })),
-      insert: jest.fn(() => ({ values: insertedValues })),
+      select: vi.fn(),
+      delete: vi.fn(() => ({ where: deleteWhere })),
+      insert: vi.fn(() => ({ values: insertedValues })),
     };
     mockDb = {
-      select: jest.fn(),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      select: vi.fn(),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
       query: {
-        paymentRequests: { findFirst: jest.fn() },
-        paymentRequestLogs: { findMany: jest.fn() },
+        paymentRequests: { findFirst: vi.fn() },
+        paymentRequestLogs: { findMany: vi.fn() },
       },
     };
-    linkFiles = jest.fn(() => Promise.resolve());
+    linkFiles = vi.fn(() => Promise.resolve());
     received.mockResolvedValue(new Map());
     billed.mockResolvedValue(new Map());
 
@@ -99,7 +102,7 @@ describe('PaymentRequestsService reads and files', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('getPaymentRequests', () => {
@@ -468,11 +471,11 @@ describe('PaymentRequestsService reads and files', () => {
   });
 
   describe('exportPaymentRequests', () => {
-    let limit: jest.Mock;
+    let limit: Mock;
 
     beforeEach(() => {
-      limit = jest.fn(() => Promise.resolve([]));
-      const chain: Record<string, jest.Mock> = {};
+      limit = vi.fn(() => Promise.resolve([]));
+      const chain: Record<string, Mock> = {};
       for (const name of [
         'from',
         'innerJoin',
@@ -480,7 +483,7 @@ describe('PaymentRequestsService reads and files', () => {
         'where',
         'orderBy',
       ]) {
-        chain[name] = jest.fn(() => chain);
+        chain[name] = vi.fn(() => chain);
       }
       chain.limit = limit;
       mockDb.select.mockReturnValue(chain);
@@ -527,7 +530,7 @@ describe('PaymentRequestsService reads and files', () => {
 
       const file = await service.exportPaymentRequests({});
 
-      const workbook = new Workbook();
+      const workbook = new ExcelJS.Workbook();
       const chunks: Buffer[] = [];
       for await (const chunk of file.getStream()) {
         chunks.push(chunk as Buffer);

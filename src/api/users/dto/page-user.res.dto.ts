@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { UserGender, UserStatus } from '../../../database/schemas';
+import { UserGender, UserStatus } from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -11,12 +11,12 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { DepartmentResDto } from '../../departments/dto/department.res.dto';
-import { FileField } from '../../files/dto/file.field';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { PositionRefResDto } from '../../positions/dto/position-ref.res.dto';
-import { RoleRefResDto } from './credential.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
+import { FileField } from '../../files/dto/file.field.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { PositionRefResDto } from '../../positions/dto/position-ref.res.dto.js';
+import { RoleRefResDto } from './credential.res.dto.js';
 
 @Exclude()
 export class PageUserResDto {

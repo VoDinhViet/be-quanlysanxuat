@@ -11,23 +11,23 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CreateSupplierReqDto } from './dto/create-supplier.req.dto';
-import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto';
-import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto';
-import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto';
-import { PageSupplierResDto } from './dto/page-supplier.res.dto';
-import { SupplierRefResDto } from './dto/supplier-ref.res.dto';
-import { SupplierResDto } from './dto/supplier.res.dto';
-import { SupplierStatsResDto } from './dto/supplier-stats.res.dto';
-import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto';
-import { SuppliersService } from './suppliers.service';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CreateSupplierReqDto } from './dto/create-supplier.req.dto.js';
+import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto.js';
+import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto.js';
+import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto.js';
+import { PageSupplierResDto } from './dto/page-supplier.res.dto.js';
+import { SupplierRefResDto } from './dto/supplier-ref.res.dto.js';
+import { SupplierResDto } from './dto/supplier.res.dto.js';
+import { SupplierStatsResDto } from './dto/supplier-stats.res.dto.js';
+import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto.js';
+import { SuppliersService } from './suppliers.service.js';
 
 @ApiTags('Suppliers')
 @Controller('suppliers')

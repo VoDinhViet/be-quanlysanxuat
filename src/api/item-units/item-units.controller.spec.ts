@@ -1,20 +1,21 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { ItemUnitsController } from './item-units.controller';
-import { ItemUnitsService } from './item-units.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { ItemUnitsController } from './item-units.controller.js';
+import { ItemUnitsService } from './item-units.service.js';
 
 describe('ItemUnitsController', () => {
   let controller: ItemUnitsController;
-  let itemUnitsService: Record<keyof ItemUnitsService, jest.Mock>;
+  let itemUnitsService: Record<keyof ItemUnitsService, Mock>;
 
   beforeEach(async () => {
     itemUnitsService = {
-      getItemUnits: jest.fn(),
-      createItemUnit: jest.fn(),
-      updateItemUnit: jest.fn(),
-      deleteItemUnit: jest.fn(),
+      getItemUnits: vi.fn(),
+      createItemUnit: vi.fn(),
+      updateItemUnit: vi.fn(),
+      deleteItemUnit: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [ItemUnitsController],

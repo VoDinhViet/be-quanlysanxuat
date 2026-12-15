@@ -8,16 +8,16 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 
-import { PERMISSIONS_KEY } from '../../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../../decorators/public.decorator';
+import { PERMISSIONS_KEY } from '../../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../../decorators/public.decorator.js';
 import {
   type PermissionCode,
   SUPER_PERMISSION,
-} from '../../../constants/permission.constant';
-import { ErrorCode } from '../../../constants/error-code.constant';
-import { AppException } from '../../../exceptions/app.exception';
-import { PermissionsService } from '../permissions.service';
-import type { JwtPayloadType } from '../types/jwt-payload.type';
+} from '../../../constants/permission.constant.js';
+import { ErrorCode } from '../../../constants/error-code.constant.js';
+import { AppException } from '../../../exceptions/app.exception.js';
+import { PermissionsService } from '../permissions.service.js';
+import type { JwtPayloadType } from '../types/jwt-payload.type.js';
 
 /**
  * Guard phân quyền, đăng ký toàn cục ngay sau `AuthenticationGuard` của `@nestjs/authentication`.

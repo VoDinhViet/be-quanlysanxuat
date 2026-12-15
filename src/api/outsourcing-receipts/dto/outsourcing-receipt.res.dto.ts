@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OutsourcingReceiptStatus } from '../../../database/schemas';
+import { OutsourcingReceiptStatus } from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassField,
@@ -11,9 +11,9 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class OutsourcingReceiptResDto {

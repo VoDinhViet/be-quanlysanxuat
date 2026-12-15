@@ -11,29 +11,29 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { ConfirmIqcReqDto } from './dto/confirm-iqc.req.dto';
-import { CreateIqcReqDto } from './dto/create-iqc.req.dto';
-import { ExportIqcReqDto } from './dto/export-iqc.req.dto';
-import { GetIqcInspectionRateReqDto } from './dto/get-iqc-inspection-rate.req.dto';
-import { GetIqcSupplierFailRateReqDto } from './dto/get-iqc-supplier-fail-rate.req.dto';
-import { GetIqcsReqDto } from './dto/get-iqcs.req.dto';
-import { GetOpenIqcFailuresReqDto } from './dto/get-open-iqc-failures.req.dto';
-import { IqcResDto } from './dto/iqc.res.dto';
-import { IqcInspectionRateResDto } from './dto/iqc-inspection-rate.res.dto';
-import { IqcStatsResDto } from './dto/iqc-stats.res.dto';
-import { IqcSupplierFailRateResDto } from './dto/iqc-supplier-fail-rate.res.dto';
-import { OpenIqcFailureResDto } from './dto/open-iqc-failure.res.dto';
-import { PageIqcResDto } from './dto/page-iqc.res.dto';
-import { UpdateIqcReqDto } from './dto/update-iqc.req.dto';
-import { IqcService } from './iqc.service';
-import { IqcSummaryService } from './iqc-summary.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { ConfirmIqcReqDto } from './dto/confirm-iqc.req.dto.js';
+import { CreateIqcReqDto } from './dto/create-iqc.req.dto.js';
+import { ExportIqcReqDto } from './dto/export-iqc.req.dto.js';
+import { GetIqcInspectionRateReqDto } from './dto/get-iqc-inspection-rate.req.dto.js';
+import { GetIqcSupplierFailRateReqDto } from './dto/get-iqc-supplier-fail-rate.req.dto.js';
+import { GetIqcsReqDto } from './dto/get-iqcs.req.dto.js';
+import { GetOpenIqcFailuresReqDto } from './dto/get-open-iqc-failures.req.dto.js';
+import { IqcResDto } from './dto/iqc.res.dto.js';
+import { IqcInspectionRateResDto } from './dto/iqc-inspection-rate.res.dto.js';
+import { IqcStatsResDto } from './dto/iqc-stats.res.dto.js';
+import { IqcSupplierFailRateResDto } from './dto/iqc-supplier-fail-rate.res.dto.js';
+import { OpenIqcFailureResDto } from './dto/open-iqc-failure.res.dto.js';
+import { PageIqcResDto } from './dto/page-iqc.res.dto.js';
+import { UpdateIqcReqDto } from './dto/update-iqc.req.dto.js';
+import { IqcService } from './iqc.service.js';
+import { IqcSummaryService } from './iqc-summary.service.js';
 
 @ApiTags('IQC')
 @Controller('iqc')

@@ -11,28 +11,28 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto';
-import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
-import { CreatePurchaseRequestItemsReqDto } from './dto/create-purchase-request-items.req.dto';
-import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.dto';
-import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto';
-import { GetStuckPurchaseRequestsReqDto } from './dto/get-stuck-purchase-requests.req.dto';
-import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto';
-import { PurchaseRequestResDto } from './dto/purchase-request.res.dto';
-import { RejectPurchaseRequestReqDto } from './dto/reject-purchase-request.req.dto';
-import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto';
-import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-item.req.dto';
-import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto';
-import { UpdatePurchaseRequestNeededDateReqDto } from './dto/update-purchase-request-needed-date.req.dto';
-import { UpdatePurchaseRequestNoteReqDto } from './dto/update-purchase-request-note.req.dto';
-import { PurchaseRequestsService } from './purchase-requests.service';
-import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
+import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { CreatePurchaseRequestItemsReqDto } from './dto/create-purchase-request-items.req.dto.js';
+import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.dto.js';
+import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
+import { GetStuckPurchaseRequestsReqDto } from './dto/get-stuck-purchase-requests.req.dto.js';
+import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
+import { PurchaseRequestResDto } from './dto/purchase-request.res.dto.js';
+import { RejectPurchaseRequestReqDto } from './dto/reject-purchase-request.req.dto.js';
+import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto.js';
+import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-item.req.dto.js';
+import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto.js';
+import { UpdatePurchaseRequestNeededDateReqDto } from './dto/update-purchase-request-needed-date.req.dto.js';
+import { UpdatePurchaseRequestNoteReqDto } from './dto/update-purchase-request-note.req.dto.js';
+import { PurchaseRequestsService } from './purchase-requests.service.js';
+import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
 @ApiTags('Purchase Requests')
 @Controller('purchase-requests')

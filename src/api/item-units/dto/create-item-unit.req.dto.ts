@@ -1,4 +1,7 @@
-import { NumberField, UUIDField } from '../../../decorators/field.decorators';
+import {
+  NumberField,
+  UUIDField,
+} from '../../../decorators/field.decorators.js';
 
 export class CreateItemUnitReqDto {
   @UUIDField({ description: 'Đơn vị phụ — phải khác đơn vị gốc của item' })

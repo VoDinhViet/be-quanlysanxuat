@@ -12,7 +12,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { users } from '../identity-access/users';
+import { users } from '../identity-access/users.js';
 import {
   IqcDisposition,
   OqcDisposition,
@@ -20,9 +20,9 @@ import {
   qualityInspectionDecisionEnum,
   qualityInspectionStatusEnum,
   qualityInspectionTypeEnum,
-} from './quality-enums';
-import { qualityInspections } from './quality-inspections';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+} from './quality-enums.js';
+import { qualityInspections } from './quality-inspections.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Một lần kiểm (attempt) của `quality_inspections`, append-only; unique (`qualityInspectionId`,

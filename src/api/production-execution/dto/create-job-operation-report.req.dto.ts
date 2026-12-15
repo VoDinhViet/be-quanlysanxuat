@@ -3,7 +3,7 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateJobOperationReportReqDto {
   @NumberField({ min: 0, description: 'SL hoàn thành (đạt) cộng thêm lần này' })

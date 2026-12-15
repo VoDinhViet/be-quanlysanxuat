@@ -18,21 +18,21 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   buildXlsxBuffer,
   ensureExportWithinLimit,
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
-} from '../../common/utils/excel';
-import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
-import { formatQuantity } from '../../common/utils/vnd';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/excel.js';
+import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
+import { formatQuantity } from '../../common/utils/vnd.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   files,
@@ -67,65 +67,65 @@ import {
   ReceiptStockKind,
   suppliers,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
-} from '../../templates/form-templates.registry';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto';
-import { FilesService } from '../files/files.service';
+} from '../../templates/form-templates.registry.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import { FilesService } from '../files/files.service.js';
 import {
   onHandQuantityByItemSubquery,
   itemStockColumns,
   jobIssueDemandSubquery,
-} from '../inventory/item-stock.query';
-import type { InventoryPostingLine } from '../inventory/inventory-posting.service';
-import { InventoryPostingService } from '../inventory/inventory-posting.service';
-import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query';
-import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query';
-import { cancelReceiptInspections } from '../iqc/iqc.write';
-import { IqcService } from '../iqc/iqc.service';
+} from '../inventory/item-stock.query.js';
+import type { InventoryPostingLine } from '../inventory/inventory-posting.service.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query.js';
+import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
+import { cancelReceiptInspections } from '../iqc/iqc.write.js';
+import { IqcService } from '../iqc/iqc.service.js';
 import {
   getJobFinalOperation,
   getJobQcCoverage,
   getPassedOqcQuantityByJobId,
-} from '../oqc/oqc.query';
+} from '../oqc/oqc.query.js';
 import {
   getNcrTransferredQtyByJobId,
   getReceiptShortageQtyByJobId,
-} from '../ncrs/ncrs.query';
+} from '../ncrs/ncrs.query.js';
 import {
   closeNcrIfProductionOrdersDone,
   createNcrFromReceiptShortage,
-} from '../ncrs/ncrs.write';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query';
-import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query';
+} from '../ncrs/ncrs.write.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import {
   getPurchaseOrderIdsByReceiptIds,
   getPurchaseSourcesByReceiptId,
   purchaseRequestSource,
   receiptIdsOfPurchaseOrder,
-} from './inventory-receipts.query';
-import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto';
-import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto';
-import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto';
-import { InventoryReceiptItemReqDto } from './dto/inventory-receipt-item.req.dto';
-import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto';
+} from './inventory-receipts.query.js';
+import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto.js';
+import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto.js';
+import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto.js';
+import { InventoryReceiptItemReqDto } from './dto/inventory-receipt-item.req.dto.js';
+import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
 import {
   INVENTORY_RECEIPT_EXPORT_COLUMNS,
   InventoryReceiptExport,
-} from './inventory-receipts.export';
-import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto';
-import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto';
-import { PostFinishedGoodsReceiptLineReqDto } from './dto/post-finished-goods-receipt.req.dto';
-import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto';
+} from './inventory-receipts.export.js';
+import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto.js';
+import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
+import { PostFinishedGoodsReceiptLineReqDto } from './dto/post-finished-goods-receipt.req.dto.js';
+import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto.js';
 import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
-} from './inventory-receipts.write';
+} from './inventory-receipts.write.js';
 
 /** Loại phiếu → loại bút toán lúc `post` — bảng đầy đủ ở `docs/CODEMAPS/inventory.md`. */
 const receiptTypeTransactionType: Record<

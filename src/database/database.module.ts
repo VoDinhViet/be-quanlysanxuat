@@ -2,8 +2,8 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { relations } from './relations';
-import { AllConfigType } from '../config/config.type';
+import { relations } from './relations/index.js';
+import { AllConfigType } from '../config/config.type.js';
 
 export const DRIZZLE = 'DRIZZLE';
 

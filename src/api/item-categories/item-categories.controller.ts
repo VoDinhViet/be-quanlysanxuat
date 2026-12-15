@@ -10,14 +10,14 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { CreateItemCategoryReqDto } from './dto/create-item-category.req.dto';
-import { GetItemCategoriesReqDto } from './dto/get-item-categories.req.dto';
-import { ItemCategoryResDto } from './dto/item-category.res.dto';
-import { UpdateItemCategoryReqDto } from './dto/update-item-category.req.dto';
-import { ItemCategoriesService } from './item-categories.service';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { CreateItemCategoryReqDto } from './dto/create-item-category.req.dto.js';
+import { GetItemCategoriesReqDto } from './dto/get-item-categories.req.dto.js';
+import { ItemCategoryResDto } from './dto/item-category.res.dto.js';
+import { UpdateItemCategoryReqDto } from './dto/update-item-category.req.dto.js';
+import { ItemCategoriesService } from './item-categories.service.js';
 
 @ApiTags('Item categories')
 @Controller('item-categories')

@@ -1,23 +1,24 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { PositionsController } from './positions.controller';
-import { PositionsService } from './positions.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { PositionsController } from './positions.controller.js';
+import { PositionsService } from './positions.service.js';
 
 describe('PositionsController', () => {
   let controller: PositionsController;
   let positionsService: Record<
     'getPositions' | 'createPosition' | 'updatePosition' | 'deletePosition',
-    jest.Mock
+    Mock
   >;
 
   beforeEach(async () => {
     positionsService = {
-      getPositions: jest.fn(),
-      createPosition: jest.fn(),
-      updatePosition: jest.fn(),
-      deletePosition: jest.fn(),
+      getPositions: vi.fn(),
+      createPosition: vi.fn(),
+      updatePosition: vi.fn(),
+      deletePosition: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [PositionsController],

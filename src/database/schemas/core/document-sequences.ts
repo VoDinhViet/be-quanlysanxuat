@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, integer, pgTable, unique, varchar } from 'drizzle-orm/pg-core';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Không còn được đọc hay ghi: `generateDocumentCode(s)` (`src/common/utils/document-sequence.ts`)

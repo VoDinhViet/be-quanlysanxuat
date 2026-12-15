@@ -2,7 +2,7 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class CreateRoutingOperationReqDto {
   @UUIDField({ description: 'Master operation (công đoạn) id' })

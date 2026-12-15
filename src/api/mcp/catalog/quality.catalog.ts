@@ -1,7 +1,7 @@
-import { IqcController } from '../../iqc/iqc.controller';
-import { NcrsController } from '../../ncrs/ncrs.controller';
-import { OqcController } from '../../oqc/oqc.controller';
-import { defineMcpTool } from './define-mcp-tool';
+import { IqcController } from '../../iqc/iqc.controller.js';
+import { NcrsController } from '../../ncrs/ncrs.controller.js';
+import { OqcController } from '../../oqc/oqc.controller.js';
+import { defineMcpTool } from './define-mcp-tool.js';
 
 export const QUALITY_TOOLS = [
   defineMcpTool({

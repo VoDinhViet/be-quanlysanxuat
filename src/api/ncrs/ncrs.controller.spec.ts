@@ -1,36 +1,37 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { NcrsController } from './ncrs.controller';
-import { NcrsService } from './ncrs.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { NcrsController } from './ncrs.controller.js';
+import { NcrsService } from './ncrs.service.js';
 
-// `NcrsService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./ncrs.service', () => ({ NcrsService: class {} }));
+// `NcrsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./ncrs.service.js', () => ({ NcrsService: class {} }));
 
 describe('NcrsController', () => {
   let controller: NcrsController;
-  let ncrsService: Record<string, jest.Mock>;
+  let ncrsService: Record<string, Mock>;
   const caller = { userId: 'caller-user-id', sub: 'credential-id' } as never;
   const ncrId = 'ncr-id';
 
   beforeEach(async () => {
     ncrsService = {
-      getNcrs: jest.fn(),
-      createNcr: jest.fn(),
-      getNcr: jest.fn(),
-      getNcrOperations: jest.fn(),
-      updateNcr: jest.fn(),
-      submitNcr: jest.fn(),
-      approveNcr: jest.fn(),
-      rejectNcr: jest.fn(),
-      closeNcr: jest.fn(),
-      createProductionOrder: jest.fn(),
-      completeWithoutProductionOrder: jest.fn(),
-      requestOqc: jest.fn(),
-      saveCostLines: jest.fn(),
+      getNcrs: vi.fn(),
+      createNcr: vi.fn(),
+      getNcr: vi.fn(),
+      getNcrOperations: vi.fn(),
+      updateNcr: vi.fn(),
+      submitNcr: vi.fn(),
+      approveNcr: vi.fn(),
+      rejectNcr: vi.fn(),
+      closeNcr: vi.fn(),
+      createProductionOrder: vi.fn(),
+      completeWithoutProductionOrder: vi.fn(),
+      requestOqc: vi.fn(),
+      saveCostLines: vi.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({

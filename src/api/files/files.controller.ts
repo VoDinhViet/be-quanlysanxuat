@@ -12,16 +12,16 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { multerOptions } from './config/multer.config';
-import { DraftFilesReqDto } from './dto/draft-files.req.dto';
-import { FileResDto } from './dto/file.res.dto';
-import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto';
-import { UploadFileReqDto } from './dto/upload-file.req.dto';
-import { FilesService } from './files.service';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { multerOptions } from './config/multer.config.js';
+import { DraftFilesReqDto } from './dto/draft-files.req.dto.js';
+import { FileResDto } from './dto/file.res.dto.js';
+import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
+import { UploadFileReqDto } from './dto/upload-file.req.dto.js';
+import { FilesService } from './files.service.js';
 
 @ApiTags('Files')
 @Controller('files')

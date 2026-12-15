@@ -2,18 +2,18 @@ import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
-import { limitOf } from '../../common/summary/summary.dto';
-import { asText, TODAY } from '../../common/summary/summary.sql';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { limitOf } from '../../common/summary/summary.dto.js';
+import { asText, TODAY } from '../../common/summary/summary.sql.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   customers,
   outboundOrders,
   OutboundOrderStatus,
-} from '../../database/schemas';
-import { GetPendingDeliveryOutboundOrdersReqDto } from './dto/get-pending-delivery-outbound-orders.req.dto';
-import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto';
-import { DEFAULT_PENDING_DELIVERY_DAYS_AHEAD } from './outbound-orders-summary.constant';
+} from '../../database/schemas/index.js';
+import { GetPendingDeliveryOutboundOrdersReqDto } from './dto/get-pending-delivery-outbound-orders.req.dto.js';
+import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto.js';
+import { DEFAULT_PENDING_DELIVERY_DAYS_AHEAD } from './outbound-orders-summary.constant.js';
 
 @Injectable()
 export class OutboundOrdersSummaryService {

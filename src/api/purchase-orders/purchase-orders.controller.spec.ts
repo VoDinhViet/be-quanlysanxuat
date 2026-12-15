@@ -1,44 +1,45 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service';
-import { PurchaseOrderPdfService } from './purchase-order-pdf.service';
-import { PurchaseOrdersController } from './purchase-orders.controller';
-import { PurchaseOrdersService } from './purchase-orders.service';
-import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { PurchaseOrderPdfService } from './purchase-order-pdf.service.js';
+import { PurchaseOrdersController } from './purchase-orders.controller.js';
+import { PurchaseOrdersService } from './purchase-orders.service.js';
+import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
 
-// `PurchaseOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./purchase-order-pdf.service', () => ({
+// `PurchaseOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./purchase-order-pdf.service.js', () => ({
   PurchaseOrderPdfService: class {},
 }));
 
 describe('PurchaseOrdersController', () => {
   let controller: PurchaseOrdersController;
-  let purchaseOrdersService: Record<string, jest.Mock>;
-  let summaryService: Record<string, jest.Mock>;
-  let pdfService: { exportPurchaseOrderPdf: jest.Mock };
-  let notesService: { getChainNotesFromOrder: jest.Mock };
+  let purchaseOrdersService: Record<string, Mock>;
+  let summaryService: Record<string, Mock>;
+  let pdfService: { exportPurchaseOrderPdf: Mock };
+  let notesService: { getChainNotesFromOrder: Mock };
   const caller = { userId: 'caller-user-id' } as never;
   const purchaseOrderId = 'purchase-order-id';
 
   beforeEach(async () => {
     purchaseOrdersService = {
-      getPurchaseOrders: jest.fn(),
-      getPurchaseOrder: jest.fn(),
-      updatePurchaseOrder: jest.fn(),
-      updatePurchaseOrderAdvancePayment: jest.fn(),
-      updatePurchaseOrderItem: jest.fn(),
-      confirmPurchaseOrder: jest.fn(),
-      cancelPurchaseOrder: jest.fn(),
-      closePurchaseOrder: jest.fn(),
+      getPurchaseOrders: vi.fn(),
+      getPurchaseOrder: vi.fn(),
+      updatePurchaseOrder: vi.fn(),
+      updatePurchaseOrderAdvancePayment: vi.fn(),
+      updatePurchaseOrderItem: vi.fn(),
+      confirmPurchaseOrder: vi.fn(),
+      cancelPurchaseOrder: vi.fn(),
+      closePurchaseOrder: vi.fn(),
     };
     summaryService = {
-      getSupplierValueSummary: jest.fn(),
-      getOverduePurchaseOrders: jest.fn(),
+      getSupplierValueSummary: vi.fn(),
+      getOverduePurchaseOrders: vi.fn(),
     };
-    pdfService = { exportPurchaseOrderPdf: jest.fn() };
-    notesService = { getChainNotesFromOrder: jest.fn() };
+    pdfService = { exportPurchaseOrderPdf: vi.fn() };
+    notesService = { getChainNotesFromOrder: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [PurchaseOrdersController],

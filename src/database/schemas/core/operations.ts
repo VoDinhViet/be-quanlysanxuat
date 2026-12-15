@@ -7,13 +7,13 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { users } from '../identity-access/users';
+import { users } from '../identity-access/users.js';
 import {
   createdAtColumn,
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 /** Which lane a công đoạn (operation) runs in: `INHOUSE` is performed on the factory floor,
  * `OUTSOURCE` is sent to a supplier (gia công ngoài). `operations.type` is the source of truth:

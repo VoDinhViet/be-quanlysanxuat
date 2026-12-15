@@ -1,16 +1,17 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
+import { vi } from 'vitest';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   QualityInspectionOriginType,
   QualityInspectionStatus,
   QualityInspectionType,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 import {
   areReceiptIqcInspectionsCompleted,
   hasPendingIqcForItems,
-} from './iqc.query';
+} from './iqc.query.js';
 
 // Ghi lại đối số của từng mắt xích trong chuỗi select; chuỗi `await` được thì trả về `result`.
 function recordedSelect(result: unknown) {
@@ -29,7 +30,7 @@ function recordedSelect(result: unknown) {
       },
     },
   );
-  return { select: jest.fn(() => chain), calls };
+  return { select: vi.fn(() => chain), calls };
 }
 
 const whereOf = (calls: Record<string, unknown[]>) =>

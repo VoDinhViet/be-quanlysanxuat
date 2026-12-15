@@ -11,23 +11,23 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CreateInventoryRequisitionReqDto } from './dto/create-inventory-requisition.req.dto';
-import { GetInventoryRequisitionsReqDto } from './dto/get-inventory-requisitions.req.dto';
-import { GetRequisitionLinesReqDto } from './dto/get-requisition-lines.req.dto';
-import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto';
-import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto';
-import { RejectInventoryRequisitionReqDto } from './dto/reject-inventory-requisition.req.dto';
-import { RequisitionLineResDto } from './dto/requisition-line.res.dto';
-import { UpdateInventoryRequisitionReqDto } from './dto/update-inventory-requisition.req.dto';
-import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
-import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service';
-import { InventoryRequisitionsService } from './inventory-requisitions.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CreateInventoryRequisitionReqDto } from './dto/create-inventory-requisition.req.dto.js';
+import { GetInventoryRequisitionsReqDto } from './dto/get-inventory-requisitions.req.dto.js';
+import { GetRequisitionLinesReqDto } from './dto/get-requisition-lines.req.dto.js';
+import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto.js';
+import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto.js';
+import { RejectInventoryRequisitionReqDto } from './dto/reject-inventory-requisition.req.dto.js';
+import { RequisitionLineResDto } from './dto/requisition-line.res.dto.js';
+import { UpdateInventoryRequisitionReqDto } from './dto/update-inventory-requisition.req.dto.js';
+import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
+import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service.js';
+import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 
 @ApiTags('Inventory Requisitions')
 @Controller('inventory-requisitions')

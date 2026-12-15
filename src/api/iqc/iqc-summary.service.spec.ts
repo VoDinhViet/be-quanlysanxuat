@@ -1,20 +1,21 @@
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
+import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   QualityInspectionDecision,
   QualityInspectionStatus,
   QualityInspectionType,
-} from '../../database/schemas';
-import { IqcInspectionRateGroupBy } from './dto/get-iqc-inspection-rate.req.dto';
+} from '../../database/schemas/index.js';
+import { IqcInspectionRateGroupBy } from './dto/get-iqc-inspection-rate.req.dto.js';
 import {
   DEFAULT_FAIL_RATE_SINCE_DAYS,
   DEFAULT_MIN_INSPECTIONS,
   INSPECTION_RATE_MAX_ROWS,
-} from './iqc-summary.constant';
-import { IqcSummaryService } from './iqc-summary.service';
+} from './iqc-summary.constant.js';
+import { IqcSummaryService } from './iqc-summary.service.js';
 
 const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
 
@@ -38,15 +39,15 @@ function recordedSelect(result: unknown) {
       },
     },
   );
-  return { select: jest.fn(() => chain), calls };
+  return { select: vi.fn(() => chain), calls };
 }
 
 describe('IqcSummaryService', () => {
   let service: IqcSummaryService;
-  const mockDb = { execute: jest.fn(), select: jest.fn() };
+  const mockDb = { execute: vi.fn(), select: vi.fn() };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     const module = await Test.createTestingModule({
       providers: [IqcSummaryService, { provide: DRIZZLE, useValue: mockDb }],
     }).compile();

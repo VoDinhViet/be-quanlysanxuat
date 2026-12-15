@@ -1,6 +1,6 @@
 import { and, eq, ne, sql } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   OutsourcingOrderStatus,
@@ -14,7 +14,7 @@ import {
   QualityInspectionType,
   qualityInspections,
   supplierReturns,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Trạng thái phiếu đã xuất đi, tức là có thể nhận hàng về. */
 export const RECEIVING_STATUSES: readonly OutsourcingOrderStatus[] = [

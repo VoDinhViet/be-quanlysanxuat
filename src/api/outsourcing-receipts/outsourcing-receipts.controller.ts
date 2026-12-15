@@ -9,21 +9,21 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CreateOutsourcingReceiptReqDto } from './dto/create-outsourcing-receipt.req.dto';
-import { GetOutsourcingReceiptsReqDto } from './dto/get-outsourcing-receipts.req.dto';
-import { GetPendingOrderItemsReqDto } from './dto/get-pending-order-items.req.dto';
-import { OutsourcingReceiptItemResDto } from './dto/outsourcing-receipt-item.res.dto';
-import { OutsourcingReceiptResDto } from './dto/outsourcing-receipt.res.dto';
-import { PageOutsourcingReceiptResDto } from './dto/page-outsourcing-receipt.res.dto';
-import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto';
-import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service';
-import { OutsourcingReceiptsService } from './outsourcing-receipts.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CreateOutsourcingReceiptReqDto } from './dto/create-outsourcing-receipt.req.dto.js';
+import { GetOutsourcingReceiptsReqDto } from './dto/get-outsourcing-receipts.req.dto.js';
+import { GetPendingOrderItemsReqDto } from './dto/get-pending-order-items.req.dto.js';
+import { OutsourcingReceiptItemResDto } from './dto/outsourcing-receipt-item.res.dto.js';
+import { OutsourcingReceiptResDto } from './dto/outsourcing-receipt.res.dto.js';
+import { PageOutsourcingReceiptResDto } from './dto/page-outsourcing-receipt.res.dto.js';
+import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto.js';
+import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.js';
+import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
 @ApiTags('Outsourcing Receipts')
 @Controller('outsourcing-receipts')

@@ -12,15 +12,15 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { customers } from '../customers/customers';
-import { departments } from '../core/departments';
-import { users } from '../identity-access/users';
-import { inventoryReceipts } from '../inventory/inventory-receipts';
-import { items } from '../items/items';
-import { orders } from '../orders/orders';
-import { productionJobs } from '../production/production-jobs';
-import { qualityInspections } from './quality-inspections';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { customers } from '../customers/customers.js';
+import { departments } from '../core/departments.js';
+import { users } from '../identity-access/users.js';
+import { inventoryReceipts } from '../inventory/inventory-receipts.js';
+import { items } from '../items/items.js';
+import { orders } from '../orders/orders.js';
+import { productionJobs } from '../production/production-jobs.js';
+import { qualityInspections } from './quality-inspections.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** `INTERNAL` = NCR-NB (lỗi nội bộ, sinh từ OQC sàng lọc hoặc tạo tay); `CUSTOMER` = NCR-KH
  * (khách hàng phản hồi, chỉ tạo tay). */

@@ -63,7 +63,7 @@ báo `EACCES: permission denied, mkdir 'uploads/...'` khi upload.
 
 Push lên `main` chạy `.github/workflows/deploy.yml`, gồm ba job:
 
-1. **verify** (`tsc --noEmit` và `eslint` chạy đồng thời, không `--fix`) và **build** (build image, đẩy lên
+1. **verify** (`tsc --noEmit` và `oxlint` chạy đồng thời, không `--fix`) và **build** (build image, đẩy lên
    GHCR `ghcr.io/vodinhviet/be-quanlysanxuat`) chạy **song song**. Mỗi image có ba tag: `v<số lần chạy>` (ví dụ
    `v42`, số tăng dần nên số lớn hơn là bản mới hơn), `sha-<7 ký tự commit>` và `latest`.
 2. **deploy** chỉ chạy khi cả hai job trên thành công: copy `docker-compose.yml` và `deploy/remote-deploy.sh`
@@ -167,8 +167,8 @@ Thông báo chung: `bash notify-zalo.sh "Nội dung"`.
 ```bash
 pnpm build
 npx tsc --noEmit
-pnpm test src/api/<domain> --forceExit   # unit spec cạnh code, không cần DB
-# Không chạy pnpm lint / pnpm format: chúng sửa cả repo. Dùng npx eslint / npx prettier --write trên file đã đổi.
+pnpm test src/api/<domain>   # unit spec cạnh code, không cần DB
+# Không chạy pnpm lint:fix / pnpm format: chúng sửa cả repo. Dùng npx oxlint / npx prettier --write trên file đã đổi.
 ```
 
 ## Cấu trúc module

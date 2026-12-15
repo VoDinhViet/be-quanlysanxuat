@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { check, numeric, pgTable, uuid } from 'drizzle-orm/pg-core';
 
-import { items } from '../items/items';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { items } from '../items/items.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Tồn hiện tại — một dòng/mặt hàng, dựng lại được 100% từ `inventory_transactions`

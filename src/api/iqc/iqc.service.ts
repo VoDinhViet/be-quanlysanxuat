@@ -3,20 +3,20 @@ import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
   generateDocumentCodes,
-} from '../../common/utils/document-sequence';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { hasFields } from '../../common/utils/object';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/document-sequence.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { hasFields } from '../../common/utils/object.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
   inventoryReceiptItems,
@@ -42,24 +42,24 @@ import {
   suppliers,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write';
-import { closeJobIfQcCovered } from '../oqc/oqc.query';
-import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query';
-import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service';
-import { ConfirmIqcReqDto } from './dto/confirm-iqc.req.dto';
-import { CreateIqcReqDto } from './dto/create-iqc.req.dto';
-import { ExportIqcReqDto } from './dto/export-iqc.req.dto';
-import { GetIqcsReqDto } from './dto/get-iqcs.req.dto';
-import { IqcResDto } from './dto/iqc.res.dto';
-import { IqcStatsResDto } from './dto/iqc-stats.res.dto';
-import { PageIqcResDto } from './dto/page-iqc.res.dto';
-import { UpdateIqcReqDto } from './dto/update-iqc.req.dto';
-import { IQC_EXPORT_COLUMNS } from './iqc.export';
-import { linkQcFiles } from './iqc.write';
-import { mapToQualityInspectionStatus } from './quality-inspection-status';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
+import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
+import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service.js';
+import { ConfirmIqcReqDto } from './dto/confirm-iqc.req.dto.js';
+import { CreateIqcReqDto } from './dto/create-iqc.req.dto.js';
+import { ExportIqcReqDto } from './dto/export-iqc.req.dto.js';
+import { GetIqcsReqDto } from './dto/get-iqcs.req.dto.js';
+import { IqcResDto } from './dto/iqc.res.dto.js';
+import { IqcStatsResDto } from './dto/iqc-stats.res.dto.js';
+import { PageIqcResDto } from './dto/page-iqc.res.dto.js';
+import { UpdateIqcReqDto } from './dto/update-iqc.req.dto.js';
+import { IQC_EXPORT_COLUMNS, type IqcExport } from './iqc.export.js';
+import { linkQcFiles } from './iqc.write.js';
+import { mapToQualityInspectionStatus } from './quality-inspection-status.js';
 
 // `supplierId` có thể null: dòng IQC sinh từ phiếu RETURN gắn khách hàng dùng `customerId` thay thế,
 // loại trừ lẫn nhau (`chk_quality_inspections_supplier_customer_exclusive`). `confirmIqc` chặn
@@ -264,7 +264,12 @@ export class IqcService {
       .orderBy(desc(qualityInspections.inspectionNo))
       .limit(IqcService.MAX_EXPORT_ROWS);
 
-    const buffer = await buildXlsxBuffer('IQC', IQC_EXPORT_COLUMNS, rows);
+    // Cột `disposition` gõ chung cho IQC và OQC; bộ lọc theo loại phiếu chỉ để lại giá trị của IQC.
+    const buffer = await buildXlsxBuffer(
+      'IQC',
+      IQC_EXPORT_COLUMNS,
+      rows as IqcExport[],
+    );
     const fileName = `iqc-${getFileTimestamp()}.xlsx`;
 
     return new StreamableFile(buffer, {

@@ -1,12 +1,13 @@
 import { Test } from '@nestjs/testing';
+import { vi } from 'vitest';
 
-import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { OperationType } from '../../database/schemas';
-import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto';
-import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto';
-import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto';
-import { ProductionJobsSummaryService } from './production-jobs-summary.service';
+import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { OperationType } from '../../database/schemas/index.js';
+import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
+import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto.js';
+import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto.js';
+import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
 
 // Chỉ phần ánh xạ sang DTO, giới hạn dòng và số điều kiện lọc. Việc đếm, gom nhóm, lọc trạng thái,
 // khoảng ngày, SO bị huỷ/từ chối, hạn trễ và `staleDays` chạy trong SQL nên cần DB.
@@ -44,7 +45,7 @@ describe('ProductionJobsSummaryService', () => {
         ProductionJobsSummaryService,
         {
           provide: DRIZZLE,
-          useValue: { select: jest.fn(() => recordedChain(storedRows, calls)) },
+          useValue: { select: vi.fn(() => recordedChain(storedRows, calls)) },
         },
       ],
     }).compile();

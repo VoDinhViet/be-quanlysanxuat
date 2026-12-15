@@ -1,11 +1,12 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { chainable } from '../../test-utils/chainable-mock';
-import { ItemCategoriesService } from './item-categories.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { ItemCategoriesService } from './item-categories.service.js';
 
 const itemCategoryId = 'item-category-id';
 const storedItemCategory = {
@@ -29,38 +30,38 @@ const postgresError = (code: string) =>
 
 describe('ItemCategoriesService', () => {
   let service: ItemCategoriesService;
-  let insertedValues: jest.Mock;
-  let updatedValues: jest.Mock;
-  let updateWhere: jest.Mock;
-  let deleteWhere: jest.Mock;
+  let insertedValues: Mock;
+  let updatedValues: Mock;
+  let updateWhere: Mock;
+  let deleteWhere: Mock;
   let mockDb: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
-    query: { itemCategories: { findMany: jest.Mock; findFirst: jest.Mock } };
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
+    query: { itemCategories: { findMany: Mock; findFirst: Mock } };
   };
 
   // `select` chỉ còn dùng cho kiểm tra vật tư đang dùng nhóm; mỗi lần gọi trả kết quả kế tiếp.
   const selectReturns = (...results: unknown[][]) => {
-    mockDb.select = jest.fn();
+    mockDb.select = vi.fn();
     results.forEach((result) =>
       mockDb.select.mockReturnValueOnce(chainable(result)),
     );
   };
 
   beforeEach(async () => {
-    insertedValues = jest.fn().mockResolvedValue(undefined);
-    updateWhere = jest.fn().mockResolvedValue(undefined);
-    updatedValues = jest.fn(() => ({ where: updateWhere }));
-    deleteWhere = jest.fn().mockResolvedValue(undefined);
+    insertedValues = vi.fn().mockResolvedValue(undefined);
+    updateWhere = vi.fn().mockResolvedValue(undefined);
+    updatedValues = vi.fn(() => ({ where: updateWhere }));
+    deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertedValues })),
-      update: jest.fn(() => ({ set: updatedValues })),
-      delete: jest.fn(() => ({ where: deleteWhere })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
       query: {
-        itemCategories: { findMany: jest.fn(), findFirst: jest.fn() },
+        itemCategories: { findMany: vi.fn(), findFirst: vi.fn() },
       },
     };
 

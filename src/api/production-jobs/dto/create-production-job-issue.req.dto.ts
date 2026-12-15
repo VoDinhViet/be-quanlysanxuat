@@ -1,4 +1,7 @@
-import { NumberField, UUIDField } from '../../../decorators/field.decorators';
+import {
+  NumberField,
+  UUIDField,
+} from '../../../decorators/field.decorators.js';
 
 export class CreateProductionJobIssueReqDto {
   @UUIDField({ description: 'Vật tư (SUPPLY) thêm vào Job' })

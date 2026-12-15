@@ -8,9 +8,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { units } from '../units/units';
-import { items } from './items';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { units } from '../units/units.js';
+import { items } from './items.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Đơn vị phụ của một item + hệ số quy đổi ra đơn vị gốc (`items.unitId`, hệ số 1 ngầm định, không

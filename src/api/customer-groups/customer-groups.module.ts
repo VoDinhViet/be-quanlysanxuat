@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 
-import { CustomerGroupsController } from './customer-groups.controller';
-import { CustomerGroupsService } from './customer-groups.service';
+import { CustomerGroupsController } from './customer-groups.controller.js';
+import { CustomerGroupsService } from './customer-groups.service.js';
 
 @Module({
   controllers: [CustomerGroupsController],

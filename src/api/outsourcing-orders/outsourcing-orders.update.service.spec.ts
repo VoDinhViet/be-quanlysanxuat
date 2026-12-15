@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   OperationStatus,
   OutsourcingOrderOrigin,
@@ -10,10 +11,10 @@ import {
   OutsourcingOrderStatus,
   outsourcingOrders,
   OperationType,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable } from '../../test-utils/chainable-mock';
-import { OutsourcingOrdersService } from './outsourcing-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 
 const supplierId = 'supplier-id';
 const orderId = 'outsourcing-order-id';
@@ -108,18 +109,18 @@ const LOCKED = [
 describe('OutsourcingOrdersService update', () => {
   let service: OutsourcingOrdersService;
   let mockDb: {
-    query: { suppliers: { findFirst: jest.Mock } };
-    select: jest.Mock;
-    transaction: jest.Mock;
+    query: { suppliers: { findFirst: Mock } };
+    select: Mock;
+    transaction: Mock;
   };
   let tx: {
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
   };
-  let insertValues: jest.Mock;
-  let setValues: jest.Mock;
+  let insertValues: Mock;
+  let setValues: Mock;
   let writeOrder: string[];
 
   const queueTxSelects = (...selectResults: unknown[]) => {
@@ -135,29 +136,29 @@ describe('OutsourcingOrdersService update', () => {
   const written = () => (setValues.mock.calls[0] as unknown[])[0];
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     writeOrder = [];
-    insertValues = jest.fn((): unknown => {
+    insertValues = vi.fn((): unknown => {
       writeOrder.push('insert');
       return chainable(undefined);
     });
-    setValues = jest.fn((): unknown => {
+    setValues = vi.fn((): unknown => {
       writeOrder.push('update');
       return chainable(undefined);
     });
     tx = {
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertValues })),
-      update: jest.fn(() => ({ set: setValues })),
-      delete: jest.fn((): unknown => {
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
+      delete: vi.fn((): unknown => {
         writeOrder.push('delete');
         return chainable(undefined);
       }),
     };
     mockDb = {
-      query: { suppliers: { findFirst: jest.fn().mockResolvedValue({}) } },
-      select: jest.fn(),
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      query: { suppliers: { findFirst: vi.fn().mockResolvedValue({}) } },
+      select: vi.fn(),
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };

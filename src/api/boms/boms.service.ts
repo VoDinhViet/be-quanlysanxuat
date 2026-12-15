@@ -10,11 +10,11 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { groupBy } from '../../common/utils/array';
-import { hasFields } from '../../common/utils/object';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+import { groupBy } from '../../common/utils/array.js';
+import { hasFields } from '../../common/utils/object.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   bomItems,
   bomOperations,
@@ -27,20 +27,20 @@ import {
   ItemType,
   operations,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { UnitsService } from '../units/units.service';
-import { BomOperationResDto } from '../bom-operations/dto/bom-operation.res.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { UnitsService } from '../units/units.service.js';
+import { BomOperationResDto } from '../bom-operations/dto/bom-operation.res.dto.js';
 import {
   buildBomItemPaths,
   collectBomSubtreeIds,
   compareBomPaths,
-} from './bom-tree';
-import { buildItemOperationLog } from './item-operation-log';
-import { BomItemResDto } from './dto/bom-item.res.dto';
-import { CreateBomItemReqDto } from './dto/create-bom-item.req.dto';
-import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto';
+} from './bom-tree.js';
+import { buildItemOperationLog } from './item-operation-log.js';
+import { BomItemResDto } from './dto/bom-item.res.dto.js';
+import { CreateBomItemReqDto } from './dto/create-bom-item.req.dto.js';
+import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto.js';
 
 /**
  * Cây BOM một item FG — `bom_items` chứa node COMPONENT (cấu trúc con, `code`/`name` riêng,

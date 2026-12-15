@@ -1,17 +1,17 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { GetInventoryBalancesReqDto } from './dto/get-inventory-balances.req.dto';
-import { GetInventoryTransactionsReqDto } from './dto/get-inventory-transactions.req.dto';
-import { GetStockRankingReqDto } from './dto/get-stock-ranking.req.dto';
-import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto';
-import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto';
-import { StockRankingResDto } from './dto/stock-ranking.res.dto';
-import { InventorySummaryService } from './inventory-summary.service';
-import { InventoryService } from './inventory.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { GetInventoryBalancesReqDto } from './dto/get-inventory-balances.req.dto.js';
+import { GetInventoryTransactionsReqDto } from './dto/get-inventory-transactions.req.dto.js';
+import { GetStockRankingReqDto } from './dto/get-stock-ranking.req.dto.js';
+import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto.js';
+import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto.js';
+import { StockRankingResDto } from './dto/stock-ranking.res.dto.js';
+import { InventorySummaryService } from './inventory-summary.service.js';
+import { InventoryService } from './inventory.service.js';
 
 @ApiTags('Inventory')
 @Controller('inventory')

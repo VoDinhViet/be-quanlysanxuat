@@ -1,7 +1,7 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OperationType } from '../../../database/schemas';
-import { OperationRefResDto } from '../../operations/dto/operation-ref.res.dto';
+import { OperationType } from '../../../database/schemas/index.js';
+import { OperationRefResDto } from '../../operations/dto/operation-ref.res.dto.js';
 import {
   ClassField,
   DateField,
@@ -9,7 +9,7 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class BomOperationResDto {

@@ -1,17 +1,17 @@
 import { index, integer, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { bomItems } from './bom-items';
+import { bomItems } from './bom-items.js';
 import {
   operations,
   OperationType,
   operationTypeEnum,
-} from '../core/operations';
-import { users } from '../identity-access/users';
+} from '../core/operations.js';
+import { users } from '../identity-access/users.js';
 import {
   deletedAtColumn,
   idColumn,
   timestampColumns,
-} from '../_shared/columns';
+} from '../_shared/columns.js';
 
 /**
  * Công đoạn as-used gắn thẳng vào một node `bom_items` COMPONENT (node SUPPLY là lá, không

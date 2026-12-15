@@ -1,17 +1,17 @@
 import { Controller, Get, Query, StreamableFile } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto';
-import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto';
-import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto';
-import { InventoryProductResDto } from './dto/inventory-product.res.dto';
-import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto';
-import { InventoryProductsService } from './inventory-products.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto.js';
+import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto.js';
+import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto.js';
+import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
+import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto.js';
+import { InventoryProductsService } from './inventory-products.service.js';
 
 @ApiTags('Inventory Products')
 @Controller('inventory-products')

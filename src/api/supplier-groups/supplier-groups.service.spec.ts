@@ -1,11 +1,15 @@
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { vi, type Mock } from 'vitest';
 
-import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
-import { DRIZZLE } from '../../database/database.module';
-import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto';
-import { SupplierGroupsService } from './supplier-groups.service';
+import {
+  chainableMock,
+  QueryMockArgs,
+} from '../../test-utils/chainable-mock.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto.js';
+import { SupplierGroupsService } from './supplier-groups.service.js';
 
 const storedSupplierGroup = {
   id: 'supplier-group-id',
@@ -17,15 +21,15 @@ const storedSupplierGroup = {
 describe('SupplierGroupsService', () => {
   let service: SupplierGroupsService;
   let mockDb: {
-    query: { supplierGroups: { findMany: jest.Mock } };
-    select: jest.Mock;
+    query: { supplierGroups: { findMany: Mock } };
+    select: Mock;
   };
 
   beforeEach(async () => {
     mockDb = {
       query: {
         supplierGroups: {
-          findMany: jest.fn().mockResolvedValue([storedSupplierGroup]),
+          findMany: vi.fn().mockResolvedValue([storedSupplierGroup]),
         },
       },
       select: chainableMock([{ total: 1 }]),

@@ -1,6 +1,6 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 
-import type { Database, DbTransaction } from '../../database/database.type';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryReceiptItems,
   orders,
@@ -8,7 +8,7 @@ import {
   purchaseOrderItems,
   purchaseRequestItems,
   purchaseRequests,
-} from '../../database/schemas';
+} from '../../database/schemas/index.js';
 
 /** Nguồn hiển thị của một đề xuất mua hàng: số PO của khách (qua LSX), không có thì lý do người lập
  * (`note`) — không bao giờ hiện cả hai, cùng luật cột "PO liên quan / Lý do" của Đề xuất mua hàng. */

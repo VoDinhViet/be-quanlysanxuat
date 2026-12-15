@@ -1,20 +1,20 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { GetProductionProgressReqDto } from './dto/get-production-progress.req.dto';
-import { GetReportStatsReqDto } from './dto/get-report-stats.req.dto';
-import { JobDueDateResDto } from './dto/job-due-date.res.dto';
-import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto';
-import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto';
-import { ProductionProgressResDto } from './dto/production-progress.res.dto';
-import { QcPassRateResDto } from './dto/qc-pass-rate.res.dto';
-import { ReportAlertsResDto } from './dto/report-alerts.res.dto';
-import { ReportStatsResDto } from './dto/report-stats.res.dto';
-import { ReportsService } from './reports.service';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { GetProductionProgressReqDto } from './dto/get-production-progress.req.dto.js';
+import { GetReportStatsReqDto } from './dto/get-report-stats.req.dto.js';
+import { JobDueDateResDto } from './dto/job-due-date.res.dto.js';
+import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto.js';
+import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto.js';
+import { ProductionProgressResDto } from './dto/production-progress.res.dto.js';
+import { QcPassRateResDto } from './dto/qc-pass-rate.res.dto.js';
+import { ReportAlertsResDto } from './dto/report-alerts.res.dto.js';
+import { ReportStatsResDto } from './dto/report-stats.res.dto.js';
+import { ReportsService } from './reports.service.js';
 
 @ApiTags('Reports')
 @Controller('reports')

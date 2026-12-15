@@ -11,31 +11,31 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { XLSX_MIME } from '../../common/utils/excel';
-import { CurrentUser } from '../../decorators/current-user.decorator';
-import { ApiAuth } from '../../decorators/http.decorators';
-import { UUIDParam } from '../../decorators/param.decorators';
-import { Permissions } from '../../decorators/permissions.decorator';
-import type { JwtPayloadType } from '../auth/types/jwt-payload.type';
-import { CreateOutboundOrderReqDto } from './dto/create-outbound-order.req.dto';
-import { ExportOutboundOrdersReqDto } from './dto/export-outbound-orders.req.dto';
-import { GetOutboundOrderStatsReqDto } from './dto/get-outbound-order-stats.req.dto';
-import { GetOutboundOrdersReqDto } from './dto/get-outbound-orders.req.dto';
-import { GetPendingDeliveryOutboundOrdersReqDto } from './dto/get-pending-delivery-outbound-orders.req.dto';
-import { GetUnfulfilledOrderItemsReqDto } from './dto/get-unfulfilled-order-items.req.dto';
-import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto';
-import { OutboundOrderResDto } from './dto/outbound-order.res.dto';
-import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto';
-import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto';
-import { RejectOutboundOrderReqDto } from './dto/reject-outbound-order.req.dto';
-import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto';
-import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto';
-import { UpdateOutboundOrderInvoiceReqDto } from './dto/update-outbound-order-invoice.req.dto';
-import { UpdateOutboundOrderReqDto } from './dto/update-outbound-order.req.dto';
-import { OutboundOrderPdfService } from './outbound-order-pdf.service';
-import { OutboundOrdersSummaryService } from './outbound-orders-summary.service';
-import { OutboundOrdersService } from './outbound-orders.service';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { XLSX_MIME } from '../../common/utils/excel.js';
+import { CurrentUser } from '../../decorators/current-user.decorator.js';
+import { ApiAuth } from '../../decorators/http.decorators.js';
+import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Permissions } from '../../decorators/permissions.decorator.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { CreateOutboundOrderReqDto } from './dto/create-outbound-order.req.dto.js';
+import { ExportOutboundOrdersReqDto } from './dto/export-outbound-orders.req.dto.js';
+import { GetOutboundOrderStatsReqDto } from './dto/get-outbound-order-stats.req.dto.js';
+import { GetOutboundOrdersReqDto } from './dto/get-outbound-orders.req.dto.js';
+import { GetPendingDeliveryOutboundOrdersReqDto } from './dto/get-pending-delivery-outbound-orders.req.dto.js';
+import { GetUnfulfilledOrderItemsReqDto } from './dto/get-unfulfilled-order-items.req.dto.js';
+import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto.js';
+import { OutboundOrderResDto } from './dto/outbound-order.res.dto.js';
+import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto.js';
+import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto.js';
+import { RejectOutboundOrderReqDto } from './dto/reject-outbound-order.req.dto.js';
+import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto.js';
+import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto.js';
+import { UpdateOutboundOrderInvoiceReqDto } from './dto/update-outbound-order-invoice.req.dto.js';
+import { UpdateOutboundOrderReqDto } from './dto/update-outbound-order.req.dto.js';
+import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
+import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
+import { OutboundOrdersService } from './outbound-orders.service.js';
 
 @ApiTags('Outbound Orders')
 @Controller('outbound-orders')

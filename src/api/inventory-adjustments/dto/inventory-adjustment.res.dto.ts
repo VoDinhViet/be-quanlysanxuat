@@ -4,7 +4,7 @@ import {
   InventoryAdjustmentReason,
   InventoryAdjustmentType,
   InventoryDocumentStatus,
-} from '../../../database/schemas';
+} from '../../../database/schemas/index.js';
 import {
   ClassFieldOptional,
   DateField,
@@ -13,9 +13,9 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { InventoryAdjustmentItemResDto } from './inventory-adjustment-item.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { InventoryAdjustmentItemResDto } from './inventory-adjustment-item.res.dto.js';
 
 @Exclude()
 export class InventoryAdjustmentResDto {

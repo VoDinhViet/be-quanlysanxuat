@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { NumberField } from '../../../decorators/field.decorators';
+import { NumberField } from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class NcrSummaryResDto {

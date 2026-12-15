@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { InventoryDocumentStatus } from '../../../database/schemas';
+import { InventoryDocumentStatus } from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
@@ -10,14 +10,14 @@ import {
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto';
-import { IqcRefResDto } from '../../iqc/dto/iqc-ref.res.dto';
-import { ItemUnitRefResDto } from '../../items/dto/item-unit-ref.res.dto';
-import { OutsourcingReceiptRefResDto } from '../../outsourcing-receipts/dto/outsourcing-receipt-ref.res.dto';
-import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto';
-import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
+import { IqcRefResDto } from '../../iqc/dto/iqc-ref.res.dto.js';
+import { ItemUnitRefResDto } from '../../items/dto/item-unit-ref.res.dto.js';
+import { OutsourcingReceiptRefResDto } from '../../outsourcing-receipts/dto/outsourcing-receipt-ref.res.dto.js';
+import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto.js';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class SupplierReturnBaseResDto {

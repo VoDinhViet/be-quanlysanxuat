@@ -1,16 +1,17 @@
 import { Test } from '@nestjs/testing';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module';
-import { StockRankingOrder } from './dto/get-stock-ranking.req.dto';
-import { InventorySummaryService } from './inventory-summary.service';
+import { DRIZZLE } from '../../database/database.module.js';
+import { StockRankingOrder } from './dto/get-stock-ranking.req.dto.js';
+import { InventorySummaryService } from './inventory-summary.service.js';
 
 describe('InventorySummaryService', () => {
   let service: InventorySummaryService;
-  let where: jest.Mock;
-  let orderBy: jest.Mock;
-  let limit: jest.Mock;
+  let where: Mock;
+  let orderBy: Mock;
+  let limit: Mock;
   let rankedRows: Record<string, unknown>[];
 
   const renderedWhere = () => {
@@ -24,12 +25,12 @@ describe('InventorySummaryService', () => {
 
   beforeEach(async () => {
     rankedRows = [];
-    limit = jest.fn(() => Promise.resolve(rankedRows));
-    orderBy = jest.fn(() => ({ limit }));
-    where = jest.fn(() => ({ orderBy }));
-    const innerJoin = jest.fn(() => ({ where }));
-    const from = jest.fn(() => ({ innerJoin }));
-    const mockDb = { select: jest.fn(() => ({ from })) };
+    limit = vi.fn(() => Promise.resolve(rankedRows));
+    orderBy = vi.fn(() => ({ limit }));
+    where = vi.fn(() => ({ orderBy }));
+    const innerJoin = vi.fn(() => ({ where }));
+    const from = vi.fn(() => ({ innerJoin }));
+    const mockDb = { select: vi.fn(() => ({ from })) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

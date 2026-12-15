@@ -3,14 +3,14 @@ import { plainToInstance } from 'class-transformer';
 import { count, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { supplierGroups } from '../../database/schemas';
-import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto';
-import { SupplierGroupResDto } from './dto/supplier-group.res.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { supplierGroups } from '../../database/schemas/index.js';
+import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto.js';
+import { SupplierGroupResDto } from './dto/supplier-group.res.dto.js';
 
 @Injectable()
 export class SupplierGroupsService {

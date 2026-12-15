@@ -11,11 +11,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { paymentTermEnum } from '../suppliers/supplier-payment-info';
-import { suppliers } from '../suppliers/suppliers';
-import { purchaseQuotations } from './purchase-quotations';
-import { users } from '../identity-access/users';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { paymentTermEnum } from '../suppliers/supplier-payment-info.js';
+import { suppliers } from '../suppliers/suppliers.js';
+import { purchaseQuotations } from './purchase-quotations.js';
+import { users } from '../identity-access/users.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum PurchaseOrderStatus {
   PENDING_CONFIRMATION = 'PENDING_CONFIRMATION',

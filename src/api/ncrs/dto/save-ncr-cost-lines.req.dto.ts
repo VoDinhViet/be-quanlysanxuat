@@ -1,11 +1,11 @@
-import { NcrCostKind } from '../../../database/schemas';
+import { NcrCostKind } from '../../../database/schemas/index.js';
 import {
   ClassField,
   EnumField,
   NumberField,
   StringField,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class NcrCostLineReqDto {
   @EnumField(() => NcrCostKind)

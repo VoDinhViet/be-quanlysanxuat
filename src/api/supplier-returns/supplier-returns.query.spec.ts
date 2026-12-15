@@ -1,17 +1,18 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { InventoryDocumentStatus } from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { getReturnedQuantityByReceiptItemId } from './supplier-returns.query';
+import { InventoryDocumentStatus } from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { getReturnedQuantityByReceiptItemId } from './supplier-returns.query.js';
 
 describe('getReturnedQuantityByReceiptItemId', () => {
   const receiptId = 'receipt-id';
-  let where: jest.Mock;
+  let where: Mock;
 
   const dbReturning = (returnedLines: unknown[]) => {
     where = chainableMock(returnedLines);
     return {
-      select: jest.fn(() => ({ from: jest.fn(() => ({ where })) })),
+      select: vi.fn(() => ({ from: vi.fn(() => ({ where })) })),
     } as never;
   };
 

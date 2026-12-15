@@ -8,7 +8,7 @@ export interface LocalMigration {
   hash: string;
 }
 
-const MIGRATIONS_DIR = join(__dirname, '../../../drizzle');
+const MIGRATIONS_DIR = join(import.meta.dirname, '../../../drizzle');
 
 /** Mỗi thư mục `<yyyyMMddHHmmss>_<tên>` chứa `migration.sql`; `hash` là sha256 của file đó. */
 export function readLocalMigrations(): LocalMigration[] {

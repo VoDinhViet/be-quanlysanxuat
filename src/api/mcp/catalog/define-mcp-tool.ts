@@ -1,6 +1,6 @@
 import type { Type } from '@nestjs/common';
 
-import type { McpDomain } from '../mcp.constant';
+import type { McpDomain } from '../mcp.constant.js';
 
 export interface McpCatalogEntry {
   name: string;

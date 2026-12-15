@@ -6,13 +6,13 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { InventoryIssueRefResDto } from '../../inventory-issues/dto/inventory-issue-ref.res.dto';
-import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto';
-import { OrderRefResDto } from '../../orders/dto/order-ref.res.dto';
-import { OutboundOrderRefResDto } from '../../outbound-orders/dto/outbound-order-ref.res.dto';
-import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { InventoryIssueRefResDto } from '../../inventory-issues/dto/inventory-issue-ref.res.dto.js';
+import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
+import { OrderRefResDto } from '../../orders/dto/order-ref.res.dto.js';
+import { OutboundOrderRefResDto } from '../../outbound-orders/dto/outbound-order-ref.res.dto.js';
+import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 /** Một dòng sổ cái (thẻ kho) của một thành phẩm. Không trả sẵn "loại giao dịch": FE tự phân loại
  * từ `quantity` (dấu) + `inventoryReceipt.receiptType`/`inventoryIssue.issueType`. Bút toán từ

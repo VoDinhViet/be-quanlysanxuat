@@ -1,9 +1,9 @@
 import {
   DateRangeReqDto,
   LimitField,
-} from '../../../common/summary/summary.dto';
-import { NumberFieldOptional } from '../../../decorators/field.decorators';
-import { DEFAULT_ORDER_RANKING_LIMIT } from '../orders-summary.constant';
+} from '../../../common/summary/summary.dto.js';
+import { NumberFieldOptional } from '../../../decorators/field.decorators.js';
+import { DEFAULT_ORDER_RANKING_LIMIT } from '../orders-summary.constant.js';
 
 export class OrderTotalRangeReqDto extends DateRangeReqDto {
   @NumberFieldOptional({

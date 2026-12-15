@@ -1,12 +1,13 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+} from '../../common/utils/document-sequence.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
@@ -16,30 +17,30 @@ import {
   InventoryRequisitionStatus,
   InventoryRequisitionType,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { chainableMock } from '../../test-utils/chainable-mock';
-import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query';
-import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
+} from '../../database/schemas/index.js';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
+import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import {
   getIssuedQuantities,
   getReservedQuantities,
-} from './inventory-requisitions.query';
-import { InventoryRequisitionsService } from './inventory-requisitions.service';
+} from './inventory-requisitions.query.js';
+import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 
 // Số mã phiếu lấy từ bảng đếm trong DB nên thay bằng mã cố định.
-jest.mock('../../common/utils/document-sequence', () => ({
-  ...jest.requireActual<object>('../../common/utils/document-sequence'),
-  generateDocumentCode: jest.fn(),
+vi.mock('../../common/utils/document-sequence.js', async () => ({
+  ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
+  generateDocumentCode: vi.fn(),
 }));
 // Khoá `FOR UPDATE` và hai tổng hợp SQL không chạy được không có DB; chỉ kiểm cách service gọi.
-jest.mock('../inventory/item-stock.query', () => ({
-  ...jest.requireActual<object>('../inventory/item-stock.query'),
-  getInventoryBalancesForUpdate: jest.fn(),
+vi.mock('../inventory/item-stock.query.js', async () => ({
+  ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
+  getInventoryBalancesForUpdate: vi.fn(),
 }));
-jest.mock('./inventory-requisitions.query', () => ({
-  ...jest.requireActual<object>('./inventory-requisitions.query'),
-  getReservedQuantities: jest.fn(),
-  getIssuedQuantities: jest.fn(),
+vi.mock('./inventory-requisitions.query.js', async () => ({
+  ...(await vi.importActual<object>('./inventory-requisitions.query.js')),
+  getReservedQuantities: vi.fn(),
+  getIssuedQuantities: vi.fn(),
 }));
 
 const requisitionId = 'requisition-id';
@@ -74,19 +75,19 @@ const requisitionLines = [
 describe('InventoryRequisitionsService approve, reject, cancel', () => {
   let service: InventoryRequisitionsService;
   let tx: {
-    query: Record<string, Record<string, jest.Mock>>;
-    select: jest.Mock;
-    insert: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
+    query: Record<string, Record<string, Mock>>;
+    select: Mock;
+    insert: Mock;
+    update: Mock;
+    delete: Mock;
   };
-  let mockDb: { transaction: jest.Mock; update: jest.Mock };
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
-  const generateCode = jest.mocked(generateDocumentCode);
-  const lockBalances = jest.mocked(getInventoryBalancesForUpdate);
-  const reservedQuantities = jest.mocked(getReservedQuantities);
-  const issuedQuantities = jest.mocked(getIssuedQuantities);
+  let mockDb: { transaction: Mock; update: Mock };
+  let setValues: Mock;
+  let insertValues: Mock;
+  const generateCode = vi.mocked(generateDocumentCode);
+  const lockBalances = vi.mocked(getInventoryBalancesForUpdate);
+  const reservedQuantities = vi.mocked(getReservedQuantities);
+  const issuedQuantities = vi.mocked(getIssuedQuantities);
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -129,43 +130,43 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
     tx = {
       query: {
         inventoryRequisitionItems: {
-          findMany: jest.fn().mockResolvedValue(requisitionLines),
+          findMany: vi.fn().mockResolvedValue(requisitionLines),
         },
         items: {
-          findMany: jest.fn().mockResolvedValue([
+          findMany: vi.fn().mockResolvedValue([
             { id: steelId, type: 'SUPPLY', unitId: 'unit-kg' },
             { id: boltId, type: 'SUPPLY', unitId: 'unit-piece' },
           ]),
         },
         productionJobs: {
-          findFirst: jest
+          findFirst: vi
             .fn()
             .mockResolvedValue({ status: ProductionJobStatus.IN_PROGRESS }),
         },
         productionJobIssues: {
-          findMany: jest.fn().mockResolvedValue([
+          findMany: vi.fn().mockResolvedValue([
             { itemId: steelId, requiredQty: 50 },
             { itemId: boltId, requiredQty: 50 },
           ]),
         },
         inventoryBalances: {
-          findMany: jest.fn().mockResolvedValue([
+          findMany: vi.fn().mockResolvedValue([
             { itemId: steelId, quantity: 100 },
             { itemId: boltId, quantity: 100 },
           ]),
         },
       },
-      select: jest.fn(),
-      insert: jest.fn(() => ({ values: insertValues })),
-      update: jest.fn(() => ({ set: setValues })),
+      select: vi.fn(),
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: setValues })),
       delete: chainableMock(undefined),
     };
     givenLockedRequisition();
     mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
-      update: jest.fn(),
+      update: vi.fn(),
     };
     generateCode.mockReset().mockResolvedValue('PXK-2026-0007');
     lockBalances.mockReset().mockResolvedValue([]);

@@ -1,36 +1,37 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto';
+import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { SupplierReturnsController } from './supplier-returns.controller';
-import { SupplierReturnsService } from './supplier-returns.service';
-import { SupplierReturnsSummaryService } from './supplier-returns-summary.service';
-import { SupplierReturnPdfService } from './supplier-return-pdf.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { SupplierReturnsController } from './supplier-returns.controller.js';
+import { SupplierReturnsService } from './supplier-returns.service.js';
+import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
+import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
 
-// `SupplierReturnPdfService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./supplier-return-pdf.service', () => ({
+// `SupplierReturnPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./supplier-return-pdf.service.js', () => ({
   SupplierReturnPdfService: class {},
 }));
 
 describe('SupplierReturnsController', () => {
   let controller: SupplierReturnsController;
-  let supplierReturnsService: Record<string, jest.Mock>;
-  let summaryService: { getSummary: jest.Mock };
-  let pdfService: { exportSupplierReturnPdf: jest.Mock };
+  let supplierReturnsService: Record<string, Mock>;
+  let summaryService: { getSummary: Mock };
+  let pdfService: { exportSupplierReturnPdf: Mock };
   const caller = { userId: 'caller-user-id' } as never;
   const supplierReturnId = 'supplier-return-id';
 
   beforeEach(async () => {
     supplierReturnsService = {
-      getSupplierReturns: jest.fn(),
-      getSupplierReturn: jest.fn(),
-      updateSupplierReturn: jest.fn(),
-      postSupplierReturn: jest.fn(),
+      getSupplierReturns: vi.fn(),
+      getSupplierReturn: vi.fn(),
+      updateSupplierReturn: vi.fn(),
+      postSupplierReturn: vi.fn(),
     };
-    summaryService = { getSummary: jest.fn() };
-    pdfService = { exportSupplierReturnPdf: jest.fn() };
+    summaryService = { getSummary: vi.fn() };
+    pdfService = { exportSupplierReturnPdf: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [SupplierReturnsController],

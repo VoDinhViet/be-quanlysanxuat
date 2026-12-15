@@ -1,38 +1,39 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   ProductionJobLogAction,
   productionJobLogs,
   productionJobs,
   ProductionJobStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { getAvailableQuantities } from '../inventory/available-quantity.query';
-import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service';
-import { UsersService } from '../users/users.service';
-import { PdfRendererService } from '../../templates/pdf-renderer.service';
-import { createJobSnapshot } from './production-job-snapshot.query';
-import { ProductionJobsService } from './production-jobs.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { getAvailableQuantities } from '../inventory/available-quantity.query.js';
+import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
+import { UsersService } from '../users/users.service.js';
+import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
+import { createJobSnapshot } from './production-job-snapshot.query.js';
+import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-jest.mock('../purchase-requests/purchase-requests.service', () => ({
+vi.mock('../purchase-requests/purchase-requests.service.js', () => ({
   PurchaseRequestsService: class {},
 }));
-jest.mock('../users/users.service', () => ({ UsersService: class {} }));
-jest.mock('../oqc/oqc.query', () => ({ getOqcRequestableQuantity: jest.fn() }));
-jest.mock('../inventory/available-quantity.query', () => ({
-  availableQuantityByItemSubquery: jest.fn(),
-  getAvailableQuantities: jest.fn(),
+vi.mock('../users/users.service.js', () => ({ UsersService: class {} }));
+vi.mock('../oqc/oqc.query.js', () => ({ getOqcRequestableQuantity: vi.fn() }));
+vi.mock('../inventory/available-quantity.query.js', () => ({
+  availableQuantityByItemSubquery: vi.fn(),
+  getAvailableQuantities: vi.fn(),
 }));
-jest.mock('./production-job-snapshot.query', () => ({
-  createJobSnapshot: jest.fn(),
-  clearJobSnapshot: jest.fn(),
+vi.mock('./production-job-snapshot.query.js', () => ({
+  createJobSnapshot: vi.fn(),
+  clearJobSnapshot: vi.fn(),
 }));
 
 const jobId = 'job-id';
@@ -53,15 +54,15 @@ describe('ProductionJobsService startJob', () => {
   let service: ProductionJobsService;
   let lockModes: unknown[];
   let tx: {
-    execute: jest.Mock;
-    select: jest.Mock;
-    update: jest.Mock;
-    insert: jest.Mock;
+    execute: Mock;
+    select: Mock;
+    update: Mock;
+    insert: Mock;
   };
-  let setValues: jest.Mock;
-  let insertValues: jest.Mock;
-  let purchaseRequestsService: { createShortageRequest: jest.Mock };
-  let usersService: { getUserDepartmentId: jest.Mock };
+  let setValues: Mock;
+  let insertValues: Mock;
+  let purchaseRequestsService: { createShortageRequest: Mock };
+  let usersService: { getUserDepartmentId: Mock };
 
   // `.where()` đọc thẳng được; `.for('update')` ghi lại chế độ khoá hàng Job.
   const jobSelect = (selected: unknown[]) => ({
@@ -109,23 +110,23 @@ describe('ProductionJobsService startJob', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     lockModes = [];
-    setValues = jest.fn(() => ({ where: jest.fn() }));
-    insertValues = jest.fn();
+    setValues = vi.fn(() => ({ where: vi.fn() }));
+    insertValues = vi.fn();
     tx = {
-      execute: jest.fn(),
-      select: jest.fn(),
-      update: jest.fn(() => ({ set: setValues })),
-      insert: jest.fn(() => ({ values: insertValues })),
+      execute: vi.fn(),
+      select: vi.fn(),
+      update: vi.fn(() => ({ set: setValues })),
+      insert: vi.fn(() => ({ values: insertValues })),
     };
-    purchaseRequestsService = { createShortageRequest: jest.fn() };
+    purchaseRequestsService = { createShortageRequest: vi.fn() };
     usersService = {
-      getUserDepartmentId: jest.fn().mockResolvedValue('department-id'),
+      getUserDepartmentId: vi.fn().mockResolvedValue('department-id'),
     };
-    (getAvailableQuantities as jest.Mock).mockResolvedValue(new Map());
+    (getAvailableQuantities as Mock).mockResolvedValue(new Map());
     const mockDb = {
-      transaction: jest.fn((callback: (transaction: unknown) => unknown) =>
+      transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
@@ -201,7 +202,7 @@ describe('ProductionJobsService startJob', () => {
 
       expect(createJobSnapshot).toHaveBeenCalledWith(tx, oldJob);
       expect(
-        (createJobSnapshot as jest.Mock).mock.invocationCallOrder[0],
+        (createJobSnapshot as Mock).mock.invocationCallOrder[0],
       ).toBeLessThan(tx.update.mock.invocationCallOrder[0]);
     });
   });
@@ -225,7 +226,7 @@ describe('ProductionJobsService startJob', () => {
 
     it('logs a plain STARTED entry and creates no purchase request', async () => {
       queueSelects(storedJob(), [{ itemId: 'material-1', requiredQty: 5 }]);
-      (getAvailableQuantities as jest.Mock).mockResolvedValue(
+      (getAvailableQuantities as Mock).mockResolvedValue(
         new Map([['material-1', 5]]),
       );
 
@@ -285,7 +286,7 @@ describe('ProductionJobsService startJob', () => {
 
     it('requests only the missing part and records the part covered by stock', async () => {
       queueSelects(storedJob(), [{ itemId: 'material-1', requiredQty: 10 }]);
-      (getAvailableQuantities as jest.Mock).mockResolvedValue(
+      (getAvailableQuantities as Mock).mockResolvedValue(
         new Map([['material-1', 4]]),
       );
 
@@ -305,7 +306,7 @@ describe('ProductionJobsService startJob', () => {
 
     it('treats a negative available quantity as zero and buys the whole demand', async () => {
       queueSelects(storedJob(), [{ itemId: 'material-1', requiredQty: 8 }]);
-      (getAvailableQuantities as jest.Mock).mockResolvedValue(
+      (getAvailableQuantities as Mock).mockResolvedValue(
         new Map([['material-1', -3]]),
       );
 
@@ -338,7 +339,7 @@ describe('ProductionJobsService startJob', () => {
         { itemId: 'exact', requiredQty: 7 },
         { itemId: 'short', requiredQty: 6 },
       ]);
-      (getAvailableQuantities as jest.Mock).mockResolvedValue(
+      (getAvailableQuantities as Mock).mockResolvedValue(
         new Map([
           ['covered', 50],
           ['exact', 7],

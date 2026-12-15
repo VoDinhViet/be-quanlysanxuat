@@ -1,5 +1,5 @@
 import { boolean, pgTable, varchar } from 'drizzle-orm/pg-core';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export const departments = pgTable('departments', {
   ...idColumn,

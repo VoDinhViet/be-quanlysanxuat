@@ -3,9 +3,9 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import type { DbTransaction } from '../../database/database.type';
-import { vnToday, vnZone } from '../../common/utils/time';
+} from '../../common/utils/document-sequence.js';
+import type { DbTransaction } from '../../database/database.type.js';
+import { vnToday, vnZone } from '../../common/utils/time.js';
 import {
   InventoryDocumentStatus,
   inventoryReceiptItems,
@@ -15,9 +15,9 @@ import {
   productionJobs,
   QualityInspectionOriginType,
   ReceiptStockKind,
-} from '../../database/schemas';
-import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query';
-import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query';
+} from '../../database/schemas/index.js';
+import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
+import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
 
 export async function generateReceiptCode(
   tx: DbTransaction,

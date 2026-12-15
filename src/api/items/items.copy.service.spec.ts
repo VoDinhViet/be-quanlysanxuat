@@ -1,13 +1,14 @@
 // Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
 // trước thì `PickType` nhận class chưa khai báo.
-import './dto/item-ref.res.dto';
+import './dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   bomItems,
   bomOperations,
@@ -21,10 +22,10 @@ import {
   ItemType,
   OperationType,
   routingOperations,
-} from '../../database/schemas';
-import { chainable } from '../../test-utils/chainable-mock';
-import { FilesService } from '../files/files.service';
-import { ItemsService } from './items.service';
+} from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
+import { FilesService } from '../files/files.service.js';
+import { ItemsService } from './items.service.js';
 
 const userId = 'user-id';
 const sourceItemId = 'source-item-id';
@@ -96,15 +97,15 @@ const postgresError = (code: string) =>
 
 describe('ItemsService.copyItem', () => {
   let service: ItemsService;
-  let insertValuesByTable: Map<unknown, jest.Mock>;
-  let transactionSelect: jest.Mock;
-  let mockTx: { insert: jest.Mock; select: jest.Mock; delete: jest.Mock };
+  let insertValuesByTable: Map<unknown, Mock>;
+  let transactionSelect: Mock;
+  let mockTx: { insert: Mock; select: Mock; delete: Mock };
   let mockDb: {
-    select: jest.Mock;
-    transaction: jest.Mock;
+    select: Mock;
+    transaction: Mock;
     query: {
-      items: { findFirst: jest.Mock };
-      bomItems: { findMany: jest.Mock };
+      items: { findFirst: Mock };
+      bomItems: { findMany: Mock };
     };
   };
 
@@ -134,9 +135,9 @@ describe('ItemsService.copyItem', () => {
   beforeEach(async () => {
     insertValuesByTable = new Map();
     const valuesFor = (table: unknown, returned?: { id: string }[]) => {
-      const values = jest.fn(() =>
+      const values = vi.fn(() =>
         returned
-          ? { returning: jest.fn().mockResolvedValue(returned) }
+          ? { returning: vi.fn().mockResolvedValue(returned) }
           : Promise.resolve(undefined),
       );
       insertValuesByTable.set(table, values);
@@ -149,22 +150,22 @@ describe('ItemsService.copyItem', () => {
     valuesFor(itemOperationLogs);
     valuesFor(itemFiles);
 
-    transactionSelect = jest.fn();
+    transactionSelect = vi.fn();
     mockTx = {
-      insert: jest.fn((table: unknown) => ({
+      insert: vi.fn((table: unknown) => ({
         values: insertValuesByTable.get(table),
       })),
       select: transactionSelect,
-      delete: jest.fn(() => ({ where: jest.fn() })),
+      delete: vi.fn(() => ({ where: vi.fn() })),
     };
     mockDb = {
-      select: jest.fn(),
-      transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      select: vi.fn(),
+      transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
         callback(mockTx),
       ),
       query: {
-        items: { findFirst: jest.fn() },
-        bomItems: { findMany: jest.fn().mockResolvedValue([]) },
+        items: { findFirst: vi.fn() },
+        bomItems: { findMany: vi.fn().mockResolvedValue([]) },
       },
     };
     // Mặc định: item gốc tồn tại, mã và phiên bản mới còn trống, không có BOM, không có tệp.
@@ -177,7 +178,7 @@ describe('ItemsService.copyItem', () => {
       providers: [
         ItemsService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: FilesService, useValue: { linkFiles: jest.fn() } },
+        { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();
     service = moduleRef.get(ItemsService);

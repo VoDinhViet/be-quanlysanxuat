@@ -8,11 +8,11 @@ import {
   NumberField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { ProductionJobBomItemResDto } from '../../production-jobs/dto/production-job-bom-operation.res.dto';
-import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { ProductionJobBomItemResDto } from '../../production-jobs/dto/production-job-bom-operation.res.dto.js';
+import { ProductionJobOperationRefResDto } from '../../production-jobs/dto/production-job-operation-ref.res.dto.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class ProductionExecutionReportBomItemRefResDto extends PickType(

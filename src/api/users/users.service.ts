@@ -16,22 +16,22 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
-} from '../../common/utils/document-sequence';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { hasFields } from '../../common/utils/object';
-import { getFileTimestamp } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
+} from '../../common/utils/document-sequence.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { hasFields } from '../../common/utils/object.js';
+import { getFileTimestamp } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   type PermissionCode,
   SUPER_PERMISSION,
-} from '../../constants/permission.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../constants/permission.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   credentials,
   departments,
@@ -41,26 +41,26 @@ import {
   roles,
   users,
   UserStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { AuthService } from '../auth/auth.service';
-import { PermissionsService } from '../auth/permissions.service';
-import { FilesService } from '../files/files.service';
-import { AssignRoleReqDto } from './dto/assign-role.req.dto';
-import { CreateCredentialReqDto } from './dto/create-credential.req.dto';
-import { CreateUserReqDto } from './dto/create-user.req.dto';
-import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto';
-import { CurrentUserResDto } from './dto/current-user.res.dto';
-import { ExportUsersReqDto } from './dto/export-users.req.dto';
-import { GetUsersReqDto } from './dto/get-users.req.dto';
-import { PageUserResDto } from './dto/page-user.res.dto';
-import { GetUserOptionsReqDto } from './dto/get-user-options.req.dto';
-import { UpdateCredentialReqDto } from './dto/update-credential.req.dto';
-import { UpdateUserReqDto } from './dto/update-user.req.dto';
-import { UserRefResDto } from './dto/user-ref.res.dto';
-import { UserResDto } from './dto/user.res.dto';
-import { USER_EXPORT_COLUMNS } from './users.export';
-import { containsPattern, unaccentILike } from '../../common/utils/search';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { AuthService } from '../auth/auth.service.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import { FilesService } from '../files/files.service.js';
+import { AssignRoleReqDto } from './dto/assign-role.req.dto.js';
+import { CreateCredentialReqDto } from './dto/create-credential.req.dto.js';
+import { CreateUserReqDto } from './dto/create-user.req.dto.js';
+import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto.js';
+import { CurrentUserResDto } from './dto/current-user.res.dto.js';
+import { ExportUsersReqDto } from './dto/export-users.req.dto.js';
+import { GetUsersReqDto } from './dto/get-users.req.dto.js';
+import { PageUserResDto } from './dto/page-user.res.dto.js';
+import { GetUserOptionsReqDto } from './dto/get-user-options.req.dto.js';
+import { UpdateCredentialReqDto } from './dto/update-credential.req.dto.js';
+import { UpdateUserReqDto } from './dto/update-user.req.dto.js';
+import { UserRefResDto } from './dto/user-ref.res.dto.js';
+import { UserResDto } from './dto/user.res.dto.js';
+import { USER_EXPORT_COLUMNS } from './users.export.js';
+import { containsPattern, unaccentILike } from '../../common/utils/search.js';
 
 @Injectable()
 export class UsersService {

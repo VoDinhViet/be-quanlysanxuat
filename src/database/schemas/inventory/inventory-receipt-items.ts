@@ -8,11 +8,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { inventoryReceipts } from './inventory-receipts';
-import { items } from '../items/items';
-import { purchaseOrderItems } from '../purchasing/purchase-order-items';
-import { units } from '../units/units';
-import { idColumn, timestampColumns } from '../_shared/columns';
+import { inventoryReceipts } from './inventory-receipts.js';
+import { items } from '../items/items.js';
+import { purchaseOrderItems } from '../purchasing/purchase-order-items.js';
+import { units } from '../units/units.js';
+import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu nhập. `quantity` luôn dương — dấu chỉ có ở bút toán sinh ra lúc `post`.
  * `purchaseOrderItemId` là nguồn để tính "SL đã nhập" theo từng dòng đơn mua (chặn vượt lúc

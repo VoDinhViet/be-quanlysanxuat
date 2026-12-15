@@ -3,7 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import {
   NumberField,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class IqcInspectionRateResDto {

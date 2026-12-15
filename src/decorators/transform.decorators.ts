@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { isNil, trim } from 'lodash';
+import lodash from 'lodash';
 
 export function ToBoolean(): PropertyDecorator {
   return Transform(
@@ -64,15 +64,15 @@ export function ToUpperCase(): PropertyDecorator {
 
 export function Trim(): PropertyDecorator {
   return Transform(({ value }: { value: unknown }) => {
-    if (isNil(value)) {
+    if (lodash.isNil(value)) {
       return value;
     }
 
     // lodash `trim` ép phần tử không phải chuỗi về chuỗi, giữ nguyên hành vi đó.
     if (Array.isArray(value)) {
-      return (value as unknown[]).map((item) => trim(item as string));
+      return (value as unknown[]).map((item) => lodash.trim(item as string));
     }
 
-    return trim(value as string);
+    return lodash.trim(value as string);
   });
 }

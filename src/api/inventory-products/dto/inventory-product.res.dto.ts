@@ -6,9 +6,9 @@ import {
   NumberField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 /** Không trả `status`/`minStock` — minStock luôn 0 với FG nên FE tự suy status từ dấu `available`
  * (`docs/CODEMAPS/inventory.md`). `GET /inventory-products?status=` vẫn lọc được — filter chạy

@@ -2,9 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { lte } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { authSessions } from '../../database/schemas';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { authSessions } from '../../database/schemas/index.js';
 
 @Injectable()
 export class AuthSessionsCleanupService {

@@ -1,8 +1,8 @@
 import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
-import { files } from '../core/files';
-import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers';
-import { idColumn } from '../_shared/columns';
+import { files } from '../core/files.js';
+import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers.js';
+import { idColumn } from '../_shared/columns.js';
 
 /**
  * Join table: tệp đính kèm (catalogue, chứng chỉ, bảng giá PDF, ảnh mẫu) cho một dòng NCC

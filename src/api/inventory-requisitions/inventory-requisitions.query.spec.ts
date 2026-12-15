@@ -1,8 +1,8 @@
-import { chainableMock } from '../../test-utils/chainable-mock';
+import { chainableMock } from '../../test-utils/chainable-mock.js';
 import {
   getIssuedQuantities,
   getReservedQuantities,
-} from './inventory-requisitions.query';
+} from './inventory-requisitions.query.js';
 
 // Chỉ phần dựng `Map` và đường thoát sớm; việc cộng theo trạng thái phiếu nằm trong SQL nên cần DB.
 describe('inventory-requisitions.query', () => {

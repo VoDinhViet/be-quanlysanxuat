@@ -13,14 +13,14 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { hasFields } from '../../common/utils/object';
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { hasFields } from '../../common/utils/object.js';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   bomOperations,
   credentials,
@@ -33,17 +33,17 @@ import {
   routingOperations,
   users,
   UserStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { PageUserResDto } from '../users/dto/page-user.res.dto';
-import { CreateOperationReqDto } from './dto/create-operation.req.dto';
-import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto';
-import { GetOperationOptionsReqDto } from './dto/get-operation-options.req.dto';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto';
-import { OperationRefResDto } from './dto/operation-ref.res.dto';
-import { OperationResDto } from './dto/operation.res.dto';
-import { UpdateOperationAssignmentsReqDto } from './dto/update-operation-assignments.req.dto';
-import { UpdateOperationReqDto } from './dto/update-operation.req.dto';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { PageUserResDto } from '../users/dto/page-user.res.dto.js';
+import { CreateOperationReqDto } from './dto/create-operation.req.dto.js';
+import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto.js';
+import { GetOperationOptionsReqDto } from './dto/get-operation-options.req.dto.js';
+import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
+import { OperationRefResDto } from './dto/operation-ref.res.dto.js';
+import { OperationResDto } from './dto/operation.res.dto.js';
+import { UpdateOperationAssignmentsReqDto } from './dto/update-operation-assignments.req.dto.js';
+import { UpdateOperationReqDto } from './dto/update-operation.req.dto.js';
 
 @Injectable()
 export class OperationsService {

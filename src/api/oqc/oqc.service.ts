@@ -13,18 +13,18 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
   getFileTimestamp,
   startOfVnDay,
-} from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database, DbTransaction } from '../../database/database.type';
+} from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   files,
   IqcResult,
@@ -45,24 +45,24 @@ import {
   qualityInspections,
   units,
   users,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { FilesService } from '../files/files.service';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write';
-import { linkQcFiles } from '../iqc/iqc.write';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { FilesService } from '../files/files.service.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { linkQcFiles } from '../iqc/iqc.write.js';
 import {
   getNcrRefById,
   getNcrRefsByQualityInspectionId,
-} from '../ncrs/ncrs.query';
-import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write';
-import { mapToQualityInspectionStatus } from '../iqc/quality-inspection-status';
-import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto';
-import { ExportOqcReqDto } from './dto/export-oqc.req.dto';
-import { GetOqcsReqDto } from './dto/get-oqcs.req.dto';
-import { OqcResDto } from './dto/oqc.res.dto';
-import { PageOqcResDto } from './dto/page-oqc.res.dto';
-import { RequestJobOqcReqDto } from './dto/request-job-oqc.req.dto';
-import { OQC_EXPORT_COLUMNS } from './oqc.export';
+} from '../ncrs/ncrs.query.js';
+import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write.js';
+import { mapToQualityInspectionStatus } from '../iqc/quality-inspection-status.js';
+import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto.js';
+import { ExportOqcReqDto } from './dto/export-oqc.req.dto.js';
+import { GetOqcsReqDto } from './dto/get-oqcs.req.dto.js';
+import { OqcResDto } from './dto/oqc.res.dto.js';
+import { PageOqcResDto } from './dto/page-oqc.res.dto.js';
+import { RequestJobOqcReqDto } from './dto/request-job-oqc.req.dto.js';
+import { OQC_EXPORT_COLUMNS, type OqcExport } from './oqc.export.js';
 import {
   closeJobIfQcCovered,
   generateOqcCode,
@@ -70,7 +70,7 @@ import {
   getInspectedQuantityByOperationId,
   getJobFinalOperation,
   getPassedOqcQuantityByJobId,
-} from './oqc.query';
+} from './oqc.query.js';
 
 const creatorUsers = alias(users, 'oqc_creator');
 const confirmerUsers = alias(users, 'oqc_confirmer');
@@ -322,7 +322,12 @@ export class OqcService {
       .orderBy(desc(qualityInspections.createdAt))
       .limit(OqcService.MAX_EXPORT_ROWS);
 
-    const buffer = await buildXlsxBuffer('OQC', OQC_EXPORT_COLUMNS, rows);
+    // Cột `disposition` gõ chung cho IQC và OQC; bộ lọc theo loại phiếu chỉ để lại giá trị của OQC.
+    const buffer = await buildXlsxBuffer(
+      'OQC',
+      OQC_EXPORT_COLUMNS,
+      rows as OqcExport[],
+    );
     const fileName = `oqc-${getFileTimestamp()}.xlsx`;
 
     return new StreamableFile(buffer, {

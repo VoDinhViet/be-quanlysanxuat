@@ -1,39 +1,40 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service';
-import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service';
-import { InventoryRequisitionsController } from './inventory-requisitions.controller';
-import { InventoryRequisitionsService } from './inventory-requisitions.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
+import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service.js';
+import { InventoryRequisitionsController } from './inventory-requisitions.controller.js';
+import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 
-// `InventoryRequisitionPdfService` kéo theo puppeteer (chỉ có bản ESM) nên jest không nạp được.
-jest.mock('./inventory-requisition-pdf.service', () => ({
+// `InventoryRequisitionPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
+vi.mock('./inventory-requisition-pdf.service.js', () => ({
   InventoryRequisitionPdfService: class {},
 }));
 
 describe('InventoryRequisitionsController', () => {
   let controller: InventoryRequisitionsController;
-  let requisitionsService: Record<string, jest.Mock>;
-  let linesService: { getRequisitionPickerLines: jest.Mock };
-  let pdfService: { exportInventoryRequisitionPdf: jest.Mock };
+  let requisitionsService: Record<string, Mock>;
+  let linesService: { getRequisitionPickerLines: Mock };
+  let pdfService: { exportInventoryRequisitionPdf: Mock };
   const caller = { userId: 'caller-user-id' } as never;
   const requisitionId = 'requisition-id';
 
   beforeEach(async () => {
     requisitionsService = {
-      getInventoryRequisitions: jest.fn(),
-      getInventoryRequisition: jest.fn(),
-      createInventoryRequisition: jest.fn(),
-      updateInventoryRequisition: jest.fn(),
-      deleteInventoryRequisition: jest.fn(),
-      sendInventoryRequisition: jest.fn(),
-      approveInventoryRequisition: jest.fn(),
-      rejectInventoryRequisition: jest.fn(),
-      cancelInventoryRequisition: jest.fn(),
+      getInventoryRequisitions: vi.fn(),
+      getInventoryRequisition: vi.fn(),
+      createInventoryRequisition: vi.fn(),
+      updateInventoryRequisition: vi.fn(),
+      deleteInventoryRequisition: vi.fn(),
+      sendInventoryRequisition: vi.fn(),
+      approveInventoryRequisition: vi.fn(),
+      rejectInventoryRequisition: vi.fn(),
+      cancelInventoryRequisition: vi.fn(),
     };
-    linesService = { getRequisitionPickerLines: jest.fn() };
-    pdfService = { exportInventoryRequisitionPdf: jest.fn() };
+    linesService = { getRequisitionPickerLines: vi.fn() };
+    pdfService = { exportInventoryRequisitionPdf: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [InventoryRequisitionsController],

@@ -1,8 +1,9 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { UsersController } from './users.controller';
-import { UsersService } from './users.service';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { UsersController } from './users.controller.js';
+import { UsersService } from './users.service.js';
 
 describe('UsersController', () => {
   let controller: UsersController;
@@ -16,21 +17,21 @@ describe('UsersController', () => {
     | 'createUser'
     | 'updateUser'
     | 'assignRole',
-    jest.Mock
+    Mock
   >;
   const caller = { sub: 'credential-id', userId: 'user-id' } as never;
 
   beforeEach(async () => {
     usersService = {
-      getCurrentUser: jest.fn(),
-      getCurrentPermissions: jest.fn(),
-      getUsers: jest.fn(),
-      getUserOptions: jest.fn(),
-      exportUsers: jest.fn(),
-      getUser: jest.fn(),
-      createUser: jest.fn(),
-      updateUser: jest.fn(),
-      assignRole: jest.fn(),
+      getCurrentUser: vi.fn(),
+      getCurrentPermissions: vi.fn(),
+      getUsers: vi.fn(),
+      getUserOptions: vi.fn(),
+      exportUsers: vi.fn(),
+      getUser: vi.fn(),
+      createUser: vi.fn(),
+      updateUser: vi.fn(),
+      assignRole: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [UsersController],

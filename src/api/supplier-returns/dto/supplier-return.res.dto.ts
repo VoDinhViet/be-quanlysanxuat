@@ -5,10 +5,10 @@ import {
   ClassFieldOptional,
   DateFieldOptional,
   StringFieldOptional,
-} from '../../../decorators/field.decorators';
-import { FileResDto } from '../../files/dto/file.res.dto';
-import { UserRefResDto } from '../../users/dto/user-ref.res.dto';
-import { SupplierReturnBaseResDto } from './supplier-return-base.res.dto';
+} from '../../../decorators/field.decorators.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { SupplierReturnBaseResDto } from './supplier-return-base.res.dto.js';
 
 @Exclude()
 export class SupplierReturnResDto extends SupplierReturnBaseResDto {

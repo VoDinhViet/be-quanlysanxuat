@@ -1,7 +1,10 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { EnumField, NumberField } from '../../../decorators/field.decorators';
-import { ProductionJobStatus } from '../../../database/schemas';
+import {
+  EnumField,
+  NumberField,
+} from '../../../decorators/field.decorators.js';
+import { ProductionJobStatus } from '../../../database/schemas/index.js';
 
 @Exclude()
 export class ProductionProgressStatusResDto {

@@ -1,13 +1,14 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { OrdersSummaryService } from './orders-summary.service';
-import { OrdersController } from './orders.controller';
-import { OrdersService } from './orders.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { OrdersSummaryService } from './orders-summary.service.js';
+import { OrdersController } from './orders.controller.js';
+import { OrdersService } from './orders.service.js';
 
-// puppeteer chỉ có bản ESM nên jest không nạp được.
-jest.mock('../../templates/pdf-renderer.service', () => ({
+// puppeteer chỉ có bản ESM nên spec mock nó thay vì nạp bản thật.
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class PdfRendererService {},
 }));
 
@@ -16,30 +17,30 @@ const caller = { userId: 'caller-user-id' } as never;
 
 describe('OrdersController', () => {
   let controller: OrdersController;
-  let ordersService: Record<keyof OrdersService, jest.Mock>;
-  let ordersSummaryService: Record<keyof OrdersSummaryService, jest.Mock>;
+  let ordersService: Record<keyof OrdersService, Mock>;
+  let ordersSummaryService: Record<keyof OrdersSummaryService, Mock>;
 
   beforeEach(async () => {
     ordersService = {
-      getOrders: jest.fn(),
-      getOrderStats: jest.fn(),
-      exportOrdersExcel: jest.fn(),
-      exportOrderPdf: jest.fn(),
-      exportOrdersSummaryPdf: jest.fn(),
-      getOrder: jest.fn(),
-      getOrderItems: jest.fn(),
-      createOrder: jest.fn(),
-      updateOrder: jest.fn(),
-      updateOrderBuyerPo: jest.fn(),
-      approveOrder: jest.fn(),
-      rejectOrder: jest.fn(),
-      deleteOrder: jest.fn(),
+      getOrders: vi.fn(),
+      getOrderStats: vi.fn(),
+      exportOrdersExcel: vi.fn(),
+      exportOrderPdf: vi.fn(),
+      exportOrdersSummaryPdf: vi.fn(),
+      getOrder: vi.fn(),
+      getOrderItems: vi.fn(),
+      createOrder: vi.fn(),
+      updateOrder: vi.fn(),
+      updateOrderBuyerPo: vi.fn(),
+      approveOrder: vi.fn(),
+      rejectOrder: vi.fn(),
+      deleteOrder: vi.fn(),
     };
     ordersSummaryService = {
-      getOrderValueSummary: jest.fn(),
-      getOrderTopValue: jest.fn(),
-      getOverdueOrders: jest.fn(),
-      getOrderProgress: jest.fn(),
+      getOrderValueSummary: vi.fn(),
+      getOrderTopValue: vi.fn(),
+      getOverdueOrders: vi.fn(),
+      getOrderProgress: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [OrdersController],

@@ -1,12 +1,12 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { OutsourcingOrderStatus } from '../../../database/schemas';
+import { OutsourcingOrderStatus } from '../../../database/schemas/index.js';
 import {
   DateField,
   EnumField,
   StringField,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 // Khai riêng thay vì `PickType(OutsourcingOrderResDto, ...)`: DTO dòng OS-IN
 // (`OutsourcingReceiptItemResDto`, `PendingOrderItemResDto`) nhúng ref này, chỉ cần vài field.

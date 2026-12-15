@@ -1,11 +1,11 @@
-import { PaymentRequestStatus } from '../../../database/schemas';
+import { PaymentRequestStatus } from '../../../database/schemas/index.js';
 import {
   BooleanFieldOptional,
   DateFieldOptional,
   EnumFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 export class ExportPaymentRequestsReqDto {
   @StringFieldOptional()

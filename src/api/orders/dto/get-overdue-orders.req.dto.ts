@@ -1,11 +1,11 @@
 import {
   EnumFieldOptional,
   NumberFieldOptional,
-} from '../../../decorators/field.decorators';
-import { ToArrayFromCsv } from '../../../decorators/transform.decorators';
-import { OrderStatus } from '../../../database/schemas';
-import { LimitReqDto } from '../../../common/summary/summary.dto';
-import { MAX_DUE_WITHIN_DAYS } from '../orders-summary.constant';
+} from '../../../decorators/field.decorators.js';
+import { ToArrayFromCsv } from '../../../decorators/transform.decorators.js';
+import { OrderStatus } from '../../../database/schemas/index.js';
+import { LimitReqDto } from '../../../common/summary/summary.dto.js';
+import { MAX_DUE_WITHIN_DAYS } from '../orders-summary.constant.js';
 
 export class GetOverdueOrdersReqDto extends LimitReqDto {
   @ToArrayFromCsv()

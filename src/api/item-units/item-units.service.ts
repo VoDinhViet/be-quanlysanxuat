@@ -2,15 +2,15 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { and, eq } from 'drizzle-orm';
 
-import { extractPostgresError } from '../../common/utils/postgres-error';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
-import { itemUnits } from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { CreateItemUnitReqDto } from './dto/create-item-unit.req.dto';
-import { ItemUnitResDto } from './dto/item-unit.res.dto';
-import { UpdateItemUnitReqDto } from './dto/update-item-unit.req.dto';
+import { extractPostgresError } from '../../common/utils/postgres-error.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
+import { itemUnits } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { CreateItemUnitReqDto } from './dto/create-item-unit.req.dto.js';
+import { ItemUnitResDto } from './dto/item-unit.res.dto.js';
+import { UpdateItemUnitReqDto } from './dto/update-item-unit.req.dto.js';
 
 /** Đơn vị phụ khai báo riêng theo từng item — thuần thông tin tham khảo, không module nào đọc lại để
  * tính toán. */

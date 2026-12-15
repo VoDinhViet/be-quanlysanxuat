@@ -1,23 +1,24 @@
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
-import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator';
-import { TracesController } from './traces.controller';
-import { TracesService } from './traces.service';
+import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
+import { TracesController } from './traces.controller.js';
+import { TracesService } from './traces.service.js';
 
 describe('TracesController', () => {
   let controller: TracesController;
-  let tracesService: Record<keyof TracesService, jest.Mock>;
+  let tracesService: Record<keyof TracesService, Mock>;
   const stepNodes = [{ step: 'order', code: 'SO-1' }];
 
   beforeEach(async () => {
     tracesService = {
-      traceOrder: jest.fn().mockResolvedValue(stepNodes),
-      tracePurchase: jest.fn().mockResolvedValue(stepNodes),
-      traceSupplier: jest.fn().mockResolvedValue(stepNodes),
-      traceItemSupply: jest.fn().mockResolvedValue(stepNodes),
-      traceItemStructure: jest.fn().mockResolvedValue(stepNodes),
-    } as Record<keyof TracesService, jest.Mock>;
+      traceOrder: vi.fn().mockResolvedValue(stepNodes),
+      tracePurchase: vi.fn().mockResolvedValue(stepNodes),
+      traceSupplier: vi.fn().mockResolvedValue(stepNodes),
+      traceItemSupply: vi.fn().mockResolvedValue(stepNodes),
+      traceItemStructure: vi.fn().mockResolvedValue(stepNodes),
+    } as Record<keyof TracesService, Mock>;
     const moduleRef = await Test.createTestingModule({
       controllers: [TracesController],
       providers: [{ provide: TracesService, useValue: tracesService }],

@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 
-import { readMetadata } from './read-metadata';
+import { readMetadata } from './read-metadata.js';
 
 export type CustomArgFactory = (
   data: unknown,

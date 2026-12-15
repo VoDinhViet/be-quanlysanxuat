@@ -1,15 +1,15 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 
-import { items, purchaseOrderItems } from '../../database/schemas';
-import { TraceStep } from './traces.constant';
+import { items, purchaseOrderItems } from '../../database/schemas/index.js';
+import { TraceStep } from './traces.constant.js';
 import {
   singleItemQuantity,
   toStep,
   toStepIds,
   toStepNodes,
-} from './traces.shared.query';
-import type { TraceStepRow } from './traces.shared.query';
+} from './traces.shared.query.js';
+import type { TraceStepRow } from './traces.shared.query.js';
 
 const renderSql = (query: SQL) => new PgDialect().sqlToQuery(query);
 

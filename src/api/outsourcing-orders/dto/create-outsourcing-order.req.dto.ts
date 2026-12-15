@@ -4,8 +4,8 @@ import {
   DateFieldOptional,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
-import { OutsourcingOrderItemReqDto } from './outsourcing-order-item.req.dto';
+} from '../../../decorators/field.decorators.js';
+import { OutsourcingOrderItemReqDto } from './outsourcing-order-item.req.dto.js';
 
 export class CreateOutsourcingOrderReqDto {
   @UUIDField({ description: 'NCC gia công' })

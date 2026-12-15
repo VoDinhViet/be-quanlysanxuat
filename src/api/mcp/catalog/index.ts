@@ -1,13 +1,13 @@
-import type { McpCatalogEntry } from './define-mcp-tool';
-import { INVENTORY_TOOLS } from './inventory.catalog';
-import { ORG_TOOLS } from './org.catalog';
-import { PRODUCT_TOOLS } from './product.catalog';
-import { PRODUCTION_TOOLS } from './production.catalog';
-import { PURCHASING_TOOLS } from './purchasing.catalog';
-import { QUALITY_TOOLS } from './quality.catalog';
-import { REPORT_TOOLS } from './report.catalog';
-import { SALES_TOOLS } from './sales.catalog';
-import { TRACE_TOOLS } from './trace.catalog';
+import type { McpCatalogEntry } from './define-mcp-tool.js';
+import { INVENTORY_TOOLS } from './inventory.catalog.js';
+import { ORG_TOOLS } from './org.catalog.js';
+import { PRODUCT_TOOLS } from './product.catalog.js';
+import { PRODUCTION_TOOLS } from './production.catalog.js';
+import { PURCHASING_TOOLS } from './purchasing.catalog.js';
+import { QUALITY_TOOLS } from './quality.catalog.js';
+import { REPORT_TOOLS } from './report.catalog.js';
+import { SALES_TOOLS } from './sales.catalog.js';
+import { TRACE_TOOLS } from './trace.catalog.js';
 
 export const MCP_CATALOG: McpCatalogEntry[] = [
   ...SALES_TOOLS,

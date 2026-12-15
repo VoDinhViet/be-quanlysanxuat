@@ -1,4 +1,4 @@
-import { IqcDisposition, IqcResult } from '../../../database/schemas';
+import { IqcDisposition, IqcResult } from '../../../database/schemas/index.js';
 import {
   DateFieldOptional,
   EnumField,
@@ -6,7 +6,7 @@ import {
   NumberFieldOptional,
   StringFieldOptional,
   UUIDFieldOptional,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 /**
  * Nút "Lưu" duy nhất của trang chi tiết IQC — ghi đè toàn bộ quyết định QC mỗi lần gọi (không

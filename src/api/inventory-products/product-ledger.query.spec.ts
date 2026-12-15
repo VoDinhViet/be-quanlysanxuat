@@ -1,7 +1,7 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 
-import { inventoryTransactions } from '../../database/schemas';
-import { productLedgerDateRangeCondition } from './product-ledger.query';
+import { inventoryTransactions } from '../../database/schemas/index.js';
+import { productLedgerDateRangeCondition } from './product-ledger.query.js';
 
 describe('productLedgerDateRangeCondition', () => {
   const render = (startDate?: Date, endDate?: Date) => {

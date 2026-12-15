@@ -1,8 +1,8 @@
 import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { users } from '../identity-access/users';
-import { ncrs } from './ncrs';
-import { createdAtColumn, idColumn } from '../_shared/columns';
+import { users } from '../identity-access/users.js';
+import { ncrs } from './ncrs.js';
+import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 export enum NcrLogAction {
   CREATED = 'CREATED',

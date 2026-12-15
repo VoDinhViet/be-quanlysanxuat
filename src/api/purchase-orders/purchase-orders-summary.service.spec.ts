@@ -1,16 +1,17 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import { PurchaseOrderStatus } from '../../database/schemas';
-import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import { PurchaseOrderStatus } from '../../database/schemas/index.js';
+import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
 
 describe('PurchaseOrdersSummaryService', () => {
   let service: PurchaseOrdersSummaryService;
-  let where: jest.Mock;
-  let limit: jest.Mock;
+  let where: Mock;
+  let limit: Mock;
   let supplierValues: Record<string, unknown>[];
 
   const paramsOfWhere = () => {
@@ -20,14 +21,14 @@ describe('PurchaseOrdersSummaryService', () => {
 
   beforeEach(async () => {
     supplierValues = [];
-    limit = jest.fn(() => Promise.resolve(supplierValues));
-    const orderBy = jest.fn(() => ({ limit }));
-    const groupBy = jest.fn(() => ({ orderBy }));
-    where = jest.fn(() => ({ groupBy }));
+    limit = vi.fn(() => Promise.resolve(supplierValues));
+    const orderBy = vi.fn(() => ({ limit }));
+    const groupBy = vi.fn(() => ({ orderBy }));
+    where = vi.fn(() => ({ groupBy }));
     const secondJoin = { where };
-    const firstJoin = { innerJoin: jest.fn(() => secondJoin) };
-    const from = jest.fn(() => ({ innerJoin: jest.fn(() => firstJoin) }));
-    const mockDb = { select: jest.fn(() => ({ from })) };
+    const firstJoin = { innerJoin: vi.fn(() => secondJoin) };
+    const from = vi.fn(() => ({ innerJoin: vi.fn(() => firstJoin) }));
+    const mockDb = { select: vi.fn(() => ({ from })) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

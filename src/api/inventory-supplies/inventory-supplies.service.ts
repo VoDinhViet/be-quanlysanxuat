@@ -12,19 +12,19 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
-import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   buildXlsxBuffer,
   ensureExportWithinLimit,
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
-} from '../../common/utils/excel';
-import { unaccentILike, containsPattern } from '../../common/utils/search';
-import { getFileTimestamp } from '../../common/utils/time';
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
-import type { Database } from '../../database/database.type';
+} from '../../common/utils/excel.js';
+import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { getFileTimestamp } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
+import type { Database } from '../../database/database.type.js';
 import {
   files,
   itemCategories,
@@ -33,25 +33,25 @@ import {
   ItemType,
   suppliers,
   units,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   heldRequisitionLinesSubquery,
   remainingBomDemandByItemSubquery,
   requisitionHeldQuantityByItemSubquery,
-} from '../inventory-requisitions/inventory-requisitions.query';
-import { stockSqlFragments } from '../inventory/available-quantity.query';
+} from '../inventory-requisitions/inventory-requisitions.query.js';
+import { stockSqlFragments } from '../inventory/available-quantity.query.js';
 import {
   balanceByItemSubquery,
   stockStatusCondition,
-} from '../inventory/inventory.query';
-import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto';
-import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto';
-import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto';
-import { HeldRequisitionResDto } from './dto/held-requisition.res.dto';
-import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto';
-import { InventorySupplyResDto } from './dto/inventory-supply.res.dto';
-import { INVENTORY_SUPPLY_EXPORT_COLUMNS } from './inventory-supplies.export';
+} from '../inventory/inventory.query.js';
+import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto.js';
+import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto.js';
+import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto.js';
+import { HeldRequisitionResDto } from './dto/held-requisition.res.dto.js';
+import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto.js';
+import { InventorySupplyResDto } from './dto/inventory-supply.res.dto.js';
+import { INVENTORY_SUPPLY_EXPORT_COLUMNS } from './inventory-supplies.export.js';
 
 /** Tồn kho vật tư (SUPPLY). Thành phẩm FG nằm ở `inventory-products`, hai nhánh không đọc chéo
  * nhau (`docs/CODEMAPS/inventory.md`). Chưa có sổ cái/thẻ kho riêng cho SUPPLY. */

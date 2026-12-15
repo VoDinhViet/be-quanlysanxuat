@@ -1,28 +1,29 @@
 import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { vi, type Mock } from 'vitest';
 
-import { ErrorCode } from '../../constants/error-code.constant';
-import { DRIZZLE } from '../../database/database.module';
+import { ErrorCode } from '../../constants/error-code.constant.js';
+import { DRIZZLE } from '../../database/database.module.js';
 import {
   PaymentTerm,
   PurchaseOrderStatus,
   PurchaseQuotationStatus,
-} from '../../database/schemas';
-import { AppException } from '../../exceptions/app.exception';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock';
-import { getOnHandQuantityByItemId } from '../inventory/item-stock.query';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service';
-import { PurchaseOrderProgress } from './purchase-orders.constant';
-import { getReceivedQuantityByPurchaseOrderItemId } from './purchase-orders.query';
-import { PurchaseOrdersService } from './purchase-orders.service';
+} from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
+import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import { PurchaseOrderProgress } from './purchase-orders.constant.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from './purchase-orders.query.js';
+import { PurchaseOrdersService } from './purchase-orders.service.js';
 
-jest.mock('../inventory/item-stock.query', () => ({
-  ...jest.requireActual<object>('../inventory/item-stock.query'),
-  getOnHandQuantityByItemId: jest.fn(),
+vi.mock('../inventory/item-stock.query.js', async () => ({
+  ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
+  getOnHandQuantityByItemId: vi.fn(),
 }));
-jest.mock('./purchase-orders.query', () => ({
-  ...jest.requireActual<object>('./purchase-orders.query'),
-  getReceivedQuantityByPurchaseOrderItemId: jest.fn(),
+vi.mock('./purchase-orders.query.js', async () => ({
+  ...(await vi.importActual<object>('./purchase-orders.query.js')),
+  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
 }));
 
 const purchaseOrderId = 'purchase-order-id';
@@ -69,19 +70,19 @@ const storedPurchaseOrder = (overrides: Record<string, unknown> = {}) => ({
 
 describe('PurchaseOrdersService reads and edits', () => {
   let service: PurchaseOrdersService;
-  let findPurchaseOrder: jest.Mock;
-  let findPurchaseOrderItem: jest.Mock;
-  let findPurchaseOrderItems: jest.Mock;
-  let findUser: jest.Mock;
-  let selectBlockers: jest.Mock;
+  let findPurchaseOrder: Mock;
+  let findPurchaseOrderItem: Mock;
+  let findPurchaseOrderItems: Mock;
+  let findUser: Mock;
+  let selectBlockers: Mock;
   let mockDb: {
-    query: Record<string, Record<string, jest.Mock>>;
-    select: jest.Mock;
-    update: jest.Mock;
+    query: Record<string, Record<string, Mock>>;
+    select: Mock;
+    update: Mock;
   };
-  let updatedValues: jest.Mock;
-  const receivedByLine = jest.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const onHandByItem = jest.mocked(getOnHandQuantityByItemId);
+  let updatedValues: Mock;
+  const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
+  const onHandByItem = vi.mocked(getOnHandQuantityByItemId);
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -98,10 +99,10 @@ describe('PurchaseOrdersService reads and edits', () => {
   };
 
   beforeEach(async () => {
-    findPurchaseOrder = jest.fn();
-    findPurchaseOrderItem = jest.fn();
-    findPurchaseOrderItems = jest.fn().mockResolvedValue([]);
-    findUser = jest.fn().mockResolvedValue({ id: 'assignee-id' });
+    findPurchaseOrder = vi.fn();
+    findPurchaseOrderItem = vi.fn();
+    findPurchaseOrderItems = vi.fn().mockResolvedValue([]);
+    findUser = vi.fn().mockResolvedValue({ id: 'assignee-id' });
     selectBlockers = chainableMock([]);
     updatedValues = chainableMock(undefined);
     mockDb = {
@@ -114,7 +115,7 @@ describe('PurchaseOrdersService reads and edits', () => {
         users: { findFirst: findUser },
       },
       select: selectBlockers,
-      update: jest.fn(() => ({ set: updatedValues })),
+      update: vi.fn(() => ({ set: updatedValues })),
     };
     receivedByLine.mockResolvedValue(new Map());
     onHandByItem.mockResolvedValue(new Map());

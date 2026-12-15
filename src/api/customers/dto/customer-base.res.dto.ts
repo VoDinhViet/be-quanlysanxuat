@@ -1,13 +1,13 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { CustomerStatus } from '../../../database/schemas';
+import { CustomerStatus } from '../../../database/schemas/index.js';
 import {
   DateField,
   EnumField,
   StringField,
   StringFieldOptional,
   UUIDField,
-} from '../../../decorators/field.decorators';
+} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class CustomerBaseResDto {

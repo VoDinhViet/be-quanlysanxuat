@@ -1,6 +1,6 @@
-import { ItemType } from '../../../database/schemas';
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
-import { EnumFieldOptional } from '../../../decorators/field.decorators';
+import { ItemType } from '../../../database/schemas/index.js';
+import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
 
 export class GetInventoryBalancesReqDto extends PageOptionsDto {
   @EnumFieldOptional(() => ItemType, {
