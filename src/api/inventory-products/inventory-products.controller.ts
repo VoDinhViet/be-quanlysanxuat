@@ -1,10 +1,12 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, StreamableFile } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import { XLSX_MIME } from '../../common/utils/excel';
 import { ApiAuth } from '../../decorators/http.decorators';
 import { UUIDParam } from '../../decorators/param.decorators';
 import { Permissions } from '../../decorators/permissions.decorator';
+import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto';
 import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto';
 import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto';
 import { InventoryProductResDto } from './dto/inventory-product.res.dto';
@@ -29,6 +31,19 @@ export class InventoryProductsController {
     @Query() reqDto: GetInventoryProductsReqDto,
   ): Promise<OffsetPaginatedDto<InventoryProductResDto>> {
     return this.inventoryProductsService.getInventoryProducts(reqDto);
+  }
+
+  @Get('export')
+  @Permissions('inventory:read')
+  @ApiAuth({
+    summary:
+      'Xuất Excel tồn kho thành phẩm — cùng bộ lọc GET /inventory-products, không phân trang (tối đa 10.000 dòng, quá thì E336)',
+    fileType: XLSX_MIME,
+  })
+  exportInventoryProducts(
+    @Query() reqDto: ExportInventoryProductsReqDto,
+  ): Promise<StreamableFile> {
+    return this.inventoryProductsService.exportInventoryProducts(reqDto);
   }
 
   @Get(':itemId/ledger')

@@ -63,9 +63,16 @@ export const QUALITY_TOOLS = [
   defineMcpTool({
     name: 'quality_ncr_list',
     title: 'Danh sách phiếu không phù hợp (NCR)',
-    hint: 'Non-conformance reports (NCR) filtered by status, type (internal or customer), department or customer',
+    hint: 'Non-conformance reports (NCR) filtered by status, type (internal or customer), department, customer, production order, job or created date',
     controller: NcrsController,
     method: 'getNcrs',
+  }),
+  defineMcpTool({
+    name: 'quality_ncr_summary',
+    title: 'Tổng số phiếu và SL lỗi NCR',
+    hint: 'Count of NCR and total defective quantity for the same filters as the NCR list',
+    controller: NcrsController,
+    method: 'getNcrSummary',
   }),
   defineMcpTool({
     name: 'quality_ncr_get',

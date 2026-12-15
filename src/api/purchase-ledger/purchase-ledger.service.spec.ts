@@ -11,13 +11,19 @@ import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant';
 import { PurchaseLedgerService } from './purchase-ledger.service';
 
-// Ba subquery cộng dồn là SQL thật, kiểm ở e2e; ở đây chỉ cần cột để service ráp biểu thức.
+// Các subquery là SQL thật, kiểm ở e2e; ở đây chỉ cần cột để service ráp biểu thức.
 jest.mock('./purchase-ledger.query', () => ({
   orderedQuantitySubquery: () => ({ orderedQuantity: sql`ordered_quantity` }),
   receivedQuantitySubquery: () => ({
     receivedQuantity: sql`received_quantity`,
   }),
   quotedQuantitySubquery: () => ({ quotedQuantity: sql`quoted_quantity` }),
+  awardedSupplierSubquery: () => ({
+    purchaseRequestItemId: sql`purchase_request_item_id`,
+    supplierId: sql`supplier_id`,
+    supplierCode: sql`supplier_code`,
+    supplierName: sql`supplier_name`,
+  }),
 }));
 
 type RecordedQuery = Record<string, jest.Mock>;

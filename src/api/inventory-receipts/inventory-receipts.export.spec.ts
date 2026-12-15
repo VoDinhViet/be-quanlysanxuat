@@ -37,7 +37,7 @@ describe('INVENTORY_RECEIPT_EXPORT_COLUMNS', () => {
       INVENTORY_RECEIPT_EXPORT_COLUMNS.map((column) => column.header),
     ).toEqual([
       'Mã phiếu nhập',
-      'Mã đơn mua',
+      'Mã đơn đặt hàng NCC',
       'PO / Lý do',
       'Ngày nhập',
       'Loại phiếu',
@@ -47,11 +47,11 @@ describe('INVENTORY_RECEIPT_EXPORT_COLUMNS', () => {
   });
 
   it('joins the purchase order codes of a receipt with a comma', () => {
-    expect(cellOf('Mã đơn mua', receiptExport())).toBe(
+    expect(cellOf('Mã đơn đặt hàng NCC', receiptExport())).toBe(
       'DMH-2026-0001, DMH-2026-0002',
     );
     expect(
-      cellOf('Mã đơn mua', receiptExport({ purchaseOrderCodes: [] })),
+      cellOf('Mã đơn đặt hàng NCC', receiptExport({ purchaseOrderCodes: [] })),
     ).toBe('');
   });
 

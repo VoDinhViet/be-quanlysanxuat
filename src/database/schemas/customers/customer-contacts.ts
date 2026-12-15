@@ -3,9 +3,8 @@ import { boolean, index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
 import { customers } from './customers';
 import { createdAtColumn, idColumn } from '../_shared/columns';
 
-/** 1-many with customers: a customer can have multiple contacts, replace-all on update — no
- * `updatedAt`, a row is deleted and reinserted rather than mutated (cited as precedent by
- * `production_order_logs`). */
+/** 1-many with customers. Update sửa tại chỗ theo `id` để `orders.customerContactId` không mất
+ * (`CustomersService.replaceContacts`). */
 export const customerContacts = pgTable(
   'customer_contacts',
   {

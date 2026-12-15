@@ -1,6 +1,7 @@
 import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto';
 import { NcrStatus, NcrType } from '../../../database/schemas';
 import {
+  DateFieldOptional,
   EnumFieldOptional,
   UUIDFieldOptional,
 } from '../../../decorators/field.decorators';
@@ -17,4 +18,16 @@ export class GetNcrsReqDto extends PageOptionsDto {
 
   @UUIDFieldOptional({ description: 'Filter theo khách hàng' })
   readonly customerId?: string;
+
+  @UUIDFieldOptional({ description: 'Filter theo lệnh sản xuất (LSX) của Job' })
+  readonly productionOrderId?: string;
+
+  @UUIDFieldOptional({ description: 'Filter theo Job' })
+  readonly productionJobId?: string;
+
+  @DateFieldOptional({ description: 'Filter: ngày lập phiếu >= ngày này' })
+  readonly createdStartDate?: Date;
+
+  @DateFieldOptional({ description: 'Filter: ngày lập phiếu <= ngày này' })
+  readonly createdEndDate?: Date;
 }

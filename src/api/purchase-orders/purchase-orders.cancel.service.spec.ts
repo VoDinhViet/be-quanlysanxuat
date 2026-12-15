@@ -283,7 +283,7 @@ describe('PurchaseOrdersService cancel', () => {
           status: PurchaseQuotationStatus.CANCELLED,
           cancelledBy: userId,
           cancelledAt: expect.any(Date) as Date,
-          cancellationReason: `Huỷ đơn mua ${orderCode}: Không mua nữa`,
+          cancellationReason: `Huỷ đơn đặt hàng NCC ${orderCode}: Không mua nữa`,
         },
       ]);
     });

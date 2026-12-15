@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -14,7 +14,14 @@ import {
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
+import {
+  buildXlsxBuffer,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+  XLSX_MIME,
+} from '../../common/utils/excel';
 import { unaccentILike, containsPattern } from '../../common/utils/search';
+import { getFileTimestamp } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
@@ -41,10 +48,12 @@ import {
   stockStatusCondition,
 } from '../inventory/inventory.query';
 import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query';
+import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto';
 import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto';
 import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto';
 import { InventoryProductResDto } from './dto/inventory-product.res.dto';
 import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto';
+import { INVENTORY_PRODUCT_EXPORT_COLUMNS } from './inventory-products.export';
 import {
   productLedgerDateRangeCondition,
   productLedgerSubquery,
@@ -92,7 +101,7 @@ export class InventoryProductsService {
         : undefined,
     );
 
-    const [rows, [{ total }]] = await Promise.all([
+    const [products, [{ total }]] = await Promise.all([
       this.db
         .select({
           id: items.id,
@@ -126,11 +135,34 @@ export class InventoryProductsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(InventoryProductResDto, rows, {
+      plainToInstance(InventoryProductResDto, products, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
     );
+  }
+
+  /** Lấy số liệu qua `getInventoryProducts` để file khớp màn hình. */
+  async exportInventoryProducts(
+    reqDto: ExportInventoryProductsReqDto,
+  ): Promise<StreamableFile> {
+    const { data: products } = await this.getInventoryProducts(
+      Object.assign(new GetInventoryProductsReqDto(), reqDto, {
+        limit: EXPORT_ROW_LIMIT + 1,
+      }),
+    );
+    ensureExportWithinLimit(products.length);
+
+    const buffer = await buildXlsxBuffer(
+      'Tồn kho thành phẩm',
+      INVENTORY_PRODUCT_EXPORT_COLUMNS,
+      products,
+    );
+
+    return new StreamableFile(buffer, {
+      type: XLSX_MIME,
+      disposition: `attachment; filename="inventory-products-${getFileTimestamp()}.xlsx"`,
+    });
   }
 
   /** Sổ cái (thẻ kho) của một thành phẩm: bút toán kèm tồn luỹ kế `balanceAfter` sau từng giao
@@ -143,7 +175,7 @@ export class InventoryProductsService {
 
     const ledger = productLedgerSubquery(this.db, itemId);
 
-    const [rows, [{ total }]] = await Promise.all([
+    const [ledgerEntries, [{ total }]] = await Promise.all([
       this.db
         .select({
           id: ledger.id,
@@ -222,7 +254,7 @@ export class InventoryProductsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductLedgerEntryResDto, rows, {
+      plainToInstance(ProductLedgerEntryResDto, ledgerEntries, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),

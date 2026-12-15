@@ -363,7 +363,7 @@ export class OrdersService {
     // VND. Đổi ra VND từng dòng trước khi aggregate; VND không có phần thập phân nên làm tròn 0.
     const totalVnd = sql`${orders.total} * ${orders.exchangeRate}`;
 
-    const [row] = await this.db
+    const [stats] = await this.db
       .select({
         totalOrders: count(),
         totalOrdersTrendPercent: sql<number | null>`round(
@@ -416,7 +416,7 @@ export class OrdersService {
       .from(orders)
       .where(isNull(orders.deletedAt));
 
-    return plainToInstance(OrderStatsResDto, row, {
+    return plainToInstance(OrderStatsResDto, stats, {
       excludeExtraneousValues: true,
     });
   }
@@ -437,6 +437,7 @@ export class OrdersService {
           expired: this.expiredSql(),
           totalVnd: this.totalVndSql(),
           customer: getTableColumns(customers),
+          customerContact: getTableColumns(customerContacts),
           assignedUser: getTableColumns(assignedUserAlias),
           creatorBy: getTableColumns(creatorAlias),
           approverBy: getTableColumns(approverAlias),
@@ -444,6 +445,10 @@ export class OrdersService {
         })
         .from(orders)
         .leftJoin(customers, eq(customers.id, orders.customerId))
+        .leftJoin(
+          customerContacts,
+          eq(customerContacts.id, orders.customerContactId),
+        )
         .leftJoin(
           assignedUserAlias,
           eq(assignedUserAlias.id, orders.assignedUserId),
@@ -681,26 +686,26 @@ export class OrdersService {
     let subtotal = 0;
     let vatAmount = 0;
     let grandTotal = 0;
-    const templateOrders = orderRows.map((row, index) => {
-      const amount = row.total - row.vatAmount;
+    const templateOrders = orderRows.map((order, index) => {
+      const amount = order.total - order.vatAmount;
       subtotal += amount;
-      vatAmount += row.vatAmount;
-      grandTotal += row.total;
+      vatAmount += order.vatAmount;
+      grandTotal += order.total;
 
       return {
         stt: index + 1,
-        customer_code: row.customerCode ?? '',
-        customer_name: row.customerName ?? '',
-        customer_address: row.customerAddress ?? '',
-        code: row.code,
+        customer_code: order.customerCode ?? '',
+        customer_name: order.customerName ?? '',
+        customer_address: order.customerAddress ?? '',
+        code: order.code,
         amount: formatVnd(amount),
-        vat_percent: row.vatPercent,
-        grand_total: formatVnd(row.total),
+        vat_percent: order.vatPercent,
+        grand_total: formatVnd(order.total),
         note: '',
       };
     });
 
-    const orderDates = orderRows.map((row) => row.orderDate);
+    const orderDates = orderRows.map((order) => order.orderDate);
     const context = {
       period_from: format(
         new Date(Math.min(...orderDates.map((date) => date.getTime()))),
@@ -740,7 +745,7 @@ export class OrdersService {
 
     const issuedByItem = issuedQuantityByOrderItemIdSubquery(this.db);
 
-    const rows = await this.db
+    const orderLines = await this.db
       .select({
         ...getTableColumns(orderItems),
         item: getTableColumns(items),
@@ -772,7 +777,7 @@ export class OrdersService {
       .where(eq(orderItems.orderId, orderId))
       .orderBy(asc(orderItems.sortOrder), asc(orderItems.createdAt));
 
-    return plainToInstance(OrderItemResDto, rows, {
+    return plainToInstance(OrderItemResDto, orderLines, {
       excludeExtraneousValues: true,
     });
   }

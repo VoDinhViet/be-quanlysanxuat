@@ -40,6 +40,11 @@ jest.mock('../oqc/oqc.query', () => ({
   getJobFinalOperation: jest.fn(),
 }));
 
+jest.mock('../orders/orders.query', () => ({
+  ...jest.requireActual<object>('../orders/orders.query'),
+  issuedQuantityByOrderItemIdSubquery: jest.fn(() => ({})),
+}));
+
 const outboundOrderId = 'outbound-order-id';
 const userId = 'user-id';
 const itemId = 'item-id';
@@ -62,10 +67,9 @@ describe('OutboundOrdersService status transitions', () => {
   const qcCoverage = jest.mocked(getJobQcCoverage);
   const finalOperation = jest.mocked(getJobFinalOperation);
 
+  let queuedSelects: unknown[];
   const queueSelects = (...selectResults: unknown[]) => {
-    for (const selectResult of selectResults) {
-      tx.select.mockReturnValueOnce(chainable(selectResult));
-    }
+    queuedSelects.push(...selectResults);
   };
   const lockedOutboundOrder = (status: OutboundOrderStatus) => [
     { id: outboundOrderId, status },
@@ -118,6 +122,19 @@ describe('OutboundOrdersService status transitions', () => {
         callback(tx),
       ),
     };
+    queuedSelects = [];
+    // Các truy vấn của `ensureOutboundLinesFulfillable` (khoá dòng đơn, kiểm SL) có cột riêng; còn
+    // lại trả theo thứ tự đã xếp hàng.
+    tx.select.mockImplementation((fields?: object): unknown => {
+      const columns = Object.keys(fields ?? {}).join();
+      if (
+        columns === 'lineStatus,orderStatus,orderDeletedAt' ||
+        columns === 'orderItemId'
+      ) {
+        return chainable([]);
+      }
+      return chainable(queuedSelects.shift());
+    });
     setStock(100);
     setJobLines(null);
     qcCoverage.mockResolvedValue({

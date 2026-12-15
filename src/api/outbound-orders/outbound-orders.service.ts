@@ -75,6 +75,7 @@ import { UpdateOutboundOrderReqDto } from './dto/update-outbound-order.req.dto';
 import { OUTBOUND_ORDER_EXPORT_COLUMNS } from './outbound-orders.export';
 import {
   getOutboundHeldQuantities,
+  HOLDING_STATUSES,
   outboundHeldQuantityByItemSubquery,
   orderPoNoMatch,
   outboundOrderLineMatchExists,
@@ -313,7 +314,7 @@ export class OutboundOrdersService {
     const onHand = onHandQuantityByItemSubquery(this.db);
     const held = outboundHeldQuantityByItemSubquery(this.db, outboundOrderId);
 
-    const rows = await this.db
+    const lineItems = await this.db
       .select({
         ...getTableColumns(outboundOrderItems),
         item: getTableColumns(items),
@@ -355,7 +356,7 @@ export class OutboundOrdersService {
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId))
       .orderBy(asc(outboundOrderItems.sortOrder));
 
-    return plainToInstance(OutboundOrderItemResDto, rows, {
+    return plainToInstance(OutboundOrderItemResDto, lineItems, {
       excludeExtraneousValues: true,
     });
   }
@@ -405,7 +406,7 @@ export class OutboundOrdersService {
     // Danh sách và đếm dùng chung `where` (tham chiếu `orders`/`items`/`productionJobs` và các
     // subquery đã xuất/tồn/giữ) — query đếm phải join đủ các bảng đó, thiếu thì `total` lệch hoặc
     // lỗi cột.
-    const [rows, [{ total }]] = await Promise.all([
+    const [unfulfilledItems, [{ total }]] = await Promise.all([
       this.db
         .select({
           orderItemId: orderItems.id,
@@ -479,7 +480,7 @@ export class OutboundOrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(UnfulfilledOrderItemResDto, rows, {
+      plainToInstance(UnfulfilledOrderItemResDto, unfulfilledItems, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -487,9 +488,9 @@ export class OutboundOrdersService {
   }
 
   /** Tạo phiếu DO — luôn `DRAFT`, chưa đụng tồn kho thật. Giữ chỗ thành phẩm bắt đầu ngay ở đây
-   * (`docs/CODEMAPS/sales.md`): `ensureOutboundLinesIssuable` chặn `E194` nếu vượt tồn khả dụng.
-   * Dòng do client gửi đủ cột (`itemId`/`productionJobId` lấy từ popup `unfulfilled-order-items`),
-   * server không resolve/validate lại phần còn lại. */
+   * (`docs/CODEMAPS/sales.md`): `ensureOutboundLinesFulfillable` chặn `E191`/`E193` (dòng đơn không
+   * giao được, vượt SL còn phải giao), `ensureOutboundLinesIssuable` chặn `E194` nếu vượt tồn khả
+   * dụng. `productionJobId` do client gửi (lấy từ popup `unfulfilled-order-items`), không resolve lại. */
   async createOutboundOrder(
     reqDto: CreateOutboundOrderReqDto,
     userId: string,
@@ -514,15 +515,21 @@ export class OutboundOrdersService {
         .values({ ...outboundOrderFields, code, createdBy: userId })
         .returning({ id: outboundOrders.id });
 
-      await this.createOutboundOrderItems(tx, outboundOrder.id, reqItems);
+      await this.createOutboundOrderItems(
+        tx,
+        outboundOrder.id,
+        reqDto.customerId,
+        reqItems,
+      );
 
+      await this.ensureOutboundLinesFulfillable(tx, outboundOrder.id);
       await this.ensureOutboundLinesIssuable(tx, outboundOrder.id);
     });
   }
 
   /** Sửa — chỉ khi `DRAFT` (`E259`), replace-all dòng (delete + reinsert, cùng khuôn
-   * `InventoryRequisitionsService.replaceRequisitionItems`), rồi kiểm lại `E194` vì SL dòng có thể
-   * đổi. `customerId` bất biến nên không cần `ensureCustomerExists` lại. */
+   * `InventoryRequisitionsService.replaceRequisitionItems`), rồi kiểm lại `E191`/`E193`/`E194` vì
+   * dòng và SL có thể đổi. `customerId` bất biến nên không cần `ensureCustomerExists` lại. */
   async updateOutboundOrder(
     outboundOrderId: string,
     reqDto: UpdateOutboundOrderReqDto,
@@ -556,8 +563,14 @@ export class OutboundOrdersService {
           .where(eq(outboundOrders.id, outboundOrderId));
       }
 
-      await this.replaceOutboundOrderItems(tx, outboundOrderId, itemsToReplace);
+      await this.replaceOutboundOrderItems(
+        tx,
+        outboundOrderId,
+        outboundOrder.customerId,
+        itemsToReplace,
+      );
 
+      await this.ensureOutboundLinesFulfillable(tx, outboundOrderId);
       await this.ensureOutboundLinesIssuable(tx, outboundOrderId);
     });
   }
@@ -634,30 +647,53 @@ export class OutboundOrdersService {
     }
   }
 
+  /** Dòng giao phải trỏ tới dòng đơn còn tồn tại (`E190`) của đúng khách trên phiếu (`E192`); mã
+   * hàng lấy theo dòng đơn, không nhận từ client. */
   private async createOutboundOrderItems(
     tx: DbTransaction,
     outboundOrderId: string,
+    customerId: string,
     items: OutboundOrderItemReqDto[],
   ): Promise<void> {
-    await tx.insert(outboundOrderItems).values(
-      items.map((item, index) => ({
+    const orderLines = await tx.query.orderItems.findMany({
+      columns: { id: true, itemId: true },
+      with: { order: { columns: { customerId: true } } },
+      where: { id: { in: items.map((item) => item.orderItemId) } },
+    });
+
+    const lines = items.map((item, index) => {
+      const orderLine = orderLines.find((line) => line.id === item.orderItemId);
+
+      if (!orderLine) {
+        throw new AppException(ErrorCode.E190, HttpStatus.NOT_FOUND);
+      }
+
+      if (orderLine.order.customerId !== customerId) {
+        throw new AppException(ErrorCode.E192, HttpStatus.CONFLICT);
+      }
+
+      return {
         ...item,
+        itemId: orderLine.itemId,
         outboundOrderId,
         sortOrder: index,
-      })),
-    );
+      };
+    });
+
+    await tx.insert(outboundOrderItems).values(lines);
   }
 
   private async replaceOutboundOrderItems(
     tx: DbTransaction,
     outboundOrderId: string,
+    customerId: string,
     items: OutboundOrderItemReqDto[],
   ): Promise<void> {
     await tx
       .delete(outboundOrderItems)
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId));
 
-    await this.createOutboundOrderItems(tx, outboundOrderId, items);
+    await this.createOutboundOrderItems(tx, outboundOrderId, customerId, items);
   }
 
   /** `DRAFT`/`REJECTED` → `PENDING_APPROVAL` — chạy gate QC, rồi kiểm lại `E194`
@@ -681,6 +717,7 @@ export class OutboundOrdersService {
       }
 
       await this.ensureAllJobsQcCompleted(tx, outboundOrderId);
+      await this.ensureOutboundLinesFulfillable(tx, outboundOrderId);
       await this.ensureOutboundLinesIssuable(tx, outboundOrderId);
 
       await tx
@@ -713,6 +750,7 @@ export class OutboundOrdersService {
         throw new AppException(ErrorCode.E240, HttpStatus.CONFLICT);
       }
 
+      await this.ensureOutboundLinesFulfillable(tx, outboundOrderId);
       await this.ensureOutboundLinesIssuable(tx, outboundOrderId);
 
       await tx
@@ -726,6 +764,78 @@ export class OutboundOrdersService {
 
       await this.createSalesIssueDraft(tx, outboundOrderId, userId);
     });
+  }
+
+  /** Σ SL giao của một dòng đơn (phiếu này và các phiếu khác đang giữ chỗ) không vượt SL đặt trừ SL
+   * đã xuất (`E193`). Khoá dòng đơn trước khi đọc, không thì hai DO cùng một dòng đơn cùng lọt. */
+  private async ensureOutboundLinesFulfillable(
+    tx: DbTransaction,
+    outboundOrderId: string,
+  ): Promise<void> {
+    const orderItemIds = tx
+      .select({ orderItemId: outboundOrderItems.orderItemId })
+      .from(outboundOrderItems)
+      .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId));
+
+    const lockedLines = await tx
+      .select({
+        lineStatus: orderItems.status,
+        orderStatus: orders.status,
+        orderDeletedAt: orders.deletedAt,
+      })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .where(inArray(orderItems.id, orderItemIds))
+      // Khoá theo thứ tự `id` để hai DO chung dòng đơn không khoá chéo nhau.
+      .orderBy(orderItems.id)
+      // `no key update`: không chặn khoá `KEY SHARE` mà FK lấy khi chèn dòng DO/bút toán (deadlock).
+      .for('no key update', { of: orderItems });
+
+    // Đơn có thể bị huỷ/xoá sau khi phiếu đã tạo: kiểm lại như lúc tạo.
+    const hasUndeliverableLine = lockedLines.some(
+      (line) =>
+        line.lineStatus !== OrderItemStatus.NORMAL ||
+        line.orderDeletedAt ||
+        !OutboundOrdersService.UNFULFILLED_ORDER_STATUSES.includes(
+          line.orderStatus,
+        ),
+    );
+    if (hasUndeliverableLine) {
+      throw new AppException(ErrorCode.E191, HttpStatus.CONFLICT);
+    }
+
+    const issuedQty = issuedQuantityByOrderItemIdSubquery(tx, orderItemIds);
+    const [exceededLine] = await tx
+      .select({ orderItemId: orderItems.id })
+      .from(orderItems)
+      .innerJoin(
+        outboundOrderItems,
+        eq(outboundOrderItems.orderItemId, orderItems.id),
+      )
+      .innerJoin(
+        outboundOrders,
+        eq(outboundOrders.id, outboundOrderItems.outboundOrderId),
+      )
+      .leftJoin(issuedQty, eq(issuedQty.orderItemId, orderItems.id))
+      .where(
+        and(
+          inArray(orderItems.id, orderItemIds),
+          // Gửi lại phiếu `REJECTED`: phiếu này chưa giữ chỗ nhưng SL của nó vẫn phải tính.
+          or(
+            inArray(outboundOrders.status, HOLDING_STATUSES),
+            eq(outboundOrders.id, outboundOrderId),
+          ),
+        ),
+      )
+      .groupBy(orderItems.id, issuedQty.issuedQty)
+      .having(
+        sql`sum(${outboundOrderItems.quantity}) > ${orderItems.quantity} - coalesce(${issuedQty.issuedQty}, 0)`,
+      )
+      .limit(1);
+
+    if (exceededLine) {
+      throw new AppException(ErrorCode.E193, HttpStatus.CONFLICT);
+    }
   }
 
   /** Chốt chặn "Σ SL cùng vật tư ≤ Có thể giao" (`E194`, Có thể giao = Tồn kho FG − Đã giữ của DO
@@ -766,7 +876,7 @@ export class OutboundOrdersService {
     ]);
 
     const onHandByItemId = new Map(
-      onHandRows.map((row) => [row.itemId, row.quantity]),
+      onHandRows.map((balance) => [balance.itemId, balance.quantity]),
     );
 
     for (const [itemId, lineQuantity] of lineQuantityByItemId) {
@@ -828,7 +938,7 @@ export class OutboundOrdersService {
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId));
 
     const jobIds = jobRows
-      .map((row) => row.productionJobId)
+      .map((line) => line.productionJobId)
       .filter((jobId): jobId is string => jobId !== null);
 
     for (const jobId of jobIds) {

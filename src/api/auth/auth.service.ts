@@ -32,6 +32,8 @@ import { RefreshTokenPayloadType } from './types/refresh-token-payload.type';
 type StoredSession = {
   credentialId: string;
   hash: string;
+  // Phiên tạo trước khi có mốc này không có `expiresAt`.
+  expiresAt?: number;
 };
 
 @Injectable()
@@ -104,7 +106,11 @@ export class AuthService {
 
     await this.ensureCredentialEnabled(credential);
 
-    return this.issueSessionTokens(credential, refreshPayload.sessionId);
+    return this.issueSessionTokens(
+      credential,
+      refreshPayload.sessionId,
+      storedSession.expiresAt,
+    );
   }
 
   async logout(payload: JwtPayloadType): Promise<void> {
@@ -205,6 +211,7 @@ export class AuthService {
       'id' | 'userId' | 'username' | 'email'
     >,
     sessionId: string,
+    sessionExpiresAt?: number,
   ): Promise<LoginResDto> {
     const refreshSecret = this.configService.getOrThrow('auth.refreshSecret', {
       infer: true,
@@ -216,6 +223,11 @@ export class AuthService {
       },
     );
     const hash = randomUUID();
+    // Mốc hết hạn cố định từ lúc đăng nhập: làm mới token không kéo dài phiên. Phiên tạo trước khi
+    // có mốc này (và lúc đăng nhập) tính từ bây giờ.
+    const expiresAt =
+      sessionExpiresAt ?? Date.now() + ms(refreshTokenExpiresIn);
+    const remainingMs = expiresAt - Date.now();
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync({
@@ -227,14 +239,14 @@ export class AuthService {
       }),
       this.jwtService.signAsync(
         { sessionId, hash },
-        { secret: refreshSecret, expiresIn: refreshTokenExpiresIn },
+        { secret: refreshSecret, expiresIn: Math.floor(remainingMs / 1000) },
       ),
     ]);
 
     await this.cacheManager.set(
       createCacheKey(CacheKey.SESSION_HASH, sessionId),
-      { credentialId: credential.id, hash },
-      ms(refreshTokenExpiresIn),
+      { credentialId: credential.id, hash, expiresAt },
+      remainingMs,
     );
 
     return plainToInstance(

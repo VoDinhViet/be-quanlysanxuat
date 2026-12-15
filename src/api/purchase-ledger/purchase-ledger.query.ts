@@ -1,4 +1,4 @@
-import { and, eq, ne, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database.type';
 import {
@@ -11,8 +11,10 @@ import {
   PurchaseQuotationStatus,
   purchaseQuotationItemAllocations,
   purchaseQuotationItems,
+  purchaseQuotationItemSuppliers,
   purchaseQuotations,
   supplierReturns,
+  suppliers,
 } from '../../database/schemas';
 
 /** SL đặt mua theo dòng đề xuất — Σ `quantity` của đơn mua đã `ORDERED`. Không đếm `DRAFT` (đơn
@@ -162,4 +164,61 @@ export function quotedQuantitySubquery(db: Database) {
     )
     .groupBy(purchaseQuotationItemAllocations.purchaseRequestItemId)
     .as('quoted_quantity_aggregate');
+}
+
+/** NCC thắng báo giá của từng dòng đề xuất (báo giá chưa `CANCELLED`/`REJECTED`). Một dòng có thể
+ * có nhiều NCC thắng qua nhiều lần báo giá: trả NCC được chọn gần nhất. Truyền `supplierId` thì chỉ
+ * xét NCC đó, để bộ lọc "NCC này đã từng thắng" và cột NCC luôn khớp nhau. */
+export function awardedSupplierSubquery(db: Database, supplierId?: string) {
+  return db
+    .selectDistinctOn(
+      [purchaseQuotationItemAllocations.purchaseRequestItemId],
+      {
+        purchaseRequestItemId:
+          purchaseQuotationItemAllocations.purchaseRequestItemId,
+        supplierId: suppliers.id,
+        supplierCode: suppliers.code,
+        supplierName: suppliers.name,
+      },
+    )
+    .from(purchaseQuotationItemAllocations)
+    .innerJoin(
+      purchaseQuotationItems,
+      eq(
+        purchaseQuotationItems.id,
+        purchaseQuotationItemAllocations.quotationItemId,
+      ),
+    )
+    .innerJoin(
+      purchaseQuotations,
+      eq(purchaseQuotations.id, purchaseQuotationItems.quotationId),
+    )
+    .innerJoin(
+      purchaseQuotationItemSuppliers,
+      and(
+        eq(
+          purchaseQuotationItemSuppliers.quotationItemId,
+          purchaseQuotationItems.id,
+        ),
+        isNotNull(purchaseQuotationItemSuppliers.selectedAt),
+      ),
+    )
+    .innerJoin(
+      suppliers,
+      eq(suppliers.id, purchaseQuotationItemSuppliers.supplierId),
+    )
+    .where(
+      and(
+        notInArray(purchaseQuotations.status, [
+          PurchaseQuotationStatus.REJECTED,
+          PurchaseQuotationStatus.CANCELLED,
+        ]),
+        supplierId ? eq(suppliers.id, supplierId) : undefined,
+      ),
+    )
+    .orderBy(
+      purchaseQuotationItemAllocations.purchaseRequestItemId,
+      desc(purchaseQuotationItemSuppliers.selectedAt),
+    )
+    .as('awarded_supplier');
 }

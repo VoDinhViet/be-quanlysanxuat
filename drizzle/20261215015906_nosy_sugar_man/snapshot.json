@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "474eb608-80d5-42ae-bd4b-840dcea7c420",
+  "prevIds": [
+    "a2d5ecfa-96fe-468a-ab62-8188c60f7193"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_client_contact_id_client_contacts_id_fk",
+        "n|fk|public.orders.orders_client_contact_id_client_contacts_id_fk",
+        "e|fk|public.orders.orders_client_contact_id_client_contacts_id_fk",
+        "n|con|public.orders.orders_client_contact_id_client_contacts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.customer_contact_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_customer_contact_id_customer_contacts_id_fkey",
+        "n|fk|public.orders.orders_customer_contact_id_customer_contacts_id_fkey",
+        "e|fk|public.orders.orders_customer_contact_id_customer_contacts_id_fkey",
+        "n|con|public.orders.orders_customer_contact_id_customer_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.customer_contacts",
+        "n|sch|public",
+        "n|col|public.orders.customer_contact_id",
+        "n|col|public.customer_contacts.id",
+        "e|uniqueness|public.customer_contacts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_customer_contact_id_customer_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"orders\",\"orders_client_contact_id_client_contacts_id_fk\"]"
+    }
+  ]
+}

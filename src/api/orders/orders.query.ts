@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql, type SQLWrapper } from 'drizzle-orm';
 
 import type { Database, DbTransaction } from '../../database/database.type';
 import {
@@ -17,6 +17,7 @@ import {
  * khác. */
 export function issuedQuantityByOrderItemIdSubquery(
   db: Database | DbTransaction,
+  orderItemIds?: SQLWrapper,
 ) {
   return db
     .select({
@@ -26,7 +27,11 @@ export function issuedQuantityByOrderItemIdSubquery(
         .as('issued_qty'),
     })
     .from(inventoryTransactions)
-    .where(sql`${inventoryTransactions.orderItemId} IS NOT NULL`)
+    .where(
+      orderItemIds
+        ? inArray(inventoryTransactions.orderItemId, orderItemIds)
+        : isNotNull(inventoryTransactions.orderItemId),
+    )
     .groupBy(inventoryTransactions.orderItemId)
     .as('issued_qty_by_order_item');
 }

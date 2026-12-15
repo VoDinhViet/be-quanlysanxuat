@@ -4,8 +4,7 @@ import { suppliers } from './suppliers';
 import { createdAtColumn, idColumn } from '../_shared/columns';
 
 /** 1-many with suppliers: a supplier can have multiple representatives, replace-all on update —
- * no `updatedAt`, a row is deleted and reinserted rather than mutated (same reasoning as
- * `customer_contacts`). */
+ * no `updatedAt`, a row is deleted and reinserted rather than mutated. */
 export const supplierRepresentatives = pgTable(
   'supplier_representatives',
   {

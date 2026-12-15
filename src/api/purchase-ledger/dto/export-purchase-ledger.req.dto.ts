@@ -25,6 +25,9 @@ export class ExportPurchaseLedgerReqDto {
   })
   readonly productionOrderId?: string;
 
+  @UUIDFieldOptional({ description: 'Filter theo NCC thắng báo giá của dòng' })
+  readonly supplierId?: string;
+
   @EnumFieldOptional(() => PurchaseLedgerStatus)
   readonly status?: PurchaseLedgerStatus;
 

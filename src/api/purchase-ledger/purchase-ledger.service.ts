@@ -8,6 +8,7 @@ import {
   eq,
   getTableColumns,
   gte,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -43,6 +44,7 @@ import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant';
 import { PURCHASE_LEDGER_EXPORT_COLUMNS } from './purchase-ledger.export';
 import {
+  awardedSupplierSubquery,
   orderedQuantitySubquery,
   quotedQuantitySubquery,
   receivedQuantitySubquery,
@@ -67,57 +69,15 @@ export class PurchaseLedgerService {
   async getPurchaseLedgers(
     reqDto: GetPurchaseLedgerReqDto,
   ): Promise<OffsetPaginatedDto<PurchaseLedgerItemResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-
     const orderedAgg = orderedQuantitySubquery(this.db);
     const receivedAgg = receivedQuantitySubquery(this.db);
     const quotedAgg = quotedQuantitySubquery(this.db);
     const refs = this.buildQuantityRefs(orderedAgg, receivedAgg, quotedAgg);
+    const awardedSupplier = awardedSupplierSubquery(this.db, reqDto.supplierId);
 
-    const where = and(
-      eq(purchaseRequests.status, PurchaseRequestStatus.APPROVED),
-      isNull(purchaseRequestItems.cancelledAt),
-      keyword
-        ? or(
-            unaccentILike(purchaseRequests.code, keyword),
-            unaccentILike(items.code, keyword),
-            unaccentILike(items.name, keyword),
-          )
-        : undefined,
-      reqDto.purchaseRequestId
-        ? eq(purchaseRequests.id, reqDto.purchaseRequestId)
-        : undefined,
-      reqDto.itemId ? eq(items.id, reqDto.itemId) : undefined,
-      reqDto.requesterId
-        ? eq(purchaseRequests.createdBy, reqDto.requesterId)
-        : undefined,
-      reqDto.productionOrderId
-        ? eq(purchaseRequests.productionOrderId, reqDto.productionOrderId)
-        : undefined,
-      reqDto.status
-        ? this.buildStatusCondition(refs, reqDto.status)
-        : undefined,
-      reqDto.hasRemainingQuotation
-        ? sql`${refs.quotedQuantity} < ${purchaseRequestItems.quantity}`
-        : undefined,
-      reqDto.neededStartDate
-        ? gte(purchaseRequests.neededDate, reqDto.neededStartDate)
-        : undefined,
-      reqDto.neededEndDate
-        ? lte(purchaseRequests.neededDate, reqDto.neededEndDate)
-        : undefined,
-      reqDto.createdStartDate
-        ? gte(purchaseRequests.createdAt, startOfVnDay(reqDto.createdStartDate))
-        : undefined,
-      reqDto.createdEndDate
-        ? lt(
-            purchaseRequests.createdAt,
-            exclusiveEndOfDay(reqDto.createdEndDate),
-          )
-        : undefined,
-    );
+    const where = this.buildLedgerFilters(reqDto, refs, awardedSupplier);
 
-    const [rows, [{ total }]] = await Promise.all([
+    const [ledgerLines, [{ total }]] = await Promise.all([
       this.db
         .select({
           id: purchaseRequestItems.id,
@@ -136,6 +96,11 @@ export class PurchaseLedgerService {
           receivedQuantity: refs.receivedQuantity,
           quotedQuantity: refs.quotedQuantity,
           status: this.buildLedgerStatus(refs),
+          supplier: {
+            id: awardedSupplier.supplierId,
+            code: awardedSupplier.supplierCode,
+            name: awardedSupplier.supplierName,
+          },
         })
         .from(purchaseRequestItems)
         .innerJoin(
@@ -162,6 +127,10 @@ export class PurchaseLedgerService {
           quotedAgg,
           eq(quotedAgg.purchaseRequestItemId, purchaseRequestItems.id),
         )
+        .leftJoin(
+          awardedSupplier,
+          eq(awardedSupplier.purchaseRequestItemId, purchaseRequestItems.id),
+        )
         .where(where)
         .orderBy(desc(purchaseRequests.code), asc(items.code))
         .limit(reqDto.limit)
@@ -186,74 +155,34 @@ export class PurchaseLedgerService {
           quotedAgg,
           eq(quotedAgg.purchaseRequestItemId, purchaseRequestItems.id),
         )
+        .leftJoin(
+          awardedSupplier,
+          eq(awardedSupplier.purchaseRequestItemId, purchaseRequestItems.id),
+        )
         .where(where),
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PurchaseLedgerItemResDto, rows, {
+      plainToInstance(PurchaseLedgerItemResDto, ledgerLines, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
     );
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
-   * `getPurchaseLedgers` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route
-   * đó đổi. */
+  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. */
   async exportPurchaseLedgers(
     reqDto: ExportPurchaseLedgerReqDto,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-
     const orderedAgg = orderedQuantitySubquery(this.db);
     const receivedAgg = receivedQuantitySubquery(this.db);
     const quotedAgg = quotedQuantitySubquery(this.db);
     const refs = this.buildQuantityRefs(orderedAgg, receivedAgg, quotedAgg);
+    const awardedSupplier = awardedSupplierSubquery(this.db, reqDto.supplierId);
 
-    const where = and(
-      eq(purchaseRequests.status, PurchaseRequestStatus.APPROVED),
-      isNull(purchaseRequestItems.cancelledAt),
-      keyword
-        ? or(
-            unaccentILike(purchaseRequests.code, keyword),
-            unaccentILike(items.code, keyword),
-            unaccentILike(items.name, keyword),
-          )
-        : undefined,
-      reqDto.purchaseRequestId
-        ? eq(purchaseRequests.id, reqDto.purchaseRequestId)
-        : undefined,
-      reqDto.itemId ? eq(items.id, reqDto.itemId) : undefined,
-      reqDto.requesterId
-        ? eq(purchaseRequests.createdBy, reqDto.requesterId)
-        : undefined,
-      reqDto.productionOrderId
-        ? eq(purchaseRequests.productionOrderId, reqDto.productionOrderId)
-        : undefined,
-      reqDto.status
-        ? this.buildStatusCondition(refs, reqDto.status)
-        : undefined,
-      reqDto.hasRemainingQuotation
-        ? sql`${refs.quotedQuantity} < ${purchaseRequestItems.quantity}`
-        : undefined,
-      reqDto.neededStartDate
-        ? gte(purchaseRequests.neededDate, reqDto.neededStartDate)
-        : undefined,
-      reqDto.neededEndDate
-        ? lte(purchaseRequests.neededDate, reqDto.neededEndDate)
-        : undefined,
-      reqDto.createdStartDate
-        ? gte(purchaseRequests.createdAt, startOfVnDay(reqDto.createdStartDate))
-        : undefined,
-      reqDto.createdEndDate
-        ? lt(
-            purchaseRequests.createdAt,
-            exclusiveEndOfDay(reqDto.createdEndDate),
-          )
-        : undefined,
-    );
+    const where = this.buildLedgerFilters(reqDto, refs, awardedSupplier);
 
-    const rows = await this.db
+    const ledgerLines = await this.db
       .select({
         requestCode: purchaseRequests.code,
         itemCode: items.code,
@@ -269,6 +198,7 @@ export class PurchaseLedgerService {
         neededDate: purchaseRequests.neededDate,
         note: purchaseRequestItems.note,
         createdAt: purchaseRequests.createdAt,
+        supplierName: awardedSupplier.supplierName,
       })
       .from(purchaseRequestItems)
       .innerJoin(
@@ -294,6 +224,10 @@ export class PurchaseLedgerService {
         quotedAgg,
         eq(quotedAgg.purchaseRequestItemId, purchaseRequestItems.id),
       )
+      .leftJoin(
+        awardedSupplier,
+        eq(awardedSupplier.purchaseRequestItemId, purchaseRequestItems.id),
+      )
       .where(where)
       .orderBy(desc(purchaseRequests.code), asc(items.code))
       .limit(PurchaseLedgerService.MAX_EXPORT_ROWS);
@@ -301,7 +235,7 @@ export class PurchaseLedgerService {
     const buffer = await buildXlsxBuffer(
       'Sổ cái mua hàng',
       PURCHASE_LEDGER_EXPORT_COLUMNS,
-      rows,
+      ledgerLines,
     );
     const fileName = `so-cai-mua-hang-${getFileTimestamp()}.xlsx`;
     return new StreamableFile(buffer, {
@@ -331,6 +265,62 @@ export class PurchaseLedgerService {
       case PurchaseLedgerStatus.WAITING_TO_PURCHASE:
         return sql`(${refs.orderedQuantity} = 0 and ${refs.quotedQuantity} = 0)`;
     }
+  }
+
+  /** Dùng chung cho danh sách và file Excel (gộp 2026-12-15, trước đó cố ý tách): hai nơi phải lọc
+   * ra cùng một tập dòng. Query gọi hàm này phải join `items` và các subquery truyền vào. */
+  private buildLedgerFilters(
+    reqDto: ExportPurchaseLedgerReqDto,
+    refs: LedgerQuantityRefs,
+    awardedSupplier: ReturnType<typeof awardedSupplierSubquery>,
+  ): SQL | undefined {
+    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+
+    return and(
+      eq(purchaseRequests.status, PurchaseRequestStatus.APPROVED),
+      isNull(purchaseRequestItems.cancelledAt),
+      keyword
+        ? or(
+            unaccentILike(purchaseRequests.code, keyword),
+            unaccentILike(items.code, keyword),
+            unaccentILike(items.name, keyword),
+          )
+        : undefined,
+      reqDto.purchaseRequestId
+        ? eq(purchaseRequests.id, reqDto.purchaseRequestId)
+        : undefined,
+      reqDto.itemId ? eq(items.id, reqDto.itemId) : undefined,
+      reqDto.supplierId
+        ? isNotNull(awardedSupplier.purchaseRequestItemId)
+        : undefined,
+      reqDto.requesterId
+        ? eq(purchaseRequests.createdBy, reqDto.requesterId)
+        : undefined,
+      reqDto.productionOrderId
+        ? eq(purchaseRequests.productionOrderId, reqDto.productionOrderId)
+        : undefined,
+      reqDto.status
+        ? this.buildStatusCondition(refs, reqDto.status)
+        : undefined,
+      reqDto.hasRemainingQuotation
+        ? sql`${refs.quotedQuantity} < ${purchaseRequestItems.quantity}`
+        : undefined,
+      reqDto.neededStartDate
+        ? gte(purchaseRequests.neededDate, reqDto.neededStartDate)
+        : undefined,
+      reqDto.neededEndDate
+        ? lte(purchaseRequests.neededDate, reqDto.neededEndDate)
+        : undefined,
+      reqDto.createdStartDate
+        ? gte(purchaseRequests.createdAt, startOfVnDay(reqDto.createdStartDate))
+        : undefined,
+      reqDto.createdEndDate
+        ? lt(
+            purchaseRequests.createdAt,
+            exclusiveEndOfDay(reqDto.createdEndDate),
+          )
+        : undefined,
+    );
   }
 
   /** Coalesce ba subquery aggregate về 0 — LEFT JOIN không khớp dòng nào thì các cột này null. */

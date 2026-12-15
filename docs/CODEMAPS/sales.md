@@ -1,4 +1,4 @@
-<!-- Generated: 2026-12-01 | Files scanned: 33 | Token estimate: ~3500 -->
+<!-- Generated: 2026-12-15 | Files scanned: 33 | Token estimate: ~3500 -->
 # Sales codemap
 
 Conventions: controllers check permissions, services do not; routes are under global prefix `api`. Create/update mostly return 204 (void) except `POST /orders`. Paths below: `O`=`src/api/orders`, `B`=`src/api/outbound-orders`, `C`=`src/api/customers`, `S`=`src/database/schemas`.
@@ -61,7 +61,7 @@ Customers (8), handler lines in `C/customers.controller.ts`, service in `custome
 | GET /customers/:customerId | customers:read | :86 -> `getCustomer` (:128) | - |
 | GET /customers/:customerId/contacts | customers:read | :97 -> `getCustomerContacts` (:147) | - |
 | POST /customers | customers:create | :109 -> `createCustomer` (:161) | customers, customer_contacts |
-| PATCH /customers/:customerId | customers:update | :122 -> `updateCustomer` (:199) | customers, customer_contacts (replace-all, :269) |
+| PATCH /customers/:customerId | customers:update | :122 -> `updateCustomer` (:199) | customers, customer_contacts (`replaceContacts` merges by contact id: stored id updated, otherwise inserted, missing ones deleted; E355 if a live order uses a removed contact; `orders.customer_contact_id` is `restrict`) |
 | DELETE /customers/:customerId | customers:delete | :135 -> `deleteCustomer` (:237) | customers.deletedAt |
 
 Signed-in users only (`@ApiAuth`, no `@Permissions`): `GET /customer-groups` (1) `customer-groups.controller.ts:21` -> `getCustomerGroups` (service:18) reads `customer_groups`; `GET /countries` (1) `countries.controller.ts:20` -> `getCountries` (service:16) reads `countries`, alphabetical, unpaginated.
@@ -85,6 +85,7 @@ DO status (`S/inventory/outbound-orders.ts:44`), each step locks the row with `g
   DRAFT | PENDING_APPROVAL | PENDING_DELIVERY --cancelOutboundOrder--> CANCELLED;   DRAFT --deleteOutboundOrder--> (row removed)
 
 Stock reservation: DRAFT, PENDING_APPROVAL, PENDING_DELIVERY hold finished goods (`HOLDING_STATUSES`, `B/outbound-orders.query.ts:16`); `getOutboundHeldQuantities`:58 and `outboundHeldQuantityByItemSubquery`:26 sum held qty per item. `ensureOutboundLinesIssuable` (service:706), called from create (:448), update (:478), send (:584), approve (:615): sums line qty per `itemId`, locks balances (`getInventoryBalancesForUpdate`, `inventory/item-stock.query.ts:15`), then requires qty <= onHand - held by OTHER DOs, else E194.
+Order-line guard: every DO line must name an existing order item (E190) of the DO's customer (E192), checked when lines are written (`createOutboundOrderItems`, which also takes `itemId` from the order line; the request has no `itemId`). `ensureOutboundLinesFulfillable`, run at create, update, send and approve, locks the DO's order lines and throws E193 when the qty on holding DOs plus this one exceeds ordered - issued.
 Delivery is two steps. Approve (`approveOutboundOrder`, same tx as the status change) calls `createSalesIssueDraft` (:849): a DRAFT `inventory_issues` (SALES, `outboundOrderId`, code `PXK-yyyy-nnnnn`) with the DO's lines; stock is untouched. The warehouse then posts it (`InventoryIssuesService.postInventoryIssue`, `inventory:update`): lock DO row, then issue row; DO must be PENDING_DELIVERY (E237); `postDocument` writes negative `inventory_transactions` dated the posting day (not the approval day) -> DO = DELIVERED -> `closeOrdersIfFullyDelivered` (`B/outbound-orders.query.ts`:168): SO goes COMPLETED only if currently IN_PROGRESS and every NORMAL line has delivered qty >= ordered qty.
 Invoice (separate flag, not a status): DELIVERED DOs start `invoiceStatus = NOT_ISSUED` (so do all older and not-yet-delivered DOs); `updateOutboundOrderInvoice` locks the DO row, requires DELIVERED (E320) and writes number (trimmed, <= 100) + date + `invoicedBy/At`, re-saving overwrites (last writer wins). `invoiceStatus` is a list/export filter; non-delivered DOs are always NOT_ISSUED, so "not invoiced" lists must also send `status=DELIVERED` to match the `notInvoiced` count. `outbound:invoice` is granted to nobody by default.
 Cancel both ways: `cancelOutboundOrder` also cancels the DRAFT issue; `InventoryIssuesService.cancelInventoryIssue` on a DO-linked issue cancels the DO and needs `outbound:update` as well (controller passes `canCancelOutboundOrder`, else E033). Update/delete of a DO-linked issue is blocked (E319). Badge `salesIssuesToPost` = DRAFT SALES issues; `inventoryIssuesToPost` now counts the other types.

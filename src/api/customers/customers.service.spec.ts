@@ -4,7 +4,11 @@ import postgres from 'postgres';
 
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
-import { customerContacts, CustomerStatus } from '../../database/schemas';
+import {
+  customerContacts,
+  customers,
+  CustomerStatus,
+} from '../../database/schemas';
 import { chainableMock, QueryMockArgs } from '../../test-utils/chainable-mock';
 import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto';
 import { CustomersService } from './customers.service';
@@ -47,6 +51,7 @@ describe('CustomersService', () => {
       customers: { findFirst: jest.Mock; findMany: jest.Mock };
       customerGroups: { findFirst: jest.Mock };
       customerContacts: { findMany: jest.Mock };
+      orders: { findFirst: jest.Mock };
     };
     select: jest.Mock;
     update: jest.Mock;
@@ -71,13 +76,19 @@ describe('CustomersService', () => {
       ),
       update: txUpdate,
       delete: txDelete,
+      get query() {
+        return mockDb.query;
+      },
     };
     softDeleteValues = jest.fn(() => ({ where: jest.fn() }));
     mockDb = {
       query: {
         customers: { findFirst: jest.fn(), findMany: jest.fn() },
         customerGroups: { findFirst: jest.fn() },
-        customerContacts: { findMany: jest.fn() },
+        customerContacts: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'stored-contact-id' }]),
+        },
+        orders: { findFirst: jest.fn() },
       },
       select: chainableMock([]),
       update: jest.fn(() => ({ set: softDeleteValues })),
@@ -367,7 +378,7 @@ describe('CustomersService', () => {
         contacts: [{ name: 'Lan', isPrimary: true }],
       });
 
-      expect(updatedValues).not.toHaveBeenCalled();
+      expect(txUpdate).not.toHaveBeenCalledWith(customers);
       expect(txDelete).toHaveBeenCalledTimes(1);
       expect(insertedContactValues).toHaveBeenCalledTimes(1);
     });

@@ -9,9 +9,6 @@ export class OutboundOrderItemReqDto {
   @UUIDField({ description: 'Dòng PO nguồn (order_items) cần giao' })
   readonly orderItemId!: string;
 
-  @UUIDField({ description: 'Mặt hàng của dòng PO trên (snapshot từ popup)' })
-  readonly itemId!: string;
-
   @UUIDFieldOptional({
     nullable: true,
     description: 'Job as-used sản xuất mặt hàng trên (snapshot từ popup)',

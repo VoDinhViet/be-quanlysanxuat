@@ -1,4 +1,4 @@
-<!-- Generated: 2026-11-30 | Files scanned: 41 | Token estimate: ~3800 -->
+<!-- Generated: 2026-12-15 | Files scanned: 41 | Token estimate: ~3800 -->
 # Inventory codemap
 
 Single warehouse: `inventory_balances.itemId` is UNIQUE, no warehouse column (`src/database/schemas/inventory/inventory-balances.ts`).
@@ -70,6 +70,7 @@ Controller file = `<folder>.controller.ts`; "Svc" = service line.
 | POST .../:adjustmentId/post | U | postInventoryAdjustment (183) | adjustments, balances, transactions |
 | POST .../:adjustmentId/cancel | U | cancelInventoryAdjustment (236) | adjustments, balances, transactions (reversal) |
 | GET /inventory-products | R | getInventoryProducts (62), FG ACTIVE | - |
+| GET /inventory-products/export | R | exportInventoryProducts, xlsx of the list filters; E336 above 10,000 rows | - |
 | GET /inventory-products/:itemId/ledger | R | getProductLedger (138) | - |
 | GET /inventory-supplies | R | getInventorySupplies (55), SUPPLY; rows carry `itemCategory` | - |
 | GET /inventory-supplies/export | R | exportInventorySupplies: same filters and `asOfDate` as the list, no paging, Excel with onHand / issuable / reserved / BOM / available / status; max 10.000 rows else E336 | - |

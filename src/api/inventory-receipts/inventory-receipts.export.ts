@@ -37,7 +37,7 @@ export const INVENTORY_RECEIPT_EXPORT_COLUMNS: ExcelColumn<InventoryReceiptExpor
   [
     { header: 'Mã phiếu nhập', value: (receipt) => receipt.code, width: 20 },
     {
-      header: 'Mã đơn mua',
+      header: 'Mã đơn đặt hàng NCC',
       value: (receipt) => receipt.purchaseOrderCodes.join(', '),
       width: 22,
     },

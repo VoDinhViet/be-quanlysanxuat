@@ -245,7 +245,7 @@ export class PurchaseOrdersService {
         .where(where),
     ]);
 
-    const ids = idRows.map((row) => row.id);
+    const ids = idRows.map((idRow) => idRow.id);
 
     // Bước 2: hydrate quan hệ (relational query API) + gom PR nguồn — chỉ cho đúng trang hiện tại.
     // Mỗi await tách riêng (không gộp vào Promise.all) — cùng khuôn `aggregateRows` cũ của hàm
@@ -292,33 +292,34 @@ export class PurchaseOrdersService {
       string,
       { id: string; code: string }[]
     >();
-    for (const row of purchaseRequestRows) {
-      const list = purchaseRequestsByOrderId.get(row.purchaseOrderId) ?? [];
-      list.push({ id: row.id, code: row.code });
-      purchaseRequestsByOrderId.set(row.purchaseOrderId, list);
+    for (const reference of purchaseRequestRows) {
+      const orderRequests =
+        purchaseRequestsByOrderId.get(reference.purchaseOrderId) ?? [];
+      orderRequests.push({ id: reference.id, code: reference.code });
+      purchaseRequestsByOrderId.set(reference.purchaseOrderId, orderRequests);
     }
 
     // Giữ đúng thứ tự đã sắp/phân trang ở bước 1 — `findMany` không đảm bảo giữ thứ tự `inArray`.
-    const rows = idRows.flatMap((row) => {
-      const entity = entityById.get(row.id);
+    const pageOrders = idRows.flatMap((idRow) => {
+      const entity = entityById.get(idRow.id);
       if (!entity) return [];
       return [
         {
           ...entity,
-          itemCount: row.itemCount,
-          totalAmount: row.totalAmount,
+          itemCount: idRow.itemCount,
+          totalAmount: idRow.totalAmount,
           progress: this.resolveOrderProgress(
             entity.status,
-            row.orderedQuantity,
-            row.receivedQuantity,
+            idRow.orderedQuantity,
+            idRow.receivedQuantity,
           ),
-          purchaseRequests: purchaseRequestsByOrderId.get(row.id) ?? [],
+          purchaseRequests: purchaseRequestsByOrderId.get(idRow.id) ?? [],
         },
       ];
     });
 
     return new OffsetPaginatedDto(
-      plainToInstance(PagePurchaseOrderResDto, rows, {
+      plainToInstance(PagePurchaseOrderResDto, pageOrders, {
         excludeExtraneousValues: true,
       }),
       new OffsetPaginationDto(total, reqDto),
@@ -876,7 +877,7 @@ export class PurchaseOrdersService {
         status: PurchaseQuotationStatus.CANCELLED,
         cancelledBy: userId,
         cancelledAt: new Date(),
-        cancellationReason: `Huỷ đơn mua ${order.code}: ${reqDto.reason}`,
+        cancellationReason: `Huỷ đơn đặt hàng NCC ${order.code}: ${reqDto.reason}`,
       })
       .where(eq(purchaseQuotations.id, quotationId));
   }

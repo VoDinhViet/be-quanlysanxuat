@@ -1,4 +1,4 @@
-<!-- Generated: 2026-12-02 | Files scanned: 43 | Token estimate: ~4000 -->
+<!-- Generated: 2026-12-15 | Files scanned: 43 | Token estimate: ~4000 -->
 # Quality codemap
 
 Includes the NCR<->OQC trace refs (PH-136). Controllers check permissions, services do not.
@@ -53,11 +53,12 @@ OQC (oqc.controller.ts, 5 routes)
 
 OQC rows are created elsewhere: POST /production-jobs/:jobId/qc (production-jobs.controller.ts:373, oqc:create) -> OqcService.createOqcForJob:470, and NCR requestOqc below.
 
-NCR (ncrs.controller.ts, 13 routes)
+NCR (ncrs.controller.ts, 14 routes)
 
 | Route | Permission | Handler -> Service | Writes |
 |---|---|---|---|
 | GET /ncrs :36 | ncr:read | getNcrs -> getNcrs:73 | - |
+| GET /ncrs/summary | ncr:read | getNcrSummary -> getNcrSummary:100 `{count, totalNgQty}`, same filters as the list (`buildNcrFilters`: also `productionOrderId`, `productionJobId`, `createdStartDate`/`createdEndDate` by Vietnam day); declared before `:ncrId` | - |
 | POST /ncrs :45 | ncr:create | createNcr -> createNcr:145 (manual) | ncrs, ncr_logs |
 | GET /ncrs/:ncrId :58 | ncr:read | getNcr -> getNcr:101 (+getNcrTrace) | - |
 | GET /ncrs/:ncrId/operations :65 | ncr:read | getNcrOperations -> getNcrOperations:128 (buildJobPlan, read-only) | - |

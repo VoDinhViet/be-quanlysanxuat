@@ -8,6 +8,7 @@ export interface PurchaseLedgerExport {
   itemCode: string;
   itemName: string;
   unitName: string;
+  supplierName: string | null;
   buyerPoNo: string | null;
   requestNote: string | null;
   quantity: number;
@@ -67,4 +68,5 @@ export const PURCHASE_LEDGER_EXPORT_COLUMNS: ExcelColumn<PurchaseLedgerExport>[]
       header: 'Ngày tạo',
       value: (row) => format(row.createdAt, 'dd/MM/yyyy HH:mm', { in: vnZone }),
     },
+    { header: 'Nhà cung cấp', value: (row) => row.supplierName, width: 30 },
   ];

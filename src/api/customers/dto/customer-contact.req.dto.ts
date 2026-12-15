@@ -4,9 +4,15 @@ import {
   PhoneFieldOptional,
   StringField,
   StringFieldOptional,
+  UUIDFieldOptional,
 } from '../../../decorators/field.decorators';
 
 export class CustomerContactReqDto {
+  @UUIDFieldOptional({
+    description: 'Id of the contact being edited; omit for a new contact',
+  })
+  id?: string;
+
   @StringField({ description: 'Contact full name', maxLength: 255 })
   name!: string;
 

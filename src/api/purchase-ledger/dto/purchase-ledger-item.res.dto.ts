@@ -14,6 +14,7 @@ import { FileResDto } from '../../files/dto/file.res.dto';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto';
 import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto';
 import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto';
+import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto';
 import { PurchaseLedgerStatus } from '../purchase-ledger.constant';
 
@@ -67,6 +68,13 @@ export class PurchaseLedgerItemResDto {
       'Lý do / ghi chú ở đầu phiếu đề xuất — cột "PO liên quan / Lý do" hiện khi không có buyerPoNo',
   })
   requestNote!: string | null;
+
+  @Expose()
+  @ClassFieldOptional(() => SupplierRefResDto, {
+    nullable: true,
+    description: 'NCC thắng báo giá được chọn gần nhất của dòng',
+  })
+  supplier!: SupplierRefResDto | null;
 
   @Expose()
   @NumberField({ description: 'SL cần mua (từ đề xuất)' })

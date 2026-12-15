@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto';
@@ -268,27 +268,81 @@ export class CustomersService {
     }
   }
 
+  /** Dòng gửi kèm `id` được sửa tại chỗ để đơn hàng đang trỏ tới không mất người liên hệ.
+   *
+   * Rules:
+   * - Chỉ xoá dòng không còn trong danh sách; dòng đang được đơn dùng thì chặn (`E355`).
+   * - `id` không thuộc khách này coi như dòng mới.
+   * - Danh sách là toàn bộ liên hệ: field bỏ trống được ghi `null`, không giữ giá trị cũ. */
   private async replaceContacts(
     tx: DbTransaction,
     customerId: string,
-    contacts: CreateCustomerReqDto['contacts'],
+    contacts: CreateCustomerReqDto['contacts'] = [],
   ): Promise<void> {
-    await tx
-      .delete(customerContacts)
-      .where(eq(customerContacts.customerId, customerId));
+    const storedContacts = await tx.query.customerContacts.findMany({
+      columns: { id: true },
+      where: { customerId },
+    });
+    const storedContactIds = storedContacts.map((contact) => contact.id);
+    const sentContactIds = new Set(contacts.map((contact) => contact.id));
+    const removedContactIds = storedContactIds.filter(
+      (contactId) => !sentContactIds.has(contactId),
+    );
 
-    if (contacts?.length) {
-      await tx.insert(customerContacts).values(
-        contacts.map((contact) => ({
-          customerId,
-          name: contact.name,
-          position: contact.position,
-          phoneNumber: contact.phoneNumber,
-          email: contact.email,
-          note: contact.note,
-          isPrimary: contact.isPrimary ?? false,
-        })),
-      );
+    if (removedContactIds.length) {
+      const orderWithRemovedContact = await tx.query.orders.findFirst({
+        columns: { id: true },
+        where: {
+          customerContactId: { in: removedContactIds },
+          deletedAt: { isNull: true },
+        },
+      });
+
+      if (orderWithRemovedContact) {
+        throw new AppException(ErrorCode.E355, HttpStatus.CONFLICT);
+      }
+
+      // Đơn đã xoá mềm không còn hiển thị, không được giữ người liên hệ lại mãi qua FK `restrict`.
+      await tx
+        .update(orders)
+        .set({ customerContactId: null })
+        // Đơn còn sống được gán liên hệ sau lần kiểm trên thì để FK chặn, không gỡ âm thầm.
+        .where(
+          and(
+            inArray(orders.customerContactId, removedContactIds),
+            isNotNull(orders.deletedAt),
+          ),
+        );
+
+      await tx
+        .delete(customerContacts)
+        .where(inArray(customerContacts.id, removedContactIds));
+    }
+
+    const newContacts: (typeof customerContacts.$inferInsert)[] = [];
+    for (const contact of contacts) {
+      const values = {
+        customerId,
+        name: contact.name,
+        position: contact.position ?? null,
+        phoneNumber: contact.phoneNumber ?? null,
+        email: contact.email ?? null,
+        note: contact.note ?? null,
+        isPrimary: contact.isPrimary ?? false,
+      };
+
+      if (contact.id && storedContactIds.includes(contact.id)) {
+        await tx
+          .update(customerContacts)
+          .set(values)
+          .where(eq(customerContacts.id, contact.id));
+      } else {
+        newContacts.push(values);
+      }
+    }
+
+    if (newContacts.length) {
+      await tx.insert(customerContacts).values(newContacts);
     }
   }
 

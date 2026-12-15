@@ -119,7 +119,7 @@ export const orders = pgTable(
     // Người liên hệ của khách hàng cho đơn này — phải thuộc `customerId` (service kiểm tra).
     customerContactId: uuid('customer_contact_id').references(
       () => customerContacts.id,
-      { onDelete: 'set null' },
+      { onDelete: 'restrict' },
     ),
     // Người nhận hàng thật — có thể khác khách hàng đặt đơn (giao qua đại lý/đối tác).
     consigneeAddress: varchar('consignee_address', { length: 500 }),

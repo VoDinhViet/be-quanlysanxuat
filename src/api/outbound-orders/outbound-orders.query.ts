@@ -16,7 +16,7 @@ import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query';
 
 // Ba trạng thái DO đang giữ chỗ thành phẩm — giữ ngay từ lúc tạo (`DRAFT`);
 // `DELIVERED`/`REJECTED`/`CANCELLED` hết giữ.
-const HOLDING_STATUSES = [
+export const HOLDING_STATUSES = [
   OutboundOrderStatus.DRAFT,
   OutboundOrderStatus.PENDING_APPROVAL,
   OutboundOrderStatus.PENDING_DELIVERY,
@@ -66,7 +66,7 @@ export async function getOutboundHeldQuantities(
     return new Map();
   }
 
-  const rows = await db
+  const heldQuantities = await db
     .select({
       itemId: outboundOrderItems.itemId,
       heldQuantity: sql<number>`sum(${outboundOrderItems.quantity})`.mapWith(
@@ -89,7 +89,9 @@ export async function getOutboundHeldQuantities(
     )
     .groupBy(outboundOrderItems.itemId);
 
-  return new Map(rows.map((row) => [row.itemId, row.heldQuantity]));
+  return new Map(
+    heldQuantities.map((held) => [held.itemId, held.heldQuantity]),
+  );
 }
 
 /** Σ SL + danh sách mã đơn hàng (SO) và số PO khách nguồn của từng phiếu, cho list. Tính mọi dòng,

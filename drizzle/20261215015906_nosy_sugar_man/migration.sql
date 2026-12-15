@@ -1,0 +1,2 @@
+ALTER TABLE "orders" DROP CONSTRAINT "orders_customer_contact_id_customer_contacts_id_fk";--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_customer_contact_id_customer_contacts_id_fkey" FOREIGN KEY ("customer_contact_id") REFERENCES "customer_contacts"("id") ON DELETE RESTRICT;

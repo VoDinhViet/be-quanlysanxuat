@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, lt, sum } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
@@ -11,6 +11,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence';
 import { unaccentILike, containsPattern } from '../../common/utils/search';
+import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database, DbTransaction } from '../../database/database.type';
@@ -23,6 +24,7 @@ import {
   type NcrSelect,
   NcrStatus,
   NcrType,
+  productionJobs,
   ProductionOrderLogAction,
   productionOrderLogs,
   ProductionOrderNcrAction,
@@ -42,6 +44,7 @@ import { CreateNcrReqDto } from './dto/create-ncr.req.dto';
 import { GetNcrsReqDto } from './dto/get-ncrs.req.dto';
 import { NcrDetailResDto } from './dto/ncr-detail.res.dto';
 import { NcrOperationResDto } from './dto/ncr-operation.res.dto';
+import { NcrSummaryResDto } from './dto/ncr-summary.res.dto';
 import { NcrResDto } from './dto/ncr.res.dto';
 import { RejectNcrReqDto } from './dto/reject-ncr.req.dto';
 import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto';
@@ -72,33 +75,79 @@ export class NcrsService {
   ) {}
 
   async getNcrs(reqDto: GetNcrsReqDto): Promise<OffsetPaginatedDto<NcrResDto>> {
-    const filtersOf = (table: typeof ncrs) =>
-      and(
-        reqDto.q
-          ? unaccentILike(table.code, containsPattern(reqDto.q))
-          : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.type ? eq(table.type, reqDto.type) : undefined,
-        reqDto.departmentId
-          ? eq(table.departmentId, reqDto.departmentId)
-          : undefined,
-        reqDto.customerId ? eq(table.customerId, reqDto.customerId) : undefined,
-      );
-
     const [pagedNcrs, [{ total }]] = await Promise.all([
       this.db.query.ncrs.findMany({
-        where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
+        where: {
+          RAW: (table) => this.buildNcrFilters(reqDto, table) ?? EmptyFilter,
+        },
         with: ncrListRelations,
         orderBy: { createdAt: 'desc' },
         limit: reqDto.limit,
         offset: reqDto.offset,
       }),
-      this.db.select({ total: count() }).from(ncrs).where(filtersOf(ncrs)),
+      this.db
+        .select({ total: count() })
+        .from(ncrs)
+        .where(this.buildNcrFilters(reqDto, ncrs)),
     ]);
 
     return new OffsetPaginatedDto(
       plainToInstance(NcrResDto, pagedNcrs, { excludeExtraneousValues: true }),
       new OffsetPaginationDto(total, reqDto),
+    );
+  }
+
+  async getNcrSummary(reqDto: GetNcrsReqDto): Promise<NcrSummaryResDto> {
+    const [summary] = await this.db
+      .select({
+        count: count(),
+        totalNgQty: sum(ncrs.ngQty).mapWith(Number),
+      })
+      .from(ncrs)
+      .where(this.buildNcrFilters(reqDto, ncrs));
+
+    return plainToInstance(
+      NcrSummaryResDto,
+      // `sum()` trên tập rỗng trả `null`.
+      { ...summary, totalNgQty: summary.totalNgQty ?? 0 },
+      { excludeExtraneousValues: true },
+    );
+  }
+
+  /** Bộ lọc chung của danh sách và dòng tổng, để hai nơi không lệch nhau. `table` là bảng `ncrs`
+   * hoặc alias của nó trong RQB. */
+  private buildNcrFilters(reqDto: GetNcrsReqDto, table: typeof ncrs) {
+    return and(
+      reqDto.q
+        ? unaccentILike(table.code, containsPattern(reqDto.q))
+        : undefined,
+      reqDto.status ? eq(table.status, reqDto.status) : undefined,
+      reqDto.type ? eq(table.type, reqDto.type) : undefined,
+      reqDto.departmentId
+        ? eq(table.departmentId, reqDto.departmentId)
+        : undefined,
+      reqDto.customerId ? eq(table.customerId, reqDto.customerId) : undefined,
+      reqDto.productionJobId
+        ? eq(table.productionJobId, reqDto.productionJobId)
+        : undefined,
+      // NCR không lưu LSX: đi qua Job.
+      reqDto.productionOrderId
+        ? inArray(
+            table.productionJobId,
+            this.db
+              .select({ id: productionJobs.id })
+              .from(productionJobs)
+              .where(
+                eq(productionJobs.productionOrderId, reqDto.productionOrderId),
+              ),
+          )
+        : undefined,
+      reqDto.createdStartDate
+        ? gte(table.createdAt, startOfVnDay(reqDto.createdStartDate))
+        : undefined,
+      reqDto.createdEndDate
+        ? lt(table.createdAt, exclusiveEndOfDay(reqDto.createdEndDate))
+        : undefined,
     );
   }
 

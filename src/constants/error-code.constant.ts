@@ -385,23 +385,21 @@ export enum ErrorCode {
   // header OS-IN — bất biến "1 phiếu OS-IN = 1 NCC".
   E187 = 'outsourcing_receipt.error.supplier_mismatch',
   // E188 (outbound_order.error.items_required) dự phòng — trước ném khi `items[]` rỗng;
-  // `createOutboundOrder` không còn resolve/validate dòng phía server (lý do ở comment hàm đó).
+  // `createOutboundOrder` không còn tự resolve dòng phía server (client gửi `productionJobId`).
   E188 = 'outbound_order.error.items_required',
   // E189 (outbound_order.error.duplicate_order_item) dự phòng — trước ném khi 2 dòng cùng payload
   // trỏ cùng một `orderItemId`; giao một dòng PO nhiều lần là hợp lệ theo thiết kế
   // (`outbound_order_items`, doc-comment của bảng).
   E189 = 'outbound_order.error.duplicate_order_item',
-  // E190 (outbound_order.error.order_item_not_found) dự phòng — cùng lý do bỏ như E188.
+  // Dòng giao trỏ tới một `orderItemId` không còn tồn tại (đơn vừa bị sửa dòng).
   E190 = 'outbound_order.error.order_item_not_found',
-  // E191 (outbound_order.error.order_item_not_deliverable) dự phòng — cùng lý do bỏ như E188;
-  // trước ném khi dòng PO đã bị huỷ (`order_items.status = CANCELLED`), đơn đã xoá mềm, hoặc đơn
-  // chưa/không còn ở trạng thái được phép giao (`AWAITING_PRODUCTION`/`IN_PROGRESS`).
-  E191 = 'outbound_order.error.order_item_not_deliverable',
-  // E192 (outbound_order.error.customer_mismatch) dự phòng — cùng lý do bỏ như E188; trước ném khi
-  // `order_items` trỏ tới một đơn có `customerId` khác `customerId` của header DO.
+  // Dòng giao trỏ tới dòng đơn đã huỷ (`order_items.status = CANCELLED`), đơn đã xoá mềm, hoặc đơn
+  // không ở `AWAITING_PRODUCTION`/`IN_PROGRESS`. Chặn từ lúc tạo để đơn chưa duyệt không có DO:
+  // sửa dòng đơn (`replaceOrderItems`) xoá-chèn lại nên vướng FK của dòng DO (500).
+  E191 = 'outbound_order.error.order_not_approved',
+  // Dòng giao trỏ tới dòng đơn của khách khác `customerId` trên header DO.
   E192 = 'outbound_order.error.customer_mismatch',
-  // E193 (outbound_order.error.quantity_exceeds_ordered) dự phòng — cùng lý do bỏ như E188; trước
-  // ném khi SL dòng vượt SL đặt của `order_items` đó (`order_items.quantity`).
+  // Σ SL giao của một dòng đơn vượt SL còn phải giao (SL đặt − đã xuất − DO khác đang giữ chỗ).
   E193 = 'outbound_order.error.quantity_exceeds_ordered',
   // `POST /outbound-orders/:id/send` (chốt thật) và `.../approve` (kiểm lại) khi Σ SL cùng vật tư
   // của phiếu vượt `Có thể giao = Tồn kho FG − Đã giữ của DO khác PENDING_APPROVAL/PENDING_DELIVERY`
@@ -771,6 +769,8 @@ export enum ErrorCode {
   // `POST /iqc/:iqcId/confirm` trên phiếu đã `COMPLETED` — kết quả khoá cứng khi phiếu đã hoàn tất
   // (`PATCH` sửa ngày kiểm vẫn được).
   E354 = 'iqc_inspection.error.already_completed',
+  // `PATCH /customers/:customerId` bỏ người liên hệ đang được đơn hàng trỏ tới.
+  E355 = 'customer.error.contact_in_use',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

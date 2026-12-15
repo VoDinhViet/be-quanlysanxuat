@@ -1,4 +1,4 @@
-<!-- Generated: 2026-12-01 | Files scanned: 57 | Token estimate: ~3300 -->
+<!-- Generated: 2026-12-15 | Files scanned: 57 | Token estimate: ~3300 -->
 # Purchasing codemap
 
 Paths relative to `src/api/` unless starting `src/`. Abbreviations: PRS=`purchase-requests/purchase-requests.service.ts`, PQS=`purchase-quotations/purchase-quotations.service.ts`, POS=`purchase-orders/purchase-orders.service.ts`, PYS=`payment-requests/payment-requests.service.ts`, PLS=`purchase-ledger/purchase-ledger.service.ts`, PNS=`purchase-notes/purchase-notes.service.ts`, SUS=`suppliers/suppliers.service.ts`. Purchase-requests, purchase-quotations, purchase-orders, payment-requests (and supplier-returns, see `inventory.md`) each have a `*-summary.service.ts` with read-only queries for the summary routes (section 2); they run on the global `DRIZZLE` db, return plain arrays (no paging, `limit` max 50, default 20) and are MCP tools (`mcp.md`). "Today" is Asia/Ho_Chi_Minh; shared helpers are in `src/common/summary/`.
@@ -44,7 +44,7 @@ purchase-orders (12) -> POS:
 - PATCH /:id/advance-payment update :603 [purchase_orders, payment_requests, logs].
 - POST /:id/confirm update :702; /cancel approve :743 [purchase_orders, payment_requests+logs, inventory_receipts, purchase_quotations]; /close approve :913 [purchase_order_items, purchase_orders, payment_requests].
 
-purchase-ledger (2) -> PLS, read: GET / :63; GET /export :196 (xlsx, silently capped 10,000 rows).
+purchase-ledger (2) -> PLS, read: GET / :63; GET /export :196 (xlsx, silently capped 10,000 rows). Both take `supplierId`; each line carries `supplier`, the latest awarded one (`awardedSupplierSubquery`, by allocation `selectedAt`, REJECTED/CANCELLED RFQs skipped), or the filtered one when `supplierId` is set. List and export share `buildLedgerFilters`.
 
 payment-requests (15) -> PYS:
 - GET /overdue read: `getOverduePaymentRequests` (ctrl:84) -> `PaymentRequestsSummaryService.getOverduePaymentRequests` (`payment-requests-summary.service.ts:36`): DRAFT, PENDING or REJECTED with `dueDate` before today, oldest first; `limit`.

@@ -31,6 +31,11 @@ jest.mock('./outbound-orders.query', () => ({
   getOutboundHeldQuantities: jest.fn(),
 }));
 
+jest.mock('../orders/orders.query', () => ({
+  ...jest.requireActual<object>('../orders/orders.query'),
+  issuedQuantityByOrderItemIdSubquery: jest.fn(() => ({})),
+}));
+
 const outboundOrderId = 'outbound-order-id';
 const customerId = 'customer-id';
 const itemId = 'item-id';
@@ -50,6 +55,7 @@ describe('OutboundOrdersService', () => {
     insert: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
+    query: { orderItems: { findMany: jest.Mock } };
   };
   let mockDb: {
     query: {
@@ -65,15 +71,14 @@ describe('OutboundOrdersService', () => {
   const heldByOthers = jest.mocked(getOutboundHeldQuantities);
 
   // `tx.select` lần lượt trả: dòng DO bị khoá (nếu có), rồi các dòng của `ensureOutboundLinesIssuable`.
+  let queuedSelects: unknown[];
   const queueSelects = (...selectResults: unknown[]) => {
-    for (const selectResult of selectResults) {
-      tx.select.mockReturnValueOnce(chainable(selectResult));
-    }
+    queuedSelects.push(...selectResults);
   };
   const lockedOutboundOrder = (
     status: OutboundOrderStatus,
     fulfillmentDate = new Date('2099-12-10'),
-  ) => [{ id: outboundOrderId, status, fulfillmentDate }];
+  ) => [{ id: outboundOrderId, status, fulfillmentDate, customerId }];
   const setStock = (onHand: number, heldByOtherOrders = 0) => {
     lockBalances.mockResolvedValue([{ itemId, quantity: onHand }]);
     heldByOthers.mockResolvedValue(new Map([[itemId, heldByOtherOrders]]));
@@ -106,6 +111,14 @@ describe('OutboundOrdersService', () => {
       insert: jest.fn(() => ({ values: insertedValues })),
       update: jest.fn(() => ({ set: updatedValues })),
       delete: chainableMock(undefined),
+      query: {
+        orderItems: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'order-item-id', itemId, order: { customerId } },
+            { id: 'other-order-item-id', itemId, order: { customerId } },
+          ]),
+        },
+      },
     };
     mockDb = {
       query: {
@@ -118,6 +131,19 @@ describe('OutboundOrdersService', () => {
         callback(tx),
       ),
     };
+    queuedSelects = [];
+    // Các truy vấn của `ensureOutboundLinesFulfillable` (khoá dòng đơn, kiểm SL) có cột riêng; còn
+    // lại trả theo thứ tự đã xếp hàng.
+    tx.select.mockImplementation((fields?: object): unknown => {
+      const columns = Object.keys(fields ?? {}).join();
+      if (
+        columns === 'lineStatus,orderStatus,orderDeletedAt' ||
+        columns === 'orderItemId'
+      ) {
+        return chainable([]);
+      }
+      return chainable(queuedSelects.shift());
+    });
     generateCode.mockResolvedValue('DO-261202-001');
     setStock(100);
 
@@ -299,7 +325,7 @@ describe('OutboundOrdersService', () => {
     });
 
     it('checks every item, so one short item fails the whole document', async () => {
-      tx.select.mockReset();
+      queuedSelects = [];
       queueSelects([
         { itemId, quantity: 1 },
         { itemId: 'other-item-id', quantity: 5 },

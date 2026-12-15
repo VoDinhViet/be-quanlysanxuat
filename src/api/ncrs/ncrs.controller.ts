@@ -21,6 +21,7 @@ import { CreateNcrReqDto } from './dto/create-ncr.req.dto';
 import { GetNcrsReqDto } from './dto/get-ncrs.req.dto';
 import { NcrDetailResDto } from './dto/ncr-detail.res.dto';
 import { NcrOperationResDto } from './dto/ncr-operation.res.dto';
+import { NcrSummaryResDto } from './dto/ncr-summary.res.dto';
 import { NcrResDto } from './dto/ncr.res.dto';
 import { RejectNcrReqDto } from './dto/reject-ncr.req.dto';
 import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto';
@@ -53,6 +54,16 @@ export class NcrsController {
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.ncrsService.createNcr(reqDto, payload.userId);
+  }
+
+  @Get('summary')
+  @Permissions('ncr:read')
+  @ApiAuth({
+    type: NcrSummaryResDto,
+    summary: 'Số phiếu và tổng SL lỗi của NCR khớp bộ lọc',
+  })
+  getNcrSummary(@Query() reqDto: GetNcrsReqDto): Promise<NcrSummaryResDto> {
+    return this.ncrsService.getNcrSummary(reqDto);
   }
 
   @Get(':ncrId')
