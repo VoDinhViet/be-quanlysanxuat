@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { plainToInstance } from 'class-transformer';
 import { createHash } from 'crypto';
@@ -30,6 +30,8 @@ type UploadOptions = {
 
 @Injectable()
 export class FilesService {
+  private readonly logger = new Logger(FilesService.name);
+
   // `EVIDENCE` cap theo `maxDocumentSize` — luôn ≥ `maxImageSize`, nên dùng chung cap tài liệu
   // không thu hẹp giới hạn ảnh so với upload ảnh thuần.
   private static readonly MAX_SIZE_CONFIG_KEY: Record<
@@ -104,7 +106,7 @@ export class FilesService {
 
       return this.toResDto(row);
     } catch (error) {
-      await this.disk.delete(file.key);
+      await this.deleteStoredBytes(file.key);
       throw error;
     }
   }
@@ -288,6 +290,19 @@ export class FilesService {
 
     if (linked) {
       throw new AppException(ErrorCode.E220, HttpStatus.CONFLICT);
+    }
+  }
+
+  /** Dọn byte của upload bị từ chối. Lỗi dọn chỉ được log: nếu ném ra, nó che mất lỗi gốc (400 hay
+   * 413 thành 500) và để file mồ côi cũng không ai biết. */
+  private async deleteStoredBytes(key: string): Promise<void> {
+    try {
+      await this.disk.delete(key);
+    } catch (cleanupError) {
+      this.logger.error(
+        `Cannot remove rejected upload ${key}`,
+        cleanupError instanceof Error ? cleanupError.stack : undefined,
+      );
     }
   }
 

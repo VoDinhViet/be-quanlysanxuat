@@ -13,6 +13,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationError } from 'class-validator';
 import compression from 'compression';
 import helmet from 'helmet';
+import { FILE_CONTENT_ROUTES } from './api/files/file-content.controller.js';
 import { AppModule } from './app.module.js';
 import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
 import { Environment } from './constants/app.constant.js';
@@ -50,7 +51,10 @@ async function bootstrap(): Promise<void> {
       { method: RequestMethod.GET, path: '/' },
       { method: RequestMethod.GET, path: 'health' },
       // `FileContentController`: URL file chính là khoá lưu, không có tiền tố `api`.
-      { method: RequestMethod.GET, path: ':year/:month/:day/:fileName' },
+      ...FILE_CONTENT_ROUTES.map((path) => ({
+        method: RequestMethod.GET,
+        path,
+      })),
     ],
   });
   app.enableVersioning({ type: VersioningType.URI });

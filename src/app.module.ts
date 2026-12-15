@@ -148,7 +148,6 @@ import { UsersModule } from './api/users/users.module.js';
     ReportsModule,
     TracesModule,
     McpModule,
-    // Phải đứng cuối: route `/:year/:month/:day/:fileName` trùng hình dạng với route nghiệp vụ.
     FileContentModule,
   ],
 

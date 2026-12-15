@@ -1,13 +1,6 @@
-import {
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-  Req,
-  Res,
-} from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { Controller, Get, NotFoundException, Req, Res } from '@nestjs/common';
 import { serveFile, StorageDisk } from '@nestjs/storage';
+import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { Public } from '../../decorators/public.decorator.js';
@@ -19,14 +12,28 @@ const FILE_KEY_PATTERN =
 /** Cache-Control cho file đã lưu: khoá chứa uuid ngẫu nhiên nên nội dung không bao giờ đổi. */
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
+const FIRST_FILE_YEAR = 2024;
+const LAST_FILE_YEAR = 2099;
+
+/**
+ * Route theo từng năm cụ thể (`2026/:month/:day/:fileName`), không dùng `:year`. Nest so mẫu loại
+ * trừ tiền tố `api` với đường dẫn *khai báo* của mọi route, và `:id` ở đó chỉ là chữ: mẫu
+ * `:year/:month/:day/:fileName` sẽ khớp cả `production-execution/jobs/:id/operations` và làm các
+ * route GET 4 đoạn mất tiền tố `api`. Năm cố định thì không route nghiệp vụ nào khớp.
+ *
+ * Phải mở rộng `LAST_FILE_YEAR` trước năm 2100.
+ */
+export const FILE_CONTENT_ROUTES = Array.from(
+  { length: LAST_FILE_YEAR - FIRST_FILE_YEAR + 1 },
+  (_, offset) => `${FIRST_FILE_YEAR + offset}/:month/:day/:fileName`,
+);
+
 /**
  * Phục vụ byte file ở gốc domain, URL chính là khoá lưu (`/2026/07/20/<uuid>.png`): công khai, không
  * ký, link vĩnh viễn — `<img src>` và PDF nhúng không mang được JWT.
  *
  * Rules:
- * - Loại bỏ `api` ra khỏi tiền tố (`main.ts` exclude đúng đường dẫn này).
- * - Đường dẫn 4 đoạn trùng hình dạng với route như `/api/items/:id/bom`, nên module chứa controller
- *   này phải đứng cuối `imports` của `AppModule` để Express khớp route nghiệp vụ trước.
+ * - Không có tiền tố `api`: `main.ts` loại đúng `FILE_CONTENT_ROUTES` khỏi tiền tố.
  * - Khoá không đúng mẫu trả 404 ngay, không chạm đĩa: `/.nest-storage/...` (metadata của disk) và
  *   mọi đường dẫn lạ không bao giờ tới được `serveFile`.
  */
@@ -36,16 +43,10 @@ export class FileContentController {
   constructor(private readonly disk: StorageDisk) {}
 
   @Public()
-  @Get(':year/:month/:day/:fileName')
-  serve(
-    @Param('year') year: string,
-    @Param('month') month: string,
-    @Param('day') day: string,
-    @Param('fileName') fileName: string,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const key = `${year}/${month}/${day}/${fileName}`;
+  @Get(FILE_CONTENT_ROUTES)
+  serve(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    // `req.path` còn nguyên dạng mã hoá phần trăm; mẫu khoá không chấp nhận `%` nên `..%2f` bị chặn.
+    const key = req.path.slice(1);
     if (!FILE_KEY_PATTERN.test(key)) {
       throw new NotFoundException();
     }

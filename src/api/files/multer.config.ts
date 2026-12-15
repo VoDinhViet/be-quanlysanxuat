@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { uploadToDisk } from '@nestjs/storage';
 import { randomUUID } from 'crypto';
+import type { Request } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 
 import uploadConfig from '../../config/upload.config.js';
@@ -9,7 +10,7 @@ import type { UploadConfig } from '../../config/upload-config.type.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { FileKind } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { FILE_TYPES_BY_KIND } from './upload-policy.js';
+import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
 
 /**
  * Ghi thẳng từng upload xuống disk mặc định (`StorageModule` trong `app.module.ts`) theo dòng, không
@@ -59,8 +60,19 @@ export const multerOptions: MulterOptions = {
       }
       return detected.mime;
     },
-    key: (file) =>
-      buildStorageKey(acceptedFileTypes[file.contentType ?? ''] ?? 'bin'),
+    key: (file, req: Request) => {
+      // Interceptor multer chạy trước `ValidationPipe` của `@Query()`: `?type=` sai mà không chặn ở
+      // đây thì byte đã nằm trên đĩa, không có dòng `files` nào để bộ dọn orphan xoá.
+      if (
+        typeof req.query.type !== 'string' ||
+        !Object.hasOwn(uploadPolicies, req.query.type)
+      ) {
+        throw new AppException(ErrorCode.E016, HttpStatus.UNPROCESSABLE_ENTITY);
+      }
+      return buildStorageKey(
+        acceptedFileTypes[file.contentType ?? ''] ?? 'bin',
+      );
+    },
   }),
   // Multer giải mã tên file theo `latin1` mặc định, làm tên tiếng Việt vỡ dấu.
   defParamCharset: 'utf8',

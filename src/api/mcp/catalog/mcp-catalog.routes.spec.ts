@@ -11,6 +11,7 @@ import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { vi, type MockInstance } from 'vitest';
 
 import { AppModule } from '../../../app.module.js';
+import { FILE_CONTENT_ROUTES } from '../../files/file-content.controller.js';
 import {
   MCP_DEFAULT_PAGE_LIMIT,
   MCP_DOMAINS,
@@ -119,7 +120,8 @@ const FILE_ROUTE_PATTERN = /(^|\/)(export[\w-]*|import-template)$/;
 // thêm một route vào đây phải đi qua review này, không được lọt vào im lặng
 const EXPECTED_JUDGEMENT_EXCLUSIONS = [
   'AppController.getHello GET /',
-  'FileContentController.serve GET /:year/:month/:day/:fileName',
+  // Một handler khai nhiều đường dẫn theo năm; bộ quét route chỉ lấy đường dẫn đầu tiên
+  `FileContentController.serve GET /${FILE_CONTENT_ROUTES[0]}`,
   'FilesController.getFile GET /files/:fileId',
   'HealthController.check GET /health',
   'McpController.rejectGet GET /mcp',
