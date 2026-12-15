@@ -1,10 +1,10 @@
 import { ConfigService } from '@nestjs/config';
 import { CronExpression } from '@nestjs/schedule';
+import { StorageDisk } from '@nestjs/storage';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { DRIZZLE } from '../../database/database.module.js';
-import { STORAGE_PROVIDER } from '../../storage/storage.constants.js';
 import { FilesCleanupService } from './files-cleanup.service.js';
 
 const ORPHAN_TTL_SECONDS = 3600;
@@ -12,14 +12,14 @@ const SCHEDULE_CRON_OPTIONS = 'SCHEDULE_CRON_OPTIONS';
 
 describe('FilesCleanupService', () => {
   let service: FilesCleanupService;
-  let storageProvider: { delete: Mock };
+  let disk: { delete: Mock };
   let findOrphans: Mock;
   let deleteWhere: Mock;
   let mockDb: { delete: Mock; query: { files: { findMany: Mock } } };
   let getOrThrow: Mock;
 
   beforeEach(async () => {
-    storageProvider = { delete: vi.fn().mockResolvedValue(undefined) };
+    disk = { delete: vi.fn().mockResolvedValue(undefined) };
     findOrphans = vi.fn().mockResolvedValue([]);
     deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
@@ -32,7 +32,7 @@ describe('FilesCleanupService', () => {
       providers: [
         FilesCleanupService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: STORAGE_PROVIDER, useValue: storageProvider },
+        { provide: StorageDisk, useValue: disk },
         { provide: ConfigService, useValue: { getOrThrow } },
       ],
     }).compile();
@@ -59,7 +59,7 @@ describe('FilesCleanupService', () => {
   it('deletes nothing when no file is orphaned', async () => {
     await service.sweepOrphans();
 
-    expect(storageProvider.delete).not.toHaveBeenCalled();
+    expect(disk.delete).not.toHaveBeenCalled();
     expect(mockDb.delete).not.toHaveBeenCalled();
   });
 
@@ -71,15 +71,15 @@ describe('FilesCleanupService', () => {
 
     await service.sweepOrphans();
 
-    expect(storageProvider.delete.mock.calls).toEqual([
+    expect(disk.delete.mock.calls).toEqual([
       ['2026/11/29/a.png'],
       ['2026/11/29/b.pdf'],
     ]);
     expect(mockDb.delete).toHaveBeenCalledTimes(1);
     expect(deleteWhere).toHaveBeenCalledTimes(1);
-    expect(
-      Math.max(...storageProvider.delete.mock.invocationCallOrder),
-    ).toBeLessThan(deleteWhere.mock.invocationCallOrder[0]);
+    expect(Math.max(...disk.delete.mock.invocationCallOrder)).toBeLessThan(
+      deleteWhere.mock.invocationCallOrder[0],
+    );
   });
 
   it('keeps the rows when removing bytes fails, so the next sweep retries', async () => {
@@ -87,7 +87,7 @@ describe('FilesCleanupService', () => {
       { id: 'file-1', storageKey: '2026/11/29/a.png' },
       { id: 'file-2', storageKey: '2026/11/29/b.pdf' },
     ]);
-    storageProvider.delete
+    disk.delete
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new Error('disk error'));
 
@@ -101,7 +101,7 @@ describe('FilesCleanupService', () => {
 
     await expect(service.sweepOrphans()).rejects.toThrow('db down');
 
-    expect(storageProvider.delete).not.toHaveBeenCalled();
+    expect(disk.delete).not.toHaveBeenCalled();
     expect(mockDb.delete).not.toHaveBeenCalled();
   });
 });

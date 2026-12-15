@@ -119,6 +119,7 @@ const FILE_ROUTE_PATTERN = /(^|\/)(export[\w-]*|import-template)$/;
 // thêm một route vào đây phải đi qua review này, không được lọt vào im lặng
 const EXPECTED_JUDGEMENT_EXCLUSIONS = [
   'AppController.getHello GET /',
+  'FileContentController.serve GET /:year/:month/:day/:fileName',
   'FilesController.getFile GET /files/:fileId',
   'HealthController.check GET /health',
   'McpController.rejectGet GET /mcp',

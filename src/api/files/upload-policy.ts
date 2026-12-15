@@ -1,5 +1,79 @@
 import { FileKind, UploadType } from '../../database/schemas/index.js';
 
+/** Định dạng được nhận: MIME → đuôi file (không có dấu chấm) dùng cho khoá lưu. `ServeStaticModule`
+ * dựa vào đuôi để gửi `Content-Type`, nên ảnh và PDF phải giữ đúng đuôi. */
+const IMAGE_FILE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+// Cho phép các định dạng tài liệu văn phòng, trình chiếu, bản vẽ kỹ thuật, biểu mẫu và file nén
+// phổ biến có magic-bytes được `file-type` nhận diện an toàn.
+// Cố ý loại định dạng Office nhị phân cũ (.doc, .xls, .ppt OLE2/CFB) vì không phân biệt được với file
+// giả mạo, và loại bỏ các file macro (.docm, .xlsm, .pptm) nhằm ngăn chặn mã độc / script.
+const DOCUMENT_FILE_TYPES: Record<string, string> = {
+  // PDF & Văn bản
+  'application/pdf': 'pdf',
+  'application/rtf': 'rtf',
+  'application/epub+zip': 'epub',
+
+  // Microsoft Office OOXML (Word, Excel, PowerPoint & Templates)
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+    'docx',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.template':
+    'dotx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.template':
+    'xltx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation':
+    'pptx',
+  'application/vnd.openxmlformats-officedocument.presentationml.slideshow':
+    'ppsx',
+  'application/vnd.openxmlformats-officedocument.presentationml.template':
+    'potx',
+
+  // OpenDocument (LibreOffice / OpenOffice)
+  'application/vnd.oasis.opendocument.text': 'odt',
+  'application/vnd.oasis.opendocument.text-template': 'ott',
+  'application/vnd.oasis.opendocument.spreadsheet': 'ods',
+  'application/vnd.oasis.opendocument.spreadsheet-template': 'ots',
+  'application/vnd.oasis.opendocument.presentation': 'odp',
+  'application/vnd.oasis.opendocument.presentation-template': 'otp',
+  'application/vnd.oasis.opendocument.graphics': 'odg',
+
+  // Bản vẽ kỹ thuật & Sơ đồ (AutoCAD, Visio)
+  'image/vnd.dwg': 'dwg',
+  'application/vnd.visio': 'vsdx',
+
+  // Apple iWork (Pages, Numbers, Keynote)
+  'application/vnd.apple.pages': 'pages',
+  'application/vnd.apple.numbers': 'numbers',
+  'application/vnd.apple.keynote': 'key',
+
+  // Tệp nén / Lưu trữ (Archives)
+  'application/zip': 'zip',
+  'application/x-rar-compressed': 'rar',
+  'application/x-7z-compressed': '7z',
+  'application/x-tar': 'tar',
+  'application/gzip': 'gz',
+  'application/x-bzip2': 'bz2',
+
+  // Video (MP4, MOV, WebM) — trình duyệt phát trực tiếp từ link tệp; cùng mức dung lượng với tài liệu.
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+};
+
+/** `EVIDENCE` = ảnh ∪ tài liệu — bằng chứng IQC vừa có ảnh chụp thực tế vừa có tài liệu đo
+ * lường, không thuộc gọn về 1 trong 2 loại còn lại. */
+export const FILE_TYPES_BY_KIND: Record<FileKind, Record<string, string>> = {
+  [FileKind.IMAGE]: IMAGE_FILE_TYPES,
+  [FileKind.DOCUMENT]: DOCUMENT_FILE_TYPES,
+  [FileKind.EVIDENCE]: { ...IMAGE_FILE_TYPES, ...DOCUMENT_FILE_TYPES },
+};
+
 /**
  * Per-`UploadType` rules applied by `FilesService.upload`.
  *

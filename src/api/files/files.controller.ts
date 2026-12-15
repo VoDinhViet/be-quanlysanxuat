@@ -11,12 +11,13 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import type { StoredUpload } from '@nestjs/storage';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
-import { multerOptions } from './config/multer.config.js';
+import { multerOptions } from './multer.config.js';
 import { DraftFilesReqDto } from './dto/draft-files.req.dto.js';
 import { FileResDto } from './dto/file.res.dto.js';
 import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
@@ -46,7 +47,7 @@ export class FilesController {
     statusCode: HttpStatus.CREATED,
   })
   uploadFile(
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile() file: StoredUpload | undefined,
     @Query() reqDto: UploadFileReqDto,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<FileResDto> {

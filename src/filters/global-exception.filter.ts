@@ -8,6 +8,7 @@ import {
   HttpStatus,
   Logger,
   PayloadTooLargeException,
+  UnsupportedMediaTypeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -52,6 +53,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       // Multer's own FileInterceptor pre-transforms a MulterError(LIMIT_FILE_SIZE)
       // into this exact exception type before it ever reaches this filter.
       error = this.handlePayloadTooLargeException(exception);
+    } else if (exception instanceof UnsupportedMediaTypeException) {
+      // `uploadToDisk` từ chối định dạng nhận ra được nhưng không nằm trong allowlist (vd. AVIF, HEIC).
+      error = this.handleUnsupportedMediaTypeException(exception);
     } else if (exception instanceof HttpException) {
       error = this.handleHttpException(exception);
     } else if (pgError) {
@@ -155,9 +159,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     return errorRes;
   }
 
-  /** `express.static` (`ServeStaticModule`) ném lỗi kèm nguyên văn đường dẫn đĩa khi thiếu file
-   * (`ENOENT: ... open '/...'`) — lưới an toàn thứ hai, phòng khi thư viện đổi cách ném lỗi. Chặn
-   * chính là `serveStaticOptions` ở `app.module.ts`, buộc lỗi đi qua filter này. */
+  /** Lỗi hệ thống file (`ENOENT: ... open '/...'`) mang nguyên văn đường dẫn đĩa — không để lọt ra
+   * client. `serveFile` đã đổi file thiếu thành 404 sạch; đây là lưới an toàn thứ hai. */
   private scrubFilePathLeak(message: string): string {
     if (/ENOENT|no such file or directory/i.test(message)) {
       return 'Không tìm thấy tệp.';
@@ -180,6 +183,21 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     this.logger.debug(exception);
     return errorRes;
+  }
+
+  private handleUnsupportedMediaTypeException(
+    exception: UnsupportedMediaTypeException,
+  ): ErrorDto {
+    const statusCode = exception.getStatus();
+
+    this.logger.debug(exception);
+    return {
+      timestamp: new Date().toISOString(),
+      statusCode,
+      error: STATUS_CODES[statusCode] || 'Unsupported Media Type',
+      errorCode: ErrorCode.E350,
+      message: exception.message,
+    };
   }
 
   private handleDatabaseError(error: postgres.PostgresError): ErrorDto {

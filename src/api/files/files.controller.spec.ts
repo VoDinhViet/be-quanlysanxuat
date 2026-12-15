@@ -1,3 +1,4 @@
+import type { StoredUpload } from '@nestjs/storage';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -37,7 +38,7 @@ describe('FilesController', () => {
   });
 
   it('uploads with the type from the query and the user id of the caller', async () => {
-    const file = { originalname: 'anh.png' } as Express.Multer.File;
+    const file = { originalname: 'anh.png' } as StoredUpload;
 
     await controller.uploadFile(file, { type: UploadType.USER_AVATAR }, caller);
 

@@ -1,28 +1,20 @@
 import { HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { StorageDisk, type StoredUpload } from '@nestjs/storage';
 import { Test } from '@nestjs/testing';
 import { createHash } from 'crypto';
 import postgres from 'postgres';
-import { vi, type Mock, type MockedFunction } from 'vitest';
+import { Readable } from 'stream';
+import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { DRIZZLE } from '../../database/database.module.js';
 import { FileKind, UploadType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { STORAGE_PROVIDER } from '../../storage/storage.constants.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import { FileResDto } from './dto/file.res.dto.js';
 import { FilesService } from './files.service.js';
 import { uploadPolicies } from './upload-policy.js';
-import { detectFileType } from './util/file-type.js';
-
-// `file-type` là ESM thuần và nặng, spec mock nó thay vì nạp bản thật.
-vi.mock('file-type', () => ({ fileTypeFromBuffer: vi.fn() }));
-vi.mock('./util/file-type.js', () => ({ detectFileType: vi.fn() }));
-
-const detectFileTypeMock = detectFileType as MockedFunction<
-  typeof detectFileType
->;
 
 const uploaderId = 'uploader-user-id';
 const uploaderCredentialId = 'uploader-credential-id';
@@ -49,8 +41,8 @@ const storedFile = {
   createdAt: new Date('2026-11-30T00:00:00Z'),
 };
 
-const PNG = { mime: 'image/png', ext: 'png' };
-const PDF = { mime: 'application/pdf', ext: 'pdf' };
+const PNG = 'image/png';
+const PDF = 'application/pdf';
 
 const expectAppException = async (
   action: Promise<unknown>,
@@ -67,21 +59,22 @@ const expectAppException = async (
   expect(exception.getResponse()).toMatchObject({ errorCode });
 };
 
-const buildMulterFile = (
-  overrides: Partial<Express.Multer.File> = {},
-): Express.Multer.File => {
-  const buffer = overrides.buffer ?? Buffer.from('noi dung file');
-  return {
+// Thứ `uploadToDisk` trả về sau khi đã ghi byte: `contentType` là loại nhận diện từ nội dung.
+const storedUpload = (overrides: Partial<StoredUpload> = {}): StoredUpload =>
+  ({
+    fieldname: 'file',
     originalname: 'anh.png',
-    size: buffer.length,
-    buffer,
+    encoding: '7bit',
+    mimetype: 'image/png',
+    size: 10,
+    key: '2026/11/30/11111111-1111-4111-8111-111111111111.png',
+    contentType: PNG,
     ...overrides,
-  } as Express.Multer.File;
-};
+  }) as StoredUpload;
 
 describe('FilesService', () => {
   let service: FilesService;
-  let storageProvider: { save: Mock; delete: Mock };
+  let disk: { get: Mock; delete: Mock };
   let permissionsService: { getPermissionCodes: Mock };
   let insertValues: Mock;
   let insertedFile: Record<string, unknown>;
@@ -101,9 +94,10 @@ describe('FilesService', () => {
   };
 
   beforeEach(async () => {
-    detectFileTypeMock.mockReset();
-    storageProvider = {
-      save: vi.fn().mockResolvedValue(undefined),
+    disk = {
+      get: vi.fn(async () => ({
+        body: Readable.from([Buffer.from('noi dung')]),
+      })),
       delete: vi.fn().mockResolvedValue(undefined),
     };
     permissionsService = {
@@ -144,7 +138,7 @@ describe('FilesService', () => {
       providers: [
         FilesService,
         { provide: DRIZZLE, useValue: mockDb },
-        { provide: STORAGE_PROVIDER, useValue: storageProvider },
+        { provide: StorageDisk, useValue: disk },
         { provide: PermissionsService, useValue: permissionsService },
         {
           provide: ConfigService,
@@ -157,79 +151,75 @@ describe('FilesService', () => {
 
   describe('upload', () => {
     const upload = (
-      file: Express.Multer.File | undefined,
+      file: StoredUpload | undefined,
       type: UploadType = UploadType.SUPPLY_IMAGE,
     ) => service.upload(file, { type, uploadedBy: uploaderId });
 
-    const expectNothingStored = () => {
-      expect(storageProvider.save).not.toHaveBeenCalled();
+    // Engine đã ghi file xuống đĩa trước khi service chạy, nên mọi nhánh lỗi phải xoá lại byte đó.
+    const expectNothingKept = (key = storedUpload().key) => {
       expect(mockDb.insert).not.toHaveBeenCalled();
+      expect(disk.delete).toHaveBeenCalledWith(key);
     };
 
-    it('rejects a request without a file with E016 before detecting or storing', async () => {
+    it('rejects a request without a file with E016', async () => {
       await expectAppException(
         upload(undefined),
         ErrorCode.E016,
         HttpStatus.BAD_REQUEST,
       );
 
-      expect(detectFileTypeMock).not.toHaveBeenCalled();
-      expectNothingStored();
+      expect(mockDb.insert).not.toHaveBeenCalled();
+      expect(disk.delete).not.toHaveBeenCalled();
     });
 
-    it('rejects an oversized image with E017 before sniffing the bytes', async () => {
-      const tooBig = buildMulterFile({ size: MAX_IMAGE_SIZE + 1 });
-
+    it('rejects an oversized image with E017 and removes the stored bytes', async () => {
       await expectAppException(
-        upload(tooBig, UploadType.USER_AVATAR),
+        upload(
+          storedUpload({ size: MAX_IMAGE_SIZE + 1 }),
+          UploadType.USER_AVATAR,
+        ),
         ErrorCode.E017,
         HttpStatus.PAYLOAD_TOO_LARGE,
       );
 
-      expect(detectFileTypeMock).not.toHaveBeenCalled();
-      expectNothingStored();
+      expectNothingKept();
     });
 
     it('accepts an image of exactly the image cap', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-
       await upload(
-        buildMulterFile({ size: MAX_IMAGE_SIZE }),
+        storedUpload({ size: MAX_IMAGE_SIZE }),
         UploadType.USER_AVATAR,
       );
 
-      expect(storageProvider.save).toHaveBeenCalledTimes(1);
+      expect(mockDb.insert).toHaveBeenCalledTimes(1);
+      expect(disk.delete).not.toHaveBeenCalled();
     });
 
     it('caps a DOCUMENT upload by the document size, not the image size', async () => {
-      detectFileTypeMock.mockResolvedValue(PDF);
-
       await upload(
-        buildMulterFile({ size: MAX_IMAGE_SIZE + 1 }),
+        storedUpload({ size: MAX_IMAGE_SIZE + 1, contentType: PDF }),
         UploadType.ITEM_DOCUMENT,
       );
       await expectAppException(
         upload(
-          buildMulterFile({ size: MAX_DOCUMENT_SIZE + 1 }),
+          storedUpload({ size: MAX_DOCUMENT_SIZE + 1, contentType: PDF }),
           UploadType.ITEM_DOCUMENT,
         ),
         ErrorCode.E017,
         HttpStatus.PAYLOAD_TOO_LARGE,
       );
 
-      expect(storageProvider.save).toHaveBeenCalledTimes(1);
+      expect(mockDb.insert).toHaveBeenCalledTimes(1);
     });
 
     it('caps an EVIDENCE upload by the document size', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-
       await upload(
-        buildMulterFile({ size: MAX_IMAGE_SIZE + 1 }),
+        storedUpload({ size: MAX_IMAGE_SIZE + 1 }),
         UploadType.IQC_EVIDENCE,
       );
       await expectAppException(
         upload(
-          buildMulterFile({ size: MAX_DOCUMENT_SIZE + 1 }),
+          storedUpload({ size: MAX_DOCUMENT_SIZE + 1 }),
           UploadType.IQC_EVIDENCE,
         ),
         ErrorCode.E017,
@@ -237,164 +227,129 @@ describe('FilesService', () => {
       );
     });
 
-    it('rejects an empty file with E351 before detecting its type', async () => {
+    it('rejects an empty file with E351 and removes the stored bytes', async () => {
       await expectAppException(
-        upload(buildMulterFile({ buffer: Buffer.alloc(0) })),
+        upload(storedUpload({ size: 0 })),
         ErrorCode.E351,
         HttpStatus.BAD_REQUEST,
       );
 
-      expect(detectFileTypeMock).not.toHaveBeenCalled();
-      expectNothingStored();
+      expectNothingKept();
     });
 
-    it('rejects content whose signature is unknown with E352', async () => {
-      detectFileTypeMock.mockResolvedValue(undefined);
-
+    it('trusts the detected content type, not the client: a PDF named .png is refused for an image upload with E350', async () => {
       await expectAppException(
-        upload(buildMulterFile()),
-        ErrorCode.E352,
-        HttpStatus.BAD_REQUEST,
-      );
-
-      expectNothingStored();
-    });
-
-    it('trusts the detected bytes, not the extension: a PDF named .png is refused for an image upload with E350', async () => {
-      detectFileTypeMock.mockResolvedValue(PDF);
-
-      await expectAppException(
-        upload(buildMulterFile({ originalname: 'gia-mao.png' })),
+        upload(
+          storedUpload({
+            contentType: PDF,
+            originalname: 'gia-mao.png',
+            mimetype: 'image/png',
+          }),
+        ),
         ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
 
-      expectNothingStored();
+      expectNothingKept();
     });
 
     it('takes the kind from the upload policy: an avatar cannot carry a PDF', async () => {
-      detectFileTypeMock.mockResolvedValue(PDF);
-
       await expectAppException(
-        upload(buildMulterFile(), UploadType.USER_AVATAR),
+        upload(storedUpload({ contentType: PDF }), UploadType.USER_AVATAR),
         ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
     });
 
     it('refuses an image for a DOCUMENT upload', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-
       await expectAppException(
-        upload(buildMulterFile(), UploadType.SUPPLIER_DOCUMENT),
+        upload(storedUpload(), UploadType.SUPPLIER_DOCUMENT),
         ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
     });
 
+    it.each(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])(
+      'accepts %s for an image upload',
+      async (contentType) => {
+        await upload(storedUpload({ contentType }), UploadType.PRODUCT_IMAGE);
+
+        expect(mockDb.insert).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each(['image/svg+xml', 'image/bmp', 'image/tiff'])(
+      'refuses %s for an image upload',
+      async (contentType) => {
+        await expectAppException(
+          upload(storedUpload({ contentType }), UploadType.PRODUCT_IMAGE),
+          ErrorCode.E350,
+          HttpStatus.BAD_REQUEST,
+        );
+      },
+    );
+
     it.each([
-      ['image/jpeg', 'jpg'],
-      ['image/png', 'png'],
-      ['image/webp', 'webp'],
-      ['image/gif', 'gif'],
-    ])('accepts %s for an image upload', async (mime, ext) => {
-      detectFileTypeMock.mockResolvedValue({ mime, ext });
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/zip',
+      'video/mp4',
+      'image/vnd.dwg',
+    ])('accepts %s for a document upload', async (contentType) => {
+      await upload(storedUpload({ contentType }), UploadType.ITEM_DOCUMENT);
 
-      await upload(buildMulterFile(), UploadType.PRODUCT_IMAGE);
-
-      expect(storageProvider.save).toHaveBeenCalledTimes(1);
+      expect(mockDb.insert).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-      ['image/svg+xml', 'svg'],
-      ['image/bmp', 'bmp'],
-      ['image/tiff', 'tif'],
-    ])('refuses %s for an image upload', async (mime, ext) => {
-      detectFileTypeMock.mockResolvedValue({ mime, ext });
-
-      await expectAppException(
-        upload(buildMulterFile(), UploadType.PRODUCT_IMAGE),
-        ErrorCode.E350,
-        HttpStatus.BAD_REQUEST,
-      );
-    });
-
-    it.each([
-      ['application/pdf', 'pdf'],
-      [
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'docx',
-      ],
-      [
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'xlsx',
-      ],
-      ['application/zip', 'zip'],
-      ['video/mp4', 'mp4'],
-      ['image/vnd.dwg', 'dwg'],
-    ])('accepts %s for a document upload', async (mime, ext) => {
-      detectFileTypeMock.mockResolvedValue({ mime, ext });
-
-      await upload(buildMulterFile(), UploadType.ITEM_DOCUMENT);
-
-      expect(storageProvider.save).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      ['application/msword', 'doc'],
-      ['application/x-cfb', 'xls'],
-      ['application/vnd.ms-excel.sheet.macroEnabled.12', 'xlsm'],
-      ['application/x-msdownload', 'exe'],
-      ['application/x-sh', 'sh'],
-      ['text/html', 'html'],
+      'application/msword',
+      'application/x-cfb',
+      'application/vnd.ms-excel.sheet.macroEnabled.12',
+      'application/x-msdownload',
+      'application/x-sh',
+      'text/html',
     ])(
       'refuses %s for a document upload (legacy Office, macro or executable)',
-      async (mime, ext) => {
-        detectFileTypeMock.mockResolvedValue({ mime, ext });
-
+      async (contentType) => {
         await expectAppException(
-          upload(buildMulterFile(), UploadType.ITEM_DOCUMENT),
+          upload(storedUpload({ contentType }), UploadType.ITEM_DOCUMENT),
           ErrorCode.E350,
           HttpStatus.BAD_REQUEST,
         );
 
-        expectNothingStored();
+        expectNothingKept();
       },
     );
 
-    it.each([
-      [PNG.mime, PNG.ext],
-      [PDF.mime, PDF.ext],
-    ])(
+    it.each([PNG, PDF])(
       'accepts %s for an EVIDENCE upload (image and document)',
-      async (mime, ext) => {
-        detectFileTypeMock.mockResolvedValue({ mime, ext });
+      async (contentType) => {
+        await upload(storedUpload({ contentType }), UploadType.OQC_EVIDENCE);
 
-        await upload(buildMulterFile(), UploadType.OQC_EVIDENCE);
-
-        expect(storageProvider.save).toHaveBeenCalledTimes(1);
+        expect(mockDb.insert).toHaveBeenCalledTimes(1);
       },
     );
 
     it('refuses an executable for an EVIDENCE upload', async () => {
-      detectFileTypeMock.mockResolvedValue({
-        mime: 'application/x-msdownload',
-        ext: 'exe',
-      });
-
       await expectAppException(
-        upload(buildMulterFile(), UploadType.IQC_EVIDENCE),
+        upload(
+          storedUpload({ contentType: 'application/x-msdownload' }),
+          UploadType.IQC_EVIDENCE,
+        ),
         ErrorCode.E350,
         HttpStatus.BAD_REQUEST,
       );
     });
 
     it('enforces the kind of every upload type through its policy', async () => {
-      detectFileTypeMock.mockResolvedValue(PDF);
-
       for (const [type, policy] of Object.entries(uploadPolicies)) {
-        storageProvider.save.mockClear();
-        const attempt = upload(buildMulterFile(), type as UploadType);
+        mockDb.insert.mockClear();
+        disk.delete.mockClear();
+        const attempt = upload(
+          storedUpload({ contentType: PDF }),
+          type as UploadType,
+        );
 
         if (policy.kind === FileKind.IMAGE) {
           await expectAppException(
@@ -402,76 +357,61 @@ describe('FilesService', () => {
             ErrorCode.E350,
             HttpStatus.BAD_REQUEST,
           );
-          expect(storageProvider.save).not.toHaveBeenCalled();
+          expectNothingKept();
         } else {
           await attempt;
-          expect(storageProvider.save).toHaveBeenCalledTimes(1);
+          expect(mockDb.insert).toHaveBeenCalledTimes(1);
         }
       }
     });
 
-    it('stores the bytes under a key built from the date, a uuid and the detected extension', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-      const buffer = Buffer.from('noi dung');
-
-      await upload(buildMulterFile({ buffer, originalname: 'doi-ten.pdf' }));
-
-      const [storageKey, savedBuffer, savedMime] = storageProvider.save.mock
-        .calls[0] as [string, Buffer, string];
-      expect(storageKey).toMatch(
-        /^\d{4}\/\d{2}\/\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/,
+    it('registers the key the engine stored, the detected type and the client file name', async () => {
+      await upload(
+        storedUpload({
+          key: '2026/11/30/aaaa.pdf',
+          contentType: PDF,
+          originalname: 'doi-ten.png',
+        }),
+        UploadType.ITEM_DOCUMENT,
       );
-      expect(savedBuffer).toBe(buffer);
-      expect(savedMime).toBe('image/png');
+
+      expect(insertValues).toHaveBeenCalledWith(
+        expect.objectContaining({
+          storageKey: '2026/11/30/aaaa.pdf',
+          originalName: 'doi-ten.png',
+          mimetype: PDF,
+        }),
+      );
     });
 
-    it('never puts the customer file name into the storage key (path traversal)', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
+    it('keeps the client file name out of the url (path traversal)', async () => {
       const traversalName = '../../../etc/passwd\u0000.png';
 
       const created = await upload(
-        buildMulterFile({ originalname: traversalName }),
+        storedUpload({ originalname: traversalName }),
       );
 
-      const [storageKey] = storageProvider.save.mock.calls[0] as [string];
-      expect(storageKey).not.toContain('..');
-      expect(storageKey).not.toContain('passwd');
-      expect(storageKey.startsWith('/')).toBe(false);
-      expect(storageKey.split('/')).toHaveLength(4);
-      expect(created.url).toBe(`/${storageKey}`);
-      expect(insertValues).toHaveBeenCalledWith(
-        expect.objectContaining({ storageKey, originalName: traversalName }),
+      expect(created.url).toBe(`/${storedUpload().key}`);
+      expect(created.url).not.toContain('..');
+      expect(created.url).not.toContain('passwd');
+    });
+
+    it('records the sha256 of the stored bytes, the policy kind and the uploader', async () => {
+      const bytes = Buffer.from('tai lieu pdf');
+      disk.get.mockResolvedValue({ body: Readable.from([bytes]) });
+
+      await upload(
+        storedUpload({ contentType: PDF, size: bytes.length }),
+        UploadType.ITEM_DOCUMENT,
       );
-    });
 
-    it('generates a different key for every upload', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-
-      await upload(buildMulterFile());
-      await upload(buildMulterFile());
-
-      const firstKey = (storageProvider.save.mock.calls[0] as string[])[0];
-      const secondKey = (storageProvider.save.mock.calls[1] as string[])[0];
-      expect(firstKey).not.toBe(secondKey);
-    });
-
-    it('records the detected mime, the sha256 of the bytes, the policy kind and the uploader', async () => {
-      detectFileTypeMock.mockResolvedValue(PDF);
-      const buffer = Buffer.from('tai lieu pdf');
-
-      await service.upload(buildMulterFile({ buffer, mimetype: 'image/png' }), {
-        type: UploadType.ITEM_DOCUMENT,
-        uploadedBy: uploaderId,
-      });
-
-      const [storageKey] = storageProvider.save.mock.calls[0] as [string];
-      expect(mockDb.insert).toHaveBeenCalledTimes(1);
+      expect(disk.get).toHaveBeenCalledWith(storedUpload().key);
       expect(insertValues).toHaveBeenCalledWith({
-        storageKey,
+        storageKey: storedUpload().key,
         originalName: 'anh.png',
-        mimetype: 'application/pdf',
-        size: buffer.length,
-        checksum: createHash('sha256').update(buffer).digest('hex'),
+        mimetype: PDF,
+        size: bytes.length,
+        checksum: createHash('sha256').update(bytes).digest('hex'),
         type: UploadType.ITEM_DOCUMENT,
         kind: FileKind.DOCUMENT,
         storageDriver: 'local',
@@ -480,37 +420,32 @@ describe('FilesService', () => {
     });
 
     it('does not link the new file: linkedAt stays unset', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-
-      await upload(buildMulterFile());
+      await upload(storedUpload());
 
       const [values] = insertValues.mock.calls[0] as [Record<string, unknown>];
       expect(values).not.toHaveProperty('linkedAt');
     });
 
-    it('writes the bytes before the registry row', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
+    it('removes the stored bytes when the registry insert fails', async () => {
+      insertValues.mockImplementation(() => {
+        throw new Error('db down');
+      });
 
-      await upload(buildMulterFile());
+      await expect(upload(storedUpload())).rejects.toThrow('db down');
 
-      expect(storageProvider.save.mock.invocationCallOrder[0]).toBeLessThan(
-        insertValues.mock.invocationCallOrder[0],
-      );
+      expect(disk.delete).toHaveBeenCalledWith(storedUpload().key);
     });
 
-    it('does not insert a row when the storage write fails', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-      storageProvider.save.mockRejectedValue(new Error('disk full'));
+    it('removes the stored bytes when reading them back for the checksum fails', async () => {
+      disk.get.mockRejectedValue(new Error('disk error'));
 
-      await expect(upload(buildMulterFile())).rejects.toThrow('disk full');
+      await expect(upload(storedUpload())).rejects.toThrow('disk error');
 
-      expect(mockDb.insert).not.toHaveBeenCalled();
+      expectNothingKept();
     });
 
     it('returns only the public fields of the file', async () => {
-      detectFileTypeMock.mockResolvedValue(PNG);
-
-      const created = await upload(buildMulterFile());
+      const created = await upload(storedUpload());
 
       expect(created).toBeInstanceOf(FileResDto);
       expect(Object.keys(created).sort()).toEqual(
@@ -583,9 +518,7 @@ describe('FilesService', () => {
 
       expect(permissionsService.getPermissionCodes).not.toHaveBeenCalled();
       expect(mockDb.delete).toHaveBeenCalledTimes(1);
-      expect(storageProvider.delete).toHaveBeenCalledWith(
-        storedFile.storageKey,
-      );
+      expect(disk.delete).toHaveBeenCalledWith(storedFile.storageKey);
     });
 
     it('rejects another user without system:manage with E033 and deletes nothing', async () => {
@@ -601,7 +534,7 @@ describe('FilesService', () => {
         uploaderCredentialId,
       );
       expect(mockDb.delete).not.toHaveBeenCalled();
-      expect(storageProvider.delete).not.toHaveBeenCalled();
+      expect(disk.delete).not.toHaveBeenCalled();
     });
 
     it('rejects a file with no recorded uploader for an ordinary user', async () => {
@@ -625,9 +558,7 @@ describe('FilesService', () => {
       await deleteAs('someone-else');
 
       expect(mockDb.delete).toHaveBeenCalledTimes(1);
-      expect(storageProvider.delete).toHaveBeenCalledWith(
-        storedFile.storageKey,
-      );
+      expect(disk.delete).toHaveBeenCalledWith(storedFile.storageKey);
     });
 
     it('checks the permission before the QC evidence link', async () => {
@@ -655,14 +586,14 @@ describe('FilesService', () => {
       await expectAppException(deleteAs(), ErrorCode.E220, HttpStatus.CONFLICT);
 
       expect(mockDb.delete).not.toHaveBeenCalled();
-      expect(storageProvider.delete).not.toHaveBeenCalled();
+      expect(disk.delete).not.toHaveBeenCalled();
     });
 
     it('deletes the row first and the bytes second', async () => {
       await deleteAs();
 
       expect(deleteWhere.mock.invocationCallOrder[0]).toBeLessThan(
-        storageProvider.delete.mock.invocationCallOrder[0],
+        disk.delete.mock.invocationCallOrder[0],
       );
     });
 
@@ -684,7 +615,7 @@ describe('FilesService', () => {
           HttpStatus.CONFLICT,
         );
 
-        expect(storageProvider.delete).not.toHaveBeenCalled();
+        expect(disk.delete).not.toHaveBeenCalled();
       },
     );
 
@@ -694,7 +625,7 @@ describe('FilesService', () => {
 
       await expect(deleteAs()).rejects.toBe(failure);
 
-      expect(storageProvider.delete).not.toHaveBeenCalled();
+      expect(disk.delete).not.toHaveBeenCalled();
     });
   });
 
@@ -857,7 +788,7 @@ describe('FilesService', () => {
 
       expect(mockDb.select).not.toHaveBeenCalled();
       expect(mockDb.delete).not.toHaveBeenCalled();
-      expect(storageProvider.delete).not.toHaveBeenCalled();
+      expect(disk.delete).not.toHaveBeenCalled();
     });
   });
 });

@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ServeStaticModule } from '@nestjs/serve-static';
+import { LocalDisk, StorageModule } from '@nestjs/storage';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AllConfigType } from './config/config.type.js';
@@ -24,12 +24,12 @@ import databaseConfig from './database/config/database.config.js';
 import redisConfig from './redis/redis.config.js';
 import { DatabaseModule } from './database/database.module.js';
 import { RedisModule } from './redis/redis.module.js';
-import { StorageModule } from './storage/storage.module.js';
 import { AuthModule } from './api/auth/auth.module.js';
 import { CustomerGroupsModule } from './api/customer-groups/customer-groups.module.js';
 import { CustomersModule } from './api/customers/customers.module.js';
 import { CountriesModule } from './api/countries/countries.module.js';
 import { DepartmentsModule } from './api/departments/departments.module.js';
+import { FileContentModule } from './api/files/file-content.module.js';
 import { FilesModule } from './api/files/files.module.js';
 import { HealthModule } from './api/health/health.module.js';
 import { InventoryModule } from './api/inventory/inventory.module.js';
@@ -82,29 +82,24 @@ import { UsersModule } from './api/users/users.module.js';
       isGlobal: true,
     }),
 
-    // File bytes served straight off disk at the domain root (storage key IS the path, e.g.
-    // `/2026/07/20/<uuid>.png`) — no auth, no signing, permanent public link.
-    // Never collides with a controller route: storage keys
-    // are always `<year>/<month>/<day>/<uuid>.<ext>`, nothing under `api`/`health`/`/` looks like
-    // that. `index`/`fallthrough` off: express's own miss-handler writes straight to `res` (skips
-    // `GlobalExceptionFilter`) and leaked the absolute disk path in its raw `ENOENT` message.
-    ServeStaticModule.forRootAsync({
-      useFactory: (configService: ConfigService<AllConfigType>) => [
-        {
-          rootPath: configService.getOrThrow('upload.dir', { infer: true }),
-          serveStaticOptions: { index: false, fallthrough: false },
-        },
-      ],
-      inject: [ConfigService],
-    }),
-
-    // Drives FilesCleanupService. In-memory timers, so this only ticks when the app runs as a
-    // long-lived process (`main.ts`'s `instance.listen`), not under the serverless handler export.
+    // Drives FilesCleanupService and AuthSessionsCleanupService. Timer trong bộ nhớ của tiến trình.
     ScheduleModule.forRoot(),
 
     DatabaseModule,
     RedisModule,
-    StorageModule,
+    // Một disk cục bộ cho mọi file tải lên: `uploadToDisk` ghi vào đây, `FileContentController` đọc
+    // ra qua `serveFile`. `LocalDisk` tạo thư mục gốc khi khởi động.
+    StorageModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService<AllConfigType>) => ({
+        default: 'files',
+        disks: {
+          files: new LocalDisk({
+            root: configService.getOrThrow('upload.dir', { infer: true }),
+          }),
+        },
+      }),
+    }),
     AuthModule,
     UsersModule,
     CustomersModule,
@@ -153,6 +148,8 @@ import { UsersModule } from './api/users/users.module.js';
     ReportsModule,
     TracesModule,
     McpModule,
+    // Phải đứng cuối: route `/:year/:month/:day/:fileName` trùng hình dạng với route nghiệp vụ.
+    FileContentModule,
   ],
 
   controllers: [AppController],

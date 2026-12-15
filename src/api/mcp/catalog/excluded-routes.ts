@@ -21,6 +21,7 @@ const DROPDOWN_ONLY_PATHS = new Set([
 const INFRASTRUCTURE_CONTROLLERS = new Set([
   'AppController',
   'AuthController',
+  'FileContentController',
   'FilesController',
   'HealthController',
   'McpController',

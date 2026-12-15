@@ -49,6 +49,8 @@ async function bootstrap(): Promise<void> {
     exclude: [
       { method: RequestMethod.GET, path: '/' },
       { method: RequestMethod.GET, path: 'health' },
+      // `FileContentController`: URL file chính là khoá lưu, không có tiền tố `api`.
+      { method: RequestMethod.GET, path: ':year/:month/:day/:fileName' },
     ],
   });
   app.enableVersioning({ type: VersioningType.URI });

@@ -1,7 +1,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { plainToInstance } from 'class-transformer';
-import { createHash, randomUUID } from 'crypto';
+import { createHash } from 'crypto';
+import { StorageDisk, type StoredUpload } from '@nestjs/storage';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
@@ -17,13 +18,10 @@ import {
   UploadType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { STORAGE_PROVIDER } from '../../storage/storage.constants.js';
-import type { StorageProvider } from '../../storage/storage-provider.interface.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import { FileResDto } from './dto/file.res.dto.js';
 import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
-import { uploadPolicies } from './upload-policy.js';
-import { detectFileType } from './util/file-type.js';
+import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
 
 type UploadOptions = {
   type: UploadType;
@@ -32,75 +30,6 @@ type UploadOptions = {
 
 @Injectable()
 export class FilesService {
-  private static readonly IMAGE_MIME_TYPES = [
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/gif',
-  ];
-
-  // Cho phép các định dạng tài liệu văn phòng, trình chiếu, bản vẽ kỹ thuật, biểu mẫu và file nén
-  // phổ biến có magic-bytes được `file-type` nhận diện an toàn.
-  // Cố ý loại định dạng Office nhị phân cũ (.doc, .xls, .ppt OLE2/CFB) vì không phân biệt được với file
-  // giả mạo, và loại bỏ các file macro (.docm, .xlsm, .pptm) nhằm ngăn chặn mã độc / script.
-  private static readonly DOCUMENT_MIME_TYPES = [
-    // PDF & Văn bản
-    'application/pdf',
-    'application/rtf',
-    'application/epub+zip',
-
-    // Microsoft Office OOXML (Word, Excel, PowerPoint & Templates)
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.template',
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    'application/vnd.openxmlformats-officedocument.presentationml.slideshow',
-    'application/vnd.openxmlformats-officedocument.presentationml.template',
-
-    // OpenDocument (LibreOffice / OpenOffice)
-    'application/vnd.oasis.opendocument.text',
-    'application/vnd.oasis.opendocument.text-template',
-    'application/vnd.oasis.opendocument.spreadsheet',
-    'application/vnd.oasis.opendocument.spreadsheet-template',
-    'application/vnd.oasis.opendocument.presentation',
-    'application/vnd.oasis.opendocument.presentation-template',
-    'application/vnd.oasis.opendocument.graphics',
-
-    // Bản vẽ kỹ thuật & Sơ đồ (AutoCAD, Visio)
-    'image/vnd.dwg',
-    'application/vnd.visio',
-
-    // Apple iWork (Pages, Numbers, Keynote)
-    'application/vnd.apple.pages',
-    'application/vnd.apple.numbers',
-    'application/vnd.apple.keynote',
-
-    // Tệp nén / Lưu trữ (Archives)
-    'application/zip',
-    'application/x-rar-compressed',
-    'application/x-7z-compressed',
-    'application/x-tar',
-    'application/gzip',
-    'application/x-bzip2',
-
-    // Video (MP4, MOV, WebM) — trình duyệt phát trực tiếp từ link tệp; cùng mức dung lượng với tài liệu.
-    'video/mp4',
-    'video/quicktime',
-    'video/webm',
-  ];
-
-  // `EVIDENCE` = ảnh ∪ tài liệu — bằng chứng IQC vừa có ảnh chụp thực tế vừa có tài liệu đo
-  // lường, không thuộc gọn về 1 trong 2 loại còn lại.
-  private static readonly MIME_TYPES_BY_KIND: Record<FileKind, string[]> = {
-    [FileKind.IMAGE]: FilesService.IMAGE_MIME_TYPES,
-    [FileKind.DOCUMENT]: FilesService.DOCUMENT_MIME_TYPES,
-    [FileKind.EVIDENCE]: [
-      ...FilesService.IMAGE_MIME_TYPES,
-      ...FilesService.DOCUMENT_MIME_TYPES,
-    ],
-  };
-
   // `EVIDENCE` cap theo `maxDocumentSize` — luôn ≥ `maxImageSize`, nên dùng chung cap tài liệu
   // không thu hẹp giới hạn ảnh so với upload ảnh thuần.
   private static readonly MAX_SIZE_CONFIG_KEY: Record<
@@ -114,72 +43,70 @@ export class FilesService {
 
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
-    @Inject(STORAGE_PROVIDER) private readonly storageProvider: StorageProvider,
+    private readonly disk: StorageDisk,
     private readonly configService: ConfigService<AllConfigType>,
     private readonly permissionsService: PermissionsService,
   ) {}
 
   /** `type` (`UploadOptions`) đến từ query param của controller, không phải multipart field — vì
    * guard chạy trước `FileInterceptor` parse body, dọn đường cho check quyền theo từng loại sau
-   * này mà FE không phải đổi gì. */
+   * này mà FE không phải đổi gì.
+   *
+   * Rules:
+   * - `file` đã nằm trên đĩa khi hàm này chạy (`uploadToDisk` ghi trực tiếp, xem `multer.config.ts`),
+   *   nên mọi lỗi sau đó phải xoá byte vừa ghi, nếu không thành file mồ côi không dòng `files` nào trỏ tới.
+   * - Engine chỉ kiểm hợp của mọi định dạng (cap theo `EVIDENCE`); allowlist theo `kind` kiểm ở đây. */
   async upload(
-    file: Express.Multer.File | undefined,
+    file: StoredUpload | undefined,
     options: UploadOptions,
   ): Promise<FileResDto> {
     if (!file) {
       throw new AppException(ErrorCode.E016, HttpStatus.BAD_REQUEST);
     }
 
-    // `kind` đến từ policy, không bao giờ từ client — nếu không, caller có thể xin USER_AVATAR
-    // nhưng khai DOCUMENT để lách allowlist ảnh bằng một PDF.
-    const { kind } = uploadPolicies[options.type];
-    const allowedMimeTypes = FilesService.MIME_TYPES_BY_KIND[kind];
-    const maxSize = this.configService.getOrThrow(
-      FilesService.MAX_SIZE_CONFIG_KEY[kind],
-      { infer: true },
-    );
+    try {
+      // `kind` đến từ policy, không bao giờ từ client — nếu không, caller có thể xin USER_AVATAR
+      // nhưng khai DOCUMENT để lách allowlist ảnh bằng một PDF.
+      const { kind } = uploadPolicies[options.type];
+      const maxSize = this.configService.getOrThrow(
+        FilesService.MAX_SIZE_CONFIG_KEY[kind],
+        { infer: true },
+      );
 
-    if (file.size === 0) {
-      throw new AppException(ErrorCode.E351, HttpStatus.BAD_REQUEST);
+      if (file.size === 0) {
+        throw new AppException(ErrorCode.E351, HttpStatus.BAD_REQUEST);
+      }
+      if (file.size > maxSize) {
+        throw new AppException(ErrorCode.E017, HttpStatus.PAYLOAD_TOO_LARGE);
+      }
+      // `contentType` là loại nhận diện từ byte thật, không phải `mimetype` client khai.
+      if (!Object.hasOwn(FILE_TYPES_BY_KIND[kind], file.contentType)) {
+        throw new AppException(ErrorCode.E350, HttpStatus.BAD_REQUEST);
+      }
+
+      const checksum = await this.computeChecksum(file.key);
+      const [row] = await this.db
+        .insert(files)
+        .values({
+          storageKey: file.key,
+          originalName: file.originalname,
+          mimetype: file.contentType,
+          size: file.size,
+          checksum,
+          type: options.type,
+          kind,
+          storageDriver: this.configService.getOrThrow('upload.driver', {
+            infer: true,
+          }),
+          uploadedBy: options.uploadedBy,
+        })
+        .returning();
+
+      return this.toResDto(row);
+    } catch (error) {
+      await this.disk.delete(file.key);
+      throw error;
     }
-    if (file.size > maxSize) {
-      throw new AppException(ErrorCode.E017, HttpStatus.PAYLOAD_TOO_LARGE);
-    }
-
-    // Tin vào byte thật của file, không tin mimetype client khai (giả mạo được bằng cách đổi tên)
-    // — đây là lý do validate ở đây thay vì qua `fileFilter` của Multer, thứ chỉ thấy mimetype khai.
-    const detected = await detectFileType(file.buffer);
-    if (!detected) {
-      throw new AppException(ErrorCode.E352, HttpStatus.BAD_REQUEST);
-    }
-    if (!allowedMimeTypes.includes(detected.mime)) {
-      throw new AppException(ErrorCode.E350, HttpStatus.BAD_REQUEST);
-    }
-
-    const storageKey = this.buildStorageKey(detected.ext);
-    const checksum = createHash('sha256').update(file.buffer).digest('hex');
-    const storageDriver = this.configService.getOrThrow('upload.driver', {
-      infer: true,
-    });
-
-    await this.storageProvider.save(storageKey, file.buffer, detected.mime);
-
-    const [row] = await this.db
-      .insert(files)
-      .values({
-        storageKey,
-        originalName: file.originalname,
-        mimetype: detected.mime,
-        size: file.size,
-        checksum,
-        type: options.type,
-        kind,
-        storageDriver,
-        uploadedBy: options.uploadedBy,
-      })
-      .returning();
-
-    return this.toResDto(row);
   }
 
   async getFileById(fileId: string): Promise<FileResDto> {
@@ -226,7 +153,7 @@ export class FilesService {
       throw error;
     }
 
-    await this.storageProvider.delete(file.storageKey);
+    await this.disk.delete(file.storageKey);
   }
 
   /** Gọi bởi service tiêu thụ (users/items...) trước khi ghi một `*FileId` — kiểm tồn
@@ -364,13 +291,13 @@ export class FilesService {
     }
   }
 
-  private buildStorageKey(ext: string): string {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-
-    return `${year}/${month}/${day}/${randomUUID()}.${ext}`;
+  private async computeChecksum(key: string): Promise<string> {
+    const hash = createHash('sha256');
+    const { body } = await this.disk.get(key);
+    for await (const chunk of body) {
+      hash.update(chunk as Buffer);
+    }
+    return hash.digest('hex');
   }
 
   private toResDto(file: FileSelect): FileResDto {

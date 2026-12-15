@@ -1,4 +1,5 @@
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
+import { memoryStorage } from 'multer';
 import { vi } from 'vitest';
 
 const DEFAULT_CAP = 95 * 1024 * 1024;
@@ -31,13 +32,19 @@ const restoreEnv = (name: string, value: string | undefined) => {
 };
 
 describe('multerOptions', () => {
-  it('buffers the upload in memory so nothing reaches disk before validation', async () => {
+  it('streams the upload to disk instead of buffering it in memory', async () => {
     const options = await loadMulterOptions({});
 
     expect(options.storage).toBeDefined();
-    expect(Object.getPrototypeOf(options.storage as object)).toHaveProperty(
-      '_handleFile',
+    expect(options.storage).not.toBeInstanceOf(
+      Object.getPrototypeOf(memoryStorage()).constructor,
     );
+  });
+
+  it('accepts one file per request', async () => {
+    const options = await loadMulterOptions({});
+
+    expect(options.limits).toMatchObject({ files: 1 });
   });
 
   it('decodes file names as utf8 to keep Vietnamese diacritics', async () => {
