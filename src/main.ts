@@ -12,7 +12,6 @@ import { NestFactory, Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationError } from 'class-validator';
 import compression from 'compression';
-import type { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './filters/global-exception.filter';
@@ -20,11 +19,11 @@ import { Environment } from './constants/app.constant';
 import { AllConfigType } from './config/config.type';
 import { setupSwagger } from './utils/swagger';
 
-let cachedServer: Express | null = null;
-let listenPort = 3000;
-
-export async function bootstrap(): Promise<Express> {
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // `docker stop` gửi SIGTERM vào `node dist/src/main.js`; không bật thì `onModuleDestroy`
+  // (đóng Chromium, worker BullMQ, kết nối DB/Redis) không chạy.
+  app.enableShutdownHooks();
   // Mặc định 100kb của Express không đủ cho nhập tồn kho 1000 dòng (`POST /inventory-supplies/import`).
   app.useBodyParser('json', { limit: '1mb' });
 
@@ -37,8 +36,6 @@ export async function bootstrap(): Promise<Express> {
   app.use(compression());
 
   const configService = app.get(ConfigService<AllConfigType>);
-  listenPort = configService.getOrThrow('app.port', { infer: true });
-
   app.enableCors({
     origin: configService.getOrThrow('app.corsOrigin', { infer: true }),
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
@@ -75,29 +72,12 @@ export async function bootstrap(): Promise<Express> {
     setupSwagger(app);
   }
 
-  await app.init();
-  return app.getHttpAdapter().getInstance();
+  const port = configService.getOrThrow('app.port', { infer: true });
+  await app.listen(port);
+  Logger.log(
+    `Application is running on: http://localhost:${port}/api`,
+    'Bootstrap',
+  );
 }
 
-async function getServer(): Promise<Express> {
-  if (!cachedServer) {
-    cachedServer = await bootstrap();
-  }
-
-  return cachedServer;
-}
-
-export default async function handler(req: Request, res: Response) {
-  const server = await getServer();
-  server(req, res);
-}
-
-if (require.main === module) {
-  void getServer().then((instance) => {
-    instance.listen(listenPort);
-    Logger.log(
-      `Application is running on: http://localhost:${listenPort}/api`,
-      'Bootstrap',
-    );
-  });
-}
+void bootstrap();

@@ -7,7 +7,7 @@
 
 ## Bootstrap (`src/main.ts`)
 - Lines 1-3: dotenv loads `.env.${NODE_ENV || 'local'}` then `.env`. `ConfigModule.forRoot` (`src/app.module.ts:69`) uses the list `.env.${NODE_ENV||'local'}`, `.env.local`, `.env`; first file wins per key. `pnpm start:dev` sets `NODE_ENV=local`.
-- `bootstrap()` (`main.ts:29`) exports an Express instance; default export `handler(req,res)` also supports serverless. `instance.listen(PORT || 3000)` runs only when `require.main === module` (`main.ts:95`).
+- `bootstrap()` (`main.ts`) builds the app and calls `app.listen(app.port)`; `enableShutdownHooks()` is on so SIGTERM from `docker stop` runs every `onModuleDestroy` (Chromium, BullMQ, DB, Redis) before exit. There is no serverless handler: deploy is Docker, `node dist/src/main.js`.
 - Order: `trust proxy`, helmet (cross-origin resource policy), compression, CORS (`app.corsOrigin`), global prefix `api` (excluded: `GET /`, `GET health`), URI versioning enabled (`main.ts:59`; no controller declares a version, so every route is unversioned), `GlobalExceptionFilter`, `ValidationPipe`, `ClassSerializerInterceptor`.
 - `ValidationPipe`: `transform`, `whitelist`, validation failures raise `UnprocessableEntityException` (HTTP 422) (`main.ts:60`).
 - Swagger at `/api-docs` (`src/utils/swagger.ts`) with Bearer and `Api-Key` schemes, mounted whenever `NODE_ENV !== production`.

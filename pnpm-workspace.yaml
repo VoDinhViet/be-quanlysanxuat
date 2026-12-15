@@ -3,6 +3,7 @@ packages:
 
 allowBuilds:
   '@nestjs/core': false
+  '@parcel/watcher': false
   '@scarf/scarf': false
   esbuild: false
   msgpackr-extract: false
