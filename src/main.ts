@@ -1,5 +1,4 @@
 import {
-  ClassSerializerInterceptor,
   HttpStatus,
   Logger,
   RequestMethod,
@@ -8,14 +7,14 @@ import {
   VersioningType,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { NestFactory, Reflector } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationError } from 'class-validator';
 import compression from 'compression';
 import helmet from 'helmet';
+import type { Server } from 'http';
 import { FILE_CONTENT_ROUTES } from './api/files/file-content.controller.js';
 import { AppModule } from './app.module.js';
-import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
 import { Environment } from './constants/app.constant.js';
 import { AllConfigType } from './config/config.type.js';
 import { setupSwagger } from './utils/swagger.js';
@@ -44,8 +43,6 @@ async function bootstrap(): Promise<void> {
     credentials: true,
   });
 
-  const reflector = app.get(Reflector);
-
   app.setGlobalPrefix('api', {
     exclude: [
       { method: RequestMethod.GET, path: '/' },
@@ -59,7 +56,6 @@ async function bootstrap(): Promise<void> {
   });
   app.enableVersioning({ type: VersioningType.URI });
 
-  app.useGlobalFilters(new GlobalExceptionFilter(configService));
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -69,7 +65,6 @@ async function bootstrap(): Promise<void> {
         new UnprocessableEntityException(errors),
     }),
   );
-  app.useGlobalInterceptors(new ClassSerializerInterceptor(reflector));
 
   if (
     configService.getOrThrow('app.nodeEnv', { infer: true }) !==
@@ -80,6 +75,11 @@ async function bootstrap(): Promise<void> {
 
   const port = configService.getOrThrow('app.port', { infer: true });
   await app.listen(port);
+  // Caddy giữ kết nối upstream rảnh tới 2 phút (mặc định `keepalive_idle_conns_timeout`), còn Node
+  // đóng sau 5 giây: request đầu tiên trên kết nối vừa bị đóng ra 502. `headersTimeout` phải lớn hơn.
+  const httpServer: Server = app.getHttpServer();
+  httpServer.keepAliveTimeout = 125_000;
+  httpServer.headersTimeout = 126_000;
   Logger.log(
     `Application is running on: http://localhost:${port}/api`,
     'Bootstrap',

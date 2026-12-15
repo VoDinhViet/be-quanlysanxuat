@@ -6,7 +6,6 @@ import { AllConfigType } from '../../config/config.type.js';
 import { AuthSessionsCleanupService } from './auth-sessions-cleanup.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { PermissionsGuard } from './guards/permissions.guard.js';
 import { JwtAuthProvider } from './jwt-auth.provider.js';
 import { PermissionsService } from './permissions.service.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
@@ -39,11 +38,10 @@ import { RefreshTokenRepository } from './refresh-token.repository.js';
   providers: [
     AuthService,
     PermissionsService,
-    PermissionsGuard,
     JwtAuthProvider,
     RefreshTokenRepository,
     AuthSessionsCleanupService,
   ],
-  exports: [AuthService, PermissionsService, PermissionsGuard],
+  exports: [AuthService, PermissionsService],
 })
 export class AuthModule {}

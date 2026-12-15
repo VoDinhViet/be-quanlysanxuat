@@ -25,19 +25,19 @@ import { Environment } from '../constants/app.constant.js';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
-  private debug: boolean = false;
   private readonly logger = new Logger(GlobalExceptionFilter.name);
+  // Chỉ bật ngoài production; đọc một lần vì môi trường không đổi khi đang chạy.
+  private readonly debug: boolean;
 
-  constructor(private readonly configService: ConfigService<AllConfigType>) {}
+  constructor(configService: ConfigService<AllConfigType>) {
+    this.debug =
+      configService.getOrThrow('app.nodeEnv', { infer: true }) !==
+      Environment.PRODUCTION;
+  }
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-
-    // Debug active on non-production
-    this.debug =
-      this.configService.getOrThrow('app.nodeEnv', { infer: true }) !==
-      Environment.PRODUCTION;
 
     let error: ErrorDto;
     const pgError = extractPostgresError(exception);

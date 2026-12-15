@@ -1,12 +1,13 @@
 import { AuthenticationGuard } from '@nestjs/authentication';
-import { Module } from '@nestjs/common';
+import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { LocalDisk, StorageModule } from '@nestjs/storage';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AllConfigType } from './config/config.type.js';
+import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
 import { getEnvFilePaths } from './config/env-files.js';
 import { BomSuppliesModule } from './api/bom-supplies/bom-supplies.module.js';
 import { BomOperationsModule } from './api/bom-operations/bom-operations.module.js';
@@ -159,6 +160,8 @@ import { UsersModule } from './api/users/users.module.js';
     // `AuthModule`) để xác thực luôn chạy trước phân quyền, không phụ thuộc thứ tự quét module.
     { provide: APP_GUARD, useExisting: AuthenticationGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_FILTER, useClass: GlobalExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
   ],
 })
 export class AppModule {}
