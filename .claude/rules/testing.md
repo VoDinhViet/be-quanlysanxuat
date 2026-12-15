@@ -1,37 +1,40 @@
+---
+paths:
+  - "src/**/*.spec.ts"
+  - "src/test-utils/**"
+---
+
 # Testing
 
-Tests are plain NestJS unit specs: no shared helper, no setup file, no database. There is no e2e suite: end-to-end checks are done in the browser.
+Specs are plain NestJS unit tests on Vitest, next to the code: no setup file, no database, no e2e suite (end-to-end checks run in the browser). Write them only when the user asks for them in that request.
+
+Run them with `pnpm test` (all) or `pnpm test src/api/<domain>` (one folder or file). `describe`, `it` and `expect` are globals (`globals: true`); `vi` and the mock types (`Mock`, `MockInstance`) are imported from `vitest`. Relative imports end in `.js`, as everywhere in the project.
 
 ## Layers
 
-NestJS layout, one set per module in `src/api/<domain>/`, next to the code:
+- **Controller spec** `<domain>.controller.spec.ts`: `Test.createTestingModule({ controllers: [X], providers: [{ provide: XService, useValue: mock }] })`. Asserts that each handler passes the right arguments (`sub` or `userId`) to the service, and pins `@Permissions` (`PERMISSIONS_KEY`) and `@Public` (`IS_PUBLIC_KEY`) per handler so a permission change fails a test.
+- **Service spec** `<domain>.service.spec.ts`: providers `[XService, { provide: DRIZZLE, useValue: mockDb }, ...mocked deps]`. Asserts business rules: each `ErrorCode` with its HTTP status, the order of checks, what is written (insert, update, soft delete) and what stays unwritten when a check fails. `chainableMock` (`src/test-utils/chainable-mock.ts`) covers `select` chains; `db.query.<table>.findFirst` is a plain `vi.fn()`. A big service gets one spec per flow (`<domain>.<flow>.service.spec.ts`).
+- **Pure functions** (`*.query.ts`, `*.export.ts`, calculations) are called directly, without a Nest module.
 
-- **Controller spec** `<domain>.controller.spec.ts`: `Test.createTestingModule({ controllers: [X], providers: [{ provide: XService, useValue: mock }] })`. Checks each handler passes the right arguments (caller `sub` / `userId`) to the service, and pins `@Permissions` (`PERMISSIONS_KEY`) and `@Public` (`IS_PUBLIC_KEY`) per handler so a permission change fails a test.
-- **Service spec** `<domain>.service.spec.ts`: `Test.createTestingModule({ providers: [XService, { provide: DRIZZLE, useValue: mockDb }, ...mocked deps] })`. Checks business rules: every `ErrorCode` with its HTTP status, the order of checks, what is written (insert, update, soft delete) and what is not when a check fails. Use `chainableMock` from `src/test-utils/chainable-mock.ts` for `select` chains; `db.query.<table>.findFirst` is a plain `jest.fn()`. A big service is split into one spec per flow (`<domain>.<flow>.service.spec.ts`).
-- **Pure functions** (`*.query.ts`, `*.export.ts`, calculations): call them directly, no Nest module.
+SQL is not unit-tested by mocking it. Filters, joins, counts and transactions are reported as "needs a database".
 
-Do not unit-test SQL by mocking it. Filters, joins, counts and transactions that live in the query are not covered; note them as "needs a database" in the batch report instead of faking them.
+## Coverage per domain
 
-## Run
-
-`pnpm test src/api/<domain> --forceExit` for a domain, `pnpm test --forceExit` for everything. No database or Redis is needed. Always go through `pnpm test`: the Nest 12 packages are ESM-only and the script adds `--experimental-vm-modules`, so a bare `npx jest` fails to load them.
-
-## What each domain covers
-
-- The status flow in its codemap (create, approve, complete, cancel), including the rejected transitions.
-- Every `ErrorCode` the service throws: assert HTTP status and `errorCode`.
-- Check order, and what is not written when a check fails; a conditional update that matches no row must not write on.
-- Every handler's `@Permissions` / `@Public` in the controller spec.
-- Effects on other domains (stock after a receipt, order status after a delivery): assert the collaborating service is called with the right arguments.
+- The status flow (create, approve, complete, cancel), rejected transitions included.
+- Every `ErrorCode` the service throws: HTTP status and `errorCode`.
+- A conditional update that matches no row writes nothing further.
+- Effects on other domains (stock after a receipt, order status after a delivery): the collaborating service is called with the right arguments.
 
 ## Writing
 
-- Build the mock data a test needs inside the file. A file never depends on another file or on test order.
-- Lint applies to tests: no `any` leaking out of mocks (cast `mock.calls[n]` to `unknown[]`), no direct reference to a controller method (use `it.each([...] as const)` with `prototype[handler]`), and `jest.requireActual<object>(...)` when a module is mocked only in part.
-- A spec that imports `PdfRendererService` must `jest.mock(...)` it (puppeteer is ESM-only).
-- Name the test after the behaviour (`rejects a duplicate code with 409`). Arrange, act, assert.
-- Variable names follow `naming.md` and comments follow `comments.md`.
-
-## When a test finds a bug
-
-Do not fix `src/` in a test batch. Mark the case `it.todo` or `it.skip` with one line saying expected vs actual, and list it in the batch report so the user decides.
+- Each file builds its own mock data and depends on no other file or test order.
+- Lint applies: no `any` leaking from mocks (cast `mock.calls[n]` to `unknown[]`), and no direct reference to a controller method (`it.each([...] as const)` with `prototype[handler]`).
+- Mock a module in part with an async factory: `vi.mock('./x.js', async () => ({ ...(await vi.importActual<object>('./x.js')), fn: vi.fn() }))`. A variable used inside the factory comes from `vi.hoisted`.
+- A spec importing `PdfRendererService` calls `vi.mock(...)` on it so Chromium is never launched.
+- A mock used with `new` (a constructor) is `mockImplementation(function () { return value; })`; an arrow function or `mockReturnValue` throws.
+- A module's own exports cannot be spied on (ESM namespaces are read-only): mock the module with `vi.mock` instead of `vi.spyOn`. `vi.spyOn` still works on object methods such as `Logger.prototype`.
+- `vi.useFakeTimers({ now, toFake: ['Date'] })` freezes the clock without touching `setTimeout` and friends.
+- A global guard registered as `{ provide: APP_GUARD, useExisting: X }` (see `app.module.ts`) can be overridden with `.overrideProvider(X)`; one registered with `useClass` cannot. A guard attached with `@UseGuards(X)` (the login `ThrottlerGuard`) is overridden with `.overrideGuard(X)`.
+- When `Nest can't resolve dependencies` appears in a spec, add a `useValue` stub for the missing provider, or `useMocker(() => ({}))` for all of them.
+- Name a test after the behaviour (`rejects a duplicate code with 409`).
+- When a test finds a bug, mark the case `it.todo` or `it.skip` with one line of expected vs actual and report it; the fix is a separate decision for the user.

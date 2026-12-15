@@ -1,7 +1,8 @@
 # Naming
 
-Generic variable names, `Map`/`Set` names, `id` parameters and entity layers follow the global naming rule (`~/.claude/rules/kho/naming.md`). Casing follows the NestJS/TypeScript defaults. Lint (`@typescript-eslint/naming-convention`, warn, `eslint.config.mjs`) flags the generic names in variables and parameters, destructured ones included; fix the warnings in files you touch. `*.export.ts` is exempt because `row` there is an Excel row.
+Casing follows the NestJS/TypeScript defaults. No linter rule checks names since the move to oxlint, so avoid generic names such as `data`, `result`, `row`, `res` in variables and parameters (destructured ones included) and fix them in files you touch. `*.export.ts` is exempt because `row` there is an Excel row.
 
-- A service checks existence with `ensure<X>Exists(<x>Id)` and uniqueness with `validate<X>Uniqueness(code, ignored<X>Id?)`, built as `where: { code, id: ignored<X>Id ? { ne: ignored<X>Id } : EmptyFilter }`, so create and update share one check.
-- A response DTO is named after what it holds, not after the route: a class that carries counts is `DepartmentWithCountsResDto` (list and one record), not `DepartmentDetailResDto`.
-- Permission vocabulary: a **block** groups **resources**, a resource has **actions**, and a permission code is `resource:action`. Do not call a resource a "group" or "module".
+- Name a collection in the plural, a callback parameter in the singular, a map `<value>By<Key>`, and an id parameter after its entity (`orderId`).
+- Existence and uniqueness checks follow `ensure<X>Exists` / `validate<X>Uniqueness` (see `database.md`).
+- Response DTOs are named after their content (see `api-conventions.md`).
+- Permission vocabulary is block, resource, action (see `api-conventions.md`); a resource is never called a "group" or "module".
