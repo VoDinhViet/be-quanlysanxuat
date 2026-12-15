@@ -95,7 +95,7 @@ describe('PurchaseOrdersService cancel', () => {
   beforeEach(async () => {
     findPurchaseOrder = vi.fn().mockResolvedValue(cancellableOrder());
     selectPostedReceiptCount = chainableMock([{ total: 0 }]);
-    setValues = chainableMock(undefined);
+    setValues = chainableMock([{ id: purchaseOrderId }]);
     cancelForOrder = vi.fn().mockResolvedValue(undefined);
     tx = {
       select: vi.fn(),

@@ -88,7 +88,10 @@ function buildTransaction(options: {
               ? 'update:supplier_returns'
               : 'update:quality_inspections',
           );
-          return Promise.resolve();
+          // Có thể await thẳng, hoặc nối `.returning()` như `completeIqcAfterSupplierReturn`.
+          return Object.assign(Promise.resolve(), {
+            returning: () => Promise.resolve([{ id: iqcId }]),
+          });
         },
       }),
     })),
@@ -230,7 +233,10 @@ describe('completeIqcAfterSupplierReturn', () => {
     expect(updates[0].set).toEqual({
       status: QualityInspectionStatus.COMPLETED,
     });
-    expect(sqlParamsOf(updates[0].where).params).toEqual([iqcId]);
+    expect(sqlParamsOf(updates[0].where).params).toEqual([
+      iqcId,
+      QualityInspectionStatus.IN_PROGRESS,
+    ]);
   });
 
   it('does not record a new attempt or evidence for the completion', async () => {

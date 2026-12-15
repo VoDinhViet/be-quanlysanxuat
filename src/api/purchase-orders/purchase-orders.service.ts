@@ -596,10 +596,12 @@ export class PurchaseOrdersService {
     }
 
     if (hasFields(reqDto)) {
-      await this.db
+      const updated = await this.db
         .update(purchaseOrders)
         .set(reqDto)
-        .where(eq(purchaseOrders.id, purchaseOrderId));
+        .where(this.pendingConfirmationOrder(purchaseOrderId))
+        .returning({ id: purchaseOrders.id });
+      this.ensureRowChanged(updated);
     }
   }
 
@@ -691,10 +693,24 @@ export class PurchaseOrdersService {
     }
 
     if (hasFields(reqDto)) {
-      await this.db
+      // Điều kiện trạng thái PO nằm ngay trong câu UPDATE: PO vừa được xác nhận hay huỷ xen giữa
+      // lượt kiểm ở đầu hàm và lượt ghi này thì không còn dòng nào khớp.
+      const updated = await this.db
         .update(purchaseOrderItems)
         .set(reqDto)
-        .where(eq(purchaseOrderItems.id, purchaseOrderItemId));
+        .where(
+          and(
+            eq(purchaseOrderItems.id, purchaseOrderItemId),
+            exists(
+              this.db
+                .select({ one: sql`1` })
+                .from(purchaseOrders)
+                .where(this.pendingConfirmationOrder(purchaseOrderId)),
+            ),
+          ),
+        )
+        .returning({ id: purchaseOrderItems.id });
+      this.ensureRowChanged(updated);
     }
   }
 
@@ -732,7 +748,9 @@ export class PurchaseOrdersService {
       throw new AppException(ErrorCode.E135, HttpStatus.BAD_REQUEST);
     }
 
-    await this.db
+    // Hai lượt xác nhận (hoặc xác nhận và huỷ) gần như đồng thời cùng qua lượt kiểm ở đầu hàm; chỉ
+    // một lượt khớp `PENDING_CONFIRMATION` ở đây, lượt còn lại nhận `E122`.
+    const confirmed = await this.db
       .update(purchaseOrders)
       .set({
         status: PurchaseOrderStatus.ORDERED,
@@ -740,7 +758,9 @@ export class PurchaseOrdersService {
         orderedAt: new Date(),
         assignedUserId: sql`COALESCE(${purchaseOrders.assignedUserId}, ${userId})`,
       })
-      .where(eq(purchaseOrders.id, purchaseOrderId));
+      .where(this.pendingConfirmationOrder(purchaseOrderId))
+      .returning({ id: purchaseOrders.id });
+    this.ensureRowChanged(confirmed);
   }
 
   async cancelPurchaseOrder(
@@ -757,7 +777,9 @@ export class PurchaseOrdersService {
     await this.db.transaction(async (tx) => {
       await this.cancelLinkedDocuments(tx, order, userId);
 
-      await tx
+      // Lượt huỷ thứ hai khi lượt đầu chưa commit chờ khoá dòng, rồi không còn dòng nào khớp:
+      // ném `E122` làm rollback cả phần dọn chứng từ liên quan ở trên.
+      const cancelled = await tx
         .update(purchaseOrders)
         .set({
           status: PurchaseOrderStatus.CANCELLED,
@@ -765,7 +787,14 @@ export class PurchaseOrdersService {
           cancelledAt: new Date(),
           cancellationReason: reqDto.reason,
         })
-        .where(eq(purchaseOrders.id, purchaseOrderId));
+        .where(
+          and(
+            eq(purchaseOrders.id, purchaseOrderId),
+            ne(purchaseOrders.status, PurchaseOrderStatus.CANCELLED),
+          ),
+        )
+        .returning({ id: purchaseOrders.id });
+      this.ensureRowChanged(cancelled);
 
       await this.settleQuotationAfterCancel(tx, order, reqDto, userId);
     });
@@ -1121,6 +1150,21 @@ export class PurchaseOrdersService {
           ]),
         ),
       );
+  }
+
+  /** Điều kiện của mọi lệnh ghi chỉ hợp lệ khi PO còn chờ xác nhận. */
+  private pendingConfirmationOrder(purchaseOrderId: string) {
+    return and(
+      eq(purchaseOrders.id, purchaseOrderId),
+      eq(purchaseOrders.status, PurchaseOrderStatus.PENDING_CONFIRMATION),
+    );
+  }
+
+  /** Lệnh ghi có điều kiện trạng thái không khớp dòng nào: PO đổi trạng thái sau lượt kiểm đầu hàm. */
+  private ensureRowChanged(rows: unknown[]): void {
+    if (!rows.length) {
+      throw new AppException(ErrorCode.E122, HttpStatus.CONFLICT);
+    }
   }
 
   private async ensurePurchaseOrderPendingConfirmation(

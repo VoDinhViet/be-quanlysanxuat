@@ -30,12 +30,17 @@ describe('RolesService', () => {
     };
     insert: Mock;
     update: Mock;
+    select: Mock;
   };
   let permissionsService: { getPermissionCodes: Mock };
 
   beforeEach(async () => {
     insertedValues = vi.fn().mockResolvedValue(undefined);
-    updatedValues = vi.fn(() => ({ where: vi.fn() }));
+    updatedValues = vi.fn(() => ({
+      where: vi.fn(() => ({
+        returning: vi.fn().mockResolvedValue([{ id: roleId }]),
+      })),
+    }));
     mockDb = {
       query: {
         roles: { findFirst: vi.fn(), findMany: vi.fn() },
@@ -43,6 +48,8 @@ describe('RolesService', () => {
       },
       insert: vi.fn(() => ({ values: insertedValues })),
       update: vi.fn(() => ({ set: updatedValues })),
+      // Truy vấn con `NOT EXISTS` của `deleteRole` chỉ được dựng, không chạy riêng.
+      select: vi.fn(() => ({ from: () => ({ where: () => ({}) }) })),
     };
     permissionsService = { getPermissionCodes: vi.fn() };
 

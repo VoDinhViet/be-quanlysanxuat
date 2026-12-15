@@ -769,7 +769,8 @@ export class PurchaseQuotationsService {
       PurchaseQuotationStatus.PENDING_APPROVAL,
     );
 
-    await this.db
+    // Trạng thái nằm trong câu UPDATE: duyệt hoặc từ chối đồng thời chỉ một lượt thắng, lượt kia `E118`.
+    const rejected = await this.db
       .update(purchaseQuotations)
       .set({
         status: PurchaseQuotationStatus.REJECTED,
@@ -777,7 +778,19 @@ export class PurchaseQuotationsService {
         cancelledAt: new Date(),
         cancellationReason: reqDto.reason,
       })
-      .where(eq(purchaseQuotations.id, quotationId));
+      .where(
+        and(
+          eq(purchaseQuotations.id, quotationId),
+          eq(
+            purchaseQuotations.status,
+            PurchaseQuotationStatus.PENDING_APPROVAL,
+          ),
+        ),
+      )
+      .returning({ id: purchaseQuotations.id });
+    if (!rejected.length) {
+      throw new AppException(ErrorCode.E118, HttpStatus.CONFLICT);
+    }
   }
 
   /** Huỷ RFQ đã duyệt (APPROVED → CANCELLED, terminal): xoá PO chờ xác nhận đã sinh và nhả số lượng
@@ -805,7 +818,8 @@ export class PurchaseQuotationsService {
         tx,
         quotationId,
       );
-      await tx
+      // `E118` làm rollback cả việc xoá PO chờ xác nhận ở trên khi RFQ đã đổi trạng thái xen giữa.
+      const cancelled = await tx
         .update(purchaseQuotations)
         .set({
           status: PurchaseQuotationStatus.CANCELLED,
@@ -813,7 +827,16 @@ export class PurchaseQuotationsService {
           cancelledAt: new Date(),
           cancellationReason: reqDto.reason,
         })
-        .where(eq(purchaseQuotations.id, quotationId));
+        .where(
+          and(
+            eq(purchaseQuotations.id, quotationId),
+            eq(purchaseQuotations.status, PurchaseQuotationStatus.APPROVED),
+          ),
+        )
+        .returning({ id: purchaseQuotations.id });
+      if (!cancelled.length) {
+        throw new AppException(ErrorCode.E118, HttpStatus.CONFLICT);
+      }
     });
   }
 

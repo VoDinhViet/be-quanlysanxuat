@@ -104,7 +104,7 @@ describe('PurchaseOrdersService reads and edits', () => {
     findPurchaseOrderItems = vi.fn().mockResolvedValue([]);
     findUser = vi.fn().mockResolvedValue({ id: 'assignee-id' });
     selectBlockers = chainableMock([]);
-    updatedValues = chainableMock(undefined);
+    updatedValues = chainableMock([{ id: purchaseOrderId }]);
     mockDb = {
       query: {
         purchaseOrders: { findFirst: findPurchaseOrder },

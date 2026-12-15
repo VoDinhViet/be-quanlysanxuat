@@ -6,7 +6,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { eq, or } from 'drizzle-orm';
+import { and, eq, isNull, notExists, or, sql } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -19,7 +19,7 @@ import {
 import type { PermissionCode } from '../../constants/permission.constant.js';
 import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
-import { roles } from '../../database/schemas/index.js';
+import { credentials, roles } from '../../database/schemas/index.js';
 import type { RoleSelect } from '../../database/schemas/identity-access/roles.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
@@ -140,10 +140,30 @@ export class RolesService implements OnModuleInit {
     this.ensureRoleNotSystem(role);
     await this.ensureRoleNotInUse(roleId);
 
-    await this.db
+    // Kiểm "chưa ai dùng" và xoá mềm trong cùng một câu UPDATE: gán role cho người dùng xen giữa
+    // lượt kiểm ở trên và lượt ghi này vẫn bị chặn. Không dòng nào khớp = vừa có người được gán.
+    const deleted = await this.db
       .update(roles)
       .set({ deletedAt: new Date() })
-      .where(eq(roles.id, roleId));
+      .where(
+        and(
+          eq(roles.id, roleId),
+          isNull(roles.deletedAt),
+          notExists(
+            this.db
+              .select({ one: sql`1` })
+              .from(credentials)
+              .where(eq(credentials.roleId, roles.id)),
+          ),
+        ),
+      )
+      .returning({ id: roles.id });
+    if (!deleted.length) {
+      // Role đã bị xoá bởi lượt khác (`E027`), hoặc vừa có người được gán (`E029`).
+      await this.ensureRoleExists(roleId);
+      await this.ensureRoleNotInUse(roleId);
+      throw new AppException(ErrorCode.E029, HttpStatus.CONFLICT);
+    }
   }
 
   private async ensureRoleExists(roleId: string): Promise<RoleSelect> {

@@ -52,10 +52,21 @@ export async function completeIqcAfterSupplierReturn(
     throw new AppException(ErrorCode.E164, HttpStatus.CONFLICT);
   }
 
-  await tx
+  // Trạng thái nằm trong câu UPDATE: `confirmIqc` chạy đồng thời đã chuyển phiếu khỏi `IN_PROGRESS`
+  // sau lượt đọc ở trên thì không còn dòng nào khớp, và `E164` rollback cả việc trừ tồn của phiếu trả.
+  const completed = await tx
     .update(qualityInspections)
     .set({ status: QualityInspectionStatus.COMPLETED })
-    .where(eq(qualityInspections.id, iqcId));
+    .where(
+      and(
+        eq(qualityInspections.id, iqcId),
+        eq(qualityInspections.status, QualityInspectionStatus.IN_PROGRESS),
+      ),
+    )
+    .returning({ id: qualityInspections.id });
+  if (!completed.length) {
+    throw new AppException(ErrorCode.E164, HttpStatus.CONFLICT);
+  }
 
   await syncReceiptIqcStatus(tx, inspection);
 
