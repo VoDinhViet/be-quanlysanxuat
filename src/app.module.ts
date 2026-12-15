@@ -1,3 +1,4 @@
+import { AuthenticationGuard } from '@nestjs/authentication';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -10,7 +11,6 @@ import { getEnvFilePaths } from './config/env-files';
 import { BomSuppliesModule } from './api/bom-supplies/bom-supplies.module';
 import { BomOperationsModule } from './api/bom-operations/bom-operations.module';
 import { BomsModule } from './api/boms/boms.module';
-import { JwtAuthGuard } from './api/auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from './api/auth/guards/permissions.guard';
 import { RolesModule } from './api/roles/roles.module';
 import { SupplierGroupsModule } from './api/supplier-groups/supplier-groups.module';
@@ -158,10 +158,10 @@ import { UsersModule } from './api/users/users.module';
   controllers: [AppController],
   providers: [
     AppService,
-    // Global secure-by-default: every route requires a valid session (JwtAuthGuard) and, when
-    // it declares @Permissions(...), the matching permission (PermissionsGuard). @Public() /
-    // @ApiPublic() opts a route out. Order matters — auth runs before authorization.
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // Mặc định mọi route phải đăng nhập (`AuthenticationGuard`) rồi mới kiểm quyền
+    // (`PermissionsGuard`); `@Public()` mở route. Đăng ký tay tại đây (`globalGuard: false` ở
+    // `AuthModule`) để xác thực luôn chạy trước phân quyền, không phụ thuộc thứ tự quét module.
+    { provide: APP_GUARD, useExisting: AuthenticationGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })

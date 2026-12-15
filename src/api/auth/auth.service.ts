@@ -1,48 +1,36 @@
 import { randomUUID } from 'crypto';
 
-import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { type TokenPair, TokenService } from '@nestjs/authentication';
 import {
   HttpStatus,
   Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import { compare } from 'bcryptjs';
-import type { Cache } from 'cache-manager';
 import { plainToInstance } from 'class-transformer';
-import { eq, sql } from 'drizzle-orm';
-import ms from 'ms';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { AllConfigType } from '../../config/config.type';
-import { CacheKey } from '../../constants/cache.constant';
 import { ErrorCode } from '../../constants/error-code.constant';
 import { DRIZZLE } from '../../database/database.module';
 import type { Database } from '../../database/database.type';
-import { credentials, UserStatus } from '../../database/schemas';
+import { authSessions, credentials, UserStatus } from '../../database/schemas';
 import { AppException } from '../../exceptions/app.exception';
-import { createCacheKey } from '../../utils/cache';
 import { LoginReqDto } from './dto/login.req.dto';
 import { LoginResDto } from './dto/login.res.dto';
 import { RefreshTokenReqDto } from './dto/refresh-token.req.dto';
 import { JwtPayloadType } from './types/jwt-payload.type';
-import { RefreshTokenPayloadType } from './types/refresh-token-payload.type';
 
-type StoredSession = {
-  credentialId: string;
-  hash: string;
-  // Phiên tạo trước khi có mốc này không có `expiresAt`.
-  expiresAt?: number;
-};
+// Hash bcrypt cost 10 (như mọi credential hiện có) của một mật khẩu bỏ đi, để so sánh khi không có
+// tài khoản: thời gian phản hồi của username không tồn tại và của sai mật khẩu phải như nhau.
+const DUMMY_PASSWORD_HASH =
+  '$2b$10$sDH46QgAGlQvE9T2VwQPrOJ/gE340LF9KWNITu8dW8SrKqOXkhNWm';
 
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
-    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
-    private readonly jwtService: JwtService,
-    private readonly configService: ConfigService<AllConfigType>,
+    private readonly tokenService: TokenService,
   ) {}
 
   async login(reqDto: LoginReqDto): Promise<LoginResDto> {
@@ -58,133 +46,73 @@ export class AuthService {
       },
     });
 
-    if (!credential) {
-      throw new AppException(ErrorCode.E004, HttpStatus.UNAUTHORIZED);
-    }
+    const isPasswordValid = await compare(
+      reqDto.password,
+      credential?.password ?? DUMMY_PASSWORD_HASH,
+    );
 
-    const isPasswordValid = await compare(reqDto.password, credential.password);
-
-    if (!isPasswordValid) {
+    if (!credential || !isPasswordValid) {
       throw new AppException(ErrorCode.E004, HttpStatus.UNAUTHORIZED);
     }
 
     await this.ensureCredentialEnabled(credential);
 
-    return this.issueSessionTokens(credential, randomUUID());
-  }
-
-  async refresh(reqDto: RefreshTokenReqDto): Promise<LoginResDto> {
-    const refreshSecret = this.configService.getOrThrow('auth.refreshSecret', {
-      infer: true,
+    const issued = await this.tokenService.issue(credential.id, {
+      claims: { ...this.identityClaims(credential), sid: randomUUID() },
     });
 
-    let refreshPayload: RefreshTokenPayloadType;
-
-    try {
-      refreshPayload = await this.jwtService.verifyAsync(reqDto.refreshToken, {
-        secret: refreshSecret,
-      });
-    } catch {
-      throw new UnauthorizedException();
-    }
-
-    const storedSession = await this.cacheManager.get<StoredSession>(
-      createCacheKey(CacheKey.SESSION_HASH, refreshPayload.sessionId),
-    );
-
-    if (!storedSession || storedSession.hash !== refreshPayload.hash) {
-      throw new UnauthorizedException();
-    }
-
-    const credential = await this.db.query.credentials.findFirst({
-      where: { id: storedSession.credentialId },
-    });
-
-    if (!credential) {
-      throw new UnauthorizedException();
-    }
-
-    await this.ensureCredentialEnabled(credential);
-
-    return this.issueSessionTokens(
-      credential,
-      refreshPayload.sessionId,
-      storedSession.expiresAt,
-    );
-  }
-
-  async logout(payload: JwtPayloadType): Promise<void> {
-    const jwtTokenExpiresIn = this.configService.getOrThrow(
-      'auth.jwtTokenExpiresIn',
-      {
-        infer: true,
-      },
-    );
-    const expiresInMs = ms(jwtTokenExpiresIn);
-
-    await Promise.all([
-      this.cacheManager.set(
-        createCacheKey(CacheKey.SESSION_BLACKLIST, payload.sessionId),
-        true,
-        expiresInMs,
-      ),
-      this.cacheManager.del(
-        createCacheKey(CacheKey.SESSION_HASH, payload.sessionId),
-      ),
-    ]);
+    return this.buildLoginResDto(credential.userId, issued);
   }
 
   /**
-   * Vô hiệu hóa ngay mọi access token đã phát cho một tài khoản vừa bị tắt đăng nhập.
-   *
-   * Rules:
-   * - Chỉ lưu mốc thời gian; `verifyAccessToken` loại token có `iat` trước mốc đó.
-   * - Bật lại tài khoản không cần xóa khóa vì token mới có `iat` sau mốc.
-   * - Khóa hết hạn cùng lúc với access token dài nhất còn sống.
+   * Refresh token dùng một lần; dùng lại token đã dùng thu hồi cả phiên (thư viện ném
+   * `RefreshTokenError`, interceptor của thư viện trả 401). Claims nạp lại từ DB mỗi lần làm mới
+   * và việc tắt tài khoản bị chặn ở đây trước khi token cũ bị đánh dấu đã dùng.
+   */
+  async refresh(reqDto: RefreshTokenReqDto): Promise<LoginResDto> {
+    // Thư viện chỉ trả token; `userId` lấy từ credential đã nạp trong mapper bên dưới.
+    let userId = '';
+    const refreshed = await this.tokenService.refresh(reqDto.refreshToken, {
+      claims: async (currentClaims, credentialId) => {
+        const credential = await this.db.query.credentials.findFirst({
+          where: { id: credentialId },
+        });
+
+        if (!credential) {
+          throw new UnauthorizedException();
+        }
+
+        await this.ensureCredentialEnabled(credential);
+        userId = credential.userId;
+
+        return { ...currentClaims, ...this.identityClaims(credential) };
+      },
+    });
+
+    return this.buildLoginResDto(userId, refreshed);
+  }
+
+  async logout(payload: JwtPayloadType): Promise<void> {
+    await this.db
+      .update(authSessions)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(authSessions.id, payload.sessionId),
+          isNull(authSessions.revokedAt),
+        ),
+      );
+  }
+
+  /**
+   * Vô hiệu hóa ngay mọi phiên của một tài khoản vừa bị tắt đăng nhập hoặc nghỉ việc: access token
+   * mang `sid` của phiên đã thu hồi nên bị từ chối ở request kế tiếp.
    */
   async revokeCredentialSessions(credentialId: string): Promise<void> {
-    const jwtTokenExpiresIn = this.configService.getOrThrow(
-      'auth.jwtTokenExpiresIn',
-      { infer: true },
-    );
-
-    await this.cacheManager.set(
-      createCacheKey(CacheKey.CREDENTIAL_DISABLED, credentialId),
-      Date.now(),
-      ms(jwtTokenExpiresIn),
-    );
+    await this.tokenService.revokeAll(credentialId);
   }
 
-  async verifyAccessToken(token: string): Promise<JwtPayloadType> {
-    let payload: JwtPayloadType;
-
-    try {
-      payload = await this.jwtService.verifyAsync(token);
-    } catch {
-      throw new UnauthorizedException();
-    }
-
-    const isSessionBlacklisted = await this.cacheManager.get<boolean>(
-      createCacheKey(CacheKey.SESSION_BLACKLIST, payload.sessionId),
-    );
-
-    if (isSessionBlacklisted) {
-      throw new UnauthorizedException();
-    }
-
-    // Tài khoản bị tắt đăng nhập: token phát trước mốc tắt mất hiệu lực ngay, không chờ hết hạn.
-    const credentialDisabledAt = await this.cacheManager.get<number>(
-      createCacheKey(CacheKey.CREDENTIAL_DISABLED, payload.sub),
-    );
-
-    if (credentialDisabledAt && payload.iat * 1000 < credentialDisabledAt) {
-      throw new UnauthorizedException();
-    }
-
-    return payload;
-  }
-
-  /** Từ chối đăng nhập và làm mới token bằng E018 khi tài khoản bị tắt hoặc nhân sự nghỉ việc. */
+  /** Từ chối đăng nhập và làm mới token bằng E018 khi tài khoản bị tắt, nhân sự nghỉ việc hoặc đã xoá. */
   private async ensureCredentialEnabled(
     credential: Pick<
       typeof credentials.$inferSelect,
@@ -197,66 +125,31 @@ export class AuthService {
 
     const user = await this.db.query.users.findFirst({
       where: { id: credential.userId },
-      columns: { status: true },
+      columns: { status: true, deletedAt: true },
     });
 
-    if (user?.status === UserStatus.RESIGNED) {
+    if (user?.deletedAt || user?.status === UserStatus.RESIGNED) {
       throw new AppException(ErrorCode.E018, HttpStatus.FORBIDDEN);
     }
   }
 
-  private async issueSessionTokens(
+  private identityClaims(
     credential: Pick<
       typeof credentials.$inferSelect,
-      'id' | 'userId' | 'username' | 'email'
+      'userId' | 'username' | 'email'
     >,
-    sessionId: string,
-    sessionExpiresAt?: number,
-  ): Promise<LoginResDto> {
-    const refreshSecret = this.configService.getOrThrow('auth.refreshSecret', {
-      infer: true,
-    });
-    const refreshTokenExpiresIn = this.configService.getOrThrow(
-      'auth.refreshTokenExpiresIn',
-      {
-        infer: true,
-      },
-    );
-    const hash = randomUUID();
-    // Mốc hết hạn cố định từ lúc đăng nhập: làm mới token không kéo dài phiên. Phiên tạo trước khi
-    // có mốc này (và lúc đăng nhập) tính từ bây giờ.
-    const expiresAt =
-      sessionExpiresAt ?? Date.now() + ms(refreshTokenExpiresIn);
-    const remainingMs = expiresAt - Date.now();
+  ) {
+    return {
+      userId: credential.userId,
+      username: credential.username,
+      email: credential.email,
+    };
+  }
 
-    const [accessToken, refreshToken] = await Promise.all([
-      this.jwtService.signAsync({
-        sub: credential.id,
-        userId: credential.userId,
-        username: credential.username,
-        email: credential.email,
-        sessionId,
-      }),
-      this.jwtService.signAsync(
-        { sessionId, hash },
-        { secret: refreshSecret, expiresIn: Math.floor(remainingMs / 1000) },
-      ),
-    ]);
-
-    await this.cacheManager.set(
-      createCacheKey(CacheKey.SESSION_HASH, sessionId),
-      { credentialId: credential.id, hash, expiresAt },
-      remainingMs,
-    );
-
+  private buildLoginResDto(userId: string, tokens: TokenPair): LoginResDto {
     return plainToInstance(
       LoginResDto,
-      {
-        userId: credential.userId,
-        accessToken,
-        refreshToken,
-        tokenType: 'Bearer',
-      },
+      { ...tokens, userId, tokenType: 'Bearer' },
       { excludeExtraneousValues: true },
     );
   }

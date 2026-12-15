@@ -430,11 +430,14 @@ export class UsersService {
     });
 
     // Thu hồi sau khi commit để rollback không khóa phiên của một credential vẫn đang bật. Nhân sự
-    // nghỉ việc cũng mất access token đang giữ ngay, không chờ hết hạn.
-    if (
-      linkedCredential &&
-      (credential?.credentialEnabled === false || isResigning)
-    ) {
+    // nghỉ việc cũng mất access token đang giữ ngay, không chờ hết hạn. Đổi mật khẩu cũng thu hồi:
+    // mật khẩu cũ có thể đã lộ, phiên của người giữ nó không được sống tiếp.
+    const mustRevokeSessions =
+      credential?.credentialEnabled === false ||
+      isResigning ||
+      newPasswordHash !== null;
+
+    if (linkedCredential && mustRevokeSessions) {
       await this.authService.revokeCredentialSessions(linkedCredential.id);
     }
   }

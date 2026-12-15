@@ -14,7 +14,8 @@ const ONE_MINUTE_MS = 60_000;
 /**
  * MCP server chỉ đọc cho agent chat nội bộ. Mỗi tool là một route GET có sẵn của các module khác,
  * được gọi qua `ModuleRef` nên module này không phải import từng module nghiệp vụ.
- * `ThrottlerGuard` chỉ gắn bằng `@UseGuards` ở `McpController`, không phải guard toàn cục.
+ * `ThrottlerModule` toàn cục nằm ở đây; `ThrottlerGuard` không phải guard toàn cục, chỉ gắn bằng
+ * `@UseGuards` ở `McpController` và `AuthController.login`.
  */
 @Module({
   imports: [

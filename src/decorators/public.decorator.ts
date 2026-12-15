@@ -1,9 +1,14 @@
-import { SetMetadata } from '@nestjs/common';
+import { Public as AuthenticationPublic } from '@nestjs/authentication';
+import { applyDecorators, SetMetadata } from '@nestjs/common';
 
 export const IS_PUBLIC_KEY = 'isPublic';
 
 /**
- * Decorator to mark a route as public (no authentication required).
+ * Đánh dấu route công khai, không cần đăng nhập.
+ *
+ * Rules:
+ * - Gắn cả metadata của thư viện (`AuthenticationGuard` bỏ qua route) lẫn `IS_PUBLIC_KEY`
+ *   (`PermissionsGuard` và các spec ghim quyền đọc khoá này).
  *
  * @example
  * ```ts
@@ -14,4 +19,5 @@ export const IS_PUBLIC_KEY = 'isPublic';
  * }
  * ```
  */
-export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+export const Public = () =>
+  applyDecorators(SetMetadata(IS_PUBLIC_KEY, true), AuthenticationPublic());

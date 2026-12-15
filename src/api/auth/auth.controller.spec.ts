@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator';
 import { AuthController } from './auth.controller';
@@ -17,7 +18,10 @@ describe('AuthController', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [AuthController],
       providers: [{ provide: AuthService, useValue: authService }],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     controller = moduleRef.get(AuthController);
   });
 

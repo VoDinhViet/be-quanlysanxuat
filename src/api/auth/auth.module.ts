@@ -1,30 +1,49 @@
+import { AuthenticationModule } from '@nestjs/authentication';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
 
 import { AllConfigType } from '../../config/config.type';
+import { AuthSessionsCleanupService } from './auth-sessions-cleanup.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
+import { JwtAuthProvider } from './jwt-auth.provider';
 import { PermissionsService } from './permissions.service';
+import { RefreshTokenRepository } from './refresh-token.repository';
 
 @Module({
   imports: [
-    JwtModule.registerAsync({
+    AuthenticationModule.forRootAsync({
+      // `AuthenticationGuard` được đăng ký thủ công ở `AppModule`, xem comment ở đó.
+      globalGuard: false,
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<AllConfigType>) => ({
-        secret: configService.getOrThrow('auth.jwtSecret', { infer: true }),
-        signOptions: {
-          expiresIn: configService.getOrThrow('auth.jwtTokenExpiresIn', {
-            infer: true,
-          }),
-        },
-      }),
+      useFactory: (configService: ConfigService<AllConfigType>) => {
+        const sessionTtl = configService.getOrThrow(
+          'auth.refreshTokenExpiresIn',
+          { infer: true },
+        );
+
+        return {
+          accessToken: {
+            key: configService.getOrThrow('auth.jwtSecret', { infer: true }),
+            ttl: configService.getOrThrow('auth.jwtTokenExpiresIn', {
+              infer: true,
+            }),
+          },
+          refreshToken: { ttl: sessionTtl, absoluteTtl: sessionTtl },
+        };
+      },
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PermissionsService, JwtAuthGuard, PermissionsGuard],
-  exports: [AuthService, PermissionsService, JwtAuthGuard, PermissionsGuard],
+  providers: [
+    AuthService,
+    PermissionsService,
+    PermissionsGuard,
+    JwtAuthProvider,
+    RefreshTokenRepository,
+    AuthSessionsCleanupService,
+  ],
+  exports: [AuthService, PermissionsService, PermissionsGuard],
 })
 export class AuthModule {}

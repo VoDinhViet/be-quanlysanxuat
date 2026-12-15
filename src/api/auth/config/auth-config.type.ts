@@ -1,8 +1,8 @@
-import type { StringValue } from 'ms';
+import type { Duration } from '@nestjs/authentication';
 
 export type AuthConfig = {
   jwtSecret: string;
-  jwtTokenExpiresIn: StringValue;
-  refreshSecret: string;
-  refreshTokenExpiresIn: StringValue;
+  jwtTokenExpiresIn: Duration;
+  // Hạn tuyệt đối của một phiên đăng nhập, tính từ lúc đăng nhập.
+  refreshTokenExpiresIn: Duration;
 };

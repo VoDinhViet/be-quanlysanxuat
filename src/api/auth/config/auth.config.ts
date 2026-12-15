@@ -1,23 +1,27 @@
+import type { Duration } from '@nestjs/authentication';
 import { registerAs } from '@nestjs/config';
-import { IsOptional, IsString } from 'class-validator';
-import type { StringValue } from 'ms';
+import { IsOptional, IsString, Matches, MinLength } from 'class-validator';
 
 import validateConfig from '../../../utils/validate-config';
 import { AuthConfig } from './auth-config.type';
 
+// Dạng hạn `@nestjs/authentication` chấp nhận, ví dụ `15m`, `7d`.
+const DURATION_PATTERN = /^[1-9]\d*(ms|s|m|h|d|w)$/;
+
 class EnvironmentVariablesValidator {
+  // Khoá ký HS256 của access token; thư viện từ chối khoá ngắn hơn 32 byte.
   @IsString()
+  @MinLength(32)
   AUTH_JWT_SECRET!: string;
 
   @IsString()
   @IsOptional()
+  @Matches(DURATION_PATTERN)
   AUTH_JWT_TOKEN_EXPIRES_IN?: string;
 
   @IsString()
-  AUTH_REFRESH_SECRET!: string;
-
-  @IsString()
   @IsOptional()
+  @Matches(DURATION_PATTERN)
   AUTH_REFRESH_TOKEN_EXPIRES_IN?: string;
 }
 
@@ -27,9 +31,8 @@ export default registerAs<AuthConfig>('auth', () => {
   return {
     jwtSecret: process.env.AUTH_JWT_SECRET!,
     jwtTokenExpiresIn: (process.env.AUTH_JWT_TOKEN_EXPIRES_IN ||
-      '7d') as StringValue,
-    refreshSecret: process.env.AUTH_REFRESH_SECRET!,
+      '15m') as Duration,
     refreshTokenExpiresIn: (process.env.AUTH_REFRESH_TOKEN_EXPIRES_IN ||
-      '7d') as StringValue,
+      '7d') as Duration,
   };
 });

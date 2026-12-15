@@ -1,5 +1,6 @@
-import { Body, Controller, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { CurrentUser } from '../../decorators/current-user.decorator';
 import { ApiAuth, ApiPublic } from '../../decorators/http.decorators';
@@ -9,12 +10,34 @@ import { LoginResDto } from './dto/login.res.dto';
 import { RefreshTokenReqDto } from './dto/refresh-token.req.dto';
 import type { JwtPayloadType } from './types/jwt-payload.type';
 
+const LOGIN_ATTEMPT_LIMIT = 10;
+const LOGIN_ATTEMPT_WINDOW_MS = 5 * 60_000;
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  /**
+   * Giới hạn theo tài khoản đang bị thử, không theo IP: FE gọi từ server SSR nên BE thấy mọi người
+   * dùng cùng một IP. `ThrottlerModule` toàn cục được đăng ký ở `McpModule`.
+   * `refresh` không giới hạn vì refresh token là chuỗi ngẫu nhiên, dùng một lần, không đoán được.
+   */
   @Post('login')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: {
+      limit: LOGIN_ATTEMPT_LIMIT,
+      ttl: LOGIN_ATTEMPT_WINDOW_MS,
+      getTracker: (req: { body?: { identifier?: unknown }; ip?: string }) => {
+        const identifier = req.body?.identifier;
+        const account =
+          typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
+
+        return account || (req.ip ?? 'unknown');
+      },
+    },
+  })
   @ApiPublic({
     type: LoginResDto,
     summary: 'Đăng nhập bằng username hoặc email',
@@ -36,7 +59,7 @@ export class AuthController {
 
   @Post('logout')
   @ApiAuth({
-    summary: 'Đăng xuất (blacklist token hiện tại)',
+    summary: 'Đăng xuất (thu hồi phiên hiện tại)',
     statusCode: HttpStatus.NO_CONTENT,
   })
   logout(@CurrentUser() payload: JwtPayloadType): Promise<void> {

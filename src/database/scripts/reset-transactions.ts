@@ -22,6 +22,8 @@ loadEnvFiles();
 const KEEP_TABLES = [
   'users',
   'credentials',
+  'auth_sessions',
+  'refresh_tokens',
   'roles',
   'departments',
   'positions',

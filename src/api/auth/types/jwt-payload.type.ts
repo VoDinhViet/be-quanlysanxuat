@@ -4,6 +4,4 @@ export type JwtPayloadType = {
   username: string;
   email: string;
   sessionId: string;
-  iat: number;
-  exp: number;
 };
