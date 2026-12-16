@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
 
@@ -6,7 +7,6 @@ import { BomsService } from '../boms/boms.service.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   bomItems,
@@ -21,7 +21,7 @@ import { GetBomSuppliesReqDto } from './dto/get-bom-supplies.req.dto.js';
 @Injectable()
 export class BomSuppliesService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly bomsService: BomsService,
   ) {}
 

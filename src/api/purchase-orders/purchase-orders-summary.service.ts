@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
@@ -10,7 +11,6 @@ import {
   equalsText,
   TODAY,
 } from '../../common/summary/summary.sql.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
@@ -30,7 +30,7 @@ import { isOpenPurchaseOrder } from './purchase-orders.predicate.js';
 
 @Injectable()
 export class PurchaseOrdersSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   getSupplierValueSummary(
     reqDto: GetPurchaseOrderSupplierValueSummaryReqDto,

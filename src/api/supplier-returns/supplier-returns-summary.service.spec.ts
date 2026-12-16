@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { InventoryDocumentStatus } from '../../database/schemas/index.js';
 import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant.js';
 import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
@@ -39,7 +39,7 @@ describe('SupplierReturnsSummaryService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         SupplierReturnsSummaryService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(SupplierReturnsSummaryService);

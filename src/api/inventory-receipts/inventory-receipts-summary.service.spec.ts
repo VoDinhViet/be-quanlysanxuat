@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import type { Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { ReceiptStockKind } from '../../database/schemas/index.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
@@ -15,7 +15,7 @@ describe('InventoryReceiptsSummaryService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventoryReceiptsSummaryService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(InventoryReceiptsSummaryService);

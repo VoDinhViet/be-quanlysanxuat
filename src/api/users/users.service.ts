@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { hash } from 'bcryptjs';
 import { plainToInstance } from 'class-transformer';
 import {
@@ -30,7 +31,6 @@ import {
   type PermissionCode,
   SUPER_PERMISSION,
 } from '../../constants/permission.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   credentials,
@@ -68,7 +68,7 @@ export class UsersService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly authService: AuthService,
     private readonly permissionsService: PermissionsService,
     private readonly filesService: FilesService,

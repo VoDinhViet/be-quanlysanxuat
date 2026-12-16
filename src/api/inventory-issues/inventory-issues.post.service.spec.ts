@@ -1,9 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   inventoryIssueFiles,
@@ -155,7 +155,7 @@ describe('InventoryIssuesService post and cancel', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventoryIssuesService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryPostingService, useValue: { postDocument } },
         { provide: FilesService, useValue: { linkFiles } },
         { provide: PdfRendererService, useValue: {} },

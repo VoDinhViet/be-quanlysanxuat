@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, count, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -17,7 +18,6 @@ import {
   vnZone,
 } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
@@ -59,7 +59,7 @@ import {
 @Injectable()
 export class InventoryRequisitionsService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly requisitionLinesService: InventoryRequisitionLinesService,
   ) {}
 

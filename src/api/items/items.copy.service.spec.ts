@@ -3,12 +3,12 @@
 import './dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   bomItems,
   bomOperations,
@@ -177,7 +177,7 @@ describe('ItemsService.copyItem', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ItemsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();

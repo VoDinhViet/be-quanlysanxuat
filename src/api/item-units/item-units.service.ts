@@ -1,10 +1,10 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, eq } from 'drizzle-orm';
 
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { itemUnits } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -16,7 +16,7 @@ import { UpdateItemUnitReqDto } from './dto/update-item-unit.req.dto.js';
  * tính toán. */
 @Injectable()
 export class ItemUnitsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getItemUnits(itemId: string): Promise<ItemUnitResDto[]> {
     await this.ensureItemExists(itemId);

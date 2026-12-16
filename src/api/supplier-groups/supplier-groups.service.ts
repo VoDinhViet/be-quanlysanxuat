@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { count, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -6,7 +7,6 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { supplierGroups } from '../../database/schemas/index.js';
 import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto.js';
@@ -14,7 +14,7 @@ import { SupplierGroupResDto } from './dto/supplier-group.res.dto.js';
 
 @Injectable()
 export class SupplierGroupsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getSupplierGroups(
     reqDto: GetSupplierGroupsReqDto,

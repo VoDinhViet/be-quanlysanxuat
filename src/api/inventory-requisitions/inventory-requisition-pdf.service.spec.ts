@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { formatQuantity } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { InventoryRequisitionType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
@@ -69,7 +69,7 @@ describe('InventoryRequisitionPdfService', () => {
       providers: [
         InventoryRequisitionPdfService,
         {
-          provide: DRIZZLE,
+          provide: getDrizzleToken(),
           useValue: {
             query: { inventoryRequisitions: { findFirst: findRequisition } },
             select: selectMock,

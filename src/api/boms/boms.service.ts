@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   asc,
@@ -13,7 +14,6 @@ import {
 import { groupBy } from '../../common/utils/array.js';
 import { hasFields } from '../../common/utils/object.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   bomItems,
@@ -53,7 +53,7 @@ import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto.js';
 @Injectable()
 export class BomsService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
     private readonly unitsService: UnitsService,
   ) {}

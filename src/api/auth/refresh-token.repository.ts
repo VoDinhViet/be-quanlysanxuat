@@ -3,10 +3,10 @@ import {
   type RefreshTokenRecord,
   type RefreshTokenStore,
 } from '@nestjs/authentication';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { authSessions, refreshTokens } from '../../database/schemas/index.js';
 
@@ -23,7 +23,7 @@ import { authSessions, refreshTokens } from '../../database/schemas/index.js';
 @Injectable()
 export class RefreshTokenRepository implements RefreshTokenStore {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     storage: AuthenticationStorage,
   ) {
     storage.registerSource({ refreshTokens: this });

@@ -1,9 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { PositionsService } from './positions.service.js';
 
 const positionId = 'position-id';
@@ -48,7 +48,10 @@ describe('PositionsService', () => {
     };
 
     const moduleRef = await Test.createTestingModule({
-      providers: [PositionsService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        PositionsService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = moduleRef.get(PositionsService);
   });

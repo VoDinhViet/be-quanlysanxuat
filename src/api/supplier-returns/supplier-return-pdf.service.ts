@@ -1,10 +1,10 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { format } from 'date-fns';
 
 import { vnZone } from '../../common/utils/time.js';
 import { formatQuantity } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import {
@@ -17,7 +17,7 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 @Injectable()
 export class SupplierReturnPdfService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 

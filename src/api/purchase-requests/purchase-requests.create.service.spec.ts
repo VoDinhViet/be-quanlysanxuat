@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
@@ -7,7 +8,6 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   ItemType,
   PurchaseRequestStatus,
@@ -116,7 +116,7 @@ describe('PurchaseRequestsService creating', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PurchaseRequestsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PdfRendererService, useValue: { render: vi.fn() } },
       ],
     }).compile();

@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -7,7 +8,6 @@ import { hasFields } from '../../common/utils/object.js';
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   items,
@@ -23,7 +23,7 @@ import { UpdateUnitReqDto } from './dto/update-unit.req.dto.js';
 
 @Injectable()
 export class UnitsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getUnits(reqDto: GetUnitsReqDto): Promise<UnitResDto[]> {
     const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;

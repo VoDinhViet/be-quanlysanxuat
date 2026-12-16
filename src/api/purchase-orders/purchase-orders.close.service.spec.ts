@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   purchaseOrderItems,
   purchaseOrders,
@@ -104,7 +104,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PurchaseOrdersService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PaymentRequestsService, useValue: paymentRequestsService },
       ],
     }).compile();

@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
 
@@ -45,7 +45,7 @@ describe('PaymentRequestsSummaryService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PaymentRequestsSummaryService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(PaymentRequestsSummaryService);

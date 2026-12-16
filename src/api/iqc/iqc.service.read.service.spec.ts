@@ -1,12 +1,12 @@
 import '../items/dto/item-ref.res.dto.js';
 
 import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcResult,
   QualityEvidenceKind,
@@ -66,7 +66,7 @@ describe('IqcService read', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         IqcService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: {} },
         { provide: SupplierReturnsService, useValue: {} },
       ],

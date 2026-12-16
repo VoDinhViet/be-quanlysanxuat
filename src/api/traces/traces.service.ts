@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { inArray } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   purchaseOrders,
@@ -46,7 +46,7 @@ import {
 
 @Injectable()
 export class TracesService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   traceOrder(orderCode: string): Promise<TraceStepNode[]> {
     return this.readSnapshot((tx) => this.collectOrderTrace(tx, orderCode));

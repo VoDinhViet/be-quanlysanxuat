@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { addDays, format } from 'date-fns';
 import {
@@ -31,7 +32,6 @@ import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
 import { formatQuantity } from '../../common/utils/vnd.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
@@ -182,7 +182,7 @@ export class InventoryReceiptsService {
   private static readonly CONFIRMED_STATUSES = CONFIRMED_RECEIPT_STATUSES;
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
     private readonly inventoryPostingService: InventoryPostingService,
     private readonly iqcService: IqcService,

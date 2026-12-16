@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { format } from 'date-fns';
 import { asc, desc, eq, getTableColumns } from 'drizzle-orm';
 
@@ -6,7 +7,6 @@ import { vnZone } from '../../common/utils/time.js';
 import { formatQuantity, formatVnd } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   items,
@@ -29,7 +29,7 @@ import { calculatePurchaseOrderAmounts } from './purchase-orders.query.js';
 @Injectable()
 export class PurchaseOrderPdfService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 

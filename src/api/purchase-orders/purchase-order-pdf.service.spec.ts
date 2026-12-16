@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { formatQuantity, formatVnd } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { PaymentTerm } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -90,7 +90,7 @@ describe('PurchaseOrderPdfService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PurchaseOrderPdfService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PdfRendererService, useValue: { render: renderPdf } },
       ],
     }).compile();

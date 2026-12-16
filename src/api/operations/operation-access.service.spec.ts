@@ -1,9 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
@@ -29,7 +29,7 @@ describe('OperationAccessService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         OperationAccessService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PermissionsService, useValue: permissionsService },
       ],
     }).compile();

@@ -6,11 +6,11 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import type { Cache } from 'cache-manager';
 import type { Request } from 'express';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import type { UploadType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -42,7 +42,7 @@ export const uploadTicketCacheKey = (ticket: string): string =>
 @Injectable()
 export class UploadTicketGuard implements CanActivate {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 

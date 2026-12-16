@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { vnToday } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   OperationType,
   productionJobOperationReportFiles,
@@ -161,7 +161,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductionExecutionService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: filesService },
         { provide: OperationAccessService, useValue: operationAccess },
         { provide: ProductionJobsService, useValue: {} },

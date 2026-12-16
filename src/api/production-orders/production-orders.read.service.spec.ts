@@ -1,10 +1,10 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { EXPORT_ROW_LIMIT, XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   ProductionOrderLogAction,
   ProductionOrderSourceType,
@@ -63,7 +63,7 @@ describe('ProductionOrdersService read flows', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductionOrdersService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryService, useValue: {} },
         { provide: ProductionJobsService, useValue: {} },
         { provide: FilesService, useValue: {} },

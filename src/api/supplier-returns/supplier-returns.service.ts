@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -12,7 +13,6 @@ import {
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { vnZone } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
@@ -45,7 +45,7 @@ import { SupplierReturnResDto } from './dto/supplier-return.res.dto.js';
 @Injectable()
 export class SupplierReturnsService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly inventoryPostingService: InventoryPostingService,
     private readonly filesService: FilesService,
   ) {}

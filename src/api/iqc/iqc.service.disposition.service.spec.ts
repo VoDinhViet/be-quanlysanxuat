@@ -1,10 +1,10 @@
 import '../items/dto/item-ref.res.dto.js';
 
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi, type Mock } from 'vitest';
 
 import { vnToday } from '../../common/utils/time.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcDisposition,
   IqcResult,
@@ -147,7 +147,7 @@ describe('IqcService confirmIqc downstream effects', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         IqcService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         {
           provide: FilesService,
           useValue: { linkFiles: vi.fn().mockResolvedValue(undefined) },

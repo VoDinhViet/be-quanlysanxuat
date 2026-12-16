@@ -1,9 +1,9 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
 import { QueryMockArgs } from '../../test-utils/chainable-mock.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { CountriesService } from './countries.service.js';
 
 describe('CountriesService', () => {
@@ -13,7 +13,10 @@ describe('CountriesService', () => {
   beforeEach(async () => {
     mockDb = { query: { countries: { findMany: vi.fn() } } };
     const moduleRef = await Test.createTestingModule({
-      providers: [CountriesService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        CountriesService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = moduleRef.get(CountriesService);
   });

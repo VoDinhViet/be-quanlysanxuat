@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -32,7 +33,6 @@ import { extractPostgresError } from '../../common/utils/postgres-error.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   bomItems,
@@ -96,7 +96,7 @@ export class ItemsService {
   private static readonly DEFAULT_REVISION = 'R01';
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
   ) {}
 

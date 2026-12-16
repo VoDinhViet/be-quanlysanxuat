@@ -1,10 +1,5 @@
-import {
-  HttpStatus,
-  Inject,
-  Injectable,
-  Logger,
-  StreamableFile,
-} from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { ConfigService } from '@nestjs/config';
 import bwipjs from 'bwip-js';
 import { format } from 'date-fns';
@@ -17,7 +12,6 @@ import { vnZone } from '../../common/utils/time.js';
 import { formatQuantity } from '../../common/utils/vnd.js';
 import { AllConfigType } from '../../config/config.type.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   customers,
@@ -198,7 +192,7 @@ export class ProductionJobPdfService {
   private readonly logger = new Logger(ProductionJobPdfService.name);
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly pdfRendererService: PdfRendererService,
     private readonly configService: ConfigService<AllConfigType>,
   ) {}

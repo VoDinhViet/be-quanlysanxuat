@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
@@ -10,7 +11,6 @@ import {
   TODAY,
 } from '../../common/summary/summary.sql.js';
 import { vnTimestamp } from '../../common/utils/time.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   paymentRequests,
@@ -32,7 +32,7 @@ const UNPAID_OPEN_STATUSES: PaymentRequestStatus[] = [
 
 @Injectable()
 export class PaymentRequestsSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   getOverduePaymentRequests(
     reqDto: GetOverduePaymentRequestsReqDto,

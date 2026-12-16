@@ -1,9 +1,9 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   operationAssignments,
@@ -19,7 +19,7 @@ import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 @Injectable()
 export class OperationAccessService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly permissionsService: PermissionsService,
   ) {}
 

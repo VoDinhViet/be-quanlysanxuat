@@ -1,4 +1,5 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import ExcelJS from 'exceljs';
 import { sql } from 'drizzle-orm';
@@ -6,7 +7,6 @@ import { vi, type Mock } from 'vitest';
 
 import { EXPORT_ROW_LIMIT, XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { InventoryRequisitionType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -108,7 +108,7 @@ describe('InventorySuppliesService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventorySuppliesService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(InventorySuppliesService);

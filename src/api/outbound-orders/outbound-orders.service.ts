@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import {
@@ -27,7 +28,6 @@ import { hasFields } from '../../common/utils/object.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
@@ -93,7 +93,7 @@ export class OutboundOrdersService {
 
   private static readonly MAX_EXPORT_ROWS = 10_000;
 
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOutboundOrders(
     reqDto: GetOutboundOrdersReqDto,

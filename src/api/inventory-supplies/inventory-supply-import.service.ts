@@ -1,11 +1,11 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   InventoryAdjustmentReason,
@@ -57,7 +57,7 @@ type ResolvedImportRow = {
 @Injectable()
 export class InventorySupplyImportService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly inventoryAdjustmentsService: InventoryAdjustmentsService,
   ) {}
 

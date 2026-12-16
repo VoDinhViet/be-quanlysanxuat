@@ -1,15 +1,7 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
-import {
-  and,
-  count,
-  eq,
-  gte,
-  inArray,
-  lt,
-  notInArray,
-  sum,
-} from 'drizzle-orm';
+import { and, count, eq, gte, inArray, lt, notInArray, sum } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
@@ -22,7 +14,6 @@ import {
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   ncrCostLines,
@@ -82,7 +73,7 @@ function getProcessingQty(ncr: Pick<NcrSelect, 'reworkQty' | 'remakeQty'>) {
 @Injectable()
 export class NcrsService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly productionJobsService: ProductionJobsService,
     private readonly filesService: FilesService,
   ) {}

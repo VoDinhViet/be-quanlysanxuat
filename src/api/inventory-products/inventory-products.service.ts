@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -23,7 +24,6 @@ import {
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   files,
@@ -63,7 +63,7 @@ import {
  * (`docs/CODEMAPS/inventory.md`). */
 @Injectable()
 export class InventoryProductsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   /** Liệt kê mọi thành phẩm ACTIVE, kể cả chưa từng phát sinh kho. Không phân trang `items` rồi
    * tra tồn riêng: filter `status` là giá trị tính nên toàn bộ join + tính toán phải nằm trong một

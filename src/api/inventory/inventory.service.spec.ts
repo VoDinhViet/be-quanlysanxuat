@@ -1,10 +1,10 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryReferenceType,
   InventoryTransactionType,
@@ -75,7 +75,10 @@ describe('InventoryService', () => {
       query: { inventoryTransactions: { findMany: vi.fn() } },
     };
     const moduleRef = await Test.createTestingModule({
-      providers: [InventoryService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        InventoryService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = moduleRef.get(InventoryService);
   });

@@ -1,9 +1,9 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { StockRankingOrder } from './dto/get-stock-ranking.req.dto.js';
 import { InventorySummaryService } from './inventory-summary.service.js';
 
@@ -35,7 +35,7 @@ describe('InventorySummaryService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventorySummaryService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(InventorySummaryService);

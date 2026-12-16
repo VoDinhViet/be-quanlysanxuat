@@ -1,5 +1,6 @@
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { ConfigService } from '@nestjs/config';
 import { StorageDisk, type StoredUpload } from '@nestjs/storage';
 import { Test } from '@nestjs/testing';
@@ -9,7 +10,6 @@ import { Readable } from 'stream';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { FileKind, UploadType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
@@ -138,7 +138,7 @@ describe('FilesService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         FilesService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: StorageDisk, useValue: disk },
         { provide: PermissionsService, useValue: permissionsService },
         { provide: CACHE_MANAGER, useValue: { set: vi.fn() } },

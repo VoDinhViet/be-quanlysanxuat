@@ -1,6 +1,7 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
 import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { getTableName } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
@@ -9,7 +10,6 @@ import { vi } from 'vitest';
 
 import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
 import type { PermissionCode } from '../../constants/permission.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   InventoryRequisitionStatus,
@@ -137,7 +137,7 @@ describe('ReportsService.getPendingApprovals', () => {
     const module = await Test.createTestingModule({
       providers: [
         ReportsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PermissionsService, useValue: permissionsService },
         { provide: OperationAccessService, useValue: operationAccess },
         {

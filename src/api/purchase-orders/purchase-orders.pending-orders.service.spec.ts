@@ -1,11 +1,11 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   purchaseOrderItems,
   purchaseOrders,
@@ -64,7 +64,7 @@ describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PurchaseOrdersService,
-        { provide: DRIZZLE, useValue: {} },
+        { provide: getDrizzleToken(), useValue: {} },
         { provide: PaymentRequestsService, useValue: {} },
       ],
     }).compile();

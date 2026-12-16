@@ -1,6 +1,7 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
 import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
@@ -9,7 +10,6 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   ncrLogs,
   NcrLogAction,
@@ -145,7 +145,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
       providers: [
         NcrsService,
         { provide: FilesService, useValue: {} },
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: ProductionJobsService, useValue: { createJobs } },
       ],
     }).compile();

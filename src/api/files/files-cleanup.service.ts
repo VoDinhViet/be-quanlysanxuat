@@ -1,11 +1,11 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { StorageDisk } from '@nestjs/storage';
 import { and, eq, isNull, lt, or } from 'drizzle-orm';
 
 import { AllConfigType } from '../../config/config.type.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { files } from '../../database/schemas/index.js';
 
@@ -30,7 +30,7 @@ export class FilesCleanupService {
   private readonly logger = new Logger(FilesCleanupService.name);
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly disk: StorageDisk,
     private readonly configService: ConfigService<AllConfigType>,
   ) {}

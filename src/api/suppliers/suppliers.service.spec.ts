@@ -1,11 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { vi, type Mock } from 'vitest';
 
 import { EXPORT_ROW_LIMIT } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   outsourcingOrders,
   outsourcingReceipts,
@@ -153,7 +153,7 @@ describe('SuppliersService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         SuppliersService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles } },
       ],
     }).compile();

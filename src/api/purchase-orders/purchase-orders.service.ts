@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -25,7 +26,6 @@ import {
 import { hasFields } from '../../common/utils/object.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import { vnToday } from '../../common/utils/time.js';
 import {
@@ -94,7 +94,7 @@ type CancellableOrder = {
 @Injectable()
 export class PurchaseOrdersService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly paymentRequestsService: PaymentRequestsService,
   ) {}
 

@@ -10,7 +10,7 @@ paths:
 
 ## Access
 
-- The global `DatabaseModule` provides the database under the `DRIZZLE` token. Schemas are grouped per domain in `src/database/schemas/` (one `index.ts` each, re-exported by `schemas/index.ts`); id and timestamp columns come from `schemas/_shared/columns.ts`. Relations (RQB v2) are in `src/database/relations/`.
+- `DatabaseModule` registers `DrizzleModule.forRootAsync` from `@nestjs/drizzle` (global, closes the connection on shutdown); inject it with `@InjectDrizzle() private readonly db: Database`. Schemas are grouped per domain in `src/database/schemas/` (one `index.ts` each, re-exported by `schemas/index.ts`); id and timestamp columns come from `schemas/_shared/columns.ts`. Relations (RQB v2) are in `src/database/relations/`.
 - `db.query.*` takes the v2 object syntax: `where: { id, deletedAt: { isNull: true } }`, `orderBy: { createdAt: 'desc' }`. A value that may be `undefined` becomes `EmptyFilter` (from `drizzle-orm/relations`), which `undefined` would crash. Filters needing `unaccentILike` or a subquery go in `where: { RAW: (table) => ... }`, using the callback's `table` (RQB aliases the imported one) and returning `EmptyFilter` for "no filter".
 - Existence checks are `ensure<X>Exists(<x>Id)` and uniqueness checks are `validate<X>Uniqueness(code, ignored<X>Id?)`, both through `db.query.*.findFirst({ columns: { id: true }, where })`. Uniqueness builds `where: { code, id: ignored<X>Id ? { ne: ignored<X>Id } : EmptyFilter }` so create and update share it.
 - Soft delete is `deletedAt`; every query that must not see deleted rows filters on it.

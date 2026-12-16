@@ -1,9 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { BomsService } from '../boms/boms.service.js';
@@ -24,7 +24,7 @@ describe('BomSuppliesService.getBomSupplies', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         BomSuppliesService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: BomsService, useValue: bomsService },
       ],
     }).compile();

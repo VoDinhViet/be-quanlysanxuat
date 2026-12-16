@@ -1,8 +1,8 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { lte } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { authSessions } from '../../database/schemas/index.js';
 
@@ -10,7 +10,7 @@ import { authSessions } from '../../database/schemas/index.js';
 export class AuthSessionsCleanupService {
   private readonly logger = new Logger(AuthSessionsCleanupService.name);
 
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   // Refresh token của phiên bị xoá đi theo qua `cascade`.
   @Cron(CronExpression.EVERY_DAY_AT_3AM, { timeZone: 'Asia/Ho_Chi_Minh' })

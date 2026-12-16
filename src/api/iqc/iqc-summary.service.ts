@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
@@ -11,7 +12,6 @@ import {
   whereClause,
 } from '../../common/summary/summary.sql.js';
 import { vnTimestamp } from '../../common/utils/time.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   qualityInspections,
@@ -82,7 +82,7 @@ type InspectionRateRecord = {
 
 @Injectable()
 export class IqcSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getInspectionRate(
     reqDto: GetIqcInspectionRateReqDto,

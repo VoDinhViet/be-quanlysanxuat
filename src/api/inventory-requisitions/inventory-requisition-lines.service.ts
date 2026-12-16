@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -15,7 +16,6 @@ import {
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   files,
@@ -41,7 +41,7 @@ import {
  * See `docs/CODEMAPS/inventory.md`. */
 @Injectable()
 export class InventoryRequisitionLinesService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   /** Tab "Chi tiết vật tư lãnh" của phiếu đã lưu, cùng khuôn `PurchaseRequestsService`
    * (`.select()` thủ công vì mọi cột số đều là cột tính). `bomQuantity`/`issuedQuantity` là `null`

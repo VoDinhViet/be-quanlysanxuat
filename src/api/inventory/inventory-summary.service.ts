@@ -1,11 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
 import { asNumber } from '../../common/summary/summary.sql.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { inventoryBalances, items } from '../../database/schemas/index.js';
 import {
@@ -16,7 +16,7 @@ import { StockRankingResDto } from './dto/stock-ranking.res.dto.js';
 
 @Injectable()
 export class InventorySummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getStockRanking(
     reqDto: GetStockRankingReqDto,

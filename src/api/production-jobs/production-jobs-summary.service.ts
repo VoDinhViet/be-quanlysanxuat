@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -23,7 +24,6 @@ import {
   TODAY,
 } from '../../common/summary/summary.sql.js';
 import { vnTimestamp } from '../../common/utils/time.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   items,
@@ -46,7 +46,7 @@ const INACTIVE_ORDER_STATUSES = [OrderStatus.CANCELLED, OrderStatus.REJECTED];
 
 @Injectable()
 export class ProductionJobsSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getItemSummary(
     reqDto: GetProductionJobItemSummaryReqDto,

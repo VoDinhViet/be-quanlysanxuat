@@ -1,4 +1,5 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
@@ -9,7 +10,6 @@ import {
 } from '../../common/utils/excel.js';
 import { formatQuantity } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   InventoryReceiptType,
@@ -163,7 +163,7 @@ describe('InventoryReceiptsService reading', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventoryReceiptsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: {} },
         { provide: InventoryPostingService, useValue: {} },
         { provide: IqcService, useValue: {} },

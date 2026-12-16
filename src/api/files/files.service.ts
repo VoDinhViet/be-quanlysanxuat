@@ -1,5 +1,6 @@
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { ConfigService } from '@nestjs/config';
 import type { Cache } from 'cache-manager';
 import { plainToInstance } from 'class-transformer';
@@ -11,7 +12,6 @@ import { extractPostgresError } from '../../common/utils/postgres-error.js';
 import { AllConfigType } from '../../config/config.type.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { files, FileSelect, UploadType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -38,7 +38,7 @@ export class FilesService {
   private readonly logger = new Logger(FilesService.name);
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly disk: StorageDisk,
     private readonly configService: ConfigService<AllConfigType>,
     private readonly permissionsService: PermissionsService,

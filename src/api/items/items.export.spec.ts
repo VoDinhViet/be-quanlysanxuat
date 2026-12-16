@@ -3,11 +3,11 @@
 import './dto/item-ref.res.dto.js';
 
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import ExcelJS from 'exceljs';
 import { vi, type Mock } from 'vitest';
 
 import { XLSX_MIME } from '../../common/utils/excel.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { ItemStatus, ItemType } from '../../database/schemas/index.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
@@ -76,7 +76,7 @@ describe('ItemsService.exportItems', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ItemsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();

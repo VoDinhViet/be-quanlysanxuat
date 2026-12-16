@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
@@ -7,7 +8,6 @@ import {
   asText,
   dateRangeAndStatusConditions,
 } from '../../common/summary/summary.sql.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { supplierReturns, suppliers } from '../../database/schemas/index.js';
 import { GetSupplierReturnSummaryReqDto } from './dto/get-supplier-return-summary.req.dto.js';
@@ -16,7 +16,7 @@ import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant.js';
 
 @Injectable()
 export class SupplierReturnsSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   getSummary(
     reqDto: GetSupplierReturnSummaryReqDto,

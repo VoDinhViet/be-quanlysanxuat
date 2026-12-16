@@ -1,10 +1,10 @@
 import { ConfigService } from '@nestjs/config';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { CronExpression } from '@nestjs/schedule';
 import { StorageDisk } from '@nestjs/storage';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { FilesCleanupService } from './files-cleanup.service.js';
 
 const ORPHAN_TTL_SECONDS = 3600;
@@ -31,7 +31,7 @@ describe('FilesCleanupService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         FilesCleanupService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: StorageDisk, useValue: disk },
         { provide: ConfigService, useValue: { getOrThrow } },
       ],

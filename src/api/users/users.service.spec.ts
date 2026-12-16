@@ -1,11 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { compareSync } from 'bcryptjs';
 import { vi, type Mock } from 'vitest';
 
 import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { UserStatus } from '../../database/schemas/index.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { AuthService } from '../auth/auth.service.js';
@@ -90,7 +90,7 @@ describe('UsersService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         UsersService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: AuthService, useValue: authService },
         { provide: PermissionsService, useValue: permissionsService },
         { provide: FilesService, useValue: filesService },

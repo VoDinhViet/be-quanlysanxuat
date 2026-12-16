@@ -1,8 +1,8 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { HealthIndicatorService } from '@nestjs/terminus';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../../database/database.module.js';
 import { DatabaseHealthIndicator } from './database.health.js';
 
 describe('DatabaseHealthIndicator', () => {
@@ -15,7 +15,7 @@ describe('DatabaseHealthIndicator', () => {
       providers: [
         DatabaseHealthIndicator,
         HealthIndicatorService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     indicator = moduleRef.get(DatabaseHealthIndicator);

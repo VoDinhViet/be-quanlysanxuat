@@ -1,5 +1,6 @@
 import { EmptyFilter } from 'drizzle-orm/relations';
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
@@ -7,7 +8,6 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { departments, positions, users } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -18,7 +18,7 @@ import { UpdateDepartmentReqDto } from './dto/update-department.req.dto.js';
 
 @Injectable()
 export class DepartmentsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   /**
    * Phòng ban kèm `positionCount` và `employeeCount`: LEFT JOIN hai subquery đếm theo phòng ban để

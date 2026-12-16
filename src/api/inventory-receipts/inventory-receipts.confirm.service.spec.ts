@@ -1,9 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   inventoryReceipts,
@@ -177,7 +177,7 @@ describe('InventoryReceiptsService confirm', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventoryReceiptsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: {} },
         { provide: InventoryPostingService, useValue: {} },
         {

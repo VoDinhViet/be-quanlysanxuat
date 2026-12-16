@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   customerContacts,
   customers,
@@ -101,7 +101,10 @@ describe('CustomersService', () => {
       ),
     };
     const moduleRef = await Test.createTestingModule({
-      providers: [CustomersService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        CustomersService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = moduleRef.get(CustomersService);
   });

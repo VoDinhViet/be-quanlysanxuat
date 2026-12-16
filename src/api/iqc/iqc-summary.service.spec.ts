@@ -1,9 +1,9 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   QualityInspectionDecision,
   QualityInspectionStatus,
@@ -49,7 +49,10 @@ describe('IqcSummaryService', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     const module = await Test.createTestingModule({
-      providers: [IqcSummaryService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        IqcSummaryService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = module.get(IqcSummaryService);
   });

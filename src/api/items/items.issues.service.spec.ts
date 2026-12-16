@@ -3,11 +3,11 @@
 import './dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { BomType } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
@@ -66,7 +66,7 @@ describe('ItemsService.getItemIssues', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ItemsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();

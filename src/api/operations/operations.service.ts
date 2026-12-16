@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -19,7 +20,6 @@ import { hasFields } from '../../common/utils/object.js';
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   bomOperations,
@@ -49,7 +49,7 @@ import { UpdateOperationReqDto } from './dto/update-operation.req.dto.js';
 export class OperationsService {
   private static readonly OPTIONS_LIMIT = 100;
 
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOperations(
     reqDto: GetOperationsReqDto,

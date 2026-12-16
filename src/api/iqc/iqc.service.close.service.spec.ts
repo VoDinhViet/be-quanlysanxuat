@@ -1,11 +1,11 @@
 import '../items/dto/item-ref.res.dto.js';
 
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   QualityInspectionOriginType,
   QualityInspectionStatus,
@@ -77,7 +77,7 @@ describe('IqcService deleteIqc and updateIqc', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         IqcService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: {} },
         { provide: SupplierReturnsService, useValue: {} },
       ],

@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { mkdir, mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
@@ -6,7 +7,6 @@ import { join } from 'path';
 import { vi, type Mock } from 'vitest';
 
 import { formatQuantity } from '../../common/utils/vnd.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { ProductionJobBomItemType } from '../../database/schemas/index.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -155,7 +155,7 @@ describe('ProductionJobPdfService (stages and BOM outline)', () => {
       providers: [
         ProductionJobPdfService,
         {
-          provide: DRIZZLE,
+          provide: getDrizzleToken(),
           useValue: {
             select: selectMock,
             query: { productionJobLogs: { findFirst: findCreationLog } },

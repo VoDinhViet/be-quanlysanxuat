@@ -1,13 +1,13 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
 import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, type SelectedFields } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { supplierReturns } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
@@ -52,7 +52,7 @@ describe('SupplierReturnsService list filters', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         SupplierReturnsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryPostingService, useValue: {} },
         { provide: FilesService, useValue: {} },
       ],

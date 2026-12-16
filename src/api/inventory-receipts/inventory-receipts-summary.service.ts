@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
@@ -6,7 +7,6 @@ import {
   asText,
   dateRangeConditions,
 } from '../../common/summary/summary.sql.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   inventoryReceipts,
@@ -17,7 +17,7 @@ import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status
 
 @Injectable()
 export class InventoryReceiptsSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getReceiptStatusStats(
     reqDto: GetInventoryReceiptStatusStatsReqDto,

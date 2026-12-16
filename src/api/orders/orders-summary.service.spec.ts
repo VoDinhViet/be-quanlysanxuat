@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
@@ -6,7 +7,6 @@ import { vi } from 'vitest';
 
 import { SummaryMetric } from '../../common/summary/summary.dto.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { OrderStatus } from '../../database/schemas/index.js';
 import { OrderValueGroupBy } from './dto/get-order-value-summary.req.dto.js';
 import { OrdersSummaryService } from './orders-summary.service.js';
@@ -52,7 +52,10 @@ describe('OrdersSummaryService', () => {
       select: vi.fn(() => recordingQuery(storedRows, calls)),
     };
     const moduleRef = await Test.createTestingModule({
-      providers: [OrdersSummaryService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        OrdersSummaryService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = moduleRef.get(OrdersSummaryService);
   });

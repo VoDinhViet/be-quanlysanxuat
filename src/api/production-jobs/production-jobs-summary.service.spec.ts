@@ -1,8 +1,8 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi } from 'vitest';
 
 import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { OperationType } from '../../database/schemas/index.js';
 import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
 import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto.js';
@@ -44,7 +44,7 @@ describe('ProductionJobsSummaryService', () => {
       providers: [
         ProductionJobsSummaryService,
         {
-          provide: DRIZZLE,
+          provide: getDrizzleToken(),
           useValue: { select: vi.fn(() => recordedChain(storedRows, calls)) },
         },
       ],

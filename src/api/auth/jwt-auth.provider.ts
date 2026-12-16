@@ -3,9 +3,9 @@ import {
   JwtBearerProvider,
   type JwtClaims,
 } from '@nestjs/authentication';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { findSessionIdentity } from './session-identity.query.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
@@ -21,7 +21,7 @@ import type { JwtPayloadType } from './types/jwt-payload.type.js';
 @Injectable()
 export class JwtAuthProvider extends JwtBearerProvider<JwtPayloadType> {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     registry: AuthenticationRegistry,
   ) {
     super({ realm: 'qlsx' });

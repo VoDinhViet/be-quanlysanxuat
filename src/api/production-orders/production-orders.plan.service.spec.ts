@@ -1,11 +1,11 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi, type Mock } from 'vitest';
 
 import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   productionOrderItems,
   ProductionOrderLogAction,
@@ -63,7 +63,7 @@ describe('ProductionOrdersService initial plan and seeding', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductionOrdersService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryService, useValue: inventoryService },
         { provide: ProductionJobsService, useValue: {} },
         { provide: FilesService, useValue: {} },

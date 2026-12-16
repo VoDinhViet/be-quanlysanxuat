@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
@@ -7,7 +8,6 @@ import {
   chainableMock,
   QueryMockArgs,
 } from '../../test-utils/chainable-mock.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto.js';
 import { SupplierGroupsService } from './supplier-groups.service.js';
 
@@ -38,7 +38,7 @@ describe('SupplierGroupsService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         SupplierGroupsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(SupplierGroupsService);

@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import postgres from 'postgres';
 import { vi, type Mock } from 'vitest';
@@ -8,7 +9,6 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   PaymentRequestLogAction,
   paymentRequestLogs,
@@ -152,7 +152,7 @@ describe('PaymentRequestsService sync with the purchase order', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PaymentRequestsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();

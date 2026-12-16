@@ -1,11 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
 import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { OutsourcingOrderStatus } from '../../database/schemas/index.js';
 import { OutsourcingOrderSummaryGroupBy } from './dto/get-outsourcing-order-summary.req.dto.js';
 import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.constant.js';
@@ -36,7 +36,7 @@ describe('OutsourcingOrdersSummaryService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         OutsourcingOrdersSummaryService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(OutsourcingOrdersSummaryService);

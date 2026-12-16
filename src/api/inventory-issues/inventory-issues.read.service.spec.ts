@@ -1,4 +1,5 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
@@ -6,7 +7,6 @@ import { vi, type Mock } from 'vitest';
 import { buildXlsxBuffer, EXPORT_ROW_LIMIT } from '../../common/utils/excel.js';
 import { formatQuantity } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   InventoryDocumentStatus,
   InventoryIssueType,
@@ -103,7 +103,7 @@ describe('InventoryIssuesService read and export', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InventoryIssuesService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryPostingService, useValue: {} },
         { provide: FilesService, useValue: {} },
         { provide: PdfRendererService, useValue: { render: renderPdf } },

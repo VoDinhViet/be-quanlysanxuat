@@ -1,10 +1,10 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { TraceStep } from './traces.constant.js';
 import * as itemQuery from './traces.item.query.js';
 import * as orderQuery from './traces.order.query.js';
@@ -84,7 +84,10 @@ describe('TracesService', () => {
     );
 
     const moduleRef = await Test.createTestingModule({
-      providers: [TracesService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        TracesService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = moduleRef.get(TracesService);
   });

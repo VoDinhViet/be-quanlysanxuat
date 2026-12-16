@@ -1,18 +1,13 @@
 import { randomUUID } from 'crypto';
 
 import { type TokenPair, TokenService } from '@nestjs/authentication';
-import {
-  HttpStatus,
-  Inject,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { compare } from 'bcryptjs';
 import { plainToInstance } from 'class-transformer';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   authSessions,
@@ -33,7 +28,7 @@ const DUMMY_PASSWORD_HASH =
 @Injectable()
 export class AuthService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly tokenService: TokenService,
   ) {}
 

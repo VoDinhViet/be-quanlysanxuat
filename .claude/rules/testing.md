@@ -13,7 +13,7 @@ Run them with `pnpm test` (all) or `pnpm test src/api/<domain>` (one folder or f
 ## Layers
 
 - **Controller spec** `<domain>.controller.spec.ts`: `Test.createTestingModule({ controllers: [X], providers: [{ provide: XService, useValue: mock }] })`. Asserts that each handler passes the right arguments (`sub` or `userId`) to the service, and pins `@Permissions` (`PERMISSIONS_KEY`) and `@Public` (`IS_PUBLIC_KEY`) per handler so a permission change fails a test.
-- **Service spec** `<domain>.service.spec.ts`: providers `[XService, { provide: DRIZZLE, useValue: mockDb }, ...mocked deps]`. Asserts business rules: each `ErrorCode` with its HTTP status, the order of checks, what is written (insert, update, soft delete) and what stays unwritten when a check fails. `chainableMock` (`src/test-utils/chainable-mock.ts`) covers `select` chains; `db.query.<table>.findFirst` is a plain `vi.fn()`. A big service gets one spec per flow (`<domain>.<flow>.service.spec.ts`).
+- **Service spec** `<domain>.service.spec.ts`: providers `[XService, { provide: getDrizzleToken(), useValue: mockDb }, ...mocked deps]`. Asserts business rules: each `ErrorCode` with its HTTP status, the order of checks, what is written (insert, update, soft delete) and what stays unwritten when a check fails. `chainableMock` (`src/test-utils/chainable-mock.ts`) covers `select` chains; `db.query.<table>.findFirst` is a plain `vi.fn()`. A big service gets one spec per flow (`<domain>.<flow>.service.spec.ts`).
 - **Pure functions** (`*.query.ts`, `*.export.ts`, calculations) are called directly, without a Nest module.
 
 SQL is not unit-tested by mocking it. Filters, joins, counts and transactions are reported as "needs a database".

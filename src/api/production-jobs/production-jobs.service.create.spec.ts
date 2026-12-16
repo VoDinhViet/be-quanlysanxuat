@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   ProductionJobLogAction,
   productionJobLogs,
@@ -64,7 +64,7 @@ describe('ProductionJobsService createJobs', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductionJobsService,
-        { provide: DRIZZLE, useValue: {} },
+        { provide: getDrizzleToken(), useValue: {} },
         { provide: PurchaseRequestsService, useValue: {} },
         { provide: UsersService, useValue: {} },
         { provide: PdfRendererService, useValue: {} },

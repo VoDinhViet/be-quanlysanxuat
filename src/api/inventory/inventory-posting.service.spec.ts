@@ -1,9 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   inventoryBalances,
   InventoryReferenceType,
@@ -92,7 +92,10 @@ describe('InventoryPostingService', () => {
     };
 
     const moduleRef = await Test.createTestingModule({
-      providers: [InventoryPostingService, { provide: DRIZZLE, useValue: {} }],
+      providers: [
+        InventoryPostingService,
+        { provide: getDrizzleToken(), useValue: {} },
+      ],
     }).compile();
     service = moduleRef.get(InventoryPostingService);
   });

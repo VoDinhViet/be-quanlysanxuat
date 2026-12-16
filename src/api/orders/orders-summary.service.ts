@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -21,7 +22,6 @@ import {
   dateRangeConditions,
   TODAY,
 } from '../../common/summary/summary.sql.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   customers,
@@ -73,7 +73,7 @@ const DUE_DATE_TEXT = asText(orders.dueDate);
 
 @Injectable()
 export class OrdersSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOrderValueSummary(
     reqDto: GetOrderValueSummaryReqDto,

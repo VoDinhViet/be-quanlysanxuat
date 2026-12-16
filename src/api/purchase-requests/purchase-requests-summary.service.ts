@@ -1,9 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
 import { asText, daysSince } from '../../common/summary/summary.sql.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   purchaseOrderItems,
@@ -18,7 +18,7 @@ import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto
 
 @Injectable()
 export class PurchaseRequestsSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   // Dòng đề nghị còn hiệu lực mà chưa nằm trong đơn mua nào chưa huỷ
   getStuckPurchaseRequests(

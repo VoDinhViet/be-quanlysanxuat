@@ -3,6 +3,7 @@
 import './dto/item-ref.res.dto.js';
 
 import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import ExcelJS from 'exceljs';
 import postgres from 'postgres';
@@ -10,7 +11,6 @@ import { vi, type Mock } from 'vitest';
 
 import { readXlsxRows, XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { items, ItemType } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
@@ -108,7 +108,7 @@ describe('ItemsService import', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ItemsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],
     }).compile();

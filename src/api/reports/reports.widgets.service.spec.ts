@@ -1,11 +1,11 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
 import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcResult,
   OutboundOrderStatus,
@@ -60,7 +60,7 @@ describe('ReportsService dashboard widgets', () => {
     const module = await Test.createTestingModule({
       providers: [
         ReportsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PermissionsService, useValue: {} },
         { provide: OperationAccessService, useValue: {} },
         { provide: ProductionExecutionService, useValue: {} },

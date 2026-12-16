@@ -1,17 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import {
   HealthIndicatorResult,
   HealthIndicatorService,
 } from '@nestjs/terminus';
 import { sql } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../../database/database.module.js';
 import type { Database } from '../../../database/database.type.js';
 
 @Injectable()
 export class DatabaseHealthIndicator {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly healthIndicatorService: HealthIndicatorService,
   ) {}
 

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import {
@@ -49,7 +50,6 @@ import {
   buildFormPdfFileName,
 } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customerContacts,
@@ -104,7 +104,7 @@ export class OrdersService {
   private static readonly MAX_SUMMARY_PDF_ORDERS = 1_000;
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
     private readonly productionOrdersService: ProductionOrdersService,
     private readonly pdfRendererService: PdfRendererService,

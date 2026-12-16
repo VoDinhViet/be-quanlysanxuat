@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -23,7 +24,6 @@ import {
 } from '../../common/utils/document-sequence.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   items,
@@ -75,7 +75,7 @@ const EDITABLE_STATUSES: readonly OutsourcingOrderStatus[] = [
 
 @Injectable()
 export class OutsourcingOrdersService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOutsourcingOrders(
     reqDto: GetOutsourcingOrdersReqDto,

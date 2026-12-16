@@ -1,8 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, isNull } from 'drizzle-orm';
 
 import type { PermissionCode } from '../../constants/permission.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { credentials, roles } from '../../database/schemas/index.js';
 
@@ -12,7 +12,7 @@ import { credentials, roles } from '../../database/schemas/index.js';
  */
 @Injectable()
 export class PermissionsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getPermissionCodes(credentialId: string): Promise<PermissionCode[]> {
     const [assignedRole] = await this.db

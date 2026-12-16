@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 
@@ -8,7 +9,6 @@ import {
   dateRangeConditions,
 } from '../../common/summary/summary.sql.js';
 import { vnTimestamp } from '../../common/utils/time.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   orders,
@@ -22,7 +22,7 @@ import { ProductionOrderStatusStatResDto } from './dto/production-order-status-s
 
 @Injectable()
 export class ProductionOrdersSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOpenProductionOrders(
     reqDto: GetOpenProductionOrdersReqDto,

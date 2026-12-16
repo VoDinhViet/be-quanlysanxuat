@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
@@ -11,7 +12,6 @@ import {
   TODAY,
 } from '../../common/summary/summary.sql.js';
 import { vnTimestamp } from '../../common/utils/time.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { outsourcingOrders, suppliers } from '../../database/schemas/index.js';
 import {
@@ -25,7 +25,7 @@ import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.const
 
 @Injectable()
 export class OutsourcingOrdersSummaryService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOrderSummary(
     reqDto: GetOutsourcingOrderSummaryReqDto,

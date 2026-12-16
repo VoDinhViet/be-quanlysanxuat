@@ -1,4 +1,5 @@
 import { StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { sql } from 'drizzle-orm';
@@ -6,7 +7,6 @@ import ExcelJS from 'exceljs';
 import { vi, type Mock } from 'vitest';
 
 import { XLSX_MIME } from '../../common/utils/excel.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto.js';
 import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto.js';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
@@ -99,7 +99,7 @@ describe('PurchaseLedgerService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PurchaseLedgerService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(PurchaseLedgerService);

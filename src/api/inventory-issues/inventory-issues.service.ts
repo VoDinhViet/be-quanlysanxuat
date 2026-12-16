@@ -1,4 +1,5 @@
-import { HttpStatus, Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import { and, count, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
@@ -21,7 +22,6 @@ import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp, vnZone } from '../../common/utils/time.js';
 import { formatQuantity } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   customers,
@@ -102,7 +102,7 @@ function resolvePoOrReason(
 @Injectable()
 export class InventoryIssuesService {
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly inventoryPostingService: InventoryPostingService,
     private readonly filesService: FilesService,
     private readonly pdfRendererService: PdfRendererService,

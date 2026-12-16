@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
@@ -46,7 +46,7 @@ describe('PurchaseRequestsSummaryService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PurchaseRequestsSummaryService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(PurchaseRequestsSummaryService);

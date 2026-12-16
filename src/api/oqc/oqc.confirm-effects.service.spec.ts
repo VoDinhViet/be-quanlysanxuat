@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   IqcResult,
   OqcDisposition,
@@ -125,7 +125,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         OqcService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles } },
       ],
     }).compile();

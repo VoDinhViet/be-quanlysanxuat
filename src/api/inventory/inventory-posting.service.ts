@@ -1,8 +1,8 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryBalances,
@@ -41,7 +41,7 @@ export type ReverseDocumentInput = InventoryPostingContext;
  * Xem `docs/CODEMAPS/inventory.md`. */
 @Injectable()
 export class InventoryPostingService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   /** Ghi mọi dòng của một phiếu trong transaction của nơi gọi — khoá `inventory_balances` bằng
    * `FOR UPDATE` trước khi cộng/trừ, chặn tồn âm bằng `E106`.

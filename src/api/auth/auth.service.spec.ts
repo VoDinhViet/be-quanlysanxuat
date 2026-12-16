@@ -3,12 +3,12 @@ import {
   TokenService,
 } from '@nestjs/authentication';
 import { HttpStatus, UnauthorizedException } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { compare as bcryptCompare, hashSync } from 'bcryptjs';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { authSessions, UserStatus } from '../../database/schemas/index.js';
 import { AuthService } from './auth.service.js';
 
@@ -82,7 +82,7 @@ describe('AuthService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: TokenService, useValue: tokenService },
       ],
     }).compile();

@@ -1,11 +1,11 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import ExcelJS from 'exceljs';
 import { vi, type Mock } from 'vitest';
 
 import { XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import {
   PaymentRequestLogAction,
   PaymentRequestStatus,
@@ -94,7 +94,7 @@ describe('PaymentRequestsService reads and files', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PaymentRequestsService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles } },
       ],
     }).compile();

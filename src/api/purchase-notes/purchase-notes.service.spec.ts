@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { vi } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { inventoryReceipts } from '../../database/schemas/index.js';
 import { PurchaseNotesService } from './purchase-notes.service.js';
 
@@ -44,7 +44,10 @@ describe('PurchaseNotesService', () => {
       return proxy;
     });
     const moduleRef = await Test.createTestingModule({
-      providers: [PurchaseNotesService, { provide: DRIZZLE, useValue: mockDb }],
+      providers: [
+        PurchaseNotesService,
+        { provide: getDrizzleToken(), useValue: mockDb },
+      ],
     }).compile();
     service = moduleRef.get(PurchaseNotesService);
   });

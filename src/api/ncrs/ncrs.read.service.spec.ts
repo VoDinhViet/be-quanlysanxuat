@@ -1,12 +1,12 @@
 // Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
 import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import { NcrStatus, ncrs } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
@@ -84,7 +84,7 @@ describe('NcrsService reads', () => {
       providers: [
         NcrsService,
         { provide: FilesService, useValue: {} },
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
         { provide: ProductionJobsService, useValue: { createJobs: vi.fn() } },
       ],
     }).compile();

@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import {
   and,
@@ -23,7 +24,6 @@ import {
   PermissionCode,
   SUPER_PERMISSION,
 } from '../../constants/permission.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
@@ -146,7 +146,7 @@ export class ReportsService {
   private static readonly QC_PASS_RATE_WINDOW_DAYS = 7;
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly permissionsService: PermissionsService,
     private readonly operationAccess: OperationAccessService,
     private readonly productionExecutionService: ProductionExecutionService,

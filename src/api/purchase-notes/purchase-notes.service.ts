@@ -1,8 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { eq, inArray, or, sql } from 'drizzle-orm';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import {
   inventoryReceiptItems,
@@ -34,7 +34,7 @@ type ChainIds = {
  */
 @Injectable()
 export class PurchaseNotesService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getChainNotesFromRequest(
     requestId: string,

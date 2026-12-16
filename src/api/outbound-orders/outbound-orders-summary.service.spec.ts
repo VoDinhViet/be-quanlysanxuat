@@ -1,8 +1,8 @@
 import { Test } from '@nestjs/testing';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
-import { DRIZZLE } from '../../database/database.module.js';
 import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
 
 describe('OutboundOrdersSummaryService', () => {
@@ -28,7 +28,7 @@ describe('OutboundOrdersSummaryService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         OutboundOrdersSummaryService,
-        { provide: DRIZZLE, useValue: mockDb },
+        { provide: getDrizzleToken(), useValue: mockDb },
       ],
     }).compile();
     service = moduleRef.get(OutboundOrdersSummaryService);

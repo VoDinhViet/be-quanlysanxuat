@@ -1,10 +1,5 @@
-import {
-  HttpStatus,
-  Inject,
-  Injectable,
-  Logger,
-  OnModuleInit,
-} from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, eq, isNull, notExists, or, sql } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -17,7 +12,6 @@ import {
   SUPER_PERMISSION,
 } from '../../constants/permission.constant.js';
 import type { PermissionCode } from '../../constants/permission.constant.js';
-import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
 import { credentials, roles } from '../../database/schemas/index.js';
 import type { RoleSelect } from '../../database/schemas/identity-access/roles.js';
@@ -34,7 +28,7 @@ export class RolesService implements OnModuleInit {
   private readonly logger = new Logger(RolesService.name);
 
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
+    @InjectDrizzle() private readonly db: Database,
     private readonly permissionsService: PermissionsService,
   ) {}
 
