@@ -33,8 +33,8 @@ export class CreateItemReqDto {
   })
   type?: ItemType;
 
-  @UUIDFieldOptional({ description: 'Customer id', nullable: true })
-  customerId?: string | null;
+  @UUIDFieldOptional({ description: 'Business partner id', nullable: true })
+  partnerId?: string | null;
 
   @UUIDFieldOptional({
     description: 'Image file id (from POST /files)',

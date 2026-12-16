@@ -111,7 +111,7 @@ const receiptEntity = (overrides: Record<string, unknown> = {}) => ({
     address: 'Hà Nội',
     taxCode: '0101',
   },
-  customer: null,
+  partner: null,
   purchaseRequest: null,
   productionOrder: null,
   creatorBy: { fullName: 'Người lập' },
@@ -301,7 +301,7 @@ describe('InventoryReceiptsService reading', () => {
         );
       });
 
-      it('falls back to the purchase request of the receipt: customer PO number, else its note', async () => {
+      it('falls back to the purchase request of the receipt: buyer PO number, else its note', async () => {
         expect(
           await poOrReasonOf({
             purchaseRequest: {
@@ -317,7 +317,7 @@ describe('InventoryReceiptsService reading', () => {
         ).toBe('Mua gấp');
       });
 
-      it('falls back to the customer PO number of the production order, then to null', async () => {
+      it('falls back to the buyer PO number of the production order, then to null', async () => {
         expect(
           await poOrReasonOf({
             productionOrder: { order: { buyerPoNo: 'PO-KH-77' } },
@@ -665,13 +665,13 @@ describe('InventoryReceiptsService reading', () => {
       });
     });
 
-    it('prints the customer block for a receipt with a customer instead of a supplier', async () => {
+    it('prints the partner block for a receipt with a partner instead of a supplier', async () => {
       mockDb.query.inventoryReceipts.findFirst.mockResolvedValue(
         receiptEntity({
           receiptType: InventoryReceiptType.RETURN,
           reason: 'Khách trả',
           supplier: null,
-          customer: { name: 'Khách B', address: null, taxCode: null },
+          partner: { name: 'Khách B', address: null, taxCode: null },
         }),
       );
 

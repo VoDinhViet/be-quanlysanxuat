@@ -63,8 +63,8 @@ describe('OrdersService (exports)', () => {
     const trackingLine = {
       itemCode: 'SP0001',
       buyerPoNo: 'PO-1',
-      customerCode: 'KH01',
-      customerName: 'Khách thử',
+      partnerCode: 'KH01',
+      partnerName: 'Khách thử',
       itemName: 'Sản phẩm thử',
       unitName: 'Cái',
       orderedQuantity: 2,
@@ -114,9 +114,9 @@ describe('OrdersService (exports)', () => {
       vatPercent: 10,
       vatAmount: 100,
       total: 1100,
-      customerCode: 'KH01',
-      customerName: 'Khách thử',
-      customerAddress: 'Hà Nội',
+      partnerCode: 'KH01',
+      partnerName: 'Khách thử',
+      partnerAddress: 'Hà Nội',
       ...overrides,
     });
 
@@ -223,7 +223,7 @@ describe('OrdersService (exports)', () => {
       approverName: null,
       salesStaffName: 'Nhân viên KD',
       contactName: null,
-      customer: null,
+      partner: null,
     };
 
     it('rejects an unknown order with 404 E057 before reading the lines', async () => {
@@ -271,7 +271,7 @@ describe('OrdersService (exports)', () => {
         code: 'SO0001',
         order_date: '30/11/2026',
         due_date: '',
-        customer_name: '',
+        partner_name: '',
         approver_name: '',
         approver_date: '',
         sales_staff_name: 'Nhân viên KD',

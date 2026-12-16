@@ -15,8 +15,8 @@ export class ExportProductionOrdersReqDto {
   })
   readonly status?: ProductionOrderStatus;
 
-  @UUIDFieldOptional({ description: 'Filter by customer id' })
-  readonly customerId?: string;
+  @UUIDFieldOptional({ description: 'Filter by business partner id' })
+  readonly partnerId?: string;
 
   @DateFieldOptional({ description: 'Filter: order.dueDate >= startDate' })
   readonly startDate?: Date;

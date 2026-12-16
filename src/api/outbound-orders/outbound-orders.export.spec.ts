@@ -13,8 +13,8 @@ const exportedOrder = (
   overrides: Partial<OutboundOrderExport> = {},
 ): OutboundOrderExport => ({
   code: 'DO-261130-001',
-  customerName: 'Khách A',
-  customerCode: 'KH001',
+  partnerName: 'Khách A',
+  partnerCode: 'KH001',
   fulfillmentDate: new Date('2026-12-10T00:00:00Z'),
   fulfillmentType: FulfillmentType.STANDARD,
   status: OutboundOrderStatus.DRAFT,
@@ -105,7 +105,7 @@ describe('OUTBOUND_ORDER_EXPORT_COLUMNS', () => {
     expect(cellOf('Ngày xuất hóa đơn', exportedOrder())).toBeNull();
   });
 
-  it('joins the source order codes and customer POs, empty when there are none', () => {
+  it('joins the source order codes and buyer POs, empty when there are none', () => {
     const merged = exportedOrder({
       orderCodes: ['SO0001', 'SO0002'],
       buyerPoNos: ['PO-1', 'PO-2'],

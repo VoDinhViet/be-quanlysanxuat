@@ -39,7 +39,7 @@ export class ExportOrdersReqDto {
   readonly q?: string;
 
   @UUIDFieldOptional({ description: 'Bộ lọc: khách hàng' })
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @UUIDFieldOptional({ description: 'Bộ lọc: nhân viên kinh doanh (users)' })
   readonly assignedUserId?: string;

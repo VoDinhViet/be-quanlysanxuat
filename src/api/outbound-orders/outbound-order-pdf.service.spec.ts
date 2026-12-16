@@ -28,7 +28,7 @@ const storedOutboundOrder = (overrides: Record<string, unknown> = {}) => ({
   note: 'Giao giờ hành chính',
   createdAt: new Date('2026-12-01T20:00:00Z'),
   approvedAt: new Date('2026-12-02T01:00:00Z'),
-  customer: {
+  partner: {
     name: 'Khách A',
     taxCode: '0312345678',
     phoneNumber: '0281234567',
@@ -121,26 +121,26 @@ describe('OutboundOrderPdfService', () => {
     );
   });
 
-  it('prints the header, the customer and the receiver', async () => {
+  it('prints the header, the partner and the receiver', async () => {
     const context = await renderedContext();
 
     expect(context).toMatchObject({
       code: 'DO-261130-001',
       fulfillment_date: '10/12/2026',
-      customer_name: 'Khách A',
-      customer_tax_code: '0312345678',
-      customer_phone: '0281234567',
-      customer_email: 'a@example.com',
+      partner_name: 'Khách A',
+      partner_tax_code: '0312345678',
+      partner_phone: '0281234567',
+      partner_email: 'a@example.com',
       receiver_name: 'Anh Nam',
       delivery_address: 'Kho khách, Bình Dương',
       note: 'Giao giờ hành chính',
     });
   });
 
-  it('falls back to the receiver phone when the customer has none, and to blanks for missing fields', async () => {
+  it('falls back to the receiver phone when the partner has none, and to blanks for missing fields', async () => {
     findOutboundOrder.mockResolvedValue(
       storedOutboundOrder({
-        customer: {
+        partner: {
           name: 'Khách B',
           taxCode: null,
           phoneNumber: null,
@@ -154,23 +154,23 @@ describe('OutboundOrderPdfService', () => {
     const context = await renderedContext();
 
     expect(context).toMatchObject({
-      customer_phone: '0900000002',
-      customer_tax_code: '',
-      customer_email: '',
+      partner_phone: '0900000002',
+      partner_tax_code: '',
+      partner_email: '',
       receiver_name: '',
       note: '',
     });
   });
 
-  it('prints an empty phone when neither the customer nor the receiver has one', async () => {
+  it('prints an empty phone when neither the partner nor the receiver has one', async () => {
     findOutboundOrder.mockResolvedValue(
       storedOutboundOrder({
-        customer: { name: 'Khách B', phoneNumber: null },
+        partner: { name: 'Khách B', phoneNumber: null },
         receiverPhone: null,
       }),
     );
 
-    expect((await renderedContext()).customer_phone).toBe('');
+    expect((await renderedContext()).partner_phone).toBe('');
   });
 
   it.each([
@@ -214,7 +214,7 @@ describe('OutboundOrderPdfService', () => {
     expect(context.delivery_items).toEqual([]);
   });
 
-  it('numbers the lines and prints the customer PO, empty for an order without one', async () => {
+  it('numbers the lines and prints the buyer PO, empty for an order without one', async () => {
     setDeliveryLines([
       deliveryLine({ buyerPoNo: 'PO-001', note: null }),
       deliveryLine({ buyerPoNo: null, itemName: 'Trục', quantity: 3 }),

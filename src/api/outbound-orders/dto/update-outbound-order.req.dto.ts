@@ -7,7 +7,7 @@ import {
 } from '../../../decorators/field.decorators.js';
 import { OutboundOrderItemReqDto } from './outbound-order-item.req.dto.js';
 
-// Chỉ hợp lệ khi phiếu còn DRAFT (`E259`). Không có `customerId` vì bất biến (1 phiếu = 1 khách
+// Chỉ hợp lệ khi phiếu còn DRAFT (`E259`). Không có `partnerId` vì bất biến (1 phiếu = 1 khách
 // hàng, xem `outbound_orders`). `items` là replace-all, phải gửi lại toàn bộ dòng.
 export class UpdateOutboundOrderReqDto {
   @DateFieldOptional({ description: 'Ngày giao' })

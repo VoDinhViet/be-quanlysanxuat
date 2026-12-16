@@ -17,16 +17,16 @@ import { OrderItemReqDto } from './order-item.req.dto.js';
 export class CreateOrderReqDto {
   @UUIDFieldOptional({
     nullable: true,
-    description: 'Customer (khách hàng) id — optional temporarily',
+    description: 'BusinessPartner (khách hàng) id — optional temporarily',
   })
-  readonly customerId?: string | null;
+  readonly partnerId?: string | null;
 
   @UUIDFieldOptional({
     nullable: true,
     description:
-      'Người liên hệ (customer_contacts.id) — phải thuộc khách hàng của đơn',
+      'Người liên hệ (partner_people.id) — phải thuộc khách hàng của đơn',
   })
-  readonly customerContactId?: string | null;
+  readonly partnerPersonId?: string | null;
 
   @UUIDFieldOptional({
     nullable: true,

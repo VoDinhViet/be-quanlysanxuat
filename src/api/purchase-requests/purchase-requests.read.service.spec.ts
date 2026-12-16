@@ -112,7 +112,7 @@ describe('PurchaseRequestsService reading', () => {
       });
     });
 
-    it('lifts the customer PO number of the production order onto the row', async () => {
+    it('lifts the buyer PO number of the production order onto the row', async () => {
       mockDb.query.purchaseRequests.findMany.mockResolvedValue([
         storedPurchaseRequest({
           productionOrder: {
@@ -265,7 +265,7 @@ describe('PurchaseRequestsService reading', () => {
 
     it.each([
       {
-        label: 'the customer PO alone',
+        label: 'the buyer PO alone',
         buyerPoNo: 'PO-KH-77',
         note: null,
         expected: 'PO-KH-77',

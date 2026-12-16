@@ -48,8 +48,8 @@ import {
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  customerContacts,
-  customers,
+  partnerPeople,
+  businessPartners,
   Currency,
   files,
   orderFiles,
@@ -114,8 +114,8 @@ export class OrdersService {
     const where = and(
       isNull(orders.deletedAt),
       // `q` khớp mã đơn, HOẶC tên/mã khách hàng, HOẶC tên/mã sản phẩm nằm trong dòng đơn — 1 ô
-      // tìm kiếm duy nhất, không tách field riêng. `EXISTS` tự correlate qua `customerId`/`orderId`
-      // nên dùng chung được cho cả câu đếm total lẫn câu lấy trang, không cần join `customers`.
+      // tìm kiếm duy nhất, không tách field riêng. `EXISTS` tự correlate qua `partnerId`/`orderId`
+      // nên dùng chung được cho cả câu đếm total lẫn câu lấy trang, không cần join `businessPartners`.
       keyword
         ? or(
             unaccentILike(orders.code, keyword),
@@ -123,13 +123,13 @@ export class OrdersService {
             exists(
               this.db
                 .select({ one: sql`1` })
-                .from(customers)
+                .from(businessPartners)
                 .where(
                   and(
-                    eq(customers.id, orders.customerId),
+                    eq(businessPartners.id, orders.partnerId),
                     or(
-                      unaccentILike(customers.name, keyword),
-                      unaccentILike(customers.code, keyword),
+                      unaccentILike(businessPartners.name, keyword),
+                      unaccentILike(businessPartners.code, keyword),
                     ),
                   ),
                 ),
@@ -152,7 +152,7 @@ export class OrdersService {
           )
         : undefined,
       reqDto.status ? eq(orders.status, reqDto.status) : undefined,
-      reqDto.customerId ? eq(orders.customerId, reqDto.customerId) : undefined,
+      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
       reqDto.assignedUserId
         ? eq(orders.assignedUserId, reqDto.assignedUserId)
         : undefined,
@@ -173,19 +173,16 @@ export class OrdersService {
           ...getTableColumns(orders),
           expired: this.expiredSql(),
           totalVnd: toVndSql(orders.total).mapWith(Number).as('totalVnd'),
-          customer: getTableColumns(customers),
-          customerContact: getTableColumns(customerContacts),
+          partner: getTableColumns(businessPartners),
+          partnerPerson: getTableColumns(partnerPeople),
           assignedUser: getTableColumns(assignedUserAlias),
           creatorBy: getTableColumns(creatorAlias),
           approverBy: getTableColumns(approverAlias),
           rejecterBy: getTableColumns(rejecterAlias),
         })
         .from(orders)
-        .leftJoin(customers, eq(customers.id, orders.customerId))
-        .leftJoin(
-          customerContacts,
-          eq(customerContacts.id, orders.customerContactId),
-        )
+        .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
+        .leftJoin(partnerPeople, eq(partnerPeople.id, orders.partnerPersonId))
         .leftJoin(
           assignedUserAlias,
           eq(assignedUserAlias.id, orders.assignedUserId),
@@ -223,13 +220,13 @@ export class OrdersService {
                 exists(
                   this.db
                     .select({ one: sql`1` })
-                    .from(customers)
+                    .from(businessPartners)
                     .where(
                       and(
-                        eq(customers.id, orders.customerId),
+                        eq(businessPartners.id, orders.partnerId),
                         or(
-                          unaccentILike(customers.name, keyword),
-                          unaccentILike(customers.code, keyword),
+                          unaccentILike(businessPartners.name, keyword),
+                          unaccentILike(businessPartners.code, keyword),
                         ),
                       ),
                     ),
@@ -252,9 +249,7 @@ export class OrdersService {
               )
             : undefined,
           reqDto.status ? eq(orders.status, reqDto.status) : undefined,
-          reqDto.customerId
-            ? eq(orders.customerId, reqDto.customerId)
-            : undefined,
+          reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
           reqDto.assignedUserId
             ? eq(orders.assignedUserId, reqDto.assignedUserId)
             : undefined,
@@ -303,8 +298,8 @@ export class OrdersService {
       .select({
         itemCode: items.code,
         buyerPoNo: orders.buyerPoNo,
-        customerCode: customers.code,
-        customerName: customers.name,
+        partnerCode: businessPartners.code,
+        partnerName: businessPartners.name,
         itemName: items.name,
         unitName: units.name,
         orderedQuantity: orderItems.quantity,
@@ -323,7 +318,7 @@ export class OrdersService {
       .innerJoin(orders, eq(orders.id, orderItems.orderId))
       .innerJoin(items, eq(items.id, orderItems.itemId))
       .innerJoin(units, eq(units.id, items.unitId))
-      .leftJoin(customers, eq(customers.id, orders.customerId))
+      .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .leftJoin(issuedByItem, eq(issuedByItem.orderItemId, orderItems.id))
       .leftJoin(invoicesByItem, eq(invoicesByItem.orderItemId, orderItems.id))
       .where(
@@ -432,19 +427,16 @@ export class OrdersService {
           ...getTableColumns(orders),
           expired: this.expiredSql(),
           totalVnd: toVndSql(orders.total).mapWith(Number).as('totalVnd'),
-          customer: getTableColumns(customers),
-          customerContact: getTableColumns(customerContacts),
+          partner: getTableColumns(businessPartners),
+          partnerPerson: getTableColumns(partnerPeople),
           assignedUser: getTableColumns(assignedUserAlias),
           creatorBy: getTableColumns(creatorAlias),
           approverBy: getTableColumns(approverAlias),
           rejecterBy: getTableColumns(rejecterAlias),
         })
         .from(orders)
-        .leftJoin(customers, eq(customers.id, orders.customerId))
-        .leftJoin(
-          customerContacts,
-          eq(customerContacts.id, orders.customerContactId),
-        )
+        .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
+        .leftJoin(partnerPeople, eq(partnerPeople.id, orders.partnerPersonId))
         .leftJoin(
           assignedUserAlias,
           eq(assignedUserAlias.id, orders.assignedUserId),
@@ -501,15 +493,12 @@ export class OrdersService {
         approvedAt: orders.approvedAt,
         approverName: approverAlias.fullName,
         salesStaffName: salesStaffAlias.fullName,
-        contactName: customerContacts.name,
-        customer: getTableColumns(customers),
+        partnerPersonName: partnerPeople.name,
+        partner: getTableColumns(businessPartners),
       })
       .from(orders)
-      .leftJoin(customers, eq(customers.id, orders.customerId))
-      .leftJoin(
-        customerContacts,
-        eq(customerContacts.id, orders.customerContactId),
-      )
+      .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
+      .leftJoin(partnerPeople, eq(partnerPeople.id, orders.partnerPersonId))
       .leftJoin(approverAlias, eq(approverAlias.id, orders.approvedBy))
       .leftJoin(salesStaffAlias, eq(salesStaffAlias.id, orders.assignedUserId))
       .where(and(eq(orders.id, orderId), isNull(orders.deletedAt)));
@@ -556,12 +545,12 @@ export class OrdersService {
       due_date: order.dueDate
         ? format(order.dueDate, 'dd/MM/yyyy', { in: vnZone })
         : '',
-      customer_name: order.customer?.name ?? '',
-      customer_address: order.customer?.address ?? '',
-      customer_tax_code: order.customer?.taxCode ?? '',
-      customer_phone: order.customer?.phoneNumber ?? '',
-      customer_contact: order.contactName ?? '',
-      customer_email: order.customer?.email ?? '',
+      partner_name: order.partner?.name ?? '',
+      partner_address: order.partner?.address ?? '',
+      partner_tax_code: order.partner?.taxCode ?? '',
+      partner_phone: order.partner?.phoneNumber ?? '',
+      partner_person: order.partnerPersonName ?? '',
+      partner_email: order.partner?.email ?? '',
       note: order.note ?? '',
       payment_term: order.paymentTerm
         ? ORDER_PAYMENT_TERM_LABELS[order.paymentTerm]
@@ -613,13 +602,13 @@ export class OrdersService {
                 exists(
                   this.db
                     .select({ one: sql`1` })
-                    .from(customers)
+                    .from(businessPartners)
                     .where(
                       and(
-                        eq(customers.id, orders.customerId),
+                        eq(businessPartners.id, orders.partnerId),
                         or(
-                          unaccentILike(customers.name, keyword),
-                          unaccentILike(customers.code, keyword),
+                          unaccentILike(businessPartners.name, keyword),
+                          unaccentILike(businessPartners.code, keyword),
                         ),
                       ),
                     ),
@@ -642,9 +631,7 @@ export class OrdersService {
               )
             : undefined,
           reqDto.status ? eq(orders.status, reqDto.status) : undefined,
-          reqDto.customerId
-            ? eq(orders.customerId, reqDto.customerId)
-            : undefined,
+          reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
           reqDto.assignedUserId
             ? eq(orders.assignedUserId, reqDto.assignedUserId)
             : undefined,
@@ -659,12 +646,12 @@ export class OrdersService {
         vatPercent: orders.vatPercent,
         vatAmount: orders.vatAmount,
         total: orders.total,
-        customerCode: customers.code,
-        customerName: customers.name,
-        customerAddress: customers.address,
+        partnerCode: businessPartners.code,
+        partnerName: businessPartners.name,
+        partnerAddress: businessPartners.address,
       })
       .from(orders)
-      .leftJoin(customers, eq(customers.id, orders.customerId))
+      .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .where(and(isNull(orders.deletedAt), exportedOrders))
       .orderBy(asc(orders.orderDate))
       .limit(OrdersService.MAX_SUMMARY_PDF_ORDERS + 1);
@@ -692,9 +679,9 @@ export class OrdersService {
 
       return {
         stt: index + 1,
-        customer_code: order.customerCode ?? '',
-        customer_name: order.customerName ?? '',
-        customer_address: order.customerAddress ?? '',
+        partner_code: order.partnerCode ?? '',
+        partner_name: order.partnerName ?? '',
+        partner_address: order.partnerAddress ?? '',
         code: order.code,
         amount: formatDecimal(amount),
         vat_percent: formatDecimal(order.vatPercent),
@@ -784,13 +771,13 @@ export class OrdersService {
     reqDto: CreateOrderReqDto,
     userId: string,
   ): Promise<OrderResDto> {
-    if (reqDto.customerId) {
-      await this.ensureCustomerExists(reqDto.customerId);
+    if (reqDto.partnerId) {
+      await this.ensureBusinessPartnerExists(reqDto.partnerId);
     }
-    if (reqDto.customerContactId) {
-      await this.ensureCustomerContactBelongsToCustomer(
-        reqDto.customerContactId,
-        reqDto.customerId,
+    if (reqDto.partnerPersonId) {
+      await this.ensurePartnerPersonBelongsToPartner(
+        reqDto.partnerPersonId,
+        reqDto.partnerId,
       );
     }
     if (reqDto.assignedUserId) {
@@ -851,13 +838,13 @@ export class OrdersService {
     const existing = await this.ensureOrderExists(orderId);
     this.ensureOrderEditable(existing.status);
 
-    if (reqDto.customerId) {
-      await this.ensureCustomerExists(reqDto.customerId);
+    if (reqDto.partnerId) {
+      await this.ensureBusinessPartnerExists(reqDto.partnerId);
     }
-    if (reqDto.customerContactId) {
-      await this.ensureCustomerContactBelongsToCustomer(
-        reqDto.customerContactId,
-        reqDto.customerId ?? existing.customerId,
+    if (reqDto.partnerPersonId) {
+      await this.ensurePartnerPersonBelongsToPartner(
+        reqDto.partnerPersonId,
+        reqDto.partnerId ?? existing.partnerId,
       );
     }
     if (reqDto.assignedUserId) {
@@ -894,10 +881,10 @@ export class OrdersService {
     const revertsToDraft =
       existing.status === OrderStatus.REJECTED && reqDto.status === undefined;
     // Đổi khách hàng mà không chọn lại người liên hệ → bỏ liên hệ cũ (thuộc khách hàng khác).
-    const resetsContact =
-      reqDto.customerId !== undefined &&
-      reqDto.customerId !== existing.customerId &&
-      reqDto.customerContactId === undefined;
+    const resetsPartnerPerson =
+      reqDto.partnerId !== undefined &&
+      reqDto.partnerId !== existing.partnerId &&
+      reqDto.partnerPersonId === undefined;
 
     await this.db.transaction(async (tx) => {
       await tx
@@ -909,7 +896,7 @@ export class OrdersService {
             orderFields.exchangeRate,
           ),
           ...(revertsToDraft && { status: OrderStatus.DRAFT }),
-          ...(resetsContact && { customerContactId: null }),
+          ...(resetsPartnerPerson && { partnerPersonId: null }),
         })
         .where(eq(orders.id, orderId));
 
@@ -1165,10 +1152,10 @@ export class OrdersService {
     }
   }
 
-  private async ensureCustomerExists(customerId: string): Promise<void> {
-    const existing = await this.db.query.customers.findFirst({
+  private async ensureBusinessPartnerExists(partnerId: string): Promise<void> {
+    const existing = await this.db.query.businessPartners.findFirst({
       columns: { id: true },
-      where: { id: customerId, deletedAt: { isNull: true } },
+      where: { id: partnerId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {
@@ -1176,14 +1163,14 @@ export class OrdersService {
     }
   }
 
-  private async ensureCustomerContactBelongsToCustomer(
-    customerContactId: string,
-    customerId: string | null | undefined,
+  private async ensurePartnerPersonBelongsToPartner(
+    partnerPersonId: string,
+    partnerId: string | null | undefined,
   ): Promise<void> {
-    const existing = customerId
-      ? await this.db.query.customerContacts.findFirst({
+    const existing = partnerId
+      ? await this.db.query.partnerPeople.findFirst({
           columns: { id: true },
-          where: { id: customerContactId, customerId },
+          where: { id: partnerPersonId, partnerId },
         })
       : undefined;
 
@@ -1363,7 +1350,7 @@ export class OrdersService {
     id: string;
     status: OrderStatus;
     currency: Currency;
-    customerId: string | null;
+    partnerId: string | null;
     orderDate: Date;
     dueDate: Date | null;
   }> {
@@ -1372,7 +1359,7 @@ export class OrdersService {
         id: true,
         status: true,
         currency: true,
-        customerId: true,
+        partnerId: true,
         orderDate: true,
         dueDate: true,
       },

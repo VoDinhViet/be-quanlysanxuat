@@ -45,7 +45,7 @@ import { SUPPLIER_EXPORT_COLUMNS, SupplierExport } from './suppliers.export.js';
 
 @Injectable()
 export class SuppliersService {
-  // Trần giống `CustomersService.OPTIONS_LIMIT`: danh sách dropdown không phân trang phải có giới hạn.
+  // Trần giống `BusinessPartnersService.OPTIONS_LIMIT`: danh sách dropdown không phân trang phải có giới hạn.
   private static readonly OPTIONS_LIMIT = 100;
 
   constructor(

@@ -11,7 +11,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { customers } from '../customers/customers.js';
+import { businessPartners } from '../business-partners/business-partners.js';
 import { files } from '../core/files.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { units } from '../units/units.js';
@@ -76,7 +76,7 @@ export const items = pgTable(
     ),
     status: itemStatusEnum('status').notNull().default(ItemStatus.ACTIVE),
     note: varchar('note', { length: 1000 }),
-    customerId: uuid('customer_id').references(() => customers.id, {
+    partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'set null',
     }),
     unitId: uuid('unit_id')
@@ -119,7 +119,7 @@ export const items = pgTable(
     deletedAt: timestamp('deleted_at'),
   },
   (table) => [
-    index('idx_items_customer_id').on(table.customerId),
+    index('idx_items_partner_id').on(table.partnerId),
     index('idx_items_unit_id').on(table.unitId),
     index('idx_items_supplier_id').on(table.supplierId),
     index('idx_items_item_category_id').on(table.itemCategoryId),

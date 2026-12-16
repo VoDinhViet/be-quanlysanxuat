@@ -12,8 +12,8 @@ import {
 
 export interface OutboundOrderExport {
   code: string;
-  customerName: string;
-  customerCode: string;
+  partnerName: string;
+  partnerCode: string;
   fulfillmentDate: Date;
   fulfillmentType: FulfillmentType;
   status: OutboundOrderStatus;
@@ -51,8 +51,8 @@ const FULFILLMENT_TYPE_LABELS: Record<FulfillmentType, string> = {
 export const OUTBOUND_ORDER_EXPORT_COLUMNS: ExcelColumn<OutboundOrderExport>[] =
   [
     { header: 'Mã DO', value: (row) => row.code },
-    { header: 'Khách hàng', value: (row) => row.customerName, width: 25 },
-    { header: 'Mã khách hàng', value: (row) => row.customerCode },
+    { header: 'Khách hàng', value: (row) => row.partnerName, width: 25 },
+    { header: 'Mã khách hàng', value: (row) => row.partnerCode },
     {
       header: 'Ngày giao',
       value: (row) => format(row.fulfillmentDate, 'dd/MM/yyyy', { in: vnZone }),

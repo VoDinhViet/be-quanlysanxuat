@@ -182,7 +182,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
       receiptDate: new Date('2026-11-28T00:00:00Z'),
       reason: null,
       supplierId,
-      customerId: null,
+      partnerId: null,
       productionJobId: null,
       ...overrides,
     });
@@ -280,9 +280,9 @@ describe('InventoryReceiptsService update, delete and files', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a new customer on a receipt that already has a supplier with 400 E253', async () => {
+    it('rejects a new partner on a receipt that already has a supplier with 400 E253', async () => {
       expect(
-        await errorOf(update(updateBody({ customerId: 'customer-id' }))),
+        await errorOf(update(updateBody({ partnerId: 'partner-id' }))),
       ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E253 });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });

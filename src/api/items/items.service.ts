@@ -41,7 +41,7 @@ import {
   bomOperations,
   boms,
   BomType,
-  customers,
+  businessPartners,
   files,
   inventoryIssueItems,
   inventoryReceiptItems,
@@ -116,7 +116,7 @@ export class ItemsService {
             )
           : undefined,
         reqDto.type?.length ? inArray(table.type, reqDto.type) : undefined,
-        reqDto.customerId ? eq(table.customerId, reqDto.customerId) : undefined,
+        reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
         reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
         reqDto.itemCategoryId
           ? eq(table.itemCategoryId, reqDto.itemCategoryId)
@@ -131,7 +131,7 @@ export class ItemsService {
         offset: reqDto.offset,
         orderBy: { createdAt: 'desc' },
         with: {
-          customer: true,
+          partner: true,
           unit: true,
           supplier: true,
           itemCategory: true,
@@ -177,7 +177,7 @@ export class ItemsService {
           )
         : undefined,
       reqDto.type?.length ? inArray(items.type, reqDto.type) : undefined,
-      reqDto.customerId ? eq(items.customerId, reqDto.customerId) : undefined,
+      reqDto.partnerId ? eq(items.partnerId, reqDto.partnerId) : undefined,
       reqDto.supplierId ? eq(items.supplierId, reqDto.supplierId) : undefined,
       reqDto.itemCategoryId
         ? eq(items.itemCategoryId, reqDto.itemCategoryId)
@@ -193,7 +193,7 @@ export class ItemsService {
         type: items.type,
         status: items.status,
         unitName: units.name,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         supplierName: suppliers.name,
         itemCategoryName: itemCategories.name,
         minStock: items.minStock,
@@ -211,7 +211,7 @@ export class ItemsService {
       })
       .from(items)
       .innerJoin(units, eq(units.id, items.unitId))
-      .leftJoin(customers, eq(customers.id, items.customerId))
+      .leftJoin(businessPartners, eq(businessPartners.id, items.partnerId))
       .leftJoin(suppliers, eq(suppliers.id, items.supplierId))
       .leftJoin(itemCategories, eq(itemCategories.id, items.itemCategoryId))
       .leftJoin(users, eq(users.id, items.createdBy))
@@ -263,7 +263,7 @@ export class ItemsService {
     const item = await this.db.query.items.findFirst({
       where: { id: itemId, deletedAt: { isNull: true } },
       with: {
-        customer: true,
+        partner: true,
         unit: true,
         supplier: true,
         itemCategory: true,
@@ -298,13 +298,13 @@ export class ItemsService {
       );
     }
 
-    if (type === ItemType.FG && !reqDto.customerId) {
+    if (type === ItemType.FG && !reqDto.partnerId) {
       throw new AppException(ErrorCode.E295, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     await this.ensureUnitExists(reqDto.unitId);
-    if (reqDto.customerId) {
-      await this.ensureCustomerExists(reqDto.customerId);
+    if (reqDto.partnerId) {
+      await this.ensureBusinessPartnerExists(reqDto.partnerId);
     }
     if (reqDto.supplierId) {
       await this.ensureSupplierExists(reqDto.supplierId);
@@ -364,7 +364,7 @@ export class ItemsService {
     const rows = await this.readImportRows(file);
     const { parsed, errors } = parseImportRows(rows);
 
-    const [unitRows, supplierRows, customerRows, itemCategoryRefs] =
+    const [unitRows, supplierRows, partnerRows, itemCategoryRefs] =
       await Promise.all([
         this.db.select({ id: units.id, code: units.code }).from(units),
         this.db
@@ -372,9 +372,9 @@ export class ItemsService {
           .from(suppliers)
           .where(isNull(suppliers.deletedAt)),
         this.db
-          .select({ id: customers.id, code: customers.code })
-          .from(customers)
-          .where(isNull(customers.deletedAt)),
+          .select({ id: businessPartners.id, code: businessPartners.code })
+          .from(businessPartners)
+          .where(isNull(businessPartners.deletedAt)),
         this.db
           .select({ id: itemCategories.id, code: itemCategories.code })
           .from(itemCategories),
@@ -383,8 +383,8 @@ export class ItemsService {
     const supplierIdByCode = new Map(
       supplierRows.map((row) => [row.code, row.id]),
     );
-    const customerIdByCode = new Map(
-      customerRows.map((row) => [row.code, row.id]),
+    const partnerIdByCode = new Map(
+      partnerRows.map((row) => [row.code, row.id]),
     );
     const itemCategoryIdByCode = new Map(
       itemCategoryRefs.map((itemCategory) => [
@@ -424,8 +424,8 @@ export class ItemsService {
       const supplierId = row.supplierCode
         ? supplierIdByCode.get(row.supplierCode)
         : undefined;
-      const customerId = row.customerCode
-        ? customerIdByCode.get(row.customerCode)
+      const partnerId = row.partnerCode
+        ? partnerIdByCode.get(row.partnerCode)
         : undefined;
       const itemCategoryId = row.itemCategoryCode
         ? itemCategoryIdByCode.get(row.itemCategoryCode)
@@ -445,7 +445,7 @@ export class ItemsService {
           'Không tồn tại',
         );
       }
-      if (row.customerCode && !customerId) {
+      if (row.partnerCode && !partnerId) {
         rowValid = false;
         addError(row.rowNumber, 'Mã khách hàng', 'not_found', 'Không tồn tại');
       }
@@ -486,7 +486,7 @@ export class ItemsService {
         type: ItemType.SUPPLY,
         unitId,
         supplierId,
-        customerId,
+        partnerId,
         itemCategoryId,
         minStock: row.minStock,
         specificWeight: row.specificWeight,
@@ -570,8 +570,8 @@ export class ItemsService {
     if (reqDto.unitId) {
       await this.ensureUnitExists(reqDto.unitId);
     }
-    if (reqDto.customerId) {
-      await this.ensureCustomerExists(reqDto.customerId);
+    if (reqDto.partnerId) {
+      await this.ensureBusinessPartnerExists(reqDto.partnerId);
     }
     if (reqDto.supplierId) {
       await this.ensureSupplierExists(reqDto.supplierId);
@@ -1186,10 +1186,10 @@ export class ItemsService {
     }
   }
 
-  private async ensureCustomerExists(customerId: string): Promise<void> {
-    const existing = await this.db.query.customers.findFirst({
+  private async ensureBusinessPartnerExists(partnerId: string): Promise<void> {
+    const existing = await this.db.query.businessPartners.findFirst({
       columns: { id: true },
-      where: { id: customerId, deletedAt: { isNull: true } },
+      where: { id: partnerId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {

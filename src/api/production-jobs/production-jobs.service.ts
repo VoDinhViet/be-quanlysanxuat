@@ -26,7 +26,7 @@ import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   files,
   items,
   ncrs,
@@ -122,7 +122,7 @@ export class ProductionJobsService {
         ncrAction: productionOrders.ncrAction,
         item: getTableColumns(items),
         order: getTableColumns(orders),
-        customer: getTableColumns(customers),
+        partner: getTableColumns(businessPartners),
       })
       .from(productionJobs)
       .innerJoin(items, eq(items.id, productionJobs.itemId))
@@ -131,7 +131,7 @@ export class ProductionJobsService {
         eq(productionOrders.id, productionJobs.productionOrderId),
       )
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-      .leftJoin(customers, eq(customers.id, orders.customerId))
+      .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .where(inArray(productionJobs.id, reqDto.jobIds))
       .orderBy(asc(orders.dueDate), asc(productionJobs.code));
 
@@ -139,15 +139,13 @@ export class ProductionJobsService {
       throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
     }
 
-    const customerNames = [
-      ...new Set(
-        jobRows.map((row) => row.customer?.name ?? '').filter(Boolean),
-      ),
+    const partnerNames = [
+      ...new Set(jobRows.map((row) => row.partner?.name ?? '').filter(Boolean)),
     ];
     const totalQuantity = jobRows.reduce((sum, row) => sum + row.quantity, 0);
 
     const context = {
-      customer_name: customerNames.join(', '),
+      partner_name: partnerNames.join(', '),
       report_code: `KH-${getFileTimestamp()}`,
       report_date: format(new Date(), 'dd/MM/yyyy', { in: vnZone }),
       total_quantity: formatDecimal(totalQuantity),
@@ -204,7 +202,7 @@ export class ProductionJobsService {
             revision: productionJobs.itemRevision,
           },
           revision: productionJobs.itemRevision,
-          customer: getTableColumns(customers),
+          partner: getTableColumns(businessPartners),
           imageFile: getTableColumns(files),
           quantity: productionJobs.quantity,
           orderDate: orders.orderDate,
@@ -218,7 +216,7 @@ export class ProductionJobsService {
           eq(productionOrders.id, productionJobs.productionOrderId),
         )
         .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-        .leftJoin(customers, eq(customers.id, orders.customerId))
+        .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
         .innerJoin(items, eq(items.id, productionJobs.itemId))
         .leftJoin(files, eq(files.id, items.imageFileId))
         .where(where)
@@ -297,7 +295,7 @@ export class ProductionJobsService {
         ncrId: productionOrders.ncrId,
         ncrCode: ncrs.code,
         order: getTableColumns(orders),
-        customer: getTableColumns(customers),
+        partner: getTableColumns(businessPartners),
         itemId: productionJobs.itemId,
         quantity: productionJobs.quantity,
         status: productionJobs.status,
@@ -323,7 +321,7 @@ export class ProductionJobsService {
       )
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
       .leftJoin(ncrs, eq(ncrs.id, productionOrders.ncrId))
-      .leftJoin(customers, eq(customers.id, orders.customerId))
+      .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .innerJoin(items, eq(items.id, productionJobs.itemId))
       .leftJoin(units, eq(units.id, items.unitId))
       .where(eq(productionJobs.id, jobId));
@@ -1079,9 +1077,7 @@ export class ProductionJobsService {
     return and(
       filters.orderId ? eq(orders.id, filters.orderId) : undefined,
       filters.itemId ? eq(productionJobs.itemId, filters.itemId) : undefined,
-      filters.customerId
-        ? eq(orders.customerId, filters.customerId)
-        : undefined,
+      filters.partnerId ? eq(orders.partnerId, filters.partnerId) : undefined,
       filters.startDate ? gte(orders.dueDate, filters.startDate) : undefined,
       filters.endDate ? lte(orders.dueDate, filters.endDate) : undefined,
       keyword

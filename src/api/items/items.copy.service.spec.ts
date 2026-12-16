@@ -40,7 +40,7 @@ const sourceFinishedGood = {
   type: ItemType.FG,
   status: ItemStatus.ACTIVE,
   note: 'ghi chú gốc',
-  customerId: 'customer-id',
+  partnerId: 'partner-id',
   unitId: 'unit-id',
   imageFileId: 'image-file-id',
   clonedFromItemId: null,
@@ -58,7 +58,7 @@ const sourceSupply = {
   code: 'BL-01',
   name: 'Bu lông',
   type: ItemType.SUPPLY,
-  customerId: null,
+  partnerId: null,
   supplierId: 'supplier-id',
 };
 
@@ -195,7 +195,7 @@ describe('ItemsService.copyItem', () => {
         clonedFromItemId: sourceItemId,
         createdBy: userId,
         note: 'ghi chú gốc',
-        customerId: 'customer-id',
+        partnerId: 'partner-id',
         type: ItemType.FG,
       });
     });

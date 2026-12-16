@@ -73,7 +73,7 @@ describe('ProductionOrdersService read flows', () => {
   });
 
   describe('getProductionOrders', () => {
-    it('merges the order and its customer into one response row and reports the page', async () => {
+    it('merges the order and its partner into one response row and reports the page', async () => {
       mockDb.select
         .mockImplementationOnce(
           chainableMock([
@@ -85,7 +85,7 @@ describe('ProductionOrdersService read flows', () => {
               sourceType: ProductionOrderSourceType.NCR,
               ncrCode: 'NCR-1',
               order: { id: 'order-id', code: 'SO-1' },
-              customer: { id: 'customer-id', name: 'Khách A' },
+              partner: { id: 'partner-id', name: 'Khách A' },
             },
           ]),
         )
@@ -105,7 +105,7 @@ describe('ProductionOrdersService read flows', () => {
         sourceType: ProductionOrderSourceType.NCR,
         ncrCode: 'NCR-1',
         productionOrderNote: 'Gấp',
-        order: { id: 'order-id', code: 'SO-1', customer: { name: 'Khách A' } },
+        order: { id: 'order-id', code: 'SO-1', partner: { name: 'Khách A' } },
       });
       expect(page.pagination).toMatchObject({
         limit: 20,
@@ -292,7 +292,7 @@ describe('ProductionOrdersService read flows', () => {
     const exportedRow = (index: number) => ({
       code: `LSX${String(index).padStart(4, '0')}`,
       orderCode: 'SO-1',
-      customerName: 'Khách A',
+      partnerName: 'Khách A',
       orderDate: new Date('2026-11-01T00:00:00Z'),
       dueDate: null,
       status: ProductionOrderStatus.PENDING,

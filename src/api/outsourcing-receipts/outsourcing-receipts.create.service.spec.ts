@@ -485,7 +485,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       expect(insertedItems()[0]).not.toHaveProperty('productionJobOperationId');
     });
 
-    it('takes weight and area from the source line unless the customer sends them', async () => {
+    it('takes weight and area from the source line unless the partner sends them', async () => {
       sourceItems(
         orderItem(),
         orderItem({ id: 'order-item-2', weight: 5, area: null }),
@@ -503,7 +503,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       ]);
     });
 
-    it('keeps a zero weight the customer sent instead of falling back to the source line', async () => {
+    it('keeps a zero weight the partner sent instead of falling back to the source line', async () => {
       await create(receiptBody([receiptLine({ weight: 0 })]));
 
       expect(insertedItems()[0]).toMatchObject({ weight: 0 });

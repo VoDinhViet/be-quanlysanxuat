@@ -44,7 +44,7 @@ vi.mock('../../common/utils/document-sequence.js', async () => ({
 const ncrId = 'ncr-id';
 const userId = 'user-id';
 const departmentId = 'department-id';
-const customerId = 'customer-id';
+const partnerId = 'partner-id';
 
 const errorOf = async (promise: Promise<unknown>) => {
   try {
@@ -186,7 +186,7 @@ describe('NcrsService workflow', () => {
           type: NcrType.INTERNAL,
           originType: NcrOriginType.MANUAL,
           itemId: 'item-id',
-          customerId: undefined,
+          partnerId: undefined,
           orderId: 'order-id',
           productionJobId: 'job-id',
           departmentId: undefined,
@@ -211,34 +211,34 @@ describe('NcrsService workflow', () => {
       expect((inserts[0].values as { ngQty: number }).ngQty).toBe(0);
     });
 
-    it('creates a customer NCR when both customer and department are given', async () => {
-      await create({ type: NcrType.CUSTOMER, customerId, departmentId });
+    it('creates a partner NCR when both partner and department are given', async () => {
+      await create({ type: NcrType.PARTNER, partnerId, departmentId });
 
       expect(inserts[0].values).toMatchObject({
-        type: NcrType.CUSTOMER,
-        customerId,
+        type: NcrType.PARTNER,
+        partnerId,
         departmentId,
         originType: NcrOriginType.MANUAL,
       });
     });
 
-    it('rejects a customer NCR without a customer with 400 E304 and writes nothing', async () => {
+    it('rejects a partner NCR without a partner with 400 E304 and writes nothing', async () => {
       expect(
-        await errorOf(create({ type: NcrType.CUSTOMER, departmentId })),
+        await errorOf(create({ type: NcrType.PARTNER, departmentId })),
       ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E304 });
       expect(mockDb.transaction).not.toHaveBeenCalled();
       expect(inserts).toHaveLength(0);
     });
 
-    it('rejects a customer NCR without a department with 400 E302 and writes nothing', async () => {
+    it('rejects a partner NCR without a department with 400 E302 and writes nothing', async () => {
       expect(
-        await errorOf(create({ type: NcrType.CUSTOMER, customerId })),
+        await errorOf(create({ type: NcrType.PARTNER, partnerId })),
       ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E302 });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('reports the missing customer before the missing department', async () => {
-      expect(await errorOf(create({ type: NcrType.CUSTOMER }))).toEqual({
+    it('reports the missing partner before the missing department', async () => {
+      expect(await errorOf(create({ type: NcrType.PARTNER }))).toEqual({
         status: HttpStatus.BAD_REQUEST,
         errorCode: ErrorCode.E304,
       });

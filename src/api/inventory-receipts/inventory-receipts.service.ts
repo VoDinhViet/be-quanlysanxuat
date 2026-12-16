@@ -34,7 +34,7 @@ import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   files,
   InventoryDocumentStatus,
   inventoryReceiptFiles,
@@ -148,20 +148,20 @@ const RECEIPT_TYPES_WITH_REASON: ReadonlySet<InventoryReceiptType> = new Set([
 /** Số ngày được lùi ngày chứng từ của phiếu nhập so với hôm nay (giờ VN). */
 const MAX_RECEIPT_BACKDATE_DAYS = 7;
 
-type ReceiptPartner = {
+type ReceiptParty = {
   name: string;
   address: string | null;
   taxCode: string | null;
 };
 
 /** Khối "đơn vị giao" trên phiếu in: NCC với phiếu mua, khách hàng với phiếu trả hàng. */
-function resolveReceiptPartner(receipt: {
-  supplier: ReceiptPartner | null;
-  customer: ReceiptPartner | null;
+function resolveReceiptParty(receipt: {
+  supplier: ReceiptParty | null;
+  partner: ReceiptParty | null;
 }) {
   const [title, label, partner] = receipt.supplier
     ? ['Thông tin nhà cung cấp', 'Tên nhà cung cấp', receipt.supplier]
-    : ['Thông tin khách hàng', 'Tên khách hàng', receipt.customer];
+    : ['Thông tin khách hàng', 'Tên khách hàng', receipt.partner];
 
   return {
     partner_title: title,
@@ -174,7 +174,7 @@ function resolveReceiptPartner(receipt: {
 
 type IqcSourceIds = {
   supplierId: string | null;
-  customerId: string | null;
+  partnerId: string | null;
 };
 
 @Injectable()
@@ -226,7 +226,7 @@ export class InventoryReceiptsService {
           : undefined,
         reqDto.status ? eq(table.status, reqDto.status) : undefined,
         reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
-        reqDto.customerId ? eq(table.customerId, reqDto.customerId) : undefined,
+        reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
         reqDto.productionOrderId
           ? eq(table.productionOrderId, reqDto.productionOrderId)
           : undefined,
@@ -257,7 +257,7 @@ export class InventoryReceiptsService {
         orderBy: { receiptDate: 'desc', createdAt: 'desc' },
         with: {
           supplier: true,
-          customer: true,
+          partner: true,
           purchaseRequest: {
             with: {
               productionOrder: { with: { order: true } },
@@ -338,7 +338,7 @@ export class InventoryReceiptsService {
           : undefined,
         reqDto.status ? eq(table.status, reqDto.status) : undefined,
         reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
-        reqDto.customerId ? eq(table.customerId, reqDto.customerId) : undefined,
+        reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
         reqDto.productionOrderId
           ? eq(table.productionOrderId, reqDto.productionOrderId)
           : undefined,
@@ -487,7 +487,7 @@ export class InventoryReceiptsService {
         where: { id: receiptId, stockKind },
         with: {
           supplier: true,
-          customer: true,
+          partner: true,
           purchaseRequest: {
             with: { productionOrder: { with: { order: true } } },
           },
@@ -555,7 +555,7 @@ export class InventoryReceiptsService {
           receipt,
           purchaseSourcesByReceiptId.get(receiptId),
         ) ?? '',
-      ...resolveReceiptPartner(receipt),
+      ...resolveReceiptParty(receipt),
       creator_name: receipt.creatorBy?.fullName ?? '',
       creator_date: format(receipt.createdAt, 'dd/MM/yyyy', { in: vnZone }),
       qc_name: receiptInspection?.inspectorBy?.fullName ?? '',
@@ -603,7 +603,7 @@ export class InventoryReceiptsService {
       where: { id: receiptId, stockKind },
       with: {
         supplier: true,
-        customer: true,
+        partner: true,
         purchaseRequest: true,
         productionOrder: true,
         productionJob: true,
@@ -797,7 +797,7 @@ export class InventoryReceiptsService {
       stockKind,
     );
     await this.ensureReferencesValid(reqDto);
-    this.ensureSupplierCustomerExclusive(reqDto);
+    this.ensureSupplierPartnerExclusive(reqDto);
     this.ensureProductionJobRequired(
       reqDto.receiptType,
       reqDto.productionJobId,
@@ -859,9 +859,9 @@ export class InventoryReceiptsService {
       stockKind,
     );
     await this.ensureReferencesValid(reqDto);
-    this.ensureSupplierCustomerExclusive({
+    this.ensureSupplierPartnerExclusive({
       supplierId: reqDto.supplierId ?? inventoryReceipt.supplierId,
-      customerId: reqDto.customerId ?? inventoryReceipt.customerId,
+      partnerId: reqDto.partnerId ?? inventoryReceipt.partnerId,
     });
     this.ensureProductionJobRequired(
       reqDto.receiptType ?? inventoryReceipt.receiptType,
@@ -878,7 +878,7 @@ export class InventoryReceiptsService {
       reason:
         reqDto.reason !== undefined ? reqDto.reason : inventoryReceipt.reason,
       supplierId: reqDto.supplierId ?? inventoryReceipt.supplierId,
-      customerId: reqDto.customerId ?? inventoryReceipt.customerId,
+      partnerId: reqDto.partnerId ?? inventoryReceipt.partnerId,
       productionJobId:
         reqDto.productionJobId ?? inventoryReceipt.productionJobId,
     };
@@ -1031,7 +1031,7 @@ export class InventoryReceiptsService {
       if (inventoryReceipt.requiresIqc) {
         const receiptPurchaseOrderIds =
           purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
-        const { supplierId, customerId } = await this.resolveIqcSourceIds(
+        const { supplierId, partnerId } = await this.resolveIqcSourceIds(
           tx,
           inventoryReceipt,
           receiptPurchaseOrderIds,
@@ -1061,7 +1061,7 @@ export class InventoryReceiptsService {
         await this.iqcService.createInspectionsFromReceipt(tx, {
           inventoryReceiptId: receiptId,
           supplierId,
-          customerId,
+          partnerId,
           reason: inventoryReceipt.reason,
           inspectionDate: new Date(),
           lines: itemsToConfirm.map((item) => ({
@@ -1479,73 +1479,68 @@ export class InventoryReceiptsService {
 
   private async ensureReferencesValid(reqDto: {
     supplierId?: string;
-    customerId?: string;
+    partnerId?: string;
     purchaseRequestId?: string;
     productionOrderId?: string;
     productionJobId?: string;
   }): Promise<void> {
-    const [
-      supplier,
-      customer,
-      purchaseRequest,
-      productionOrder,
-      productionJob,
-    ] = await Promise.all([
-      reqDto.supplierId
-        ? this.db
-            .select({ id: suppliers.id })
-            .from(suppliers)
-            .where(
-              and(
-                eq(suppliers.id, reqDto.supplierId),
-                isNull(suppliers.deletedAt),
-              ),
-            )
-            .limit(1)
-            .then((rows) => rows.length > 0)
-        : Promise.resolve(true),
-      reqDto.customerId
-        ? this.db
-            .select({ id: customers.id })
-            .from(customers)
-            .where(
-              and(
-                eq(customers.id, reqDto.customerId),
-                isNull(customers.deletedAt),
-              ),
-            )
-            .limit(1)
-            .then((rows) => rows.length > 0)
-        : Promise.resolve(true),
-      reqDto.purchaseRequestId
-        ? this.db
-            .select({ id: purchaseRequests.id })
-            .from(purchaseRequests)
-            .where(eq(purchaseRequests.id, reqDto.purchaseRequestId))
-            .limit(1)
-            .then((rows) => rows.length > 0)
-        : Promise.resolve(true),
-      reqDto.productionOrderId
-        ? this.db
-            .select({ id: productionOrders.id })
-            .from(productionOrders)
-            .where(eq(productionOrders.id, reqDto.productionOrderId))
-            .limit(1)
-            .then((rows) => rows.length > 0)
-        : Promise.resolve(true),
-      reqDto.productionJobId
-        ? this.db
-            .select({ id: productionJobs.id })
-            .from(productionJobs)
-            .where(eq(productionJobs.id, reqDto.productionJobId))
-            .limit(1)
-            .then((rows) => rows.length > 0)
-        : Promise.resolve(true),
-    ]);
+    const [supplier, partner, purchaseRequest, productionOrder, productionJob] =
+      await Promise.all([
+        reqDto.supplierId
+          ? this.db
+              .select({ id: suppliers.id })
+              .from(suppliers)
+              .where(
+                and(
+                  eq(suppliers.id, reqDto.supplierId),
+                  isNull(suppliers.deletedAt),
+                ),
+              )
+              .limit(1)
+              .then((rows) => rows.length > 0)
+          : Promise.resolve(true),
+        reqDto.partnerId
+          ? this.db
+              .select({ id: businessPartners.id })
+              .from(businessPartners)
+              .where(
+                and(
+                  eq(businessPartners.id, reqDto.partnerId),
+                  isNull(businessPartners.deletedAt),
+                ),
+              )
+              .limit(1)
+              .then((rows) => rows.length > 0)
+          : Promise.resolve(true),
+        reqDto.purchaseRequestId
+          ? this.db
+              .select({ id: purchaseRequests.id })
+              .from(purchaseRequests)
+              .where(eq(purchaseRequests.id, reqDto.purchaseRequestId))
+              .limit(1)
+              .then((rows) => rows.length > 0)
+          : Promise.resolve(true),
+        reqDto.productionOrderId
+          ? this.db
+              .select({ id: productionOrders.id })
+              .from(productionOrders)
+              .where(eq(productionOrders.id, reqDto.productionOrderId))
+              .limit(1)
+              .then((rows) => rows.length > 0)
+          : Promise.resolve(true),
+        reqDto.productionJobId
+          ? this.db
+              .select({ id: productionJobs.id })
+              .from(productionJobs)
+              .where(eq(productionJobs.id, reqDto.productionJobId))
+              .limit(1)
+              .then((rows) => rows.length > 0)
+          : Promise.resolve(true),
+      ]);
 
     if (
       !supplier ||
-      !customer ||
+      !partner ||
       !purchaseRequest ||
       !productionOrder ||
       !productionJob
@@ -1592,7 +1587,7 @@ export class InventoryReceiptsService {
       receiptType: InventoryReceiptType;
       reason?: string | null;
       supplierId?: string | null;
-      customerId?: string | null;
+      partnerId?: string | null;
       productionJobId?: string | null;
     },
     lines: { purchaseOrderItemId?: string | null }[],
@@ -1606,7 +1601,7 @@ export class InventoryReceiptsService {
     }
     if (
       receipt.supplierId ||
-      receipt.customerId ||
+      receipt.partnerId ||
       receipt.productionJobId ||
       lines.some((line) => line.purchaseOrderItemId)
     ) {
@@ -1614,11 +1609,11 @@ export class InventoryReceiptsService {
     }
   }
 
-  private ensureSupplierCustomerExclusive(reqDto: {
+  private ensureSupplierPartnerExclusive(reqDto: {
     supplierId?: string | null;
-    customerId?: string | null;
+    partnerId?: string | null;
   }): void {
-    if (reqDto.supplierId && reqDto.customerId) {
+    if (reqDto.supplierId && reqDto.partnerId) {
       throw new AppException(ErrorCode.E253, HttpStatus.BAD_REQUEST);
     }
   }
@@ -1919,33 +1914,33 @@ export class InventoryReceiptsService {
     return row?.total ?? 0;
   }
 
-  /** Nguồn (NCC/khách hàng) của phiếu IQC sinh ra khi `confirm`: ưu tiên `supplierId`, rồi `customerId`
+  /** Nguồn (NCC/khách hàng) của phiếu IQC sinh ra khi `confirm`: ưu tiên `supplierId`, rồi `partnerId`
    * (phiếu `RETURN` gắn khách hàng), rồi NCC của PO ở các dòng phiếu (cùng một NCC, `E334`).
    * Không suy được nguồn nào thì `E152`; riêng `OTHER` (không đối tác) trả cả hai `null`. */
   private async resolveIqcSourceIds(
     tx: DbTransaction,
     inventoryReceipt: Pick<
       InventoryReceiptSelect,
-      'receiptType' | 'supplierId' | 'customerId'
+      'receiptType' | 'supplierId' | 'partnerId'
     >,
     purchaseOrderIds: string[],
   ): Promise<IqcSourceIds> {
     // "Nhập từ khác" không có đối tác — phiếu IQC không gắn NCC/khách (cột nullable), thay vì `E152`.
     if (inventoryReceipt.receiptType === InventoryReceiptType.OTHER) {
-      return { supplierId: null, customerId: null };
+      return { supplierId: null, partnerId: null };
     }
 
     if (inventoryReceipt.supplierId) {
       return {
         supplierId: inventoryReceipt.supplierId,
-        customerId: null,
+        partnerId: null,
       };
     }
 
-    if (inventoryReceipt.customerId) {
+    if (inventoryReceipt.partnerId) {
       return {
         supplierId: null,
-        customerId: inventoryReceipt.customerId,
+        partnerId: inventoryReceipt.partnerId,
       };
     }
 
@@ -1956,7 +1951,7 @@ export class InventoryReceiptsService {
         .where(inArray(purchaseOrders.id, purchaseOrderIds))
         .limit(1);
       if (purchaseOrder?.supplierId) {
-        return { supplierId: purchaseOrder.supplierId, customerId: null };
+        return { supplierId: purchaseOrder.supplierId, partnerId: null };
       }
     }
 

@@ -18,7 +18,7 @@ import { productionJobOperations } from '../production/production-job-operations
 import { productionJobs } from '../production/production-jobs.js';
 import { purchaseOrders } from '../purchasing/purchase-orders.js';
 import { suppliers } from '../suppliers/suppliers.js';
-import { customers } from '../customers/customers.js';
+import { businessPartners } from '../business-partners/business-partners.js';
 import { users } from '../identity-access/users.js';
 import { ncrs } from './ncrs.js';
 import {
@@ -37,7 +37,7 @@ import {
  * Phiếu kiểm tra chất lượng — IQC (hàng nhập) và OQC (công đoạn của Job) dùng chung bảng qua
  * `inspectionType`. Mỗi dòng là một "case" phản chiếu lần kiểm gần nhất; từng lần kiểm nằm ở
  * `quality_inspection_results`. Chứng từ nguồn là polymorphic (`originType` + `originId`, không FK,
- * service validate); `purchaseOrderId`/`supplierId`/`customerId`/`productionJobId`/
+ * service validate); `purchaseOrderId`/`supplierId`/`partnerId`/`productionJobId`/
  * `productionJobOperationId` vẫn là FK thật vì không gộp được vào origin. Xem
  * `docs/CODEMAPS/quality.md`.
  */
@@ -68,7 +68,7 @@ export const qualityInspections = pgTable(
     supplierId: uuid('supplier_id').references(() => suppliers.id, {
       onDelete: 'restrict',
     }),
-    customerId: uuid('customer_id').references(() => customers.id, {
+    partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'restrict',
     }),
     productionJobId: uuid('production_job_id').references(
@@ -149,7 +149,7 @@ export const qualityInspections = pgTable(
       table.purchaseOrderId,
     ),
     index('idx_quality_inspections_supplier_id').on(table.supplierId),
-    index('idx_quality_inspections_customer_id').on(table.customerId),
+    index('idx_quality_inspections_partner_id').on(table.partnerId),
     index('idx_quality_inspections_production_job_id').on(
       table.productionJobId,
     ),
@@ -205,12 +205,12 @@ export const qualityInspections = pgTable(
       sql`inspection_type <> 'OQC' OR supplier_id IS NULL`,
     ),
     check(
-      'chk_quality_inspections_oqc_no_customer',
-      sql`inspection_type <> 'OQC' OR customer_id IS NULL`,
+      'chk_quality_inspections_oqc_no_partner',
+      sql`inspection_type <> 'OQC' OR partner_id IS NULL`,
     ),
     check(
-      'chk_quality_inspections_supplier_customer_exclusive',
-      sql`NOT (supplier_id IS NOT NULL AND customer_id IS NOT NULL)`,
+      'chk_quality_inspections_supplier_partner_exclusive',
+      sql`NOT (supplier_id IS NOT NULL AND partner_id IS NOT NULL)`,
     ),
     check(
       'chk_quality_inspections_oqc_no_iqc_fields',

@@ -59,7 +59,7 @@ describe('OutboundOrdersSummaryService', () => {
       {
         id: 'outbound-order-id',
         code: 'DO-261130-001',
-        customerName: 'Khách A',
+        partnerName: 'Khách A',
         fulfillmentDate: '2026-12-03',
         daysRemaining: 3,
         internalOnly: 'must not leak',
@@ -72,7 +72,7 @@ describe('OutboundOrdersSummaryService', () => {
       {
         id: 'outbound-order-id',
         code: 'DO-261130-001',
-        customerName: 'Khách A',
+        partnerName: 'Khách A',
         fulfillmentDate: '2026-12-03',
         daysRemaining: 3,
       },

@@ -110,7 +110,7 @@ describe('OrdersSummaryService', () => {
     });
 
     it.each([
-      OrderValueGroupBy.CUSTOMER,
+      OrderValueGroupBy.PARTNER,
       OrderValueGroupBy.SALESPERSON,
     ] as const)(
       'limits a %s ranking to 10 groups by default and to the sent limit otherwise',
@@ -124,10 +124,10 @@ describe('OrdersSummaryService', () => {
 
     it('ranks by value by default and by order count when metric=count', async () => {
       await service.getOrderValueSummary({
-        groupBy: OrderValueGroupBy.CUSTOMER,
+        groupBy: OrderValueGroupBy.PARTNER,
       });
       await service.getOrderValueSummary({
-        groupBy: OrderValueGroupBy.CUSTOMER,
+        groupBy: OrderValueGroupBy.PARTNER,
         metric: SummaryMetric.COUNT,
       });
 
@@ -138,9 +138,9 @@ describe('OrdersSummaryService', () => {
       expect(byCount).toContain('count(*)');
     });
 
-    it('filters customers by their period total only for groupBy=customer', async () => {
+    it('filters businessPartners by their period total only for groupBy=partner', async () => {
       await service.getOrderValueSummary({
-        groupBy: OrderValueGroupBy.CUSTOMER,
+        groupBy: OrderValueGroupBy.PARTNER,
         minTotal: 100,
         maxTotal: 900,
       });
@@ -299,7 +299,7 @@ describe('OrdersSummaryService', () => {
         {
           id: 'i',
           code: 'SO0001',
-          customerName: 'KH',
+          partnerName: 'KH',
           status: 'IN_PROGRESS',
           dueDate: '2026-11-01',
           extra: 1,
@@ -312,7 +312,7 @@ describe('OrdersSummaryService', () => {
         {
           id: 'i',
           code: 'SO0001',
-          customerName: 'KH',
+          partnerName: 'KH',
           status: 'IN_PROGRESS',
           dueDate: '2026-11-01',
         },

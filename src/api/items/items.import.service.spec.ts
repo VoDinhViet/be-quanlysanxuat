@@ -75,14 +75,14 @@ describe('ItemsService import', () => {
   const stubReferenceData = ({
     unitRows = [{ id: 'unit-id', code: 'CAI' }],
     supplierRows = [{ id: 'supplier-id', code: 'NCC1' }],
-    customerRows = [{ id: 'customer-id', code: 'KH1' }],
+    partnerRows = [{ id: 'partner-id', code: 'KH1' }],
     itemCategoryRows = [{ id: 'category-id', code: 'BULONG' }],
     existingItemRows = [] as { code: string; revision: string }[],
   } = {}) => {
     mockDb.select
       .mockReturnValueOnce(chainable(unitRows))
       .mockReturnValueOnce(chainable(supplierRows))
-      .mockReturnValueOnce(chainable(customerRows))
+      .mockReturnValueOnce(chainable(partnerRows))
       .mockReturnValueOnce(chainable(itemCategoryRows))
       .mockReturnValueOnce(chainable(existingItemRows));
   };
@@ -242,7 +242,7 @@ describe('ItemsService import', () => {
         type: ItemType.SUPPLY,
         unitId: 'unit-id',
         supplierId: 'supplier-id',
-        customerId: 'customer-id',
+        partnerId: 'partner-id',
         itemCategoryId: 'category-id',
         minStock: 5,
         supplyGrade: 'SS400',

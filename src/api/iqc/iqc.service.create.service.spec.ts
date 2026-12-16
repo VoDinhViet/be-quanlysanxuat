@@ -401,7 +401,7 @@ describe('IqcService create', () => {
     const receiptParams = {
       inventoryReceiptId,
       supplierId,
-      customerId: null,
+      partnerId: null,
       reason: 'Nhập lô mới',
       inspectionDate,
       userId,
@@ -450,7 +450,7 @@ describe('IqcService create', () => {
         originType: QualityInspectionOriginType.INVENTORY_RECEIPT,
         originId: inventoryReceiptId,
         supplierId,
-        customerId: null,
+        partnerId: null,
         reason: 'Nhập lô mới',
         requestedAt: inspectionDate,
         status: QualityInspectionStatus.DRAFT,
@@ -479,11 +479,11 @@ describe('IqcService create', () => {
       expect(insertedInto(qualityInspectionResults)).toHaveLength(0);
     });
 
-    it('carries the customer of a customer RETURN receipt and no supplier', async () => {
+    it('carries the partner of a partner RETURN receipt and no supplier', async () => {
       await service.createInspectionsFromReceipt(tx as never, {
         ...receiptParams,
         supplierId: null,
-        customerId: 'customer-id',
+        partnerId: 'partner-id',
         lines: [
           {
             inventoryReceiptItemId: 'line-1',
@@ -497,7 +497,7 @@ describe('IqcService create', () => {
 
       const [{ values }] = insertedInto(qualityInspections);
       expect(values).toMatchObject([
-        { supplierId: null, customerId: 'customer-id' },
+        { supplierId: null, partnerId: 'partner-id' },
       ]);
     });
   });

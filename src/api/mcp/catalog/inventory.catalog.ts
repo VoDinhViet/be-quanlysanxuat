@@ -62,7 +62,7 @@ export const INVENTORY_TOOLS = [
   defineMcpTool({
     name: 'inventory_receipt_list',
     title: 'Danh sách phiếu nhập kho',
-    hint: 'Material goods receipts filtered by receipt type, status, supplier, customer, LSX/JOB or DMH; finished-goods receipts are in finished_goods_receipt_list',
+    hint: 'Material goods receipts filtered by receipt type, status, supplier, business partner, LSX/JOB or DMH; finished-goods receipts are in finished_goods_receipt_list',
     controller: InventoryReceiptsController,
     method: 'getInventoryReceipts',
   }),

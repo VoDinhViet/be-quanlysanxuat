@@ -26,7 +26,7 @@ import { getFileTimestamp } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   items as itemsTable,
   orderItems,
   OrderItemStatus,
@@ -95,7 +95,7 @@ export class ProductionOrdersService {
             unaccentILike(productionOrders.code, keyword),
           )
         : undefined,
-      reqDto.customerId ? eq(orders.customerId, reqDto.customerId) : undefined,
+      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
       reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
       reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
       reqDto.status ? eq(productionOrders.status, reqDto.status) : undefined,
@@ -111,11 +111,11 @@ export class ProductionOrdersService {
           sourceType: productionOrders.sourceType,
           ncrCode: ncrs.code,
           order: getTableColumns(orders),
-          customer: getTableColumns(customers),
+          partner: getTableColumns(businessPartners),
         })
         .from(productionOrders)
         .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-        .leftJoin(customers, eq(customers.id, orders.customerId))
+        .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
         .leftJoin(ncrs, eq(ncrs.id, productionOrders.ncrId))
         .where(where)
         .orderBy(desc(productionOrders.createdAt), desc(orders.createdAt))
@@ -131,9 +131,9 @@ export class ProductionOrdersService {
     return new OffsetPaginatedDto(
       plainToInstance(
         ProductionOrderResDto,
-        entities.map(({ order, customer, ...productionOrder }) => ({
+        entities.map(({ order, partner, ...productionOrder }) => ({
           ...productionOrder,
-          order: { ...order, customer },
+          order: { ...order, partner },
         })),
         { excludeExtraneousValues: true },
       ),
@@ -155,7 +155,7 @@ export class ProductionOrdersService {
             unaccentILike(productionOrders.code, keyword),
           )
         : undefined,
-      reqDto.customerId ? eq(orders.customerId, reqDto.customerId) : undefined,
+      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
       reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
       reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
       reqDto.status ? eq(productionOrders.status, reqDto.status) : undefined,
@@ -165,7 +165,7 @@ export class ProductionOrdersService {
       .select({
         code: productionOrders.code,
         orderCode: orders.code,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         orderDate: orders.orderDate,
         dueDate: orders.dueDate,
         status: productionOrders.status,
@@ -176,7 +176,7 @@ export class ProductionOrdersService {
       })
       .from(productionOrders)
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-      .leftJoin(customers, eq(customers.id, orders.customerId))
+      .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .leftJoin(users, eq(users.id, productionOrders.createdBy))
       .where(where)
       .orderBy(desc(productionOrders.createdAt), desc(orders.createdAt))
@@ -203,7 +203,7 @@ export class ProductionOrdersService {
     const productionOrder = await this.db.query.productionOrders.findFirst({
       where: { id: productionOrdersId },
       with: {
-        order: { with: { customer: true } },
+        order: { with: { partner: true } },
         ncr: { columns: { code: true } },
         items: {
           with: {

@@ -1,0 +1,991 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "66c1f8d9-7f64-4caa-bdd9-0b983d03aa82",
+  "prevIds": [
+    "61f7d6bf-f7d0-42ca-8f49-304525b1cb0b"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "customer_status"
+      ],
+      "writes": [
+        "s|enum|public.customer_status",
+        "n|enum|public.customer_status",
+        "n|type|public.customer_status",
+        "s|enum|public.partner_status",
+        "n|enum|public.partner_status",
+        "n|type|public.partner_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_contacts"
+      ],
+      "writes": [
+        "s|tbl|public.customer_contacts",
+        "n|tbl|public.customer_contacts",
+        "n|rel|public.customer_contacts",
+        "n|type|public.customer_contacts",
+        "s|tbl|public.partner_people",
+        "n|tbl|public.partner_people",
+        "n|rel|public.partner_people",
+        "n|type|public.partner_people"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_groups"
+      ],
+      "writes": [
+        "s|tbl|public.customer_groups",
+        "n|tbl|public.customer_groups",
+        "n|rel|public.customer_groups",
+        "n|type|public.customer_groups",
+        "s|tbl|public.partner_groups",
+        "n|tbl|public.partner_groups",
+        "n|rel|public.partner_groups",
+        "n|type|public.partner_groups"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|tbl|public.customers",
+        "n|tbl|public.customers",
+        "n|rel|public.customers",
+        "n|type|public.customers",
+        "s|tbl|public.business_partners",
+        "n|tbl|public.business_partners",
+        "n|rel|public.business_partners",
+        "n|type|public.business_partners"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "partner_people",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.partner_people.customer_id",
+        "n|col|public.partner_people.customer_id",
+        "s|col|public.partner_people.partner_id",
+        "n|col|public.partner_people.partner_id"
+      ],
+      "reads": [
+        "n|tbl|public.partner_people",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "business_partners",
+        "customer_group_id"
+      ],
+      "writes": [
+        "s|col|public.business_partners.customer_group_id",
+        "n|col|public.business_partners.customer_group_id",
+        "s|col|public.business_partners.partner_group_id",
+        "n|col|public.business_partners.partner_group_id"
+      ],
+      "reads": [
+        "n|tbl|public.business_partners",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.customer_id",
+        "n|col|public.inventory_receipts.customer_id",
+        "s|col|public.inventory_receipts.partner_id",
+        "n|col|public.inventory_receipts.partner_id"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.outbound_orders.customer_id",
+        "n|col|public.outbound_orders.customer_id",
+        "s|col|public.outbound_orders.partner_id",
+        "n|col|public.outbound_orders.partner_id"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.items.customer_id",
+        "n|col|public.items.customer_id",
+        "s|col|public.items.partner_id",
+        "n|col|public.items.partner_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.orders.customer_id",
+        "n|col|public.orders.customer_id",
+        "s|col|public.orders.partner_id",
+        "n|col|public.orders.partner_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "customer_contact_id"
+      ],
+      "writes": [
+        "s|col|public.orders.customer_contact_id",
+        "n|col|public.orders.customer_contact_id",
+        "s|col|public.orders.partner_person_id",
+        "n|col|public.orders.partner_person_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.ncrs.customer_id",
+        "n|col|public.ncrs.customer_id",
+        "s|col|public.ncrs.partner_id",
+        "n|col|public.ncrs.partner_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.customer_id",
+        "n|col|public.quality_inspections.customer_id",
+        "s|col|public.quality_inspections.partner_id",
+        "n|col|public.quality_inspections.partner_id"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipts"
+      ],
+      "writes": [
+        "s|ck|public.inventory_receipts.chk_inventory_receipts_supplier_customer_exclusive",
+        "n|ck|public.inventory_receipts.chk_inventory_receipts_supplier_customer_exclusive",
+        "n|con|public.inventory_receipts.chk_inventory_receipts_supplier_customer_exclusive",
+        "s|ck|public.inventory_receipts.chk_inventory_receipts_supplier_partner_exclusive",
+        "n|ck|public.inventory_receipts.chk_inventory_receipts_supplier_partner_exclusive",
+        "n|con|public.inventory_receipts.chk_inventory_receipts_supplier_partner_exclusive"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "e|col|public.inventory_receipts.supplier_id",
+        "e|col|public.inventory_receipts.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|ck|public.ncrs.chk_ncrs_customer_requires_customer",
+        "n|ck|public.ncrs.chk_ncrs_customer_requires_customer",
+        "n|con|public.ncrs.chk_ncrs_customer_requires_customer",
+        "s|ck|public.ncrs.chk_ncrs_partner_requires_partner",
+        "n|ck|public.ncrs.chk_ncrs_partner_requires_partner",
+        "n|con|public.ncrs.chk_ncrs_partner_requires_partner"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "e|col|public.ncrs.type",
+        "e|col|public.ncrs.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_oqc_no_customer",
+        "n|ck|public.quality_inspections.chk_quality_inspections_oqc_no_customer",
+        "n|con|public.quality_inspections.chk_quality_inspections_oqc_no_customer",
+        "s|ck|public.quality_inspections.chk_quality_inspections_oqc_no_partner",
+        "n|ck|public.quality_inspections.chk_quality_inspections_oqc_no_partner",
+        "n|con|public.quality_inspections.chk_quality_inspections_oqc_no_partner"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.inspection_type",
+        "e|col|public.quality_inspections.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_supplier_customer_exclusive",
+        "n|ck|public.quality_inspections.chk_quality_inspections_supplier_customer_exclusive",
+        "n|con|public.quality_inspections.chk_quality_inspections_supplier_customer_exclusive",
+        "s|ck|public.quality_inspections.chk_quality_inspections_supplier_partner_exclusive",
+        "n|ck|public.quality_inspections.chk_quality_inspections_supplier_partner_exclusive",
+        "n|con|public.quality_inspections.chk_quality_inspections_supplier_partner_exclusive"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.supplier_id",
+        "e|col|public.quality_inspections.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "partner_people",
+        "idx_customer_contacts_customer_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_customer_contacts_customer_id",
+        "n|idx|public.idx_customer_contacts_customer_id",
+        "n|rel|public.idx_customer_contacts_customer_id",
+        "s|idx|public.idx_partner_people_partner_id",
+        "n|idx|public.idx_partner_people_partner_id",
+        "n|rel|public.idx_partner_people_partner_id"
+      ],
+      "reads": [
+        "e|tbl|public.partner_people",
+        "n|sch|public",
+        "e|col|public.partner_people.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "business_partners",
+        "idx_customers_customer_group_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_customers_customer_group_id",
+        "n|idx|public.idx_customers_customer_group_id",
+        "n|rel|public.idx_customers_customer_group_id",
+        "s|idx|public.idx_business_partners_partner_group_id",
+        "n|idx|public.idx_business_partners_partner_group_id",
+        "n|rel|public.idx_business_partners_partner_group_id"
+      ],
+      "reads": [
+        "e|tbl|public.business_partners",
+        "n|sch|public",
+        "e|col|public.business_partners.partner_group_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "business_partners",
+        "idx_customers_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_customers_created_by",
+        "n|idx|public.idx_customers_created_by",
+        "n|rel|public.idx_customers_created_by",
+        "s|idx|public.idx_business_partners_created_by",
+        "n|idx|public.idx_business_partners_created_by",
+        "n|rel|public.idx_business_partners_created_by"
+      ],
+      "reads": [
+        "e|tbl|public.business_partners",
+        "n|sch|public",
+        "e|col|public.business_partners.created_by"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "business_partners",
+        "idx_customers_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_customers_status",
+        "n|idx|public.idx_customers_status",
+        "n|rel|public.idx_customers_status",
+        "s|idx|public.idx_business_partners_status",
+        "n|idx|public.idx_business_partners_status",
+        "n|rel|public.idx_business_partners_status"
+      ],
+      "reads": [
+        "e|tbl|public.business_partners",
+        "n|sch|public",
+        "e|col|public.business_partners.status"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "business_partners",
+        "uq_customers_code_active"
+      ],
+      "writes": [
+        "s|idx|public.uq_customers_code_active",
+        "n|idx|public.uq_customers_code_active",
+        "n|rel|public.uq_customers_code_active",
+        "s|idx|public.uq_business_partners_code_active",
+        "n|idx|public.uq_business_partners_code_active",
+        "n|rel|public.uq_business_partners_code_active"
+      ],
+      "reads": [
+        "e|tbl|public.business_partners",
+        "n|sch|public",
+        "e|col|public.business_partners.code"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inventory_receipts",
+        "idx_inventory_receipts_customer_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_inventory_receipts_customer_id",
+        "n|idx|public.idx_inventory_receipts_customer_id",
+        "n|rel|public.idx_inventory_receipts_customer_id",
+        "s|idx|public.idx_inventory_receipts_partner_id",
+        "n|idx|public.idx_inventory_receipts_partner_id",
+        "n|rel|public.idx_inventory_receipts_partner_id"
+      ],
+      "reads": [
+        "e|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "e|col|public.inventory_receipts.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbound_orders",
+        "idx_outbound_orders_customer_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_outbound_orders_customer_id",
+        "n|idx|public.idx_outbound_orders_customer_id",
+        "n|rel|public.idx_outbound_orders_customer_id",
+        "s|idx|public.idx_outbound_orders_partner_id",
+        "n|idx|public.idx_outbound_orders_partner_id",
+        "n|rel|public.idx_outbound_orders_partner_id"
+      ],
+      "reads": [
+        "e|tbl|public.outbound_orders",
+        "n|sch|public",
+        "e|col|public.outbound_orders.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "idx_items_customer_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_items_customer_id",
+        "n|idx|public.idx_items_customer_id",
+        "n|rel|public.idx_items_customer_id",
+        "s|idx|public.idx_items_partner_id",
+        "n|idx|public.idx_items_partner_id",
+        "n|rel|public.idx_items_partner_id"
+      ],
+      "reads": [
+        "e|tbl|public.items",
+        "n|sch|public",
+        "e|col|public.items.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_customer_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_customer_id",
+        "n|idx|public.idx_orders_customer_id",
+        "n|rel|public.idx_orders_customer_id",
+        "s|idx|public.idx_orders_partner_id",
+        "n|idx|public.idx_orders_partner_id",
+        "n|rel|public.idx_orders_partner_id"
+      ],
+      "reads": [
+        "e|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_customer_contact_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_customer_contact_id",
+        "n|idx|public.idx_orders_customer_contact_id",
+        "n|rel|public.idx_orders_customer_contact_id",
+        "s|idx|public.idx_orders_partner_person_id",
+        "n|idx|public.idx_orders_partner_person_id",
+        "n|rel|public.idx_orders_partner_person_id"
+      ],
+      "reads": [
+        "e|tbl|public.orders",
+        "n|sch|public",
+        "e|col|public.orders.partner_person_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_customer_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_customer_id",
+        "n|idx|public.idx_ncrs_customer_id",
+        "n|rel|public.idx_ncrs_customer_id",
+        "s|idx|public.idx_ncrs_partner_id",
+        "n|idx|public.idx_ncrs_partner_id",
+        "n|rel|public.idx_ncrs_partner_id"
+      ],
+      "reads": [
+        "e|tbl|public.ncrs",
+        "n|sch|public",
+        "e|col|public.ncrs.partner_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quality_inspections",
+        "idx_quality_inspections_customer_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_quality_inspections_customer_id",
+        "n|idx|public.idx_quality_inspections_customer_id",
+        "n|rel|public.idx_quality_inspections_customer_id",
+        "s|idx|public.idx_quality_inspections_partner_id",
+        "n|idx|public.idx_quality_inspections_partner_id",
+        "n|rel|public.idx_quality_inspections_partner_id"
+      ],
+      "reads": [
+        "e|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.partner_id"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_receipt_asset_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_receipt_asset_type",
+        "n|enum|public.inventory_receipt_asset_type",
+        "e|enum|public.inventory_receipt_asset_type",
+        "n|type|public.inventory_receipt_asset_type",
+        "s|colprop|public.inventory_receipts.asset_type.type",
+        "s|colprop|public.inventory_receipts.asset_type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.asset_type"
+      ],
+      "sqlHash": "61d214b2e9dd56b0"
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_type"
+      ],
+      "writes": [
+        "s|enum|public.ncr_type",
+        "n|enum|public.ncr_type",
+        "e|enum|public.ncr_type",
+        "n|type|public.ncr_type",
+        "s|colprop|public.ncrs.type.type",
+        "s|colprop|public.ncrs.type.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.type"
+      ],
+      "sqlHash": "fd2168032edd697e"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_receipts"
+      ],
+      "writes": [
+        "s|ck|public.inventory_receipts.chk_inventory_receipts_supplier_partner_exclusive"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.supplier_id",
+        "n|col|public.inventory_receipts.partner_id",
+        "e|col|public.inventory_receipts.supplier_id"
+      ],
+      "sqlHash": "edaf51946a3d9f2a"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_oqc_no_partner"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.inspection_type",
+        "n|col|public.quality_inspections.partner_id",
+        "e|col|public.quality_inspections.inspection_type"
+      ],
+      "sqlHash": "8194257d81ee1aad"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_supplier_partner_exclusive"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.supplier_id",
+        "n|col|public.quality_inspections.partner_id",
+        "e|col|public.quality_inspections.supplier_id"
+      ],
+      "sqlHash": "6c1573d1a62ef4ef"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|ck|public.ncrs.chk_ncrs_partner_requires_partner"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.type",
+        "n|col|public.ncrs.partner_id",
+        "e|col|public.ncrs.type"
+      ],
+      "sqlHash": "af45f1b8ab6abf5c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "enums\u0000[\"public\",\"customer_status\"]",
+      "set": {
+        "name": "partner_status"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"customer_contacts\"]",
+      "set": {
+        "name": "partner_people"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"customer_groups\"]",
+      "set": {
+        "name": "partner_groups"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"customers\"]",
+      "set": {
+        "name": "business_partners"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"partner_people\",\"customer_id\"]",
+      "set": {
+        "name": "partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"business_partners\",\"customer_group_id\"]",
+      "set": {
+        "name": "partner_group_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"inventory_receipts\",\"customer_id\"]",
+      "set": {
+        "name": "partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"outbound_orders\",\"customer_id\"]",
+      "set": {
+        "name": "partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"items\",\"customer_id\"]",
+      "set": {
+        "name": "partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"orders\",\"customer_id\"]",
+      "set": {
+        "name": "partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"orders\",\"customer_contact_id\"]",
+      "set": {
+        "name": "partner_person_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"ncrs\",\"customer_id\"]",
+      "set": {
+        "name": "partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"customer_id\"]",
+      "set": {
+        "name": "partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"inventory_receipts\",\"chk_inventory_receipts_supplier_customer_exclusive\"]",
+      "set": {
+        "name": "chk_inventory_receipts_supplier_partner_exclusive"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"ncrs\",\"chk_ncrs_customer_requires_customer\"]",
+      "set": {
+        "name": "chk_ncrs_partner_requires_partner"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_oqc_no_customer\"]",
+      "set": {
+        "name": "chk_quality_inspections_oqc_no_partner"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_supplier_customer_exclusive\"]",
+      "set": {
+        "name": "chk_quality_inspections_supplier_partner_exclusive"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_customer_contacts_customer_id\"]",
+      "set": {
+        "name": "idx_partner_people_partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_customers_customer_group_id\"]",
+      "set": {
+        "name": "idx_business_partners_partner_group_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_customers_created_by\"]",
+      "set": {
+        "name": "idx_business_partners_created_by"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_customers_status\"]",
+      "set": {
+        "name": "idx_business_partners_status"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"uq_customers_code_active\"]",
+      "set": {
+        "name": "uq_business_partners_code_active"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_inventory_receipts_customer_id\"]",
+      "set": {
+        "name": "idx_inventory_receipts_partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_outbound_orders_customer_id\"]",
+      "set": {
+        "name": "idx_outbound_orders_partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_items_customer_id\"]",
+      "set": {
+        "name": "idx_items_partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_orders_customer_id\"]",
+      "set": {
+        "name": "idx_orders_partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_orders_customer_contact_id\"]",
+      "set": {
+        "name": "idx_orders_partner_person_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_ncrs_customer_id\"]",
+      "set": {
+        "name": "idx_ncrs_partner_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"idx_quality_inspections_customer_id\"]",
+      "set": {
+        "name": "idx_quality_inspections_partner_id"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"inventory_receipt_asset_type\"]",
+      "set": {
+        "values": [
+          "COMPANY",
+          "PARTNER"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"ncr_type\"]",
+      "set": {
+        "values": [
+          "INTERNAL",
+          "PARTNER"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"inventory_receipts\",\"chk_inventory_receipts_supplier_partner_exclusive\"]",
+      "set": {
+        "value": "NOT (supplier_id IS NOT NULL AND partner_id IS NOT NULL)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_oqc_no_partner\"]",
+      "set": {
+        "value": "inspection_type <> 'OQC' OR partner_id IS NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_supplier_partner_exclusive\"]",
+      "set": {
+        "value": "NOT (supplier_id IS NOT NULL AND partner_id IS NOT NULL)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ncrs\",\"chk_ncrs_partner_requires_partner\"]",
+      "set": {
+        "value": "type <> 'PARTNER' OR partner_id IS NOT NULL"
+      }
+    }
+  ]
+}

@@ -57,7 +57,7 @@ export class PageItemResDto {
 
   @Expose()
   @ClassFieldOptional(() => ItemRefResDto, { nullable: true })
-  customer!: ItemRefResDto | null;
+  partner!: ItemRefResDto | null;
 
   @Expose()
   @ClassField(() => ItemRefResDto)

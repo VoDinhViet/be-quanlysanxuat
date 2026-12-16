@@ -18,8 +18,8 @@ export class ExportItemsReqDto {
   })
   readonly type?: ItemType[];
 
-  @UUIDFieldOptional({ description: 'Filter by customer id' })
-  readonly customerId?: string;
+  @UUIDFieldOptional({ description: 'Filter by business partner id' })
+  readonly partnerId?: string;
 
   @UUIDFieldOptional({ description: 'Filter by supplier id (SUPPLY)' })
   readonly supplierId?: string;

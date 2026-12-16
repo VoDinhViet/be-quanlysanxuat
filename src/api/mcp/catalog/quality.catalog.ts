@@ -7,7 +7,7 @@ export const QUALITY_TOOLS = [
   defineMcpTool({
     name: 'quality_iqc_list',
     title: 'Danh sách phiếu IQC',
-    hint: 'Incoming quality checks (IQC) filtered by supplier, customer, result, disposition or status',
+    hint: 'Incoming quality checks (IQC) filtered by supplier, business partner, result, disposition or status',
     controller: IqcController,
     method: 'getIqcs',
   }),
@@ -63,7 +63,7 @@ export const QUALITY_TOOLS = [
   defineMcpTool({
     name: 'quality_ncr_list',
     title: 'Danh sách phiếu không phù hợp (NCR)',
-    hint: 'Non-conformance reports (NCR) filtered by status, type (internal or customer), department, customer, production order, job or created date',
+    hint: 'Non-conformance reports (NCR) filtered by status, type (internal or business partner), department, business partner, production order, job or created date',
     controller: NcrsController,
     method: 'getNcrs',
   }),

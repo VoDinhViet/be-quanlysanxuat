@@ -12,7 +12,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { customers } from '../customers/customers.js';
+import { businessPartners } from '../business-partners/business-partners.js';
 import { departments } from '../core/departments.js';
 import { users } from '../identity-access/users.js';
 import { inventoryReceipts } from '../inventory/inventory-receipts.js';
@@ -21,16 +21,16 @@ import { orders } from '../orders/orders.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { qualityInspections } from './quality-inspections.js';
 
-/** `INTERNAL` = NCR-NB (lỗi nội bộ, sinh từ OQC sàng lọc hoặc tạo tay); `CUSTOMER` = NCR-KH
+/** `INTERNAL` = NCR-NB (lỗi nội bộ, sinh từ OQC sàng lọc hoặc tạo tay); `PARTNER` = NCR-KH
  * (khách hàng phản hồi, chỉ tạo tay). */
 export enum NcrType {
   INTERNAL = 'INTERNAL',
-  CUSTOMER = 'CUSTOMER',
+  PARTNER = 'PARTNER',
 }
 
 export const ncrTypeEnum = pgEnum('ncr_type', [
   NcrType.INTERNAL,
-  NcrType.CUSTOMER,
+  NcrType.PARTNER,
 ]);
 
 /** `OQC` = lô OQC sàng lọc có hàng NG; `RECEIPT` = phiếu nhập thành phẩm kho đếm thiếu so với số
@@ -103,7 +103,7 @@ export const ncrs = pgTable(
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),
-    customerId: uuid('customer_id').references(() => customers.id, {
+    partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'restrict',
     }),
     orderId: uuid('order_id').references(() => orders.id, {
@@ -163,7 +163,7 @@ export const ncrs = pgTable(
     index('idx_ncrs_inventory_receipt_id').on(table.inventoryReceiptId),
     index('idx_ncrs_production_job_id').on(table.productionJobId),
     index('idx_ncrs_item_id').on(table.itemId),
-    index('idx_ncrs_customer_id').on(table.customerId),
+    index('idx_ncrs_partner_id').on(table.partnerId),
     index('idx_ncrs_order_id').on(table.orderId),
     index('idx_ncrs_department_id').on(table.departmentId),
     index('idx_ncrs_parent_ncr_id').on(table.parentNcrId),
@@ -173,8 +173,8 @@ export const ncrs = pgTable(
       sql`ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND rework_qty + remake_qty <= ng_qty`,
     ),
     check(
-      'chk_ncrs_customer_requires_customer',
-      sql`type <> 'CUSTOMER' OR customer_id IS NOT NULL`,
+      'chk_ncrs_partner_requires_partner',
+      sql`type <> 'PARTNER' OR partner_id IS NOT NULL`,
     ),
   ],
 );

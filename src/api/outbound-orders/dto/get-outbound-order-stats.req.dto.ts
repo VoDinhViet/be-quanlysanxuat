@@ -13,7 +13,7 @@ export class GetOutboundOrderStatsReqDto {
   readonly q?: string;
 
   @UUIDFieldOptional()
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @EnumFieldOptional(() => FulfillmentType)
   readonly fulfillmentType?: FulfillmentType;

@@ -7,9 +7,9 @@ import {
 
 export class GetUnfulfilledOrderItemsReqDto extends PageOptionsDto {
   // Bước "Chọn PO/Job cần giao" của Tạo DO không khoá khách hàng ở BE; popup trên trang Sửa DO
-  // truyền sẵn `customerId` của phiếu để mọi dòng thêm mới cùng một khách.
+  // truyền sẵn `partnerId` của phiếu để mọi dòng thêm mới cùng một khách.
   @UUIDFieldOptional({ description: 'Chỉ lấy dòng PO của khách hàng này' })
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @StringFieldOptional({
     description: 'Số PO của khách hàng hoặc mã đơn hàng (SO) chứa từ khoá',

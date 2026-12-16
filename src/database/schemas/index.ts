@@ -1,4 +1,4 @@
-export * from './customers/index.js';
+export * from './business-partners/index.js';
 export * from './core/index.js';
 export * from './identity-access/index.js';
 export * from './inventory/index.js';

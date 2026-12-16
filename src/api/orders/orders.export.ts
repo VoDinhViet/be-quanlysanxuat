@@ -21,8 +21,8 @@ const DELIVERY_STATUS_DELIVERED = 'Đã giao hàng';
 export interface OrderItemTracking {
   itemCode: string;
   buyerPoNo: string | null;
-  customerCode: string | null;
-  customerName: string | null;
+  partnerCode: string | null;
+  partnerName: string | null;
   itemName: string;
   unitName: string;
   orderedQuantity: number;
@@ -93,8 +93,8 @@ export const ORDER_ITEM_TRACKING_COLUMNS: ExcelTemplateColumn<OrderItemTracking>
     // B..G: sản phẩm và khách hàng
     { value: (tracking) => tracking.itemCode },
     { value: (tracking) => tracking.buyerPoNo },
-    { value: (tracking) => tracking.customerCode },
-    { value: (tracking) => tracking.customerName },
+    { value: (tracking) => tracking.partnerCode },
+    { value: (tracking) => tracking.partnerName },
     { value: (tracking) => tracking.itemName },
     { value: (tracking) => tracking.unitName },
     // H..J: số lượng, đơn giá, thành tiền

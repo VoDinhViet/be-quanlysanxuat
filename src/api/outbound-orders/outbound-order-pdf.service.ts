@@ -43,7 +43,7 @@ export class OutboundOrderPdfService {
     const [outboundOrder, deliveryLines] = await Promise.all([
       this.db.query.outboundOrders.findFirst({
         where: { id: outboundOrderId },
-        with: { customer: true, creatorBy: true, approverBy: true },
+        with: { partner: true, creatorBy: true, approverBy: true },
       }),
       this.db
         .select({
@@ -70,21 +70,21 @@ export class OutboundOrderPdfService {
       throw new AppException(ErrorCode.E195, HttpStatus.NOT_FOUND);
     }
 
-    const { customer } = outboundOrder;
+    const { partner } = outboundOrder;
 
     const context = {
       code: outboundOrder.code,
       fulfillment_date: format(outboundOrder.fulfillmentDate, 'dd/MM/yyyy', {
         in: vnZone,
       }),
-      customer_name: customer.name,
+      partner_name: partner.name,
       delivery_address:
         (outboundOrder.deliveryAddress || deliveryLines[0]?.consigneeAddress) ??
         '',
-      customer_tax_code: customer.taxCode ?? '',
-      customer_phone: customer.phoneNumber ?? outboundOrder.receiverPhone ?? '',
+      partner_tax_code: partner.taxCode ?? '',
+      partner_phone: partner.phoneNumber ?? outboundOrder.receiverPhone ?? '',
       receiver_name: outboundOrder.receiverName ?? '',
-      customer_email: customer.email ?? '',
+      partner_email: partner.email ?? '',
       delivery_items: deliveryLines.map((line, index) => ({
         stt: index + 1,
         buyer_po_no: line.buyerPoNo ?? '',

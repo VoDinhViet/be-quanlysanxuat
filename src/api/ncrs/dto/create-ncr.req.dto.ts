@@ -9,7 +9,7 @@ import {
 
 export class CreateNcrReqDto {
   @EnumField(() => NcrType, {
-    description: 'INTERNAL = NCR-NB, CUSTOMER = NCR-KH',
+    description: 'INTERNAL = NCR-NB, PARTNER = NCR-KH',
   })
   readonly type!: NcrType;
 
@@ -17,7 +17,7 @@ export class CreateNcrReqDto {
   readonly itemId!: string;
 
   @UUIDFieldOptional({ description: 'Khách hàng — bắt buộc với NCR-KH' })
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @UUIDFieldOptional({
     description: 'Đơn hàng liên quan — cần có mới tạo được LSX phụ',

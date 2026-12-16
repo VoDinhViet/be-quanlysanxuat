@@ -13,7 +13,7 @@ const exportedIssue = (
   code: 'PXK-2026-0001',
   requisitionCode: 'MR-2026-0001',
   outboundOrderCode: null,
-  customerName: null,
+  partnerName: null,
   issueDate: new Date('2026-12-01T20:00:00Z'),
   issueType: InventoryIssueType.PRODUCTION,
   departmentName: 'Xưởng 1',
@@ -53,7 +53,7 @@ describe('INVENTORY_ISSUE_EXPORT_COLUMNS', () => {
   it('maps the plain fields of an issue to their columns', () => {
     const issue = exportedIssue({
       outboundOrderCode: 'DO-1',
-      customerName: 'Khách A',
+      partnerName: 'Khách A',
     });
 
     expect(cellOf('Mã phiếu xuất', issue)).toBe('PXK-2026-0001');

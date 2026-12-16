@@ -26,8 +26,8 @@ import redisConfig from './redis/redis.config.js';
 import { DatabaseModule } from './database/database.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { AuthModule } from './api/auth/auth.module.js';
-import { CustomerGroupsModule } from './api/customer-groups/customer-groups.module.js';
-import { CustomersModule } from './api/customers/customers.module.js';
+import { PartnerGroupsModule } from './api/partner-groups/partner-groups.module.js';
+import { BusinessPartnersModule } from './api/business-partners/business-partners.module.js';
 import { CountriesModule } from './api/countries/countries.module.js';
 import { DepartmentsModule } from './api/departments/departments.module.js';
 import { FileContentModule } from './api/files/file-content.module.js';
@@ -103,8 +103,8 @@ import { UsersModule } from './api/users/users.module.js';
     }),
     AuthModule,
     UsersModule,
-    CustomersModule,
-    CustomerGroupsModule,
+    BusinessPartnersModule,
+    PartnerGroupsModule,
     CountriesModule,
     UnitsModule,
     ItemCategoriesModule,

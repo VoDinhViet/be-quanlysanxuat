@@ -13,7 +13,7 @@ type ItemImportKey =
   | 'name'
   | 'unitCode'
   | 'supplierCode'
-  | 'customerCode'
+  | 'partnerCode'
   | 'itemCategoryCode'
   | 'minStock'
   | 'specificWeight'
@@ -60,7 +60,7 @@ export const ITEM_IMPORT_FIELDS: ItemImportField[] = [
     header: 'Mã nhà cung cấp',
     maxLength: 50,
   },
-  { key: 'customerCode', header: 'Mã khách hàng', maxLength: 50 },
+  { key: 'partnerCode', header: 'Mã khách hàng', maxLength: 50 },
   { key: 'itemCategoryCode', header: 'Mã nhóm vật tư', maxLength: 50 },
   {
     key: 'minStock',
@@ -105,7 +105,7 @@ export interface ParsedItemImportRow {
   name: string;
   unitCode: string;
   supplierCode?: string;
-  customerCode?: string;
+  partnerCode?: string;
   itemCategoryCode?: string;
   minStock?: number;
   specificWeight?: number;

@@ -16,7 +16,7 @@ import {
   StringFieldOptional,
   UUIDField,
 } from '../../../decorators/field.decorators.js';
-import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto.js';
+import { BusinessPartnerRefResDto } from '../../business-partners/dto/business-partner-ref.res.dto.js';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
@@ -74,8 +74,8 @@ export class NcrResDto {
   item!: ItemRefResDto;
 
   @Expose()
-  @ClassFieldOptional(() => CustomerRefResDto, { nullable: true })
-  customer!: CustomerRefResDto | null;
+  @ClassFieldOptional(() => BusinessPartnerRefResDto, { nullable: true })
+  partner!: BusinessPartnerRefResDto | null;
 
   @Expose()
   @ClassFieldOptional(() => NcrOrderResDto, { nullable: true })

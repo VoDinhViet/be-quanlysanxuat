@@ -17,7 +17,7 @@ import {
   StringFieldOptional,
   UUIDField,
 } from '../../../decorators/field.decorators.js';
-import { CustomerRefResDto } from '../../customers/dto/customer-ref.res.dto.js';
+import { BusinessPartnerRefResDto } from '../../business-partners/dto/business-partner-ref.res.dto.js';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
 import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto.js';
 import { PurchaseOrderRefResDto } from '../../purchase-orders/dto/purchase-order-ref.res.dto.js';
@@ -65,12 +65,12 @@ export class PageInventoryReceiptResDto {
   supplier!: SupplierRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => CustomerRefResDto, {
+  @ClassFieldOptional(() => BusinessPartnerRefResDto, {
     nullable: true,
     description:
       'Khách hàng gửi trả — chỉ có khi receiptType=RETURN gắn khách hàng',
   })
-  customer!: CustomerRefResDto | null;
+  partner!: BusinessPartnerRefResDto | null;
 
   @Expose()
   @ClassFieldOptional(() => PurchaseRequestRefResDto, { nullable: true })

@@ -10,7 +10,7 @@ import { IQC_EXPORT_COLUMNS, IqcExport } from './iqc.export.js';
 const exportedIqc = (overrides: Partial<IqcExport> = {}): IqcExport => ({
   code: 'IQC-2026-00001',
   supplierName: 'NCC A',
-  customerName: 'Khách A',
+  partnerName: 'Khách A',
   itemCode: 'VT-1',
   itemName: 'Vật tư 1',
   unitName: 'Cái',
@@ -68,7 +68,7 @@ describe('IQC_EXPORT_COLUMNS', () => {
   it('keeps empty links as null cells', () => {
     const iqc = exportedIqc({
       supplierName: null,
-      customerName: null,
+      partnerName: null,
       reason: null,
       note: null,
       creatorName: null,

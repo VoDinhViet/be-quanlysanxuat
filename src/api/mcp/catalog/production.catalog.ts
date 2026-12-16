@@ -8,7 +8,7 @@ export const PRODUCTION_TOOLS = [
   defineMcpTool({
     name: 'production_order_list',
     title: 'Danh sách lệnh sản xuất (LSX)',
-    hint: 'Production orders (LSX), one row per approved sales order, filtered by status, customer or date',
+    hint: 'Production orders (LSX), one row per approved sales order, filtered by status, business partner or date',
     controller: ProductionOrdersController,
     method: 'getProductionOrders',
   }),
@@ -43,7 +43,7 @@ export const PRODUCTION_TOOLS = [
   defineMcpTool({
     name: 'production_job_list',
     title: 'Danh sách JOB sản xuất',
-    hint: 'Production jobs (JOB, one per LSX line) filtered by order, status, item or customer',
+    hint: 'Production jobs (JOB, one per LSX line) filtered by order, status, item or business partner',
     controller: ProductionJobsController,
     method: 'getProductionJobs',
   }),

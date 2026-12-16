@@ -240,7 +240,7 @@ describe('PurchaseLedgerService', () => {
       expect(row.getCell(12).value).toBe('30/11/2026 12:30');
     });
 
-    it('prefers the customer PO number over the request reason', async () => {
+    it('prefers the buyer PO number over the request reason', async () => {
       queuedResults = [[exportRow({ buyerPoNo: 'PO-KH-9' })]];
 
       const sheet = await readFile(

@@ -20,7 +20,7 @@ import { vi, type Mock } from 'vitest';
  *   update: chainableMock(undefined),
  *   delete: chainableMock(undefined),
  *   query: {
- *     customers: { findMany: vi.fn(), findFirst: vi.fn() },
+ *     businessPartners: { findMany: vi.fn(), findFirst: vi.fn() },
  *   },
  * };
  * ```
@@ -58,7 +58,7 @@ export function chainableMock<T>(result: T): Mock {
  * `mock.calls[0][0]` to this in a spec instead of leaving it (and everything read off it)
  * typed `any`:
  * ```ts
- * const callArgs = mockDb.query.customers.findMany.mock.calls[0][0] as QueryMockArgs;
+ * const callArgs = mockDb.query.businessPartners.findMany.mock.calls[0][0] as QueryMockArgs;
  * expect(callArgs.limit).toBe(10);
  * ```
  */

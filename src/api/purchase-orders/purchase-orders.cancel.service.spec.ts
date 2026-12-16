@@ -358,7 +358,7 @@ describe('PurchaseOrdersService cancel', () => {
   });
 
   describe('deletePendingOrdersByQuotation', () => {
-    it('deletes through the given transaction and not through the shared customer', async () => {
+    it('deletes through the given transaction and not through the shared partner', async () => {
       await service.deletePendingOrdersByQuotation(tx as never, quotationId);
 
       expect(deletesOf(purchaseOrders)).toHaveLength(1);

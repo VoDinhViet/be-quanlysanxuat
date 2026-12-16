@@ -17,7 +17,7 @@ export class ExportIqcReqDto {
   readonly supplierId?: string;
 
   @UUIDFieldOptional({ description: 'Filter theo khách hàng gửi trả' })
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @EnumFieldOptional(() => IqcResult)
   readonly result?: IqcResult;

@@ -13,7 +13,7 @@ export const PRODUCT_TOOLS = [
   defineMcpTool({
     name: 'product_item_list',
     title: 'Danh sách mã hàng',
-    hint: 'Items (finished goods FG and materials SUPPLY) by code or name, type, customer, supplier or category; use it to get an itemId',
+    hint: 'Items (finished goods FG and materials SUPPLY) by code or name, type, business partner, supplier or category; use it to get an itemId',
     controller: ItemsController,
     method: 'getItems',
   }),

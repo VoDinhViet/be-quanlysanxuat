@@ -26,7 +26,7 @@ export class GetProductionExecutionJobsReqDto extends PageOptionsDto {
   readonly ready?: boolean;
 
   @UUIDFieldOptional({ description: 'Lọc theo khách hàng' })
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @DateFieldOptional({ description: 'Filter: order.dueDate >= startDate' })
   readonly startDate?: Date;

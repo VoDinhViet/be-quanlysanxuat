@@ -15,15 +15,15 @@ import {
 import { OrderItemReqDto } from './order-item.req.dto.js';
 
 export class UpdateOrderReqDto {
-  @UUIDFieldOptional({ description: 'Customer (khách hàng) id' })
-  readonly customerId?: string;
+  @UUIDFieldOptional({ description: 'BusinessPartner (khách hàng) id' })
+  readonly partnerId?: string;
 
   @UUIDFieldOptional({
     nullable: true,
     description:
-      'Người liên hệ (customer_contacts.id) — phải thuộc khách hàng của đơn',
+      'Người liên hệ (partner_people.id) — phải thuộc khách hàng của đơn',
   })
-  readonly customerContactId?: string | null;
+  readonly partnerPersonId?: string | null;
 
   @UUIDFieldOptional({
     nullable: true,

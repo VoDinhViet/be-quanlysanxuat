@@ -14,7 +14,7 @@ import {
   UUIDField,
 } from '../../../decorators/field.decorators.js';
 import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
-import { OutboundOrderCustomerRefResDto } from '../../outbound-orders/dto/outbound-order-customer-ref.res.dto.js';
+import { OutboundOrderBusinessPartnerRefResDto } from '../../outbound-orders/dto/outbound-order-business-partner-ref.res.dto.js';
 import { InventoryRequisitionRefResDto } from '../../inventory-requisitions/dto/inventory-requisition-ref.res.dto.js';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
 import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto.js';
@@ -48,8 +48,10 @@ export class PageInventoryIssueResDto {
   requisition!: InventoryRequisitionRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => OutboundOrderCustomerRefResDto, { nullable: true })
-  outboundOrder!: OutboundOrderCustomerRefResDto | null;
+  @ClassFieldOptional(() => OutboundOrderBusinessPartnerRefResDto, {
+    nullable: true,
+  })
+  outboundOrder!: OutboundOrderBusinessPartnerRefResDto | null;
 
   @Expose()
   @StringFieldOptional({

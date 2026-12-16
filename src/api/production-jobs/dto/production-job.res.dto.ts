@@ -4,7 +4,7 @@ import {
   ProductionJobStatus,
   ProductionOrderNcrAction,
 } from '../../../database/schemas/index.js';
-import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto.js';
+import { BusinessPartnerBaseResDto } from '../../business-partners/dto/business-partner-base.res.dto.js';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
@@ -43,8 +43,8 @@ export class ProductionJobResDto {
   buyerPoNo!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => CustomerBaseResDto, { nullable: true })
-  customer!: CustomerBaseResDto | null;
+  @ClassFieldOptional(() => BusinessPartnerBaseResDto, { nullable: true })
+  partner!: BusinessPartnerBaseResDto | null;
 
   @Expose()
   @ClassField(() => ItemRefResDto)

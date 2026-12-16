@@ -7,7 +7,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { customers } from '../customers/customers.js';
+import { businessPartners } from '../business-partners/business-partners.js';
 import { users } from '../identity-access/users.js';
 
 export enum FulfillmentType {
@@ -65,9 +65,9 @@ export const outboundOrders = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
-    customerId: uuid('customer_id')
+    partnerId: uuid('partner_id')
       .notNull()
-      .references(() => customers.id, { onDelete: 'restrict' }),
+      .references(() => businessPartners.id, { onDelete: 'restrict' }),
     fulfillmentDate: date('fulfillment_date', { mode: 'date' }).notNull(),
     fulfillmentType: fulfillmentTypeEnum('fulfillment_type').notNull(),
     status: outboundOrderStatusEnum('status')
@@ -113,7 +113,7 @@ export const outboundOrders = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    index('idx_outbound_orders_customer_id').on(table.customerId),
+    index('idx_outbound_orders_partner_id').on(table.partnerId),
     index('idx_outbound_orders_status').on(table.status),
     index('idx_outbound_orders_fulfillment_date').on(table.fulfillmentDate),
     index('idx_outbound_orders_created_by').on(table.createdBy),

@@ -10,7 +10,7 @@ import { OutboundOrderItemReqDto } from './outbound-order-item.req.dto.js';
 
 export class CreateOutboundOrderReqDto {
   @UUIDField({ description: 'Khách hàng — 1 phiếu chỉ giao cho 1 khách hàng' })
-  readonly customerId!: string;
+  readonly partnerId!: string;
 
   @DateField({ description: 'Ngày giao' })
   readonly fulfillmentDate!: Date;

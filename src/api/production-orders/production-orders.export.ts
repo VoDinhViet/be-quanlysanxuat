@@ -6,7 +6,7 @@ import { ProductionOrderStatus } from '../../database/schemas/index.js';
 export interface ProductionOrderExport {
   code: string | null;
   orderCode: string;
-  customerName: string | null;
+  partnerName: string | null;
   orderDate: Date;
   dueDate: Date | null;
   status: ProductionOrderStatus;
@@ -26,7 +26,7 @@ export const PRODUCTION_ORDER_EXPORT_COLUMNS: ExcelColumn<ProductionOrderExport>
   [
     { header: 'Mã LSX', value: (row) => row.code },
     { header: 'Mã đơn hàng', value: (row) => row.orderCode },
-    { header: 'Khách hàng', value: (row) => row.customerName, width: 25 },
+    { header: 'Khách hàng', value: (row) => row.partnerName, width: 25 },
     {
       header: 'Ngày đặt',
       value: (row) => format(row.orderDate, 'dd/MM/yyyy', { in: vnZone }),

@@ -16,7 +16,7 @@ const executorReturning = (queryRows: unknown[]) => {
 };
 
 describe('purchaseRequestSource', () => {
-  it('prefers the customer PO number over the request note', () => {
+  it('prefers the buyer PO number over the request note', () => {
     expect(
       purchaseRequestSource({
         note: 'Mua gấp',

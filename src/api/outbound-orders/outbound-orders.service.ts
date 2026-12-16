@@ -30,7 +30,7 @@ import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   files,
   InventoryDocumentStatus,
   InventoryIssueType,
@@ -102,8 +102,8 @@ export class OutboundOrdersService {
       reqDto.q
         ? unaccentILike(outboundOrders.code, containsPattern(reqDto.q))
         : undefined,
-      reqDto.customerId
-        ? eq(outboundOrders.customerId, reqDto.customerId)
+      reqDto.partnerId
+        ? eq(outboundOrders.partnerId, reqDto.partnerId)
         : undefined,
       reqDto.status ? eq(outboundOrders.status, reqDto.status) : undefined,
       reqDto.fulfillmentType
@@ -127,7 +127,7 @@ export class OutboundOrdersService {
       this.db
         .select({
           ...getTableColumns(outboundOrders),
-          customer: getTableColumns(customers),
+          partner: getTableColumns(businessPartners),
           creatorBy: getTableColumns(users),
           orderCodes: sql<string[]>`coalesce(${summary.orderCodes}, '{}')`,
           buyerPoNos: sql<string[]>`coalesce(${summary.buyerPoNos}, '{}')`,
@@ -135,7 +135,10 @@ export class OutboundOrdersService {
             sql<number>`coalesce(${summary.totalQuantity}, 0)`.mapWith(Number),
         })
         .from(outboundOrders)
-        .innerJoin(customers, eq(customers.id, outboundOrders.customerId))
+        .innerJoin(
+          businessPartners,
+          eq(businessPartners.id, outboundOrders.partnerId),
+        )
         .leftJoin(users, eq(users.id, outboundOrders.createdBy))
         .leftJoin(summary, eq(summary.outboundOrderId, outboundOrders.id))
         .where(where)
@@ -163,8 +166,8 @@ export class OutboundOrdersService {
       reqDto.q
         ? unaccentILike(outboundOrders.code, containsPattern(reqDto.q))
         : undefined,
-      reqDto.customerId
-        ? eq(outboundOrders.customerId, reqDto.customerId)
+      reqDto.partnerId
+        ? eq(outboundOrders.partnerId, reqDto.partnerId)
         : undefined,
       reqDto.fulfillmentType
         ? eq(outboundOrders.fulfillmentType, reqDto.fulfillmentType)
@@ -204,8 +207,8 @@ export class OutboundOrdersService {
       reqDto.q
         ? unaccentILike(outboundOrders.code, containsPattern(reqDto.q))
         : undefined,
-      reqDto.customerId
-        ? eq(outboundOrders.customerId, reqDto.customerId)
+      reqDto.partnerId
+        ? eq(outboundOrders.partnerId, reqDto.partnerId)
         : undefined,
       reqDto.status ? eq(outboundOrders.status, reqDto.status) : undefined,
       reqDto.fulfillmentType
@@ -228,8 +231,8 @@ export class OutboundOrdersService {
     const outboundOrdersForExport = await this.db
       .select({
         code: outboundOrders.code,
-        customerName: customers.name,
-        customerCode: customers.code,
+        partnerName: businessPartners.name,
+        partnerCode: businessPartners.code,
         fulfillmentDate: outboundOrders.fulfillmentDate,
         fulfillmentType: outboundOrders.fulfillmentType,
         status: outboundOrders.status,
@@ -245,7 +248,10 @@ export class OutboundOrdersService {
         createdAt: outboundOrders.createdAt,
       })
       .from(outboundOrders)
-      .innerJoin(customers, eq(customers.id, outboundOrders.customerId))
+      .innerJoin(
+        businessPartners,
+        eq(businessPartners.id, outboundOrders.partnerId),
+      )
       .leftJoin(users, eq(users.id, outboundOrders.createdBy))
       .leftJoin(summary, eq(summary.outboundOrderId, outboundOrders.id))
       .where(where)
@@ -271,7 +277,7 @@ export class OutboundOrdersService {
     const outboundOrder = await this.db.query.outboundOrders.findFirst({
       where: { id: outboundOrderId },
       with: {
-        customer: true,
+        partner: true,
         creatorBy: true,
         senderBy: true,
         approverBy: true,
@@ -362,7 +368,7 @@ export class OutboundOrdersService {
   }
 
   /** Popup "Chọn PO/Job cần giao" — dòng `order_items` còn `NORMAL` và chưa xuất đủ của đơn
-   * `AWAITING_PRODUCTION`/`IN_PROGRESS`; lọc thêm `customerId` khi mở lại từ trang Sửa một DO đã có
+   * `AWAITING_PRODUCTION`/`IN_PROGRESS`; lọc thêm `partnerId` khi mở lại từ trang Sửa một DO đã có
    * khách hàng. Các cột tồn kho cùng khuôn `getOutboundOrderItems`; `excludeOutboundOrderId` loại
    * chính phiếu đang sửa khỏi "Đã giữ". */
   async getUnfulfilledOrderItems(
@@ -387,7 +393,7 @@ export class OutboundOrdersService {
       isNull(orders.deletedAt),
       inArray(orders.status, OutboundOrdersService.UNFULFILLED_ORDER_STATUSES),
       eq(orderItems.status, OrderItemStatus.NORMAL),
-      reqDto.customerId ? eq(orders.customerId, reqDto.customerId) : undefined,
+      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
       reqDto.poNo ? orderPoNoMatch(reqDto.poNo) : undefined,
       reqDto.jobCode
         ? unaccentILike(productionJobs.code, containsPattern(reqDto.jobCode))
@@ -410,7 +416,7 @@ export class OutboundOrdersService {
       this.db
         .select({
           orderItemId: orderItems.id,
-          customer: getTableColumns(customers),
+          partner: getTableColumns(businessPartners),
           order: getTableColumns(orders),
           job: getTableColumns(productionJobs),
           item: getTableColumns(items),
@@ -429,7 +435,7 @@ export class OutboundOrdersService {
         })
         .from(orderItems)
         .innerJoin(orders, eq(orders.id, orderItems.orderId))
-        .innerJoin(customers, eq(customers.id, orders.customerId))
+        .innerJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
         .innerJoin(items, eq(items.id, orderItems.itemId))
         .innerJoin(units, eq(units.id, items.unitId))
         .leftJoin(files, eq(files.id, items.imageFileId))
@@ -495,7 +501,7 @@ export class OutboundOrdersService {
     reqDto: CreateOutboundOrderReqDto,
     userId: string,
   ): Promise<void> {
-    await this.ensureCustomerExists(reqDto.customerId);
+    await this.ensureBusinessPartnerExists(reqDto.partnerId);
     this.ensureFulfillmentDateNotPast(reqDto.fulfillmentDate);
 
     const { items: reqItems, ...outboundOrderFields } = reqDto;
@@ -518,7 +524,7 @@ export class OutboundOrdersService {
       await this.createOutboundOrderItems(
         tx,
         outboundOrder.id,
-        reqDto.customerId,
+        reqDto.partnerId,
         reqItems,
       );
 
@@ -529,7 +535,7 @@ export class OutboundOrdersService {
 
   /** Sửa — chỉ khi `DRAFT` (`E259`), replace-all dòng (delete + reinsert, cùng khuôn
    * `InventoryRequisitionsService.replaceRequisitionItems`), rồi kiểm lại `E191`/`E193`/`E194` vì
-   * dòng và SL có thể đổi. `customerId` bất biến nên không cần `ensureCustomerExists` lại. */
+   * dòng và SL có thể đổi. `partnerId` bất biến nên không cần `ensureBusinessPartnerExists` lại. */
   async updateOutboundOrder(
     outboundOrderId: string,
     reqDto: UpdateOutboundOrderReqDto,
@@ -566,7 +572,7 @@ export class OutboundOrdersService {
       await this.replaceOutboundOrderItems(
         tx,
         outboundOrderId,
-        outboundOrder.customerId,
+        outboundOrder.partnerId,
         itemsToReplace,
       );
 
@@ -652,12 +658,12 @@ export class OutboundOrdersService {
   private async createOutboundOrderItems(
     tx: DbTransaction,
     outboundOrderId: string,
-    customerId: string,
+    partnerId: string,
     items: OutboundOrderItemReqDto[],
   ): Promise<void> {
     const orderLines = await tx.query.orderItems.findMany({
       columns: { id: true, itemId: true },
-      with: { order: { columns: { customerId: true } } },
+      with: { order: { columns: { partnerId: true } } },
       where: { id: { in: items.map((item) => item.orderItemId) } },
     });
 
@@ -668,7 +674,7 @@ export class OutboundOrdersService {
         throw new AppException(ErrorCode.E190, HttpStatus.NOT_FOUND);
       }
 
-      if (orderLine.order.customerId !== customerId) {
+      if (orderLine.order.partnerId !== partnerId) {
         throw new AppException(ErrorCode.E192, HttpStatus.CONFLICT);
       }
 
@@ -686,14 +692,14 @@ export class OutboundOrdersService {
   private async replaceOutboundOrderItems(
     tx: DbTransaction,
     outboundOrderId: string,
-    customerId: string,
+    partnerId: string,
     items: OutboundOrderItemReqDto[],
   ): Promise<void> {
     await tx
       .delete(outboundOrderItems)
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId));
 
-    await this.createOutboundOrderItems(tx, outboundOrderId, customerId, items);
+    await this.createOutboundOrderItems(tx, outboundOrderId, partnerId, items);
   }
 
   /** `DRAFT`/`REJECTED` → `PENDING_APPROVAL` — chạy gate QC, rồi kiểm lại `E194`
@@ -1065,10 +1071,10 @@ export class OutboundOrdersService {
     }
   }
 
-  private async ensureCustomerExists(customerId: string): Promise<void> {
-    const existing = await this.db.query.customers.findFirst({
+  private async ensureBusinessPartnerExists(partnerId: string): Promise<void> {
+    const existing = await this.db.query.businessPartners.findFirst({
       columns: { id: true },
-      where: { id: customerId, deletedAt: { isNull: true } },
+      where: { id: partnerId, deletedAt: { isNull: true } },
     });
 
     if (!existing) {

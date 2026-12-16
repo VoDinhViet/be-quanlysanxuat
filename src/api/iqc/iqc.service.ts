@@ -18,7 +18,7 @@ import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   inventoryReceiptItems,
   inventoryReceipts,
   IqcDisposition,
@@ -62,8 +62,8 @@ import { linkQcFiles } from './iqc.write.js';
 import { mapToQualityInspectionStatus } from './quality-inspection-status.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
 
-// `supplierId` có thể null: dòng IQC sinh từ phiếu RETURN gắn khách hàng dùng `customerId` thay thế,
-// loại trừ lẫn nhau (`chk_quality_inspections_supplier_customer_exclusive`). `confirmIqc` chặn
+// `supplierId` có thể null: dòng IQC sinh từ phiếu RETURN gắn khách hàng dùng `partnerId` thay thế,
+// loại trừ lẫn nhau (`chk_quality_inspections_supplier_partner_exclusive`). `confirmIqc` chặn
 // (`E254`) disposition SORT/RETURN khi không có `supplierId`, nên
 // `SupplierReturnsService.createFromIqcDisposition` luôn nhận `supplierId` khác null.
 type IqcSavableInspection = Pick<
@@ -114,8 +114,8 @@ export class IqcService {
       reqDto.supplierId
         ? eq(qualityInspections.supplierId, reqDto.supplierId)
         : undefined,
-      reqDto.customerId
-        ? eq(qualityInspections.customerId, reqDto.customerId)
+      reqDto.partnerId
+        ? eq(qualityInspections.partnerId, reqDto.partnerId)
         : undefined,
       reqDto.result
         ? eq(
@@ -139,7 +139,7 @@ export class IqcService {
           productionJob: getTableColumns(productionJobs),
           productionJobOperation: getTableColumns(productionJobOperations),
           supplier: getTableColumns(suppliers),
-          customer: getTableColumns(customers),
+          partner: getTableColumns(businessPartners),
           itemCode: inspectedItemCode,
           itemName: inspectedItemName,
           item: getTableColumns(items),
@@ -159,7 +159,10 @@ export class IqcService {
         .leftJoin(items, eq(items.id, qualityInspections.itemId))
         .leftJoin(units, eq(units.id, items.unitId))
         .leftJoin(suppliers, eq(suppliers.id, qualityInspections.supplierId))
-        .leftJoin(customers, eq(customers.id, qualityInspections.customerId))
+        .leftJoin(
+          businessPartners,
+          eq(businessPartners.id, qualityInspections.partnerId),
+        )
         .leftJoin(
           inventoryReceipts,
           and(
@@ -222,8 +225,8 @@ export class IqcService {
       reqDto.supplierId
         ? eq(qualityInspections.supplierId, reqDto.supplierId)
         : undefined,
-      reqDto.customerId
-        ? eq(qualityInspections.customerId, reqDto.customerId)
+      reqDto.partnerId
+        ? eq(qualityInspections.partnerId, reqDto.partnerId)
         : undefined,
       reqDto.result
         ? eq(
@@ -241,7 +244,7 @@ export class IqcService {
       .select({
         code: qualityInspections.inspectionNo,
         supplierName: suppliers.name,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         itemCode: inspectedItemCode,
         itemName: inspectedItemName,
         unitName: units.name,
@@ -259,7 +262,10 @@ export class IqcService {
       .leftJoin(items, eq(items.id, qualityInspections.itemId))
       .leftJoin(units, eq(units.id, items.unitId))
       .leftJoin(suppliers, eq(suppliers.id, qualityInspections.supplierId))
-      .leftJoin(customers, eq(customers.id, qualityInspections.customerId))
+      .leftJoin(
+        businessPartners,
+        eq(businessPartners.id, qualityInspections.partnerId),
+      )
       .leftJoin(creatorUsers, eq(creatorUsers.id, qualityInspections.createdBy))
       .where(where)
       .orderBy(desc(qualityInspections.inspectionNo))
@@ -423,7 +429,7 @@ export class IqcService {
     params: {
       inventoryReceiptId: string;
       supplierId: string | null;
-      customerId: string | null;
+      partnerId: string | null;
       reason: string | null;
       inspectionDate: Date;
       lines: {
@@ -455,7 +461,7 @@ export class IqcService {
         inventoryReceiptItemId: line.inventoryReceiptItemId,
         purchaseOrderId: line.purchaseOrderId,
         supplierId: params.supplierId,
-        customerId: params.customerId,
+        partnerId: params.partnerId,
         reason: params.reason,
         itemId: line.itemId,
         quantity: line.quantity,
@@ -539,7 +545,7 @@ export class IqcService {
         productionJobOperation: getTableColumns(productionJobOperations),
         purchaseOrder: getTableColumns(purchaseOrders),
         supplier: getTableColumns(suppliers),
-        customer: getTableColumns(customers),
+        partner: getTableColumns(businessPartners),
         itemCode: inspectedItemCode,
         itemName: inspectedItemName,
         item: getTableColumns(items),
@@ -567,7 +573,10 @@ export class IqcService {
       .leftJoin(items, eq(items.id, qualityInspections.itemId))
       .leftJoin(units, eq(units.id, items.unitId))
       .leftJoin(suppliers, eq(suppliers.id, qualityInspections.supplierId))
-      .leftJoin(customers, eq(customers.id, qualityInspections.customerId))
+      .leftJoin(
+        businessPartners,
+        eq(businessPartners.id, qualityInspections.partnerId),
+      )
       .leftJoin(
         inventoryReceipts,
         and(

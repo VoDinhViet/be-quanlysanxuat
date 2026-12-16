@@ -14,7 +14,7 @@ import {
 import { asNumber, asText } from '../../common/summary/summary.sql.js';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   InventoryDocumentStatus,
   orders,
   OrderStatus,
@@ -198,7 +198,7 @@ export function findOrdersWaitingOnPurchaseOrders(
       parentCode: sql<
         string | null
       >`string_agg(distinct ${purchaseOrders.code}, ', ')`,
-      note: sql<string | null>`${customers.name}`,
+      note: sql<string | null>`${businessPartners.name}`,
     })
     .from(purchaseOrderItems)
     .innerJoin(
@@ -218,7 +218,7 @@ export function findOrdersWaitingOnPurchaseOrders(
       eq(productionOrders.id, purchaseRequests.productionOrderId),
     )
     .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-    .innerJoin(customers, eq(customers.id, orders.customerId))
+    .innerJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
     .where(
       and(
         inArray(purchaseOrderItems.purchaseOrderId, purchaseOrderIds),
@@ -226,7 +226,7 @@ export function findOrdersWaitingOnPurchaseOrders(
         notInArray(orders.status, CLOSED_ORDER_STATUSES),
       ),
     )
-    .groupBy(orders.id, customers.name)
+    .groupBy(orders.id, businessPartners.name)
     .orderBy(asc(orders.dueDate))
     .limit(TRACE_STEP_LIMIT);
 }

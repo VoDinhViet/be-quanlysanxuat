@@ -24,7 +24,7 @@ import {
 } from '../../common/summary/summary.sql.js';
 import type { Database } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   OrderStatus,
   orders,
   productionJobs,
@@ -121,13 +121,13 @@ export class OrdersSummaryService {
       .select({
         id: orders.id,
         code: orders.code,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         status: orders.status,
         dueDate: DUE_DATE_TEXT,
         totalValue: sql<number>`${ORDER_TOTAL_VND}::float8`,
       })
       .from(orders)
-      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .innerJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .where(filters)
       .orderBy(desc(ORDER_TOTAL_VND), asc(orders.code))
       .limit(limitOf(reqDto, DEFAULT_ORDER_RANKING_LIMIT));
@@ -148,12 +148,12 @@ export class OrdersSummaryService {
       .select({
         id: orders.id,
         code: orders.code,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         status: orders.status,
         dueDate: DUE_DATE_TEXT,
       })
       .from(orders)
-      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .innerJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .where(
         and(
           isNull(orders.deletedAt),
@@ -179,14 +179,14 @@ export class OrdersSummaryService {
       .select({
         id: orders.id,
         code: orders.code,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         status: orders.status,
         dueDate: DUE_DATE_TEXT,
         jobCount,
         completedJobCount,
       })
       .from(orders)
-      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .innerJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .leftJoin(
         productionOrders,
         and(
@@ -199,7 +199,7 @@ export class OrdersSummaryService {
         eq(productionJobs.productionOrderId, productionOrders.id),
       )
       .where(and(isNull(orders.deletedAt), this.buildProgressScope(reqDto)))
-      .groupBy(orders.id, customers.name)
+      .groupBy(orders.id, businessPartners.name)
       .orderBy(asc(orders.dueDate), asc(orders.code))
       .limit(limitOf(reqDto));
 
@@ -243,8 +243,8 @@ export class OrdersSummaryService {
         return this.groupByStatus(scope);
       case OrderValueGroupBy.SALESPERSON:
         return this.groupBySalesperson(scope);
-      case OrderValueGroupBy.CUSTOMER:
-        return this.groupByCustomer(scope, reqDto);
+      case OrderValueGroupBy.PARTNER:
+        return this.groupByPartner(scope, reqDto);
     }
   }
 
@@ -286,27 +286,27 @@ export class OrdersSummaryService {
       .limit(scope.limit);
   }
 
-  private groupByCustomer(
+  private groupByPartner(
     scope: ValueSummaryScope,
     reqDto: GetOrderValueSummaryReqDto,
   ): Promise<OrderValueSummaryResDto[]> {
     // Lọc theo tổng giá trị đơn của khách trong kỳ, kể cả khi đang xếp theo số đơn
-    const customerTotal = sql`sum(${ORDER_TOTAL_VND})`;
+    const partnerTotal = sql`sum(${ORDER_TOTAL_VND})`;
 
     return this.db
-      .select({ customerName: customers.name, ...VALUE_AGGREGATES })
+      .select({ partnerName: businessPartners.name, ...VALUE_AGGREGATES })
       .from(orders)
-      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .innerJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .where(scope.filters)
-      .groupBy(customers.id, customers.name)
+      .groupBy(businessPartners.id, businessPartners.name)
       .having(
         and(
           reqDto.minTotal === undefined
             ? undefined
-            : gte(customerTotal, reqDto.minTotal),
+            : gte(partnerTotal, reqDto.minTotal),
           reqDto.maxTotal === undefined
             ? undefined
-            : lt(customerTotal, reqDto.maxTotal),
+            : lt(partnerTotal, reqDto.maxTotal),
         ),
       )
       .orderBy(desc(scope.ranking))

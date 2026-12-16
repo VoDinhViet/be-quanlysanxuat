@@ -16,11 +16,11 @@ export class UpdateInventoryReceiptReqDto {
   @DateFieldOptional()
   readonly receiptDate?: Date;
 
-  @UUIDFieldOptional({ description: 'Loại trừ lẫn nhau với customerId (E253)' })
+  @UUIDFieldOptional({ description: 'Loại trừ lẫn nhau với partnerId (E253)' })
   readonly supplierId?: string;
 
   @UUIDFieldOptional({ description: 'Loại trừ lẫn nhau với supplierId (E253)' })
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @UUIDFieldOptional()
   readonly purchaseRequestId?: string;

@@ -102,7 +102,7 @@ describe('TracesController', () => {
         'purchase-requests:read',
         'iqc:read',
         'orders:read',
-        'customers:read',
+        'business-partners:read',
         'outsourcing:read',
         'inventory:read',
       ],

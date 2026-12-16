@@ -80,7 +80,7 @@ export class OrdersController {
   @ApiAuth({
     type: OrderValueSummaryResDto,
     summary:
-      'Order value and count grouped by month, customer, status or salesperson',
+      'Order value and count grouped by month, partner, status or salesperson',
     isArray: true,
   })
   getOrderValueSummary(
@@ -233,7 +233,7 @@ export class OrdersController {
   @Permissions('orders:update')
   @ApiAuth({
     summary:
-      'Set the customer PO number — only `buyerPoNo` is written, so it also works on an approved order (blocked once COMPLETED, CANCELLED, or PENDING_CONFIRMATION)',
+      'Set the buyer PO number — only `buyerPoNo` is written, so it also works on an approved order (blocked once COMPLETED, CANCELLED, or PENDING_CONFIRMATION)',
     statusCode: HttpStatus.NO_CONTENT,
   })
   updateOrderBuyerPo(

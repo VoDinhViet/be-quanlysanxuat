@@ -89,9 +89,9 @@ export const itemsRelations = defineRelationsPart(schema, (r) => ({
   items: {
     files: r.many.itemFiles(),
     units: r.many.itemUnits(),
-    customer: r.one.customers({
-      from: r.items.customerId,
-      to: r.customers.id,
+    partner: r.one.businessPartners({
+      from: r.items.partnerId,
+      to: r.businessPartners.id,
     }),
     unit: r.one.units({
       from: r.items.unitId,

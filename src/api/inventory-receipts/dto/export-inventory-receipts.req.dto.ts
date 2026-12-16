@@ -23,7 +23,7 @@ export class ExportInventoryReceiptsReqDto {
   readonly supplierId?: string;
 
   @UUIDFieldOptional()
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @UUIDFieldOptional()
   readonly productionOrderId?: string;

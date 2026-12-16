@@ -19,7 +19,7 @@ export class OrderTopValueResDto {
 
   @Expose()
   @StringField()
-  customerName!: string;
+  partnerName!: string;
 
   @Expose()
   @StringField()

@@ -17,7 +17,7 @@ import {
   StringFieldOptional,
   UUIDField,
 } from '../../../decorators/field.decorators.js';
-import { CustomerBaseResDto } from '../../customers/dto/customer-base.res.dto.js';
+import { BusinessPartnerBaseResDto } from '../../business-partners/dto/business-partner-base.res.dto.js';
 
 @Exclude()
 export class OrderBaseResDto {
@@ -30,8 +30,8 @@ export class OrderBaseResDto {
   code!: string;
 
   @Expose()
-  @ClassFieldOptional(() => CustomerBaseResDto, { nullable: true })
-  customer!: CustomerBaseResDto | null;
+  @ClassFieldOptional(() => BusinessPartnerBaseResDto, { nullable: true })
+  partner!: BusinessPartnerBaseResDto | null;
 
   @Expose()
   @DateField({ description: 'Ngày đặt hàng' })

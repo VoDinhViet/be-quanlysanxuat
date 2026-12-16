@@ -17,7 +17,7 @@ export class GetNcrsReqDto extends PageOptionsDto {
   readonly departmentId?: string;
 
   @UUIDFieldOptional({ description: 'Filter theo khách hàng' })
-  readonly customerId?: string;
+  readonly partnerId?: string;
 
   @UUIDFieldOptional({ description: 'Filter theo lệnh sản xuất (LSX) của Job' })
   readonly productionOrderId?: string;

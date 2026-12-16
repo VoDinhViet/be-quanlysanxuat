@@ -14,7 +14,7 @@ import { AllConfigType } from '../../config/config.type.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   files,
   items,
   orders,
@@ -216,7 +216,7 @@ export class ProductionJobPdfService {
         buyerPoNo: orders.buyerPoNo,
         orderDate: orders.orderDate,
         dueDate: orders.dueDate,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         itemCode: items.code,
         itemName: items.name,
         unitName: units.name,
@@ -229,7 +229,7 @@ export class ProductionJobPdfService {
         eq(productionOrders.id, productionJobs.productionOrderId),
       )
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-      .leftJoin(customers, eq(customers.id, orders.customerId))
+      .leftJoin(businessPartners, eq(businessPartners.id, orders.partnerId))
       .innerJoin(items, eq(items.id, productionJobs.itemId))
       .leftJoin(units, eq(units.id, items.unitId))
       .leftJoin(files, eq(files.id, items.imageFileId))
@@ -309,7 +309,7 @@ export class ProductionJobPdfService {
       due_date: job.dueDate
         ? format(job.dueDate, 'dd/MM/yyyy', { in: vnZone })
         : '',
-      customer_name: job.customerName ?? '',
+      partner_name: job.partnerName ?? '',
       item_code: job.itemCode,
       item_name: job.itemName,
       revision: job.itemRevision ?? '',

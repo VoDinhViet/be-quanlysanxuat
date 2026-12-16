@@ -35,7 +35,7 @@ const storedJob = (overrides: Record<string, unknown> = {}) => ({
   // 22:30 UTC ngày 05/12 đã là 06/12 theo giờ Việt Nam.
   orderDate: new Date('2026-12-05T22:30:00Z'),
   dueDate: new Date('2026-12-20T03:00:00Z') as Date | null,
-  customerName: 'Công ty Khách' as string | null,
+  partnerName: 'Công ty Khách' as string | null,
   itemCode: 'TP-1',
   itemName: 'Thành phẩm 1',
   unitName: 'Bộ' as string | null,
@@ -164,7 +164,7 @@ describe('ProductionJobPdfService', () => {
   });
 
   describe('header', () => {
-    it('prints the job, order, customer and product with dates in Vietnam time', async () => {
+    it('prints the job, order, partner and product with dates in Vietnam time', async () => {
       const context = await renderedContext();
 
       expect(context).toMatchObject({
@@ -172,7 +172,7 @@ describe('ProductionJobPdfService', () => {
         order_po_code: 'PO-KH-77',
         order_date: '06/12/2026',
         due_date: '20/12/2026',
-        customer_name: 'Công ty Khách',
+        partner_name: 'Công ty Khách',
         item_code: 'TP-1',
         item_name: 'Thành phẩm 1',
         revision: 'B',
@@ -192,7 +192,7 @@ describe('ProductionJobPdfService', () => {
         job: storedJob({
           buyerPoNo: null,
           dueDate: null,
-          customerName: null,
+          partnerName: null,
           itemRevision: null,
           unitName: null,
         }),
@@ -203,7 +203,7 @@ describe('ProductionJobPdfService', () => {
       expect(context).toMatchObject({
         order_po_code: '',
         due_date: '',
-        customer_name: '',
+        partner_name: '',
         revision: '',
         unit_name: '',
       });

@@ -50,7 +50,7 @@ const planRow = (overrides: Record<string, unknown> = {}) => ({
   ncrAction: null,
   item: { code: 'FG-1', name: 'Bàn ăn' },
   order: { code: 'SO001', dueDate: new Date('2026-12-20T00:00:00Z') },
-  customer: { name: 'Công ty A' },
+  partner: { name: 'Công ty A' },
   ...overrides,
 });
 
@@ -61,7 +61,7 @@ describe('ProductionJobsService exportProductionPlanPdf', () => {
 
   const renderedContext = () =>
     (pdfRendererService.render.mock.calls[0] as unknown[])[1] as {
-      customer_name: string;
+      partner_name: string;
       report_code: string;
       report_date: string;
       total_quantity: string;
@@ -167,17 +167,17 @@ describe('ProductionJobsService exportProductionPlanPdf', () => {
     expect(renderedContext().total_quantity).toBe('12,5');
   });
 
-  it('lists each customer once and skips jobs without a customer', async () => {
+  it('lists each partner once and skips jobs without a partner', async () => {
     mockDb.select = chainableMock([
-      planRow({ customer: { name: 'Công ty A' } }),
-      planRow({ customer: null }),
-      planRow({ customer: { name: 'Công ty B' } }),
-      planRow({ customer: { name: 'Công ty A' } }),
+      planRow({ partner: { name: 'Công ty A' } }),
+      planRow({ partner: null }),
+      planRow({ partner: { name: 'Công ty B' } }),
+      planRow({ partner: { name: 'Công ty A' } }),
     ]);
 
     await service.exportProductionPlanPdf({ jobIds: ['job-1'] });
 
-    expect(renderedContext().customer_name).toBe('Công ty A, Công ty B');
+    expect(renderedContext().partner_name).toBe('Công ty A, Công ty B');
   });
 
   it.each([

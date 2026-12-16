@@ -7,8 +7,8 @@ import {
 } from '../../../decorators/field.decorators.js';
 
 export class GetOrdersReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Filter by customer id' })
-  readonly customerId?: string;
+  @UUIDFieldOptional({ description: 'Filter by business partner id' })
+  readonly partnerId?: string;
 
   @UUIDFieldOptional({ description: 'Filter by sales staff (users) id' })
   readonly assignedUserId?: string;

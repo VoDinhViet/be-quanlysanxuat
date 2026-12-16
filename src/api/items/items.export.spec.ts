@@ -21,7 +21,7 @@ const exportedItem: ItemExport = {
   type: ItemType.SUPPLY,
   status: ItemStatus.INACTIVE,
   unitName: 'Cái',
-  customerName: null,
+  partnerName: null,
   supplierName: 'Nhà cung cấp A',
   itemCategoryName: null,
   minStock: 12.5,

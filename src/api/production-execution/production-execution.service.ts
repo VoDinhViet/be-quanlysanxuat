@@ -131,9 +131,7 @@ export class ProductionExecutionService {
           allowedOperationIds
             ? inArray(productionJobOperations.operationId, allowedOperationIds)
             : undefined,
-          reqDto.customerId
-            ? eq(orders.customerId, reqDto.customerId)
-            : undefined,
+          reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
           reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
           reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
           keyword
@@ -280,7 +278,7 @@ export class ProductionExecutionService {
         : allowedOperationIds
           ? inArray(productionJobOperations.operationId, allowedOperationIds)
           : undefined,
-      reqDto.customerId ? eq(orders.customerId, reqDto.customerId) : undefined,
+      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
       reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
       reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
       keyword

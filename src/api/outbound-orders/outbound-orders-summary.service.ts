@@ -7,7 +7,7 @@ import { limitOf } from '../../common/summary/summary.dto.js';
 import { asText, TODAY } from '../../common/summary/summary.sql.js';
 import type { Database } from '../../database/database.type.js';
 import {
-  customers,
+  businessPartners,
   outboundOrders,
   OutboundOrderStatus,
 } from '../../database/schemas/index.js';
@@ -28,12 +28,15 @@ export class OutboundOrdersSummaryService {
       .select({
         id: outboundOrders.id,
         code: outboundOrders.code,
-        customerName: customers.name,
+        partnerName: businessPartners.name,
         fulfillmentDate: asText(outboundOrders.fulfillmentDate),
         daysRemaining: sql<number>`(${outboundOrders.fulfillmentDate} - ${TODAY})::int`,
       })
       .from(outboundOrders)
-      .innerJoin(customers, eq(customers.id, outboundOrders.customerId))
+      .innerJoin(
+        businessPartners,
+        eq(businessPartners.id, outboundOrders.partnerId),
+      )
       .where(
         and(
           eq(outboundOrders.status, OutboundOrderStatus.PENDING_DELIVERY),

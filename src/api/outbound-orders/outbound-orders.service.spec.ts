@@ -38,7 +38,7 @@ vi.mock('../orders/orders.query.js', async () => ({
 }));
 
 const outboundOrderId = 'outbound-order-id';
-const customerId = 'customer-id';
+const partnerId = 'partner-id';
 const itemId = 'item-id';
 const lineOf = (quantity: number, overrides: Record<string, unknown> = {}) => ({
   orderItemId: 'order-item-id',
@@ -61,7 +61,7 @@ describe('OutboundOrdersService', () => {
   let mockDb: {
     query: {
       outboundOrders: { findFirst: Mock };
-      customers: { findFirst: Mock };
+      businessPartners: { findFirst: Mock };
     };
     select: Mock;
     delete: Mock;
@@ -79,7 +79,7 @@ describe('OutboundOrdersService', () => {
   const lockedOutboundOrder = (
     status: OutboundOrderStatus,
     fulfillmentDate = new Date('2099-12-10'),
-  ) => [{ id: outboundOrderId, status, fulfillmentDate, customerId }];
+  ) => [{ id: outboundOrderId, status, fulfillmentDate, partnerId }];
   const setStock = (onHand: number, heldByOtherOrders = 0) => {
     lockBalances.mockResolvedValue([{ itemId, quantity: onHand }]);
     heldByOthers.mockResolvedValue(new Map([[itemId, heldByOtherOrders]]));
@@ -115,8 +115,8 @@ describe('OutboundOrdersService', () => {
       query: {
         orderItems: {
           findMany: vi.fn().mockResolvedValue([
-            { id: 'order-item-id', itemId, order: { customerId } },
-            { id: 'other-order-item-id', itemId, order: { customerId } },
+            { id: 'order-item-id', itemId, order: { partnerId } },
+            { id: 'other-order-item-id', itemId, order: { partnerId } },
           ]),
         },
       },
@@ -124,7 +124,7 @@ describe('OutboundOrdersService', () => {
     mockDb = {
       query: {
         outboundOrders: { findFirst: vi.fn() },
-        customers: { findFirst: vi.fn() },
+        businessPartners: { findFirst: vi.fn() },
       },
       select: vi.fn(),
       delete: chainableMock(undefined),
@@ -164,7 +164,7 @@ describe('OutboundOrdersService', () => {
 
   describe('createOutboundOrder', () => {
     const reqDto = {
-      customerId,
+      partnerId,
       fulfillmentDate: new Date('2099-12-10'),
       fulfillmentType: 'STANDARD',
       note: 'Giao sớm',
@@ -172,15 +172,17 @@ describe('OutboundOrdersService', () => {
     } as never;
 
     beforeEach(() => {
-      mockDb.query.customers.findFirst.mockResolvedValue({ id: customerId });
+      mockDb.query.businessPartners.findFirst.mockResolvedValue({
+        id: partnerId,
+      });
       queueSelects([
         { itemId, quantity: 3 },
         { itemId, quantity: 2 },
       ]);
     });
 
-    it('rejects an unknown customer with 404 E009 before opening a transaction', async () => {
-      mockDb.query.customers.findFirst.mockResolvedValue(undefined);
+    it('rejects an unknown partner with 404 E009 before opening a transaction', async () => {
+      mockDb.query.businessPartners.findFirst.mockResolvedValue(undefined);
 
       const error = await errorOf(
         service.createOutboundOrder(reqDto, 'user-1'),
@@ -196,7 +198,7 @@ describe('OutboundOrdersService', () => {
       const error = await errorOf(
         service.createOutboundOrder(
           {
-            customerId,
+            partnerId,
             fulfillmentDate: new Date('2020-01-01'),
             items: [],
           } as never,
@@ -229,7 +231,7 @@ describe('OutboundOrdersService', () => {
       await service.createOutboundOrder(reqDto, 'user-1');
 
       expect(valuesOfInsert(outboundOrders)).toEqual({
-        customerId,
+        partnerId,
         fulfillmentDate: new Date('2099-12-10'),
         fulfillmentType: 'STANDARD',
         note: 'Giao sớm',

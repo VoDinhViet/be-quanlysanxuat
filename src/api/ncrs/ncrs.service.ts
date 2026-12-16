@@ -59,7 +59,7 @@ import { generateNcrCode } from './ncrs.write.js';
 
 const ncrListRelations = {
   item: true,
-  customer: true,
+  partner: true,
   order: true,
   productionJob: true,
   department: true,
@@ -131,7 +131,7 @@ export class NcrsService {
       reqDto.departmentId
         ? eq(table.departmentId, reqDto.departmentId)
         : undefined,
-      reqDto.customerId ? eq(table.customerId, reqDto.customerId) : undefined,
+      reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
       reqDto.productionJobId
         ? eq(table.productionJobId, reqDto.productionJobId)
         : undefined,
@@ -237,8 +237,8 @@ export class NcrsService {
   }
 
   async createNcr(reqDto: CreateNcrReqDto, userId: string): Promise<void> {
-    if (reqDto.type === NcrType.CUSTOMER) {
-      if (!reqDto.customerId) {
+    if (reqDto.type === NcrType.PARTNER) {
+      if (!reqDto.partnerId) {
         throw new AppException(ErrorCode.E304, HttpStatus.BAD_REQUEST);
       }
       if (!reqDto.departmentId) {
@@ -257,7 +257,7 @@ export class NcrsService {
           type: reqDto.type,
           originType: NcrOriginType.MANUAL,
           itemId: reqDto.itemId,
-          customerId: reqDto.customerId,
+          partnerId: reqDto.partnerId,
           orderId: reqDto.orderId,
           productionJobId: reqDto.productionJobId,
           departmentId: reqDto.departmentId,

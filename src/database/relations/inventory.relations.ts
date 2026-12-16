@@ -141,9 +141,9 @@ export const inventoryRelations = defineRelationsPart(schema, (r) => ({
       from: r.inventoryReceipts.supplierId,
       to: r.suppliers.id,
     }),
-    customer: r.one.customers({
-      from: r.inventoryReceipts.customerId,
-      to: r.customers.id,
+    partner: r.one.businessPartners({
+      from: r.inventoryReceipts.partnerId,
+      to: r.businessPartners.id,
     }),
     purchaseRequest: r.one.purchaseRequests({
       from: r.inventoryReceipts.purchaseRequestId,
@@ -265,9 +265,9 @@ export const inventoryRelations = defineRelationsPart(schema, (r) => ({
     }),
   },
   outboundOrders: {
-    customer: r.one.customers({
-      from: r.outboundOrders.customerId,
-      to: r.customers.id,
+    partner: r.one.businessPartners({
+      from: r.outboundOrders.partnerId,
+      to: r.businessPartners.id,
       optional: false,
     }),
     creatorBy: r.one.users({
