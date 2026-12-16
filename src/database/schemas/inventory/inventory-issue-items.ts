@@ -4,6 +4,7 @@ import {
   index,
   numeric,
   pgTable,
+  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -12,7 +13,6 @@ import { inventoryIssues } from './inventory-issues.js';
 import { items } from '../items/items.js';
 import { orderItems } from '../orders/order-items.js';
 import { units } from '../units/units.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu xuất — cùng khuôn `inventory_receipt_items`, không có `unitPrice`. `orderItemId`
  * là mối nối duy nhất sang Orders (cơ sở tính `reserved`), chỉ hợp lệ khi item là FG
@@ -21,7 +21,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const inventoryIssueItems = pgTable(
   'inventory_issue_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     issueId: uuid('issue_id')
       .notNull()
       .references(() => inventoryIssues.id, { onDelete: 'cascade' }),
@@ -40,7 +40,11 @@ export const inventoryIssueItems = pgTable(
       onDelete: 'restrict',
     }),
     note: varchar('note', { length: 500 }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_inventory_issue_items_issue_id').on(table.issueId),

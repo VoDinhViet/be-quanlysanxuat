@@ -14,7 +14,6 @@ import {
 
 import { users } from '../identity-access/users.js';
 import { purchaseOrders } from './purchase-orders.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 // PH-134: DRAFT (người mua rà soát) → PENDING (đã đề nghị, chờ kế toán) → PAID; kế toán có thể trả về
 // REJECTED để người mua sửa rồi đề nghị lại; DRAFT/PENDING/REJECTED đều hủy được.
@@ -45,7 +44,7 @@ export const paymentRequestStatusEnum = pgEnum('payment_request_status', [
 export const paymentRequests = pgTable(
   'payment_requests',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     purchaseOrderId: uuid('purchase_order_id')
       .notNull()
@@ -107,7 +106,11 @@ export const paymentRequests = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_payment_requests_status').on(table.status),

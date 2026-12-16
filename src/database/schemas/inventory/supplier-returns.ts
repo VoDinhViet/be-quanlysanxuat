@@ -26,7 +26,6 @@ import { qualityInspectionResults } from '../quality/quality-inspection-results.
 import { qualityInspections } from '../quality/quality-inspections.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Phiếu trả NCC — bảng phẳng, 1 phiếu = đúng 1 dòng vật tư (không có bảng con). Chỉ sinh `DRAFT`
@@ -38,7 +37,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const supplierReturns = pgTable(
   'supplier_returns',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -97,7 +96,11 @@ export const supplierReturns = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_supplier_returns_supplier_id').on(table.supplierId),

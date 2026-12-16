@@ -1,8 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { check, numeric, pgTable, uuid } from 'drizzle-orm/pg-core';
+import { check, numeric, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Tồn hiện tại — một dòng/mặt hàng, dựng lại được 100% từ `inventory_transactions`
@@ -16,7 +15,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const inventoryBalances = pgTable(
   'inventory_balances',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     itemId: uuid('item_id')
       .notNull()
       .unique()
@@ -28,7 +27,11 @@ export const inventoryBalances = pgTable(
     })
       .notNull()
       .default(0),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   () => [
     check('chk_inventory_balances_quantity_non_negative', sql`quantity >= 0`),

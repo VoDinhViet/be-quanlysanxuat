@@ -1,7 +1,6 @@
 import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { credentials } from './credentials.js';
-import { createdAtColumn } from '../_shared/columns.js';
 
 /**
  * Một lần đăng nhập (một thiết bị). Access token mang `id` này trong claim `sid`, nên đăng xuất
@@ -24,7 +23,7 @@ export const authSessions = pgTable(
     familyId: text('family_id').notNull().unique(),
     expiresAt: timestamp('expires_at').notNull(),
     revokedAt: timestamp('revoked_at'),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_auth_sessions_credential_id').on(table.credentialId),

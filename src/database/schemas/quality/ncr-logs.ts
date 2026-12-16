@@ -1,8 +1,14 @@
-import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgEnum,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users.js';
 import { ncrs } from './ncrs.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 export enum NcrLogAction {
   CREATED = 'CREATED',
@@ -32,7 +38,7 @@ export const ncrLogActionEnum = pgEnum('ncr_log_action', [
 export const ncrLogs = pgTable(
   'ncr_logs',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     ncrId: uuid('ncr_id')
       .notNull()
       .references(() => ncrs.id, { onDelete: 'cascade' }),
@@ -41,7 +47,7 @@ export const ncrLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_ncr_logs_ncr_id').on(table.ncrId),

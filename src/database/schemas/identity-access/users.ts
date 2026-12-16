@@ -1,20 +1,16 @@
 import {
-  type AnyPgColumn,
   date,
   index,
   pgEnum,
   pgTable,
+  timestamp,
+  type AnyPgColumn,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 import { departments } from '../core/departments.js';
 import { files } from '../core/files.js';
 import { positions } from '../core/positions.js';
-import {
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 export enum UserGender {
   MALE = 'MALE',
@@ -41,7 +37,7 @@ export const userStatusEnum = pgEnum('user_status', [
 export const users = pgTable(
   'users',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     fullName: varchar('full_name', { length: 255 }).notNull(),
     gender: userGenderEnum('gender').notNull().default(UserGender.MALE),
@@ -69,9 +65,13 @@ export const users = pgTable(
     createdBy: uuid('created_by').references((): AnyPgColumn => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
-    ...deletedAtColumn,
+    deletedAt: timestamp('deleted_at'),
   },
   (table) => [
     index('idx_users_department_id').on(table.departmentId),

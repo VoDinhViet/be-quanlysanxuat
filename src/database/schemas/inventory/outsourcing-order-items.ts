@@ -5,6 +5,7 @@ import {
   integer,
   numeric,
   pgTable,
+  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -16,7 +17,6 @@ import { productionJobBomItems } from '../production/production-job-bom-items.js
 import { productionJobOperations } from '../production/production-job-operations.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { units } from '../units/units.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng phiếu gửi gia công ngoài (OS-OUT) — client gửi đủ cột snapshot (`productionJobBomItemId`,
@@ -31,7 +31,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const outsourcingOrderItems = pgTable(
   'outsourcing_order_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     outsourcingOrderId: uuid('outsourcing_order_id')
       .notNull()
       .references(() => outsourcingOrders.id, { onDelete: 'cascade' }),
@@ -78,7 +78,11 @@ export const outsourcingOrderItems = pgTable(
     area: numeric('area', { precision: 12, scale: 3, mode: 'number' }),
     note: varchar('note', { length: 500 }),
     sortOrder: integer('sort_order').notNull().default(0),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_outsourcing_order_items_outsourcing_order_id').on(

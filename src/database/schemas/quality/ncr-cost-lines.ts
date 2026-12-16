@@ -7,13 +7,13 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items.js';
 import { ncrs } from './ncrs.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 export enum NcrCostKind {
   MATERIAL = 'MATERIAL',
@@ -34,7 +34,7 @@ export const ncrCostKindEnum = pgEnum('ncr_cost_kind', [
 export const ncrCostLines = pgTable(
   'ncr_cost_lines',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     ncrId: uuid('ncr_id')
       .notNull()
       .references(() => ncrs.id, { onDelete: 'cascade' }),
@@ -58,7 +58,7 @@ export const ncrCostLines = pgTable(
       .default(0),
     isSuggested: boolean('is_suggested').notNull().default(false),
     sortOrder: integer('sort_order').notNull().default(0),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_ncr_cost_lines_ncr_id').on(table.ncrId),

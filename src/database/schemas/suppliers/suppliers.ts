@@ -4,6 +4,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -12,11 +13,6 @@ import { countries } from '../core/countries.js';
 import { files } from '../core/files.js';
 import { supplierGroups } from './supplier-groups.js';
 import { users } from '../identity-access/users.js';
-import {
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 export enum SupplierStatus {
   ACTIVE = 'ACTIVE',
@@ -45,7 +41,7 @@ export const supplierTypeEnum = pgEnum('supplier_type', [
 export const suppliers = pgTable(
   'suppliers',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     name: varchar('name', { length: 255 }).notNull(),
     supplierGroupId: uuid('supplier_group_id').references(
@@ -75,9 +71,13 @@ export const suppliers = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
-    ...deletedAtColumn,
+    deletedAt: timestamp('deleted_at'),
   },
   (table) => [
     index('idx_suppliers_supplier_group_id').on(table.supplierGroupId),

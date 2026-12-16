@@ -22,7 +22,6 @@ import {
   qualityInspectionTypeEnum,
 } from './quality-enums.js';
 import { qualityInspections } from './quality-inspections.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Một lần kiểm (attempt) của `quality_inspections`, append-only; unique (`qualityInspectionId`,
@@ -31,7 +30,7 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const qualityInspectionResults = pgTable(
   'quality_inspection_results',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     // Không dùng `.references()` — composite FK khai tường minh dưới constraint.
     qualityInspectionId: uuid('quality_inspection_id').notNull(),
     // Mirror của cha — không phải snapshot độc lập, composite FK dưới đảm bảo luôn khớp.
@@ -70,7 +69,7 @@ export const qualityInspectionResults = pgTable(
     inspectedBy: uuid('inspected_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     foreignKey({

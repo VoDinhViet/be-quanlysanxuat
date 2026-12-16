@@ -5,6 +5,7 @@ import {
   integer,
   numeric,
   pgTable,
+  timestamp,
   unique,
   uuid,
   varchar,
@@ -13,7 +14,6 @@ import {
 import { outsourcingOrderItems } from './outsourcing-order-items.js';
 import { outsourcingReceipts } from './outsourcing-receipts.js';
 import { items } from '../items/items.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng phiếu nhận gia công ngoài (OS-IN) — mỗi dòng trỏ đúng 1 dòng OS-OUT nguồn
@@ -25,7 +25,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const outsourcingReceiptItems = pgTable(
   'outsourcing_receipt_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     outsourcingReceiptId: uuid('outsourcing_receipt_id')
       .notNull()
       .references(() => outsourcingReceipts.id, { onDelete: 'cascade' }),
@@ -47,7 +47,11 @@ export const outsourcingReceiptItems = pgTable(
     area: numeric('area', { precision: 12, scale: 3, mode: 'number' }),
     note: varchar('note', { length: 500 }),
     sortOrder: integer('sort_order').notNull().default(0),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_outsourcing_receipt_items_outsourcing_receipt_id').on(

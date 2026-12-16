@@ -10,7 +10,6 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { suppliers } from './suppliers.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum PaymentMethod {
   CASH = 'CASH',
@@ -42,7 +41,7 @@ export const paymentTermEnum = pgEnum('payment_term', [
 export const supplierPaymentInfo = pgTable(
   'supplier_payment_info',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     supplierId: uuid('supplier_id')
       .notNull()
       .unique()
@@ -63,7 +62,11 @@ export const supplierPaymentInfo = pgTable(
       mode: 'number',
     }),
     creditLimitStartDate: timestamp('credit_limit_start_date'),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   () => [
     check(

@@ -5,6 +5,7 @@ import {
   integer,
   numeric,
   pgTable,
+  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -13,7 +14,6 @@ import { outboundOrders } from './outbound-orders.js';
 import { items } from '../items/items.js';
 import { orderItems } from '../orders/order-items.js';
 import { productionJobs } from '../production/production-jobs.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng phiếu giao hàng (DO) — mỗi dòng trỏ 1 `order_items` (dòng SO nguồn), **không unique**: một
@@ -24,7 +24,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const outboundOrderItems = pgTable(
   'outbound_order_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     outboundOrderId: uuid('outbound_order_id')
       .notNull()
       .references(() => outboundOrders.id, { onDelete: 'cascade' }),
@@ -47,7 +47,11 @@ export const outboundOrderItems = pgTable(
     }).notNull(),
     note: varchar('note', { length: 500 }),
     sortOrder: integer('sort_order').notNull().default(0),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_outbound_order_items_outbound_order_id').on(

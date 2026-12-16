@@ -4,6 +4,7 @@ import {
   index,
   numeric,
   pgTable,
+  timestamp,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -13,7 +14,6 @@ import { items } from '../items/items.js';
 import { productionJobItems } from './production-job-items.js';
 import { productionJobs } from './production-jobs.js';
 import { productionJobUnits } from './production-job-units.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Danh sách vật tư của một Job — gộp `production_job_bom_items.plannedQuantity` (đã nổ cấp) theo
@@ -48,7 +48,7 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const productionJobIssues = pgTable(
   'production_job_issues',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -70,7 +70,7 @@ export const productionJobIssues = pgTable(
       scale: 6,
       mode: 'number',
     }).notNull(),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     unique('uq_production_job_issues_job_item').on(

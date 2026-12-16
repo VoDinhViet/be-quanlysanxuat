@@ -1,6 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { check, integer, pgTable, unique, varchar } from 'drizzle-orm/pg-core';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
+import {
+  check,
+  integer,
+  pgTable,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 /**
  * Không còn được đọc hay ghi: `generateDocumentCode(s)` (`src/common/utils/document-sequence.ts`)
@@ -11,11 +18,15 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const documentSequences = pgTable(
   'document_sequences',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     documentType: varchar('document_type', { length: 50 }).notNull(),
     year: integer('year').notNull().default(0),
     currentValue: integer('current_value').notNull().default(0),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     unique('uq_document_sequences_type_year').on(

@@ -1,7 +1,6 @@
-import { pgTable, unique, uuid, varchar } from 'drizzle-orm/pg-core';
+import { pgTable, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { units } from '../units/units.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Snapshot **mã/tên ĐVT** đóng băng lúc dựng snapshot Job — song song với `productionJobItems`,
@@ -19,13 +18,13 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const productionJobUnits = pgTable(
   'production_job_units',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     unitId: uuid('unit_id')
       .notNull()
       .references(() => units.id, { onDelete: 'restrict' }),
     code: varchar('code', { length: 50 }).notNull(),
     name: varchar('name', { length: 100 }).notNull(),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     unique('uq_production_job_units_unit_code_name').on(

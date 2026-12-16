@@ -15,7 +15,6 @@ import {
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
 import { purchaseQuotationItems } from './purchase-quotation-items.js';
-import { idColumn } from '../_shared/columns.js';
 
 /**
  * Giá một NCC báo cho một dòng vật tư. `unitPrice` nullable tới khi NCC được nhập giá. `selectedAt`
@@ -25,7 +24,7 @@ import { idColumn } from '../_shared/columns.js';
 export const purchaseQuotationItemSuppliers = pgTable(
   'purchase_quotation_item_suppliers',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     quotationItemId: uuid('quotation_item_id')
       .notNull()
       .references(() => purchaseQuotationItems.id, { onDelete: 'cascade' }),

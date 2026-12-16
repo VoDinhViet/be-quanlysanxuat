@@ -1,12 +1,13 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   check,
   index,
   integer,
   numeric,
   pgEnum,
   pgTable,
+  timestamp,
+  type AnyPgColumn,
   uniqueIndex,
   uuid,
   varchar,
@@ -15,7 +16,6 @@ import {
 import { files } from '../core/files.js';
 import { items } from '../items/items.js';
 import { productionJobs } from './production-jobs.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * `FG` — node "Cấp 0" đại diện chính thành phẩm (đúng 1 mỗi Job); `COMPONENT`/`SUPPLY` — nhân bản
@@ -62,7 +62,7 @@ export const productionJobBomItemTypeEnum = pgEnum(
 export const productionJobBomItems = pgTable(
   'production_job_bom_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -92,7 +92,7 @@ export const productionJobBomItems = pgTable(
     imageFileId: uuid('image_file_id').references(() => files.id, {
       onDelete: 'restrict',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_production_job_bom_items_production_job_id').on(

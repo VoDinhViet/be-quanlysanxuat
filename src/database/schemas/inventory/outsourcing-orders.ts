@@ -9,7 +9,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Vừa là trạng thái chứng từ vừa là tiến độ nhận hàng, không tách cột `progress` riêng.
@@ -64,7 +63,7 @@ export const outsourcingOrderOriginEnum = pgEnum('outsourcing_order_origin', [
 export const outsourcingOrders = pgTable(
   'outsourcing_orders',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -98,7 +97,11 @@ export const outsourcingOrders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_outsourcing_orders_supplier_id').on(table.supplierId),

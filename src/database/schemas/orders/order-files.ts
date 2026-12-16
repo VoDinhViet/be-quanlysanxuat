@@ -1,8 +1,7 @@
-import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
 import { orders } from './orders.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * 1-many with orders: the "tài liệu đính kèm" panel. Each row is a link to a `files` registry
@@ -11,14 +10,14 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const orderFiles = pgTable(
   'order_files',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_order_files_order_id').on(table.orderId),

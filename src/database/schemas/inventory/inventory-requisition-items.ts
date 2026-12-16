@@ -5,6 +5,7 @@ import {
   integer,
   numeric,
   pgTable,
+  timestamp,
   unique,
   uuid,
   varchar,
@@ -13,7 +14,6 @@ import {
 import { items } from '../items/items.js';
 import { units } from '../units/units.js';
 import { inventoryRequisitions } from './inventory-requisitions.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu lãnh vật tư — luôn SUPPLY (service-enforced, `E229`). Unique
  * `(requisitionId, itemId)` bắt buộc: phép SUM "Đã giữ"/"Đã lãnh"
@@ -23,7 +23,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const inventoryRequisitionItems = pgTable(
   'inventory_requisition_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     requisitionId: uuid('requisition_id')
       .notNull()
       .references(() => inventoryRequisitions.id, { onDelete: 'cascade' }),
@@ -40,7 +40,11 @@ export const inventoryRequisitionItems = pgTable(
     }).notNull(),
     sortOrder: integer('sort_order').notNull().default(0),
     note: varchar('note', { length: 500 }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_inventory_requisition_items_requisition_id').on(

@@ -3,17 +3,13 @@ import {
   index,
   pgEnum,
   pgTable,
+  timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 import { customerGroups } from './customer-groups.js';
 import { users } from '../identity-access/users.js';
-import {
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 export enum CustomerStatus {
   ACTIVE = 'ACTIVE',
@@ -28,7 +24,7 @@ export const customerStatusEnum = pgEnum('customer_status', [
 export const customers = pgTable(
   'customers',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     customerGroupId: uuid('customer_group_id')
@@ -45,9 +41,13 @@ export const customers = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
-    ...deletedAtColumn,
+    deletedAt: timestamp('deleted_at'),
   },
   (table) => [
     index('idx_customers_customer_group_id').on(table.customerGroupId),

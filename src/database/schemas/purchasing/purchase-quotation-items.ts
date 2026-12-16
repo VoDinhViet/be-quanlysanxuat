@@ -2,7 +2,6 @@ import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items.js';
 import { purchaseQuotations } from './purchase-quotations.js';
-import { idColumn } from '../_shared/columns.js';
 
 /**
  * Một vật tư được hỏi giá trong một phiếu báo giá. Bảng không giữ số lượng — SL báo giá là `SUM`
@@ -12,7 +11,7 @@ import { idColumn } from '../_shared/columns.js';
 export const purchaseQuotationItems = pgTable(
   'purchase_quotation_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     quotationId: uuid('quotation_id')
       .notNull()
       .references(() => purchaseQuotations.id, { onDelete: 'cascade' }),

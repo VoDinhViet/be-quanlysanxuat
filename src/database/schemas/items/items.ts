@@ -1,10 +1,11 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   index,
   numeric,
   pgEnum,
   pgTable,
+  timestamp,
+  type AnyPgColumn,
   uniqueIndex,
   uuid,
   varchar,
@@ -16,11 +17,6 @@ import { suppliers } from '../suppliers/suppliers.js';
 import { units } from '../units/units.js';
 import { users } from '../identity-access/users.js';
 import { itemCategories } from './item-categories.js';
-import {
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 /**
  * FG (thành phẩm, gốc cây BOM của chính nó), SUPPLY (vật tư, chỉ xuất hiện như node lá —
@@ -63,7 +59,7 @@ export const itemStatusEnum = pgEnum('item_status', [
 export const items = pgTable(
   'items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull(),
     revision: varchar('revision', { length: 50 }).notNull().default('R01'),
     name: varchar('name', { length: 255 }).notNull(),
@@ -118,9 +114,13 @@ export const items = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
-    ...deletedAtColumn,
+    deletedAt: timestamp('deleted_at'),
   },
   (table) => [
     index('idx_items_customer_id').on(table.customerId),

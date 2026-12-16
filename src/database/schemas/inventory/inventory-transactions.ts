@@ -6,13 +6,13 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items.js';
 import { orderItems } from '../orders/order-items.js';
 import { users } from '../identity-access/users.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** `_IN`/`RECEIPT` cộng tồn, `_OUT`/`ISSUE` trừ tồn — dấu bắt buộc khớp `type` (DB CHECK
  * `chk_inventory_transactions_quantity_sign`). `TRANSFER_IN`/`TRANSFER_OUT` là chỗ cắm cho chuyển
@@ -75,7 +75,7 @@ export const inventoryReferenceTypeEnum = pgEnum('inventory_reference_type', [
 export const inventoryTransactions = pgTable(
   'inventory_transactions',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),
@@ -94,7 +94,7 @@ export const inventoryTransactions = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_inventory_transactions_item_id').on(table.itemId),

@@ -4,13 +4,13 @@ import {
   index,
   numeric,
   pgTable,
+  timestamp,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 import { units } from '../units/units.js';
 import { items } from './items.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Đơn vị phụ của một item + hệ số quy đổi ra đơn vị gốc (`items.unitId`, hệ số 1 ngầm định, không
@@ -20,7 +20,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const itemUnits = pgTable(
   'item_units',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
@@ -32,7 +32,11 @@ export const itemUnits = pgTable(
       scale: 6,
       mode: 'number',
     }).notNull(),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_item_units_item_id').on(table.itemId),

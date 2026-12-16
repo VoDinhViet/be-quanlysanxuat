@@ -1,18 +1,17 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   check,
   index,
   integer,
   pgEnum,
   pgTable,
   timestamp,
+  type AnyPgColumn,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum FileKind {
   IMAGE = 'IMAGE',
@@ -125,7 +124,7 @@ export const uploadTypeEnum = pgEnum('upload_type', [
 export const files = pgTable(
   'files',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     storageKey: varchar('storage_key', { length: 500 }).notNull().unique(),
     /** Khoá lưu của ảnh thu nhỏ; `NULL` khi file không phải ảnh hoặc chưa tạo được. */
     thumbnailStorageKey: varchar('thumbnail_storage_key', { length: 500 }),
@@ -154,7 +153,11 @@ export const files = pgTable(
      * - Chỉ có nghĩa khi `linkedAt` còn `NULL`: file đã gắn phiếu không bao giờ bị dọn.
      */
     draftExpiresAt: timestamp('draft_expires_at'),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_files_uploaded_by').on(table.uploadedBy),

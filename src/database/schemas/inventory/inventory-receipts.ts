@@ -21,7 +21,6 @@ import { productionOrders } from '../production/production-orders.js';
 import { purchaseRequests } from '../purchase-requests/purchase-requests.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Nguồn nhập (cột `receipt_type`). `OTHER` = "Nhập từ khác": không có đối tác bên ngoài (không PO,
@@ -77,7 +76,7 @@ export const inventoryReceiptAssetTypeEnum = pgEnum(
 export const inventoryReceipts = pgTable(
   'inventory_receipts',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     receiptType: inventoryReceiptTypeEnum('receipt_type').notNull(),
     stockKind: receiptStockKindEnum('stock_kind')
@@ -133,7 +132,11 @@ export const inventoryReceipts = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_inventory_receipts_status').on(table.status),

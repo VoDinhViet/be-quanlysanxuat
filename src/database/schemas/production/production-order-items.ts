@@ -1,10 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { check, index, numeric, pgTable, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  numeric,
+  pgTable,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { orderItems } from '../orders/order-items.js';
 import { items } from '../items/items.js';
 import { productionOrders } from './production-orders.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Dòng "quyết định sản xuất" của một LSX thường — 1 dòng cho mỗi dòng SO (`order_items`) status
@@ -19,7 +25,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const productionOrderItems = pgTable(
   'production_order_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     productionOrderId: uuid('production_order_id')
       .notNull()
       .references(() => productionOrders.id, { onDelete: 'cascade' }),
@@ -58,7 +64,11 @@ export const productionOrderItems = pgTable(
       scale: 3,
       mode: 'number',
     }).notNull(),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_production_order_items_production_order_id').on(

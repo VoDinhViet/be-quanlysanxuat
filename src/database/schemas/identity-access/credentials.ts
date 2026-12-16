@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   pgTable,
+  timestamp,
   uniqueIndex,
   uuid,
   varchar,
@@ -10,7 +11,6 @@ import {
 
 import { roles } from './roles.js';
 import { users } from './users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Login credentials only — personal/HR info (name, gender, DOB, phone) lives on `users`. Mỗi
@@ -30,7 +30,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const credentials = pgTable(
   'credentials',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     userId: uuid('user_id')
       .notNull()
       .unique()
@@ -45,7 +45,11 @@ export const credentials = pgTable(
     }),
     credentialEnabled: boolean('credential_enabled').default(true).notNull(),
     isProtected: boolean('is_protected').notNull().default(false),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_credentials_role_id').on(table.roleId),

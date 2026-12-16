@@ -1,7 +1,6 @@
-import { index, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
+import { index, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { departments } from './departments.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * A chức vụ (position) always belongs to exactly one phòng ban (department) — e.g. "NV Kinh
@@ -12,14 +11,18 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const positions = pgTable(
   'positions',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     name: varchar('name', { length: 255 }).notNull(),
     description: varchar('description', { length: 500 }),
     departmentId: uuid('department_id')
       .notNull()
       .references(() => departments.id, { onDelete: 'restrict' }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [index('idx_positions_department_id').on(table.departmentId)],
 );

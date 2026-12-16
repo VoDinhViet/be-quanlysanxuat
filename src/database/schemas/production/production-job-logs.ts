@@ -1,8 +1,14 @@
-import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgEnum,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { productionJobs } from './production-jobs.js';
 import { users } from '../identity-access/users.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** `CREATED`/`STARTED` thay cho `PENDING`/`IN_PROGRESS` vì log ghi hành động, không ghi trạng
  * thái đích. */
@@ -35,7 +41,7 @@ export const productionJobLogActionEnum = pgEnum('production_job_log_action', [
 export const productionJobLogs = pgTable(
   'production_job_logs',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -44,7 +50,7 @@ export const productionJobLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_production_job_logs_production_job_id').on(

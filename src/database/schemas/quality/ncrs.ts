@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   check,
   index,
   numeric,
@@ -8,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  type AnyPgColumn,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -20,7 +20,6 @@ import { items } from '../items/items.js';
 import { orders } from '../orders/orders.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { qualityInspections } from './quality-inspections.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** `INTERNAL` = NCR-NB (lỗi nội bộ, sinh từ OQC sàng lọc hoặc tạo tay); `CUSTOMER` = NCR-KH
  * (khách hàng phản hồi, chỉ tạo tay). */
@@ -81,7 +80,7 @@ export const ncrStatusEnum = pgEnum('ncr_status', [
 export const ncrs = pgTable(
   'ncrs',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     type: ncrTypeEnum('type').notNull(),
     originType: ncrOriginTypeEnum('origin_type').notNull(),
@@ -151,7 +150,11 @@ export const ncrs = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_ncrs_status').on(table.status),

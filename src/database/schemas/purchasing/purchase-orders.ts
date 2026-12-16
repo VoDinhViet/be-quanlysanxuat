@@ -15,7 +15,6 @@ import { paymentTermEnum } from '../suppliers/supplier-payment-info.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { purchaseQuotations } from './purchase-quotations.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum PurchaseOrderStatus {
   PENDING_CONFIRMATION = 'PENDING_CONFIRMATION',
@@ -38,7 +37,7 @@ export const purchaseOrderStatusEnum = pgEnum('purchase_order_status', [
 export const purchaseOrders = pgTable(
   'purchase_orders',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -101,7 +100,11 @@ export const purchaseOrders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_purchase_orders_supplier_id').on(table.supplierId),

@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   check,
   index,
   integer,
   numeric,
   pgTable,
   timestamp,
+  type AnyPgColumn,
   uniqueIndex,
   uuid,
   varchar,
@@ -32,7 +32,6 @@ import {
   QualityInspectionOriginType,
   QualityInspectionStatus,
 } from './quality-enums.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Phiếu kiểm tra chất lượng — IQC (hàng nhập) và OQC (công đoạn của Job) dùng chung bảng qua
@@ -45,7 +44,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const qualityInspections = pgTable(
   'quality_inspections',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     inspectionNo: varchar('inspection_no', { length: 50 }).notNull().unique(),
     inspectionType: qualityInspectionTypeEnum('inspection_type').notNull(),
 
@@ -132,7 +131,11 @@ export const qualityInspections = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_quality_inspections_origin').on(

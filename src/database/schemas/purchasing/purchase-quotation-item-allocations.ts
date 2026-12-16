@@ -11,7 +11,6 @@ import {
 
 import { purchaseRequestItems } from '../purchase-requests/purchase-request-items.js';
 import { purchaseQuotationItems } from './purchase-quotation-items.js';
-import { idColumn } from '../_shared/columns.js';
 
 /**
  * SL báo giá của một vật tư, phân bổ về từng dòng ĐXMH nguồn đã gộp vào đó — nguồn duy nhất của SL
@@ -21,7 +20,7 @@ import { idColumn } from '../_shared/columns.js';
 export const purchaseQuotationItemAllocations = pgTable(
   'purchase_quotation_item_allocations',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     quotationItemId: uuid('quotation_item_id')
       .notNull()
       .references(() => purchaseQuotationItems.id, { onDelete: 'cascade' }),

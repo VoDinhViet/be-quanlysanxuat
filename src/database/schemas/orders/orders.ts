@@ -17,11 +17,6 @@ import {
   paymentTermEnum,
 } from '../suppliers/supplier-payment-info.js';
 import { users } from '../identity-access/users.js';
-import {
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 /**
  * DRAFT is back (re-added 2026-07-29, reversing the 2026-07-27 "no DRAFT" decision): an order now
@@ -101,7 +96,7 @@ export const orderDiscountTypeEnum = pgEnum('order_discount_type', [
 export const orders = pgTable(
   'orders',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     // Nullable temporarily — see `CreateOrderReqDto.customerId`.
     customerId: uuid('customer_id').references(() => customers.id, {
@@ -194,9 +189,13 @@ export const orders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
-    ...deletedAtColumn,
+    deletedAt: timestamp('deleted_at'),
   },
   (table) => [
     index('idx_orders_customer_id').on(table.customerId),

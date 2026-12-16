@@ -12,7 +12,6 @@ import {
 import { items } from '../items/items.js';
 import { users } from '../identity-access/users.js';
 import { purchaseRequests } from './purchase-requests.js';
-import { idColumn } from '../_shared/columns.js';
 
 /**
  * Một dòng vật tư của đề xuất mua hàng — luôn `type = SUPPLY`, sửa/xoá qua
@@ -23,7 +22,7 @@ import { idColumn } from '../_shared/columns.js';
 export const purchaseRequestItems = pgTable(
   'purchase_request_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     purchaseRequestId: uuid('purchase_request_id')
       .notNull()
       .references(() => purchaseRequests.id, { onDelete: 'cascade' }),

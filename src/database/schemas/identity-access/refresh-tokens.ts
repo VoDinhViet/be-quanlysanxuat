@@ -8,7 +8,6 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { authSessions } from './auth-sessions.js';
-import { createdAtColumn } from '../_shared/columns.js';
 
 /**
  * Refresh token của `@nestjs/authentication`, dùng một lần: mỗi lần làm mới đánh dấu `usedAt` rồi
@@ -28,7 +27,7 @@ export const refreshTokens = pgTable(
     claims: jsonb('claims').$type<Record<string, unknown>>().notNull(),
     expiresAt: timestamp('expires_at').notNull(),
     usedAt: timestamp('used_at'),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [index('idx_refresh_tokens_session_id').on(table.sessionId)],
 );

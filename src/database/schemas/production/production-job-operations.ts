@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   check,
   date,
   index,
@@ -8,6 +7,7 @@ import {
   numeric,
   pgTable,
   timestamp,
+  type AnyPgColumn,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -15,7 +15,6 @@ import {
 import { operationTypeEnum, operations } from '../core/operations.js';
 import { productionJobBomItems } from './production-job-bom-items.js';
 import { productionJobs } from './production-jobs.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Snapshot công đoạn as-used của từng node BOM trong một Job — copy `bom_operations` (khoá theo
@@ -41,7 +40,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const productionJobOperations = pgTable(
   'production_job_operations',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),
@@ -78,7 +77,11 @@ export const productionJobOperations = pgTable(
     // Thời điểm server ghi lần báo cáo/cập nhật tiến độ gần nhất; null = chưa từng cập nhật.
     lastReportedAt: timestamp('last_reported_at'),
     dueDate: date('due_date', { mode: 'date' }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_production_job_operations_production_job_id').on(

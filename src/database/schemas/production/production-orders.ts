@@ -1,11 +1,11 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   check,
   index,
   pgEnum,
   pgTable,
   timestamp,
+  type AnyPgColumn,
   uniqueIndex,
   uuid,
   varchar,
@@ -15,7 +15,6 @@ import { orders } from '../orders/orders.js';
 import { users } from '../identity-access/users.js';
 import { ncrs } from '../quality/ncrs.js';
 import { files } from '../core/files.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * `PENDING` còn sửa số lượng từng dòng (`updateProductionOrder`); `APPROVED` đã chốt, hết sửa;
@@ -74,7 +73,7 @@ export const productionOrderNcrActionEnum = pgEnum(
 export const productionOrders = pgTable(
   'production_orders',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).unique(),
     orderId: uuid('order_id')
       .notNull()
@@ -101,7 +100,11 @@ export const productionOrders = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_production_orders_approved_by').on(table.approvedBy),

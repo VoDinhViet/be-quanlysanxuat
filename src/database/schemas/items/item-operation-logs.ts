@@ -1,10 +1,16 @@
-import { index, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { bomItems } from './bom-items.js';
 import { items } from './items.js';
 import { operations } from '../core/operations.js';
 import { users } from '../identity-access/users.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /** `DELETED_WITH_PART` tách khỏi `DELETED` vì công đoạn mất theo Part (cascade), không phải do
  * người dùng bấm xoá chính nó. */
@@ -49,7 +55,7 @@ export const itemOperationStepLevelEnum = pgEnum('item_operation_step_level', [
 export const itemOperationLogs = pgTable(
   'item_operation_logs',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
@@ -66,7 +72,7 @@ export const itemOperationLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_item_operation_logs_item_id').on(table.itemId),

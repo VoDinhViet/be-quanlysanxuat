@@ -1,8 +1,7 @@
-import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
 import { inventoryIssues } from './inventory-issues.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh/file bằng chứng lúc kho xác nhận xuất (`post`) một phiếu xuất kho — cùng khuôn
@@ -12,14 +11,14 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const inventoryIssueFiles = pgTable(
   'inventory_issue_files',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     issueId: uuid('issue_id')
       .notNull()
       .references(() => inventoryIssues.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_inventory_issue_files_issue_id').on(table.issueId),

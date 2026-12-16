@@ -1,4 +1,11 @@
-import { index, integer, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { bomItems } from './bom-items.js';
 import {
@@ -7,11 +14,6 @@ import {
   operationTypeEnum,
 } from '../core/operations.js';
 import { users } from '../identity-access/users.js';
-import {
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 /**
  * Công đoạn as-used gắn thẳng vào một node `bom_items` COMPONENT (node SUPPLY là lá, không
@@ -29,7 +31,7 @@ import {
 export const bomOperations = pgTable(
   'bom_operations',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     bomItemId: uuid('bom_item_id')
       .notNull()
       .references(() => bomItems.id, { onDelete: 'cascade' }),
@@ -44,9 +46,13 @@ export const bomOperations = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
-    ...deletedAtColumn,
+    deletedAt: timestamp('deleted_at'),
     deletedBy: uuid('deleted_by').references(() => users.id, {
       onDelete: 'set null',
     }),

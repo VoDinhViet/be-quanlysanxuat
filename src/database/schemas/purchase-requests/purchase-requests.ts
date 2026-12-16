@@ -12,7 +12,6 @@ import { departments } from '../core/departments.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { productionOrders } from '../production/production-orders.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum PurchaseRequestStatus {
   DRAFT = 'DRAFT',
@@ -36,7 +35,7 @@ export const purchaseRequestStatusEnum = pgEnum('purchase_request_status', [
 export const purchaseRequests = pgTable(
   'purchase_requests',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     neededDate: date('needed_date', { mode: 'date' }).notNull(),
     departmentId: uuid('department_id')
@@ -72,7 +71,11 @@ export const purchaseRequests = pgTable(
     }),
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_purchase_requests_department_id').on(table.departmentId),

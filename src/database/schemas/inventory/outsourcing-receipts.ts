@@ -10,7 +10,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum OutsourcingReceiptStatus {
   POSTED = 'POSTED',
@@ -33,7 +32,7 @@ export const outsourcingReceiptStatusEnum = pgEnum(
 export const outsourcingReceipts = pgTable(
   'outsourcing_receipts',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()
@@ -51,7 +50,11 @@ export const outsourcingReceipts = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_outsourcing_receipts_supplier_id').on(table.supplierId),

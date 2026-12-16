@@ -17,7 +17,6 @@ import { outboundOrders } from './outbound-orders.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { productionOrders } from '../production/production-orders.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum InventoryIssueType {
   PRODUCTION = 'PRODUCTION',
@@ -39,7 +38,7 @@ export const inventoryIssueTypeEnum = pgEnum('inventory_issue_type', [
 export const inventoryIssues = pgTable(
   'inventory_issues',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     issueType: inventoryIssueTypeEnum('issue_type').notNull(),
     status: inventoryDocumentStatusEnum('status')
@@ -79,7 +78,11 @@ export const inventoryIssues = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_inventory_issues_status').on(table.status),

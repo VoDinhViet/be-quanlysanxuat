@@ -4,6 +4,7 @@ import {
   index,
   numeric,
   pgTable,
+  timestamp,
   unique,
   uuid,
   varchar,
@@ -12,7 +13,6 @@ import {
 import { inventoryAdjustments } from './inventory-adjustments.js';
 import { items } from '../items/items.js';
 import { units } from '../units/units.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu điều chỉnh — `quantity` luôn dương, dấu suy từ `adjustmentType` của header lúc
  * `post` (cùng khuôn `inventory_receipt_items`). `unitId` chỉ để hiển thị, không quy đổi: mọi
@@ -20,7 +20,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const inventoryAdjustmentItems = pgTable(
   'inventory_adjustment_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     adjustmentId: uuid('adjustment_id')
       .notNull()
       .references(() => inventoryAdjustments.id, { onDelete: 'cascade' }),
@@ -36,7 +36,11 @@ export const inventoryAdjustmentItems = pgTable(
       mode: 'number',
     }).notNull(),
     note: varchar('note', { length: 500 }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_inventory_adjustment_items_adjustment_id').on(

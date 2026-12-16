@@ -2,18 +2,13 @@ import {
   index,
   pgEnum,
   pgTable,
+  timestamp,
   unique,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users.js';
-import {
-  createdAtColumn,
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 /** Which lane a công đoạn (operation) runs in: `INHOUSE` is performed on the factory floor,
  * `OUTSOURCE` is sent to a supplier (gia công ngoài). `operations.type` is the source of truth:
@@ -48,7 +43,7 @@ export const operationStatusEnum = pgEnum('operation_status', [
 export const operations = pgTable(
   'operations',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     name: varchar('name', { length: 255 }).notNull(),
     type: operationTypeEnum('type').notNull().default(OperationType.INHOUSE),
@@ -59,9 +54,13 @@ export const operations = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
-    ...deletedAtColumn,
+    deletedAt: timestamp('deleted_at'),
   },
   (table) => [
     index('idx_operations_created_by').on(table.createdBy),
@@ -75,14 +74,14 @@ export const operations = pgTable(
 export const operationAssignments = pgTable(
   'operation_assignments',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     operationId: uuid('operation_id')
       .notNull()
       .references(() => operations.id, { onDelete: 'cascade' }),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     unique('uq_operation_assignments_operation_id_user_id').on(

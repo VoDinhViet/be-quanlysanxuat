@@ -1,12 +1,21 @@
-import { boolean, pgTable, varchar } from 'drizzle-orm/pg-core';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
+import {
+  boolean,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 export const departments = pgTable('departments', {
-  ...idColumn,
+  id: uuid('id').defaultRandom().primaryKey(),
   code: varchar('code', { length: 50 }).notNull().unique(),
   name: varchar('name', { length: 255 }).notNull(),
   description: varchar('description', { length: 500 }),
-  ...timestampColumns,
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
   isActive: boolean('is_active').notNull().default(true),
 });
 

@@ -14,7 +14,6 @@ import {
 import { items } from '../items/items.js';
 import { productionOrders } from './production-orders.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /**
  * Vòng đời Job. `WAITING_QC`/`WAITING_DELIVERY`/`COMPLETED` chuyển tự động theo tiến độ QC và nhập
@@ -60,7 +59,7 @@ export const productionJobStatusEnum = pgEnum('production_job_status', [
 export const productionJobs = pgTable(
   'production_jobs',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     productionOrderId: uuid('production_order_id')
       .notNull()
@@ -92,7 +91,11 @@ export const productionJobs = pgTable(
       onDelete: 'set null',
     }),
     completedAt: timestamp('completed_at'),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     unique('uq_production_jobs_order_item').on(

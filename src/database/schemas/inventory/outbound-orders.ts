@@ -9,7 +9,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { customers } from '../customers/customers.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum FulfillmentType {
   STANDARD = 'STANDARD',
@@ -64,7 +63,7 @@ export const outboundOrderStatusEnum = pgEnum('outbound_order_status', [
 export const outboundOrders = pgTable(
   'outbound_orders',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     customerId: uuid('customer_id')
       .notNull()
@@ -107,7 +106,11 @@ export const outboundOrders = pgTable(
       onDelete: 'set null',
     }),
     invoicedAt: timestamp('invoiced_at'),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_outbound_orders_customer_id').on(table.customerId),

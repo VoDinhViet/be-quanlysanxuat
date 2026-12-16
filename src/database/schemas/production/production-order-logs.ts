@@ -1,8 +1,14 @@
-import { index, pgEnum, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgEnum,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import { productionOrders } from './production-orders.js';
 import { users } from '../identity-access/users.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 export enum ProductionOrderLogAction {
   CREATED = 'CREATED',
@@ -42,7 +48,7 @@ export const productionOrderLogActionEnum = pgEnum(
 export const productionOrderLogs = pgTable(
   'production_order_logs',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     productionOrderId: uuid('production_order_id')
       .notNull()
       .references(() => productionOrders.id, { onDelete: 'cascade' }),
@@ -51,7 +57,7 @@ export const productionOrderLogs = pgTable(
     performedBy: uuid('performed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_production_order_logs_production_order_id').on(

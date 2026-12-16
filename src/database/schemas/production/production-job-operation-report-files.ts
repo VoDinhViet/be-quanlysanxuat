@@ -1,8 +1,7 @@
-import { index, pgTable, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
 import { productionJobOperationReports } from './production-job-operation-reports.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh đính kèm của một lần báo cáo (`production_job_operation_reports`), nhiều ảnh mỗi lần.
@@ -12,7 +11,7 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const productionJobOperationReportFiles = pgTable(
   'production_job_operation_report_files',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     reportId: uuid('report_id')
       .notNull()
       .references(() => productionJobOperationReports.id, {
@@ -21,7 +20,7 @@ export const productionJobOperationReportFiles = pgTable(
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index('idx_production_job_operation_report_files_report_id').on(

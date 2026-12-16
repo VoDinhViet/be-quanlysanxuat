@@ -2,7 +2,6 @@ import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
 import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers.js';
-import { idColumn } from '../_shared/columns.js';
 
 /**
  * Join table: tệp đính kèm (catalogue, chứng chỉ, bảng giá PDF, ảnh mẫu) cho một dòng NCC
@@ -12,7 +11,7 @@ import { idColumn } from '../_shared/columns.js';
 export const purchaseQuotationItemSupplierFiles = pgTable(
   'purchase_quotation_item_supplier_files',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     quotationItemSupplierId: uuid('quotation_item_supplier_id')
       .notNull()
       .references(() => purchaseQuotationItemSuppliers.id, {

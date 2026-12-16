@@ -1,8 +1,13 @@
-import { index, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgTable,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
 import { inventoryReceipts } from './inventory-receipts.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh/file đính kèm của phiếu nhập kho; thêm/bớt được ở mọi trạng thái trừ `CANCELLED`.
@@ -16,14 +21,14 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const inventoryReceiptFiles = pgTable(
   'inventory_receipt_files',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     receiptId: uuid('receipt_id')
       .notNull()
       .references(() => inventoryReceipts.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex('uq_inventory_receipt_files_receipt_file').on(

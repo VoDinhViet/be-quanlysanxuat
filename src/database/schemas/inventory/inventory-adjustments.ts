@@ -13,7 +13,6 @@ import {
   inventoryDocumentStatusEnum,
 } from './inventory-documents.js';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum InventoryAdjustmentType {
   INCREASE = 'INCREASE',
@@ -51,7 +50,7 @@ export const inventoryAdjustmentReasonEnum = pgEnum(
 export const inventoryAdjustments = pgTable(
   'inventory_adjustments',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     adjustmentType: inventoryAdjustmentTypeEnum('adjustment_type').notNull(),
     reason: inventoryAdjustmentReasonEnum('reason').notNull(),
@@ -67,7 +66,11 @@ export const inventoryAdjustments = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_inventory_adjustments_status').on(table.status),

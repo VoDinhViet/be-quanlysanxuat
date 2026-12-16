@@ -4,6 +4,7 @@ import {
   index,
   numeric,
   pgTable,
+  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -12,7 +13,6 @@ import { inventoryReceipts } from './inventory-receipts.js';
 import { items } from '../items/items.js';
 import { purchaseOrderItems } from '../purchasing/purchase-order-items.js';
 import { units } from '../units/units.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 /** Một dòng phiếu nhập. `quantity` luôn dương — dấu chỉ có ở bút toán sinh ra lúc `post`.
  * `purchaseOrderItemId` là nguồn để tính "SL đã nhập" theo từng dòng đơn mua (chặn vượt lúc
@@ -21,7 +21,7 @@ import { idColumn, timestampColumns } from '../_shared/columns.js';
 export const inventoryReceiptItems = pgTable(
   'inventory_receipt_items',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     receiptId: uuid('receipt_id')
       .notNull()
       .references(() => inventoryReceipts.id, { onDelete: 'cascade' }),
@@ -53,7 +53,11 @@ export const inventoryReceiptItems = pgTable(
       mode: 'number',
     }),
     note: varchar('note', { length: 500 }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_inventory_receipt_items_receipt_id').on(table.receiptId),

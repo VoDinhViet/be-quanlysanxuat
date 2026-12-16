@@ -5,13 +5,13 @@ import {
   index,
   numeric,
   pgTable,
+  timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users.js';
 import { productionJobOperations } from './production-job-operations.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Nhật ký từng lần báo cáo hoàn thành của một công đoạn (`production_job_operations`),
@@ -25,7 +25,7 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const productionJobOperationReports = pgTable(
   'production_job_operation_reports',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     productionJobOperationId: uuid('production_job_operation_id')
       .notNull()
       .references(() => productionJobOperations.id, { onDelete: 'cascade' }),
@@ -46,7 +46,7 @@ export const productionJobOperationReports = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     index(

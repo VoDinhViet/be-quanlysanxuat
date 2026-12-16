@@ -1,8 +1,13 @@
-import { index, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgTable,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
 import { paymentRequests } from './payment-requests.js';
-import { createdAtColumn, idColumn } from '../_shared/columns.js';
 
 /**
  * Ảnh/file đính kèm của yêu cầu thanh toán; thêm/bớt được ở mọi trạng thái trừ `CANCELLED`.
@@ -14,14 +19,14 @@ import { createdAtColumn, idColumn } from '../_shared/columns.js';
 export const paymentRequestFiles = pgTable(
   'payment_request_files',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     paymentRequestId: uuid('payment_request_id')
       .notNull()
       .references(() => paymentRequests.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),
-    ...createdAtColumn,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex('uq_payment_request_files_request_file').on(

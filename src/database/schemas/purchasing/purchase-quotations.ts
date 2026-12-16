@@ -7,7 +7,6 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { users } from '../identity-access/users.js';
-import { idColumn, timestampColumns } from '../_shared/columns.js';
 
 export enum PurchaseQuotationStatus {
   DRAFT = 'DRAFT',
@@ -35,7 +34,7 @@ export const purchaseQuotationStatusEnum = pgEnum('purchase_quotation_status', [
 export const purchaseQuotations = pgTable(
   'purchase_quotations',
   {
-    ...idColumn,
+    id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     status: purchaseQuotationStatusEnum('status')
       .notNull()
@@ -57,7 +56,11 @@ export const purchaseQuotations = pgTable(
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    ...timestampColumns,
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('idx_purchase_quotations_status').on(table.status),

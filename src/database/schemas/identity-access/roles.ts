@@ -1,11 +1,13 @@
-import { boolean, jsonb, pgTable, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  jsonb,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 import type { PermissionCode } from '../../../constants/permission.constant.js';
-import {
-  deletedAtColumn,
-  idColumn,
-  timestampColumns,
-} from '../_shared/columns.js';
 
 /**
  * A role is a named bundle of permission codes.
@@ -19,7 +21,7 @@ import {
  * - `isProtected` roles are hidden from `GET /roles`; still assignable directly by known `roleId`.
  */
 export const roles = pgTable('roles', {
-  ...idColumn,
+  id: uuid('id').defaultRandom().primaryKey(),
   code: varchar('code', { length: 50 }).notNull().unique(),
   name: varchar('name', { length: 255 }).notNull(),
   description: varchar('description', { length: 500 }),
@@ -29,9 +31,13 @@ export const roles = pgTable('roles', {
     .default([]),
   isSystem: boolean('is_system').notNull().default(false),
   isProtected: boolean('is_protected').notNull().default(false),
-  ...timestampColumns,
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
 
-  ...deletedAtColumn,
+  deletedAt: timestamp('deleted_at'),
 });
 
 export type RoleSelect = typeof roles.$inferSelect;
