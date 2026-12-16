@@ -112,19 +112,19 @@ export const ncrs = pgTable(
     departmentId: uuid('department_id').references(() => departments.id, {
       onDelete: 'restrict',
     }),
-    ngQty: numeric('ng_qty', { precision: 18, scale: 3, mode: 'number' })
+    ngQty: numeric('ng_qty', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
     reworkQty: numeric('rework_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
       .default(0),
     remakeQty: numeric('remake_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     })
       .notNull()

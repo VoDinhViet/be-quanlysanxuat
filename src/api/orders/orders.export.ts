@@ -42,9 +42,9 @@ export interface OrderItemTracking {
 
 /** Định dạng mẫu của cột Số lượng, Đơn giá và Thành tiền là số nguyên, hiển thị 2,5 thành "3"; chỉ
  * giá trị lẻ mới đổi sang định dạng có phần thập phân, số nguyên giữ đúng định dạng của mẫu.
- * Đơn giá và thành tiền lưu tới 4 số lẻ nên hiện từ 2 tới 4 số lẻ. */
-const FRACTIONAL_QUANTITY_FORMAT = '#,##0.###';
-const FRACTIONAL_PRICE_FORMAT = '#,##0.00## _₫';
+ * Số lượng tối đa 4 số lẻ; đơn giá và thành tiền đã quy về VND nên tối đa 2. */
+const FRACTIONAL_QUANTITY_FORMAT = '#,##0.####';
+const FRACTIONAL_PRICE_FORMAT = '#,##0.## _₫';
 
 /** Công thức Thành tiền của một dòng: `=H*I` như mẫu, thêm `*(1-x/100)` khi dòng có chiết khấu để
  * sửa số lượng hoặc đơn giá trong Excel vẫn ra đúng thành tiền. */
@@ -64,7 +64,7 @@ function lineTotalFormula(
  *
  * Rules:
  * - Đơn VND: ghi công thức kèm kết quả đã lưu; Excel tính lại `H*I*(1-x/100)` khớp `lineTotal` tới
- *   4 số lẻ.
+ *   2 số lẻ.
  * - Đơn ngoại tệ: ghi số thẳng. Hệ thống làm tròn thành tiền (4 số lẻ) theo ngoại tệ rồi mới nhân
  *   tỷ giá, còn Excel nhân số lượng với đơn giá đã quy VND và làm tròn riêng nên tính lại sẽ lệch.
  */

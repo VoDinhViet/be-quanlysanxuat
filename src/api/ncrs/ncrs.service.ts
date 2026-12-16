@@ -5,6 +5,7 @@ import { and, count, eq, gte, inArray, lt, notInArray, sum } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
@@ -671,7 +672,7 @@ export class NcrsService {
           itemId: line.itemId,
           quantity: line.quantity,
           unitPrice: line.unitPrice,
-          amount: Math.round(line.quantity * line.unitPrice * 100) / 100,
+          amount: roundDecimal(line.quantity * line.unitPrice, 2),
           sortOrder: index,
         })),
       );

@@ -30,13 +30,13 @@ export const productionJobOperationReports = pgTable(
       .notNull()
       .references(() => productionJobOperations.id, { onDelete: 'cascade' }),
     completedQuantityDelta: numeric('completed_quantity_delta', {
-      precision: 12,
-      scale: 3,
+      precision: 18,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     rejectedQuantityDelta: numeric('rejected_quantity_delta', {
-      precision: 12,
-      scale: 3,
+      precision: 18,
+      scale: 4,
       mode: 'number',
     })
       .notNull()

@@ -48,6 +48,7 @@ import {
   DEFAULT_ORDER_RANKING_LIMIT,
   IN_PRODUCTION_STATUSES,
 } from './orders-summary.constant.js';
+import { toVndSql } from './orders.query.js';
 
 interface OrderFilterInput {
   range: DateRangeReqDto;
@@ -61,10 +62,9 @@ interface ValueSummaryScope {
   limit: number;
 }
 
-// Đơn ngoại tệ phải quy VND trước khi cộng; đơn VND có `exchangeRate` = 1. Cùng cách tính với
-// `OrdersService.getOrderStats`.
-const ORDER_TOTAL_VND = sql`${orders.total} * ${orders.exchangeRate}`;
-const TOTAL_VALUE = sql<number>`round(coalesce(sum(${ORDER_TOTAL_VND}), 0), 0)::float8`;
+// Đơn ngoại tệ phải quy VND trước khi cộng.
+const ORDER_TOTAL_VND = toVndSql(orders.total);
+const TOTAL_VALUE = sql<number>`coalesce(sum(${ORDER_TOTAL_VND}), 0)::float8`;
 const ORDER_COUNT = sql<number>`count(*)::int`;
 const VALUE_AGGREGATES = { totalValue: TOTAL_VALUE, orderCount: ORDER_COUNT };
 
@@ -124,7 +124,7 @@ export class OrdersSummaryService {
         customerName: customers.name,
         status: orders.status,
         dueDate: DUE_DATE_TEXT,
-        totalValue: sql<number>`round(${ORDER_TOTAL_VND}, 0)::float8`,
+        totalValue: sql<number>`${ORDER_TOTAL_VND}::float8`,
       })
       .from(orders)
       .innerJoin(customers, eq(customers.id, orders.customerId))

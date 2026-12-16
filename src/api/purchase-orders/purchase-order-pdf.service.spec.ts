@@ -3,7 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
-import { formatQuantity, formatVnd } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { PaymentTerm } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -224,15 +224,15 @@ describe('PurchaseOrderPdfService', () => {
         item_code: 'VT-1',
         item_name: 'Thép tấm',
         unit_name: 'Kg',
-        quantity: formatQuantity(10),
-        unit_price: formatVnd(1000),
-        line_total: formatVnd(10000),
+        quantity: formatDecimal(10),
+        unit_price: formatDecimal(1000),
+        line_total: formatDecimal(10000),
         converted_quantity: '-',
       }),
       expect.objectContaining({
         stt: 2,
         item_code: 'VT-2',
-        line_total: formatVnd(10000),
+        line_total: formatDecimal(10000),
       }),
     ]);
   });
@@ -251,8 +251,8 @@ describe('PurchaseOrderPdfService', () => {
 
     expect(context.order_items).toEqual([
       expect.objectContaining({
-        converted_quantity: `${formatQuantity(4)} Thùng`,
-        line_total: formatVnd(200),
+        converted_quantity: `${formatDecimal(4)} Thùng`,
+        line_total: formatDecimal(200),
       }),
     ]);
   });
@@ -271,13 +271,13 @@ describe('PurchaseOrderPdfService', () => {
     const context = await renderedContext();
 
     expect(context).toMatchObject({
-      subtotal: formatVnd(10000),
-      vat_percent: formatQuantity(10),
-      vat_amount: formatVnd(1000),
-      other_cost: formatVnd(500),
-      grand_total: formatVnd(11500),
-      advance_payment: formatVnd(2000),
-      balance_due: formatVnd(9500),
+      subtotal: formatDecimal(10000),
+      vat_percent: formatDecimal(10),
+      vat_amount: formatDecimal(1000),
+      other_cost: formatDecimal(500),
+      grand_total: formatDecimal(11500),
+      advance_payment: formatDecimal(2000),
+      balance_due: formatDecimal(9500),
     });
   });
 

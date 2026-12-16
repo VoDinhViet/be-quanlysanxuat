@@ -37,7 +37,7 @@ export const inventoryReceiptItems = pgTable(
       .references(() => units.id, { onDelete: 'restrict' }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     unitPrice: numeric('unit_price', {
@@ -49,7 +49,7 @@ export const inventoryReceiptItems = pgTable(
     // ĐVBG; YCTT tính tiền theo số này, `quantity` vẫn là SL đơn vị chính.
     quotationQuantity: numeric('quotation_quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }),
     note: varchar('note', { length: 500 }),

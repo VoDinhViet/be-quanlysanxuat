@@ -6,7 +6,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ProductionJobBomItemType } from '../../database/schemas/index.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -383,8 +383,8 @@ describe('ProductionJobPdfService (stages and BOM outline)', () => {
         stt: '1',
         code: 'TP-1',
         name: 'Thành phẩm 1',
-        quantity_per_set: formatQuantity(1),
-        quantity_per_order: formatQuantity(1234.5),
+        quantity_per_set: formatDecimal(1),
+        quantity_per_order: formatDecimal(1234.5),
         stage_chain: '',
       });
     });
@@ -472,8 +472,8 @@ describe('ProductionJobPdfService (stages and BOM outline)', () => {
       const [, componentRow] = await renderedOutline();
 
       expect(componentRow).toMatchObject({
-        quantity_per_set: formatQuantity(2),
-        quantity_per_order: formatQuantity(20),
+        quantity_per_set: formatDecimal(2),
+        quantity_per_order: formatDecimal(20),
         stage_chain: 'Cắt -> Hàn',
       });
     });

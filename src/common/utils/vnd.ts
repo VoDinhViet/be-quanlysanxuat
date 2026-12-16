@@ -67,32 +67,3 @@ export function formatVndInWords(amount: number): string {
   res = res.trim().replace(/\s+/g, ' ');
   return `${res.charAt(0).toUpperCase()}${res.slice(1)} chẵn.`;
 }
-
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
-  maximumFractionDigits: 0,
-});
-
-/** Format số tiền VNĐ theo chuẩn Việt Nam: làm tròn về đồng, nhóm hàng nghìn bằng dấu chấm
- * (VD `185.000.000`). */
-export function formatVnd(amount: number): string {
-  if (!Number.isFinite(amount)) return '0';
-  return VND_FORMATTER.format(amount);
-}
-
-const LINE_AMOUNT_FORMATTER = new Intl.NumberFormat('vi-VN', {
-  maximumFractionDigits: 4,
-});
-
-/** Đơn giá và thành tiền dòng đơn hàng: giữ tới 4 số lẻ, bỏ số 0 thừa (VD `1.025,1234`, `2.500`). */
-export function formatLineAmount(amount: number): string {
-  if (!Number.isFinite(amount)) return '0';
-  return LINE_AMOUNT_FORMATTER.format(amount);
-}
-
-const QUANTITY_FORMATTER = new Intl.NumberFormat('vi-VN', {
-  maximumFractionDigits: 3,
-});
-
-export function formatQuantity(value: number): string {
-  return QUANTITY_FORMATTER.format(value);
-}

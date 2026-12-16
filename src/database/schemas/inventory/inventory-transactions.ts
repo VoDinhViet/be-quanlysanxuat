@@ -82,7 +82,7 @@ export const inventoryTransactions = pgTable(
     type: inventoryTransactionTypeEnum('type').notNull(),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     referenceType: inventoryReferenceTypeEnum('reference_type').notNull(),

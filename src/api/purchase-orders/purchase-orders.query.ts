@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
@@ -29,21 +30,33 @@ export function calculatePurchaseOrderAmounts(purchaseOrder: {
   otherCost: number;
   advancePaymentAmount: number;
 }) {
-  const subtotal = purchaseOrder.items.reduce(
-    (sum, item) =>
-      sum + (item.quotationQuantity ?? item.quantity) * (item.unitPrice ?? 0),
-    0,
+  const subtotal = roundDecimal(
+    purchaseOrder.items.reduce(
+      (sum, item) =>
+        sum + (item.quotationQuantity ?? item.quantity) * (item.unitPrice ?? 0),
+      0,
+    ),
+    2,
   );
-  const vatAmount = Math.round(subtotal * purchaseOrder.vatPercent) / 100;
+  const vatAmount = roundDecimal(
+    (subtotal * purchaseOrder.vatPercent) / 100,
+    2,
+  );
 
-  const totalAmount = subtotal + vatAmount + purchaseOrder.otherCost;
+  const totalAmount = roundDecimal(
+    subtotal + vatAmount + purchaseOrder.otherCost,
+    2,
+  );
 
   return {
     subtotal,
     vatAmount,
     totalAmount,
     // Còn lại phải thanh toán sau khi trừ tạm ứng — kẹp 0 (đóng sớm PO làm tổng giảm dưới tạm ứng).
-    balanceDue: Math.max(totalAmount - purchaseOrder.advancePaymentAmount, 0),
+    balanceDue: Math.max(
+      roundDecimal(totalAmount - purchaseOrder.advancePaymentAmount, 2),
+      0,
+    ),
   };
 }
 
@@ -56,7 +69,7 @@ export function orderAggregateSubquery(db: Database) {
       purchaseOrderId: purchaseOrderItems.purchaseOrderId,
       itemCount: sql<number>`count(*)`.mapWith(Number).as('item_count'),
       totalAmount:
-        sql<number>`coalesce(sum(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * ${purchaseOrderItems.unitPrice}), 0)`
+        sql<number>`round(coalesce(sum(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * ${purchaseOrderItems.unitPrice}), 0), 2)`
           .mapWith(Number)
           .as('total_amount'),
       orderedQuantity: sql<number>`sum(${purchaseOrderItems.quantity})`
@@ -299,10 +312,7 @@ export async function getBilledQuotationQuantityByPurchaseOrderItemId(
   }
 
   for (const [purchaseOrderItemId, billed] of billedByPurchaseOrderItemId) {
-    billedByPurchaseOrderItemId.set(
-      purchaseOrderItemId,
-      Math.round(billed * 1000) / 1000,
-    );
+    billedByPurchaseOrderItemId.set(purchaseOrderItemId, roundDecimal(billed));
   }
 
   return billedByPurchaseOrderItemId;

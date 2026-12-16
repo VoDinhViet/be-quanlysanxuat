@@ -3,6 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -26,7 +27,6 @@ import {
   INVENTORY_IMPORT_TEMPLATE_COLUMNS,
   INVENTORY_IMPORT_TEMPLATE_NAME,
   parseActualQuantity,
-  roundQuantity,
 } from './inventory-supply.import.js';
 
 type ImportCandidateItem = {
@@ -148,7 +148,7 @@ export class InventorySupplyImportService {
         itemId: target.itemId,
         unitId: target.unitId,
         note: target.note,
-        delta: roundQuantity(
+        delta: roundDecimal(
           target.actualQuantity - (onHandByItemId.get(target.itemId) ?? 0),
         ),
       }));
@@ -246,7 +246,7 @@ export class InventorySupplyImportService {
       const item = this.matchItem(importRow, candidatesByCode, errors);
       const actualQuantity = parseActualQuantity(importRow.actualQuantity);
       if (actualQuantity === null) {
-        errors.push('Tồn thực tế phải là số không âm, tối đa 3 số lẻ');
+        errors.push('Tồn thực tế phải là số không âm, tối đa 4 số lẻ');
       }
 
       const firstRow = item ? firstRowByItemId.get(item.id) : undefined;

@@ -5,7 +5,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
 import { buildXlsxBuffer, EXPORT_ROW_LIMIT } from '../../common/utils/excel.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   InventoryDocumentStatus,
@@ -451,7 +451,7 @@ describe('InventoryIssuesService read and export', () => {
             item_code: 'VT-1',
             item_name: 'Thép tấm',
             unit_name: 'Kg',
-            quantity: formatQuantity(1234.5),
+            quantity: formatDecimal(1234.5),
             note: '',
           },
           {
@@ -459,7 +459,7 @@ describe('InventoryIssuesService read and export', () => {
             item_code: 'VT-2',
             item_name: 'Bu lông',
             unit_name: 'Cái',
-            quantity: formatQuantity(10),
+            quantity: formatDecimal(10),
             note: 'Loại M8',
           },
         ],

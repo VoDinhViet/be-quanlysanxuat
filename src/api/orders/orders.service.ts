@@ -37,12 +37,8 @@ import {
   vnTimestamp,
   vnZone,
 } from '../../common/utils/time.js';
-import {
-  formatQuantity,
-  formatLineAmount,
-  formatVnd,
-  formatVndInWords,
-} from '../../common/utils/vnd.js';
+import { formatDecimal, moneyDecimals } from '../../common/utils/decimal.js';
+import { formatVndInWords } from '../../common/utils/vnd.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { ORDER_PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant.js';
 import {
@@ -94,6 +90,7 @@ import {
 import {
   invoicesByOrderItemIdSubquery,
   issuedQuantityByOrderItemIdSubquery,
+  toVndSql,
 } from './orders.query.js';
 
 /** Đơn hàng: `DRAFT` → ... → `AWAITING_PRODUCTION` (duyệt Giám đốc) → `IN_PROGRESS`. Vòng đời +
@@ -175,7 +172,7 @@ export class OrdersService {
         .select({
           ...getTableColumns(orders),
           expired: this.expiredSql(),
-          totalVnd: this.totalVndSql(),
+          totalVnd: toVndSql(orders.total).mapWith(Number).as('totalVnd'),
           customer: getTableColumns(customers),
           customerContact: getTableColumns(customerContacts),
           assignedUser: getTableColumns(assignedUserAlias),
@@ -298,8 +295,8 @@ export class OrdersService {
     const issuedByItem = issuedQuantityByOrderItemIdSubquery(this.db);
     const invoicesByItem = invoicesByOrderItemIdSubquery(this.db);
 
-    const unitPriceVnd = sql<number>`round(${orderItems.unitPrice} * ${orders.exchangeRate}, 4)`;
-    const lineTotalVnd = sql<number>`round(${orderItems.lineTotal} * ${orders.exchangeRate}, 4)`;
+    const unitPriceVnd = toVndSql(orderItems.unitPrice);
+    const lineTotalVnd = toVndSql(orderItems.lineTotal);
     const isFullyDelivered = sql<boolean>`coalesce(${issuedByItem.issuedQty}, 0) >= ${orderItems.quantity}`;
 
     const orderItemTrackings = await this.db
@@ -360,8 +357,8 @@ export class OrdersService {
     const thisMonth = sql`${vnTimestamp(orders.createdAt)} >= date_trunc('month', ${VN_NOW})`;
     const lastMonth = sql`${vnTimestamp(orders.createdAt)} >= date_trunc('month', ${VN_NOW}) - interval '1 month' and ${vnTimestamp(orders.createdAt)} < date_trunc('month', ${VN_NOW})`;
     // Mọi tổng dashboard phải cùng một đơn vị — cộng thẳng orders.total sẽ gộp đơn USD với đơn
-    // VND. Đổi ra VND từng dòng trước khi aggregate; VND không có phần thập phân nên làm tròn 0.
-    const totalVnd = sql`${orders.total} * ${orders.exchangeRate}`;
+    // VND. Đổi ra VND từng đơn trước khi aggregate.
+    const totalVnd = toVndSql(orders.total);
 
     const [stats] = await this.db
       .select({
@@ -371,8 +368,7 @@ export class OrdersService {
             else (count(*) filter (where ${thisMonth})::numeric - count(*) filter (where ${lastMonth})::numeric)
                  / count(*) filter (where ${lastMonth}) * 100
           end, 1)`,
-        totalValue:
-          sql<number>`round(coalesce(sum(${totalVnd}), 0), 0)`.mapWith(Number),
+        totalValue: sql<number>`coalesce(sum(${totalVnd}), 0)`.mapWith(Number),
         totalValueTrendPercent: sql<number | null>`round(
           case when coalesce(sum(${totalVnd}) filter (where ${lastMonth}), 0) = 0 then null
             else (coalesce(sum(${totalVnd}) filter (where ${thisMonth}), 0)
@@ -380,7 +376,7 @@ export class OrdersService {
                  / coalesce(sum(${totalVnd}) filter (where ${lastMonth}), 0) * 100
           end, 1)`,
         completedValue:
-          sql<number>`round(coalesce(sum(${totalVnd}) filter (where ${orders.status} = ${OrderStatus.COMPLETED}), 0), 0)`.mapWith(
+          sql<number>`coalesce(sum(${totalVnd}) filter (where ${orders.status} = ${OrderStatus.COMPLETED}), 0)`.mapWith(
             Number,
           ),
         completedValuePercentOfTotal: sql<number>`round(
@@ -435,7 +431,7 @@ export class OrdersService {
         .select({
           ...getTableColumns(orders),
           expired: this.expiredSql(),
-          totalVnd: this.totalVndSql(),
+          totalVnd: toVndSql(orders.total).mapWith(Number).as('totalVnd'),
           customer: getTableColumns(customers),
           customerContact: getTableColumns(customerContacts),
           assignedUser: getTableColumns(assignedUserAlias),
@@ -501,6 +497,7 @@ export class OrdersService {
         vatPercent: orders.vatPercent,
         vatAmount: orders.vatAmount,
         total: orders.total,
+        currency: orders.currency,
         approvedAt: orders.approvedAt,
         approverName: approverAlias.fullName,
         salesStaffName: salesStaffAlias.fullName,
@@ -546,9 +543,9 @@ export class OrdersService {
       item_code: orderLine.item.code,
       item_name: orderLine.item.name,
       unit_name: orderLine.unit?.name ?? '',
-      quantity: formatQuantity(orderLine.quantity),
-      unit_price: formatLineAmount(orderLine.unitPrice),
-      line_total: formatLineAmount(orderLine.lineTotal),
+      quantity: formatDecimal(orderLine.quantity),
+      unit_price: formatDecimal(orderLine.unitPrice),
+      line_total: formatDecimal(orderLine.lineTotal),
       note: orderLine.note ?? '',
     }));
 
@@ -569,13 +566,14 @@ export class OrdersService {
       payment_term: order.paymentTerm
         ? ORDER_PAYMENT_TERM_LABELS[order.paymentTerm]
         : '',
-      subtotal: formatVnd(order.subtotal),
+      subtotal: formatDecimal(order.subtotal),
       has_discount: order.discountAmount > 0,
-      discount_amount: formatVnd(order.discountAmount),
-      shipping_fee: formatVnd(order.shippingFee),
-      vat_percent: order.vatPercent,
-      vat_amount: formatVnd(order.vatAmount),
-      grand_total: formatVnd(order.total),
+      discount_amount: formatDecimal(order.discountAmount),
+      shipping_fee: formatDecimal(order.shippingFee),
+      vat_percent: formatDecimal(order.vatPercent),
+      vat_amount: formatDecimal(order.vatAmount),
+      currency: order.currency,
+      grand_total: formatDecimal(order.total),
       sales_staff_name: order.salesStaffName ?? '',
       sales_staff_date: format(order.orderDate, 'dd/MM/yyyy', { in: vnZone }),
       approver_name: order.approverName ?? '',
@@ -698,9 +696,9 @@ export class OrdersService {
         customer_name: order.customerName ?? '',
         customer_address: order.customerAddress ?? '',
         code: order.code,
-        amount: formatVnd(amount),
-        vat_percent: order.vatPercent,
-        grand_total: formatVnd(order.total),
+        amount: formatDecimal(amount),
+        vat_percent: formatDecimal(order.vatPercent),
+        grand_total: formatDecimal(order.total),
         note: '',
       };
     });
@@ -719,9 +717,9 @@ export class OrdersService {
       ),
       report_code: `BC-SO-${getFileTimestamp()}`,
       report_date: format(new Date(), 'dd/MM/yyyy', { in: vnZone }),
-      subtotal: formatVnd(subtotal),
-      vat_amount: formatVnd(vatAmount),
-      grand_total: formatVnd(grandTotal),
+      subtotal: formatDecimal(subtotal),
+      vat_amount: formatDecimal(vatAmount),
+      grand_total: formatDecimal(grandTotal),
       amount_in_words: formatVndInWords(grandTotal),
       creator_name: preparer?.fullName ?? '',
       creator_date: format(new Date(), 'dd/MM/yyyy', { in: vnZone }),
@@ -841,7 +839,7 @@ export class OrdersService {
           .values(fileIds.map((fileId) => ({ orderId: order.id, fileId })));
       }
 
-      await this.recalculateTotals(tx, order.id);
+      await this.recalculateTotals(tx, order.id, currency);
 
       return order.id;
     });
@@ -936,7 +934,7 @@ export class OrdersService {
 
       // Luôn tính lại kể cả khi không gửi `items`: riêng discountType/discountValue/vatPercent/
       // shippingFee cũng đủ đổi total header mà không đụng dòng nào.
-      await this.recalculateTotals(tx, orderId);
+      await this.recalculateTotals(tx, orderId, currency);
     });
   }
 
@@ -1057,15 +1055,7 @@ export class OrdersService {
       and ${orders.dueDate}::timestamp < ${VN_NOW}`.as('expired');
   }
 
-  /** Quy đổi `total` sang VND lúc đọc từ `total`/`exchangeRate` của chính đơn — không thêm cột,
-   * không backfill, nên không bao giờ lệch với hai giá trị gốc. */
-  private totalVndSql() {
-    return sql<number>`round(${orders.total} * ${orders.exchangeRate}, 2)`
-      .mapWith(Number)
-      .as('totalVnd');
-  }
-
-  /** Đơn VND luôn có rate = 1 — `totalVndSql`/`getOrderStats` nhân `exchangeRate` để quy mọi đơn về
+  /** Đơn VND luôn có rate = 1 — `toVndSql` nhân `exchangeRate` để quy mọi đơn về
    * một đơn vị, nên một rate lệch trên đơn VND (bug client, input sai) sẽ âm thầm làm sai mọi tổng
    * dashboard. */
   private enforceExchangeRate(
@@ -1079,18 +1069,20 @@ export class OrdersService {
    * từng dòng, rồi gộp tổng các dòng không `CANCELLED` vào discount/VAT/total header. Bắt buộc
    * chạy trong cùng transaction với write vừa đụng `order_items` hoặc discount/VAT/shipping.
    *
-   * Rules:
-   * - `lineTotal` làm tròn 4 số lẻ vì cột là `numeric(18,4)`; làm tròn 2 số lẻ sẽ mất phần lẻ của
-   *   đơn giá.
-   * - Tạm tính, chiết khấu, VAT, tổng tiền làm tròn 2 số lẻ, nên tạm tính có thể lệch 0,01 so với
-   *   cộng tay các `lineTotal`. */
+   * Mọi số tiền làm tròn theo tiền tệ của đơn (`moneyDecimals`: VND 2, USD 4), kể cả số người dùng
+   * nhập (đơn giá, chiết khấu theo số tiền, phí vận chuyển): cột lưu 4 số lẻ cho USD nên database
+   * không tự làm tròn đơn VND. */
   private async recalculateTotals(
     tx: DbTransaction,
     orderId: string,
+    currency: Currency,
   ): Promise<void> {
+    const decimals = sql`${moneyDecimals(currency)}::int`;
+
     await tx.execute(sql`
       UPDATE order_items
-      SET line_total = round(quantity * unit_price * (1 - discount_percent / 100), 4)
+      SET unit_price = round(unit_price, ${decimals}),
+          line_total = round(quantity * round(unit_price, ${decimals}) * (1 - discount_percent / 100), ${decimals})
       WHERE order_id = ${orderId}
     `);
 
@@ -1101,26 +1093,30 @@ export class OrdersService {
         status: OrderStatus;
       }>(sql`
       WITH agg AS (
-        SELECT round(coalesce(sum(line_total), 0), 2) AS subtotal
+        SELECT round(coalesce(sum(line_total), 0), ${decimals}) AS subtotal
         FROM order_items
         WHERE order_id = ${orderId} AND status <> 'CANCELLED'
       ),
       calc AS (
         SELECT a.subtotal,
                CASE WHEN o.discount_type = 'PERCENT'
-                    THEN round(a.subtotal * o.discount_value / 100, 2)
-                    ELSE o.discount_value END AS discount_amount,
+                    THEN round(a.subtotal * o.discount_value / 100, ${decimals})
+                    ELSE round(o.discount_value, ${decimals}) END AS discount_amount,
                o.vat_percent,
-               o.shipping_fee
+               round(o.shipping_fee, ${decimals}) AS shipping_fee
         FROM orders o CROSS JOIN agg a
         WHERE o.id = ${orderId}
       )
       UPDATE orders o
       SET subtotal        = c.subtotal,
+          discount_value  = CASE WHEN o.discount_type = 'PERCENT'
+                                 THEN o.discount_value
+                                 ELSE c.discount_amount END,
           discount_amount = c.discount_amount,
-          vat_amount      = round((c.subtotal - c.discount_amount) * c.vat_percent / 100, 2),
+          shipping_fee    = c.shipping_fee,
+          vat_amount      = round((c.subtotal - c.discount_amount) * c.vat_percent / 100, ${decimals}),
           total           = c.subtotal - c.discount_amount
-                            + round((c.subtotal - c.discount_amount) * c.vat_percent / 100, 2)
+                            + round((c.subtotal - c.discount_amount) * c.vat_percent / 100, ${decimals})
                             + c.shipping_fee,
           updated_at      = now()
       FROM calc c

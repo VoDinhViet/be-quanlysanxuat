@@ -1,5 +1,8 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel.js';
+import {
+  type ExcelColumn,
+  getDecimalNumFmt,
+} from '../../common/utils/excel.js';
 import { vnZone } from '../../common/utils/time.js';
 import { ItemStatus, ItemType } from '../../database/schemas/index.js';
 
@@ -50,7 +53,7 @@ export const ITEM_EXPORT_COLUMNS: ExcelColumn<ItemExport>[] = [
   {
     header: 'Định mức tồn tối thiểu',
     value: (row) => row.minStock,
-    numFmt: '#,##0.###',
+    numFmt: getDecimalNumFmt,
   },
   { header: 'Mác vật tư', value: (row) => row.supplyGrade },
   { header: 'Tiêu chuẩn kỹ thuật', value: (row) => row.technicalStandard },
@@ -58,7 +61,7 @@ export const ITEM_EXPORT_COLUMNS: ExcelColumn<ItemExport>[] = [
   {
     header: 'Trọng lượng riêng',
     value: (row) => row.specificWeight,
-    numFmt: '#,##0.###',
+    numFmt: getDecimalNumFmt,
   },
   { header: 'Màu/Bề mặt', value: (row) => row.colorSurface },
   { header: 'Xuất xứ', value: (row) => row.origin },

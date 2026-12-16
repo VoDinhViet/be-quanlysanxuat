@@ -20,6 +20,10 @@ paths:
 
 Domain enums (`OrderStatus`, `ProductionJobStatus`, ...) are TypeScript enums exported from the schema files and mirrored as `pgEnum`. Changing a value needs a migration, and partial indexes that mention the old value need rewriting.
 
+## Numbers
+
+- `numeric` columns are declared inline, `mode: 'number'`: quantities 18,4; sales order money 18,4 (VND rounded to 2 in code); always-VND money 18,2; percentages 7,4; BOM norms, unit factors and exchange rates 18,6.
+
 ## Time
 
 - `timestamp` columns store UTC; the app connection sets `TimeZone=UTC` (`database.module.ts`). A script or migration that opens its own connection does the same, or writes `now() at time zone 'UTC'`.

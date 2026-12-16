@@ -71,6 +71,7 @@ import {
   getJobFinalOperation,
   getPassedOqcQuantityByJobId,
 } from './oqc.query.js';
+import { roundDecimal } from '../../common/utils/decimal.js';
 
 const creatorUsers = alias(users, 'oqc_creator');
 const confirmerUsers = alias(users, 'oqc_confirmer');
@@ -794,8 +795,8 @@ export class OqcService {
       throw new AppException(ErrorCode.E348, HttpStatus.BAD_REQUEST);
     }
 
-    const scale = (value: number) => Math.round(value * 1000);
-    if (scale(reqDto.sortOkQty) + scale(reqDto.sortNgQty) !== scale(quantity)) {
+    const sortedQuantity = reqDto.sortOkQty + reqDto.sortNgQty;
+    if (roundDecimal(sortedQuantity) !== roundDecimal(quantity)) {
       throw new AppException(ErrorCode.E347, HttpStatus.BAD_REQUEST);
     }
   }

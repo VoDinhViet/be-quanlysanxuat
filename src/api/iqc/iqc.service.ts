@@ -60,6 +60,7 @@ import { UpdateIqcReqDto } from './dto/update-iqc.req.dto.js';
 import { IQC_EXPORT_COLUMNS, type IqcExport } from './iqc.export.js';
 import { linkQcFiles } from './iqc.write.js';
 import { mapToQualityInspectionStatus } from './quality-inspection-status.js';
+import { roundDecimal } from '../../common/utils/decimal.js';
 
 // `supplierId` có thể null: dòng IQC sinh từ phiếu RETURN gắn khách hàng dùng `customerId` thay thế,
 // loại trừ lẫn nhau (`chk_quality_inspections_supplier_customer_exclusive`). `confirmIqc` chặn
@@ -933,8 +934,8 @@ export class IqcService {
       throw new AppException(ErrorCode.E162, HttpStatus.BAD_REQUEST);
     }
 
-    const scale = (value: number) => Math.round(value * 1000);
-    if (scale(reqDto.sortOkQty) + scale(reqDto.sortNgQty) !== scale(quantity)) {
+    const sortedQuantity = reqDto.sortOkQty + reqDto.sortNgQty;
+    if (roundDecimal(sortedQuantity) !== roundDecimal(quantity)) {
       throw new AppException(ErrorCode.E160, HttpStatus.BAD_REQUEST);
     }
   }

@@ -75,7 +75,7 @@ export const productionJobBomItems = pgTable(
     name: varchar('name', { length: 255 }).notNull(),
     revision: varchar('revision', { length: 50 }),
     quantity: numeric('quantity', {
-      precision: 12,
+      precision: 18,
       scale: 6,
       mode: 'number',
     }).notNull(),

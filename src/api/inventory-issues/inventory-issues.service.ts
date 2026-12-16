@@ -20,7 +20,7 @@ import {
 import { hasFields } from '../../common/utils/object.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp, vnZone } from '../../common/utils/time.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -494,7 +494,7 @@ export class InventoryIssuesService {
         item_code: issueItem.item.code,
         item_name: issueItem.item.name,
         unit_name: issueItem.unit.name,
-        quantity: formatQuantity(issueItem.quantity),
+        quantity: formatDecimal(issueItem.quantity),
         note: issueItem.note ?? '',
       })),
     };

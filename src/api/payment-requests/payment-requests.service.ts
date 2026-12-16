@@ -30,7 +30,7 @@ import {
   getFileTimestamp,
   startOfVnDay,
 } from '../../common/utils/time.js';
-import { formatVnd } from '../../common/utils/vnd.js';
+import { formatDecimal, roundDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -366,7 +366,10 @@ export class PaymentRequestsService {
         orderedQuotationQty: item.quotationQuantity,
         receivedQuotationQty,
         unitPrice,
-        lineTotal: (receivedQuotationQty ?? receivedQty) * unitPrice,
+        lineTotal: roundDecimal(
+          (receivedQuotationQty ?? receivedQty) * unitPrice,
+          2,
+        ),
       };
     });
 
@@ -541,8 +544,10 @@ export class PaymentRequestsService {
         ...paymentRequest.purchaseOrder,
         advancePaymentAmount: paymentRequest.advancePaymentAmount,
       });
-      const requestedAmount =
-        Math.round((settledAmounts.balanceDue + nextExtraCost) * 100) / 100;
+      const requestedAmount = roundDecimal(
+        settledAmounts.balanceDue + nextExtraCost,
+        2,
+      );
       if (requestedAmount < 0) {
         throw new AppException(ErrorCode.E328, HttpStatus.UNPROCESSABLE_ENTITY);
       }
@@ -564,7 +569,7 @@ export class PaymentRequestsService {
         paymentRequestId,
         action: PaymentRequestLogAction.EXTRA_COST_UPDATED,
         content: truncateLogContent(
-          `Cập nhật chi phí phát sinh: ${formatVnd(nextExtraCost)} đ${nextExtraCostNote ? ` (${nextExtraCostNote})` : ''}`,
+          `Cập nhật chi phí phát sinh: ${formatDecimal(nextExtraCost)} đ${nextExtraCostNote ? ` (${nextExtraCostNote})` : ''}`,
         ),
         performedBy: userId,
       });
@@ -1042,8 +1047,10 @@ export class PaymentRequestsService {
     }
 
     // Chi phí phát sinh (PH-131) cộng vào số đề nghị chi, không bị tạm ứng bù trừ.
-    const requestedAmount =
-      Math.round((input.balanceDue + existing.extraCost) * 100) / 100;
+    const requestedAmount = roundDecimal(
+      input.balanceDue + existing.extraCost,
+      2,
+    );
     if (requestedAmount < 0) {
       throw new AppException(ErrorCode.E328, HttpStatus.UNPROCESSABLE_ENTITY);
     }
@@ -1061,7 +1068,7 @@ export class PaymentRequestsService {
     await tx.insert(paymentRequestLogs).values({
       paymentRequestId: existing.id,
       action: PaymentRequestLogAction.ADVANCE_PAYMENT_UPDATED,
-      content: `Cập nhật tiền tạm ứng ${formatVnd(input.advancePaymentAmount)} đ, còn lại phải thanh toán ${formatVnd(requestedAmount)} đ${existing.extraCost !== 0 ? ` (đã gồm chi phí phát sinh ${formatVnd(existing.extraCost)} đ)` : ''}`,
+      content: `Cập nhật tiền tạm ứng ${formatDecimal(input.advancePaymentAmount)} đ, còn lại phải thanh toán ${formatDecimal(requestedAmount)} đ${existing.extraCost !== 0 ? ` (đã gồm chi phí phát sinh ${formatDecimal(existing.extraCost)} đ)` : ''}`,
       performedBy: input.userId,
     });
   }

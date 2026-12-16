@@ -148,9 +148,9 @@ describe('ORDER_ITEM_TRACKING_COLUMNS', () => {
         lineTotalVnd: 0.8333,
       });
 
-      expect(quantityColumn.numFmtOf?.(fractionalLine)).toBe('#,##0.###');
-      expect(unitPriceColumn.numFmtOf?.(fractionalLine)).toBe('#,##0.00## _₫');
-      expect(lineTotalColumn.numFmtOf?.(fractionalLine)).toBe('#,##0.00## _₫');
+      expect(quantityColumn.numFmtOf?.(fractionalLine)).toBe('#,##0.####');
+      expect(unitPriceColumn.numFmtOf?.(fractionalLine)).toBe('#,##0.## _₫');
+      expect(lineTotalColumn.numFmtOf?.(fractionalLine)).toBe('#,##0.## _₫');
     });
   });
 });

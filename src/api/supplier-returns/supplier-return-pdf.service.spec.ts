@@ -3,7 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
@@ -148,7 +148,7 @@ describe('SupplierReturnPdfService', () => {
         item_code: 'VT-1',
         item_name: 'Thép tấm',
         unit_name: 'Kg',
-        quantity: formatQuantity(1234.5),
+        quantity: formatDecimal(1234.5),
         converted_quantity: '-',
         note: '',
       },

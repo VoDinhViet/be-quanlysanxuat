@@ -57,8 +57,8 @@ export const purchaseOrders = pgTable(
     note: varchar('note', { length: 1000 }),
     // Chỉ lưu đầu vào; tiền VAT và tổng tiền tính lúc đọc (`purchase-orders.query.ts`).
     vatPercent: numeric('vat_percent', {
-      precision: 5,
-      scale: 2,
+      precision: 7,
+      scale: 4,
       mode: 'number',
     })
       .notNull()

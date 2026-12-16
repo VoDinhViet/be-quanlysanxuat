@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -101,10 +102,10 @@ export async function createProductionReceiptForJob(
   const existingQuantity =
     (await getProductionReceiptQuantityForJob(tx, productionJobId)) +
     (await getReceiptShortageQtyByJobId(tx, productionJobId));
-  // `numeric(18,3)`: làm tròn 3 số lẻ để tổng cộng dồn không sinh phiếu 0.000000001.
-  const missingQuantity =
-    Math.round(((targetQuantity ?? job.quantity) - existingQuantity) * 1000) /
-    1000;
+  // Làm tròn theo scale của cột SL để tổng cộng dồn không sinh phiếu 0.000000001.
+  const missingQuantity = roundDecimal(
+    (targetQuantity ?? job.quantity) - existingQuantity,
+  );
   if (missingQuantity <= 0) {
     return;
   }

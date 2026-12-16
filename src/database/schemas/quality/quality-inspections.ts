@@ -88,7 +88,7 @@ export const qualityInspections = pgTable(
     itemName: varchar('item_name', { length: 255 }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     requestedAt: timestamp('requested_at').notNull(),
@@ -115,12 +115,12 @@ export const qualityInspections = pgTable(
     completedAt: timestamp('completed_at'),
     sortOkQty: numeric('sort_ok_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }),
     sortNgQty: numeric('sort_ng_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }),
     attemptCount: integer('attempt_count').notNull().default(0),

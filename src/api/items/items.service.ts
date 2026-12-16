@@ -17,6 +17,7 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import {
@@ -784,17 +785,16 @@ export class ItemsService {
       const parentMultiplier = node.parentId
         ? multiplierById.get(node.parentId)!
         : 1;
-      const multiplier =
-        Math.round(parentMultiplier * node.quantity * 1e6) / 1e6;
+      const multiplier = roundDecimal(parentMultiplier * node.quantity, 6);
       multiplierById.set(node.id, multiplier);
 
       if (node.type === BomType.SUPPLY) {
         // Lá SUPPLY luôn trỏ item (`chk_bom_items_node_shape`).
         const supplyItemId = node.itemId!;
-        const total =
-          Math.round(
-            ((totalByItemId.get(supplyItemId) ?? 0) + multiplier) * 1e6,
-          ) / 1e6;
+        const total = roundDecimal(
+          (totalByItemId.get(supplyItemId) ?? 0) + multiplier,
+          6,
+        );
         totalByItemId.set(supplyItemId, total);
       }
     }

@@ -37,7 +37,7 @@ export const qualityInspectionResults = pgTable(
     inspectionType: qualityInspectionTypeEnum('inspection_type').notNull(),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
 
@@ -53,12 +53,12 @@ export const qualityInspectionResults = pgTable(
     dispositionNote: varchar('disposition_note', { length: 500 }),
     sortOkQty: numeric('sort_ok_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }),
     sortNgQty: numeric('sort_ng_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }),
 

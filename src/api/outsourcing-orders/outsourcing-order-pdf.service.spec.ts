@@ -3,7 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
@@ -139,8 +139,8 @@ describe('OutsourcingOrderPdfService', () => {
         item_code: 'CT-1',
         item_name: 'Chi tiết 1',
         unit_name: 'Cái',
-        quantity: formatQuantity(1234.5),
-        converted_quantity: `${formatQuantity(20)} kg`,
+        quantity: formatDecimal(1234.5),
+        converted_quantity: `${formatDecimal(20)} kg`,
         note: 'Mạ 2 lớp',
       },
     ]);

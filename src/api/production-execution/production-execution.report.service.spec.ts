@@ -614,30 +614,30 @@ describe('ProductionExecutionService createJobOperationReport', () => {
         );
       });
 
-      it('rounds to 3 decimals: 10.0004 still counts as reaching a plan of 10', async () => {
+      it('rounds to 4 decimals: 10.00004 still counts as reaching a plan of 10', async () => {
         lockedRows = [lockedOperation({ completedQuantity: 5 })];
 
-        await submit({ completedQuantityDelta: 5.0004 });
+        await submit({ completedQuantityDelta: 5.00004 });
 
         expect(operationUpdateSet).toHaveBeenCalledWith(
           expect.objectContaining({ completedDate: vnToday() }),
         );
       });
 
-      it('rounds to 3 decimals: 10.0006 is above the plan of 10', async () => {
+      it('rounds to 4 decimals: 10.00006 is above the plan of 10', async () => {
         lockedRows = [lockedOperation({ completedQuantity: 5 })];
 
         await expectRejected(
-          submit({ completedQuantityDelta: 5.0006 }),
+          submit({ completedQuantityDelta: 5.00006 }),
           ErrorCode.E256,
           HttpStatus.BAD_REQUEST,
         );
       });
 
-      it('rounds to 3 decimals: 9.9996 reaches a plan of 10', async () => {
+      it('rounds to 4 decimals: 9.99996 reaches a plan of 10', async () => {
         lockedRows = [lockedOperation({ completedQuantity: 5 })];
 
-        await submit({ completedQuantityDelta: 4.9996 });
+        await submit({ completedQuantityDelta: 4.99996 });
 
         expect(operationUpdateSet).toHaveBeenCalledWith(
           expect.objectContaining({ completedDate: vnToday() }),

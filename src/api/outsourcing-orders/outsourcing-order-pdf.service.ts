@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { asc, eq, sql } from 'drizzle-orm';
 
 import { vnZone } from '../../common/utils/time.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import {
@@ -91,10 +91,10 @@ export class OutsourcingOrderPdfService {
         item_code: line.itemCode,
         item_name: line.itemName,
         unit_name: line.unitName ?? '',
-        quantity: formatQuantity(line.quantity),
+        quantity: formatDecimal(line.quantity),
         // `weight` là SL quy đổi theo kg.
         converted_quantity: line.weight
-          ? `${formatQuantity(line.weight)} kg`
+          ? `${formatDecimal(line.weight)} kg`
           : '-',
         note: line.note ?? '',
       })),

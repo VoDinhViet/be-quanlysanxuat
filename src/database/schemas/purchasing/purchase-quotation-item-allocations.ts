@@ -29,7 +29,7 @@ export const purchaseQuotationItemAllocations = pgTable(
       .references(() => purchaseRequestItems.id, { onDelete: 'restrict' }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     // Lý do khi SL phân bổ khác SL đề xuất gốc của dòng ĐXMH này — text tự do.

@@ -35,7 +35,7 @@ export class PurchaseOrdersSummaryService {
   getSupplierValueSummary(
     reqDto: GetPurchaseOrderSupplierValueSummaryReqDto,
   ): Promise<PurchaseOrderSupplierValueResDto[]> {
-    const totalValue = sql<number>`coalesce(sum(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * ${purchaseOrderItems.unitPrice}), 0)::float8`;
+    const totalValue = sql<number>`round(coalesce(sum(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * ${purchaseOrderItems.unitPrice}), 0), 2)::float8`;
 
     return this.db
       .select({

@@ -17,6 +17,7 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
@@ -1185,10 +1186,9 @@ export class PurchaseQuotationsService {
       const isLast = index === allocationQuantities.length - 1;
       const share = isLast
         ? quotationQuantity - assignedQuantity
-        : Math.round((quotationQuantity * quantity * 1000) / totalQuantity) /
-          1000;
+        : roundDecimal((quotationQuantity * quantity) / totalQuantity);
       assignedQuantity += share;
-      return Math.round(share * 1000) / 1000;
+      return roundDecimal(share);
     });
   }
 }

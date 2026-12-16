@@ -564,7 +564,7 @@ describe('PurchaseQuotationsService status transitions', () => {
       const quotedQuantities = pendingOrderInput()
         .linesBySupplierId.get('supplier-1')
         ?.map((line) => line.quotationQuantity);
-      expect(quotedQuantities).toEqual([0.333, 0.333, 0.334]);
+      expect(quotedQuantities).toEqual([0.3333, 0.3333, 0.3334]);
     });
   });
 

@@ -35,7 +35,7 @@ export const inventoryRequisitionItems = pgTable(
       .references(() => units.id, { onDelete: 'restrict' }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     sortOrder: integer('sort_order').notNull().default(0),

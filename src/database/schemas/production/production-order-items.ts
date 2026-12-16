@@ -39,29 +39,29 @@ export const productionOrderItems = pgTable(
     // Đề xuất SX đã chốt (do hệ thống gợi ý hoặc người dùng sửa tay).
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     // Snapshot số liệu người dùng nhìn thấy tại lần ghi gần nhất của dòng này.
     orderQty: numeric('order_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     onHandQty: numeric('on_hand_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     // Có thể âm — "Khả dụng" là onHand trừ nhu cầu reserved của mọi đơn đang mở khác.
     availableQty: numeric('available_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     fromStockQty: numeric('from_stock_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),

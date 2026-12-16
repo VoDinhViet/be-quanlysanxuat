@@ -47,7 +47,7 @@ export const orderItems = pgTable(
       .references(() => items.id, { onDelete: 'restrict' }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     unitPrice: numeric('unit_price', {
@@ -58,8 +58,8 @@ export const orderItems = pgTable(
       .notNull()
       .default(0),
     discountPercent: numeric('discount_percent', {
-      precision: 5,
-      scale: 2,
+      precision: 7,
+      scale: 4,
       mode: 'number',
     })
       .notNull()

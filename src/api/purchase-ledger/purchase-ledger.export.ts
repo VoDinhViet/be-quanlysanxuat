@@ -1,5 +1,8 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel.js';
+import {
+  type ExcelColumn,
+  getDecimalNumFmt,
+} from '../../common/utils/excel.js';
 import { vnZone } from '../../common/utils/time.js';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 
@@ -43,17 +46,17 @@ export const PURCHASE_LEDGER_EXPORT_COLUMNS: ExcelColumn<PurchaseLedgerExport>[]
     {
       header: 'SL cần mua',
       value: (row) => row.quantity,
-      numFmt: '#,##0.###',
+      numFmt: getDecimalNumFmt,
     },
     {
       header: 'SL đặt mua',
       value: (row) => row.orderedQuantity,
-      numFmt: '#,##0.###',
+      numFmt: getDecimalNumFmt,
     },
     {
       header: 'SL đã nhập kho',
       value: (row) => row.receivedQuantity,
-      numFmt: '#,##0.###',
+      numFmt: getDecimalNumFmt,
     },
     {
       header: 'Trạng thái',

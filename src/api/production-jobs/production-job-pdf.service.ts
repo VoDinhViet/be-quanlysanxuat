@@ -9,7 +9,7 @@ import { resolve, sep } from 'path';
 
 import { groupBy } from '../../common/utils/array.js';
 import { vnZone } from '../../common/utils/time.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { AllConfigType } from '../../config/config.type.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
@@ -159,8 +159,8 @@ function buildBomOutline(
       stt: '1',
       code: finishedProduct.code,
       name: finishedProduct.name,
-      quantity_per_set: formatQuantity(1),
-      quantity_per_order: formatQuantity(finishedProduct.quantity),
+      quantity_per_set: formatDecimal(1),
+      quantity_per_order: formatDecimal(finishedProduct.quantity),
       stage_chain: finalBomItem
         ? (stageChainByBomItemId.get(finalBomItem.id) ?? '')
         : '',
@@ -174,8 +174,8 @@ function buildBomOutline(
         stt,
         code: bomItem.code,
         name: bomItem.name,
-        quantity_per_set: formatQuantity(bomItem.quantity),
-        quantity_per_order: formatQuantity(bomItem.plannedQuantity),
+        quantity_per_set: formatDecimal(bomItem.quantity, 6),
+        quantity_per_order: formatDecimal(bomItem.plannedQuantity),
         stage_chain: stageChainByBomItemId.get(bomItem.id) ?? '',
       });
       appendChildren(bomItem.id, stt);
@@ -313,7 +313,7 @@ export class ProductionJobPdfService {
       item_code: job.itemCode,
       item_name: job.itemName,
       revision: job.itemRevision ?? '',
-      quantity: formatQuantity(job.quantity),
+      quantity: formatDecimal(job.quantity),
       unit_name: job.unitName ?? '',
       note: jobNotes.length
         ? jobNotes.map((jobNote) => jobNote.content).join('\n')
@@ -325,7 +325,7 @@ export class ProductionJobPdfService {
         item_code: material.code,
         item_name: material.name,
         unit_name: material.unitName,
-        quantity: formatQuantity(material.requiredQty),
+        quantity: formatDecimal(material.requiredQty, 6),
       })),
       bom_items: buildBomOutline(jobBomItems, jobOperations, {
         code: job.itemCode,

@@ -3,7 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { InventoryRequisitionType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -215,7 +215,7 @@ describe('InventoryRequisitionPdfService', () => {
         item_code: 'VT-1',
         item_name: 'Thép tấm',
         unit_name: 'Kg',
-        quantity: formatQuantity(1234.5),
+        quantity: formatDecimal(1234.5),
         note: 'Cắt ngắn',
       },
       {
@@ -223,7 +223,7 @@ describe('InventoryRequisitionPdfService', () => {
         item_code: 'VT-2',
         item_name: 'Bu lông',
         unit_name: 'Cái',
-        quantity: formatQuantity(20),
+        quantity: formatDecimal(20),
         note: '',
       },
     ]);

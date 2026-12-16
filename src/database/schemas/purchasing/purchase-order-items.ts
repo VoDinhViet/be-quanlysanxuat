@@ -33,7 +33,7 @@ export const purchaseOrderItems = pgTable(
     ),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     unitPrice: numeric('unit_price', {
@@ -46,7 +46,7 @@ export const purchaseOrderItems = pgTable(
     quotationUnit: varchar('quotation_unit', { length: 50 }),
     quotationQuantity: numeric('quotation_quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }),
     // Lý do khi SL đặt khác SL báo giá RFQ (vd mua gộp, tồn tối thiểu NCC) — text tự do. Khi PO

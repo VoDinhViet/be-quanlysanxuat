@@ -33,7 +33,7 @@ export const inventoryIssueItems = pgTable(
       .references(() => units.id, { onDelete: 'restrict' }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     orderItemId: uuid('order_item_id').references(() => orderItems.id, {

@@ -709,8 +709,8 @@
               <th>Tên hàng / Quy cách kỹ thuật gia công</th>
               <th style="width: 45px;">ĐVT</th>
               <th style="width: 55px;">Số lượng</th>
-              <th style="width: 85px;">Đơn giá (VNĐ)</th>
-              <th style="width: 100px;">Thành tiền (VNĐ)</th>
+              <th style="width: 85px;">Đơn giá ({{currency}})</th>
+              <th style="width: 100px;">Thành tiền ({{currency}})</th>
               <th style="width: 100px;">Ghi chú</th>
             </tr>
           </thead>
@@ -753,11 +753,11 @@
               <td class="tfoot-calc-val font-mono" colspan="2">{{vat_amount}}</td>
             </tr>
             <tr class="tfoot-calc-row">
-              <td class="tfoot-calc-lbl" colspan="2">Chi phí khác (VNĐ):</td>
+              <td class="tfoot-calc-lbl" colspan="2">Chi phí khác ({{currency}}):</td>
               <td class="tfoot-calc-val font-mono" colspan="2">{{shipping_fee}}</td>
             </tr>
             <tr class="tfoot-grand-row">
-              <td class="tfoot-grand-lbl" colspan="2">TỔNG TIỀN (VNĐ):</td>
+              <td class="tfoot-grand-lbl" colspan="2">TỔNG TIỀN ({{currency}}):</td>
               <td class="tfoot-grand-val font-mono" colspan="2">{{grand_total}}</td>
             </tr>
           </tfoot>

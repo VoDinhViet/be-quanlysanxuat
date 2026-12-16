@@ -43,7 +43,7 @@ export const ncrCostLines = pgTable(
     itemId: uuid('item_id').references(() => items.id, {
       onDelete: 'restrict',
     }),
-    quantity: numeric('quantity', { precision: 18, scale: 3, mode: 'number' })
+    quantity: numeric('quantity', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(1),
     unitPrice: numeric('unit_price', {

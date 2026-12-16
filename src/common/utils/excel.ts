@@ -23,8 +23,15 @@ export function ensureExportWithinLimit(rowCount: number): void {
 export interface ExcelColumn<T> {
   header: string;
   width?: number;
-  numFmt?: string;
+  /** Định dạng được chọn theo từng ô số, ví dụ `getDecimalNumFmt`. */
+  numFmt?: (value: number) => string;
   value: (row: T) => string | number | null;
+}
+
+/** Định dạng số lẻ của file xuất: tối đa 4 số lẻ, bỏ số 0 thừa. */
+export function getDecimalNumFmt(value: number): string {
+  // Excel vẫn in dấu thập phân của `#,##0.####` khi số nguyên ("2,"), nên số nguyên có định dạng riêng.
+  return Number.isInteger(value) ? '#,##0' : '#,##0.####';
 }
 
 /** Ô nhận công thức kèm kết quả đã tính: trình xem không tính lại công thức vẫn hiện đúng số. */
@@ -53,7 +60,6 @@ export async function buildXlsxBuffer<T>(
   worksheet.columns = columns.map((column) => ({
     header: column.header,
     width: column.width ?? 20,
-    style: column.numFmt ? { numFmt: column.numFmt } : undefined,
   }));
   worksheet.getRow(1).font = { bold: true };
   worksheet.autoFilter = {
@@ -62,7 +68,15 @@ export async function buildXlsxBuffer<T>(
   };
 
   for (const row of rows) {
-    worksheet.addRow(columns.map((column) => column.value(row)));
+    const values = columns.map((column) => column.value(row));
+    const worksheetRow = worksheet.addRow(values);
+
+    columns.forEach(({ numFmt }, index) => {
+      const value = values[index];
+      if (numFmt && typeof value === 'number') {
+        worksheetRow.getCell(index + 1).numFmt = numFmt(value);
+      }
+    });
   }
 
   return Buffer.from(await workbook.xlsx.writeBuffer());

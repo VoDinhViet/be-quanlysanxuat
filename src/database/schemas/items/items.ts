@@ -91,19 +91,15 @@ export const items = pgTable(
       () => itemCategories.id,
       { onDelete: 'restrict' },
     ),
-    minStock: numeric('min_stock', {
-      precision: 18,
-      scale: 3,
-      mode: 'number',
-    })
+    minStock: numeric('min_stock', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
     supplyGrade: varchar('supply_grade', { length: 255 }),
     technicalStandard: varchar('technical_standard', { length: 255 }),
     dimensions: varchar('dimensions', { length: 255 }),
     specificWeight: numeric('specific_weight', {
-      precision: 12,
-      scale: 3,
+      precision: 18,
+      scale: 4,
       mode: 'number',
     }),
     colorSurface: varchar('color_surface', { length: 255 }),

@@ -1,3 +1,4 @@
+import { getDecimalNumFmt } from '../../common/utils/excel.js';
 import {
   OqcDisposition,
   QualityInspectionDecision,
@@ -99,12 +100,12 @@ describe('OQC_EXPORT_COLUMNS', () => {
     expect(cellOf('Ngày tạo', oqc)).toBe('01/12/2026 00:05');
   });
 
-  it('formats the quantity with up to three decimals', () => {
+  it('formats the quantity with up to four decimals', () => {
     const quantityColumn = OQC_EXPORT_COLUMNS.find(
       (column) => column.header === 'Số lượng',
     );
 
-    expect(quantityColumn?.numFmt).toBe('#,##0.###');
+    expect(quantityColumn?.numFmt).toBe(getDecimalNumFmt);
   });
 
   describe('result column', () => {

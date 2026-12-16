@@ -230,7 +230,7 @@ describe('InventorySupplyImportService', () => {
         'Dòng 7: Vật tư đã ngừng sử dụng',
         'Dòng 8: Mã có nhiều phiên bản, cần ghi rõ phiên bản',
         'Dòng 9: Không có phiên bản C',
-        'Dòng 10: Tồn thực tế phải là số không âm, tối đa 3 số lẻ',
+        'Dòng 10: Tồn thực tế phải là số không âm, tối đa 4 số lẻ',
         'Dòng 10: Trùng vật tư với dòng 2',
       ]);
       expect(mockDb.transaction).not.toHaveBeenCalled();
@@ -261,7 +261,7 @@ describe('InventorySupplyImportService', () => {
       });
     });
 
-    it.each(['1.2345', '1.000,5', '-1', '', '1e3'])(
+    it.each(['1.23456', '1.000,5', '-1', '', '1e3'])(
       'rejects the quantity %j',
       async (actualQuantity) => {
         givenCandidates(candidate('VT-1'));
@@ -271,7 +271,7 @@ describe('InventorySupplyImportService', () => {
         ]);
 
         expect(rowErrors).toEqual([
-          'Dòng 2: Tồn thực tế phải là số không âm, tối đa 3 số lẻ',
+          'Dòng 2: Tồn thực tế phải là số không âm, tối đa 4 số lẻ',
         ]);
       },
     );

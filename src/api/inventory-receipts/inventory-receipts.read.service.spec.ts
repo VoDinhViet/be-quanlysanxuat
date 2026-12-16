@@ -8,7 +8,7 @@ import {
   EXPORT_ROW_LIMIT,
   XLSX_MIME,
 } from '../../common/utils/excel.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   InventoryDocumentStatus,
@@ -746,8 +746,8 @@ describe('InventoryReceiptsService reading', () => {
           item_code: 'VT01',
           item_name: 'Vật tư 1',
           unit_name: 'cái',
-          quantity: formatQuantity(5),
-          converted_quantity: `${formatQuantity(2.5)} cuộn`,
+          quantity: formatDecimal(5),
+          converted_quantity: `${formatDecimal(2.5)} cuộn`,
           note: 'Nhập đợt 1',
         },
         {
@@ -755,7 +755,7 @@ describe('InventoryReceiptsService reading', () => {
           item_code: 'VT02',
           item_name: 'Vật tư 2',
           unit_name: '',
-          quantity: formatQuantity(5),
+          quantity: formatDecimal(5),
           converted_quantity: '-',
           note: '',
         },

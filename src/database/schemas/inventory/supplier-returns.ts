@@ -51,7 +51,7 @@ export const supplierReturns = pgTable(
     itemName: varchar('item_name', { length: 255 }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     purchaseOrderId: uuid('purchase_order_id').references(

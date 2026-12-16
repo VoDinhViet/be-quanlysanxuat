@@ -204,15 +204,15 @@ describe('getBilledQuotationQuantityByPurchaseOrderItemId', () => {
     expect(billed.get('order-line-1')).toBe(0);
   });
 
-  it('adds up several receipt lines of one order line and rounds to three decimals', async () => {
+  it('adds up several receipt lines of one order line and rounds to four decimals', async () => {
     const db = stubSelects([
       receiptLine({
         receiptItemId: 'receipt-item-1',
-        quotationQuantity: 0.3333,
+        quotationQuantity: 0.33333,
       }),
       receiptLine({
         receiptItemId: 'receipt-item-2',
-        quotationQuantity: 0.3333,
+        quotationQuantity: 0.33333,
       }),
     ]);
 
@@ -220,7 +220,7 @@ describe('getBilledQuotationQuantityByPurchaseOrderItemId', () => {
       'order-line-1',
     ]);
 
-    expect(billed.get('order-line-1')).toBe(0.667);
+    expect(billed.get('order-line-1')).toBe(0.6667);
   });
 
   it('skips a receipt line that points at no order line', async () => {

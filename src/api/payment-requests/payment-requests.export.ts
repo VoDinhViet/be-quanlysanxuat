@@ -1,5 +1,8 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel.js';
+import {
+  type ExcelColumn,
+  getDecimalNumFmt,
+} from '../../common/utils/excel.js';
 import { vnZone } from '../../common/utils/time.js';
 import { PaymentRequestStatus } from '../../database/schemas/index.js';
 
@@ -39,12 +42,16 @@ export const PAYMENT_REQUEST_EXPORT_COLUMNS: ExcelColumn<PaymentRequestExport>[]
     {
       header: 'Giá trị thanh toán',
       value: (row) => row.requestedAmount,
-      numFmt: '#,##0',
+      numFmt: getDecimalNumFmt,
     },
     {
       header: 'Chi phí phát sinh',
       value: (row) => row.extraCost,
-      numFmt: '#,##0;"− "#,##0" (Giảm trừ)"',
+      numFmt: (value) => {
+        const numFmt = getDecimalNumFmt(value);
+
+        return `${numFmt};"− "${numFmt}" (Giảm trừ)"`;
+      },
     },
     { header: 'Lý do phát sinh', value: (row) => row.extraCostNote ?? '' },
     {

@@ -19,6 +19,7 @@ import {
 } from 'drizzle-orm';
 import lodash from 'lodash';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -622,9 +623,8 @@ export class ProductionExecutionService {
 
       // Chỉ trần SL đạt: SL NG cộng dồn không bị giới hạn bởi `plannedQuantity`, để công đoạn đã có
       // NG vẫn báo bù được cho đến khi SL đạt chạm đủ kế hoạch.
-      const roundedNewCompleted =
-        Math.round(newCompletedQuantity * 1000) / 1000;
-      const roundedPlanned = Math.round(plannedQuantity * 1000) / 1000;
+      const roundedNewCompleted = roundDecimal(newCompletedQuantity);
+      const roundedPlanned = roundDecimal(plannedQuantity);
 
       if (roundedNewCompleted > roundedPlanned) {
         throw new AppException(

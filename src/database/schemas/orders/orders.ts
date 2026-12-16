@@ -58,20 +58,9 @@ export { PaymentTerm };
 export enum Currency {
   VND = 'VND',
   USD = 'USD',
-  EUR = 'EUR',
-  JPY = 'JPY',
-  CNY = 'CNY',
-  KRW = 'KRW',
 }
 
-export const currencyEnum = pgEnum('currency', [
-  Currency.VND,
-  Currency.USD,
-  Currency.EUR,
-  Currency.JPY,
-  Currency.CNY,
-  Currency.KRW,
-]);
+export const currencyEnum = pgEnum('currency', [Currency.VND, Currency.USD]);
 
 export enum OrderDiscountType {
   PERCENT = 'PERCENT',
@@ -139,7 +128,7 @@ export const orders = pgTable(
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
     // Tổng tiền hàng — sum of non-CANCELLED order_items.lineTotal.
-    subtotal: numeric('subtotal', { precision: 18, scale: 2, mode: 'number' })
+    subtotal: numeric('subtotal', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
     discountType: orderDiscountTypeEnum('discount_type')
@@ -147,41 +136,41 @@ export const orders = pgTable(
       .default(OrderDiscountType.PERCENT),
     discountValue: numeric('discount_value', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
       .default(0),
     discountAmount: numeric('discount_amount', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
       .default(0),
     vatPercent: numeric('vat_percent', {
-      precision: 5,
-      scale: 2,
+      precision: 7,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
       .default(0),
     vatAmount: numeric('vat_amount', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
       .default(0),
     shippingFee: numeric('shipping_fee', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
       .default(0),
     // TỔNG THANH TOÁN — subtotal - discountAmount + vatAmount + shippingFee.
-    total: numeric('total', { precision: 18, scale: 2, mode: 'number' })
+    total: numeric('total', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
     note: varchar('note', { length: 1000 }),

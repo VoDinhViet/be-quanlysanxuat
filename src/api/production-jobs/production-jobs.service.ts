@@ -21,7 +21,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { groupBy } from '../../common/utils/array.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -150,13 +150,13 @@ export class ProductionJobsService {
       customer_name: customerNames.join(', '),
       report_code: `KH-${getFileTimestamp()}`,
       report_date: format(new Date(), 'dd/MM/yyyy', { in: vnZone }),
-      total_quantity: formatQuantity(totalQuantity),
+      total_quantity: formatDecimal(totalQuantity),
       jobs: jobRows.map((row, index) => ({
         stt: index + 1,
         item_code: row.item.code,
         revision: row.itemRevision,
         item_name: row.item.name,
-        quantity: formatQuantity(row.quantity),
+        quantity: formatDecimal(row.quantity),
         technical_requirements: '',
         po_code: row.order.code,
         ncr_label: row.ncrAction ? NCR_ACTION_PLAN_LABELS[row.ncrAction] : '',

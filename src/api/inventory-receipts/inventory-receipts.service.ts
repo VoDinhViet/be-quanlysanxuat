@@ -29,7 +29,7 @@ import {
   XLSX_MIME,
 } from '../../common/utils/excel.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal, roundDecimal } from '../../common/utils/decimal.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -571,10 +571,10 @@ export class InventoryReceiptsService {
         item_code: line.item.code,
         item_name: line.item.name,
         unit_name: line.unit?.name ?? '',
-        quantity: formatQuantity(line.quantity),
+        quantity: formatDecimal(line.quantity),
         converted_quantity:
           line.quotationQuantity !== null
-            ? `${formatQuantity(line.quotationQuantity)} ${line.quotationUnit ?? ''}`.trim()
+            ? `${formatDecimal(line.quotationQuantity)} ${line.quotationUnit ?? ''}`.trim()
             : '-',
         note: line.note ?? '',
       })),
@@ -1227,10 +1227,10 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E100, HttpStatus.NOT_FOUND);
       }
 
-      // `numeric(18,3)`: làm tròn 3 số lẻ để so sánh SL không dính sai số dấu phẩy động.
-      const shortageQuantity =
-        Math.round((receiptItem.quantity - countedLine.actualQuantity) * 1000) /
-        1000;
+      // Làm tròn theo scale của cột SL để so sánh không dính sai số dấu phẩy động.
+      const shortageQuantity = roundDecimal(
+        receiptItem.quantity - countedLine.actualQuantity,
+      );
       if (shortageQuantity < 0) {
         throw new AppException(ErrorCode.E332, HttpStatus.BAD_REQUEST);
       }

@@ -1,5 +1,8 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel.js';
+import {
+  type ExcelColumn,
+  getDecimalNumFmt,
+} from '../../common/utils/excel.js';
 import { vnZone } from '../../common/utils/time.js';
 import {
   FulfillmentType,
@@ -87,7 +90,7 @@ export const OUTBOUND_ORDER_EXPORT_COLUMNS: ExcelColumn<OutboundOrderExport>[] =
     {
       header: 'Tổng SL giao',
       value: (row) => row.totalQuantity,
-      numFmt: '#,##0.###',
+      numFmt: getDecimalNumFmt,
     },
     { header: 'Ghi chú', value: (row) => row.note, width: 30 },
     { header: 'Người tạo', value: (row) => row.creatorName },

@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { asc, eq, getTableColumns } from 'drizzle-orm';
 
 import { vnZone } from '../../common/utils/time.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import {
@@ -95,7 +95,7 @@ export class InventoryRequisitionPdfService {
         item_code: line.item.code,
         item_name: line.item.name,
         unit_name: line.unit.name,
-        quantity: formatQuantity(line.quantity),
+        quantity: formatDecimal(line.quantity),
         note: line.note ?? '',
       })),
     };

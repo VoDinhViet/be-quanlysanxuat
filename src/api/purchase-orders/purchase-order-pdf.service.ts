@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { asc, desc, eq, getTableColumns } from 'drizzle-orm';
 
 import { vnZone } from '../../common/utils/time.js';
-import { formatQuantity, formatVnd } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant.js';
 import type { Database } from '../../database/database.type.js';
@@ -124,27 +124,29 @@ export class PurchaseOrderPdfService {
         stt: index + 1,
         item_code: line.item.code,
         item_name: line.item.name,
-        quantity: formatQuantity(line.quantity),
+        quantity: formatDecimal(line.quantity),
         unit_name: line.unit.name,
         converted_quantity:
           line.quotationQuantity !== null
-            ? `${formatQuantity(line.quotationQuantity)} ${line.quotationUnit ?? ''}`.trim()
+            ? `${formatDecimal(line.quotationQuantity)} ${line.quotationUnit ?? ''}`.trim()
             : '-',
-        unit_price: line.unitPrice !== null ? formatVnd(line.unitPrice) : '',
+        unit_price:
+          line.unitPrice !== null ? formatDecimal(line.unitPrice) : '',
         line_total:
           line.unitPrice !== null
-            ? formatVnd(
+            ? formatDecimal(
                 (line.quotationQuantity ?? line.quantity) * line.unitPrice,
+                2,
               )
             : '',
       })),
-      subtotal: formatVnd(amounts.subtotal),
-      vat_percent: formatQuantity(purchaseOrder.vatPercent),
-      vat_amount: formatVnd(amounts.vatAmount),
-      other_cost: formatVnd(purchaseOrder.otherCost),
-      grand_total: formatVnd(amounts.totalAmount),
-      advance_payment: formatVnd(purchaseOrder.advancePaymentAmount),
-      balance_due: formatVnd(amounts.balanceDue),
+      subtotal: formatDecimal(amounts.subtotal),
+      vat_percent: formatDecimal(purchaseOrder.vatPercent),
+      vat_amount: formatDecimal(amounts.vatAmount),
+      other_cost: formatDecimal(purchaseOrder.otherCost),
+      grand_total: formatDecimal(amounts.totalAmount),
+      advance_payment: formatDecimal(purchaseOrder.advancePaymentAmount),
+      balance_due: formatDecimal(amounts.balanceDue),
       creator_name: quotation?.creatorBy?.fullName ?? '',
       creator_date: quotation?.createdAt
         ? format(quotation.createdAt, 'dd/MM/yyyy', { in: vnZone })

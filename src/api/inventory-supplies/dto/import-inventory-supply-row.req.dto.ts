@@ -25,7 +25,7 @@ export class ImportInventorySupplyRowReqDto {
 
   @StringField({
     maxLength: 50,
-    description: 'Tồn thực tế (chuỗi số, tối đa 3 số lẻ)',
+    description: 'Tồn thực tế (chuỗi số, tối đa 4 số lẻ)',
   })
   readonly actualQuantity!: string;
 

@@ -70,7 +70,7 @@ export const productionJobs = pgTable(
     itemRevision: varchar('item_revision', { length: 50 }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     status: productionJobStatusEnum('status')

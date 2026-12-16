@@ -1,5 +1,8 @@
 import { format } from 'date-fns';
-import { type ExcelColumn } from '../../common/utils/excel.js';
+import {
+  type ExcelColumn,
+  getDecimalNumFmt,
+} from '../../common/utils/excel.js';
 import { vnZone } from '../../common/utils/time.js';
 import {
   IqcDisposition,
@@ -60,7 +63,7 @@ export const IQC_EXPORT_COLUMNS: ExcelColumn<IqcExport>[] = [
   {
     header: 'Số lượng',
     value: (row) => row.quantity,
-    numFmt: '#,##0.###',
+    numFmt: getDecimalNumFmt,
   },
   {
     header: 'Ngày kiểm',

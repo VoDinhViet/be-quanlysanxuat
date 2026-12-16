@@ -8,7 +8,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
 
 // `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
@@ -228,7 +228,7 @@ describe('OutboundOrderPdfService', () => {
         buyer_po_no: 'PO-001',
         item_name: 'Bánh răng',
         unit_name: 'Cái',
-        quantity: formatQuantity(1200.5),
+        quantity: formatDecimal(1200.5),
         note: '',
       },
       {

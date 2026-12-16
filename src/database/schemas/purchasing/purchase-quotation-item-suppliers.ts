@@ -41,7 +41,7 @@ export const purchaseQuotationItemSuppliers = pgTable(
     quotationUnit: varchar('quotation_unit', { length: 50 }),
     quotationQuantity: numeric('quotation_quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }),
     leadTimeDays: integer('lead_time_days'),

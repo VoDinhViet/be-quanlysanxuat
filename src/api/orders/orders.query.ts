@@ -1,8 +1,17 @@
-import { and, eq, inArray, isNotNull, sql, type SQLWrapper } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from 'drizzle-orm';
 
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   inventoryTransactions,
+  orders,
   OutboundOrderInvoiceStatus,
   outboundOrderItems,
   outboundOrders,
@@ -65,4 +74,10 @@ export function invoicesByOrderItemIdSubquery(db: Database | DbTransaction) {
     )
     .groupBy(outboundOrderItems.orderItemId)
     .as('invoices_by_order_item');
+}
+
+/** Quy tiền của đơn bán sang VND (2 số lẻ) theo tỷ giá của chính đơn; đơn VND có tỷ giá 1. Tính
+ * lúc đọc, không thêm cột, nên không lệch với hai giá trị gốc. */
+export function toVndSql(column: SQLWrapper): SQL<number> {
+  return sql<number>`round(${column} * ${orders.exchangeRate}, 2)`;
 }

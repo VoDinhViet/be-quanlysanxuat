@@ -85,7 +85,7 @@ export const bomItems = pgTable(
       onDelete: 'restrict',
     }),
     quantity: numeric('quantity', {
-      precision: 12,
+      precision: 18,
       scale: 6,
       mode: 'number',
     }).notNull(),

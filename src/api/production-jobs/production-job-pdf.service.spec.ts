@@ -7,7 +7,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { vi, type Mock } from 'vitest';
 
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
@@ -176,7 +176,7 @@ describe('ProductionJobPdfService', () => {
         item_code: 'TP-1',
         item_name: 'Thành phẩm 1',
         revision: 'B',
-        quantity: formatQuantity(1234.5),
+        quantity: formatDecimal(1234.5),
         unit_name: 'Bộ',
       });
     });
@@ -296,14 +296,14 @@ describe('ProductionJobPdfService', () => {
           item_code: 'VT-1',
           item_name: 'Thép tấm',
           unit_name: 'Kg',
-          quantity: formatQuantity(1234.5),
+          quantity: formatDecimal(1234.5),
         },
         {
           stt: 2,
           item_code: 'VT-2',
           item_name: 'Bu lông',
           unit_name: 'Cái',
-          quantity: formatQuantity(20),
+          quantity: formatDecimal(20),
         },
       ]);
     });

@@ -1,7 +1,6 @@
 import {
   INVENTORY_IMPORT_TEMPLATE_COLUMNS,
   parseActualQuantity,
-  roundQuantity,
 } from './inventory-supply.import.js';
 
 describe('parseActualQuantity', () => {
@@ -22,7 +21,7 @@ describe('parseActualQuantity', () => {
     ['   '],
     ['-1'],
     ['abc'],
-    ['1.2345'],
+    ['1.23456'],
     ['1.'],
     ['.5'],
     ['1.000,5'],
@@ -37,14 +36,6 @@ describe('parseActualQuantity', () => {
 
   it('reads a single dot as a decimal point, not a thousands separator', () => {
     expect(parseActualQuantity('1.000')).toBe(1);
-  });
-});
-
-describe('roundQuantity', () => {
-  it('rounds to 3 decimals so floating point noise does not become a difference', () => {
-    expect(roundQuantity(0.1 + 0.2)).toBe(0.3);
-    expect(roundQuantity(10.0004)).toBe(10);
-    expect(roundQuantity(-2.6666)).toBe(-2.667);
   });
 });
 

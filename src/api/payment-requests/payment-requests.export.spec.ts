@@ -81,7 +81,9 @@ describe('PAYMENT_REQUEST_EXPORT_COLUMNS', () => {
   });
 
   it('labels a negative extra cost as a deduction through the number format', () => {
-    expect(columnOf('Chi phí phát sinh').numFmt).toContain('Giảm trừ');
+    const { numFmt } = columnOf('Chi phí phát sinh');
+
+    expect(numFmt?.(-1000)).toContain('Giảm trừ');
   });
 
   it('leaves the extra cost note empty when there is none', () => {

@@ -42,7 +42,7 @@ export const outboundOrderItems = pgTable(
     ),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     note: varchar('note', { length: 500 }),

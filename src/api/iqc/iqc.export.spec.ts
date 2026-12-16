@@ -1,3 +1,4 @@
+import { getDecimalNumFmt } from '../../common/utils/excel.js';
 import { buildXlsxBuffer, readXlsxRows } from '../../common/utils/excel.js';
 import {
   IqcDisposition,
@@ -95,12 +96,12 @@ describe('IQC_EXPORT_COLUMNS', () => {
     expect(cellOf('Ngày tạo', iqc)).toBe('01/01/2027 00:05');
   });
 
-  it('formats the quantity with up to three decimals and a thousands separator', () => {
+  it('formats the quantity with up to four decimals and a thousands separator', () => {
     const quantityColumn = IQC_EXPORT_COLUMNS.find(
       (column) => column.header === 'Số lượng',
     );
 
-    expect(quantityColumn?.numFmt).toBe('#,##0.###');
+    expect(quantityColumn?.numFmt).toBe(getDecimalNumFmt);
   });
 
   it.each([

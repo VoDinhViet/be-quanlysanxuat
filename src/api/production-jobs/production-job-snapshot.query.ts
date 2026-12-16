@@ -1,5 +1,6 @@
 import { and, asc, eq, getTableColumns, inArray, isNull } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { groupBy } from '../../common/utils/array.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -461,7 +462,7 @@ async function buildPlanIssues(
       return {
         item,
         unit: unitById.get(item.unitId)!,
-        requiredQty: Math.round(requiredQty * 1e6) / 1e6,
+        requiredQty: roundDecimal(requiredQty, 6),
       };
     })
     .filter((issue) => issue.requiredQty > 0)

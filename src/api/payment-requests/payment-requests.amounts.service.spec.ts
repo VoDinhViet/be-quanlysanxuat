@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
-import { formatVnd } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   PaymentRequestLogAction,
@@ -186,7 +186,7 @@ describe('PaymentRequestsService amounts', () => {
         expect(argOf(insertedValues)).toEqual({
           paymentRequestId,
           action: PaymentRequestLogAction.EXTRA_COST_UPDATED,
-          content: `Cập nhật chi phí phát sinh: ${formatVnd(2500)} đ (Phí bốc dỡ)`,
+          content: `Cập nhật chi phí phát sinh: ${formatDecimal(2500)} đ (Phí bốc dỡ)`,
           performedBy: userId,
         });
         expect(tx.insert).toHaveBeenCalledWith(paymentRequestLogs);
@@ -206,7 +206,7 @@ describe('PaymentRequestsService amounts', () => {
         requestedAmount: 16000,
       });
       expect((argOf(insertedValues) as { content: string }).content).toBe(
-        `Cập nhật chi phí phát sinh: ${formatVnd(0)} đ`,
+        `Cập nhật chi phí phát sinh: ${formatDecimal(0)} đ`,
       );
     });
 
@@ -366,7 +366,7 @@ describe('PaymentRequestsService amounts', () => {
         expect(argOf(insertedValues)).toEqual({
           paymentRequestId,
           action: PaymentRequestLogAction.ADVANCE_PAYMENT_UPDATED,
-          content: `Cập nhật tiền tạm ứng ${formatVnd(6000)} đ, còn lại phải thanh toán ${formatVnd(10000)} đ`,
+          content: `Cập nhật tiền tạm ứng ${formatDecimal(6000)} đ, còn lại phải thanh toán ${formatDecimal(10000)} đ`,
           performedBy: userId,
         });
       },
@@ -379,7 +379,7 @@ describe('PaymentRequestsService amounts', () => {
 
       expect(argOf(setValues)).toMatchObject({ requestedAmount: 10500 });
       expect((argOf(insertedValues) as { content: string }).content).toContain(
-        `đã gồm chi phí phát sinh ${formatVnd(500)} đ`,
+        `đã gồm chi phí phát sinh ${formatDecimal(500)} đ`,
       );
     });
 

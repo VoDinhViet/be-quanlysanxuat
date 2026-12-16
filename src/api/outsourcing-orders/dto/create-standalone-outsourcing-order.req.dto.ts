@@ -28,9 +28,9 @@ export class StandaloneOutsourcingOrderItemReqDto {
   readonly unitId!: string;
 
   @NumberField({
-    min: 0.001,
+    min: 0.0001,
     max: 1_000_000_000_000,
-    description: 'SL gửi (tối đa 3 số thập phân)',
+    description: 'SL gửi (tối đa 4 số thập phân)',
   })
   readonly quantity!: number;
 

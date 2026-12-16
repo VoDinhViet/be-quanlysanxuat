@@ -3,7 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { format } from 'date-fns';
 
 import { vnZone } from '../../common/utils/time.js';
-import { formatQuantity } from '../../common/utils/vnd.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -81,7 +81,7 @@ export class SupplierReturnPdfService {
           item_code: item?.code ?? supplierReturn.itemCode ?? '',
           item_name: item?.name ?? supplierReturn.itemName ?? '',
           unit_name: item?.unit.name ?? componentUnit?.name ?? '',
-          quantity: formatQuantity(supplierReturn.quantity),
+          quantity: formatDecimal(supplierReturn.quantity),
           converted_quantity: '-',
           note: '',
         },

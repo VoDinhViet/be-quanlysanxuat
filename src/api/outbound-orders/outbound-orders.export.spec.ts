@@ -1,3 +1,4 @@
+import { getDecimalNumFmt } from '../../common/utils/excel.js';
 import {
   FulfillmentType,
   OutboundOrderInvoiceStatus,
@@ -123,6 +124,6 @@ describe('OUTBOUND_ORDER_EXPORT_COLUMNS', () => {
     );
 
     expect(cellOf('Tổng SL giao', exportedOrder())).toBe(12.5);
-    expect(column?.numFmt).toBe('#,##0.###');
+    expect(column?.numFmt).toBe(getDecimalNumFmt);
   });
 });

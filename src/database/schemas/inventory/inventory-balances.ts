@@ -20,11 +20,7 @@ export const inventoryBalances = pgTable(
       .notNull()
       .unique()
       .references(() => items.id, { onDelete: 'restrict' }),
-    quantity: numeric('quantity', {
-      precision: 18,
-      scale: 3,
-      mode: 'number',
-    })
+    quantity: numeric('quantity', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
     createdAt: timestamp('created_at').defaultNow().notNull(),

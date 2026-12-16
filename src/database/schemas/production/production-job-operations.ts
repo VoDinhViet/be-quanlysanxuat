@@ -60,15 +60,15 @@ export const productionJobOperations = pgTable(
     ),
     note: varchar('note', { length: 1000 }),
     completedQuantity: numeric('completed_quantity', {
-      precision: 12,
-      scale: 3,
+      precision: 18,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
       .default(0),
     rejectedQuantity: numeric('rejected_quantity', {
-      precision: 12,
-      scale: 3,
+      precision: 18,
+      scale: 4,
       mode: 'number',
     })
       .notNull()

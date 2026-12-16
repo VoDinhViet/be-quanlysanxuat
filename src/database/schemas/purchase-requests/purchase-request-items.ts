@@ -31,14 +31,14 @@ export const purchaseRequestItems = pgTable(
       .references(() => items.id, { onDelete: 'restrict' }),
     quantity: numeric('quantity', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     // Phần nhu cầu đã được tồn kho đáp ứng, chốt lúc start Job (`min(max(khả dụng, 0), requiredQty)`)
     // — không đổi khi người dùng sửa `quantity`. Dòng tạo tay: 0.
     fromStockQty: numeric('from_stock_qty', {
       precision: 18,
-      scale: 3,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
