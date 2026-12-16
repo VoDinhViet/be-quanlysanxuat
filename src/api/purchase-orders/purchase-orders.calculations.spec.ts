@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 
 import type { Database } from '../../database/database.type.js';
+import { Currency } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import {
   calculatePurchaseOrderAmounts,
@@ -10,8 +11,8 @@ import {
 type AmountsInput = Parameters<typeof calculatePurchaseOrderAmounts>[0];
 
 const amountsInput = (overrides: Partial<AmountsInput> = {}): AmountsInput => ({
+  currency: Currency.VND,
   items: [],
-  vatPercent: 0,
   otherCost: 0,
   advancePaymentAmount: 0,
   ...overrides,
@@ -21,6 +22,8 @@ describe('calculatePurchaseOrderAmounts', () => {
   it('is all zero for an order with no line', () => {
     expect(calculatePurchaseOrderAmounts(amountsInput())).toEqual({
       subtotal: 0,
+      items: [],
+      vatByRate: [],
       vatAmount: 0,
       totalAmount: 0,
       balanceDue: 0,
@@ -31,8 +34,8 @@ describe('calculatePurchaseOrderAmounts', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
         items: [
-          { quantity: 10, unitPrice: 1000 },
-          { quantity: 2.5, unitPrice: 400 },
+          { quantity: 10, unitPrice: 1000, vatPercent: 0 },
+          { quantity: 2.5, unitPrice: 400, vatPercent: 0 },
         ],
       }),
     );
@@ -43,7 +46,9 @@ describe('calculatePurchaseOrderAmounts', () => {
   it('bills the quotation quantity instead of the ordered quantity when the line has one', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
-        items: [{ quantity: 100, unitPrice: 50, quotationQuantity: 4 }],
+        items: [
+          { quantity: 100, unitPrice: 50, quotationQuantity: 4, vatPercent: 0 },
+        ],
       }),
     );
 
@@ -53,7 +58,9 @@ describe('calculatePurchaseOrderAmounts', () => {
   it('bills a quotation quantity of 0 as 0 rather than falling back to the ordered quantity', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
-        items: [{ quantity: 100, unitPrice: 50, quotationQuantity: 0 }],
+        items: [
+          { quantity: 100, unitPrice: 50, quotationQuantity: 0, vatPercent: 0 },
+        ],
       }),
     );
 
@@ -64,8 +71,8 @@ describe('calculatePurchaseOrderAmounts', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
         items: [
-          { quantity: 10, unitPrice: null },
-          { quantity: 1, unitPrice: 300 },
+          { quantity: 10, unitPrice: null, vatPercent: 0 },
+          { quantity: 1, unitPrice: 300, vatPercent: 0 },
         ],
       }),
     );
@@ -76,8 +83,7 @@ describe('calculatePurchaseOrderAmounts', () => {
   it('adds VAT on the goods only and then the other cost', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
-        items: [{ quantity: 10, unitPrice: 1000 }],
-        vatPercent: 10,
+        items: [{ quantity: 10, unitPrice: 1000, vatPercent: 10 }],
         otherCost: 500,
       }),
     );
@@ -92,8 +98,7 @@ describe('calculatePurchaseOrderAmounts', () => {
   it('rounds VAT to two decimals', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
-        items: [{ quantity: 1, unitPrice: 333 }],
-        vatPercent: 7.5,
+        items: [{ quantity: 1, unitPrice: 333, vatPercent: 7.5 }],
       }),
     );
 
@@ -103,7 +108,7 @@ describe('calculatePurchaseOrderAmounts', () => {
   it('subtracts the advance payment from the balance due', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
-        items: [{ quantity: 10, unitPrice: 1000 }],
+        items: [{ quantity: 10, unitPrice: 1000, vatPercent: 0 }],
         advancePaymentAmount: 4000,
       }),
     );
@@ -114,7 +119,7 @@ describe('calculatePurchaseOrderAmounts', () => {
   it('never lets the balance due go below 0 when an early close shrinks the total under the advance', () => {
     const amounts = calculatePurchaseOrderAmounts(
       amountsInput({
-        items: [{ quantity: 1, unitPrice: 1000 }],
+        items: [{ quantity: 1, unitPrice: 1000, vatPercent: 0 }],
         advancePaymentAmount: 5000,
       }),
     );

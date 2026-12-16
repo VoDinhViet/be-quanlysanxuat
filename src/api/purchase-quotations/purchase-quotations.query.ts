@@ -25,6 +25,7 @@ export function lastPurchaseQuery(
         supplierId: purchaseOrders.supplierId,
         unitPrice: purchaseOrderItems.unitPrice,
         orderDate: purchaseOrders.orderDate,
+        currency: purchaseOrders.currency,
       },
     )
     .from(purchaseOrderItems)

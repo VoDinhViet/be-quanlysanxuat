@@ -67,6 +67,13 @@ export class CreateItemReqDto {
   })
   minStock?: number;
 
+  @NumberFieldOptional({
+    min: 0,
+    max: 100,
+    description: 'Thuế suất VAT mặc định (%), chép xuống dòng PO. Mặc định 10',
+  })
+  vatPercent?: number;
+
   @StringFieldOptional({ maxLength: 255, nullable: true })
   supplyGrade?: string | null;
 

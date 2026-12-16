@@ -34,6 +34,7 @@ import { UpdatePaymentRequestUrgencyReqDto } from './dto/update-payment-request-
 import { UpdatePaymentRequestInvoiceReqDto } from './dto/update-payment-request-invoice.req.dto.js';
 import { UpdatePaymentRequestNoteReqDto } from './dto/update-payment-request-note.req.dto.js';
 import { UpdatePaymentRequestExtraCostReqDto } from './dto/update-payment-request-extra-cost.req.dto.js';
+import { PaymentRequestPdfService } from './payment-request-pdf.service.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
 
@@ -43,6 +44,7 @@ export class PaymentRequestsController {
   constructor(
     private readonly paymentRequestsService: PaymentRequestsService,
     private readonly paymentRequestsSummaryService: PaymentRequestsSummaryService,
+    private readonly paymentRequestPdfService: PaymentRequestPdfService,
   ) {}
 
   @Get()
@@ -111,6 +113,20 @@ export class PaymentRequestsController {
     @UUIDParam('paymentRequestId') paymentRequestId: string,
   ): Promise<PaymentRequestResDto> {
     return this.paymentRequestsService.getPaymentRequest(paymentRequestId);
+  }
+
+  @Get(':paymentRequestId/export-pdf')
+  @Permissions('purchasing:read')
+  @ApiAuth({
+    summary: 'Xuất PDF phiếu đề nghị thanh toán',
+    fileType: 'application/pdf',
+  })
+  exportPaymentRequestPdf(
+    @UUIDParam('paymentRequestId') paymentRequestId: string,
+  ): Promise<StreamableFile> {
+    return this.paymentRequestPdfService.exportPaymentRequestPdf(
+      paymentRequestId,
+    );
   }
 
   @Post(':paymentRequestId/mark-paid')

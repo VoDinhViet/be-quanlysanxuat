@@ -629,6 +629,23 @@
       margin-bottom: 4px;
     }
 
+    /* Tiền có thể lên hàng trăm triệu kèm số lẻ: thu lề ô để mỗi số nằm trọn một dòng. */
+    table.form-integrated-table thead th {
+      padding: 6px 2px;
+    }
+
+    table.form-integrated-table tbody td {
+      padding: 5px 3px;
+    }
+
+    table.form-integrated-table tbody .cell-edit {
+      padding: 1px;
+    }
+
+    table.form-integrated-table tbody .cell-edit.text-right {
+      white-space: nowrap;
+    }
+
   </style>
 {{> print-layout}}
 </head>
@@ -720,14 +737,17 @@
         <table class="form-integrated-table" id="table-purchase-order">
           <thead>
             <tr>
-              <th style="width: 32px;">STT</th>
-              <th style="width: 95px;">Mã vật tư</th>
+              <th style="width: 24px;">STT</th>
+              <th style="width: 80px;">Mã vật tư</th>
               <th>Tên hàng hóa (bao gồm quy cách)</th>
-              <th style="width: 60px;">Số lượng</th>
-              <th style="width: 45px;">ĐVT</th>
-              <th style="width: 75px;">Số lượng (quy đổi)</th>
-              <th style="width: 80px;">Đơn giá (VNĐ)</th>
-              <th style="width: 95px;">Thành tiền (VNĐ)</th>
+              <th style="width: 45px;">Số lượng</th>
+              <th style="width: 36px;">ĐVT</th>
+              <th style="width: 52px;">Số lượng (quy đổi)</th>
+              <th style="width: 66px;">Đơn giá ({{currency_unit}})</th>
+              <th style="width: 78px;">Thành tiền ({{currency_unit}})</th>
+              <th style="width: 28px;">VAT %</th>
+              <th style="width: 68px;">Tiền VAT</th>
+              <th style="width: 80px;">Sau thuế ({{currency_unit}})</th>
             </tr>
           </thead>
           <tbody>
@@ -740,44 +760,53 @@
               <td><div class="cell-edit text-center">{{this.unit_name}}</div></td>
               <td><div class="cell-edit text-center font-mono">{{this.converted_quantity}}</div></td>
               <td><div class="cell-edit text-right font-mono">{{this.unit_price}}</div></td>
-              <td><div class="cell-edit text-right font-bold font-mono" style="color: var(--navy);">{{this.line_total}}</div></td>
+              <td><div class="cell-edit text-right font-mono">{{this.line_total}}</div></td>
+              <td><div class="cell-edit text-right font-mono">{{this.line_vat_percent}}</div></td>
+              <td><div class="cell-edit text-right font-mono">{{this.line_vat_amount}}</div></td>
+              <td><div class="cell-edit text-right font-bold font-mono" style="color: var(--navy);">{{this.line_amount_with_vat}}</div></td>
             </tr>
             {{/each}}
           </tbody>
           <tfoot>
             <tr class="tfoot-calc-row">
-              <td colspan="5" rowspan="6" class="tfoot-notes-cell" style="vertical-align: top;">
+              <td colspan="6" rowspan="6" class="tfoot-notes-cell" style="vertical-align: top;">
                 <div class="tfoot-terms-line">
                   <span class="tfoot-words-lbl">Điều khoản thanh toán:</span>{{payment_term}}
                 </div>
                 <div class="tfoot-terms-line">
                   <span class="tfoot-words-lbl">Ghi chú:</span>{{note}}
                 </div>
+                {{#if exchange_rate}}
+                <div class="tfoot-terms-line">
+                  <span class="tfoot-words-lbl">Tỷ giá:</span>{{exchange_rate}} VNĐ/{{currency_unit}}
+                </div>
+                {{/if}}
               </td>
-              <td class="tfoot-calc-lbl" colspan="2">Tổng tiền hàng (chưa thuế):</td>
-              <td class="tfoot-calc-val font-mono">{{subtotal}}</td>
+              <td class="tfoot-calc-lbl" colspan="3">Tổng tiền hàng (chưa thuế):</td>
+              <td class="tfoot-calc-val font-mono" colspan="2">{{subtotal}}</td>
             </tr>
             <tr class="tfoot-calc-row">
-              <td class="tfoot-calc-lbl" colspan="2">
-                Thuế VAT (<span style="color: var(--navy);">{{vat_percent}}%</span>):
+              <td class="tfoot-calc-lbl" colspan="3">
+                Tiền thuế VAT:
+                <div style="font-weight: 400; font-size: 0.85em;">{{vat_rates}}</div>
               </td>
-              <td class="tfoot-calc-val font-mono">{{vat_amount}}</td>
+              <td class="tfoot-calc-val font-mono" colspan="2">{{vat_amount}}</td>
             </tr>
             <tr class="tfoot-calc-row">
-              <td class="tfoot-calc-lbl" colspan="2">Chi phí khác:</td>
-              <td class="tfoot-calc-val font-mono">{{other_cost}}</td>
+              <td class="tfoot-calc-lbl" colspan="3">Chi phí khác:</td>
+              <td class="tfoot-calc-val font-mono" colspan="2">{{other_cost}}</td>
             </tr>
             <tr class="tfoot-grand-row">
-              <td class="tfoot-grand-lbl" colspan="2">Tổng thanh toán:</td>
-              <td class="tfoot-grand-val font-mono">{{grand_total}}</td>
+              <td class="tfoot-grand-lbl" colspan="3">Tổng thanh toán:</td>
+              <td class="tfoot-grand-val font-mono" colspan="2">{{grand_total}}</td>
             </tr>
             <tr class="tfoot-calc-row">
-              <td class="tfoot-calc-lbl" colspan="2">Tạm ứng đơn hàng:</td>
-              <td class="tfoot-calc-val font-mono">{{advance_payment}}</td>
+              <td class="tfoot-calc-lbl" colspan="3">Tạm ứng đơn hàng:</td>
+              <td class="tfoot-calc-val font-mono" colspan="2">{{advance_payment}}</td>
             </tr>
             <tr class="tfoot-grand-row">
-              <td class="tfoot-grand-lbl" colspan="2">Còn lại phải thanh toán:</td>
-              <td class="tfoot-grand-val font-mono">{{balance_due}}</td>
+              <td class="tfoot-grand-lbl" colspan="3">Còn lại phải thanh toán:</td>
+              <td class="tfoot-grand-val font-mono" colspan="2">{{balance_due}}</td>
             </tr>
           </tfoot>
         </table>

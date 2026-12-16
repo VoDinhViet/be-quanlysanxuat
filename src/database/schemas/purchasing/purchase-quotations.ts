@@ -1,5 +1,6 @@
 import {
   index,
+  numeric,
   pgEnum,
   pgTable,
   timestamp,
@@ -40,6 +41,12 @@ export const purchaseQuotations = pgTable(
       .notNull()
       .default(PurchaseQuotationStatus.DRAFT),
     note: varchar('note', { length: 1000 }),
+    // VND cho 1 USD, dùng chung mọi giá USD của phiếu; null khi phiếu không có giá USD.
+    exchangeRate: numeric('exchange_rate', {
+      precision: 18,
+      scale: 6,
+      mode: 'number',
+    }),
     sentBy: uuid('sent_by').references(() => users.id, {
       onDelete: 'set null',
     }),

@@ -1,8 +1,10 @@
 import { Exclude, Expose } from 'class-transformer';
 
+import { Currency } from '../../../database/schemas/index.js';
 import {
   ClassField,
   ClassFieldOptional,
+  EnumFieldOptional,
   NumberField,
   NumberFieldOptional,
   StringFieldOptional,
@@ -34,6 +36,13 @@ export class InventoryReceiptItemResDto {
   @Expose()
   @NumberFieldOptional({ nullable: true, description: 'Đơn giá' })
   unitPrice!: number | null;
+
+  @Expose()
+  @EnumFieldOptional(() => Currency, {
+    nullable: true,
+    description: 'Tiền tệ của PO nguồn; null khi dòng không đến từ PO',
+  })
+  currency!: Currency | null;
 
   @Expose()
   @ClassFieldOptional(() => UnitRefResDto, {

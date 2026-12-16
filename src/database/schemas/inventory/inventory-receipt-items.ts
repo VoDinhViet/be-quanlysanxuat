@@ -42,7 +42,7 @@ export const inventoryReceiptItems = pgTable(
     }).notNull(),
     unitPrice: numeric('unit_price', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     }),
     // SL thực tế theo ĐVBG của dòng PO: kho cân/đếm lại theo đơn vị NCC báo giá. Chỉ có khi dòng PO có

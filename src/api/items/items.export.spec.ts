@@ -25,6 +25,7 @@ const exportedItem: ItemExport = {
   supplierName: 'Nhà cung cấp A',
   itemCategoryName: null,
   minStock: 12.5,
+  vatPercent: 10,
   supplyGrade: null,
   technicalStandard: null,
   dimensions: null,

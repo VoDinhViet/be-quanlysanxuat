@@ -7,6 +7,7 @@ import {
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
 import {
+  Currency,
   purchaseOrderItems,
   purchaseOrders,
 } from '../../database/schemas/index.js';
@@ -39,7 +40,7 @@ const pendingLine = (
 describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
   let service: PurchaseOrdersService;
   let insertedValues: Mock;
-  let tx: { insert: Mock };
+  let tx: { insert: Mock; select: Mock };
   const generateCode = vi.mocked(generateDocumentCode);
 
   const valuesOfInsert = (table: unknown) => {
@@ -52,12 +53,26 @@ describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
     service.createPendingOrdersFromQuotation(tx as never, {
       quotationId: 'quotation-id',
       createdBy: 'user-id',
-      linesBySupplierId,
+      exchangeRate: null,
+      pendingOrders: [...linesBySupplierId].map(([supplierId, lines]) => ({
+        supplierId,
+        currency: Currency.VND,
+        lines,
+      })),
     });
 
   beforeEach(async () => {
     insertedValues = chainableMock([{ id: 'new-order-id' }]);
-    tx = { insert: vi.fn(() => ({ values: insertedValues })) };
+    tx = {
+      insert: vi.fn(() => ({ values: insertedValues })),
+      // Thuế suất VAT mặc định của vật tư, đọc trước khi chèn dòng
+      select: chainableMock([
+        {
+          purchaseRequestItemId: 'purchase-request-item-id',
+          vatPercent: 8,
+        },
+      ]),
+    };
     generateCode.mockReset();
     generateCode.mockResolvedValue('DMH-2026-0001');
 
@@ -138,6 +153,7 @@ describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
 
     expect(valuesOfInsert(purchaseOrderItems)).toEqual([
       {
+        vatPercent: 8,
         purchaseOrderId: 'new-order-id',
         purchaseRequestItemId: line.purchaseRequestItemId,
         quotationItemSupplierId: line.quotationItemSupplierId,

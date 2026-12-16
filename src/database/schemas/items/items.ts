@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   numeric,
   pgEnum,
@@ -94,6 +95,14 @@ export const items = pgTable(
     minStock: numeric('min_stock', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
+    // Thuế suất VAT mặc định, chép xuống dòng PO khi sinh đơn (VĐ10).
+    vatPercent: numeric('vat_percent', {
+      precision: 7,
+      scale: 4,
+      mode: 'number',
+    })
+      .notNull()
+      .default(10),
     supplyGrade: varchar('supply_grade', { length: 255 }),
     technicalStandard: varchar('technical_standard', { length: 255 }),
     dimensions: varchar('dimensions', { length: 255 }),
@@ -119,6 +128,10 @@ export const items = pgTable(
     deletedAt: timestamp('deleted_at'),
   },
   (table) => [
+    check(
+      'chk_items_vat_percent',
+      sql`vat_percent >= 0 AND vat_percent <= 100`,
+    ),
     index('idx_items_partner_id').on(table.partnerId),
     index('idx_items_unit_id').on(table.unitId),
     index('idx_items_supplier_id').on(table.supplierId),

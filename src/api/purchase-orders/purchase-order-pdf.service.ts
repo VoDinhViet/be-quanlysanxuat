@@ -9,6 +9,7 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import { PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant.js';
 import type { Database } from '../../database/database.type.js';
 import {
+  Currency,
   items,
   purchaseOrderItems,
   purchaseOrders,
@@ -54,6 +55,7 @@ export class PurchaseOrderPdfService {
             unit: getTableColumns(units),
             quantity: purchaseOrderItems.quantity,
             unitPrice: purchaseOrderItems.unitPrice,
+            vatPercent: purchaseOrderItems.vatPercent,
             quotationUnit: purchaseOrderItems.quotationUnit,
             quotationQuantity: purchaseOrderItems.quotationQuantity,
             purchaseRequestCode: purchaseRequests.code,
@@ -120,7 +122,15 @@ export class PurchaseOrderPdfService {
         .sort()
         .join(', '),
       note: purchaseOrder.note ?? '',
-      order_items: orderLines.map((line, index) => ({
+      currency_unit:
+        purchaseOrder.currency === Currency.VND
+          ? 'VNĐ'
+          : purchaseOrder.currency,
+      exchange_rate:
+        purchaseOrder.currency === Currency.VND
+          ? ''
+          : formatDecimal(purchaseOrder.exchangeRate, 6),
+      order_items: amounts.items.map((line, index) => ({
         stt: index + 1,
         item_code: line.item.code,
         item_name: line.item.name,
@@ -133,16 +143,21 @@ export class PurchaseOrderPdfService {
         unit_price:
           line.unitPrice !== null ? formatDecimal(line.unitPrice) : '',
         line_total:
-          line.unitPrice !== null
-            ? formatDecimal(
-                (line.quotationQuantity ?? line.quantity) * line.unitPrice,
-                2,
-              )
-            : '',
+          line.unitPrice !== null ? formatDecimal(line.lineTotal) : '',
+        line_vat_percent: formatDecimal(line.vatPercent),
+        line_vat_amount:
+          line.unitPrice !== null ? formatDecimal(line.vatAmount) : '',
+        line_amount_with_vat:
+          line.unitPrice !== null ? formatDecimal(line.amountWithVat) : '',
       })),
       subtotal: formatDecimal(amounts.subtotal),
-      vat_percent: formatDecimal(purchaseOrder.vatPercent),
       vat_amount: formatDecimal(amounts.vatAmount),
+      vat_rates: amounts.vatByRate
+        .map(
+          (rate) =>
+            `${formatDecimal(rate.vatPercent)}%: ${formatDecimal(rate.vatAmount)}`,
+        )
+        .join(' · '),
       other_cost: formatDecimal(purchaseOrder.otherCost),
       grand_total: formatDecimal(amounts.totalAmount),
       advance_payment: formatDecimal(purchaseOrder.advancePaymentAmount),

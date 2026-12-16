@@ -1,4 +1,6 @@
+import { Currency } from '../../../database/schemas/index.js';
 import {
+  EnumFieldOptional,
   NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
@@ -14,6 +16,11 @@ export class CreateQuotationItemSupplierReqDto {
     description: 'Đơn giá NCC báo — điền ngay nếu đã biết',
   })
   readonly unitPrice?: number;
+
+  @EnumFieldOptional(() => Currency, {
+    description: 'Tiền tệ NCC báo giá, mặc định VND',
+  })
+  readonly currency?: Currency;
 
   @StringFieldOptional({
     maxLength: 50,

@@ -1,0 +1,461 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "12d4bb6a-ecab-4a43-8524-2267853ad3a2",
+  "prevIds": [
+    "66c1f8d9-7f64-4caa-bdd9-0b983d03aa82"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_orders"
+      ],
+      "writes": [
+        "s|ck|public.purchase_orders.chk_purchase_orders_vat_percent",
+        "n|ck|public.purchase_orders.chk_purchase_orders_vat_percent",
+        "e|ck|public.purchase_orders.chk_purchase_orders_vat_percent",
+        "n|con|public.purchase_orders.chk_purchase_orders_vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "e|col|public.purchase_orders.vat_percent"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "vat_percent"
+      ],
+      "writes": [
+        "s|col|public.items.vat_percent",
+        "n|col|public.items.vat_percent",
+        "e|col|public.items.vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_order_items",
+        "vat_percent"
+      ],
+      "writes": [
+        "s|col|public.purchase_order_items.vat_percent",
+        "n|col|public.purchase_order_items.vat_percent",
+        "e|col|public.purchase_order_items.vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "currency"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.currency",
+        "n|col|public.purchase_orders.currency",
+        "e|col|public.purchase_orders.currency"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|enum|public.currency"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "exchange_rate"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.exchange_rate",
+        "n|col|public.purchase_orders.exchange_rate",
+        "e|col|public.purchase_orders.exchange_rate"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "vat_percent"
+      ],
+      "writes": [
+        "s|col|public.purchase_orders.vat_percent",
+        "n|col|public.purchase_orders.vat_percent",
+        "e|col|public.purchase_orders.vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "unit_price"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_receipt_items.unit_price.type",
+        "s|colprop|public.inventory_receipt_items.unit_price.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_items.unit_price"
+      ],
+      "sqlHash": "1711ac1881a5b636"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_order_items",
+        "unit_price"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_order_items.unit_price.type",
+        "s|colprop|public.purchase_order_items.unit_price.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public",
+        "n|col|public.purchase_order_items.unit_price"
+      ],
+      "sqlHash": "2cb61fe3b5dabe38"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_item_suppliers",
+        "unit_price"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_quotation_item_suppliers.unit_price.type",
+        "s|colprop|public.purchase_quotation_item_suppliers.unit_price.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_suppliers",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_item_suppliers.unit_price"
+      ],
+      "sqlHash": "d495e6b4d3658c8b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "request_value"
+      ],
+      "writes": [
+        "s|colprop|public.payment_requests.request_value.type",
+        "s|colprop|public.payment_requests.request_value.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.request_value"
+      ],
+      "sqlHash": "2afdfce31ecb1225"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "other_cost"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_orders.other_cost.type",
+        "s|colprop|public.purchase_orders.other_cost.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.other_cost"
+      ],
+      "sqlHash": "e79a4df8a6478341"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "advance_payment_amount"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_orders.advance_payment_amount.type",
+        "s|colprop|public.purchase_orders.advance_payment_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.advance_payment_amount"
+      ],
+      "sqlHash": "7a955c6e20ecb5f1"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "advance_payment_amount"
+      ],
+      "writes": [
+        "s|colprop|public.payment_requests.advance_payment_amount.type",
+        "s|colprop|public.payment_requests.advance_payment_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.advance_payment_amount"
+      ],
+      "sqlHash": "cc53352a917962dd"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "extra_cost"
+      ],
+      "writes": [
+        "s|colprop|public.payment_requests.extra_cost.type",
+        "s|colprop|public.payment_requests.extra_cost.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.extra_cost"
+      ],
+      "sqlHash": "cec3f5ca54e747db"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|ck|public.items.chk_items_vat_percent",
+        "n|ck|public.items.chk_items_vat_percent",
+        "e|ck|public.items.chk_items_vat_percent",
+        "n|con|public.items.chk_items_vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.vat_percent"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_order_items"
+      ],
+      "writes": [
+        "s|ck|public.purchase_order_items.chk_purchase_order_items_vat_percent",
+        "n|ck|public.purchase_order_items.chk_purchase_order_items_vat_percent",
+        "e|ck|public.purchase_order_items.chk_purchase_order_items_vat_percent",
+        "n|con|public.purchase_order_items.chk_purchase_order_items_vat_percent"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public",
+        "n|col|public.purchase_order_items.vat_percent"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "vat_percent",
+        "type": "numeric(7,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'10'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_order_items",
+        "name": "vat_percent",
+        "type": "numeric(7,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "currency",
+        "type": "currency",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'VND'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_orders",
+        "name": "exchange_rate",
+        "type": "numeric(18,6)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'1'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "chk_items_vat_percent",
+        "value": "vat_percent >= 0 AND vat_percent <= 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_order_items",
+        "name": "chk_purchase_order_items_vat_percent",
+        "value": "vat_percent >= 0 AND vat_percent <= 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"vat_percent\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"purchase_orders\",\"chk_purchase_orders_vat_percent\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_receipt_items\",\"unit_price\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_order_items\",\"unit_price\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_quotation_item_suppliers\",\"unit_price\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_requests\",\"request_value\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"other_cost\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"advance_payment_amount\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_requests\",\"advance_payment_amount\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_requests\",\"extra_cost\"]",
+      "set": {
+        "type": "numeric(18,4)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+ALTER TABLE "purchase_quotation_item_suppliers" ADD COLUMN "currency" "currency" DEFAULT 'VND'::"currency" NOT NULL;--> statement-breakpoint
+ALTER TABLE "purchase_quotations" ADD COLUMN "exchange_rate" numeric(18,6);

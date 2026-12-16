@@ -17,19 +17,19 @@ import {
 } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { roundDecimal } from '../../common/utils/decimal.js';
+import { moneyDecimals, roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
-import { hasFields } from '../../common/utils/object.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  Currency,
   items,
   PurchaseQuotationItemAllocationSelect,
   PurchaseQuotationStatus,
@@ -47,7 +47,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
-import type { PurchaseOrderPendingLine } from '../purchase-orders/types/pending-order.type.js';
+import type { PendingPurchaseOrder } from '../purchase-orders/types/pending-order.type.js';
 import { ApproveQuotationSelectedSupplierReqDto } from './dto/approve-quotation-selected-supplier.req.dto.js';
 import { ApproveQuotationReqDto } from './dto/approve-quotation.req.dto.js';
 import { CreateQuotationItemReqDto } from './dto/create-quotation-item.req.dto.js';
@@ -391,7 +391,9 @@ export class PurchaseQuotationsService {
       item: { id: string };
       suppliers: Array<{ supplierId: string }>;
     }>,
-  ): Promise<Map<string, { unitPrice: number; orderDate: Date }>> {
+  ): Promise<
+    Map<string, { unitPrice: number; orderDate: Date; currency: Currency }>
+  > {
     const supplyItemIds = [
       ...new Set(quotationItems.map((item) => item.item.id)),
     ];
@@ -412,7 +414,11 @@ export class PurchaseQuotationsService {
     return new Map(
       rows.map((r) => [
         `${r.itemId}:${r.supplierId}`,
-        { unitPrice: r.unitPrice!, orderDate: r.orderDate },
+        {
+          unitPrice: r.unitPrice!,
+          orderDate: r.orderDate,
+          currency: r.currency,
+        },
       ]),
     );
   }
@@ -465,8 +471,12 @@ export class PurchaseQuotationsService {
     reqDto: CreateQuotationReqDto,
     userId: string,
   ): Promise<void> {
-    const { items: itemsReq, ...quotationFields } = reqDto;
+    const { items: itemsReq, exchangeRate, ...quotationFields } = reqDto;
     const quotationItems = await this.prepareQuotationItems(itemsReq);
+    const usdExchangeRate = this.resolveExchangeRate(
+      quotationItems,
+      exchangeRate,
+    );
 
     // Link files BEFORE the transaction — `linkFiles` uses `this.db` (not `tx`),
     // running it inside the transaction deadlocks when the pool is exhausted.
@@ -479,7 +489,12 @@ export class PurchaseQuotationsService {
       );
       const [quotation] = await tx
         .insert(purchaseQuotations)
-        .values({ ...quotationFields, code, createdBy: userId })
+        .values({
+          ...quotationFields,
+          exchangeRate: usdExchangeRate,
+          code,
+          createdBy: userId,
+        })
         .returning({ id: purchaseQuotations.id });
 
       await this.createQuotationItems(tx, quotation.id, quotationItems);
@@ -492,8 +507,12 @@ export class PurchaseQuotationsService {
   ): Promise<void> {
     await this.ensureQuotationStatus(quotationId, EDITABLE_STATUSES);
 
-    const { items: itemsReq, ...quotationFields } = reqDto;
+    const { items: itemsReq, exchangeRate, ...quotationFields } = reqDto;
     const quotationItems = await this.prepareQuotationItems(itemsReq);
+    const usdExchangeRate = this.resolveExchangeRate(
+      quotationItems,
+      exchangeRate,
+    );
 
     await this.linkQuotationSupplierFiles(quotationItems);
 
@@ -518,12 +537,10 @@ export class PurchaseQuotationsService {
 
       await this.createQuotationItems(tx, quotationId, quotationItems);
 
-      if (hasFields(quotationFields)) {
-        await tx
-          .update(purchaseQuotations)
-          .set(quotationFields)
-          .where(eq(purchaseQuotations.id, quotationId));
-      }
+      await tx
+        .update(purchaseQuotations)
+        .set({ ...quotationFields, exchangeRate: usdExchangeRate })
+        .where(eq(purchaseQuotations.id, quotationId));
 
       if (lockedQuotation.status === PurchaseQuotationStatus.REJECTED) {
         await tx
@@ -647,6 +664,7 @@ export class PurchaseQuotationsService {
             id: purchaseQuotationItemSuppliers.id,
             supplierId: purchaseQuotationItemSuppliers.supplierId,
             unitPrice: purchaseQuotationItemSuppliers.unitPrice,
+            currency: purchaseQuotationItemSuppliers.currency,
             quotationUnit: purchaseQuotationItemSuppliers.quotationUnit,
             quotationQuantity: purchaseQuotationItemSuppliers.quotationQuantity,
             leadTimeDays: purchaseQuotationItemSuppliers.leadTimeDays,
@@ -687,7 +705,7 @@ export class PurchaseQuotationsService {
       itemSuppliers.map((supplier) => [supplier.id, supplier]),
     );
 
-    const linesBySupplierId = new Map<string, PurchaseOrderPendingLine[]>();
+    const pendingOrderByKey = new Map<string, PendingPurchaseOrder>();
     for (const item of items) {
       const selection = reqDto.selectedSuppliers.find(
         (s) => s.quotationItemId === item.id,
@@ -695,13 +713,19 @@ export class PurchaseQuotationsService {
       const selectedSupplierRow = supplierRowById.get(
         selection.quotationItemSupplierId,
       )!;
-      const lines = linesBySupplierId.get(selectedSupplierRow.supplierId) ?? [];
+      const { supplierId, currency } = selectedSupplierRow;
+      const orderKey = `${supplierId}:${currency}`;
+      const pendingOrder = pendingOrderByKey.get(orderKey) ?? {
+        supplierId,
+        currency,
+        lines: [],
+      };
       const quotationQuantityByAllocation = this.splitQuotationQuantity(
         selectedSupplierRow.quotationQuantity,
         item.allocations.map((allocation) => allocation.quantity),
       );
       item.allocations.forEach((allocation, allocationIndex) => {
-        lines.push({
+        pendingOrder.lines.push({
           purchaseRequestItemId: allocation.purchaseRequestItemId,
           quotationItemSupplierId: selectedSupplierRow.id,
           quantity: allocation.quantity,
@@ -712,7 +736,7 @@ export class PurchaseQuotationsService {
           quantityAdjustmentReason: allocation.quantityAdjustmentReason,
         });
       });
-      linesBySupplierId.set(selectedSupplierRow.supplierId, lines);
+      pendingOrderByKey.set(orderKey, pendingOrder);
     }
 
     const selectedSupplierRowIds = reqDto.selectedSuppliers.map(
@@ -738,7 +762,7 @@ export class PurchaseQuotationsService {
             ),
           ),
         )
-        .returning({ id: purchaseQuotations.id });
+        .returning({ exchangeRate: purchaseQuotations.exchangeRate });
       if (!approvedQuotations.length) {
         throw new AppException(ErrorCode.E118, HttpStatus.CONFLICT);
       }
@@ -753,7 +777,8 @@ export class PurchaseQuotationsService {
       await this.purchaseOrdersService.createPendingOrdersFromQuotation(tx, {
         quotationId,
         createdBy: userId,
-        linesBySupplierId,
+        exchangeRate: approvedQuotations[0].exchangeRate,
+        pendingOrders: [...pendingOrderByKey.values()],
       });
     });
   }
@@ -867,6 +892,13 @@ export class PurchaseQuotationsService {
     const supplierRows = itemsReq.flatMap((item, index) =>
       item.suppliers.map((supplier) => ({
         ...supplier,
+        unitPrice:
+          supplier.unitPrice == null
+            ? supplier.unitPrice
+            : roundDecimal(
+                supplier.unitPrice,
+                moneyDecimals(supplier.currency ?? Currency.VND),
+              ),
         quotationItemId: itemRows[index].id,
       })),
     );
@@ -950,6 +982,23 @@ export class PurchaseQuotationsService {
     return quotationItems;
   }
 
+  /** Tỷ giá chỉ lưu khi phiếu có giá USD, và khi đó bắt buộc phải có (`E357`). */
+  private resolveExchangeRate(
+    quotationItems: CreateQuotationItemReqDto[],
+    exchangeRate: number | undefined,
+  ): number | null {
+    const hasUsdPrice = quotationItems
+      .flatMap((item) => item.suppliers)
+      .some((supplier) => supplier.currency === Currency.USD);
+    if (!hasUsdPrice) {
+      return null;
+    }
+    if (exchangeRate === undefined) {
+      throw new AppException(ErrorCode.E357, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+    return exchangeRate;
+  }
+
   /** ĐVBG và SL báo giá đi cùng nhau (cùng có, SL > 0, hoặc cùng trống) — khớp CHECK
    * `chk_purchase_quotation_item_suppliers_quotation_unit`; kiểm ở đây để trả 422 thay vì 500. */
   private validateQuotationUnits(
@@ -1021,7 +1070,7 @@ export class PurchaseQuotationsService {
     return [...mergedByItemId.values()];
   }
 
-  /** Cùng `supplierId` mà `unitPrice`/ĐVBG/SL báo giá/`leadTimeDays`/`note` khác nhau là xung đột thật, ném E129
+  /** Cùng `supplierId` mà `unitPrice`/`currency`/ĐVBG/SL báo giá/`leadTimeDays`/`note` khác nhau là xung đột thật, ném E129
    * — không tự chọn hộ giá nào. Trùng khít thì giữ lần xuất hiện đầu. */
   private mergeAndValidateSuppliers(
     base: CreateQuotationItemSupplierReqDto[],
@@ -1037,6 +1086,7 @@ export class PurchaseQuotationsService {
       }
       if (
         existing.unitPrice !== supplier.unitPrice ||
+        existing.currency !== supplier.currency ||
         existing.quotationUnit !== supplier.quotationUnit ||
         existing.quotationQuantity !== supplier.quotationQuantity ||
         existing.leadTimeDays !== supplier.leadTimeDays ||

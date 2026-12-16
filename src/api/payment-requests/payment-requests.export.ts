@@ -4,12 +4,16 @@ import {
   getDecimalNumFmt,
 } from '../../common/utils/excel.js';
 import { vnZone } from '../../common/utils/time.js';
-import { PaymentRequestStatus } from '../../database/schemas/index.js';
+import {
+  Currency,
+  PaymentRequestStatus,
+} from '../../database/schemas/index.js';
 
 export interface PaymentRequestExport {
   code: string;
   poCode: string;
   supplier: { name: string; code: string };
+  currency: Currency;
   requestedAmount: number;
   extraCost: number;
   extraCostNote?: string | null;
@@ -39,6 +43,7 @@ export const PAYMENT_REQUEST_EXPORT_COLUMNS: ExcelColumn<PaymentRequestExport>[]
     { header: 'Nhà cung cấp', value: (row) => row.supplier.name, width: 25 },
     { header: 'Mã NCC', value: (row) => row.supplier.code },
     { header: 'Số hóa đơn', value: (row) => row.supplierInvoiceNo },
+    { header: 'Tiền tệ', value: (row) => row.currency },
     {
       header: 'Giá trị thanh toán',
       value: (row) => row.requestedAmount,

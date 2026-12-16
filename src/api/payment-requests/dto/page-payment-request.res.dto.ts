@@ -1,6 +1,9 @@
 import { Exclude, Expose } from 'class-transformer';
 
-import { PaymentRequestStatus } from '../../../database/schemas/index.js';
+import {
+  Currency,
+  PaymentRequestStatus,
+} from '../../../database/schemas/index.js';
 import {
   BooleanField,
   ClassField,
@@ -33,6 +36,14 @@ export class PagePaymentRequestResDto {
   supplier!: PaymentRequestSupplierRefResDto;
 
   @Expose()
+  @EnumField(() => Currency, { description: 'Tiền tệ của đơn mua' })
+  currency!: Currency;
+
+  @Expose()
+  @NumberField({ description: 'Tỷ giá quy VND của đơn mua; VND = 1' })
+  exchangeRate!: number;
+
+  @Expose()
   @NumberField({
     description:
       'Giá trị PO = số đề nghị chi + tiền đã tạm ứng cho NCC (tổng tiền PO lúc chốt)',
@@ -51,7 +62,7 @@ export class PagePaymentRequestResDto {
 
   @Expose()
   @NumberField({
-    description: 'Chi phí phát sinh thêm sau khi đặt hàng (VND)',
+    description: 'Chi phí phát sinh thêm sau khi đặt hàng',
   })
   extraCost!: number;
 

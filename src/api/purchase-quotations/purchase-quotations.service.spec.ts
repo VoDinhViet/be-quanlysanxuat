@@ -454,6 +454,7 @@ describe('PurchaseQuotationsService create, update and delete', () => {
       );
       expect(valuesInsertedInto(purchaseQuotations)).toEqual({
         note: 'Hỏi giá tháng 12',
+        exchangeRate: null,
         code: 'RFQ-2026-00001',
         createdBy: userId,
       });
@@ -616,10 +617,12 @@ describe('PurchaseQuotationsService create, update and delete', () => {
       expect(valuesInsertedInto(purchaseQuotationItems)).toEqual([
         expect.objectContaining({ quotationId, itemId: 'item-a' }),
       ]);
-      expect(valuesSetOn(purchaseQuotations)).toEqual([{ note: 'Sửa' }]);
+      expect(valuesSetOn(purchaseQuotations)).toEqual([
+        { note: 'Sửa', exchangeRate: null },
+      ]);
     });
 
-    it('skips the header update when only the lines are sent', async () => {
+    it('writes only the exchange rate on the header when only the lines are sent', async () => {
       foundQuotation(PurchaseQuotationStatus.DRAFT);
       queueValidationSelects(1, [requestItem('request-item-1')]);
       lockQuotation(PurchaseQuotationStatus.DRAFT);
@@ -627,7 +630,7 @@ describe('PurchaseQuotationsService create, update and delete', () => {
       await service.updateQuotation(quotationId, { items: [quotationItem()] });
 
       expect(tx.delete).toHaveBeenCalledWith(purchaseQuotationItems);
-      expect(tx.update).not.toHaveBeenCalled();
+      expect(valuesSetOn(purchaseQuotations)).toEqual([{ exchangeRate: null }]);
     });
 
     it('sends a REJECTED quotation back to DRAFT after the edit', async () => {
@@ -638,7 +641,7 @@ describe('PurchaseQuotationsService create, update and delete', () => {
       await service.updateQuotation(quotationId, payload);
 
       expect(valuesSetOn(purchaseQuotations)).toEqual([
-        { note: 'Sửa' },
+        { note: 'Sửa', exchangeRate: null },
         { status: PurchaseQuotationStatus.DRAFT },
       ]);
     });

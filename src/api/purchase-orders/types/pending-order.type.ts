@@ -1,3 +1,5 @@
+import type { Currency } from '../../../database/schemas/index.js';
+
 /** Một dòng đơn mua Chờ xác nhận sinh từ một NCC thắng thầu — `quantity` lấy từ dòng **vật tư** của báo
  * giá (`purchase_quotation_items`), `unitPrice` lấy từ dòng **NCC** thắng thầu
  * (`purchase_quotation_item_suppliers`). `quantityAdjustmentReason` lấy từ chính phân bổ
@@ -21,7 +23,16 @@ export type PurchaseOrderPendingLine = {
 export type CreatePendingOrdersFromQuotationInput = {
   quotationId: string;
   createdBy: string;
-  linesBySupplierId: Map<string, PurchaseOrderPendingLine[]>;
+  /** VND cho 1 USD của phiếu báo giá; null khi phiếu không có giá USD. */
+  exchangeRate: number | null;
+  pendingOrders: PendingPurchaseOrder[];
+};
+
+/** Một đơn sẽ sinh: mỗi NCC thắng thầu một đơn cho mỗi loại tiền NCC đó báo. */
+export type PendingPurchaseOrder = {
+  supplierId: string;
+  currency: Currency;
+  lines: PurchaseOrderPendingLine[];
 };
 
 // Aliases for backwards compatibility

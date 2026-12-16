@@ -6,5 +6,5 @@ import { PurchaseOrderItemResDto } from './purchase-order-item.res.dto.js';
 @Exclude()
 export class PurchaseOrderItemRefResDto extends PickType(
   PurchaseOrderItemResDto,
-  ['id', 'quantity'] as const,
+  ['id', 'quantity', 'vatPercent'] as const,
 ) {}

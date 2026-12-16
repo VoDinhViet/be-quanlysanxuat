@@ -14,6 +14,7 @@ import {
   EnumField,
   EnumFieldOptional,
   NumberField,
+  NumberFieldOptional,
   StringField,
   StringFieldOptional,
   UUIDField,
@@ -79,6 +80,14 @@ export class PurchaseOrderResDto extends PurchaseOrderAmountsResDto {
     description: 'Tổng tiền = tiền hàng + VAT + chi phí khác',
   })
   totalAmount!: number;
+
+  @Expose()
+  @NumberFieldOptional({
+    nullable: true,
+    description:
+      'Tổng tiền YCTT sẽ chốt nếu đóng sớm PO; null khi không đóng sớm được',
+  })
+  earlyCloseTotalAmount!: number | null;
 
   @Expose()
   @NumberField({

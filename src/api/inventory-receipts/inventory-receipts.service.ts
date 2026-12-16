@@ -780,6 +780,7 @@ export class InventoryReceiptsService {
         item: { ...row.item, imageFile },
         orderedQuotationQuantity:
           row.purchaseOrderItem?.quotationQuantity ?? null,
+        currency: row.purchaseOrder?.currency ?? null,
         returnedQuantity,
         actualQuantity,
       };

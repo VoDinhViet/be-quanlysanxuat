@@ -773,6 +773,11 @@ export enum ErrorCode {
   E355 = 'business_partner.error.person_in_use',
   // `POST /files`: phiếu tải file thiếu, sai, hết hạn, khác `?type=` đã xin, hoặc phiên đã đóng.
   E356 = 'upload.error.ticket_invalid',
+  // Lưu báo giá có giá USD mà không gửi tỷ giá.
+  E357 = 'purchase_quotation.error.exchange_rate_required',
+  // Đổi đơn đặt hàng NCC sang USD mà không gửi tỷ giá.
+  E358 = 'purchase_order.error.exchange_rate_required',
+  E359 = 'purchase_order.error.currency_locked_by_advance',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

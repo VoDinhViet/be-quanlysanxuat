@@ -1,24 +1,51 @@
 import { Exclude, Expose } from 'class-transformer';
 
+import { Currency } from '../../../database/schemas/index.js';
 import {
+  ClassField,
+  EnumField,
   NumberField,
   StringFieldOptional,
 } from '../../../decorators/field.decorators.js';
+
+@Exclude()
+export class VatByRateResDto {
+  @Expose()
+  @NumberField({ description: 'Thuế suất (%)' })
+  vatPercent!: number;
+
+  @Expose()
+  @NumberField({ description: 'Tiền VAT của các dòng cùng thuế suất' })
+  vatAmount!: number;
+}
 
 /** Cách ra tổng tiền PO: tiền hàng + VAT + chi phí khác — dùng chung cho chi tiết PO và chi tiết yêu cầu thanh toán. */
 @Exclude()
 export class PurchaseOrderAmountsResDto {
   @Expose()
-  @NumberField({ description: 'Tiền hàng chưa thuế (Σ SL đặt × đơn giá)' })
+  @EnumField(() => Currency, { description: 'Tiền tệ của đơn mua' })
+  currency!: Currency;
+
+  @Expose()
+  @NumberField({ description: 'Tỷ giá quy VND của đơn mua; VND = 1' })
+  exchangeRate!: number;
+
+  @Expose()
+  @NumberField({
+    description: 'Tiền hàng chưa thuế (Σ thành tiền các dòng)',
+  })
   subtotal!: number;
 
   @Expose()
-  @NumberField({ description: 'Thuế VAT (% trên tiền hàng)' })
-  vatPercent!: number;
+  @NumberField({ description: 'Tiền VAT = Σ tiền VAT các dòng' })
+  vatAmount!: number;
 
   @Expose()
-  @NumberField({ description: 'Tiền VAT = tiền hàng × vatPercent / 100' })
-  vatAmount!: number;
+  @ClassField(() => VatByRateResDto, {
+    each: true,
+    description: 'Tiền VAT cộng theo từng thuế suất, để đối chiếu hoá đơn',
+  })
+  vatByRate!: VatByRateResDto[];
 
   @Expose()
   @NumberField({ description: 'Chi phí khác (vận chuyển, bốc xếp...)' })

@@ -6,6 +6,7 @@ import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  Currency,
   purchaseOrderItems,
   purchaseOrders,
   PurchaseOrderStatus,
@@ -298,9 +299,16 @@ describe('PurchaseOrdersService close early and advance payment', () => {
     // 10 x 1000, VAT 10%, chi phí khác 500: tổng ước tính 11.500.
     const advanceOrder = (overrides: Record<string, unknown> = {}) => ({
       status: PurchaseOrderStatus.ORDERED,
-      vatPercent: 10,
+      currency: Currency.VND,
       otherCost: 500,
-      items: [{ quantity: 10, unitPrice: 1000, quotationQuantity: null }],
+      items: [
+        {
+          quantity: 10,
+          unitPrice: 1000,
+          quotationQuantity: null,
+          vatPercent: 10,
+        },
+      ],
       ...overrides,
     });
     const advance = (
@@ -374,6 +382,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
           purchaseOrderId,
           advancePaymentAmount: 3000,
           balanceDue: 8500,
+          currency: Currency.VND,
           userId,
         },
       );
@@ -407,9 +416,15 @@ describe('PurchaseOrdersService close early and advance payment', () => {
     it('prices a line by its quotation quantity when estimating the total', async () => {
       findPurchaseOrder.mockResolvedValue(
         advanceOrder({
-          vatPercent: 0,
           otherCost: 0,
-          items: [{ quantity: 10, unitPrice: 1000, quotationQuantity: 2 }],
+          items: [
+            {
+              quantity: 10,
+              unitPrice: 1000,
+              quotationQuantity: 2,
+              vatPercent: 0,
+            },
+          ],
         }),
       );
 

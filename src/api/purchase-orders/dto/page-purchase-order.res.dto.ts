@@ -1,6 +1,7 @@
 import { Exclude, Expose } from 'class-transformer';
 
 import {
+  Currency,
   PaymentTerm,
   PurchaseOrderStatus,
 } from '../../../database/schemas/index.js';
@@ -60,7 +61,17 @@ export class PagePurchaseOrderResDto {
   itemCount!: number;
 
   @Expose()
-  @NumberField({ description: 'Tổng giá trị (Σ SL đặt × đơn giá)' })
+  @EnumField(() => Currency, { description: 'Tiền tệ của đơn mua' })
+  currency!: Currency;
+
+  @Expose()
+  @NumberField({ description: 'Tỷ giá quy VND của đơn mua; VND = 1' })
+  exchangeRate!: number;
+
+  @Expose()
+  @NumberField({
+    description: 'Tổng tiền = tiền hàng + VAT + chi phí khác, theo tiền tệ đơn',
+  })
   totalAmount!: number;
 
   @Expose()

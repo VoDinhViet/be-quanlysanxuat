@@ -3,9 +3,14 @@ import { vi, type Mock } from 'vitest';
 
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PaymentRequestPdfService } from './payment-request-pdf.service.js';
 import { PaymentRequestsController } from './payment-requests.controller.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
+
+vi.mock('../../templates/pdf-renderer.service.js', () => ({
+  PdfRendererService: class {},
+}));
 
 describe('PaymentRequestsController', () => {
   let controller: PaymentRequestsController;
@@ -41,6 +46,7 @@ describe('PaymentRequestsController', () => {
       providers: [
         { provide: PaymentRequestsService, useValue: paymentRequestsService },
         { provide: PaymentRequestsSummaryService, useValue: summaryService },
+        { provide: PaymentRequestPdfService, useValue: {} },
       ],
     }).compile();
     controller = moduleRef.get(PaymentRequestsController);

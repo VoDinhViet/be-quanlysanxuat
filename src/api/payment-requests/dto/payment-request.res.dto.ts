@@ -54,7 +54,7 @@ export class PaymentRequestResDto extends PurchaseOrderAmountsResDto {
 
   @Expose()
   @NumberField({
-    description: 'Chi phí phát sinh thêm sau khi đặt hàng (VND)',
+    description: 'Chi phí phát sinh thêm sau khi đặt hàng',
   })
   extraCost!: number;
 

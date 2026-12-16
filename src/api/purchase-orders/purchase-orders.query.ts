@@ -1,8 +1,9 @@
-import { and, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
-import { roundDecimal } from '../../common/utils/decimal.js';
+import { moneyDecimals, roundDecimal } from '../../common/utils/decimal.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  Currency,
   InventoryDocumentStatus,
   inventoryReceiptItems,
   inventoryReceipts,
@@ -11,72 +12,146 @@ import {
   supplierReturns,
 } from '../../database/schemas/index.js';
 
-/** Tổng tiền PO = tiền hàng + VAT (`vat_percent`% trên tiền hàng, làm tròn 2 số lẻ) + chi phí khác.
- * `subtotal` là `orderAggregateSubquery().totalAmount`; truy vấn gọi phải có bảng `purchase_orders`. */
-export function purchaseOrderGrandTotalSql(subtotal: SQL<number>) {
-  return sql<number>`${subtotal} + round(${subtotal} * ${purchaseOrders.vatPercent} / 100, 2) + ${purchaseOrders.otherCost}`.mapWith(
+/** Tổng tiền PO = tiền hàng + VAT theo từng dòng + chi phí khác, từ `orderAggregateSubquery`; truy
+ * vấn gọi phải có bảng `purchase_orders`. */
+export function purchaseOrderGrandTotalSql(
+  orderedAgg: ReturnType<typeof orderAggregateSubquery>,
+) {
+  return sql<number>`coalesce(${orderedAgg.totalAmount}, 0) + coalesce(${orderedAgg.vatAmount}, 0) + ${purchaseOrders.otherCost}`.mapWith(
     Number,
   );
 }
 
-/** Cùng công thức với `purchaseOrderGrandTotalSql`, cho màn chi tiết đã có sẵn các dòng. */
-export function calculatePurchaseOrderAmounts(purchaseOrder: {
-  items: {
-    quantity: number;
-    unitPrice: number | null;
-    quotationQuantity?: number | null;
-  }[];
+/** Quy đổi một số tiền sang tiền tệ còn lại theo tỷ giá VND cho 1 USD, làm tròn theo tiền đích. */
+export function convertAmount(
+  amount: number,
+  targetCurrency: Currency,
+  exchangeRate: number,
+): number {
+  const converted =
+    targetCurrency === Currency.VND
+      ? amount * exchangeRate
+      : amount / exchangeRate;
+
+  return roundDecimal(converted, moneyDecimals(targetCurrency));
+}
+
+type PurchaseOrderAmountLine = {
+  quantity: number;
+  unitPrice: number | null;
+  quotationQuantity?: number | null;
   vatPercent: number;
+};
+
+/** Thành tiền và VAT của một dòng, làm tròn theo số lẻ của tiền tệ. `quotationQuantity` (SL ĐVBG) có
+ * thì là SL tính tiền, ngược lại là `quantity`. */
+function calculateLineAmounts<TLine extends PurchaseOrderAmountLine>(
+  line: TLine,
+  decimals: number,
+) {
+  const lineTotal = roundDecimal(
+    (line.quotationQuantity ?? line.quantity) * (line.unitPrice ?? 0),
+    decimals,
+  );
+  const vatAmount = roundDecimal((lineTotal * line.vatPercent) / 100, decimals);
+
+  return {
+    ...line,
+    lineTotal,
+    vatAmount,
+    amountWithVat: roundDecimal(lineTotal + vatAmount, decimals),
+  };
+}
+
+/** Tiền VAT cộng theo từng thuế suất, thuế suất tăng dần — để đối chiếu hoá đơn GTGT. */
+function sumVatByRate(
+  lines: { vatPercent: number; vatAmount: number }[],
+  decimals: number,
+) {
+  const vatAmountByPercent = new Map<number, number>();
+  for (const line of lines) {
+    vatAmountByPercent.set(
+      line.vatPercent,
+      (vatAmountByPercent.get(line.vatPercent) ?? 0) + line.vatAmount,
+    );
+  }
+
+  return [...vatAmountByPercent]
+    .sort(([first], [second]) => first - second)
+    .map(([vatPercent, vatAmount]) => ({
+      vatPercent,
+      vatAmount: roundDecimal(vatAmount, decimals),
+    }));
+}
+
+/** Cách tính tiền PO cho màn chi tiết, PDF và YCTT; `orderAggregateSubquery` là bản SQL của cùng công
+ * thức: làm tròn **từng dòng** theo tiền tệ của đơn (`moneyDecimals`) rồi mới cộng. */
+export function calculatePurchaseOrderAmounts<
+  TLine extends PurchaseOrderAmountLine,
+>(purchaseOrder: {
+  currency: Currency;
+  items: TLine[];
   otherCost: number;
   advancePaymentAmount: number;
 }) {
+  const decimals = moneyDecimals(purchaseOrder.currency);
+  const items = purchaseOrder.items.map((line) =>
+    calculateLineAmounts(line, decimals),
+  );
   const subtotal = roundDecimal(
-    purchaseOrder.items.reduce(
-      (sum, item) =>
-        sum + (item.quotationQuantity ?? item.quantity) * (item.unitPrice ?? 0),
-      0,
-    ),
-    2,
+    items.reduce((sum, line) => sum + line.lineTotal, 0),
+    decimals,
   );
   const vatAmount = roundDecimal(
-    (subtotal * purchaseOrder.vatPercent) / 100,
-    2,
+    items.reduce((sum, line) => sum + line.vatAmount, 0),
+    decimals,
   );
-
   const totalAmount = roundDecimal(
     subtotal + vatAmount + purchaseOrder.otherCost,
-    2,
+    decimals,
   );
 
   return {
+    items,
     subtotal,
     vatAmount,
+    vatByRate: sumVatByRate(items, decimals),
     totalAmount,
     // Còn lại phải thanh toán sau khi trừ tạm ứng — kẹp 0 (đóng sớm PO làm tổng giảm dưới tạm ứng).
     balanceDue: Math.max(
-      roundDecimal(totalAmount - purchaseOrder.advancePaymentAmount, 2),
+      roundDecimal(totalAmount - purchaseOrder.advancePaymentAmount, decimals),
       0,
     ),
   };
 }
 
-/** Aggregate theo PO — Σ số dòng, Σ giá trị (SL tính tiền × đơn giá, SL tính tiền là SL báo giá nếu
- * dòng có ĐVBG, ngược lại là SL đặt), Σ SL đặt của mọi dòng. Dùng cho cả
- * lọc theo tiến độ (`orderedQuantity`) lẫn hiển thị (`itemCount`/`totalAmount`). */
-export function orderAggregateSubquery(db: Database) {
+/** Aggregate theo PO — Σ số dòng, Σ tiền hàng, Σ VAT (cùng cách làm tròn từng dòng với
+ * `calculatePurchaseOrderAmounts`), Σ SL đặt của mọi dòng. Dùng cho cả lọc theo tiến độ
+ * (`orderedQuantity`) lẫn hiển thị (`itemCount`/`totalAmount`). */
+export function orderAggregateSubquery(db: Database | DbTransaction) {
+  const decimals = sql`case ${purchaseOrders.currency} when ${Currency.VND} then ${moneyDecimals(Currency.VND)}::int else ${moneyDecimals(Currency.USD)}::int end`;
+  const lineTotal = sql`round(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * coalesce(${purchaseOrderItems.unitPrice}, 0), ${decimals})`;
+
   return db
     .select({
       purchaseOrderId: purchaseOrderItems.purchaseOrderId,
       itemCount: sql<number>`count(*)`.mapWith(Number).as('item_count'),
-      totalAmount:
-        sql<number>`round(coalesce(sum(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * ${purchaseOrderItems.unitPrice}), 0), 2)`
+      totalAmount: sql<number>`coalesce(sum(${lineTotal}), 0)`
+        .mapWith(Number)
+        .as('total_amount'),
+      vatAmount:
+        sql<number>`coalesce(sum(round(${lineTotal} * ${purchaseOrderItems.vatPercent} / 100, ${decimals})), 0)`
           .mapWith(Number)
-          .as('total_amount'),
+          .as('vat_amount'),
       orderedQuantity: sql<number>`sum(${purchaseOrderItems.quantity})`
         .mapWith(Number)
         .as('ordered_quantity'),
     })
     .from(purchaseOrderItems)
+    .innerJoin(
+      purchaseOrders,
+      eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
+    )
     .groupBy(purchaseOrderItems.purchaseOrderId)
     .as('order_aggregate');
 }

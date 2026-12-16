@@ -12,6 +12,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+import { Currency, currencyEnum } from '../orders/orders.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
 import { purchaseQuotationItems } from './purchase-quotation-items.js';
@@ -33,9 +34,10 @@ export const purchaseQuotationItemSuppliers = pgTable(
       .references(() => suppliers.id, { onDelete: 'restrict' }),
     unitPrice: numeric('unit_price', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     }),
+    currency: currencyEnum('currency').notNull().default(Currency.VND),
     // Đơn vị + SL báo giá của NCC (PH-135) — NCC có thể báo theo đơn vị khác ĐVT kho (vd kg thay vì
     // tấm). Cùng null (báo theo đơn vị chính) hoặc cùng có; thành tiền = đơn giá × SL báo giá.
     quotationUnit: varchar('quotation_unit', { length: 50 }),

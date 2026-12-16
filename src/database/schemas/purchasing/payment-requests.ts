@@ -54,14 +54,14 @@ export const paymentRequests = pgTable(
     // (PATCH chỉ cho phép khi DRAFT), không phải lựa chọn thẩm mỹ.
     requestedAmount: numeric('request_value', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     }).notNull(),
     // Snapshot tiền tạm ứng của PO lúc sinh/cập nhật — `requestedAmount` đã là phần còn lại phải trả
     // (tổng tiền PO − tạm ứng), cột này chỉ để hiển thị cách ra số.
     advancePaymentAmount: numeric('advance_payment_amount', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
@@ -69,7 +69,7 @@ export const paymentRequests = pgTable(
     // Chi phí phát sinh sau khi đặt hàng (giao hàng ngoài giờ, bốc dỡ, lưu bãi...); mặc định 0.
     extraCost: numeric('extra_cost', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()

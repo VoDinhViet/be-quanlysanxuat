@@ -24,7 +24,8 @@ type ItemImportKey =
   | 'origin'
   | 'leadTime'
   | 'description'
-  | 'note';
+  | 'note'
+  | 'vatPercent';
 
 interface ItemImportField {
   key: ItemImportKey;
@@ -32,6 +33,9 @@ interface ItemImportField {
   required?: boolean;
   maxLength?: number;
   numeric?: boolean;
+  max?: number;
+  /** Cột thêm sau: file mẫu cũ không có cột này vẫn nhập được. */
+  optionalHeader?: boolean;
 }
 
 /** Thứ tự cột = thứ tự cột trong file mẫu. Header là khoá nhận diện nên phải khớp đúng file mẫu. */
@@ -96,6 +100,13 @@ export const ITEM_IMPORT_FIELDS: ItemImportField[] = [
   },
   { key: 'description', header: 'Mô tả', maxLength: 2000 },
   { key: 'note', header: 'Ghi chú', maxLength: 1000 },
+  {
+    key: 'vatPercent',
+    header: 'Thuế suất VAT mặc định (%)',
+    numeric: true,
+    max: 100,
+    optionalHeader: true,
+  },
 ];
 
 export interface ParsedItemImportRow {
@@ -117,11 +128,14 @@ export interface ParsedItemImportRow {
   leadTime?: string;
   description?: string;
   note?: string;
+  vatPercent?: number;
 }
 
 export function hasMatchingImportHeader(headerCells: string[]): boolean {
   return ITEM_IMPORT_FIELDS.every(
-    (field, index) => headerCells[index] === field.header,
+    (field, index) =>
+      headerCells[index] === field.header ||
+      (field.optionalHeader && !headerCells[index]),
   );
 }
 
@@ -138,7 +152,7 @@ export function parseImportRows(rows: XlsxRow[]): {
     let rowValid = true;
 
     ITEM_IMPORT_FIELDS.forEach((field, index) => {
-      const raw = cells[index];
+      const raw = cells[index] ?? '';
       const fail = (code: string, message: string) => {
         rowValid = false;
         errors.push({
@@ -157,6 +171,10 @@ export function parseImportRows(rows: XlsxRow[]): {
         const value = Number(raw.replace(/,/g, ''));
         if (!Number.isFinite(value) || value < 0) {
           fail('invalid', 'Phải là số không âm');
+          return;
+        }
+        if (field.max !== undefined && value > field.max) {
+          fail('invalid', `Không được lớn hơn ${field.max}`);
           return;
         }
         values[field.key] = value;

@@ -6,6 +6,7 @@ import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { PurchaseOrderStatus } from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
 
 describe('PurchaseOrdersSummaryService', () => {
@@ -28,7 +29,12 @@ describe('PurchaseOrdersSummaryService', () => {
     const secondJoin = { where };
     const firstJoin = { innerJoin: vi.fn(() => secondJoin) };
     const from = vi.fn(() => ({ innerJoin: vi.fn(() => firstJoin) }));
-    const mockDb = { select: vi.fn(() => ({ from })) };
+    // The first select builds the order aggregate subquery, the second one reads it
+    const mockDb = {
+      select: vi.fn((fields: Record<string, unknown>) =>
+        'supplierId' in fields ? { from } : chainable({}),
+      ),
+    };
 
     const moduleRef = await Test.createTestingModule({
       providers: [

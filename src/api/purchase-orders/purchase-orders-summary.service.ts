@@ -26,7 +26,9 @@ import { GetOverduePurchaseOrdersReqDto } from './dto/get-overdue-purchase-order
 import { GetPurchaseOrderSupplierValueSummaryReqDto } from './dto/get-purchase-order-supplier-value-summary.req.dto.js';
 import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto.js';
 import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto.js';
+import { toVndSql } from '../orders/orders.query.js';
 import { isOpenPurchaseOrder } from './purchase-orders.predicate.js';
+import { orderAggregateSubquery } from './purchase-orders.query.js';
 
 @Injectable()
 export class PurchaseOrdersSummaryService {
@@ -35,20 +37,19 @@ export class PurchaseOrdersSummaryService {
   getSupplierValueSummary(
     reqDto: GetPurchaseOrderSupplierValueSummaryReqDto,
   ): Promise<PurchaseOrderSupplierValueResDto[]> {
-    const totalValue = sql<number>`round(coalesce(sum(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * ${purchaseOrderItems.unitPrice}), 0), 2)::float8`;
+    const orderedAgg = orderAggregateSubquery(this.db);
+    // Gộp nhiều PO khác tiền tệ nên quy từng đơn về VND rồi mới cộng.
+    const totalValue = sql<number>`sum(${toVndSql(orderedAgg.totalAmount, purchaseOrders.exchangeRate)})::float8`;
 
     return this.db
       .select({
         supplierId: suppliers.id,
         supplierName: suppliers.name,
         totalValue,
-        orderCount: sql<number>`count(DISTINCT ${purchaseOrders.id})::int`,
+        orderCount: sql<number>`count(*)::int`,
       })
       .from(purchaseOrders)
-      .innerJoin(
-        purchaseOrderItems,
-        eq(purchaseOrderItems.purchaseOrderId, purchaseOrders.id),
-      )
+      .innerJoin(orderedAgg, eq(orderedAgg.purchaseOrderId, purchaseOrders.id))
       .innerJoin(suppliers, eq(suppliers.id, purchaseOrders.supplierId))
       .where(
         and(

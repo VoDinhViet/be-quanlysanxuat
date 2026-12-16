@@ -89,6 +89,10 @@ export class ItemResDto {
   minStock!: number;
 
   @Expose()
+  @NumberField({ description: 'Thuế suất VAT mặc định (%)' })
+  vatPercent!: number;
+
+  @Expose()
   @StringFieldOptional({ nullable: true })
   supplyGrade!: string | null;
 

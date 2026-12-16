@@ -68,4 +68,18 @@ export class PaymentRequestItemResDto {
       'Đơn giá × SL ĐVBG thực nhập nếu có ĐVBG, ngược lại đơn giá × SL thực nhập',
   })
   lineTotal!: number;
+
+  @Expose()
+  @NumberField({ description: 'Thuế suất VAT của dòng PO (%)' })
+  vatPercent!: number;
+
+  @Expose()
+  @NumberField({
+    description: 'Tiền VAT của dòng = lineTotal × vatPercent / 100',
+  })
+  vatAmount!: number;
+
+  @Expose()
+  @NumberField({ description: 'Thành tiền sau thuế' })
+  amountWithVat!: number;
 }

@@ -7,6 +7,7 @@ import { vi, type Mock } from 'vitest';
 import { XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  Currency,
   PaymentRequestLogAction,
   PaymentRequestStatus,
   paymentRequestFiles,
@@ -198,7 +199,8 @@ describe('PaymentRequestsService reads and files', () => {
       purchaseOrder: {
         id: 'purchase-order-id',
         code: 'DMH-00001',
-        vatPercent: 10,
+        currency: Currency.VND,
+        exchangeRate: 1,
         otherCost: 5000,
         note: 'Ghi chú đơn mua',
         advancePaymentNote: null,
@@ -216,6 +218,7 @@ describe('PaymentRequestsService reads and files', () => {
       unitPrice: 1000,
       quotationUnit: null,
       quotationQuantity: null,
+      vatPercent: 10,
       purchaseRequestItem: {
         item: { code: 'VT001', name: 'Vật tư 1', unit: { name: 'Bộ' } },
       },
@@ -521,6 +524,7 @@ describe('PaymentRequestsService reads and files', () => {
           paidAt: new Date('2026-12-01T03:00:00Z'),
           cancellationReason: null,
           supplierInvoiceNo: 'HD-1',
+          currency: Currency.VND,
           isUrgent: true,
           note: null,
           creatorName: null,
@@ -540,8 +544,8 @@ describe('PaymentRequestsService reads and files', () => {
       expect(worksheet.name).toBe('Yêu cầu thanh toán');
       expect(worksheet.rowCount).toBe(2);
       expect(worksheet.getRow(2).getCell(1).value).toBe('YCTT-00001');
-      expect(worksheet.getRow(2).getCell(10).value).toBe('Gấp');
-      expect(worksheet.getRow(2).getCell(11).value).toBe('Đã thanh toán');
+      expect(worksheet.getRow(2).getCell(11).value).toBe('Gấp');
+      expect(worksheet.getRow(2).getCell(12).value).toBe('Đã thanh toán');
     });
   });
 });

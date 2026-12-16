@@ -21,6 +21,7 @@ export interface ItemExport {
   technicalStandard: string | null;
   dimensions: string | null;
   specificWeight: number | null;
+  vatPercent: number;
   colorSurface: string | null;
   origin: string | null;
   leadTime: string | null;
@@ -53,6 +54,11 @@ export const ITEM_EXPORT_COLUMNS: ExcelColumn<ItemExport>[] = [
   {
     header: 'Định mức tồn tối thiểu',
     value: (row) => row.minStock,
+    numFmt: getDecimalNumFmt,
+  },
+  {
+    header: 'Thuế suất VAT mặc định (%)',
+    value: (row) => row.vatPercent,
     numFmt: getDecimalNumFmt,
   },
   { header: 'Mác vật tư', value: (row) => row.supplyGrade },

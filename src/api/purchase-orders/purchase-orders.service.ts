@@ -23,6 +23,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
+import { moneyDecimals, roundDecimal } from '../../common/utils/decimal.js';
 import { hasFields } from '../../common/utils/object.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -32,6 +33,7 @@ import {
   InventoryDocumentStatus,
   inventoryReceiptItems,
   inventoryReceipts,
+  Currency,
   items,
   purchaseOrderItems,
   purchaseOrders,
@@ -58,6 +60,7 @@ import { UpdatePurchaseOrderReqDto } from './dto/update-purchase-order.req.dto.j
 import { PurchaseOrderProgress } from './purchase-orders.constant.js';
 import {
   calculatePurchaseOrderAmounts,
+  convertAmount,
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
   orderAggregateSubquery,
@@ -218,9 +221,7 @@ export class PurchaseOrdersService {
           itemCount: sql<number>`coalesce(${orderedAgg.itemCount}, 0)`.mapWith(
             Number,
           ),
-          totalAmount: purchaseOrderGrandTotalSql(
-            sql<number>`coalesce(${orderedAgg.totalAmount}, 0)`,
-          ),
+          totalAmount: purchaseOrderGrandTotalSql(orderedAgg),
           orderedQuantity: refs.orderedQuantity,
           receivedQuantity: refs.receivedQuantity,
         })
@@ -422,13 +423,18 @@ export class PurchaseOrdersService {
       order,
       receivedQuantityByItemId,
     );
+    const amounts = calculatePurchaseOrderAmounts(order);
+    const earlyClose = actions.canClose
+      ? await this.previewEarlyCloseAmounts(order)
+      : null;
 
     return plainToInstance(
       PurchaseOrderResDto,
       {
         ...order,
         ...actions,
-        ...calculatePurchaseOrderAmounts(order),
+        ...amounts,
+        earlyCloseTotalAmount: earlyClose?.totalAmount ?? null,
         progress: this.resolveOrderProgress(
           order.status,
           order.items.reduce((sum, item) => sum + item.quantity, 0),
@@ -438,8 +444,9 @@ export class PurchaseOrdersService {
           ),
         ),
         quotationStatus: order.quotation?.status ?? null,
-        items: order.items.map((item) => ({
+        items: amounts.items.map((item) => ({
           ...item,
+          earlyCloseAmount: earlyClose?.lineTotalByItemId.get(item.id) ?? null,
           receivedQuantity: receivedQuantityByItemId.get(item.id) ?? 0,
           onHand: onHandByItemId.get(item.purchaseRequestItem.item.id) ?? 0,
           neededDate: item.purchaseRequestItem.purchaseRequest.neededDate,
@@ -447,6 +454,22 @@ export class PurchaseOrdersService {
       },
       { excludeExtraneousValues: true },
     );
+  }
+
+  /** Số tiền còn lại nếu đóng sớm PO — lấy đúng công thức chốt YCTT (SL thực nhập, SL ĐVBG thực cân)
+   * để số xem trước trên UI không lệch với phiếu sinh ra. */
+  private async previewEarlyCloseAmounts(order: PurchaseOrderDetailRow) {
+    const settled = await this.paymentRequestsService.calculateSettledAmounts(
+      this.db,
+      order,
+    );
+
+    return {
+      totalAmount: settled.totalAmount,
+      lineTotalByItemId: new Map(
+        settled.items.map((line) => [line.id, line.lineTotal]),
+      ),
+    };
   }
 
   private async findPurchaseOrderDetail(purchaseOrderId: string) {
@@ -552,7 +575,14 @@ export class PurchaseOrdersService {
     tx: DbTransaction,
     input: CreatePendingOrdersFromQuotationInput,
   ): Promise<void> {
-    for (const [supplierId, lines] of input.linesBySupplierId) {
+    const vatPercentByRequestItemId = await this.getDefaultVatPercents(
+      tx,
+      input.pendingOrders.flatMap(({ lines }) =>
+        lines.map((line) => line.purchaseRequestItemId),
+      ),
+    );
+
+    for (const { supplierId, currency, lines } of input.pendingOrders) {
       const code = await generateDocumentCode(tx, DocumentType.PURCHASE_ORDER);
       const orderDate = vnToday();
       const [order] = await tx
@@ -561,6 +591,9 @@ export class PurchaseOrdersService {
           code,
           supplierId,
           quotationId: input.quotationId,
+          currency,
+          exchangeRate:
+            currency === Currency.VND ? 1 : (input.exchangeRate ?? 1),
           orderDate,
           expectedDate: this.expectedDateFromLeadTime(orderDate, lines),
           createdBy: input.createdBy,
@@ -569,6 +602,9 @@ export class PurchaseOrdersService {
 
       await tx.insert(purchaseOrderItems).values(
         lines.map((line) => ({
+          vatPercent: vatPercentByRequestItemId.get(
+            line.purchaseRequestItemId,
+          )!,
           purchaseOrderId: order.id,
           purchaseRequestItemId: line.purchaseRequestItemId,
           quotationItemSupplierId: line.quotationItemSupplierId,
@@ -582,11 +618,19 @@ export class PurchaseOrdersService {
     }
   }
 
+  /** Đổi tiền tệ (hoặc tỷ giá của đơn có giá quy đổi) thì đơn giá tính lại theo tỷ giá mới.
+   *
+   * Rules:
+   * - Đơn VND luôn có tỷ giá 1; đổi sang USD phải gửi tỷ giá (`E358`).
+   * - Đổi tiền tệ thì chi phí khác quy đổi cùng tỷ giá với đơn giá.
+   * - Đơn đã ghi tạm ứng thì không đổi được tiền tệ và tỷ giá (`E359`): tiền đã chi không quy đổi lại.
+   */
   async updatePurchaseOrder(
     purchaseOrderId: string,
     reqDto: UpdatePurchaseOrderReqDto,
   ): Promise<void> {
-    await this.ensurePurchaseOrderPendingConfirmation(purchaseOrderId);
+    const order =
+      await this.ensurePurchaseOrderPendingConfirmation(purchaseOrderId);
 
     if (reqDto.assignedUserId) {
       await this.ensureAssignedUserExists(reqDto.assignedUserId);
@@ -594,14 +638,121 @@ export class PurchaseOrdersService {
     if (reqDto.expectedDate && reqDto.expectedDate < vnToday()) {
       throw new AppException(ErrorCode.E338, HttpStatus.UNPROCESSABLE_ENTITY);
     }
+    if (!hasFields(reqDto)) {
+      return;
+    }
 
-    if (hasFields(reqDto)) {
-      const updated = await this.db
+    const currency = reqDto.currency ?? order.currency;
+    const currencyChanged = currency !== order.currency;
+    if (currencyChanged && currency !== Currency.VND && !reqDto.exchangeRate) {
+      throw new AppException(ErrorCode.E358, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    const exchangeRate =
+      currency === Currency.VND
+        ? 1
+        : (reqDto.exchangeRate ?? order.exchangeRate);
+    const isRepricing = currencyChanged || exchangeRate !== order.exchangeRate;
+    if (isRepricing && order.advancePaymentAmount > 0) {
+      throw new AppException(ErrorCode.E359, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    // Đơn chuyển về VND quy đổi theo tỷ giá USD đang có, vì tỷ giá mới của nó là 1.
+    const conversionRate =
+      currency === Currency.VND ? order.exchangeRate : exchangeRate;
+    const convertedOtherCost = currencyChanged
+      ? convertAmount(order.otherCost, currency, conversionRate)
+      : undefined;
+    const otherCost =
+      reqDto.otherCost !== undefined
+        ? roundDecimal(reqDto.otherCost, moneyDecimals(currency))
+        : convertedOtherCost;
+
+    await this.db.transaction(async (tx) => {
+      const updated = await tx
         .update(purchaseOrders)
-        .set(reqDto)
-        .where(this.pendingConfirmationOrder(purchaseOrderId))
+        .set({
+          ...reqDto,
+          exchangeRate:
+            currencyChanged || reqDto.exchangeRate !== undefined
+              ? exchangeRate
+              : undefined,
+          otherCost,
+        })
+        .where(
+          and(
+            this.pendingConfirmationOrder(purchaseOrderId),
+            eq(purchaseOrders.currency, order.currency),
+            // Tạm ứng vừa được ghi xen giữa thì lượt đổi giá này không còn khớp dòng nào.
+            isRepricing
+              ? eq(purchaseOrders.advancePaymentAmount, 0)
+              : undefined,
+          ),
+        )
         .returning({ id: purchaseOrders.id });
       this.ensureRowChanged(updated);
+
+      if (isRepricing) {
+        await this.repriceOrderItems(tx, {
+          purchaseOrderId,
+          previousCurrency: order.currency,
+          currency,
+          conversionRate,
+        });
+      }
+    });
+  }
+
+  /** Đơn giá tính lại từ giá báo giá (không từ giá đang lưu trên đơn) để đổi qua lại không lệch. */
+  private async repriceOrderItems(
+    tx: DbTransaction,
+    input: {
+      purchaseOrderId: string;
+      previousCurrency: Currency;
+      currency: Currency;
+      conversionRate: number;
+    },
+  ): Promise<void> {
+    const orderItems = await tx.query.purchaseOrderItems.findMany({
+      columns: { id: true, unitPrice: true },
+      with: {
+        quotationItemSupplier: {
+          columns: { unitPrice: true, currency: true },
+        },
+      },
+      where: { purchaseOrderId: input.purchaseOrderId },
+    });
+
+    for (const orderItem of orderItems) {
+      const quote = orderItem.quotationItemSupplier;
+      // Dòng không còn báo giá thì quy đổi từ giá đang lưu.
+      const source =
+        quote?.unitPrice != null
+          ? { unitPrice: quote.unitPrice, currency: quote.currency }
+          : {
+              unitPrice: orderItem.unitPrice,
+              currency: input.previousCurrency,
+            };
+      if (source.unitPrice === null) {
+        continue;
+      }
+
+      const unitPrice =
+        source.currency === input.currency
+          ? source.unitPrice
+          : convertAmount(
+              source.unitPrice,
+              input.currency,
+              input.conversionRate,
+            );
+      if (unitPrice === orderItem.unitPrice) {
+        continue;
+      }
+
+      await tx
+        .update(purchaseOrderItems)
+        .set({ unitPrice })
+        .where(eq(purchaseOrderItems.id, orderItem.id));
     }
   }
 
@@ -617,7 +768,7 @@ export class PurchaseOrdersService {
       const purchaseOrder = await tx.query.purchaseOrders.findFirst({
         columns: {
           status: true,
-          vatPercent: true,
+          currency: true,
           otherCost: true,
         },
         with: {
@@ -626,6 +777,7 @@ export class PurchaseOrdersService {
               quantity: true,
               unitPrice: true,
               quotationQuantity: true,
+              vatPercent: true,
             },
           },
         },
@@ -639,9 +791,14 @@ export class PurchaseOrdersService {
         throw new AppException(ErrorCode.E313, HttpStatus.CONFLICT);
       }
 
+      const decimals = moneyDecimals(purchaseOrder.currency);
+      const advancePaymentAmount = roundDecimal(
+        reqDto.advancePaymentAmount,
+        decimals,
+      );
       const estimatedAmounts = calculatePurchaseOrderAmounts({
         ...purchaseOrder,
-        advancePaymentAmount: reqDto.advancePaymentAmount,
+        advancePaymentAmount,
       });
       // YCTT đã sinh thì tổng tiền chốt theo số thực nhập (PH-135), không theo số ước tính của PO.
       const settledTotalAmount =
@@ -650,22 +807,26 @@ export class PurchaseOrdersService {
           purchaseOrderId,
         );
       const totalAmount = settledTotalAmount ?? estimatedAmounts.totalAmount;
-      const balanceDue = Math.max(totalAmount - reqDto.advancePaymentAmount, 0);
-      if (reqDto.advancePaymentAmount > totalAmount) {
+      const balanceDue = Math.max(
+        roundDecimal(totalAmount - advancePaymentAmount, decimals),
+        0,
+      );
+      if (advancePaymentAmount > totalAmount) {
         throw new AppException(ErrorCode.E312, HttpStatus.UNPROCESSABLE_ENTITY);
       }
 
       await this.paymentRequestsService.applyAdvancePayment(tx, {
         purchaseOrderId,
-        advancePaymentAmount: reqDto.advancePaymentAmount,
+        advancePaymentAmount,
         balanceDue,
+        currency: purchaseOrder.currency,
         userId,
       });
 
       await tx
         .update(purchaseOrders)
         .set({
-          advancePaymentAmount: reqDto.advancePaymentAmount,
+          advancePaymentAmount,
           advancePaymentNote: reqDto.advancePaymentNote ?? null,
         })
         .where(eq(purchaseOrders.id, purchaseOrderId));
@@ -681,6 +842,7 @@ export class PurchaseOrdersService {
 
     const item = await this.db.query.purchaseOrderItems.findFirst({
       columns: { id: true, quotationUnit: true },
+      with: { purchaseOrder: { columns: { currency: true } } },
       where: { id: purchaseOrderItemId, purchaseOrderId },
     });
 
@@ -697,7 +859,16 @@ export class PurchaseOrdersService {
       // lượt kiểm ở đầu hàm và lượt ghi này thì không còn dòng nào khớp.
       const updated = await this.db
         .update(purchaseOrderItems)
-        .set(reqDto)
+        .set({
+          ...reqDto,
+          unitPrice:
+            reqDto.unitPrice === undefined
+              ? undefined
+              : roundDecimal(
+                  reqDto.unitPrice,
+                  moneyDecimals(item.purchaseOrder.currency),
+                ),
+        })
         .where(
           and(
             eq(purchaseOrderItems.id, purchaseOrderItemId),
@@ -1171,7 +1342,14 @@ export class PurchaseOrdersService {
     purchaseOrderId: string,
   ) {
     const order = await this.db.query.purchaseOrders.findFirst({
-      columns: { id: true, status: true },
+      columns: {
+        id: true,
+        status: true,
+        currency: true,
+        exchangeRate: true,
+        otherCost: true,
+        advancePaymentAmount: true,
+      },
       where: { id: purchaseOrderId },
     });
 
@@ -1182,6 +1360,8 @@ export class PurchaseOrdersService {
     if (order.status !== PurchaseOrderStatus.PENDING_CONFIRMATION) {
       throw new AppException(ErrorCode.E122, HttpStatus.CONFLICT);
     }
+
+    return order;
   }
 
   /** `cancel` hợp lệ từ cả `PENDING_CONFIRMATION` lẫn `ORDERED` (khác `ensurePurchaseOrderPendingConfirmation`, chỉ chặn khi đã
@@ -1202,6 +1382,28 @@ export class PurchaseOrdersService {
     }
 
     return order;
+  }
+
+  /** Thuế suất VAT mặc định của vật tư theo từng dòng đề xuất, để chép xuống dòng PO. */
+  private async getDefaultVatPercents(
+    tx: DbTransaction,
+    purchaseRequestItemIds: string[],
+  ): Promise<Map<string, number>> {
+    const requestItemVatRates = await tx
+      .select({
+        purchaseRequestItemId: purchaseRequestItems.id,
+        vatPercent: items.vatPercent,
+      })
+      .from(purchaseRequestItems)
+      .innerJoin(items, eq(items.id, purchaseRequestItems.itemId))
+      .where(inArray(purchaseRequestItems.id, purchaseRequestItemIds));
+
+    return new Map(
+      requestItemVatRates.map(({ purchaseRequestItemId, vatPercent }) => [
+        purchaseRequestItemId,
+        vatPercent,
+      ]),
+    );
   }
 
   private async ensureAssignedUserExists(

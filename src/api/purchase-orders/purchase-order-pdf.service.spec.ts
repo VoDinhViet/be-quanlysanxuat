@@ -5,7 +5,7 @@ import { vi, type Mock } from 'vitest';
 
 import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { PaymentTerm } from '../../database/schemas/index.js';
+import { Currency, PaymentTerm } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
@@ -26,7 +26,8 @@ const storedPurchaseOrder = (overrides: Record<string, unknown> = {}) => ({
   expectedDate: new Date('2026-12-20T03:00:00Z'),
   paymentTerm: PaymentTerm.NET_30,
   note: 'Giao giờ hành chính',
-  vatPercent: 10,
+  currency: Currency.VND,
+  exchangeRate: 1,
   otherCost: 500,
   advancePaymentAmount: 2000,
   supplier: {
@@ -50,6 +51,7 @@ const orderLine = (overrides: Record<string, unknown> = {}) => ({
   unit: { name: 'Kg' },
   quantity: 10,
   unitPrice: 1000 as number | null,
+  vatPercent: 10,
   quotationUnit: null as string | null,
   quotationQuantity: null as number | null,
   purchaseRequestCode: 'DXMH-2',
@@ -272,7 +274,7 @@ describe('PurchaseOrderPdfService', () => {
 
     expect(context).toMatchObject({
       subtotal: formatDecimal(10000),
-      vat_percent: formatDecimal(10),
+      vat_rates: `${formatDecimal(10)}%: ${formatDecimal(1000)}`,
       vat_amount: formatDecimal(1000),
       other_cost: formatDecimal(500),
       grand_total: formatDecimal(11500),

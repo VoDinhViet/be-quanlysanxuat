@@ -5,6 +5,7 @@ import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  Currency,
   PurchaseQuotationStatus,
   purchaseQuotationItemSuppliers,
   purchaseQuotations,
@@ -13,7 +14,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
-import type { PurchaseOrderPendingLine } from '../purchase-orders/types/pending-order.type.js';
+import type { PendingPurchaseOrder } from '../purchase-orders/types/pending-order.type.js';
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
 // `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
@@ -43,6 +44,7 @@ const supplierRow = (
   id,
   supplierId,
   unitPrice: 1000,
+  currency: Currency.VND,
   quotationUnit: null,
   quotationQuantity: null,
   ...overrides,
@@ -145,8 +147,16 @@ describe('PurchaseQuotationsService status transitions', () => {
     )[1] as {
       quotationId: string;
       createdBy: string;
-      linesBySupplierId: Map<string, PurchaseOrderPendingLine[]>;
+      exchangeRate: number | null;
+      pendingOrders: PendingPurchaseOrder[];
     };
+  const linesBySupplier = () =>
+    new Map(
+      pendingOrderInput().pendingOrders.map((pendingOrder) => [
+        pendingOrder.supplierId,
+        pendingOrder.lines,
+      ]),
+    );
   const valuesSetOn = (table: unknown) =>
     tx.update.mock.calls.flatMap((call: unknown[], position) =>
       call[0] === table
@@ -451,8 +461,8 @@ describe('PurchaseQuotationsService status transitions', () => {
         purchaseOrdersService.createPendingOrdersFromQuotation,
       ).toHaveBeenCalledWith(tx, expect.anything());
       // Cả hai vật tư thắng ở NCC 1 nên chỉ sinh một đơn mua gồm 3 dòng, mỗi dòng một phân bổ.
-      expect([...input.linesBySupplierId.keys()]).toEqual(['supplier-1']);
-      expect(input.linesBySupplierId.get('supplier-1')).toEqual([
+      expect([...linesBySupplier().keys()]).toEqual(['supplier-1']);
+      expect(linesBySupplier().get('supplier-1')).toEqual([
         expect.objectContaining({
           purchaseRequestItemId: 'request-item-1',
           quotationItemSupplierId: 'item-supplier-1',
@@ -516,7 +526,7 @@ describe('PurchaseQuotationsService status transitions', () => {
         userId,
       );
 
-      const { linesBySupplierId } = pendingOrderInput();
+      const linesBySupplierId = linesBySupplier();
       expect([...linesBySupplierId.keys()].sort()).toEqual([
         'supplier-1',
         'supplier-2',
@@ -561,8 +571,8 @@ describe('PurchaseQuotationsService status transitions', () => {
         userId,
       );
 
-      const quotedQuantities = pendingOrderInput()
-        .linesBySupplierId.get('supplier-1')
+      const quotedQuantities = linesBySupplier()
+        .get('supplier-1')
         ?.map((line) => line.quotationQuantity);
       expect(quotedQuantities).toEqual([0.3333, 0.3333, 0.3334]);
     });

@@ -10,6 +10,7 @@ import {
 } from '../../common/utils/document-sequence.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  Currency,
   PaymentRequestLogAction,
   paymentRequestLogs,
   PaymentRequestStatus,
@@ -81,12 +82,18 @@ describe('PaymentRequestsService sync with the purchase order', () => {
     advancePaymentAmount: 0,
     orderedQuantity: 10,
     receivedQuantity: 10,
-    vatPercent: 10,
+    currency: Currency.VND,
     otherCost: 5000,
     ...overrides,
   });
   const orderLines = [
-    { id: 'line-1', quantity: 10, unitPrice: 1000, quotationUnit: null },
+    {
+      id: 'line-1',
+      quantity: 10,
+      unitPrice: 1000,
+      quotationUnit: null,
+      vatPercent: 10,
+    },
   ];
   const existingRequest = (status: PaymentRequestStatus) => [
     { id: paymentRequestId, status },
@@ -252,8 +259,16 @@ describe('PaymentRequestsService sync with the purchase order', () => {
     it('bills a quotation-unit line by the billed quotation quantity', async () => {
       queueSelects(
         [],
-        [eligibleOrder({ vatPercent: 0, otherCost: 0 })],
-        [{ id: 'line-1', quantity: 10, unitPrice: 40000, quotationUnit: 'kg' }],
+        [eligibleOrder({ otherCost: 0 })],
+        [
+          {
+            id: 'line-1',
+            quantity: 10,
+            unitPrice: 40000,
+            quotationUnit: 'kg',
+            vatPercent: 0,
+          },
+        ],
       );
       billed.mockResolvedValue(new Map([['line-1', 2]]));
 

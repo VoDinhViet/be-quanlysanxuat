@@ -6,6 +6,7 @@ import {
   DateField,
   DateFieldOptional,
   EnumField,
+  NumberFieldOptional,
   StringField,
   StringFieldOptional,
   UUIDField,
@@ -30,6 +31,13 @@ export class QuotationResDto {
   @Expose()
   @StringFieldOptional({ nullable: true })
   note!: string | null;
+
+  @Expose()
+  @NumberFieldOptional({
+    nullable: true,
+    description: 'VND cho 1 USD; null khi phiếu không có giá USD',
+  })
+  exchangeRate!: number | null;
 
   @Expose()
   @ClassFieldOptional(() => QuotationItemResDto, { each: true })

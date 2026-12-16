@@ -197,6 +197,7 @@ export class ItemsService {
         supplierName: suppliers.name,
         itemCategoryName: itemCategories.name,
         minStock: items.minStock,
+        vatPercent: items.vatPercent,
         supplyGrade: items.supplyGrade,
         technicalStandard: items.technicalStandard,
         dimensions: items.dimensions,
@@ -498,6 +499,7 @@ export class ItemsService {
         leadTime: row.leadTime,
         description: row.description,
         note: row.note,
+        vatPercent: row.vatPercent,
         createdBy: userId,
       });
     }

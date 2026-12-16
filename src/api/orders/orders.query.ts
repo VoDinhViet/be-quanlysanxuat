@@ -76,8 +76,11 @@ export function invoicesByOrderItemIdSubquery(db: Database | DbTransaction) {
     .as('invoices_by_order_item');
 }
 
-/** Quy tiền của đơn bán sang VND (2 số lẻ) theo tỷ giá của chính đơn; đơn VND có tỷ giá 1. Tính
- * lúc đọc, không thêm cột, nên không lệch với hai giá trị gốc. */
-export function toVndSql(column: SQLWrapper): SQL<number> {
-  return sql<number>`round(${column} * ${orders.exchangeRate}, 2)`;
+/** Quy một số tiền sang VND (2 số lẻ) theo tỷ giá của chính chứng từ (mặc định là đơn bán); VND có tỷ
+ * giá 1. Tính lúc đọc, không thêm cột, nên không lệch với hai giá trị gốc. */
+export function toVndSql(
+  column: SQLWrapper,
+  exchangeRate: SQLWrapper = orders.exchangeRate,
+): SQL<number> {
+  return sql<number>`round(${column} * ${exchangeRate}, 2)`;
 }

@@ -11,6 +11,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+import { Currency, currencyEnum } from '../orders/orders.js';
 import { paymentTermEnum } from '../suppliers/supplier-payment-info.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { purchaseQuotations } from './purchase-quotations.js';
@@ -55,17 +56,19 @@ export const purchaseOrders = pgTable(
     }),
     paymentTerm: paymentTermEnum('payment_term'),
     note: varchar('note', { length: 1000 }),
-    // Chỉ lưu đầu vào; tiền VAT và tổng tiền tính lúc đọc (`purchase-orders.query.ts`).
-    vatPercent: numeric('vat_percent', {
-      precision: 7,
-      scale: 4,
+    // Tiền tệ của cả đơn: đơn giá dòng, chi phí khác, tạm ứng và YCTT đều theo đây (VĐ17). Tiền VAT
+    // và tổng tiền tính lúc đọc (`purchase-orders.query.ts`).
+    currency: currencyEnum('currency').notNull().default(Currency.VND),
+    exchangeRate: numeric('exchange_rate', {
+      precision: 18,
+      scale: 6,
       mode: 'number',
     })
       .notNull()
-      .default(0),
+      .default(1),
     otherCost: numeric('other_cost', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
@@ -75,7 +78,7 @@ export const purchaseOrders = pgTable(
     // toán ("còn lại"); sửa được tới khi yêu cầu thanh toán của PO đã chi.
     advancePaymentAmount: numeric('advance_payment_amount', {
       precision: 18,
-      scale: 2,
+      scale: 4,
       mode: 'number',
     })
       .notNull()
@@ -115,10 +118,6 @@ export const purchaseOrders = pgTable(
     index('idx_purchase_orders_ordered_by').on(table.orderedBy),
     index('idx_purchase_orders_cancelled_by').on(table.cancelledBy),
     index('idx_purchase_orders_closed_by').on(table.closedBy),
-    check(
-      'chk_purchase_orders_vat_percent',
-      sql`vat_percent >= 0 AND vat_percent <= 100`,
-    ),
     check('chk_purchase_orders_other_cost', sql`other_cost >= 0`),
     check(
       'chk_purchase_orders_advance_payment_amount',

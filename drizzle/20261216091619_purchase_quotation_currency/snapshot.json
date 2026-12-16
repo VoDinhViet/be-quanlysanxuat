@@ -1,0 +1,82 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4647b7d6-e217-4129-8744-53e429afba35",
+  "prevIds": [
+    "12d4bb6a-ecab-4a43-8524-2267853ad3a2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_item_suppliers",
+        "currency"
+      ],
+      "writes": [
+        "s|col|public.purchase_quotation_item_suppliers.currency",
+        "n|col|public.purchase_quotation_item_suppliers.currency",
+        "e|col|public.purchase_quotation_item_suppliers.currency"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_suppliers",
+        "n|sch|public",
+        "n|enum|public.currency"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotations",
+        "exchange_rate"
+      ],
+      "writes": [
+        "s|col|public.purchase_quotations.exchange_rate",
+        "n|col|public.purchase_quotations.exchange_rate",
+        "e|col|public.purchase_quotations.exchange_rate"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotations",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotation_item_suppliers",
+        "name": "currency",
+        "type": "currency",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'VND'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_quotations",
+        "name": "exchange_rate",
+        "type": "numeric(18,6)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

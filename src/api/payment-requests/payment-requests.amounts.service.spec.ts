@@ -7,6 +7,7 @@ import { vi, type Mock } from 'vitest';
 import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  Currency,
   PaymentRequestLogAction,
   paymentRequestLogs,
   PaymentRequestStatus,
@@ -49,10 +50,16 @@ describe('PaymentRequestsService amounts', () => {
   const billed = vi.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
 
   const purchaseOrderOf = (overrides: Record<string, unknown> = {}) => ({
-    vatPercent: 10,
+    currency: Currency.VND,
     otherCost: 5000,
     items: [
-      { id: 'line-1', quantity: 10, unitPrice: 1000, quotationUnit: null },
+      {
+        id: 'line-1',
+        quantity: 10,
+        unitPrice: 1000,
+        quotationUnit: null,
+        vatPercent: 10,
+      },
     ],
     ...overrides,
   });
@@ -259,7 +266,6 @@ describe('PaymentRequestsService amounts', () => {
       tx.query.paymentRequests.findFirst.mockResolvedValue(
         lockedPaymentRequest({
           purchaseOrder: purchaseOrderOf({
-            vatPercent: 0,
             otherCost: 0,
             items: [
               {
@@ -267,6 +273,7 @@ describe('PaymentRequestsService amounts', () => {
                 quantity: 10,
                 unitPrice: 40000,
                 quotationUnit: 'kg',
+                vatPercent: 0,
               },
             ],
           }),
@@ -309,6 +316,7 @@ describe('PaymentRequestsService amounts', () => {
         purchaseOrderId,
         advancePaymentAmount,
         balanceDue,
+        currency: Currency.VND,
         userId,
       });
     const existing = (status: PaymentRequestStatus, extraCost = 0) =>

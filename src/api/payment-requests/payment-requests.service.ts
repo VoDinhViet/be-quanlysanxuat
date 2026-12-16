@@ -30,10 +30,15 @@ import {
   getFileTimestamp,
   startOfVnDay,
 } from '../../common/utils/time.js';
-import { formatDecimal, roundDecimal } from '../../common/utils/decimal.js';
+import {
+  formatDecimal,
+  moneyDecimals,
+  roundDecimal,
+} from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  Currency,
   InventoryDocumentStatus,
   PaymentRequestLogAction,
   paymentRequestLogs,
@@ -179,6 +184,8 @@ export class PaymentRequestsService {
           code: paymentRequests.code,
           purchaseOrder: getTableColumns(purchaseOrders),
           supplier: getTableColumns(suppliers),
+          currency: purchaseOrders.currency,
+          exchangeRate: purchaseOrders.exchangeRate,
           purchaseOrderTotalAmount:
             sql<number>`${paymentRequests.requestedAmount} + ${paymentRequests.advancePaymentAmount} - ${paymentRequests.extraCost}`.mapWith(
               Number,
@@ -263,6 +270,7 @@ export class PaymentRequestsService {
         code: paymentRequests.code,
         poCode: purchaseOrders.code,
         supplier: getTableColumns(suppliers),
+        currency: purchaseOrders.currency,
         requestedAmount: paymentRequests.requestedAmount,
         extraCost: paymentRequests.extraCost,
         extraCostNote: paymentRequests.extraCostNote,
@@ -347,13 +355,16 @@ export class PaymentRequestsService {
       purchaseOrder,
     );
 
+    const settledLineByItemId = new Map(
+      settledAmounts.items.map((line) => [line.id, line]),
+    );
     const items = purchaseOrder.items.map((item) => {
-      const unitPrice = item.unitPrice ?? 0;
       const receivedQuotationQty = item.quotationUnit
         ? (settledAmounts.billedQuotationQuantityByItemId.get(item.id) ?? 0)
         : null;
       const receivedQty =
         settledAmounts.receivedQuantityByItemId.get(item.id) ?? 0;
+      const settledLine = settledLineByItemId.get(item.id)!;
 
       return {
         id: item.id,
@@ -365,11 +376,11 @@ export class PaymentRequestsService {
         quotationUnit: item.quotationUnit,
         orderedQuotationQty: item.quotationQuantity,
         receivedQuotationQty,
-        unitPrice,
-        lineTotal: roundDecimal(
-          (receivedQuotationQty ?? receivedQty) * unitPrice,
-          2,
-        ),
+        unitPrice: item.unitPrice ?? 0,
+        lineTotal: settledLine.lineTotal,
+        vatPercent: item.vatPercent,
+        vatAmount: settledLine.vatAmount,
+        amountWithVat: settledLine.amountWithVat,
       };
     });
 
@@ -379,11 +390,13 @@ export class PaymentRequestsService {
         ...paymentRequest,
         supplier: purchaseOrder.supplier,
         purchaseOrderTotalAmount: settledTotalOf(paymentRequest),
+        currency: purchaseOrder.currency,
+        exchangeRate: purchaseOrder.exchangeRate,
         subtotal: settledAmounts.subtotal,
         vatAmount: settledAmounts.vatAmount,
+        vatByRate: settledAmounts.vatByRate,
         advancePaymentNote: purchaseOrder.advancePaymentNote,
         purchaseOrderNote: purchaseOrder.note,
-        vatPercent: purchaseOrder.vatPercent,
         otherCost: purchaseOrder.otherCost,
         otherCostNote: purchaseOrder.otherCostNote,
         items,
@@ -540,13 +553,14 @@ export class PaymentRequestsService {
         throw new AppException(ErrorCode.E158, HttpStatus.CONFLICT);
       }
 
+      const { currency } = paymentRequest.purchaseOrder;
+      const extraCost = roundDecimal(nextExtraCost, moneyDecimals(currency));
       const settledAmounts = await this.calculateSettledAmounts(tx, {
         ...paymentRequest.purchaseOrder,
         advancePaymentAmount: paymentRequest.advancePaymentAmount,
       });
       const requestedAmount = roundDecimal(
-        settledAmounts.balanceDue + nextExtraCost,
-        2,
+        settledAmounts.balanceDue + extraCost,
       );
       if (requestedAmount < 0) {
         throw new AppException(ErrorCode.E328, HttpStatus.UNPROCESSABLE_ENTITY);
@@ -559,7 +573,7 @@ export class PaymentRequestsService {
         paymentRequestId,
         EDITABLE_PAYMENT_REQUEST_STATUSES,
         {
-          extraCost: nextExtraCost,
+          extraCost,
           extraCostNote: nextExtraCostNote,
           requestedAmount,
         },
@@ -569,7 +583,7 @@ export class PaymentRequestsService {
         paymentRequestId,
         action: PaymentRequestLogAction.EXTRA_COST_UPDATED,
         content: truncateLogContent(
-          `Cập nhật chi phí phát sinh: ${formatDecimal(nextExtraCost)} đ${nextExtraCostNote ? ` (${nextExtraCostNote})` : ''}`,
+          `Cập nhật chi phí phát sinh: ${formatDecimal(extraCost)} ${currency === Currency.VND ? 'đ' : currency}${nextExtraCostNote ? ` (${nextExtraCostNote})` : ''}`,
         ),
         performedBy: userId,
       });
@@ -824,7 +838,7 @@ export class PaymentRequestsService {
           sql<number>`coalesce(${orderedAgg.orderedQuantity}, 0)`.mapWith(
             Number,
           ),
-        vatPercent: purchaseOrders.vatPercent,
+        currency: purchaseOrders.currency,
         otherCost: purchaseOrders.otherCost,
         receivedQuantity:
           sql<number>`coalesce(${receivedAgg.receivedQuantity}, 0)`.mapWith(
@@ -851,6 +865,7 @@ export class PaymentRequestsService {
         quantity: purchaseOrderItems.quantity,
         unitPrice: purchaseOrderItems.unitPrice,
         quotationUnit: purchaseOrderItems.quotationUnit,
+        vatPercent: purchaseOrderItems.vatPercent,
       })
       .from(purchaseOrderItems)
       .where(eq(purchaseOrderItems.purchaseOrderId, purchaseOrderId));
@@ -941,10 +956,10 @@ export class PaymentRequestsService {
   /** Số tiền chốt của YCTT theo số thực nhập (PH-135): dòng PO có ĐVBG tính đơn giá × SL ĐVBG thực
    * nhập (đã trừ hàng trả NCC theo tỉ lệ), dòng còn lại đơn giá × SL thực nhập (đã trừ hàng trả NCC);
    * rồi cộng VAT, chi phí khác, trừ tạm ứng. Trả thêm SL ĐVBG thực nhập theo từng dòng để hiển thị đối chiếu. */
-  private async calculateSettledAmounts(
+  async calculateSettledAmounts(
     executor: Database | DbTransaction,
     purchaseOrder: {
-      vatPercent: number;
+      currency: Currency;
       otherCost: number;
       advancePaymentAmount: number;
       items: {
@@ -952,6 +967,7 @@ export class PaymentRequestsService {
         quantity: number;
         unitPrice: number | null;
         quotationUnit: string | null;
+        vatPercent: number;
       }[];
     },
   ) {
@@ -971,10 +987,12 @@ export class PaymentRequestsService {
     const amounts = calculatePurchaseOrderAmounts({
       ...purchaseOrder,
       items: purchaseOrder.items.map((item) => ({
+        id: item.id,
         quantity: item.quotationUnit
           ? (billedQuotationQuantityByItemId.get(item.id) ?? 0)
           : (receivedQuantityByItemId.get(item.id) ?? 0),
         unitPrice: item.unitPrice,
+        vatPercent: item.vatPercent,
       })),
     });
 
@@ -1020,6 +1038,7 @@ export class PaymentRequestsService {
       purchaseOrderId: string;
       advancePaymentAmount: number;
       balanceDue: number;
+      currency: Currency;
       userId: string;
     },
   ): Promise<void> {
@@ -1047,10 +1066,8 @@ export class PaymentRequestsService {
     }
 
     // Chi phí phát sinh (PH-131) cộng vào số đề nghị chi, không bị tạm ứng bù trừ.
-    const requestedAmount = roundDecimal(
-      input.balanceDue + existing.extraCost,
-      2,
-    );
+    const requestedAmount = roundDecimal(input.balanceDue + existing.extraCost);
+    const unit = input.currency === Currency.VND ? 'đ' : input.currency;
     if (requestedAmount < 0) {
       throw new AppException(ErrorCode.E328, HttpStatus.UNPROCESSABLE_ENTITY);
     }
@@ -1068,7 +1085,7 @@ export class PaymentRequestsService {
     await tx.insert(paymentRequestLogs).values({
       paymentRequestId: existing.id,
       action: PaymentRequestLogAction.ADVANCE_PAYMENT_UPDATED,
-      content: `Cập nhật tiền tạm ứng ${formatDecimal(input.advancePaymentAmount)} đ, còn lại phải thanh toán ${formatDecimal(requestedAmount)} đ${existing.extraCost !== 0 ? ` (đã gồm chi phí phát sinh ${formatDecimal(existing.extraCost)} đ)` : ''}`,
+      content: `Cập nhật tiền tạm ứng ${formatDecimal(input.advancePaymentAmount)} ${unit}, còn lại phải thanh toán ${formatDecimal(requestedAmount)} ${unit}${existing.extraCost !== 0 ? ` (đã gồm chi phí phát sinh ${formatDecimal(existing.extraCost)} ${unit})` : ''}`,
       performedBy: input.userId,
     });
   }

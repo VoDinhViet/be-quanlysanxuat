@@ -8,7 +8,7 @@ export class UpdatePaymentRequestExtraCostReqDto {
     min: -1_000_000_000_000,
     max: 1_000_000_000_000,
     description:
-      'Số tiền phát sinh sau khi đặt hàng (VND), âm là giảm trừ; bỏ trống coi như 0 (xoá chi phí phát sinh)',
+      'Số tiền phát sinh sau khi đặt hàng, âm là giảm trừ; bỏ trống coi như 0 (xoá chi phí phát sinh)',
   })
   readonly extraCost?: number;
 

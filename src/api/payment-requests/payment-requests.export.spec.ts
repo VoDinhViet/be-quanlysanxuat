@@ -1,4 +1,7 @@
-import { PaymentRequestStatus } from '../../database/schemas/index.js';
+import {
+  Currency,
+  PaymentRequestStatus,
+} from '../../database/schemas/index.js';
 import {
   PAYMENT_REQUEST_EXPORT_COLUMNS,
   PaymentRequestExport,
@@ -18,6 +21,7 @@ const exportedPaymentRequest = (
   paidAt: null,
   cancellationReason: null,
   supplierInvoiceNo: null,
+  currency: Currency.VND,
   isUrgent: false,
   note: null,
   creatorName: 'Người lập',
@@ -48,6 +52,7 @@ describe('PAYMENT_REQUEST_EXPORT_COLUMNS', () => {
       'Nhà cung cấp',
       'Mã NCC',
       'Số hóa đơn',
+      'Tiền tệ',
       'Giá trị thanh toán',
       'Chi phí phát sinh',
       'Lý do phát sinh',

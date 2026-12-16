@@ -54,6 +54,30 @@ export class PurchaseOrderItemResDto {
   unitPrice!: number | null;
 
   @Expose()
+  @NumberField({ description: 'Thành tiền chưa thuế' })
+  lineTotal!: number;
+
+  @Expose()
+  @NumberField({ description: 'Thuế suất VAT của dòng (%)' })
+  vatPercent!: number;
+
+  @Expose()
+  @NumberField({ description: 'Tiền VAT của dòng' })
+  vatAmount!: number;
+
+  @Expose()
+  @NumberField({ description: 'Thành tiền sau thuế' })
+  amountWithVat!: number;
+
+  @Expose()
+  @NumberFieldOptional({
+    nullable: true,
+    description:
+      'Thành tiền (chưa thuế) còn lại nếu đóng sớm PO; null khi không đóng sớm được',
+  })
+  earlyCloseAmount!: number | null;
+
+  @Expose()
   @StringFieldOptional({ nullable: true })
   note!: string | null;
 

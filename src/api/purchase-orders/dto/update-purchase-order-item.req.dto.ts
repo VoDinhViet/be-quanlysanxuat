@@ -10,6 +10,9 @@ export class UpdatePurchaseOrderItemReqDto {
   @NumberFieldOptional({ isPositive: true, description: 'Đơn giá' })
   readonly unitPrice?: number;
 
+  @NumberFieldOptional({ min: 0, max: 100, description: 'Thuế suất VAT (%)' })
+  readonly vatPercent?: number;
+
   @NumberFieldOptional({
     isPositive: true,
     description: 'SL báo giá theo ĐVBG; chỉ dòng PO có ĐVBG mới sửa được',

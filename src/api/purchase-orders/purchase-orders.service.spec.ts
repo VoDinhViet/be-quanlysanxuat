@@ -5,6 +5,7 @@ import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  Currency,
   PaymentTerm,
   PurchaseOrderStatus,
   PurchaseQuotationStatus,
@@ -43,6 +44,7 @@ const storedLine = (overrides: Partial<StoredLine> = {}) => ({
   unitPrice: 1000 as number | null,
   quotationUnit: null,
   quotationQuantity: null as number | null,
+  vatPercent: 10,
   quantityAdjustmentReason: null,
   note: null,
   purchaseRequestItem: {
@@ -61,7 +63,8 @@ const storedPurchaseOrder = (overrides: Record<string, unknown> = {}) => ({
   quotationId: 'quotation-id',
   quotation: { id: 'quotation-id', status: PurchaseQuotationStatus.APPROVED },
   closedAt: null,
-  vatPercent: 10,
+  currency: Currency.VND,
+  exchangeRate: 1,
   otherCost: 500,
   advancePaymentAmount: 2000,
   items: [storedLine()],
@@ -79,6 +82,7 @@ describe('PurchaseOrdersService reads and edits', () => {
     query: Record<string, Record<string, Mock>>;
     select: Mock;
     update: Mock;
+    transaction: Mock;
   };
   let updatedValues: Mock;
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
@@ -116,6 +120,7 @@ describe('PurchaseOrdersService reads and edits', () => {
       },
       select: selectBlockers,
       update: vi.fn(() => ({ set: updatedValues })),
+      transaction: vi.fn((run: (tx: unknown) => unknown) => run(mockDb)),
     };
     receivedByLine.mockResolvedValue(new Map());
     onHandByItem.mockResolvedValue(new Map());
@@ -124,7 +129,14 @@ describe('PurchaseOrdersService reads and edits', () => {
       providers: [
         PurchaseOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: PaymentRequestsService, useValue: {} },
+        {
+          provide: PaymentRequestsService,
+          useValue: {
+            calculateSettledAmounts: vi
+              .fn()
+              .mockResolvedValue({ items: [], totalAmount: 0 }),
+          },
+        },
       ],
     }).compile();
     service = moduleRef.get(PurchaseOrdersService);
@@ -170,7 +182,6 @@ describe('PurchaseOrdersService reads and edits', () => {
       findPurchaseOrder.mockResolvedValue(
         storedPurchaseOrder({
           items: [storedLine({ unitPrice: null })],
-          vatPercent: 0,
           otherCost: 0,
           advancePaymentAmount: 0,
         }),
@@ -405,11 +416,11 @@ describe('PurchaseOrdersService reads and edits', () => {
       findPurchaseOrder.mockResolvedValue({
         id: purchaseOrderId,
         status: PurchaseOrderStatus.PENDING_CONFIRMATION,
+        currency: Currency.VND,
       });
       const body = {
         assignedUserId: 'assignee-id',
         paymentTerm: PaymentTerm.NET_90,
-        vatPercent: 8,
         otherCost: 1500,
       };
 
@@ -454,6 +465,7 @@ describe('PurchaseOrdersService reads and edits', () => {
       findPurchaseOrderItem.mockResolvedValue({
         id: purchaseOrderItemId,
         quotationUnit: null,
+        purchaseOrder: { currency: Currency.VND },
       });
     });
 
@@ -533,6 +545,7 @@ describe('PurchaseOrdersService reads and edits', () => {
       findPurchaseOrderItem.mockResolvedValue({
         id: purchaseOrderItemId,
         quotationUnit: 'Thùng',
+        purchaseOrder: { currency: Currency.VND },
       });
 
       await service.updatePurchaseOrderItem(

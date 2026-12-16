@@ -22,6 +22,7 @@ import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-reque
 import { GetPaymentRequestValueSummaryReqDto } from './dto/get-payment-request-value-summary.req.dto.js';
 import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto.js';
 import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto.js';
+import { toVndSql } from '../orders/orders.query.js';
 
 // PAID và CANCELLED đã xong nên không bao giờ "quá hạn"
 const UNPAID_OPEN_STATUSES: PaymentRequestStatus[] = [
@@ -45,6 +46,7 @@ export class PaymentRequestsSummaryService {
         dueDate: asText(paymentRequests.dueDate),
         daysOverdue: daysSince(paymentRequests.dueDate),
         requestedAmount: asNumber(paymentRequests.requestedAmount),
+        currency: purchaseOrders.currency,
       })
       .from(paymentRequests)
       .innerJoin(
@@ -65,7 +67,8 @@ export class PaymentRequestsSummaryService {
   getValueSummary(
     reqDto: GetPaymentRequestValueSummaryReqDto,
   ): Promise<PaymentRequestValueSummaryResDto[]> {
-    const totalValue = sql<number>`sum(${paymentRequests.requestedAmount})::float8`;
+    // Gộp nhiều phiếu khác tiền tệ nên quy từng phiếu về VND rồi mới cộng.
+    const totalValue = sql<number>`sum(${toVndSql(paymentRequests.requestedAmount, purchaseOrders.exchangeRate)})::float8`;
 
     return this.db
       .select({
@@ -74,6 +77,10 @@ export class PaymentRequestsSummaryService {
         totalValue,
       })
       .from(paymentRequests)
+      .innerJoin(
+        purchaseOrders,
+        eq(purchaseOrders.id, paymentRequests.purchaseOrderId),
+      )
       .where(
         and(
           ...dateRangeAndStatusConditions(

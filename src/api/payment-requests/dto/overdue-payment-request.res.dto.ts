@@ -1,6 +1,8 @@
 import { Exclude, Expose } from 'class-transformer';
 
+import { Currency } from '../../../database/schemas/index.js';
 import {
+  EnumField,
   NumberField,
   StringField,
   UUIDField,
@@ -31,4 +33,8 @@ export class OverduePaymentRequestResDto {
   @Expose()
   @NumberField({ description: 'Số tiền yêu cầu thanh toán' })
   requestedAmount!: number;
+
+  @Expose()
+  @EnumField(() => Currency, { description: 'Tiền tệ của số đề nghị' })
+  currency!: Currency;
 }
