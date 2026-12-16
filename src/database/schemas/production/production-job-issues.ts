@@ -62,7 +62,7 @@ export const productionJobIssues = pgTable(
       .notNull()
       .references(() => productionJobUnits.id, { onDelete: 'restrict' }),
     imageFileId: uuid('image_file_id').references(() => files.id, {
-      onDelete: 'set null',
+      onDelete: 'restrict',
     }),
     unitQty: numeric('unit_qty', { precision: 18, scale: 6, mode: 'number' }),
     requiredQty: numeric('required_qty', {

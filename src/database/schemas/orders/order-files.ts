@@ -17,7 +17,7 @@ export const orderFiles = pgTable(
       .references(() => orders.id, { onDelete: 'cascade' }),
     fileId: uuid('file_id')
       .notNull()
-      .references(() => files.id, { onDelete: 'cascade' }),
+      .references(() => files.id, { onDelete: 'restrict' }),
     ...createdAtColumn,
   },
   (table) => [

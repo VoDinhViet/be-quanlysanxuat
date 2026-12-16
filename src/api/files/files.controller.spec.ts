@@ -1,4 +1,5 @@
 import type { StoredUpload } from '@nestjs/storage';
+import { GUARDS_METADATA } from '@nestjs/common/constants.js';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -11,6 +12,7 @@ import { DraftFilesReqDto } from './dto/draft-files.req.dto.js';
 import { UploadFileReqDto } from './dto/upload-file.req.dto.js';
 import { FilesController } from './files.controller.js';
 import { FilesService } from './files.service.js';
+import { UploadTicketGuard } from './upload-ticket.guard.js';
 
 const fileId = '3f2b8c1e-5a47-4d0e-9b1c-6a7d2f4e8c10';
 
@@ -24,6 +26,7 @@ describe('FilesController', () => {
 
   beforeEach(async () => {
     filesService = {
+      createUploadTicket: vi.fn(),
       upload: vi.fn(),
       holdDraftFiles: vi.fn(),
       releaseDraftFiles: vi.fn(),
@@ -33,7 +36,10 @@ describe('FilesController', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [FilesController],
       providers: [{ provide: FilesService, useValue: filesService }],
-    }).compile();
+    })
+      .overrideGuard(UploadTicketGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     controller = moduleRef.get(FilesController);
   });
 
@@ -93,8 +99,19 @@ describe('FilesController', () => {
     );
   });
 
+  it('authenticates the upload by its ticket instead of a JWT', () => {
+    const handler: keyof FilesController = 'uploadFile';
+
+    expect(
+      Reflect.getMetadata(IS_PUBLIC_KEY, FilesController.prototype[handler]),
+    ).toBe(true);
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, FilesController.prototype[handler]),
+    ).toEqual([UploadTicketGuard]);
+  });
+
   describe.each([
-    'uploadFile',
+    'createUploadTicket',
     'holdDraftFiles',
     'releaseDraftFiles',
     'getFile',

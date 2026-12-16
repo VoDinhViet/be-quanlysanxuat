@@ -21,7 +21,8 @@ r2:qlsx-bk/                          (VPS: /var/backups/quanlysanxuat/ cho phầ
 - **DB** và **files** độc lập nhau. Khôi phục cái nào chỉ cần cái đó.
 - `files/` là kho cộng dồn: mọi file từng tải lên đều ở đó, nên bản `.dump` cũ hay mới đều tìm đủ ảnh.
 - Trên đĩa VPS ảnh nằm ở `/var/lib/quanlysanxuat/uploads` (cùng cấu trúc `YYYY/MM/DD/<uuid>.<ext>`), không có bản nén riêng.
-- Chạy lúc 02:00 mỗi ngày (cron `/etc/cron.d/qlsx-backup`), log ở `/var/log/qlsx-backup.log`.
+- Backup đầy đủ chạy lúc 02:00 mỗi ngày, riêng file tải lên được đẩy thêm mỗi giờ (cron `/etc/cron.d/qlsx-backup`),
+  log ở `/var/log/qlsx-backup.log`.
 
 **Không có trong backup:** file bí mật `.env.production`, `.env` và `zalo.env` trên VPS (mật khẩu DB, JWT secret, token bot Zalo...). Hãy cất bản sao
 trong trình quản lý mật khẩu. Mất chúng thì dựng lại được hệ thống nhưng phải tạo bí mật mới (mọi người dùng bị đăng xuất).
@@ -91,8 +92,12 @@ Thủ công: `rclone copy r2:qlsx-bk/files /var/lib/quanlysanxuat/uploads && cho
    ```
    Bản `db --r2` cần app image kéo được từ GHCR: `docker login ghcr.io` bằng token đọc package nếu image còn private.
 6. Dựng lại proxy HTTPS (`deploy/proxy/` vào `/opt/qlsx-proxy`), FE (`/opt/qlsx-web`, CI tự deploy lại khi push)
-   và cron backup: `/etc/cron.d/qlsx-backup`
-   `0 2 * * * root /opt/quanlysanxuat/backup.sh >> /var/log/qlsx-backup.log 2>&1`.
+   và cron backup: `/etc/cron.d/qlsx-backup` gồm hai dòng
+
+   ```cron
+   0 2 * * * root /opt/quanlysanxuat/backup.sh >> /var/log/qlsx-backup.log 2>&1
+   30 * * * * root /opt/quanlysanxuat/backup.sh files >> /var/log/qlsx-backup.log 2>&1
+   ```
 7. Kiểm tra: `curl http://127.0.0.1:8003/health`, mở web đăng nhập thử, mở một ảnh cũ.
 
 ## 4. Nhờ AI khôi phục

@@ -52,7 +52,7 @@ export const users = pgTable(
     avatarFileId: uuid('avatar_file_id').references(
       (): AnyPgColumn => files.id,
       {
-        onDelete: 'set null',
+        onDelete: 'restrict',
       },
     ),
     departmentId: uuid('department_id')

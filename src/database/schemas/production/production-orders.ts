@@ -94,7 +94,7 @@ export const productionOrders = pgTable(
     }),
     approvedAt: timestamp('approved_at'),
     signedFileId: uuid('signed_file_id').references(() => files.id, {
-      onDelete: 'set null',
+      onDelete: 'restrict',
     }),
     // Ghi chú của chính LSX — khác `orders.note` (ghi chú đơn hàng gốc), hai cột độc lập.
     note: varchar('note', { length: 1000 }),

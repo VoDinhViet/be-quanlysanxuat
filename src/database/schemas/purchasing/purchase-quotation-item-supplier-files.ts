@@ -20,7 +20,7 @@ export const purchaseQuotationItemSupplierFiles = pgTable(
       }),
     fileId: uuid('file_id')
       .notNull()
-      .references(() => files.id, { onDelete: 'cascade' }),
+      .references(() => files.id, { onDelete: 'restrict' }),
   },
   (table) => [
     index('idx_purchase_quotation_item_supplier_files_supplier_id').on(

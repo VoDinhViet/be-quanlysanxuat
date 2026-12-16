@@ -1,3 +1,4 @@
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { StorageDisk, type StoredUpload } from '@nestjs/storage';
@@ -140,6 +141,7 @@ describe('FilesService', () => {
         { provide: DRIZZLE, useValue: mockDb },
         { provide: StorageDisk, useValue: disk },
         { provide: PermissionsService, useValue: permissionsService },
+        { provide: CACHE_MANAGER, useValue: { set: vi.fn() } },
         {
           provide: ConfigService,
           useValue: { getOrThrow: vi.fn((key: string) => configValues[key]) },
@@ -212,14 +214,24 @@ describe('FilesService', () => {
       expect(mockDb.insert).toHaveBeenCalledTimes(1);
     });
 
-    it('caps an EVIDENCE upload by the document size', async () => {
+    it('caps an EVIDENCE document by the document size and an image by the image size', async () => {
       await upload(
-        storedUpload({ size: MAX_IMAGE_SIZE + 1 }),
+        storedUpload({ size: MAX_IMAGE_SIZE + 1, contentType: PDF }),
         UploadType.IQC_EVIDENCE,
+      );
+      expect(mockDb.insert).toHaveBeenCalledTimes(1);
+
+      await expectAppException(
+        upload(
+          storedUpload({ size: MAX_DOCUMENT_SIZE + 1, contentType: PDF }),
+          UploadType.IQC_EVIDENCE,
+        ),
+        ErrorCode.E017,
+        HttpStatus.PAYLOAD_TOO_LARGE,
       );
       await expectAppException(
         upload(
-          storedUpload({ size: MAX_DOCUMENT_SIZE + 1 }),
+          storedUpload({ size: MAX_IMAGE_SIZE + 1 }),
           UploadType.IQC_EVIDENCE,
         ),
         ErrorCode.E017,
@@ -408,6 +420,7 @@ describe('FilesService', () => {
       expect(disk.get).toHaveBeenCalledWith(storedUpload().key);
       expect(insertValues).toHaveBeenCalledWith({
         storageKey: storedUpload().key,
+        thumbnailStorageKey: null,
         originalName: 'anh.png',
         mimetype: PDF,
         size: bytes.length,
@@ -456,6 +469,7 @@ describe('FilesService', () => {
           'mimetype',
           'originalName',
           'size',
+          'thumbnailUrl',
           'type',
           'url',
         ].sort(),

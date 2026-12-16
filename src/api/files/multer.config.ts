@@ -1,7 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { uploadToDisk } from '@nestjs/storage';
-import { randomUUID } from 'crypto';
 import type { Request } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 
@@ -10,6 +9,7 @@ import type { UploadConfig } from '../../config/upload-config.type.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { FileKind } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
+import { buildStorageKey } from './storage-key.js';
 import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
 
 /**
@@ -31,16 +31,6 @@ import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
 const { maxImageSize, maxDocumentSize } = uploadConfig() as UploadConfig;
 
 const acceptedFileTypes = FILE_TYPES_BY_KIND[FileKind.EVIDENCE];
-
-/** `YYYY/MM/DD/<uuid>.<ext>`: thư mục theo ngày giữ mỗi thư mục nhỏ và backup theo ngày được. */
-function buildStorageKey(extension: string): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-
-  return `${year}/${month}/${day}/${randomUUID()}.${extension}`;
-}
 
 export const multerOptions: MulterOptions = {
   storage: uploadToDisk({

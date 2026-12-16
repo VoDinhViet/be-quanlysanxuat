@@ -14,17 +14,17 @@ describe('FilesCleanupService', () => {
   let service: FilesCleanupService;
   let disk: { delete: Mock };
   let findOrphans: Mock;
-  let deleteWhere: Mock;
-  let mockDb: { delete: Mock; query: { files: { findMany: Mock } } };
+  let returning: Mock;
+  let mockDb: { delete: Mock; select: Mock };
   let getOrThrow: Mock;
 
   beforeEach(async () => {
     disk = { delete: vi.fn().mockResolvedValue(undefined) };
     findOrphans = vi.fn().mockResolvedValue([]);
-    deleteWhere = vi.fn().mockResolvedValue(undefined);
+    returning = vi.fn().mockResolvedValue([]);
     mockDb = {
-      delete: vi.fn(() => ({ where: deleteWhere })),
-      query: { files: { findMany: findOrphans } },
+      delete: vi.fn(() => ({ where: vi.fn(() => ({ returning })) })),
+      select: vi.fn(() => ({ from: vi.fn(() => ({ where: findOrphans })) })),
     };
     getOrThrow = vi.fn(() => ORPHAN_TTL_SECONDS);
 
@@ -63,37 +63,51 @@ describe('FilesCleanupService', () => {
     expect(mockDb.delete).not.toHaveBeenCalled();
   });
 
-  it('deletes the bytes of every orphan, then all rows in one statement', async () => {
-    findOrphans.mockResolvedValue([
-      { id: 'file-1', storageKey: '2026/11/29/a.png' },
-      { id: 'file-2', storageKey: '2026/11/29/b.pdf' },
-    ]);
+  it('deletes each row before its bytes, thumbnail included', async () => {
+    findOrphans.mockResolvedValue([{ id: 'file-1' }, { id: 'file-2' }]);
+    returning
+      .mockResolvedValueOnce([
+        {
+          storageKey: '2026/11/29/a.png',
+          thumbnailStorageKey: '2026/11/29/a.webp',
+        },
+      ])
+      .mockResolvedValueOnce([
+        { storageKey: '2026/11/29/b.pdf', thumbnailStorageKey: null },
+      ]);
 
     await service.sweepOrphans();
 
     expect(disk.delete.mock.calls).toEqual([
       ['2026/11/29/a.png'],
+      ['2026/11/29/a.webp'],
       ['2026/11/29/b.pdf'],
     ]);
-    expect(mockDb.delete).toHaveBeenCalledTimes(1);
-    expect(deleteWhere).toHaveBeenCalledTimes(1);
-    expect(Math.max(...disk.delete.mock.invocationCallOrder)).toBeLessThan(
-      deleteWhere.mock.invocationCallOrder[0],
+    expect(returning.mock.invocationCallOrder[0]).toBeLessThan(
+      disk.delete.mock.invocationCallOrder[0],
     );
   });
 
-  it('keeps the rows when removing bytes fails, so the next sweep retries', async () => {
-    findOrphans.mockResolvedValue([
-      { id: 'file-1', storageKey: '2026/11/29/a.png' },
-      { id: 'file-2', storageKey: '2026/11/29/b.pdf' },
-    ]);
-    disk.delete
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error('disk error'));
+  it('keeps the bytes of a file linked after the lookup', async () => {
+    findOrphans.mockResolvedValue([{ id: 'file-1' }]);
+    returning.mockResolvedValueOnce([]);
 
-    await expect(service.sweepOrphans()).rejects.toThrow('disk error');
+    await service.sweepOrphans();
 
-    expect(mockDb.delete).not.toHaveBeenCalled();
+    expect(disk.delete).not.toHaveBeenCalled();
+  });
+
+  it('keeps the bytes of a file the database refuses to delete and goes on', async () => {
+    findOrphans.mockResolvedValue([{ id: 'file-1' }, { id: 'file-2' }]);
+    returning
+      .mockRejectedValueOnce(new Error('violates foreign key constraint'))
+      .mockResolvedValueOnce([
+        { storageKey: '2026/11/29/b.pdf', thumbnailStorageKey: null },
+      ]);
+
+    await service.sweepOrphans();
+
+    expect(disk.delete.mock.calls).toEqual([['2026/11/29/b.pdf']]);
   });
 
   it('reports a failed orphan lookup without deleting anything', async () => {

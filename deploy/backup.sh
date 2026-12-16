@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Backup hằng đêm trên VPS. Cron: /etc/cron.d/qlsx-backup. Khôi phục: deploy/restore.sh, hướng dẫn: deploy/RESTORE.md.
+# Backup trên VPS. Cron: /etc/cron.d/qlsx-backup. Khôi phục: deploy/restore.sh, hướng dẫn: deploy/RESTORE.md.
+#
+#   backup.sh         hằng đêm: dump DB, đẩy DB và uploads lên R2
+#   backup.sh files   mỗi giờ: chỉ đẩy file mới trong uploads lên R2
 #
 # Hai nhánh tách riêng, giống nhau ở VPS và R2:
 #
@@ -24,11 +27,27 @@ R2_DEST="${R2_DEST:-r2:qlsx-bk}"
 cd "$APP_DIR"
 umask 077
 
+# File tạm của upload đang ghi dở, không phải ảnh đã lưu.
+UPLOAD_EXCLUDE='.nest-storage/tmp/**'
+
 # Báo Zalo qua notify-zalo.sh (cài cùng thư mục). Chưa cài hoặc gửi lỗi thì bỏ qua, không làm hỏng backup.
 notify() { [[ -f "$APP_DIR/notify-zalo.sh" ]] && bash "$APP_DIR/notify-zalo.sh" --report "$@" || true; }
 
 # `du -h` in "120M"; tin Zalo đọc "120 MB" cho người không rành kỹ thuật.
 human_size() { du -h "$1" | cut -f1 | sed 's/\([KMGT]\)$/ \1B/'; }
+
+# Ổ đĩa VPS hỏng thì chỉ mất ảnh tải lên trong giờ gần nhất, không phải cả ngày. Khoá riêng để lượt này
+# và bản backup đêm không chặn nhau (`rclone copy` chạy song song an toàn).
+if [[ "${1:-}" == "files" ]]; then
+  exec 8>/var/lock/qlsx-backup-files.lock
+  flock -n 8 || exit 0
+  if ! RCLONE_CONFIG="$RCLONE_CONFIG" rclone copy "$DATA_DIR/uploads" "$R2_DEST/files" --exclude "$UPLOAD_EXCLUDE"; then
+    notify "❌ ĐẨY ẢNH LÊN R2 THẤT BẠI" \
+      "Cần làm: xem log /var/log/qlsx-backup.log trên máy chủ rồi chạy lại backup.sh files"
+    exit 1
+  fi
+  exit 0
+fi
 
 exec 9>/var/lock/qlsx-backup.lock
 flock -n 9 || {
@@ -118,7 +137,7 @@ if command -v rclone > /dev/null && [[ -f "$RCLONE_CONFIG" ]] && RCLONE_CONFIG="
 
   step="đẩy file uploads lên R2"
   echo "==> Đẩy file mới trong uploads lên $R2_DEST/files"
-  rclone copy "$DATA_DIR/uploads" "$R2_DEST/files"
+  rclone copy "$DATA_DIR/uploads" "$R2_DEST/files" --exclude "$UPLOAD_EXCLUDE"
 
   # Hướng dẫn khôi phục nằm ngay trong kho backup, VPS và repo mất hết vẫn đọc được.
   step="đẩy RESTORE.md lên R2"

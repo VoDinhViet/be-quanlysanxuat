@@ -69,7 +69,7 @@ export const items = pgTable(
     name: varchar('name', { length: 255 }).notNull(),
     type: itemTypeEnum('type').notNull().default(ItemType.FG),
     imageFileId: uuid('image_file_id').references(() => files.id, {
-      onDelete: 'set null',
+      onDelete: 'restrict',
     }),
     // Self-referencing forward reference — needs the explicit `AnyPgColumn` return type to break
     // TypeScript's circular inference within the same table. Lineage only ("Sao chép từ"); a clone

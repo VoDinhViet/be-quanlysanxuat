@@ -14,6 +14,7 @@ import compression from 'compression';
 import helmet from 'helmet';
 import type { Server } from 'http';
 import { FILE_CONTENT_ROUTES } from './api/files/file-content.controller.js';
+import { UPLOAD_TICKET_HEADER } from './api/files/upload-ticket.guard.js';
 import { AppModule } from './app.module.js';
 import { Environment } from './constants/app.constant.js';
 import { AllConfigType } from './config/config.type.js';
@@ -39,7 +40,12 @@ async function bootstrap(): Promise<void> {
   app.enableCors({
     origin: configService.getOrThrow('app.corsOrigin', { infer: true }),
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    allowedHeaders: 'Content-Type, Accept, Authorization',
+    allowedHeaders: [
+      'Content-Type',
+      'Accept',
+      'Authorization',
+      UPLOAD_TICKET_HEADER,
+    ],
     credentials: true,
   });
 

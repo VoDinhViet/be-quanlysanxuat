@@ -771,6 +771,8 @@ export enum ErrorCode {
   E354 = 'iqc_inspection.error.already_completed',
   // `PATCH /customers/:customerId` bỏ người liên hệ đang được đơn hàng trỏ tới.
   E355 = 'customer.error.contact_in_use',
+  // `POST /files`: phiếu tải file thiếu, sai, hết hạn, khác `?type=` đã xin, hoặc phiên đã đóng.
+  E356 = 'upload.error.ticket_invalid',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

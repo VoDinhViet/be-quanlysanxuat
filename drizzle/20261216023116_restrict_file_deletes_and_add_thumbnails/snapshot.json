@@ -1,0 +1,696 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f8cd320a-9cfd-4498-bb5f-a38032d7e808",
+  "prevIds": [
+    "6a85ba79-d4d8-4242-a074-78061d6559c4"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|fk|public.users.users_avatar_file_id_files_id_fk",
+        "n|fk|public.users.users_avatar_file_id_files_id_fk",
+        "n|con|public.users.users_avatar_file_id_files_id_fk",
+        "s|fk|public.users.users_avatar_file_id_files_id_fkey",
+        "n|fk|public.users.users_avatar_file_id_files_id_fkey",
+        "n|con|public.users.users_avatar_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "e|col|public.users.avatar_file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_image_file_id_files_id_fk",
+        "n|fk|public.bom_items.bom_items_image_file_id_files_id_fk",
+        "n|con|public.bom_items.bom_items_image_file_id_files_id_fk",
+        "s|fk|public.bom_items.bom_items_image_file_id_files_id_fkey",
+        "n|fk|public.bom_items.bom_items_image_file_id_files_id_fkey",
+        "n|con|public.bom_items.bom_items_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "e|col|public.bom_items.image_file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_files"
+      ],
+      "writes": [
+        "s|fk|public.item_files.item_files_file_id_files_id_fk",
+        "n|fk|public.item_files.item_files_file_id_files_id_fk",
+        "n|con|public.item_files.item_files_file_id_files_id_fk",
+        "s|fk|public.item_files.item_files_file_id_files_id_fkey",
+        "n|fk|public.item_files.item_files_file_id_files_id_fkey",
+        "n|con|public.item_files.item_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.item_files",
+        "n|sch|public",
+        "e|col|public.item_files.file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_image_file_id_files_id_fk",
+        "n|fk|public.items.items_image_file_id_files_id_fk",
+        "n|con|public.items.items_image_file_id_files_id_fk",
+        "s|fk|public.items.items_image_file_id_files_id_fkey",
+        "n|fk|public.items.items_image_file_id_files_id_fkey",
+        "n|con|public.items.items_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "e|col|public.items.image_file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_files"
+      ],
+      "writes": [
+        "s|fk|public.order_files.order_files_file_id_files_id_fk",
+        "n|fk|public.order_files.order_files_file_id_files_id_fk",
+        "n|con|public.order_files.order_files_file_id_files_id_fk",
+        "s|fk|public.order_files.order_files_file_id_files_id_fkey",
+        "n|fk|public.order_files.order_files_file_id_files_id_fkey",
+        "n|con|public.order_files.order_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order_files",
+        "n|sch|public",
+        "e|col|public.order_files.file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fk",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fk",
+        "n|con|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fk",
+        "s|fk|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fkey",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fkey",
+        "n|con|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.image_file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fk",
+        "n|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fk",
+        "n|con|public.production_job_issues.production_job_issues_image_file_id_files_id_fk",
+        "s|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fkey",
+        "n|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fkey",
+        "n|con|public.production_job_issues.production_job_issues_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "e|col|public.production_job_issues.image_file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_signed_file_id_files_id_fk",
+        "n|fk|public.production_orders.production_orders_signed_file_id_files_id_fk",
+        "n|con|public.production_orders.production_orders_signed_file_id_files_id_fk",
+        "s|fk|public.production_orders.production_orders_signed_file_id_files_id_fkey",
+        "n|fk|public.production_orders.production_orders_signed_file_id_files_id_fkey",
+        "n|con|public.production_orders.production_orders_signed_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "e|col|public.production_orders.signed_file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_quotation_item_supplier_files"
+      ],
+      "writes": [
+        "s|fk|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fk",
+        "n|fk|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fk",
+        "n|con|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fk",
+        "s|fk|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fkey",
+        "n|fk|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fkey",
+        "n|con|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_supplier_files",
+        "n|sch|public",
+        "e|col|public.purchase_quotation_item_supplier_files.file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_files"
+      ],
+      "writes": [
+        "s|fk|public.supplier_files.supplier_files_file_id_files_id_fk",
+        "n|fk|public.supplier_files.supplier_files_file_id_files_id_fk",
+        "n|con|public.supplier_files.supplier_files_file_id_files_id_fk",
+        "s|fk|public.supplier_files.supplier_files_file_id_files_id_fkey",
+        "n|fk|public.supplier_files.supplier_files_file_id_files_id_fkey",
+        "n|con|public.supplier_files.supplier_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_files",
+        "n|sch|public",
+        "e|col|public.supplier_files.file_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|fk|public.suppliers.suppliers_logo_file_id_files_id_fk",
+        "n|fk|public.suppliers.suppliers_logo_file_id_files_id_fk",
+        "n|con|public.suppliers.suppliers_logo_file_id_files_id_fk",
+        "s|fk|public.suppliers.suppliers_logo_file_id_files_id_fkey",
+        "n|fk|public.suppliers.suppliers_logo_file_id_files_id_fkey",
+        "n|con|public.suppliers.suppliers_logo_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "e|col|public.suppliers.logo_file_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "files",
+        "thumbnail_storage_key"
+      ],
+      "writes": [
+        "s|col|public.files.thumbnail_storage_key",
+        "n|col|public.files.thumbnail_storage_key",
+        "e|col|public.files.thumbnail_storage_key"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|fk|public.users.users_avatar_file_id_files_id_fkey",
+        "n|fk|public.users.users_avatar_file_id_files_id_fkey",
+        "e|fk|public.users.users_avatar_file_id_files_id_fkey",
+        "n|con|public.users.users_avatar_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.users.avatar_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "8add2f8aa04c9992"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|fk|public.suppliers.suppliers_logo_file_id_files_id_fkey",
+        "n|fk|public.suppliers.suppliers_logo_file_id_files_id_fkey",
+        "e|fk|public.suppliers.suppliers_logo_file_id_files_id_fkey",
+        "n|con|public.suppliers.suppliers_logo_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.suppliers.logo_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "64596273098c1f5c"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_image_file_id_files_id_fkey",
+        "n|fk|public.items.items_image_file_id_files_id_fkey",
+        "e|fk|public.items.items_image_file_id_files_id_fkey",
+        "n|con|public.items.items_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.items.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "1f156d35e6c7f9b2"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_issues"
+      ],
+      "writes": [
+        "s|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fkey",
+        "n|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fkey",
+        "e|fk|public.production_job_issues.production_job_issues_image_file_id_files_id_fkey",
+        "n|con|public.production_job_issues.production_job_issues_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.production_job_issues.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "bbe76fb858e3768d"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|fk|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fkey",
+        "n|fk|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fkey",
+        "e|fk|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fkey",
+        "n|con|public.production_job_bom_items.production_job_bom_items_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "96a0cf0e0646e915"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_files"
+      ],
+      "writes": [
+        "s|fk|public.supplier_files.supplier_files_file_id_files_id_fkey",
+        "n|fk|public.supplier_files.supplier_files_file_id_files_id_fkey",
+        "e|fk|public.supplier_files.supplier_files_file_id_files_id_fkey",
+        "n|con|public.supplier_files.supplier_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_files",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.supplier_files.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "7b0189cb67870248"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_files"
+      ],
+      "writes": [
+        "s|fk|public.order_files.order_files_file_id_files_id_fkey",
+        "n|fk|public.order_files.order_files_file_id_files_id_fkey",
+        "e|fk|public.order_files.order_files_file_id_files_id_fkey",
+        "n|con|public.order_files.order_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order_files",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.order_files.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "9d41d2552c8af8fa"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_files"
+      ],
+      "writes": [
+        "s|fk|public.item_files.item_files_file_id_files_id_fkey",
+        "n|fk|public.item_files.item_files_file_id_files_id_fkey",
+        "e|fk|public.item_files.item_files_file_id_files_id_fkey",
+        "n|con|public.item_files.item_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.item_files",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.item_files.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "385f4c1f46b9f907"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bom_items"
+      ],
+      "writes": [
+        "s|fk|public.bom_items.bom_items_image_file_id_files_id_fkey",
+        "n|fk|public.bom_items.bom_items_image_file_id_files_id_fkey",
+        "e|fk|public.bom_items.bom_items_image_file_id_files_id_fkey",
+        "n|con|public.bom_items.bom_items_image_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.bom_items.image_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "428cab6c135b6fe6"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|fk|public.production_orders.production_orders_signed_file_id_files_id_fkey",
+        "n|fk|public.production_orders.production_orders_signed_file_id_files_id_fkey",
+        "e|fk|public.production_orders.production_orders_signed_file_id_files_id_fkey",
+        "n|con|public.production_orders.production_orders_signed_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.production_orders.signed_file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "c9ce756e23d07efc"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_quotation_item_supplier_files"
+      ],
+      "writes": [
+        "s|fk|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fkey",
+        "n|fk|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fkey",
+        "e|fk|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fkey",
+        "n|con|public.purchase_quotation_item_supplier_files.purchase_quotation_item_supplier_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_supplier_files",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_item_supplier_files.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ],
+      "sqlHash": "e8432a472e661928"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"users\",\"users_avatar_file_id_files_id_fk\"]",
+      "set": {
+        "name": "users_avatar_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"bom_items\",\"bom_items_image_file_id_files_id_fk\"]",
+      "set": {
+        "name": "bom_items_image_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"item_files\",\"item_files_file_id_files_id_fk\"]",
+      "set": {
+        "name": "item_files_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"items\",\"items_image_file_id_files_id_fk\"]",
+      "set": {
+        "name": "items_image_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"order_files\",\"order_files_file_id_files_id_fk\"]",
+      "set": {
+        "name": "order_files_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"production_job_bom_items\",\"production_job_bom_items_image_file_id_files_id_fk\"]",
+      "set": {
+        "name": "production_job_bom_items_image_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"production_job_issues\",\"production_job_issues_image_file_id_files_id_fk\"]",
+      "set": {
+        "name": "production_job_issues_image_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"production_orders\",\"production_orders_signed_file_id_files_id_fk\"]",
+      "set": {
+        "name": "production_orders_signed_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"purchase_quotation_item_supplier_files\",\"purchase_quotation_item_supplier_files_file_id_files_id_fk\"]",
+      "set": {
+        "name": "purchase_quotation_item_supplier_files_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"supplier_files\",\"supplier_files_file_id_files_id_fk\"]",
+      "set": {
+        "name": "supplier_files_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_logo_file_id_files_id_fk\"]",
+      "set": {
+        "name": "suppliers_logo_file_id_files_id_fkey"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "files",
+        "name": "thumbnail_storage_key",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"users\",\"users_avatar_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_logo_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"items\",\"items_image_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"production_job_issues\",\"production_job_issues_image_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"production_job_bom_items\",\"production_job_bom_items_image_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"supplier_files\",\"supplier_files_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"order_files\",\"order_files_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"item_files\",\"item_files_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"bom_items\",\"bom_items_image_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"production_orders\",\"production_orders_signed_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"purchase_quotation_item_supplier_files\",\"purchase_quotation_item_supplier_files_file_id_files_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    }
+  ]
+}

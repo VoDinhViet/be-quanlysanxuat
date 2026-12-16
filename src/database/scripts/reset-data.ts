@@ -204,6 +204,12 @@ async function main() {
         );
       }
 
+      // FK tới `files` là `restrict`: gỡ tham chiếu ở các bảng được giữ trước khi xoá `files`.
+      await tx`UPDATE users SET avatar_file_id = NULL`;
+      await tx`UPDATE items SET image_file_id = NULL`;
+      await tx`UPDATE suppliers SET logo_file_id = NULL`;
+      await tx`DELETE FROM item_files`;
+      await tx`DELETE FROM supplier_files`;
       await tx`DELETE FROM files`;
       await tx`DELETE FROM credentials WHERE id <> ${admin.credentialId}`;
       await tx`DELETE FROM users WHERE id <> ${admin.userId}`;

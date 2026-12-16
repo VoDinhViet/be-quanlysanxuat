@@ -1,7 +1,9 @@
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { Cache } from 'cache-manager';
 import { plainToInstance } from 'class-transformer';
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { StorageDisk, type StoredUpload } from '@nestjs/storage';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
@@ -11,17 +13,20 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
 import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
-import {
-  files,
-  FileKind,
-  FileSelect,
-  UploadType,
-} from '../../database/schemas/index.js';
+import { files, FileSelect, UploadType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
+import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { FileResDto } from './dto/file.res.dto.js';
 import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
+import { UploadTicketResDto } from './dto/upload-ticket.res.dto.js';
+import { hasThumbnail, writeThumbnail } from './file-thumbnail.js';
 import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
+import {
+  UPLOAD_TICKET_TTL_MS,
+  uploadTicketCacheKey,
+  type UploadTicket,
+} from './upload-ticket.guard.js';
 
 type UploadOptions = {
   type: UploadType;
@@ -32,23 +37,36 @@ type UploadOptions = {
 export class FilesService {
   private readonly logger = new Logger(FilesService.name);
 
-  // `EVIDENCE` cap theo `maxDocumentSize` — luôn ≥ `maxImageSize`, nên dùng chung cap tài liệu
-  // không thu hẹp giới hạn ảnh so với upload ảnh thuần.
-  private static readonly MAX_SIZE_CONFIG_KEY: Record<
-    FileKind,
-    'upload.maxImageSize' | 'upload.maxDocumentSize'
-  > = {
-    [FileKind.IMAGE]: 'upload.maxImageSize',
-    [FileKind.DOCUMENT]: 'upload.maxDocumentSize',
-    [FileKind.EVIDENCE]: 'upload.maxDocumentSize',
-  };
-
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly disk: StorageDisk,
     private readonly configService: ConfigService<AllConfigType>,
     private readonly permissionsService: PermissionsService,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
+
+  async createUploadTicket(
+    type: UploadType,
+    { sub, sessionId }: JwtPayloadType,
+  ): Promise<UploadTicketResDto> {
+    const ticket = randomBytes(32).toString('base64url');
+    const uploadTicket: UploadTicket = {
+      credentialId: sub,
+      sessionId,
+      type,
+    };
+    await this.cacheManager.set(
+      uploadTicketCacheKey(ticket),
+      uploadTicket,
+      UPLOAD_TICKET_TTL_MS,
+    );
+
+    return plainToInstance(
+      UploadTicketResDto,
+      { ticket, expiresAt: new Date(Date.now() + UPLOAD_TICKET_TTL_MS) },
+      { excludeExtraneousValues: true },
+    );
+  }
 
   /** `type` (`UploadOptions`) đến từ query param của controller, không phải multipart field — vì
    * guard chạy trước `FileInterceptor` parse body, dọn đường cho check quyền theo từng loại sau
@@ -66,12 +84,16 @@ export class FilesService {
       throw new AppException(ErrorCode.E016, HttpStatus.BAD_REQUEST);
     }
 
+    let thumbnailStorageKey: string | null = null;
     try {
       // `kind` đến từ policy, không bao giờ từ client — nếu không, caller có thể xin USER_AVATAR
       // nhưng khai DOCUMENT để lách allowlist ảnh bằng một PDF.
       const { kind } = uploadPolicies[options.type];
+      // Ảnh cap theo `maxImageSize` kể cả khi là bằng chứng, file còn lại theo `maxDocumentSize`.
       const maxSize = this.configService.getOrThrow(
-        FilesService.MAX_SIZE_CONFIG_KEY[kind],
+        hasThumbnail(file.contentType)
+          ? 'upload.maxImageSize'
+          : 'upload.maxDocumentSize',
         { infer: true },
       );
 
@@ -87,10 +109,15 @@ export class FilesService {
       }
 
       const checksum = await this.computeChecksum(file.key);
+      thumbnailStorageKey = await this.createThumbnail(
+        file.key,
+        file.contentType,
+      );
       const [row] = await this.db
         .insert(files)
         .values({
           storageKey: file.key,
+          thumbnailStorageKey,
           originalName: file.originalname,
           mimetype: file.contentType,
           size: file.size,
@@ -107,6 +134,9 @@ export class FilesService {
       return this.toResDto(row);
     } catch (error) {
       await this.deleteStoredBytes(file.key);
+      if (thumbnailStorageKey) {
+        await this.deleteStoredBytes(thumbnailStorageKey);
+      }
       throw error;
     }
   }
@@ -156,6 +186,9 @@ export class FilesService {
     }
 
     await this.disk.delete(file.storageKey);
+    if (file.thumbnailStorageKey) {
+      await this.disk.delete(file.thumbnailStorageKey);
+    }
   }
 
   /** Gọi bởi service tiêu thụ (users/items...) trước khi ghi một `*FileId` — kiểm tồn
@@ -303,6 +336,25 @@ export class FilesService {
         `Cannot remove rejected upload ${key}`,
         cleanupError instanceof Error ? cleanupError.stack : undefined,
       );
+    }
+  }
+
+  /** Ảnh thu nhỏ chỉ để xem nhanh: tạo lỗi (ảnh hỏng, hết chỗ) thì vẫn nhận ảnh gốc. */
+  private async createThumbnail(
+    key: string,
+    mimetype: string,
+  ): Promise<string | null> {
+    if (!hasThumbnail(mimetype)) {
+      return null;
+    }
+
+    try {
+      return await writeThumbnail(this.disk, key);
+    } catch (error) {
+      this.logger.warn(
+        `Cannot create the thumbnail of ${key}: ${String(error)}`,
+      );
+      return null;
     }
   }
 

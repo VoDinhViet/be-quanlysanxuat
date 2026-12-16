@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { StorageDisk } from '@nestjs/storage';
-import { inArray } from 'drizzle-orm';
+import { and, eq, isNull, lt, or } from 'drizzle-orm';
 
 import { AllConfigType } from '../../config/config.type.js';
 import { DRIZZLE } from '../../database/database.module.js';
@@ -18,6 +18,8 @@ import { files } from '../../database/schemas/index.js';
  *   reverse-lookup sweeper needs one `NOT EXISTS` per referencing table, and the day someone adds
  *   a module and forgets a clause, this job starts deleting live data — here a new module is safe
  *   by default, because linking is what marks a file, not who links it.
+ * - Xoá dòng trước, byte sau: thà sót byte mồ côi còn hơn mất ảnh. Câu `DELETE` kiểm lại điều kiện
+ *   mồ côi, và khoá ngoại `restrict` từ chối file còn được trỏ tới dù chưa được `linkFiles`.
  * - File nằm trong bản nháp form có `draftExpiresAt`: bỏ qua `orphanTtl`, chỉ bị xoá khi hạn đó đã
  *   qua (nháp quá `upload.draftTtl` hoặc đã bị xoá), xem `FilesService.holdDraftFiles`.
  * - Chạy theo timer trong bộ nhớ của `@nestjs/schedule`, nên chỉ có tác dụng khi app chạy như
@@ -41,36 +43,51 @@ export class FilesCleanupService {
     const now = new Date();
     const cutoff = new Date(now.getTime() - orphanTtl * 1000);
 
-    const orphans = await this.db.query.files.findMany({
-      columns: { id: true, storageKey: true },
-      where: {
-        linkedAt: { isNull: true },
-        OR: [
-          { draftExpiresAt: { isNull: true }, createdAt: { lt: cutoff } },
-          { draftExpiresAt: { lt: now } },
-        ],
-      },
-    });
-
-    if (orphans.length === 0) {
-      return;
-    }
-
-    // Bytes first, rows second. A row left pointing at missing bytes is recoverable — the next
-    // sweep picks it up again. Bytes left with no row are unreachable: nothing records the key.
-    for (const orphan of orphans) {
-      await this.disk.delete(orphan.storageKey);
-    }
-
-    await this.db.delete(files).where(
-      inArray(
-        files.id,
-        orphans.map((orphan) => orphan.id),
+    // Dùng cho cả lượt đọc lẫn câu `DELETE`, để hai nơi không thể lệch nhau.
+    const isOrphan = and(
+      isNull(files.linkedAt),
+      or(
+        and(isNull(files.draftExpiresAt), lt(files.createdAt, cutoff)),
+        lt(files.draftExpiresAt, now),
       ),
     );
+    const candidates = await this.db
+      .select({ id: files.id })
+      .from(files)
+      .where(isOrphan);
 
-    this.logger.log(
-      `Swept ${orphans.length} unlinked file(s) past their orphan TTL (${orphanTtl}s) or draft hold`,
-    );
+    let sweptCount = 0;
+    for (const candidate of candidates) {
+      try {
+        const [orphan] = await this.db
+          .delete(files)
+          .where(and(eq(files.id, candidate.id), isOrphan))
+          .returning({
+            storageKey: files.storageKey,
+            thumbnailStorageKey: files.thumbnailStorageKey,
+          });
+        // Vừa được gắn vào phiếu hoặc giữ cho bản nháp sau lượt đọc ở trên.
+        if (!orphan) {
+          continue;
+        }
+
+        sweptCount += 1;
+        await this.disk.delete(orphan.storageKey);
+        if (orphan.thumbnailStorageKey) {
+          await this.disk.delete(orphan.thumbnailStorageKey);
+        }
+      } catch (error) {
+        this.logger.error(
+          `Cannot sweep file ${candidate.id}`,
+          error instanceof Error ? error.stack : undefined,
+        );
+      }
+    }
+
+    if (sweptCount > 0) {
+      this.logger.log(
+        `Swept ${sweptCount} unlinked file(s) past their orphan TTL (${orphanTtl}s) or draft hold`,
+      );
+    }
   }
 }

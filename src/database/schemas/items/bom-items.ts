@@ -86,7 +86,7 @@ export const bomItems = pgTable(
     // Ảnh riêng — chỉ node `COMPONENT` (không trỏ `items` nên không có ảnh để join). NULL bắt buộc
     // ở `SUPPLY` (đọc `image` qua join item).
     imageFileId: uuid('image_file_id').references(() => files.id, {
-      onDelete: 'set null',
+      onDelete: 'restrict',
     }),
     quantity: numeric('quantity', {
       precision: 12,

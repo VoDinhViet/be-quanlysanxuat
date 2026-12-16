@@ -59,7 +59,7 @@ export const suppliers = pgTable(
     address: varchar('address', { length: 500 }).notNull(),
     note: varchar('note', { length: 1000 }),
     logoFileId: uuid('logo_file_id').references(() => files.id, {
-      onDelete: 'set null',
+      onDelete: 'restrict',
     }),
     countryId: uuid('country_id').references(() => countries.id, {
       onDelete: 'set null',

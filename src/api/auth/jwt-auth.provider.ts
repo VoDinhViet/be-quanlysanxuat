@@ -4,24 +4,18 @@ import {
   type JwtClaims,
 } from '@nestjs/authentication';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 
 import { DRIZZLE } from '../../database/database.module.js';
 import type { Database } from '../../database/database.type.js';
-import {
-  authSessions,
-  credentials,
-  UserStatus,
-  users,
-} from '../../database/schemas/index.js';
+import { findSessionIdentity } from './session-identity.query.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
 /**
  * Xác thực `Authorization: Bearer <JWT>` rồi đối chiếu DB ở mỗi request bằng một truy vấn.
  *
  * Rules:
- * - Phiên (`sid`) đã thu hồi hoặc quá hạn, tài khoản bị tắt hay nhân sự nghỉ việc thì trả `null`
- *   (401): đăng xuất và khoá tài khoản có hiệu lực ngay, không chờ access token hết hạn.
+ * - Phiên (`sid`) không còn hiệu lực thì trả `null` (401), không chờ access token hết hạn. See
+ *   `findSessionIdentity`.
  * - Chữ ký, `exp`, issuer và audience do thư viện kiểm trước khi gọi `validate`.
  */
 @Injectable()
@@ -42,29 +36,6 @@ export class JwtAuthProvider extends JwtBearerProvider<JwtPayloadType> {
       return null;
     }
 
-    const [identity] = await this.db
-      .select({
-        sub: credentials.id,
-        userId: credentials.userId,
-        username: credentials.username,
-        email: credentials.email,
-      })
-      .from(authSessions)
-      .innerJoin(credentials, eq(credentials.id, authSessions.credentialId))
-      .innerJoin(users, eq(users.id, credentials.userId))
-      .where(
-        and(
-          eq(authSessions.id, sid),
-          eq(authSessions.credentialId, sub),
-          isNull(authSessions.revokedAt),
-          gt(authSessions.expiresAt, new Date()),
-          eq(credentials.credentialEnabled, true),
-          isNull(users.deletedAt),
-          ne(users.status, UserStatus.RESIGNED),
-        ),
-      )
-      .limit(1);
-
-    return identity ? { ...identity, sessionId: sid } : null;
+    return findSessionIdentity(this.db, sub, sid);
   }
 }

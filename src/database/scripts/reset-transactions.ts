@@ -299,8 +299,16 @@ async function main() {
         );
       }
 
-      const orphanFiles = await tx<{ id: string; storageKey: string }[]>`
-        SELECT id, storage_key AS "storageKey" FROM files
+      const orphanFiles = await tx<
+        {
+          id: string;
+          storageKey: string;
+          thumbnailStorageKey: string | null;
+        }[]
+      >`
+        SELECT id, storage_key AS "storageKey",
+          thumbnail_storage_key AS "thumbnailStorageKey"
+        FROM files
         WHERE ${
           filesForeignKeys.length > 0
             ? filesForeignKeys
@@ -324,19 +332,21 @@ async function main() {
     });
 
     if (deletedFiles.length > 0) {
-      const listPath = resolve(process.cwd(), 'deleted-storage-keys.txt');
-      writeFileSync(
-        listPath,
-        deletedFiles.map((f) => f.storageKey).join('\n') + '\n',
+      const deletedKeys = deletedFiles.flatMap((file) =>
+        file.thumbnailStorageKey
+          ? [file.storageKey, file.thumbnailStorageKey]
+          : [file.storageKey],
       );
+      const listPath = resolve(process.cwd(), 'deleted-storage-keys.txt');
+      writeFileSync(listPath, deletedKeys.join('\n') + '\n');
       console.log(
-        `\nĐã ghi ${deletedFiles.length} storage_key vào ${listPath}.`,
+        `\nĐã ghi ${deletedKeys.length} storage_key vào ${listPath}.`,
       );
 
       if (!keepUploads) {
         if (existsSync(uploadDir)) {
-          for (const file of deletedFiles) {
-            deleteUploadFile(uploadDir, file.storageKey);
+          for (const storageKey of deletedKeys) {
+            deleteUploadFile(uploadDir, storageKey);
           }
           console.log(`Đã xoá byte trong ${uploadDir}.`);
         } else {

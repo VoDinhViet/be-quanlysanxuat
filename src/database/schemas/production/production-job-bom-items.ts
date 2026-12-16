@@ -90,7 +90,7 @@ export const productionJobBomItems = pgTable(
       onDelete: 'set null',
     }),
     imageFileId: uuid('image_file_id').references(() => files.id, {
-      onDelete: 'set null',
+      onDelete: 'restrict',
     }),
     ...createdAtColumn,
   },

@@ -1,0 +1,23 @@
+ALTER TABLE "users" RENAME CONSTRAINT "users_avatar_file_id_files_id_fk" TO "users_avatar_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "bom_items" RENAME CONSTRAINT "bom_items_image_file_id_files_id_fk" TO "bom_items_image_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "item_files" RENAME CONSTRAINT "item_files_file_id_files_id_fk" TO "item_files_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "items" RENAME CONSTRAINT "items_image_file_id_files_id_fk" TO "items_image_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "order_files" RENAME CONSTRAINT "order_files_file_id_files_id_fk" TO "order_files_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "production_job_bom_items" RENAME CONSTRAINT "production_job_bom_items_image_file_id_files_id_fk" TO "production_job_bom_items_image_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "production_job_issues" RENAME CONSTRAINT "production_job_issues_image_file_id_files_id_fk" TO "production_job_issues_image_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "production_orders" RENAME CONSTRAINT "production_orders_signed_file_id_files_id_fk" TO "production_orders_signed_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "purchase_quotation_item_supplier_files" RENAME CONSTRAINT "purchase_quotation_item_supplier_files_file_id_files_id_fk" TO "purchase_quotation_item_supplier_files_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "supplier_files" RENAME CONSTRAINT "supplier_files_file_id_files_id_fk" TO "supplier_files_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "suppliers" RENAME CONSTRAINT "suppliers_logo_file_id_files_id_fk" TO "suppliers_logo_file_id_files_id_fkey";--> statement-breakpoint
+ALTER TABLE "files" ADD COLUMN "thumbnail_storage_key" varchar(500);--> statement-breakpoint
+ALTER TABLE "users" DROP CONSTRAINT "users_avatar_file_id_files_id_fkey", ADD CONSTRAINT "users_avatar_file_id_files_id_fkey" FOREIGN KEY ("avatar_file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "suppliers" DROP CONSTRAINT "suppliers_logo_file_id_files_id_fkey", ADD CONSTRAINT "suppliers_logo_file_id_files_id_fkey" FOREIGN KEY ("logo_file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "items" DROP CONSTRAINT "items_image_file_id_files_id_fkey", ADD CONSTRAINT "items_image_file_id_files_id_fkey" FOREIGN KEY ("image_file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "production_job_issues" DROP CONSTRAINT "production_job_issues_image_file_id_files_id_fkey", ADD CONSTRAINT "production_job_issues_image_file_id_files_id_fkey" FOREIGN KEY ("image_file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "production_job_bom_items" DROP CONSTRAINT "production_job_bom_items_image_file_id_files_id_fkey", ADD CONSTRAINT "production_job_bom_items_image_file_id_files_id_fkey" FOREIGN KEY ("image_file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "supplier_files" DROP CONSTRAINT "supplier_files_file_id_files_id_fkey", ADD CONSTRAINT "supplier_files_file_id_files_id_fkey" FOREIGN KEY ("file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "order_files" DROP CONSTRAINT "order_files_file_id_files_id_fkey", ADD CONSTRAINT "order_files_file_id_files_id_fkey" FOREIGN KEY ("file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "item_files" DROP CONSTRAINT "item_files_file_id_files_id_fkey", ADD CONSTRAINT "item_files_file_id_files_id_fkey" FOREIGN KEY ("file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "bom_items" DROP CONSTRAINT "bom_items_image_file_id_files_id_fkey", ADD CONSTRAINT "bom_items_image_file_id_files_id_fkey" FOREIGN KEY ("image_file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "production_orders" DROP CONSTRAINT "production_orders_signed_file_id_files_id_fkey", ADD CONSTRAINT "production_orders_signed_file_id_files_id_fkey" FOREIGN KEY ("signed_file_id") REFERENCES "files"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "purchase_quotation_item_supplier_files" DROP CONSTRAINT "purchase_quotation_item_supplier_files_file_id_files_id_fkey", ADD CONSTRAINT "purchase_quotation_item_supplier_files_file_id_files_id_fkey" FOREIGN KEY ("file_id") REFERENCES "files"("id") ON DELETE RESTRICT;

@@ -23,6 +23,13 @@
 (api_app) {
 	log {
 		output stdout
+		# Phiếu tải file dùng lại được trong 10 phút, không ghi vào log.
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Upload-Ticket delete
+			}
+		}
 	}
 	encode zstd gzip
 	# The backend accepts uploads up to 95 MB (UPLOAD_MAX_DOCUMENT_SIZE); leave some headroom for multipart overhead.
@@ -70,6 +77,13 @@
 	header X-Robots-Tag "noindex, nofollow"
 	log {
 		output stdout
+		# Phiếu tải file dùng lại được trong 10 phút, không ghi vào log.
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Upload-Ticket delete
+			}
+		}
 	}
 	encode zstd gzip
 	request_body {

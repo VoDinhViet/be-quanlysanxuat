@@ -124,6 +124,8 @@ export const files = pgTable(
   {
     ...idColumn,
     storageKey: varchar('storage_key', { length: 500 }).notNull().unique(),
+    /** Khoá lưu của ảnh thu nhỏ; `NULL` khi file không phải ảnh hoặc chưa tạo được. */
+    thumbnailStorageKey: varchar('thumbnail_storage_key', { length: 500 }),
     originalName: varchar('original_name', { length: 255 }).notNull(),
     mimetype: varchar('mimetype', { length: 100 }).notNull(),
     size: integer('size').notNull(),

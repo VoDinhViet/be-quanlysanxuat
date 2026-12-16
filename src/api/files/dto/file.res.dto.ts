@@ -8,7 +8,7 @@ import {
   StringField,
   UUIDField,
 } from '../../../decorators/field.decorators.js';
-import { FileUrlField } from './file-url.field.js';
+import { FileUrlField, ThumbnailUrlField } from './file-url.field.js';
 
 @Exclude()
 export class FileResDto {
@@ -19,6 +19,10 @@ export class FileResDto {
   @Expose()
   @FileUrlField()
   url!: string;
+
+  @Expose()
+  @ThumbnailUrlField()
+  thumbnailUrl!: string | null;
 
   @Expose()
   @StringField({ description: "Client's original filename" })

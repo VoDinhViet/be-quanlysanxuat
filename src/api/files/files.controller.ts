@@ -7,29 +7,54 @@ import {
   Post,
   Query,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger';
 import type { StoredUpload } from '@nestjs/storage';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
-import { ApiAuth } from '../../decorators/http.decorators.js';
+import { ApiAuth, ApiPublic } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
+import { Public } from '../../decorators/public.decorator.js';
 import { multerOptions } from './multer.config.js';
 import { DraftFilesReqDto } from './dto/draft-files.req.dto.js';
 import { FileResDto } from './dto/file.res.dto.js';
 import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
 import { UploadFileReqDto } from './dto/upload-file.req.dto.js';
+import { UploadTicketResDto } from './dto/upload-ticket.res.dto.js';
 import { FilesService } from './files.service.js';
+import {
+  UPLOAD_TICKET_HEADER,
+  UploadTicketGuard,
+} from './upload-ticket.guard.js';
 
 @ApiTags('Files')
 @Controller('files')
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
+  @Post('upload-tickets')
+  @ApiAuth({
+    type: UploadTicketResDto,
+    summary:
+      'Get a short-lived ticket that lets the browser upload files of one type',
+    statusCode: HttpStatus.CREATED,
+  })
+  createUploadTicket(
+    @Body() reqDto: UploadFileReqDto,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<UploadTicketResDto> {
+    return this.filesService.createUploadTicket(reqDto.type, payload);
+  }
+
+  // `@Public()` chỉ bỏ qua JWT: `UploadTicketGuard` xác thực route này.
   @Post()
+  @Public()
+  @UseGuards(UploadTicketGuard)
+  @ApiHeader({ name: UPLOAD_TICKET_HEADER, required: true })
   @UseInterceptors(FileInterceptor('file', multerOptions))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -40,10 +65,10 @@ export class FilesController {
       },
     },
   })
-  @ApiAuth({
+  @ApiPublic({
     type: FileResDto,
     summary:
-      'Upload a file (registered in the `files` registry, not linked to any entity yet)',
+      'Upload a file with an upload ticket (registered in the `files` registry, not linked yet)',
     statusCode: HttpStatus.CREATED,
   })
   uploadFile(
