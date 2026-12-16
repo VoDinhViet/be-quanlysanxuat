@@ -1,6 +1,15 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { and, count, eq, gte, inArray, lt, sum } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  lt,
+  notInArray,
+  sum,
+} from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
@@ -17,6 +26,7 @@ import { DRIZZLE } from '../../database/database.module.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   ncrCostLines,
+  ncrFiles,
   ncrLogs,
   NcrLogAction,
   NcrOriginType,
@@ -36,6 +46,8 @@ import {
   qualityInspections,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import { FilesService } from '../files/files.service.js';
 import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
@@ -72,6 +84,7 @@ export class NcrsService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly productionJobsService: ProductionJobsService,
+    private readonly filesService: FilesService,
   ) {}
 
   async getNcrs(reqDto: GetNcrsReqDto): Promise<OffsetPaginatedDto<NcrResDto>> {
@@ -160,6 +173,7 @@ export class NcrsService {
         costLines: { orderBy: { sortOrder: 'asc' } },
         productionOrders: true,
         logs: { with: { performerBy: true }, orderBy: { createdAt: 'desc' } },
+        files: { with: { file: true } },
       },
     });
     if (!ncr) {
@@ -171,7 +185,12 @@ export class NcrsService {
 
     return plainToInstance(
       NcrDetailResDto,
-      { ...ncr, totalCost, ...trace },
+      {
+        ...ncr,
+        files: ncr.files.map((ncrFile) => ncrFile.file),
+        totalCost,
+        ...trace,
+      },
       { excludeExtraneousValues: true },
     );
   }
@@ -314,6 +333,41 @@ export class NcrsService {
       }
 
       await this.log(tx, ncrId, NcrLogAction.UPDATED, 'Cập nhật NCR', userId);
+    });
+  }
+
+  /** Khoá dòng NCR để việc đóng phiếu không chen được vào giữa lúc kiểm trạng thái và lúc ghi. */
+  async updateNcrFiles(
+    ncrId: string,
+    reqDto: UpdateDocumentFilesReqDto,
+  ): Promise<void> {
+    const fileIds = [...new Set(reqDto.fileIds)];
+    await this.filesService.linkFiles(fileIds);
+
+    await this.db.transaction(async (tx) => {
+      const [ncr] = await tx
+        .select({ status: ncrs.status })
+        .from(ncrs)
+        .where(eq(ncrs.id, ncrId))
+        .for('update');
+      if (!ncr) {
+        throw new AppException(ErrorCode.E300, HttpStatus.NOT_FOUND);
+      }
+      if (ncr.status === NcrStatus.CLOSED) {
+        throw new AppException(ErrorCode.E301, HttpStatus.CONFLICT);
+      }
+
+      await tx
+        .delete(ncrFiles)
+        .where(
+          and(eq(ncrFiles.ncrId, ncrId), notInArray(ncrFiles.fileId, fileIds)),
+        );
+      if (fileIds.length > 0) {
+        await tx
+          .insert(ncrFiles)
+          .values(fileIds.map((fileId) => ({ ncrId, fileId })))
+          .onConflictDoNothing();
+      }
     });
   }
 

@@ -23,6 +23,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
+import { FilesService } from '../files/files.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
 import { UpdateNcrReqDto } from './dto/update-ncr.req.dto.js';
@@ -127,6 +128,7 @@ describe('NcrsService workflow', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         NcrsService,
+        { provide: FilesService, useValue: {} },
         {
           provide: DRIZZLE,
           useValue: {

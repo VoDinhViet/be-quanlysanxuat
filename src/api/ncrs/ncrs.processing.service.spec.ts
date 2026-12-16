@@ -28,6 +28,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
+import { FilesService } from '../files/files.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { getNcrRequestedReinspectionQty } from './ncrs.query.js';
 import { NcrsService } from './ncrs.service.js';
@@ -143,6 +144,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         NcrsService,
+        { provide: FilesService, useValue: {} },
         { provide: DRIZZLE, useValue: mockDb },
         { provide: ProductionJobsService, useValue: { createJobs } },
       ],

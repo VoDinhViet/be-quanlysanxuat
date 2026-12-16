@@ -126,4 +126,5 @@ export const uploadPolicies: Record<UploadType, UploadPolicy> = {
   // Ảnh + tài liệu — chứng từ của phiếu vừa có ảnh chụp vừa có hoá đơn, biên bản PDF.
   [UploadType.PAYMENT_REQUEST_DOCUMENT]: { kind: FileKind.EVIDENCE },
   [UploadType.INVENTORY_RECEIPT_DOCUMENT]: { kind: FileKind.EVIDENCE },
+  [UploadType.NCR_EVIDENCE]: { kind: FileKind.EVIDENCE },
 };

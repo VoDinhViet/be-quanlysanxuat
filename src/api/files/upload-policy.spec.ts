@@ -38,6 +38,7 @@ describe('uploadPolicies', () => {
     [UploadType.INVENTORY_ISSUE_EVIDENCE, FileKind.EVIDENCE],
     [UploadType.PAYMENT_REQUEST_DOCUMENT, FileKind.EVIDENCE],
     [UploadType.INVENTORY_RECEIPT_DOCUMENT, FileKind.EVIDENCE],
+    [UploadType.NCR_EVIDENCE, FileKind.EVIDENCE],
   ] as const)('maps %s to the %s kind', (type, kind) => {
     expect(uploadPolicies[type].kind).toBe(kind);
   });

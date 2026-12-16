@@ -1,4 +1,5 @@
 export * from './ncr-cost-lines.js';
+export * from './ncr-files.js';
 export * from './ncr-logs.js';
 export * from './ncrs.js';
 export * from './quality-enums.js';

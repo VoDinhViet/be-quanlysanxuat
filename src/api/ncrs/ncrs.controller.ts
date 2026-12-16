@@ -16,6 +16,7 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
 import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto.js';
 import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
 import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
@@ -97,6 +98,19 @@ export class NcrsController {
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.ncrsService.updateNcr(ncrId, reqDto, payload.userId);
+  }
+
+  @Patch(':ncrId/files')
+  @Permissions('ncr:update')
+  @ApiAuth({
+    summary: 'Thêm/bớt tệp đính kèm của NCR — mọi trạng thái trừ CLOSED',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  updateNcrFiles(
+    @UUIDParam('ncrId') ncrId: string,
+    @Body() reqDto: UpdateDocumentFilesReqDto,
+  ): Promise<void> {
+    return this.ncrsService.updateNcrFiles(ncrId, reqDto);
   }
 
   @Post(':ncrId/submit')

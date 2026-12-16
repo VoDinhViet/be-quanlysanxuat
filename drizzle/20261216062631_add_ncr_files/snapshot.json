@@ -1,0 +1,343 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4d51f10d-29d1-4d34-afa6-a41a57e3592b",
+  "prevIds": [
+    "f8cd320a-9cfd-4498-bb5f-a38032d7e808"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "upload_type"
+      ],
+      "writes": [
+        "s|enum|public.upload_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_files"
+      ],
+      "writes": [
+        "s|tbl|public.ncr_files",
+        "n|tbl|public.ncr_files",
+        "e|tbl|public.ncr_files",
+        "n|rel|public.ncr_files",
+        "n|type|public.ncr_files",
+        "n|rel|public.ncr_files_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncr_files",
+        "uq_ncr_files_ncr_file"
+      ],
+      "writes": [
+        "s|idx|public.uq_ncr_files_ncr_file",
+        "n|idx|public.uq_ncr_files_ncr_file",
+        "e|idx|public.uq_ncr_files_ncr_file",
+        "n|rel|public.uq_ncr_files_ncr_file"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_files",
+        "n|sch|public",
+        "n|col|public.ncr_files.ncr_id",
+        "n|col|public.ncr_files.file_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncr_files",
+        "idx_ncr_files_file_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncr_files_file_id",
+        "n|idx|public.idx_ncr_files_file_id",
+        "e|idx|public.idx_ncr_files_file_id",
+        "n|rel|public.idx_ncr_files_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_files",
+        "n|sch|public",
+        "n|col|public.ncr_files.file_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_files"
+      ],
+      "writes": [
+        "s|fk|public.ncr_files.ncr_files_ncr_id_ncrs_id_fkey",
+        "n|fk|public.ncr_files.ncr_files_ncr_id_ncrs_id_fkey",
+        "e|fk|public.ncr_files.ncr_files_ncr_id_ncrs_id_fkey",
+        "n|con|public.ncr_files.ncr_files_ncr_id_ncrs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_files",
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncr_files.ncr_id",
+        "n|col|public.ncrs.id",
+        "e|uniqueness|public.ncrs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncr_files"
+      ],
+      "writes": [
+        "s|fk|public.ncr_files.ncr_files_file_id_files_id_fkey",
+        "n|fk|public.ncr_files.ncr_files_file_id_files_id_fkey",
+        "e|fk|public.ncr_files.ncr_files_file_id_files_id_fkey",
+        "n|con|public.ncr_files.ncr_files_file_id_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_files",
+        "n|sch|public",
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.ncr_files.file_id",
+        "n|col|public.files.id",
+        "e|uniqueness|public.files.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ncr_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "ncr_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "uq_ncr_files_ncr_file",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ncr_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "idx_ncr_files_file_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "file_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "ncr_files_ncr_id_ncrs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ncr_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ncrs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "ncr_files_file_id_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncr_files",
+        "name": "ncr_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"upload_type\"]",
+      "set": {
+        "values": [
+          "USER_AVATAR",
+          "SUPPLY_IMAGE",
+          "SUPPLY_DOCUMENT",
+          "PRODUCT_IMAGE",
+          "PRODUCT_DOCUMENT",
+          "SUPPLIER_LOGO",
+          "SUPPLIER_DOCUMENT",
+          "BOM_ITEM_DRAWING",
+          "ORDER_DOCUMENT",
+          "IQC_EVIDENCE",
+          "IQC_DISPOSITION_EVIDENCE",
+          "OQC_EVIDENCE",
+          "OQC_DISPOSITION_EVIDENCE",
+          "PRODUCTION_OPERATION_EVIDENCE",
+          "SUPPLIER_RETURN_EVIDENCE",
+          "ITEM_DOCUMENT",
+          "BOM_ITEM_IMAGE",
+          "PRODUCTION_ORDER_SIGNED_DOCUMENT",
+          "QUOTATION_SUPPLIER_EVIDENCE",
+          "INVENTORY_ISSUE_EVIDENCE",
+          "PAYMENT_REQUEST_DOCUMENT",
+          "INVENTORY_RECEIPT_DOCUMENT",
+          "NCR_EVIDENCE"
+        ]
+      }
+    }
+  ]
+}

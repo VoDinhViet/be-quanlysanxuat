@@ -14,6 +14,18 @@ export const qualityRelations = defineRelationsPart(schema, (r) => ({
       to: r.items.id,
     }),
   },
+  ncrFiles: {
+    ncr: r.one.ncrs({
+      from: r.ncrFiles.ncrId,
+      to: r.ncrs.id,
+      optional: false,
+    }),
+    file: r.one.files({
+      from: r.ncrFiles.fileId,
+      to: r.files.id,
+      optional: false,
+    }),
+  },
   ncrLogs: {
     ncr: r.one.ncrs({
       from: r.ncrLogs.ncrId,
@@ -28,6 +40,7 @@ export const qualityRelations = defineRelationsPart(schema, (r) => ({
   ncrs: {
     logs: r.many.ncrLogs(),
     costLines: r.many.ncrCostLines(),
+    files: r.many.ncrFiles(),
     productionOrders: r.many.productionOrders({
       from: r.ncrs.id,
       to: r.productionOrders.ncrId,

@@ -17,6 +17,7 @@ import {
   UUIDField,
   UUIDFieldOptional,
 } from '../../../decorators/field.decorators.js';
+import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 import { NcrResDto } from './ncr.res.dto.js';
@@ -124,6 +125,13 @@ export class NcrDetailResDto extends NcrResDto {
   @Expose()
   @ClassField(() => NcrLogResDto, { each: true })
   logs!: NcrLogResDto[];
+
+  @Expose()
+  @ClassField(() => FileResDto, {
+    each: true,
+    description: 'Ảnh/tài liệu bằng chứng đính kèm',
+  })
+  files!: FileResDto[];
 
   @Expose()
   @ClassFieldOptional(() => NcrOqcRefResDto, {

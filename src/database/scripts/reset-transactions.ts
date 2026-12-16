@@ -106,6 +106,7 @@ const WIPE_TABLES = [
   'quality_inspections',
   'quality_inspection_results',
   'quality_inspection_evidences',
+  'ncr_files',
 ] as const;
 
 function parseArgs() {

@@ -79,6 +79,8 @@ export enum UploadType {
   // `PATCH /inventory-receipts/:receiptId/files`).
   PAYMENT_REQUEST_DOCUMENT = 'PAYMENT_REQUEST_DOCUMENT',
   INVENTORY_RECEIPT_DOCUMENT = 'INVENTORY_RECEIPT_DOCUMENT',
+  // Ảnh/tài liệu bằng chứng của NCR (`PATCH /ncrs/:ncrId/files`).
+  NCR_EVIDENCE = 'NCR_EVIDENCE',
 }
 
 export const uploadTypeEnum = pgEnum('upload_type', [
@@ -104,6 +106,7 @@ export const uploadTypeEnum = pgEnum('upload_type', [
   UploadType.INVENTORY_ISSUE_EVIDENCE,
   UploadType.PAYMENT_REQUEST_DOCUMENT,
   UploadType.INVENTORY_RECEIPT_DOCUMENT,
+  UploadType.NCR_EVIDENCE,
 ]);
 
 /**

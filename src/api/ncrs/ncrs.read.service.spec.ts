@@ -12,6 +12,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
 import type { QueryMockArgs } from '../../test-utils/chainable-mock.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
+import { FilesService } from '../files/files.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
 import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
@@ -82,6 +83,7 @@ describe('NcrsService reads', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         NcrsService,
+        { provide: FilesService, useValue: {} },
         { provide: DRIZZLE, useValue: mockDb },
         { provide: ProductionJobsService, useValue: { createJobs: vi.fn() } },
       ],
@@ -165,6 +167,7 @@ describe('NcrsService reads', () => {
       costLines: [] as Record<string, unknown>[],
       productionOrders: [],
       logs: [],
+      files: [],
       qualityInspectionId: 'oqc-id',
       parentNcrId: 'parent-ncr-id',
       ...overrides,
