@@ -1,30 +1,22 @@
+import { z } from 'zod';
+
 import {
   OperationStatus,
   OperationType,
 } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringField,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class CreateOperationReqDto {
-  @StringField({ maxLength: 50, description: 'Operation code' })
-  code!: string;
+export const createOperationReqSchema = z.object({
+  code: z.string().trim().min(1).max(50).describe('Operation code'),
+  name: z.string().trim().min(1).max(255).describe('Operation name'),
+  type: z
+    .enum(OperationType)
+    .optional()
+    .describe('Defaults to INHOUSE when omitted'),
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+  status: z
+    .enum(OperationStatus)
+    .optional()
+    .describe('Defaults to ACTIVE when omitted'),
+});
 
-  @StringField({ maxLength: 255, description: 'Operation name' })
-  name!: string;
-
-  @EnumFieldOptional(() => OperationType, {
-    description: 'Defaults to INHOUSE when omitted',
-  })
-  type?: OperationType;
-
-  @StringFieldOptional({ maxLength: 1000, nullable: true })
-  note?: string | null;
-
-  @EnumFieldOptional(() => OperationStatus, {
-    description: 'Defaults to ACTIVE when omitted',
-  })
-  status?: OperationStatus;
-}
+export type CreateOperationReq = z.infer<typeof createOperationReqSchema>;

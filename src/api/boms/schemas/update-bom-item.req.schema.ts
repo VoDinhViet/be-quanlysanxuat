@@ -1,47 +1,44 @@
-import {
-  NumberFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdateBomItemReqDto {
-  @StringFieldOptional({
-    maxLength: 50,
-    description: 'Mã node — chỉ node COMPONENT (E271 nếu gửi cho node SUPPLY)',
-  })
-  readonly code?: string;
-
-  @StringFieldOptional({
-    maxLength: 255,
-    description: 'Tên node — chỉ node COMPONENT (E271 nếu gửi cho node SUPPLY)',
-  })
-  readonly name?: string;
-
-  @NumberFieldOptional({
-    isPositive: true,
-    max: 999_999.999999,
-    description:
+export const updateBomItemReqSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe('Mã node — chỉ node COMPONENT (E271 nếu gửi cho node SUPPLY)'),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .optional()
+    .describe('Tên node — chỉ node COMPONENT (E271 nếu gửi cho node SUPPLY)'),
+  quantity: z
+    .number()
+    .positive()
+    .max(999_999.999999)
+    .optional()
+    .describe(
       'SL — nguyên nếu node là COMPONENT (E055 nếu lẻ), có thể lẻ nếu là SUPPLY',
-  })
-  readonly quantity?: number;
-
-  @NumberFieldOptional({ int: true, min: 0 })
-  readonly sortOrder?: number;
-
-  @UUIDFieldOptional({
-    nullable: true,
-    description:
+    ),
+  sortOrder: z.number().int().min(0).optional(),
+  unitId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
       'ĐVT riêng của node — chỉ node COMPONENT (E271 nếu gửi cho node khác). Null xoá ĐVT đã gán',
-  })
-  readonly unitId?: string | null;
-
-  @UUIDFieldOptional({
-    nullable: true,
-    description:
+    ),
+  imageFileId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
       'Ảnh riêng của node — chỉ node COMPONENT (E271 nếu gửi cho node khác). Null xoá ảnh đã gán; file cũ không bị xoá khỏi registry',
-  })
-  readonly imageFileId?: string | null;
+    ),
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+});
 
-  @StringFieldOptional({ nullable: true, maxLength: 1000 })
-  readonly note?: string | null;
-}
+export type UpdateBomItemReq = z.infer<typeof updateBomItemReqSchema>;

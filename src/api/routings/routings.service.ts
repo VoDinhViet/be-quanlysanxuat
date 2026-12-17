@@ -9,6 +9,7 @@ import {
   buildItemOperationLog,
   describeStepChanges,
 } from '../boms/item-operation-log.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -24,10 +25,10 @@ import {
   routingOperations,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { CreateRoutingOperationReqDto } from './dto/create-routing-operation.req.dto.js';
-import { GetRoutingOperationsReqDto } from './dto/get-routing-operations.req.dto.js';
+import type { CreateRoutingOperationReq } from './schemas/create-routing-operation.req.schema.js';
+import type { GetRoutingOperationsReq } from './schemas/get-routing-operations.req.schema.js';
 import { RoutingOperationResDto } from './dto/routing-operation.res.dto.js';
-import { UpdateRoutingOperationReqDto } from './dto/update-routing-operation.req.dto.js';
+import type { UpdateRoutingOperationReq } from './schemas/update-routing-operation.req.schema.js';
 
 /**
  * Công đoạn Cấp 0 (as-used của chính item FG gốc, không phải một node `bom_items`) — bảng riêng
@@ -42,7 +43,7 @@ export class RoutingsService {
 
   async getRoutingOperations(
     itemId: string,
-    reqDto: GetRoutingOperationsReqDto,
+    query: GetRoutingOperationsReq,
   ): Promise<OffsetPaginatedDto<RoutingOperationResDto>> {
     await this.bomsService.ensureItemExists(itemId);
 
@@ -53,10 +54,10 @@ export class RoutingsService {
 
     // Chưa có `boms` header → chưa từng ghi gì (BOM lẫn routing) — mảng rỗng, không phải lỗi.
     if (!bom) {
-      return new OffsetPaginatedDto([], new OffsetPaginationDto(0, reqDto));
+      return new OffsetPaginatedDto([], new OffsetPaginationDto(0, query));
     }
 
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof routingOperations) =>
       and(
         eq(table.bomId, bom.id),
@@ -83,8 +84,8 @@ export class RoutingsService {
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         with: { operation: true },
         orderBy: { sortOrder: 'asc', createdAt: 'asc' },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
       }),
       this.db
         .select({ total: count() })
@@ -96,20 +97,20 @@ export class RoutingsService {
       plainToInstance(RoutingOperationResDto, routingSteps, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   async createRoutingOperation(
     itemId: string,
-    reqDto: CreateRoutingOperationReqDto,
+    body: CreateRoutingOperationReq,
     userId: string,
   ): Promise<void> {
     const item = await this.bomsService.ensureItemExists(itemId);
     if (item.type === ItemType.SUPPLY) {
       throw new AppException(ErrorCode.E111, HttpStatus.BAD_REQUEST);
     }
-    const operation = await this.ensureOperationExists(reqDto.operationId);
+    const operation = await this.ensureOperationExists(body.operationId);
 
     const existingBom = await this.db.query.boms.findFirst({
       columns: { id: true },
@@ -128,10 +129,10 @@ export class RoutingsService {
         .insert(routingOperations)
         .values({
           bomId,
-          operationId: reqDto.operationId,
+          operationId: body.operationId,
           type: operation.type,
-          sortOrder: reqDto.sortOrder ?? 0,
-          note: reqDto.note,
+          sortOrder: body.sortOrder ?? 0,
+          note: body.note,
           createdBy: userId,
         })
         .returning({
@@ -161,7 +162,7 @@ export class RoutingsService {
   async updateRoutingOperation(
     itemId: string,
     stepId: string,
-    reqDto: UpdateRoutingOperationReqDto,
+    body: UpdateRoutingOperationReq,
     userId: string,
   ): Promise<void> {
     await this.bomsService.ensureItemExists(itemId);
@@ -171,10 +172,10 @@ export class RoutingsService {
 
       await tx
         .update(routingOperations)
-        .set(reqDto)
+        .set(body)
         .where(eq(routingOperations.id, stepId));
 
-      const changes = describeStepChanges(step, reqDto);
+      const changes = describeStepChanges(step, body);
       if (changes) {
         await tx.insert(itemOperationLogs).values(
           buildItemOperationLog({

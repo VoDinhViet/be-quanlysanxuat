@@ -1,3 +1,4 @@
+import { OrderBy } from '../../constants/app.constant.js';
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
@@ -185,7 +186,7 @@ describe('RoutingsService', () => {
       const page = await service.getRoutingOperations(itemId, {
         limit: 5,
         page: 3,
-        offset: 10,
+        order: OrderBy.ASC,
       });
 
       const findArgs = mockDb.query.routingOperations.findMany.mock
@@ -214,7 +215,7 @@ describe('RoutingsService', () => {
       await service.getRoutingOperations(itemId, {
         limit: 10,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
         q: 'laser',
       });
 

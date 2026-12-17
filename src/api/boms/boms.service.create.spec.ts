@@ -15,7 +15,7 @@ import { FilesService } from '../files/files.service.js';
 import { UnitsService } from '../units/units.service.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { BomsService } from './boms.service.js';
-import type { CreateBomItemReqDto } from './dto/create-bom-item.req.dto.js';
+import type { CreateBomItemReq } from './schemas/create-bom-item.req.schema.js';
 
 // `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
@@ -67,8 +67,8 @@ describe('BomsService.createBomItem', () => {
     inserted.filter((write) => write.table === table);
 
   const createComponent = (
-    overrides: Partial<CreateBomItemReqDto> = {},
-  ): CreateBomItemReqDto => ({
+    overrides: Partial<CreateBomItemReq> = {},
+  ): CreateBomItemReq => ({
     type: BomType.COMPONENT,
     code: 'KHUNG',
     name: 'Khung',
@@ -77,8 +77,8 @@ describe('BomsService.createBomItem', () => {
   });
 
   const createSupply = (
-    overrides: Partial<CreateBomItemReqDto> = {},
-  ): CreateBomItemReqDto => ({
+    overrides: Partial<CreateBomItemReq> = {},
+  ): CreateBomItemReq => ({
     type: BomType.SUPPLY,
     itemId: supplyItemId,
     quantity: 1.5,
@@ -190,11 +190,7 @@ describe('BomsService.createBomItem', () => {
       'rejects %s with 400 E271 before reading any other table',
       async (_label, payload) => {
         await expect(
-          service.createBomItem(
-            fgItemId,
-            payload as CreateBomItemReqDto,
-            userId,
-          ),
+          service.createBomItem(fgItemId, payload as CreateBomItemReq, userId),
         ).rejects.toMatchObject({
           status: HttpStatus.BAD_REQUEST,
           response: { errorCode: ErrorCode.E271 },

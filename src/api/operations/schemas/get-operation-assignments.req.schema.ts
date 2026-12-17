@@ -1,12 +1,14 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { UUIDFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 
 /** Phân trang + tìm kiếm (`q` theo mã hoặc họ tên) và lọc theo phòng ban / chức vụ nhân sự được
  * phân công vào một công đoạn. */
-export class GetOperationAssignmentsReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Lọc theo phòng ban' })
-  readonly departmentId?: string;
+export const getOperationAssignmentsReqSchema = pageOptionsSchema.extend({
+  departmentId: z.uuid().optional().describe('Lọc theo phòng ban'),
+  positionId: z.uuid().optional().describe('Lọc theo chức vụ'),
+});
 
-  @UUIDFieldOptional({ description: 'Lọc theo chức vụ' })
-  readonly positionId?: string;
-}
+export type GetOperationAssignmentsReq = z.infer<
+  typeof getOperationAssignmentsReqSchema
+>;

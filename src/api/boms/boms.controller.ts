@@ -15,8 +15,14 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import { BomItemResDto } from './dto/bom-item.res.dto.js';
-import { CreateBomItemReqDto } from './dto/create-bom-item.req.dto.js';
-import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto.js';
+import {
+  createBomItemReqSchema,
+  type CreateBomItemReq,
+} from './schemas/create-bom-item.req.schema.js';
+import {
+  updateBomItemReqSchema,
+  type UpdateBomItemReq,
+} from './schemas/update-bom-item.req.schema.js';
 import { BomsService } from './boms.service.js';
 
 @ApiTags('Boms')
@@ -44,10 +50,10 @@ export class BomsController {
   })
   createBomItem(
     @UUIDParam('itemId') itemId: string,
-    @Body() reqDto: CreateBomItemReqDto,
+    @Body({ schema: createBomItemReqSchema }) body: CreateBomItemReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.bomsService.createBomItem(itemId, reqDto, payload.userId);
+    return this.bomsService.createBomItem(itemId, body, payload.userId);
   }
 
   @Patch('items/:bomItemId')
@@ -59,9 +65,9 @@ export class BomsController {
   updateBomItem(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
-    @Body() reqDto: UpdateBomItemReqDto,
+    @Body({ schema: updateBomItemReqSchema }) body: UpdateBomItemReq,
   ): Promise<void> {
-    return this.bomsService.updateBomItem(itemId, bomItemId, reqDto);
+    return this.bomsService.updateBomItem(itemId, bomItemId, body);
   }
 
   @Delete('items/:bomItemId')

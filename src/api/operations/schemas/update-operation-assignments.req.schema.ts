@@ -1,10 +1,13 @@
-import { UUIDField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdateOperationAssignmentsReqDto {
-  @UUIDField({
-    each: true,
-    description:
+export const updateOperationAssignmentsReqSchema = z.object({
+  userIds: z
+    .array(z.uuid())
+    .describe(
       'Toàn bộ nhân sự được phân công vào công đoạn (thay thế danh sách hiện tại)',
-  })
-  userIds!: string[];
-}
+    ),
+});
+
+export type UpdateOperationAssignmentsReq = z.infer<
+  typeof updateOperationAssignmentsReqSchema
+>;

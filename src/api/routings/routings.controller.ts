@@ -17,10 +17,19 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import { RoutingsService } from './routings.service.js';
-import { CreateRoutingOperationReqDto } from './dto/create-routing-operation.req.dto.js';
-import { GetRoutingOperationsReqDto } from './dto/get-routing-operations.req.dto.js';
+import {
+  createRoutingOperationReqSchema,
+  type CreateRoutingOperationReq,
+} from './schemas/create-routing-operation.req.schema.js';
+import {
+  getRoutingOperationsReqSchema,
+  type GetRoutingOperationsReq,
+} from './schemas/get-routing-operations.req.schema.js';
 import { RoutingOperationResDto } from './dto/routing-operation.res.dto.js';
-import { UpdateRoutingOperationReqDto } from './dto/update-routing-operation.req.dto.js';
+import {
+  updateRoutingOperationReqSchema,
+  type UpdateRoutingOperationReq,
+} from './schemas/update-routing-operation.req.schema.js';
 
 @ApiTags('Boms')
 @Controller('items/:itemId/operations')
@@ -37,9 +46,10 @@ export class RoutingsController {
   })
   getRoutingOperations(
     @UUIDParam('itemId') itemId: string,
-    @Query() reqDto: GetRoutingOperationsReqDto,
+    @Query({ schema: getRoutingOperationsReqSchema })
+    query: GetRoutingOperationsReq,
   ): Promise<OffsetPaginatedDto<RoutingOperationResDto>> {
-    return this.routingsService.getRoutingOperations(itemId, reqDto);
+    return this.routingsService.getRoutingOperations(itemId, query);
   }
 
   @Post()
@@ -50,12 +60,13 @@ export class RoutingsController {
   })
   createRoutingOperation(
     @UUIDParam('itemId') itemId: string,
-    @Body() reqDto: CreateRoutingOperationReqDto,
+    @Body({ schema: createRoutingOperationReqSchema })
+    body: CreateRoutingOperationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.routingsService.createRoutingOperation(
       itemId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -69,13 +80,14 @@ export class RoutingsController {
   updateRoutingOperation(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('stepId') stepId: string,
-    @Body() reqDto: UpdateRoutingOperationReqDto,
+    @Body({ schema: updateRoutingOperationReqSchema })
+    body: UpdateRoutingOperationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.routingsService.updateRoutingOperation(
       itemId,
       stepId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

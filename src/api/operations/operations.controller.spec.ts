@@ -1,10 +1,10 @@
+import { OrderBy } from '../../constants/app.constant.js';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
 import { OperationsController } from './operations.controller.js';
 import { OperationsService } from './operations.service.js';
 
@@ -32,7 +32,7 @@ describe('OperationsController', () => {
   });
 
   it('passes the query or the id to the read handlers', async () => {
-    const pageQuery = new GetOperationsReqDto();
+    const pageQuery = { limit: 10, page: 1, order: OrderBy.ASC };
 
     await controller.getOperations(pageQuery);
     await controller.getOperationOptions({ q: 'han' });

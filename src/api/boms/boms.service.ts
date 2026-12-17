@@ -39,8 +39,8 @@ import {
 } from './bom-tree.js';
 import { buildItemOperationLog } from './item-operation-log.js';
 import { BomItemResDto } from './dto/bom-item.res.dto.js';
-import { CreateBomItemReqDto } from './dto/create-bom-item.req.dto.js';
-import { UpdateBomItemReqDto } from './dto/update-bom-item.req.dto.js';
+import type { CreateBomItemReq } from './schemas/create-bom-item.req.schema.js';
+import type { UpdateBomItemReq } from './schemas/update-bom-item.req.schema.js';
 
 /**
  * Cây BOM một item FG — `bom_items` chứa node COMPONENT (cấu trúc con, `code`/`name` riêng,
@@ -197,7 +197,7 @@ export class BomsService {
 
   async createBomItem(
     itemId: string,
-    reqDto: CreateBomItemReqDto,
+    body: CreateBomItemReq,
     userId: string,
   ): Promise<void> {
     const rootItem = await this.ensureItemExists(itemId);
@@ -205,42 +205,42 @@ export class BomsService {
       throw new AppException(ErrorCode.E111, HttpStatus.BAD_REQUEST);
     }
 
-    this.ensureBomItemShapeValid(reqDto);
-    if (reqDto.type === BomType.SUPPLY) {
+    this.ensureBomItemShapeValid(body);
+    if (body.type === BomType.SUPPLY) {
       // `ensureBomItemShapeValid` đã đảm bảo SUPPLY luôn kèm `itemId`.
-      const supplyItem = await this.ensureItemExists(reqDto.itemId!);
+      const supplyItem = await this.ensureItemExists(body.itemId!);
       if (supplyItem.type !== ItemType.SUPPLY) {
         throw new AppException(ErrorCode.E270, HttpStatus.BAD_REQUEST);
       }
     }
-    this.ensureComponentOnlyFields(reqDto.type, reqDto);
-    if (reqDto.unitId) {
-      await this.unitsService.ensureUnitExists(reqDto.unitId);
+    this.ensureComponentOnlyFields(body.type, body);
+    if (body.unitId) {
+      await this.unitsService.ensureUnitExists(body.unitId);
     }
-    this.ensureQuantityValid(reqDto.type, reqDto.quantity);
+    this.ensureQuantityValid(body.type, body.quantity);
 
     const existingBom = await this.db.query.boms.findFirst({
       columns: { id: true },
       where: { itemId },
     });
 
-    // `reqDto.parentId` là id một node `bom_items` thật, hoặc omit/null nghĩa là con trực tiếp của
+    // `body.parentId` là id một node `bom_items` thật, hoặc omit/null nghĩa là con trực tiếp của
     // Cấp 0. `ensureParentBomItemExists` tự trả `E051` nếu chưa có BOM (không dòng nào khớp).
     let parentId: string | null = null;
-    if (reqDto.parentId) {
+    if (body.parentId) {
       const parentBomItem = await this.ensureParentBomItemExists(
         itemId,
-        reqDto.parentId,
+        body.parentId,
       );
       // SUPPLY là lá — không được nhận node con.
       if (parentBomItem.type === BomType.SUPPLY) {
         throw new AppException(ErrorCode.E052, HttpStatus.BAD_REQUEST);
       }
-      parentId = reqDto.parentId;
+      parentId = body.parentId;
     }
 
-    if (reqDto.imageFileId) {
-      await this.filesService.linkFiles([reqDto.imageFileId]);
+    if (body.imageFileId) {
+      await this.filesService.linkFiles([body.imageFileId]);
     }
 
     await this.db.transaction(async (tx) => {
@@ -252,17 +252,12 @@ export class BomsService {
       );
       await this.lockBomStructure(tx, bomId);
 
-      if (reqDto.type === BomType.SUPPLY) {
-        if (!reqDto.isOffStructure) {
+      if (body.type === BomType.SUPPLY) {
+        if (!body.isOffStructure) {
           await this.ensureParentHasNoComponents(tx, bomId, parentId);
         }
         // `ensureBomItemShapeValid` đã đảm bảo SUPPLY luôn kèm `itemId`.
-        await this.validateSupplyUniqueness(
-          tx,
-          bomId,
-          parentId,
-          reqDto.itemId!,
-        );
+        await this.validateSupplyUniqueness(tx, bomId, parentId, body.itemId!);
       } else {
         await this.ensureParentHasNoSupplyMaterials(tx, bomId, parentId);
       }
@@ -274,14 +269,14 @@ export class BomsService {
       }
 
       await tx.insert(bomItems).values({
-        ...reqDto,
+        ...body,
         bomId,
         parentId,
-        itemId: reqDto.itemId ?? null,
-        code: reqDto.code ?? null,
-        name: reqDto.name ?? null,
+        itemId: body.itemId ?? null,
+        code: body.code ?? null,
+        name: body.name ?? null,
         level: parentLevel + 1,
-        sortOrder: reqDto.sortOrder ?? 0,
+        sortOrder: body.sortOrder ?? 0,
         createdBy: userId,
       });
     });
@@ -292,7 +287,7 @@ export class BomsService {
   async updateBomItem(
     itemId: string,
     bomItemId: string,
-    reqDto: UpdateBomItemReqDto,
+    body: UpdateBomItemReq,
   ): Promise<void> {
     await this.ensureItemExists(itemId);
 
@@ -300,25 +295,25 @@ export class BomsService {
 
     if (
       bomItem.type === BomType.SUPPLY &&
-      (reqDto.code !== undefined || reqDto.name !== undefined)
+      (body.code !== undefined || body.name !== undefined)
     ) {
       throw new AppException(ErrorCode.E271, HttpStatus.BAD_REQUEST);
     }
-    if (reqDto.quantity !== undefined) {
-      this.ensureQuantityValid(bomItem.type, reqDto.quantity);
+    if (body.quantity !== undefined) {
+      this.ensureQuantityValid(bomItem.type, body.quantity);
     }
-    this.ensureComponentOnlyFields(bomItem.type, reqDto);
-    if (reqDto.unitId) {
-      await this.unitsService.ensureUnitExists(reqDto.unitId);
+    this.ensureComponentOnlyFields(bomItem.type, body);
+    if (body.unitId) {
+      await this.unitsService.ensureUnitExists(body.unitId);
     }
-    if (reqDto.imageFileId) {
-      await this.filesService.linkFiles([reqDto.imageFileId]);
+    if (body.imageFileId) {
+      await this.filesService.linkFiles([body.imageFileId]);
     }
 
-    if (hasFields(reqDto)) {
+    if (hasFields(body)) {
       await this.db
         .update(bomItems)
-        .set(reqDto)
+        .set(body)
         .where(and(eq(bomItems.id, bomItemId), isNull(bomItems.deletedAt)));
     }
   }
@@ -486,7 +481,7 @@ export class BomsService {
 
   /** Kiểm hình dạng node (SUPPLY chỉ có `itemId`, COMPONENT chỉ có `code`+`name`) ở đây để trả
    * 400 thay vì để CHECK `chk_bom_items_node_shape` ở DB nổ thành 500. */
-  private ensureBomItemShapeValid(payload: CreateBomItemReqDto): void {
+  private ensureBomItemShapeValid(payload: CreateBomItemReq): void {
     const isValid =
       payload.type === BomType.SUPPLY
         ? !!payload.itemId && payload.code == null && payload.name == null
@@ -504,11 +499,11 @@ export class BomsService {
    * (`chk_bom_items_node_shape` chặn ở tầng DB, đây là kiểm sớm để trả 400 thay vì 500). */
   private ensureComponentOnlyFields(
     type: BomType,
-    reqDto: Pick<UpdateBomItemReqDto, 'unitId' | 'imageFileId'>,
+    body: Pick<UpdateBomItemReq, 'unitId' | 'imageFileId'>,
   ): void {
     if (
       type !== BomType.COMPONENT &&
-      (reqDto.unitId !== undefined || reqDto.imageFileId !== undefined)
+      (body.unitId !== undefined || body.imageFileId !== undefined)
     ) {
       throw new AppException(ErrorCode.E271, HttpStatus.BAD_REQUEST);
     }

@@ -1,18 +1,20 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import {
   OperationStatus,
   OperationType,
 } from '../../../database/schemas/index.js';
-import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
 
 /** Danh sách công đoạn có phân trang (`page`, `limit`); `q` tìm theo tên, không phân biệt dấu. */
-export class GetOperationsReqDto extends PageOptionsDto {
-  @EnumFieldOptional(() => OperationType, {
-    description:
+export const getOperationsReqSchema = pageOptionsSchema.extend({
+  type: z
+    .enum(OperationType)
+    .optional()
+    .describe(
       'Filter by type — e.g. type=OUTSOURCE for the "Gia công ngoài" screen',
-  })
-  readonly type?: OperationType;
+    ),
+  status: z.enum(OperationStatus).optional(),
+});
 
-  @EnumFieldOptional(() => OperationStatus)
-  readonly status?: OperationStatus;
-}
+export type GetOperationsReq = z.infer<typeof getOperationsReqSchema>;

@@ -1,22 +1,22 @@
+import { z } from 'zod';
+
 import {
   OperationStatus,
   OperationType,
 } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
 /** Dropdown/picker công đoạn — không phân trang, có trần số dòng ở service. */
-export class GetOperationOptionsReqDto {
-  @StringFieldOptional({
-    description: 'Search on name (accent-insensitive)',
-  })
-  readonly q?: string;
+export const getOperationOptionsReqSchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Search on name (accent-insensitive)'),
+  type: z.enum(OperationType).optional(),
+  status: z.enum(OperationStatus).optional(),
+});
 
-  @EnumFieldOptional(() => OperationType)
-  readonly type?: OperationType;
-
-  @EnumFieldOptional(() => OperationStatus)
-  readonly status?: OperationStatus;
-}
+export type GetOperationOptionsReq = z.infer<
+  typeof getOperationOptionsReqSchema
+>;

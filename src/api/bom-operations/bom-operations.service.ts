@@ -9,6 +9,7 @@ import {
   buildItemOperationLog,
   describeStepChanges,
 } from '../boms/item-operation-log.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -25,9 +26,9 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { BomOperationResDto } from './dto/bom-operation.res.dto.js';
-import { CreateBomOperationReqDto } from './dto/create-bom-operation.req.dto.js';
-import { GetBomOperationsReqDto } from './dto/get-bom-operations.req.dto.js';
-import { UpdateBomOperationReqDto } from './dto/update-bom-operation.req.dto.js';
+import type { CreateBomOperationReq } from './schemas/create-bom-operation.req.schema.js';
+import type { GetBomOperationsReq } from './schemas/get-bom-operations.req.schema.js';
+import type { UpdateBomOperationReq } from './schemas/update-bom-operation.req.schema.js';
 
 @Injectable()
 export class BomOperationsService {
@@ -39,12 +40,12 @@ export class BomOperationsService {
   async getBomOperations(
     itemId: string,
     bomItemId: string,
-    reqDto: GetBomOperationsReqDto,
+    query: GetBomOperationsReq,
   ): Promise<OffsetPaginatedDto<BomOperationResDto>> {
     await this.bomsService.ensureItemExists(itemId);
     await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof bomOperations) =>
       and(
         eq(table.bomItemId, bomItemId),
@@ -71,8 +72,8 @@ export class BomOperationsService {
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         with: { operation: true },
         orderBy: { sortOrder: 'asc', createdAt: 'asc' },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
       }),
       this.db
         .select({ total: count() })
@@ -84,14 +85,14 @@ export class BomOperationsService {
       plainToInstance(BomOperationResDto, bomSteps, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   async createBomOperation(
     itemId: string,
     bomItemId: string,
-    reqDto: CreateBomOperationReqDto,
+    body: CreateBomOperationReq,
     userId: string,
   ): Promise<void> {
     await this.bomsService.ensureItemExists(itemId);
@@ -103,7 +104,7 @@ export class BomOperationsService {
     if (bomItem.type === BomType.SUPPLY) {
       throw new AppException(ErrorCode.E063, HttpStatus.BAD_REQUEST);
     }
-    const operation = await this.ensureOperationExists(reqDto.operationId);
+    const operation = await this.ensureOperationExists(body.operationId);
 
     await this.db.transaction(async (tx) => {
       const part = await this.bomsService.lockActiveBomItem(tx, bomItemId);
@@ -112,10 +113,10 @@ export class BomOperationsService {
         .insert(bomOperations)
         .values({
           bomItemId,
-          operationId: reqDto.operationId,
+          operationId: body.operationId,
           type: operation.type,
-          sortOrder: reqDto.sortOrder ?? 0,
-          note: reqDto.note,
+          sortOrder: body.sortOrder ?? 0,
+          note: body.note,
           createdBy: userId,
         })
         .returning({
@@ -148,7 +149,7 @@ export class BomOperationsService {
     itemId: string,
     bomItemId: string,
     stepId: string,
-    reqDto: UpdateBomOperationReqDto,
+    body: UpdateBomOperationReq,
     userId: string,
   ): Promise<void> {
     await this.bomsService.ensureItemExists(itemId);
@@ -159,10 +160,10 @@ export class BomOperationsService {
 
       await tx
         .update(bomOperations)
-        .set(reqDto)
+        .set(body)
         .where(eq(bomOperations.id, stepId));
 
-      const changes = describeStepChanges(step, reqDto);
+      const changes = describeStepChanges(step, body);
       if (changes) {
         await tx.insert(itemOperationLogs).values(
           buildItemOperationLog({

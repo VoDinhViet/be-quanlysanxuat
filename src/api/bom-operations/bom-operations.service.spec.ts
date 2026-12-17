@@ -1,3 +1,4 @@
+import { OrderBy } from '../../constants/app.constant.js';
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
@@ -208,7 +209,7 @@ describe('BomOperationsService', () => {
       await service.getBomOperations(itemId, bomItemId, {
         limit: 5,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
         q: 'laser',
       });
 

@@ -15,6 +15,7 @@ import {
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { hasFields } from '../../common/utils/object.js';
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
@@ -36,14 +37,14 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PageUserResDto } from '../users/dto/page-user.res.dto.js';
-import { CreateOperationReqDto } from './dto/create-operation.req.dto.js';
-import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto.js';
-import { GetOperationOptionsReqDto } from './dto/get-operation-options.req.dto.js';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
+import type { CreateOperationReq } from './schemas/create-operation.req.schema.js';
+import type { GetOperationAssignmentsReq } from './schemas/get-operation-assignments.req.schema.js';
+import type { GetOperationOptionsReq } from './schemas/get-operation-options.req.schema.js';
+import type { GetOperationsReq } from './schemas/get-operations.req.schema.js';
 import { OperationRefResDto } from './dto/operation-ref.res.dto.js';
 import { OperationResDto } from './dto/operation.res.dto.js';
-import { UpdateOperationAssignmentsReqDto } from './dto/update-operation-assignments.req.dto.js';
-import { UpdateOperationReqDto } from './dto/update-operation.req.dto.js';
+import type { UpdateOperationAssignmentsReq } from './schemas/update-operation-assignments.req.schema.js';
+import type { UpdateOperationReq } from './schemas/update-operation.req.schema.js';
 
 @Injectable()
 export class OperationsService {
@@ -52,15 +53,15 @@ export class OperationsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOperations(
-    reqDto: GetOperationsReqDto,
+    query: GetOperationsReq,
   ): Promise<OffsetPaginatedDto<OperationResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof operations) =>
       and(
         isNull(table.deletedAt),
         keyword ? unaccentILike(table.name, keyword) : undefined,
-        reqDto.type ? eq(table.type, reqDto.type) : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        query.type ? eq(table.type, query.type) : undefined,
+        query.status ? eq(table.status, query.status) : undefined,
       );
 
     const [listedOperations, [{ total }]] = await Promise.all([
@@ -68,8 +69,8 @@ export class OperationsService {
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
         // Alphabetical, because this list is rendered straight into a table.
         orderBy: { name: 'asc' },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         with: { creatorBy: true },
       }),
       this.db
@@ -82,23 +83,23 @@ export class OperationsService {
       plainToInstance(OperationResDto, listedOperations, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Unpaginated picker source (BOM step / outsourcing combobox) — capped, alphabetical. */
   async getOperationOptions(
-    reqDto: GetOperationOptionsReqDto,
+    query: GetOperationOptionsReq,
   ): Promise<OperationRefResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const matchedOperations = await this.db.query.operations.findMany({
       where: {
         deletedAt: { isNull: true },
         RAW: (table) =>
           keyword ? unaccentILike(table.name, keyword) : EmptyFilter,
-        type: reqDto.type || EmptyFilter,
-        status: reqDto.status || EmptyFilter,
+        type: query.type || EmptyFilter,
+        status: query.status || EmptyFilter,
       },
       orderBy: { name: 'asc' },
       limit: OperationsService.OPTIONS_LIMIT,
@@ -126,21 +127,21 @@ export class OperationsService {
 
   async getOperationAssignments(
     operationId: string,
-    reqDto: GetOperationAssignmentsReqDto,
+    query: GetOperationAssignmentsReq,
   ): Promise<OffsetPaginatedDto<PageUserResDto>> {
     await this.ensureOperationExists(operationId);
 
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     // Same row shape and hidden-account rule as the staff list (`UsersService.getUsers`), so the
     // operation detail table can show the full profile columns.
     const filter = and(
       eq(operationAssignments.operationId, operationId),
       isNull(users.deletedAt),
       or(isNull(credentials.isProtected), eq(credentials.isProtected, false)),
-      reqDto.departmentId
-        ? eq(users.departmentId, reqDto.departmentId)
+      query.departmentId
+        ? eq(users.departmentId, query.departmentId)
         : undefined,
-      reqDto.positionId ? eq(users.positionId, reqDto.positionId) : undefined,
+      query.positionId ? eq(users.positionId, query.positionId) : undefined,
       keyword
         ? or(unaccentILike(users.fullName, keyword), ilike(users.code, keyword))
         : undefined,
@@ -165,8 +166,8 @@ export class OperationsService {
         .leftJoin(roles, eq(roles.id, credentials.roleId))
         .where(filter)
         .orderBy(asc(users.fullName))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(operationAssignments)
@@ -179,7 +180,7 @@ export class OperationsService {
       plainToInstance(PageUserResDto, assignedUsers, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -198,13 +199,13 @@ export class OperationsService {
   }
 
   async createOperation(
-    reqDto: CreateOperationReqDto,
+    body: CreateOperationReq,
     userId: string,
   ): Promise<void> {
-    await this.validateCodeUniqueness(reqDto.code);
+    await this.validateCodeUniqueness(body.code);
 
     try {
-      await this.db.insert(operations).values({ ...reqDto, createdBy: userId });
+      await this.db.insert(operations).values({ ...body, createdBy: userId });
     } catch (error) {
       // Chốt chặn unique constraint cho race giữa 2 request cùng lúc cấp trùng số.
       if (extractPostgresError(error)?.code === '23505') {
@@ -216,19 +217,19 @@ export class OperationsService {
 
   async updateOperation(
     operationId: string,
-    reqDto: UpdateOperationReqDto,
+    body: UpdateOperationReq,
   ): Promise<void> {
     await this.ensureOperationExists(operationId);
 
-    if (reqDto.code) {
-      await this.validateCodeUniqueness(reqDto.code, operationId);
+    if (body.code) {
+      await this.validateCodeUniqueness(body.code, operationId);
     }
 
-    if (hasFields(reqDto)) {
+    if (hasFields(body)) {
       try {
         await this.db
           .update(operations)
-          .set(reqDto)
+          .set(body)
           .where(eq(operations.id, operationId));
       } catch (error) {
         // Race giữa `validateCodeUniqueness` và `UPDATE`: unique constraint là chốt chặn cuối.
@@ -242,10 +243,10 @@ export class OperationsService {
 
   async setOperationAssignments(
     operationId: string,
-    reqDto: UpdateOperationAssignmentsReqDto,
+    body: UpdateOperationAssignmentsReq,
   ): Promise<void> {
     await this.ensureOperationExists(operationId);
-    const userIds = [...new Set(reqDto.userIds)];
+    const userIds = [...new Set(body.userIds)];
     await this.ensureUsersAssignable(userIds);
 
     await this.db.transaction(async (tx) => {

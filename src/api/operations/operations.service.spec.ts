@@ -1,3 +1,4 @@
+import { OrderBy } from '../../constants/app.constant.js';
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
@@ -10,8 +11,6 @@ import {
   OperationType,
 } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
-import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto.js';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
 import { OperationsService } from './operations.service.js';
 
 const operationId = 'operation-id';
@@ -111,9 +110,11 @@ describe('OperationsService', () => {
       mockDb.query.operations.findMany.mockResolvedValue([storedOperation]);
       selectReturns([{ total: 7 }]);
 
-      const page = await service.getOperations(
-        Object.assign(new GetOperationsReqDto(), { limit: 5, page: 2 }),
-      );
+      const page = await service.getOperations({
+        limit: 5,
+        page: 2,
+        order: OrderBy.ASC,
+      });
 
       expect(page.pagination).toMatchObject({
         limit: 5,
@@ -179,10 +180,11 @@ describe('OperationsService', () => {
       mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
-        service.getOperationAssignments(
-          operationId,
-          new GetOperationAssignmentsReqDto(),
-        ),
+        service.getOperationAssignments(operationId, {
+          limit: 10,
+          page: 1,
+          order: OrderBy.ASC,
+        }),
       ).rejects.toMatchObject(notFound);
       expect(mockDb.select).not.toHaveBeenCalled();
     });
@@ -209,17 +211,17 @@ describe('OperationsService', () => {
   });
 
   describe('createOperation', () => {
-    const reqDto = { code: 'SON', name: 'Sơn' };
+    const body = { code: 'SON', name: 'Sơn' };
 
     it('inserts the operation stamped with the creator', async () => {
       mockDb.query.operations.findFirst.mockResolvedValue(undefined);
 
       await expect(
-        service.createOperation(reqDto, creatorId),
+        service.createOperation(body, creatorId),
       ).resolves.toBeUndefined();
 
       expect(insertedValues).toHaveBeenCalledWith({
-        ...reqDto,
+        ...body,
         createdBy: creatorId,
       });
     });
@@ -228,7 +230,7 @@ describe('OperationsService', () => {
       mockDb.query.operations.findFirst.mockResolvedValue({ id: 'other-id' });
 
       await expect(
-        service.createOperation(reqDto, creatorId),
+        service.createOperation(body, creatorId),
       ).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E047 },
@@ -241,7 +243,7 @@ describe('OperationsService', () => {
       insertedValues.mockRejectedValue(postgresError('23505'));
 
       await expect(
-        service.createOperation(reqDto, creatorId),
+        service.createOperation(body, creatorId),
       ).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E047 },
@@ -253,7 +255,7 @@ describe('OperationsService', () => {
       const failure = postgresError('08006');
       insertedValues.mockRejectedValue(failure);
 
-      await expect(service.createOperation(reqDto, creatorId)).rejects.toBe(
+      await expect(service.createOperation(body, creatorId)).rejects.toBe(
         failure,
       );
     });

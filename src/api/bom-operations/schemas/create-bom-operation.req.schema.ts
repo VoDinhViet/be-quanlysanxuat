@@ -1,20 +1,14 @@
-import {
-  NumberFieldOptional,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CreateBomOperationReqDto {
-  @UUIDField({ description: 'Master operation (công đoạn) id' })
-  readonly operationId!: string;
+export const createBomOperationReqSchema = z.object({
+  operationId: z.uuid().describe('Master operation (công đoạn) id'),
+  sortOrder: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe('STT chạy — sibling order; defaults to 0'),
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+});
 
-  @NumberFieldOptional({
-    int: true,
-    min: 0,
-    description: 'STT chạy — sibling order; defaults to 0',
-  })
-  readonly sortOrder?: number;
-
-  @StringFieldOptional({ nullable: true, maxLength: 1000 })
-  readonly note?: string | null;
-}
+export type CreateBomOperationReq = z.infer<typeof createBomOperationReqSchema>;

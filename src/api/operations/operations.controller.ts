@@ -18,14 +18,32 @@ import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { PageUserResDto } from '../users/dto/page-user.res.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { CreateOperationReqDto } from './dto/create-operation.req.dto.js';
-import { GetOperationAssignmentsReqDto } from './dto/get-operation-assignments.req.dto.js';
-import { GetOperationOptionsReqDto } from './dto/get-operation-options.req.dto.js';
-import { GetOperationsReqDto } from './dto/get-operations.req.dto.js';
+import {
+  createOperationReqSchema,
+  type CreateOperationReq,
+} from './schemas/create-operation.req.schema.js';
+import {
+  getOperationAssignmentsReqSchema,
+  type GetOperationAssignmentsReq,
+} from './schemas/get-operation-assignments.req.schema.js';
+import {
+  getOperationOptionsReqSchema,
+  type GetOperationOptionsReq,
+} from './schemas/get-operation-options.req.schema.js';
+import {
+  getOperationsReqSchema,
+  type GetOperationsReq,
+} from './schemas/get-operations.req.schema.js';
 import { OperationRefResDto } from './dto/operation-ref.res.dto.js';
 import { OperationResDto } from './dto/operation.res.dto.js';
-import { UpdateOperationAssignmentsReqDto } from './dto/update-operation-assignments.req.dto.js';
-import { UpdateOperationReqDto } from './dto/update-operation.req.dto.js';
+import {
+  updateOperationAssignmentsReqSchema,
+  type UpdateOperationAssignmentsReq,
+} from './schemas/update-operation-assignments.req.schema.js';
+import {
+  updateOperationReqSchema,
+  type UpdateOperationReq,
+} from './schemas/update-operation.req.schema.js';
 import { OperationsService } from './operations.service.js';
 
 @ApiTags('Operations')
@@ -41,9 +59,9 @@ export class OperationsController {
     summary: 'List operations (công đoạn) — phân trang, tìm theo tên',
   })
   getOperations(
-    @Query() reqDto: GetOperationsReqDto,
+    @Query({ schema: getOperationsReqSchema }) query: GetOperationsReq,
   ): Promise<OffsetPaginatedDto<OperationResDto>> {
-    return this.operationsService.getOperations(reqDto);
+    return this.operationsService.getOperations(query);
   }
 
   // Declared before `:operationId` so "options" isn't parsed as an id.
@@ -55,9 +73,10 @@ export class OperationsController {
     summary: 'Operation options for dropdowns/pickers (unpaginated, capped)',
   })
   getOperationOptions(
-    @Query() reqDto: GetOperationOptionsReqDto,
+    @Query({ schema: getOperationOptionsReqSchema })
+    query: GetOperationOptionsReq,
   ): Promise<OperationRefResDto[]> {
-    return this.operationsService.getOperationOptions(reqDto);
+    return this.operationsService.getOperationOptions(query);
   }
 
   @Get(':operationId')
@@ -82,9 +101,10 @@ export class OperationsController {
   })
   getOperationAssignments(
     @UUIDParam('operationId') operationId: string,
-    @Query() reqDto: GetOperationAssignmentsReqDto,
+    @Query({ schema: getOperationAssignmentsReqSchema })
+    query: GetOperationAssignmentsReq,
   ): Promise<OffsetPaginatedDto<PageUserResDto>> {
-    return this.operationsService.getOperationAssignments(operationId, reqDto);
+    return this.operationsService.getOperationAssignments(operationId, query);
   }
 
   @Get(':operationId/assignments/ids')
@@ -108,10 +128,10 @@ export class OperationsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createOperation(
-    @Body() reqDto: CreateOperationReqDto,
+    @Body({ schema: createOperationReqSchema }) body: CreateOperationReq,
     @CurrentUser() user: JwtPayloadType,
   ): Promise<void> {
-    return this.operationsService.createOperation(reqDto, user.userId);
+    return this.operationsService.createOperation(body, user.userId);
   }
 
   @Patch(':operationId')
@@ -122,9 +142,9 @@ export class OperationsController {
   })
   updateOperation(
     @UUIDParam('operationId') operationId: string,
-    @Body() reqDto: UpdateOperationReqDto,
+    @Body({ schema: updateOperationReqSchema }) body: UpdateOperationReq,
   ): Promise<void> {
-    return this.operationsService.updateOperation(operationId, reqDto);
+    return this.operationsService.updateOperation(operationId, body);
   }
 
   @Put(':operationId/assignments')
@@ -136,9 +156,10 @@ export class OperationsController {
   })
   setOperationAssignments(
     @UUIDParam('operationId') operationId: string,
-    @Body() reqDto: UpdateOperationAssignmentsReqDto,
+    @Body({ schema: updateOperationAssignmentsReqSchema })
+    body: UpdateOperationAssignmentsReq,
   ): Promise<void> {
-    return this.operationsService.setOperationAssignments(operationId, reqDto);
+    return this.operationsService.setOperationAssignments(operationId, body);
   }
 
   @Delete(':operationId')

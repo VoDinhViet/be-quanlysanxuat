@@ -1,3 +1,9 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import type { z } from 'zod';
 
-export class GetRoutingOperationsReqDto extends PageOptionsDto {}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+
+export const getRoutingOperationsReqSchema = pageOptionsSchema;
+
+export type GetRoutingOperationsReq = z.infer<
+  typeof getRoutingOperationsReqSchema
+>;

@@ -18,9 +18,18 @@ import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import { BomOperationsService } from './bom-operations.service.js';
 import { BomOperationResDto } from './dto/bom-operation.res.dto.js';
-import { CreateBomOperationReqDto } from './dto/create-bom-operation.req.dto.js';
-import { GetBomOperationsReqDto } from './dto/get-bom-operations.req.dto.js';
-import { UpdateBomOperationReqDto } from './dto/update-bom-operation.req.dto.js';
+import {
+  createBomOperationReqSchema,
+  type CreateBomOperationReq,
+} from './schemas/create-bom-operation.req.schema.js';
+import {
+  getBomOperationsReqSchema,
+  type GetBomOperationsReq,
+} from './schemas/get-bom-operations.req.schema.js';
+import {
+  updateBomOperationReqSchema,
+  type UpdateBomOperationReq,
+} from './schemas/update-bom-operation.req.schema.js';
 
 @ApiTags('Boms')
 @Controller('items/:itemId/bom/items/:bomItemId/operations')
@@ -38,13 +47,9 @@ export class BomOperationsController {
   getBomOperations(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
-    @Query() reqDto: GetBomOperationsReqDto,
+    @Query({ schema: getBomOperationsReqSchema }) query: GetBomOperationsReq,
   ): Promise<OffsetPaginatedDto<BomOperationResDto>> {
-    return this.bomOperationsService.getBomOperations(
-      itemId,
-      bomItemId,
-      reqDto,
-    );
+    return this.bomOperationsService.getBomOperations(itemId, bomItemId, query);
   }
 
   @Post()
@@ -56,13 +61,13 @@ export class BomOperationsController {
   createBomOperation(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
-    @Body() reqDto: CreateBomOperationReqDto,
+    @Body({ schema: createBomOperationReqSchema }) body: CreateBomOperationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.bomOperationsService.createBomOperation(
       itemId,
       bomItemId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -77,14 +82,14 @@ export class BomOperationsController {
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @UUIDParam('stepId') stepId: string,
-    @Body() reqDto: UpdateBomOperationReqDto,
+    @Body({ schema: updateBomOperationReqSchema }) body: UpdateBomOperationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.bomOperationsService.updateBomOperation(
       itemId,
       bomItemId,
       stepId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

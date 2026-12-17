@@ -1,17 +1,13 @@
+import { z } from 'zod';
+
 import { OperationType } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  NumberFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class UpdateRoutingOperationReqDto {
-  @EnumFieldOptional(() => OperationType)
-  readonly type?: OperationType;
+export const updateRoutingOperationReqSchema = z.object({
+  type: z.enum(OperationType).optional(),
+  sortOrder: z.number().int().min(0).optional(),
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+});
 
-  @NumberFieldOptional({ int: true, min: 0 })
-  readonly sortOrder?: number;
-
-  @StringFieldOptional({ nullable: true, maxLength: 1000 })
-  readonly note?: string | null;
-}
+export type UpdateRoutingOperationReq = z.infer<
+  typeof updateRoutingOperationReqSchema
+>;

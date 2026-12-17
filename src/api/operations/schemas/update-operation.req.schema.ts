@@ -1,25 +1,16 @@
+import { z } from 'zod';
+
 import {
   OperationStatus,
   OperationType,
 } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class UpdateOperationReqDto {
-  @StringFieldOptional({ maxLength: 50, description: 'Operation code' })
-  code?: string;
+export const updateOperationReqSchema = z.object({
+  code: z.string().trim().min(1).max(50).optional().describe('Operation code'),
+  name: z.string().trim().min(1).max(255).optional().describe('Operation name'),
+  type: z.enum(OperationType).optional(),
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+  status: z.enum(OperationStatus).optional(),
+});
 
-  @StringFieldOptional({ maxLength: 255, description: 'Operation name' })
-  name?: string;
-
-  @EnumFieldOptional(() => OperationType)
-  type?: OperationType;
-
-  @StringFieldOptional({ maxLength: 1000, nullable: true })
-  note?: string | null;
-
-  @EnumFieldOptional(() => OperationStatus)
-  status?: OperationStatus;
-}
+export type UpdateOperationReq = z.infer<typeof updateOperationReqSchema>;
