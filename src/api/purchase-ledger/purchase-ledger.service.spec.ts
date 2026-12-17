@@ -61,15 +61,23 @@ describe('PurchaseLedgerService', () => {
     }),
   };
 
+  // Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
   const buildLedgerRow = (overrides: Record<string, unknown> = {}) => ({
     id: 'line-1',
     quantity: 10,
     note: null,
-    item: { id: 'item-1', code: 'VT-1', name: 'Vật tư 1', secretCost: 99 },
+    item: {
+      id: 'item-1',
+      code: 'VT-1',
+      revision: 'A',
+      name: 'Vật tư 1',
+      secretCost: 99,
+    },
     imageFile: null,
-    unit: { id: 'unit-1', name: 'Cái' },
+    unit: { id: 'unit-1', code: 'CAI', name: 'Cái' },
     purchaseRequest: { id: 'pr-1', code: 'PR-1', internalField: 'x' },
     productionOrder: null,
+    supplier: null,
     buyerPoNo: null,
     requestNote: 'Lý do',
     neededDate: new Date('2026-12-15'),

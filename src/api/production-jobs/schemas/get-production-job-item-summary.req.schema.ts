@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 import {
   ISO_DATE_PATTERN,
-  SUMMARY_DEFAULT_LIMIT, SUMMARY_MAX_LIMIT,
+  SUMMARY_DEFAULT_LIMIT,
+  SUMMARY_MAX_LIMIT,
 } from '../../../common/summary/summary.constant.js';
 import { ProductionJobStatus } from '../../../database/schemas/index.js';
 
@@ -25,7 +26,9 @@ export const getProductionJobItemSummaryReqSchema = z.object({
     .min(1)
     .max(SUMMARY_MAX_LIMIT)
     .optional()
-    .describe(`Số dòng tối đa (1-${SUMMARY_MAX_LIMIT}), mặc định ${SUMMARY_DEFAULT_LIMIT}`),
+    .describe(
+      `Số dòng tối đa (1-${SUMMARY_MAX_LIMIT}), mặc định ${SUMMARY_DEFAULT_LIMIT}`,
+    ),
   status: z
     .enum(ProductionJobStatus)
     .optional()

@@ -1,7 +1,7 @@
-import { type ExcelColumn } from '../../common/utils/excel.js';
-import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
+import type { ExcelColumn } from '../../common/utils/excel.js';
+import type { InventoryProductRes } from './schemas/inventory-product.res.schema.js';
 
-export const INVENTORY_PRODUCT_EXPORT_COLUMNS: ExcelColumn<InventoryProductResDto>[] =
+export const INVENTORY_PRODUCT_EXPORT_COLUMNS: ExcelColumn<InventoryProductRes>[] =
   [
     { header: 'Mã thành phẩm', value: (product) => product.code },
     { header: 'Tên thành phẩm', value: (product) => product.name, width: 35 },

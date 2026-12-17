@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -30,12 +29,16 @@ import {
 import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query.js';
 import { jobIssueDemandSubquery } from '../inventory/item-stock.query.js';
 import type { GetRequisitionLinesReq } from './schemas/get-requisition-lines.req.schema.js';
-import { RequisitionLineResDto } from './dto/requisition-line.res.dto.js';
 import {
   issuedQuantityByJobItemSubquery,
   requisitionStockColumns,
   reservedQuantitySubquery,
 } from './inventory-requisitions.query.js';
+import { z } from 'zod';
+import {
+  requisitionLineResSchema,
+  type RequisitionLineRes,
+} from './schemas/requisition-line.res.schema.js';
 
 /** Phần đọc thuần của phiếu lãnh, tách khỏi `InventoryRequisitionsService` vì cùng một bộ join tính
  * "6 số" (SL BOM/Đã lãnh/Tồn/Đã giữ/Có thể lãnh/Khả dụng). Không method nào ghi.
@@ -109,7 +112,7 @@ export class InventoryRequisitionLinesService {
    *   luôn `null`. */
   async getRequisitionPickerLines(
     query: GetRequisitionLinesReq,
-  ): Promise<OffsetPaginatedDto<RequisitionLineResDto>> {
+  ): Promise<OffsetPaginatedDto<RequisitionLineRes>> {
     const issued = issuedQuantityByJobItemSubquery(this.db);
     const reserved = reservedQuantitySubquery(this.db);
     // "Khả dụng" cùng nguồn màn Tồn kho vật tư; khác "Có thể lãnh" (`issuableQuantity`, tồn − đã
@@ -210,9 +213,7 @@ export class InventoryRequisitionLinesService {
     });
 
     return new OffsetPaginatedDto(
-      plainToInstance(RequisitionLineResDto, lines, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(requisitionLineResSchema).parse(lines),
       new OffsetPaginationDto(total, query),
     );
   }

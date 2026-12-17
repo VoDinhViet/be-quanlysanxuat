@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { addDays, format } from 'date-fns';
 import {
   and,
@@ -116,19 +115,29 @@ import type { CreateInventoryReceiptReq } from './schemas/create-inventory-recei
 import type { ExportInventoryReceiptsReq } from './schemas/export-inventory-receipts.req.schema.js';
 import type { GetInventoryReceiptsReq } from './schemas/get-inventory-receipts.req.schema.js';
 import type { InventoryReceiptItemReq } from './schemas/inventory-receipt-item.req.schema.js';
-import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
 import {
   INVENTORY_RECEIPT_EXPORT_COLUMNS,
   InventoryReceiptExport,
 } from './inventory-receipts.export.js';
-import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto.js';
-import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
 import type { PostFinishedGoodsReceiptLineReq } from './schemas/post-finished-goods-receipt.req.schema.js';
 import type { UpdateInventoryReceiptReq } from './schemas/update-inventory-receipt.req.schema.js';
 import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
 } from './inventory-receipts.write.js';
+import { z } from 'zod';
+import {
+  inventoryReceiptResSchema,
+  type InventoryReceiptRes,
+} from './schemas/inventory-receipt.res.schema.js';
+import {
+  pageInventoryReceiptItemResSchema,
+  type PageInventoryReceiptItemRes,
+} from './schemas/page-inventory-receipt-item.res.schema.js';
+import {
+  pageInventoryReceiptResSchema,
+  type PageInventoryReceiptRes,
+} from './schemas/page-inventory-receipt.res.schema.js';
 
 /** Loại phiếu → loại bút toán lúc `post` — bảng đầy đủ ở `docs/CODEMAPS/inventory.md`. */
 const receiptTypeTransactionType: Record<
@@ -196,7 +205,7 @@ export class InventoryReceiptsService {
   async getInventoryReceipts(
     query: GetInventoryReceiptsReq,
     stockKind: ReceiptStockKind,
-  ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryReceipts) =>
       and(
@@ -286,8 +295,7 @@ export class InventoryReceiptsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(
-        PageInventoryReceiptResDto,
+      z.array(pageInventoryReceiptResSchema).parse(
         entities.map((entity) => {
           const receiptPurchaseOrders =
             purchaseOrdersByReceiptId.get(entity.id) ?? [];
@@ -300,7 +308,6 @@ export class InventoryReceiptsService {
             ),
           };
         }),
-        { excludeExtraneousValues: true },
       ),
       new OffsetPaginationDto(total, query),
     );
@@ -601,7 +608,7 @@ export class InventoryReceiptsService {
   async getInventoryReceipt(
     receiptId: string,
     stockKind: ReceiptStockKind,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     const inventoryReceipt = await this.db.query.inventoryReceipts.findFirst({
       where: { id: receiptId, stockKind },
       with: {
@@ -641,16 +648,12 @@ export class InventoryReceiptsService {
     const receiptPurchaseOrders =
       purchaseOrdersByReceiptId.get(receiptId) ?? [];
 
-    return plainToInstance(
-      InventoryReceiptResDto,
-      {
-        ...inventoryReceipt,
-        purchaseOrders: receiptPurchaseOrders,
-        items: lines,
-        files: inventoryReceipt.files.map((receiptFile) => receiptFile.file),
-      },
-      { excludeExtraneousValues: true },
-    );
+    return inventoryReceiptResSchema.parse({
+      ...inventoryReceipt,
+      purchaseOrders: receiptPurchaseOrders,
+      items: lines,
+      files: inventoryReceipt.files.map((receiptFile) => receiptFile.file),
+    });
   }
 
   /** Dòng của một phiếu thành phẩm, phân trang theo mã thành phẩm (cùng thứ tự `getInventoryReceipt`).
@@ -658,7 +661,7 @@ export class InventoryReceiptsService {
   async getFinishedGoodsReceiptItems(
     receiptId: string,
     query: PageOptions,
-  ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemRes>> {
     const [inventoryReceipt] = await this.db
       .select({ id: inventoryReceipts.id })
       .from(inventoryReceipts)
@@ -711,13 +714,11 @@ export class InventoryReceiptsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(
-        PageInventoryReceiptItemResDto,
+      z.array(pageInventoryReceiptItemResSchema).parse(
         receiptItems.map(({ imageFile, ...receiptItem }) => ({
           ...receiptItem,
           item: { ...receiptItem.item, imageFile },
         })),
-        { excludeExtraneousValues: true },
       ),
       new OffsetPaginationDto(total, query),
     );
@@ -794,7 +795,7 @@ export class InventoryReceiptsService {
     body: CreateInventoryReceiptReq,
     userId: string,
     stockKind: ReceiptStockKind,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     const baseUnitByItemId = await this.ensureItemsValid(
       body.items,
       body.receiptType,
@@ -848,7 +849,7 @@ export class InventoryReceiptsService {
     receiptId: string,
     body: UpdateInventoryReceiptReq,
     stockKind: ReceiptStockKind,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     const inventoryReceipt = await this.ensureReceiptDraft(
       receiptId,
       stockKind,

@@ -8,10 +8,12 @@ import { buildXlsxBuffer, EXPORT_ROW_LIMIT } from '../../common/utils/excel.js';
 import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  FileKind,
   InventoryDocumentStatus,
   InventoryIssueType,
   inventoryIssues,
   InventoryRequisitionType,
+  UploadType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
@@ -37,6 +39,7 @@ vi.mock('../../common/utils/excel.js', async () => ({
 
 const issueId = 'issue-id';
 
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedIssue = (overrides: Record<string, unknown> = {}) => ({
   id: issueId,
   code: 'PXK-2026-0001',
@@ -44,9 +47,40 @@ const storedIssue = (overrides: Record<string, unknown> = {}) => ({
   status: InventoryDocumentStatus.DRAFT,
   issueDate: new Date('2026-12-01T03:00:00Z'),
   note: 'Ghi chú phiếu',
+  postNote: null,
   productionOrder: null,
+  productionJob: null,
+  outboundOrder: null,
+  department: null,
+  requesterBy: null,
+  posterBy: null,
+  creatorBy: null,
+  postedAt: null,
   items: [],
+  files: [],
+  createdAt: new Date('2026-12-01T03:00:00Z'),
+  updatedAt: new Date('2026-12-01T03:00:00Z'),
   ...overrides,
+});
+
+// Lệnh sản xuất kèm đơn bán, đủ field cho ref của schema response.
+const productionOrderWithBuyerPo = {
+  id: 'production-order-id',
+  code: 'LSX-1',
+  order: { buyerPoNo: 'PO-77' },
+};
+
+// File bằng chứng thô, đủ field trước khi schema suy ra `url`.
+const storedFile = (id: string) => ({
+  id,
+  storageKey: `files/${id}.pdf`,
+  thumbnailStorageKey: null,
+  originalName: `${id}.pdf`,
+  mimetype: 'application/pdf',
+  size: 1024,
+  type: UploadType.INVENTORY_ISSUE_EVIDENCE,
+  kind: FileKind.DOCUMENT,
+  createdAt: new Date('2026-12-01T03:00:00Z'),
 });
 
 const generatingRequisition = (overrides: Record<string, unknown> = {}) => ({
@@ -172,7 +206,7 @@ describe('InventoryIssuesService read and export', () => {
 
     it('shows the buyer PO of the sales order for a requisition made from a production order', async () => {
       mockDb.query.inventoryIssues.findMany.mockResolvedValue([
-        storedIssue({ productionOrder: { order: { buyerPoNo: 'PO-77' } } }),
+        storedIssue({ productionOrder: productionOrderWithBuyerPo }),
       ]);
       queueSelects([{ total: 1 }], [generatingRequisition()]);
 
@@ -186,7 +220,7 @@ describe('InventoryIssuesService read and export', () => {
 
     it('shows the requisition reason for any other requisition', async () => {
       mockDb.query.inventoryIssues.findMany.mockResolvedValue([
-        storedIssue({ productionOrder: { order: { buyerPoNo: 'PO-77' } } }),
+        storedIssue({ productionOrder: productionOrderWithBuyerPo }),
       ]);
       queueSelects(
         [{ total: 1 }],
@@ -245,7 +279,10 @@ describe('InventoryIssuesService read and export', () => {
       mockDb.query.inventoryIssues.findFirst.mockResolvedValue(
         storedIssue({
           postNote: 'Đã giao',
-          files: [{ file: { id: 'file-1' } }, { file: { id: 'file-2' } }],
+          files: [
+            { file: storedFile('file-1') },
+            { file: storedFile('file-2') },
+          ],
         }),
       );
       queueSelects([generatingRequisition()]);

@@ -20,6 +20,7 @@ vi.mock('../../templates/pdf-renderer.service.js', () => ({
 
 const purchaseRequestId = 'purchase-request-id';
 
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedPurchaseRequest = (overrides: Record<string, unknown> = {}) => ({
   id: purchaseRequestId,
   code: 'PR-00001',
@@ -27,10 +28,23 @@ const storedPurchaseRequest = (overrides: Record<string, unknown> = {}) => ({
   note: null,
   neededDate: new Date('2026-12-20T00:00:00Z'),
   createdAt: new Date('2026-12-01T18:00:00Z'),
+  archivedAt: null,
+  sentAt: null,
   approvedAt: new Date('2026-12-02T03:00:00Z'),
-  department: { id: 'department-id', name: 'Phòng Kỹ thuật' },
-  requesterBy: { id: 'requester-id', fullName: 'Người đề xuất' },
-  approverBy: { id: 'approver-id', fullName: 'Người duyệt' },
+  rejectedAt: null,
+  rejectionReason: null,
+  department: {
+    id: 'department-id',
+    code: 'KT',
+    name: 'Phòng Kỹ thuật',
+    isActive: true,
+    createdAt: new Date('2026-01-01T00:00:00Z'),
+    updatedAt: new Date('2026-01-01T00:00:00Z'),
+  },
+  requesterBy: { id: 'requester-id', code: 'NV-01', fullName: 'Người đề xuất' },
+  senderBy: null,
+  approverBy: { id: 'approver-id', code: 'NV-02', fullName: 'Người duyệt' },
+  rejecterBy: null,
   productionOrder: null,
   productionJob: null,
   ...overrides,

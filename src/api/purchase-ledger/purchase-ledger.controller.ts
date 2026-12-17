@@ -3,7 +3,6 @@ import { Controller, Get, Query, StreamableFile } from '@nestjs/common';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto.js';
 import { PurchaseLedgerService } from './purchase-ledger.service.js';
 import {
   exportPurchaseLedgerReqSchema,
@@ -13,6 +12,7 @@ import {
   getPurchaseLedgerReqSchema,
   type GetPurchaseLedgerReq,
 } from './schemas/get-purchase-ledger.req.schema.js';
+import type { PurchaseLedgerItemRes } from './schemas/purchase-ledger-item.res.schema.js';
 
 @Controller('purchase-ledger')
 export class PurchaseLedgerController {
@@ -27,7 +27,7 @@ export class PurchaseLedgerController {
   getPurchaseLedgers(
     @Query({ schema: getPurchaseLedgerReqSchema })
     query: GetPurchaseLedgerReq,
-  ): Promise<OffsetPaginatedDto<PurchaseLedgerItemResDto>> {
+  ): Promise<OffsetPaginatedDto<PurchaseLedgerItemRes>> {
     return this.purchaseLedgerService.getPurchaseLedgers(query);
   }
 

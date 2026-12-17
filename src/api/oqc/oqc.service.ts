@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   count,
@@ -60,8 +59,6 @@ import { mapToQualityInspectionStatus } from '../iqc/quality-inspection-status.j
 import type { ConfirmOqcReq } from './schemas/confirm-oqc.req.schema.js';
 import type { ExportOqcReq } from './schemas/export-oqc.req.schema.js';
 import type { GetOqcsReq } from './schemas/get-oqcs.req.schema.js';
-import { OqcResDto } from './dto/oqc.res.dto.js';
-import { PageOqcResDto } from './dto/page-oqc.res.dto.js';
 import type { RequestJobOqcReq } from './schemas/request-job-oqc.req.schema.js';
 import { OQC_EXPORT_COLUMNS, type OqcExport } from './oqc.export.js';
 import {
@@ -73,6 +70,12 @@ import {
   getPassedOqcQuantityByJobId,
 } from './oqc.query.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
+import { z } from 'zod';
+import { oqcResSchema, type OqcRes } from './schemas/oqc.res.schema.js';
+import {
+  pageOqcResSchema,
+  type PageOqcRes,
+} from './schemas/page-oqc.res.schema.js';
 
 const creatorUsers = alias(users, 'oqc_creator');
 const confirmerUsers = alias(users, 'oqc_confirmer');
@@ -87,7 +90,7 @@ export class OqcService {
     private readonly filesService: FilesService,
   ) {}
 
-  async getOqcs(query: GetOqcsReq): Promise<OffsetPaginatedDto<PageOqcResDto>> {
+  async getOqcs(query: GetOqcsReq): Promise<OffsetPaginatedDto<PageOqcRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
@@ -211,7 +214,7 @@ export class OqcService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageOqcResDto, rows, { excludeExtraneousValues: true }),
+      z.array(pageOqcResSchema).parse(rows),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -336,7 +339,7 @@ export class OqcService {
     });
   }
 
-  async getOqc(oqcId: string): Promise<OqcResDto> {
+  async getOqc(oqcId: string): Promise<OqcRes> {
     // Cùng khuôn join với `getOqcs`; thêm 3 alias `users` riêng cho `creatorBy`/`confirmerBy`/
     // `resolverBy` (ba FK độc lập trỏ cùng bảng).
     const [oqcInspection] = await this.db
@@ -432,16 +435,12 @@ export class OqcService {
       oqcInspection.ncrId ? getNcrRefById(this.db, oqcInspection.ncrId) : null,
     ]);
 
-    return plainToInstance(
-      OqcResDto,
-      {
-        ...oqcInspection,
-        ncr,
-        spawnedNcrs,
-        files: latestEvidences,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return oqcResSchema.parse({
+      ...oqcInspection,
+      ncr,
+      spawnedNcrs,
+      files: latestEvidences,
+    });
   }
 
   private async getLatestAttemptEvidences(qualityInspectionId: string) {

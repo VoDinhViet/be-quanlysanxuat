@@ -1,5 +1,3 @@
-import '../items/dto/item-ref.res.dto.js';
-
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 

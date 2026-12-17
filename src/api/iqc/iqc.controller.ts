@@ -44,18 +44,18 @@ import {
   getOpenIqcFailuresReqSchema,
   type GetOpenIqcFailuresReq,
 } from './schemas/get-open-iqc-failures.req.schema.js';
-import { IqcResDto } from './dto/iqc.res.dto.js';
-import { IqcInspectionRateResDto } from './dto/iqc-inspection-rate.res.dto.js';
-import { IqcStatsResDto } from './dto/iqc-stats.res.dto.js';
-import { IqcSupplierFailRateResDto } from './dto/iqc-supplier-fail-rate.res.dto.js';
-import { OpenIqcFailureResDto } from './dto/open-iqc-failure.res.dto.js';
-import { PageIqcResDto } from './dto/page-iqc.res.dto.js';
 import {
   updateIqcReqSchema,
   type UpdateIqcReq,
 } from './schemas/update-iqc.req.schema.js';
 import { IqcService } from './iqc.service.js';
 import { IqcSummaryService } from './iqc-summary.service.js';
+import type { IqcInspectionRateRes } from './schemas/iqc-inspection-rate.res.schema.js';
+import type { IqcStatsRes } from './schemas/iqc-stats.res.schema.js';
+import type { IqcSupplierFailRateRes } from './schemas/iqc-supplier-fail-rate.res.schema.js';
+import type { IqcRes } from './schemas/iqc.res.schema.js';
+import type { OpenIqcFailureRes } from './schemas/open-iqc-failure.res.schema.js';
+import type { PageIqcRes } from './schemas/page-iqc.res.schema.js';
 
 @Controller('iqc')
 export class IqcController {
@@ -69,7 +69,7 @@ export class IqcController {
   @ApiAuth({ summary: 'List phiếu IQC' })
   getIqcs(
     @Query({ schema: getIqcsReqSchema }) query: GetIqcsReq,
-  ): Promise<OffsetPaginatedDto<PageIqcResDto>> {
+  ): Promise<OffsetPaginatedDto<PageIqcRes>> {
     return this.iqcService.getIqcs(query);
   }
 
@@ -80,7 +80,7 @@ export class IqcController {
     summary:
       'Thống kê IQC (tổng / chưa kiểm / PASS / FAIL / chờ xử lý / chờ trả NCC / hoàn thành)',
   })
-  getIqcStats(): Promise<IqcStatsResDto> {
+  getIqcStats(): Promise<IqcStatsRes> {
     return this.iqcService.getIqcStats();
   }
 
@@ -94,7 +94,7 @@ export class IqcController {
   getIqcInspectionRate(
     @Query({ schema: getIqcInspectionRateReqSchema })
     query: GetIqcInspectionRateReq,
-  ): Promise<IqcInspectionRateResDto[]> {
+  ): Promise<IqcInspectionRateRes[]> {
     return this.iqcSummaryService.getInspectionRate(query);
   }
 
@@ -107,7 +107,7 @@ export class IqcController {
   getIqcSupplierFailRate(
     @Query({ schema: getIqcSupplierFailRateReqSchema })
     query: GetIqcSupplierFailRateReq,
-  ): Promise<IqcSupplierFailRateResDto[]> {
+  ): Promise<IqcSupplierFailRateRes[]> {
     return this.iqcSummaryService.getSupplierFailRate(query);
   }
 
@@ -120,7 +120,7 @@ export class IqcController {
   getOpenIqcFailures(
     @Query({ schema: getOpenIqcFailuresReqSchema })
     query: GetOpenIqcFailuresReq,
-  ): Promise<OpenIqcFailureResDto[]> {
+  ): Promise<OpenIqcFailureRes[]> {
     return this.iqcSummaryService.getOpenIqcFailures(query);
   }
 
@@ -140,7 +140,7 @@ export class IqcController {
   @Get(':iqcId')
   @Permissions('iqc:read')
   @ApiAuth({ summary: 'Chi tiết phiếu IQC' })
-  getIqc(@UUIDParam('iqcId') iqcId: string): Promise<IqcResDto> {
+  getIqc(@UUIDParam('iqcId') iqcId: string): Promise<IqcRes> {
     return this.iqcService.getIqc(iqcId);
   }
 

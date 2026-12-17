@@ -10,7 +10,7 @@ import { vnTimestamp } from '../../common/utils/time.js';
 import type { Database } from '../../database/database.type.js';
 import { purchaseQuotations } from '../../database/schemas/index.js';
 import type { GetQuotationStatusStatsReq } from './schemas/get-quotation-status-stats.req.schema.js';
-import { QuotationStatusStatResDto } from './dto/quotation-status-stat.res.dto.js';
+import type { QuotationStatusStatRes } from './schemas/quotation-status-stat.res.schema.js';
 
 @Injectable()
 export class PurchaseQuotationsSummaryService {
@@ -18,7 +18,7 @@ export class PurchaseQuotationsSummaryService {
 
   getStatusStats(
     query: GetQuotationStatusStatsReq,
-  ): Promise<QuotationStatusStatResDto[]> {
+  ): Promise<QuotationStatusStatRes[]> {
     return this.db
       .select({
         status: asText(purchaseQuotations.status),

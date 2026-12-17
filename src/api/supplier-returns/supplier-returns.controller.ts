@@ -23,13 +23,10 @@ import {
   getSupplierReturnsReqSchema,
   type GetSupplierReturnsReq,
 } from './schemas/get-supplier-returns.req.schema.js';
-import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto.js';
 import {
   postSupplierReturnReqSchema,
   type PostSupplierReturnReq,
 } from './schemas/post-supplier-return.req.schema.js';
-import { SupplierReturnResDto } from './dto/supplier-return.res.dto.js';
-import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto.js';
 import {
   updateSupplierReturnReqSchema,
   type UpdateSupplierReturnReq,
@@ -37,6 +34,9 @@ import {
 import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
+import type { PageSupplierReturnRes } from './schemas/page-supplier-return.res.schema.js';
+import type { SupplierReturnSummaryRes } from './schemas/supplier-return-summary.res.schema.js';
+import type { SupplierReturnRes } from './schemas/supplier-return.res.schema.js';
 
 @Controller('supplier-returns')
 export class SupplierReturnsController {
@@ -52,7 +52,7 @@ export class SupplierReturnsController {
   getSupplierReturns(
     @Query({ schema: getSupplierReturnsReqSchema })
     query: GetSupplierReturnsReq,
-  ): Promise<OffsetPaginatedDto<PageSupplierReturnResDto>> {
+  ): Promise<OffsetPaginatedDto<PageSupplierReturnRes>> {
     return this.supplierReturnsService.getSupplierReturns(query);
   }
 
@@ -66,7 +66,7 @@ export class SupplierReturnsController {
   getSupplierReturnSummary(
     @Query({ schema: getSupplierReturnSummaryReqSchema })
     query: GetSupplierReturnSummaryReq,
-  ): Promise<SupplierReturnSummaryResDto[]> {
+  ): Promise<SupplierReturnSummaryRes[]> {
     return this.supplierReturnsSummaryService.getSummary(query);
   }
 
@@ -75,7 +75,7 @@ export class SupplierReturnsController {
   @ApiAuth({ summary: 'Get supplier return detail' })
   getSupplierReturn(
     @UUIDParam('supplierReturnId') supplierReturnId: string,
-  ): Promise<SupplierReturnResDto> {
+  ): Promise<SupplierReturnRes> {
     return this.supplierReturnsService.getSupplierReturn(supplierReturnId);
   }
 
@@ -100,7 +100,7 @@ export class SupplierReturnsController {
     @UUIDParam('supplierReturnId') supplierReturnId: string,
     @Body({ schema: updateSupplierReturnReqSchema })
     body: UpdateSupplierReturnReq,
-  ): Promise<SupplierReturnResDto> {
+  ): Promise<SupplierReturnRes> {
     return this.supplierReturnsService.updateSupplierReturn(
       supplierReturnId,
       body,

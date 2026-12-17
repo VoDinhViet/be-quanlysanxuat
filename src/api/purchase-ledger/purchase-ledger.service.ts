@@ -1,6 +1,5 @@
 import { Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -41,7 +40,6 @@ import {
 } from '../../database/schemas/index.js';
 import type { ExportPurchaseLedgerReq } from './schemas/export-purchase-ledger.req.schema.js';
 import type { GetPurchaseLedgerReq } from './schemas/get-purchase-ledger.req.schema.js';
-import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto.js';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 import { PURCHASE_LEDGER_EXPORT_COLUMNS } from './purchase-ledger.export.js';
 import {
@@ -50,6 +48,11 @@ import {
   quotedQuantitySubquery,
   receivedQuantitySubquery,
 } from './purchase-ledger.query.js';
+import { z } from 'zod';
+import {
+  purchaseLedgerItemResSchema,
+  type PurchaseLedgerItemRes,
+} from './schemas/purchase-ledger-item.res.schema.js';
 
 type LedgerQuantityRefs = {
   orderedQuantity: SQL<number>;
@@ -69,7 +72,7 @@ export class PurchaseLedgerService {
 
   async getPurchaseLedgers(
     query: GetPurchaseLedgerReq,
-  ): Promise<OffsetPaginatedDto<PurchaseLedgerItemResDto>> {
+  ): Promise<OffsetPaginatedDto<PurchaseLedgerItemRes>> {
     const orderedAgg = orderedQuantitySubquery(this.db);
     const receivedAgg = receivedQuantitySubquery(this.db);
     const quotedAgg = quotedQuantitySubquery(this.db);
@@ -164,9 +167,7 @@ export class PurchaseLedgerService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PurchaseLedgerItemResDto, ledgerLines, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(purchaseLedgerItemResSchema).parse(ledgerLines),
       new OffsetPaginationDto(total, query),
     );
   }

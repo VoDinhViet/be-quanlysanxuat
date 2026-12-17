@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -54,14 +53,21 @@ import type { ConfirmIqcReq } from './schemas/confirm-iqc.req.schema.js';
 import type { CreateIqcReq } from './schemas/create-iqc.req.schema.js';
 import type { ExportIqcReq } from './schemas/export-iqc.req.schema.js';
 import type { GetIqcsReq } from './schemas/get-iqcs.req.schema.js';
-import { IqcResDto } from './dto/iqc.res.dto.js';
-import { IqcStatsResDto } from './dto/iqc-stats.res.dto.js';
-import { PageIqcResDto } from './dto/page-iqc.res.dto.js';
 import type { UpdateIqcReq } from './schemas/update-iqc.req.schema.js';
 import { IQC_EXPORT_COLUMNS, type IqcExport } from './iqc.export.js';
 import { linkQcFiles } from './iqc.write.js';
 import { mapToQualityInspectionStatus } from './quality-inspection-status.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
+import { z } from 'zod';
+import {
+  iqcStatsResSchema,
+  type IqcStatsRes,
+} from './schemas/iqc-stats.res.schema.js';
+import { iqcResSchema, type IqcRes } from './schemas/iqc.res.schema.js';
+import {
+  pageIqcResSchema,
+  type PageIqcRes,
+} from './schemas/page-iqc.res.schema.js';
 
 // `supplierId` có thể null: dòng IQC sinh từ phiếu RETURN gắn khách hàng dùng `partnerId` thay thế,
 // loại trừ lẫn nhau (`chk_quality_inspections_supplier_partner_exclusive`). `confirmIqc` chặn
@@ -102,7 +108,7 @@ export class IqcService {
     private readonly supplierReturnsService: SupplierReturnsService,
   ) {}
 
-  async getIqcs(query: GetIqcsReq): Promise<OffsetPaginatedDto<PageIqcResDto>> {
+  async getIqcs(query: GetIqcsReq): Promise<OffsetPaginatedDto<PageIqcRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
@@ -199,13 +205,11 @@ export class IqcService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(
-        PageIqcResDto,
+      z.array(pageIqcResSchema).parse(
         rows.map(({ unit, ...row }) => ({
           ...row,
           item: row.item ? { ...row.item, unit } : null,
         })),
-        { excludeExtraneousValues: true },
       ),
       new OffsetPaginationDto(total, query),
     );
@@ -284,7 +288,7 @@ export class IqcService {
     });
   }
 
-  async getIqcStats(): Promise<IqcStatsResDto> {
+  async getIqcStats(): Promise<IqcStatsRes> {
     const [row] = await this.db
       .select({
         total: count(
@@ -315,9 +319,7 @@ export class IqcService {
       .from(qualityInspections)
       .where(eq(qualityInspections.inspectionType, QualityInspectionType.IQC));
 
-    return plainToInstance(IqcStatsResDto, row, {
-      excludeExtraneousValues: true,
-    });
+    return iqcStatsResSchema.parse(row);
   }
 
   /** `POST /iqc` cho phép gửi thẳng `result` (OQC thì luôn tạo `DRAFT` rồi mới `confirm`) — có
@@ -533,7 +535,7 @@ export class IqcService {
     );
   }
 
-  async getIqc(iqcId: string): Promise<IqcResDto> {
+  async getIqc(iqcId: string): Promise<IqcRes> {
     const [row] = await this.db
       .select({
         id: qualityInspections.id,
@@ -651,22 +653,18 @@ export class IqcService {
     const evidences = latestAttempt?.evidences ?? [];
     const { unit, ...inspection } = row;
 
-    return plainToInstance(
-      IqcResDto,
-      {
-        ...inspection,
-        item: inspection.item ? { ...inspection.item, unit } : null,
-        qcEvidence: evidences.filter(
-          (evidence) => evidence.kind === QualityEvidenceKind.QC_EVIDENCE,
-        ),
-        dispositionEvidence: evidences.filter(
-          (evidence) =>
-            evidence.kind === QualityEvidenceKind.DISPOSITION_EVIDENCE,
-        ),
-        supplierReturn: supplierReturn ?? null,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return iqcResSchema.parse({
+      ...inspection,
+      item: inspection.item ? { ...inspection.item, unit } : null,
+      qcEvidence: evidences.filter(
+        (evidence) => evidence.kind === QualityEvidenceKind.QC_EVIDENCE,
+      ),
+      dispositionEvidence: evidences.filter(
+        (evidence) =>
+          evidence.kind === QualityEvidenceKind.DISPOSITION_EVIDENCE,
+      ),
+      supplierReturn: supplierReturn ?? null,
+    });
   }
 
   private async getLatestAttempt(qualityInspectionId: string) {

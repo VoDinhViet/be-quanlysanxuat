@@ -1,5 +1,3 @@
-// Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
@@ -9,11 +7,13 @@ import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  FileKind,
   InventoryDocumentStatus,
   QualityInspectionType,
   qualityInspectionResults,
   qualityInspections,
   supplierReturns,
+  UploadType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
@@ -30,6 +30,19 @@ const supplierReturnId = 'supplier-return-id';
 const resultId = 'inspection-result-id';
 const inspectionId = 'inspection-id';
 
+const fileRow = (id: string) => ({
+  id,
+  storageKey: `supplier-returns/${id}.pdf`,
+  thumbnailStorageKey: null,
+  originalName: 'bien-ban.pdf',
+  mimetype: 'application/pdf',
+  size: 1024,
+  type: UploadType.SUPPLIER_RETURN_EVIDENCE,
+  kind: FileKind.DOCUMENT,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+});
+
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedReturn = (overrides: Record<string, unknown> = {}) => ({
   id: supplierReturnId,
   code: 'PTNCC-2026-0001',
@@ -38,11 +51,32 @@ const storedReturn = (overrides: Record<string, unknown> = {}) => ({
   note: null as string | null,
   itemCode: null as string | null,
   itemName: null as string | null,
-  item: { id: 'item-id', code: 'VT-1', name: 'Thép tấm' } as {
+  item: {
+    id: 'item-id',
+    code: 'VT-1',
+    revision: 'A',
+    name: 'Thép tấm',
+    imageFile: null,
+    unit: { id: 'unit-id', code: 'KG', name: 'Kg' },
+  } as {
     id: string;
     code: string;
+    revision: string;
     name: string;
+    imageFile: null;
+    unit: { id: string; code: string; name: string };
   } | null,
+  supplier: { id: 'supplier-id', code: 'NCC-1', name: 'Công ty Thép' },
+  purchaseOrder: null,
+  inventoryReceipt: null,
+  outsourcingReceipt: null,
+  returnDate: new Date('2026-01-01T00:00:00Z'),
+  creatorBy: null,
+  posterBy: null,
+  postedAt: null,
+  postNote: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
   qualityInspection: { id: inspectionId, inspectionNo: 'IQC-2026-0007' } as {
     id: string;
     inspectionNo: string;
@@ -52,7 +86,7 @@ const storedReturn = (overrides: Record<string, unknown> = {}) => ({
   qualityInspectionResult: { dispositionNote: 'Lỗi kích thước' } as {
     dispositionNote: string | null;
   } | null,
-  files: [] as { file: { id: string; name: string } }[],
+  files: [] as { file: ReturnType<typeof fileRow> }[],
   ...overrides,
 });
 
@@ -242,7 +276,7 @@ describe('SupplierReturnsService', () => {
     it('unwraps the evidence files and exposes the IQC ref and item snapshot', async () => {
       findSupplierReturn.mockResolvedValue(
         storedReturn({
-          files: [{ file: { id: 'file-1', name: 'bien-ban.pdf' } }],
+          files: [{ file: fileRow('file-1') }],
         }),
       );
 

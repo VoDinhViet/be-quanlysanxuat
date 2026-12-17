@@ -1,5 +1,3 @@
-import '../items/dto/item-ref.res.dto.js';
-
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
@@ -9,9 +7,11 @@ import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  FileKind,
   IqcResult,
   QualityEvidenceKind,
   QualityInspectionStatus,
+  UploadType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -40,6 +40,60 @@ const errorOf = async (promise: Promise<unknown>) => {
     };
   }
   throw new Error('expected the call to throw');
+};
+
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const unitRow = { id: 'unit-id', code: 'CAI', name: 'Cái' };
+const itemRow = {
+  id: 'item-id',
+  code: 'ITEM-1',
+  revision: 'A',
+  name: 'Vật tư 1',
+  imageFile: null,
+};
+const fileRow = (id: string) => ({
+  id,
+  storageKey: `iqc/${id}.png`,
+  thumbnailStorageKey: null,
+  originalName: `${id}.png`,
+  mimetype: 'image/png',
+  size: 1024,
+  type: UploadType.IQC_EVIDENCE,
+  kind: FileKind.IMAGE,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+});
+const iqcRow = {
+  id: 'iqc-id',
+  code: 'IQC-2026-00001',
+  inventoryReceipt: null,
+  outsourcingReceipt: null,
+  productionJob: null,
+  productionJobOperation: null,
+  purchaseOrder: null,
+  supplier: null,
+  partner: null,
+  itemCode: 'ITEM-1',
+  itemName: 'Vật tư 1',
+  item: itemRow,
+  unit: unitRow,
+  quantity: 10,
+  inspectionDate: new Date('2026-01-01T00:00:00Z'),
+  result: IqcResult.FAIL,
+  disposition: null,
+  status: QualityInspectionStatus.COMPLETED,
+  reason: null,
+  note: null,
+  resultNote: null,
+  dispositionNote: null,
+  sortOkQty: null,
+  sortNgQty: null,
+  confirmerBy: null,
+  confirmedAt: null,
+  resolverBy: null,
+  resolvedAt: null,
+  creatorBy: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
 };
 
 describe('IqcService read', () => {
@@ -76,17 +130,7 @@ describe('IqcService read', () => {
   });
 
   describe('getIqc', () => {
-    const inspectionRow = {
-      id: iqcId,
-      code: 'IQC-2026-00001',
-      quantity: 10,
-      itemCode: 'ITEM-1',
-      itemName: 'Vật tư 1',
-      item: { id: 'item-id', code: 'ITEM-1', name: 'Vật tư 1' },
-      unit: { id: 'unit-id', name: 'Cái' },
-      status: QualityInspectionStatus.COMPLETED,
-      result: IqcResult.FAIL,
-    };
+    const inspectionRow = iqcRow;
 
     it('rejects an unknown IQC with 404 E138 and reads nothing else', async () => {
       mockDb.select.mockReturnValueOnce(chainable([]));
@@ -130,17 +174,17 @@ describe('IqcService read', () => {
           {
             id: 'e1',
             kind: QualityEvidenceKind.QC_EVIDENCE,
-            file: { id: 'f1' },
+            file: fileRow('f1'),
           },
           {
             id: 'e2',
             kind: QualityEvidenceKind.DISPOSITION_EVIDENCE,
-            file: { id: 'f2' },
+            file: fileRow('f2'),
           },
           {
             id: 'e3',
             kind: QualityEvidenceKind.QC_EVIDENCE,
-            file: { id: 'f3' },
+            file: fileRow('f3'),
           },
         ],
       });
@@ -216,13 +260,9 @@ describe('IqcService read', () => {
       mockDb.select
         .mockReturnValueOnce(
           chainable([
+            iqcRow,
             {
-              id: iqcId,
-              code: 'IQC-2026-00001',
-              item: { id: 'item-id', code: 'ITEM-1' },
-              unit: { id: 'unit-id', name: 'Cái' },
-            },
-            {
+              ...iqcRow,
               id: 'iqc-2',
               code: 'IQC-2026-00002',
               item: null,

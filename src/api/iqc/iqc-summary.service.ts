@@ -23,9 +23,6 @@ import {
 import type { GetIqcInspectionRateReq } from './schemas/get-iqc-inspection-rate.req.schema.js';
 import type { GetIqcSupplierFailRateReq } from './schemas/get-iqc-supplier-fail-rate.req.schema.js';
 import type { GetOpenIqcFailuresReq } from './schemas/get-open-iqc-failures.req.schema.js';
-import { IqcInspectionRateResDto } from './dto/iqc-inspection-rate.res.dto.js';
-import { IqcSupplierFailRateResDto } from './dto/iqc-supplier-fail-rate.res.dto.js';
-import { OpenIqcFailureResDto } from './dto/open-iqc-failure.res.dto.js';
 import {
   DEFAULT_FAIL_RATE_SINCE_DAYS,
   DEFAULT_MIN_INSPECTIONS,
@@ -33,6 +30,9 @@ import {
   IqcInspectionRateGroupBy,
 } from './iqc-summary.constant.js';
 import { isActiveFailedInspection } from './iqc.predicate.js';
+import type { IqcInspectionRateRes } from './schemas/iqc-inspection-rate.res.schema.js';
+import type { IqcSupplierFailRateRes } from './schemas/iqc-supplier-fail-rate.res.schema.js';
+import type { OpenIqcFailureRes } from './schemas/open-iqc-failure.res.schema.js';
 
 // `completed_at` chưa được ghi ở dữ liệu thật của ERP, nên thời điểm phiếu kiểm xong lấy lần cập
 // nhật cuối của phiếu
@@ -84,7 +84,7 @@ export class IqcSummaryService {
 
   async getInspectionRate(
     query: GetIqcInspectionRateReq,
-  ): Promise<IqcInspectionRateResDto[]> {
+  ): Promise<IqcInspectionRateRes[]> {
     const groupBy = query.groupBy ?? IqcInspectionRateGroupBy.DECISION;
     const dimension = INSPECTION_RATE_DIMENSIONS[groupBy];
     const inspectionRates = await this.db.execute<InspectionRateRecord>(
@@ -100,7 +100,7 @@ export class IqcSummaryService {
 
   getSupplierFailRate(
     query: GetIqcSupplierFailRateReq,
-  ): Promise<IqcSupplierFailRateResDto[]> {
+  ): Promise<IqcSupplierFailRateRes[]> {
     const failCount = sql<number>`count(*) FILTER (WHERE ${eq(qualityInspections.decision, QualityInspectionDecision.FAIL)})`;
     const failRate = sql<number>`round(100.0 * ${failCount} / count(*), 1)`;
     const sinceDays = query.sinceDays ?? DEFAULT_FAIL_RATE_SINCE_DAYS;
@@ -136,7 +136,7 @@ export class IqcSummaryService {
    */
   getOpenIqcFailures(
     query: GetOpenIqcFailuresReq,
-  ): Promise<OpenIqcFailureResDto[]> {
+  ): Promise<OpenIqcFailureRes[]> {
     const ageDays = daysSince(INSPECTION_CREATED_DAY);
 
     return this.db

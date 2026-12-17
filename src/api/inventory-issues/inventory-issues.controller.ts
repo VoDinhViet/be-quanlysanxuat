@@ -30,17 +30,17 @@ import {
   getInventoryIssuesReqSchema,
   type GetInventoryIssuesReq,
 } from './schemas/get-inventory-issues.req.schema.js';
-import { InventoryIssueResDto } from './dto/inventory-issue.res.dto.js';
 import {
   postInventoryIssueReqSchema,
   type PostInventoryIssueReq,
 } from './schemas/post-inventory-issue.req.schema.js';
-import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto.js';
 import {
   updateInventoryIssueReqSchema,
   type UpdateInventoryIssueReq,
 } from './schemas/update-inventory-issue.req.schema.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
+import type { InventoryIssueRes } from './schemas/inventory-issue.res.schema.js';
+import type { PageInventoryIssueRes } from './schemas/page-inventory-issue.res.schema.js';
 
 @Controller('inventory-issues')
 export class InventoryIssuesController {
@@ -55,7 +55,7 @@ export class InventoryIssuesController {
   getInventoryIssues(
     @Query({ schema: getInventoryIssuesReqSchema })
     query: GetInventoryIssuesReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryIssueResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryIssueRes>> {
     return this.inventoryIssuesService.getInventoryIssues(query);
   }
 
@@ -78,7 +78,7 @@ export class InventoryIssuesController {
   @ApiAuth({ summary: 'Get inventory issue detail' })
   getInventoryIssue(
     @UUIDParam('issueId') issueId: string,
-  ): Promise<InventoryIssueResDto> {
+  ): Promise<InventoryIssueRes> {
     return this.inventoryIssuesService.getInventoryIssue(issueId);
   }
 

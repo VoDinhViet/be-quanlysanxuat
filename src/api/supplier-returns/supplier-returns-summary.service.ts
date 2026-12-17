@@ -11,8 +11,8 @@ import {
 import type { Database } from '../../database/database.type.js';
 import { supplierReturns, suppliers } from '../../database/schemas/index.js';
 import type { GetSupplierReturnSummaryReq } from './schemas/get-supplier-return-summary.req.schema.js';
-import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto.js';
 import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant.js';
+import type { SupplierReturnSummaryRes } from './schemas/supplier-return-summary.res.schema.js';
 
 @Injectable()
 export class SupplierReturnsSummaryService {
@@ -20,7 +20,7 @@ export class SupplierReturnsSummaryService {
 
   getSummary(
     query: GetSupplierReturnSummaryReq,
-  ): Promise<SupplierReturnSummaryResDto[]> {
+  ): Promise<SupplierReturnSummaryRes[]> {
     if (query.groupBy === SupplierReturnSummaryGroupBy.SUPPLIER) {
       return this.summarizeBySupplier(query);
     }
@@ -30,7 +30,7 @@ export class SupplierReturnsSummaryService {
 
   private summarizeByStatus(
     query: GetSupplierReturnSummaryReq,
-  ): Promise<SupplierReturnSummaryResDto[]> {
+  ): Promise<SupplierReturnSummaryRes[]> {
     return this.db
       .select({
         status: asText(supplierReturns.status),
@@ -46,7 +46,7 @@ export class SupplierReturnsSummaryService {
   // `limit` chỉ áp cho nhóm theo nhà cung cấp: số trạng thái thì có trần sẵn
   private summarizeBySupplier(
     query: GetSupplierReturnSummaryReq,
-  ): Promise<SupplierReturnSummaryResDto[]> {
+  ): Promise<SupplierReturnSummaryRes[]> {
     return this.db
       .select({
         supplierId: suppliers.id,

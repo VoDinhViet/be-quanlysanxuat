@@ -1,5 +1,3 @@
-// Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto.js';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 

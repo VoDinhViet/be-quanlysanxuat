@@ -44,6 +44,23 @@ vi.mock('./product-ledger.query.js', async () => ({
   productLedgerSubquery: vi.fn(),
 }));
 
+// Dòng sổ kho đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const ledgerRow = (overrides: Record<string, unknown>) => ({
+  id: 'transaction-id',
+  transactionDate: new Date('2026-11-20T00:00:00.000Z'),
+  createdAt: new Date('2026-11-20T01:00:00.000Z'),
+  quantity: 1,
+  balanceAfter: 1,
+  inventoryReceipt: null,
+  inventoryIssue: null,
+  productionJob: null,
+  order: null,
+  outboundOrder: null,
+  note: null,
+  creatorBy: null,
+  ...overrides,
+});
+
 const page = (overrides: Record<string, unknown> = {}) => ({
   limit: 10,
   page: 1,
@@ -96,7 +113,7 @@ describe('InventoryProductsService', () => {
             code: 'TP-1',
             revision: 'A',
             name: 'Thành phẩm 1',
-            unit: { id: 'unit-1', name: 'Cái' },
+            unit: { id: 'unit-1', code: 'CAI', name: 'Cái' },
             image: null,
             onHand: 10,
             reserved: 3,
@@ -195,22 +212,22 @@ describe('InventoryProductsService', () => {
       queueSelects(
         [{ id: 'item-1' }],
         [
-          {
+          ledgerRow({
             id: 'transaction-2',
             transactionDate: new Date('2026-11-20T00:00:00.000Z'),
             createdAt: new Date('2026-11-20T01:00:00.000Z'),
             quantity: -3,
             balanceAfter: 7,
             note: 'Xuất bán',
-          },
-          {
+          }),
+          ledgerRow({
             id: 'transaction-1',
             transactionDate: new Date('2026-11-10T00:00:00.000Z'),
             createdAt: new Date('2026-11-10T01:00:00.000Z'),
             quantity: 10,
             balanceAfter: 10,
             note: null,
-          },
+          }),
         ],
         [{ total: 2 }],
       );

@@ -1,7 +1,3 @@
-// Nạp trước `ItemRefResDto`: `item.res.dto` và `item-ref.res.dto` import vòng nhau, nạp `item.res.dto`
-// trước thì `PickType` nhận class chưa khai báo.
-import './dto/item-ref.res.dto.js';
-
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';

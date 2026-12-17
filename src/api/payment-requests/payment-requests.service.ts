@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { addDays } from 'date-fns';
 import {
   and,
@@ -67,15 +66,25 @@ import type { CancelPaymentRequestReq } from './schemas/cancel-payment-request.r
 import type { ExportPaymentRequestsReq } from './schemas/export-payment-requests.req.schema.js';
 import type { GetPaymentRequestLogsReq } from './schemas/get-payment-request-logs.req.schema.js';
 import type { GetPaymentRequestsReq } from './schemas/get-payment-requests.req.schema.js';
-import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto.js';
-import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto.js';
-import { PaymentRequestResDto } from './dto/payment-request.res.dto.js';
 import type { RejectPaymentRequestReq } from './schemas/reject-payment-request.req.schema.js';
 import type { UpdatePaymentRequestExtraCostReq } from './schemas/update-payment-request-extra-cost.req.schema.js';
 import type { UpdatePaymentRequestInvoiceReq } from './schemas/update-payment-request-invoice.req.schema.js';
 import type { UpdatePaymentRequestNoteReq } from './schemas/update-payment-request-note.req.schema.js';
 import type { UpdatePaymentRequestUrgencyReq } from './schemas/update-payment-request-urgency.req.schema.js';
 import { PAYMENT_REQUEST_EXPORT_COLUMNS } from './payment-requests.export.js';
+import { z } from 'zod';
+import {
+  pagePaymentRequestResSchema,
+  type PagePaymentRequestRes,
+} from './schemas/page-payment-request.res.schema.js';
+import {
+  paymentRequestLogResSchema,
+  type PaymentRequestLogRes,
+} from './schemas/payment-request-log.res.schema.js';
+import {
+  paymentRequestResSchema,
+  type PaymentRequestRes,
+} from './schemas/payment-request.res.schema.js';
 
 /** Số ngày tính hạn thanh toán từ `orderDate` của PO — `createIfOrderCompleted` là consumer thật
  * đầu tiên của `purchase_orders.paymentTerm`. */
@@ -144,7 +153,7 @@ export class PaymentRequestsService {
 
   async getPaymentRequests(
     query: GetPaymentRequestsReq,
-  ): Promise<OffsetPaginatedDto<PagePaymentRequestResDto>> {
+  ): Promise<OffsetPaginatedDto<PagePaymentRequestRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const poCodeKeyword = query.poCode
       ? containsPattern(query.poCode)
@@ -222,9 +231,7 @@ export class PaymentRequestsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PagePaymentRequestResDto, pagePaymentRequests, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pagePaymentRequestResSchema).parse(pagePaymentRequests),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -316,7 +323,7 @@ export class PaymentRequestsService {
    * (`paidByUser`/`cancelledByUser`/`creatorBy`) nếu viết tay bằng `.select()`. */
   async getPaymentRequest(
     paymentRequestId: string,
-  ): Promise<PaymentRequestResDto> {
+  ): Promise<PaymentRequestRes> {
     const paymentRequest = await this.db.query.paymentRequests.findFirst({
       where: { id: paymentRequestId },
       with: {
@@ -385,31 +392,27 @@ export class PaymentRequestsService {
       };
     });
 
-    return plainToInstance(
-      PaymentRequestResDto,
-      {
-        ...paymentRequest,
-        supplier: purchaseOrder.supplier,
-        purchaseOrderTotalAmount: settledTotalOf(paymentRequest),
-        currency: purchaseOrder.currency,
-        exchangeRate: purchaseOrder.exchangeRate,
-        subtotal: settledAmounts.subtotal,
-        vatAmount: settledAmounts.vatAmount,
-        vatByRate: settledAmounts.vatByRate,
-        advancePaymentNote: purchaseOrder.advancePaymentNote,
-        purchaseOrderNote: purchaseOrder.note,
-        otherCost: purchaseOrder.otherCost,
-        otherCostNote: purchaseOrder.otherCostNote,
-        items,
-        createdBy: paymentRequest.creatorBy,
-        sentBy: paymentRequest.sentByUser,
-        rejectedBy: paymentRequest.rejectedByUser,
-        paidBy: paymentRequest.paidByUser,
-        cancelledBy: paymentRequest.cancelledByUser,
-        files: paymentRequest.files.map((requestFile) => requestFile.file),
-      },
-      { excludeExtraneousValues: true },
-    );
+    return paymentRequestResSchema.parse({
+      ...paymentRequest,
+      supplier: purchaseOrder.supplier,
+      purchaseOrderTotalAmount: settledTotalOf(paymentRequest),
+      currency: purchaseOrder.currency,
+      exchangeRate: purchaseOrder.exchangeRate,
+      subtotal: settledAmounts.subtotal,
+      vatAmount: settledAmounts.vatAmount,
+      vatByRate: settledAmounts.vatByRate,
+      advancePaymentNote: purchaseOrder.advancePaymentNote,
+      purchaseOrderNote: purchaseOrder.note,
+      otherCost: purchaseOrder.otherCost,
+      otherCostNote: purchaseOrder.otherCostNote,
+      items,
+      createdBy: paymentRequest.creatorBy,
+      sentBy: paymentRequest.sentByUser,
+      rejectedBy: paymentRequest.rejectedByUser,
+      paidBy: paymentRequest.paidByUser,
+      cancelledBy: paymentRequest.cancelledByUser,
+      files: paymentRequest.files.map((requestFile) => requestFile.file),
+    });
   }
 
   async markPaymentRequestPaid(
@@ -692,7 +695,7 @@ export class PaymentRequestsService {
   async getPaymentRequestLogs(
     paymentRequestId: string,
     query: GetPaymentRequestLogsReq,
-  ): Promise<OffsetPaginatedDto<PaymentRequestLogResDto>> {
+  ): Promise<OffsetPaginatedDto<PaymentRequestLogRes>> {
     await this.ensurePaymentRequestExists(paymentRequestId);
 
     const [requestLogs, [{ total }]] = await Promise.all([
@@ -710,9 +713,7 @@ export class PaymentRequestsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PaymentRequestLogResDto, requestLogs, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(paymentRequestLogResSchema).parse(requestLogs),
       new OffsetPaginationDto(total, query),
     );
   }

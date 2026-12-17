@@ -36,10 +36,6 @@ import {
   getPurchaseOrdersReqSchema,
   type GetPurchaseOrdersReq,
 } from './schemas/get-purchase-orders.req.schema.js';
-import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto.js';
-import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto.js';
-import { PurchaseOrderResDto } from './dto/purchase-order.res.dto.js';
-import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto.js';
 import {
   updatePurchaseOrderAdvancePaymentReqSchema,
   type UpdatePurchaseOrderAdvancePaymentReq,
@@ -56,6 +52,10 @@ import { PurchaseOrderPdfService } from './purchase-order-pdf.service.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
 import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
+import type { OverduePurchaseOrderRes } from './schemas/overdue-purchase-order.res.schema.js';
+import type { PagePurchaseOrderRes } from './schemas/page-purchase-order.res.schema.js';
+import type { PurchaseOrderSupplierValueRes } from './schemas/purchase-order-supplier-value.res.schema.js';
+import type { PurchaseOrderRes } from './schemas/purchase-order.res.schema.js';
 
 @Controller('purchase-orders')
 export class PurchaseOrdersController {
@@ -71,7 +71,7 @@ export class PurchaseOrdersController {
   @ApiAuth({ summary: 'List đơn mua (PO)' })
   getPurchaseOrders(
     @Query({ schema: getPurchaseOrdersReqSchema }) query: GetPurchaseOrdersReq,
-  ): Promise<OffsetPaginatedDto<PagePurchaseOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PagePurchaseOrderRes>> {
     return this.purchaseOrdersService.getPurchaseOrders(query);
   }
 
@@ -85,7 +85,7 @@ export class PurchaseOrdersController {
   getPurchaseOrderSupplierValueSummary(
     @Query({ schema: getPurchaseOrderSupplierValueSummaryReqSchema })
     query: GetPurchaseOrderSupplierValueSummaryReq,
-  ): Promise<PurchaseOrderSupplierValueResDto[]> {
+  ): Promise<PurchaseOrderSupplierValueRes[]> {
     return this.purchaseOrdersSummaryService.getSupplierValueSummary(query);
   }
 
@@ -98,7 +98,7 @@ export class PurchaseOrdersController {
   getOverduePurchaseOrders(
     @Query({ schema: getOverduePurchaseOrdersReqSchema })
     query: GetOverduePurchaseOrdersReq,
-  ): Promise<OverduePurchaseOrderResDto[]> {
+  ): Promise<OverduePurchaseOrderRes[]> {
     return this.purchaseOrdersSummaryService.getOverduePurchaseOrders(query);
   }
 
@@ -107,7 +107,7 @@ export class PurchaseOrdersController {
   @ApiAuth({ summary: 'Chi tiết đơn mua (PO)' })
   getPurchaseOrder(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
-  ): Promise<PurchaseOrderResDto> {
+  ): Promise<PurchaseOrderRes> {
     return this.purchaseOrdersService.getPurchaseOrder(purchaseOrderId);
   }
 

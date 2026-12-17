@@ -24,11 +24,11 @@ import {
 } from '../../database/schemas/index.js';
 import type { GetOverduePurchaseOrdersReq } from './schemas/get-overdue-purchase-orders.req.schema.js';
 import type { GetPurchaseOrderSupplierValueSummaryReq } from './schemas/get-purchase-order-supplier-value-summary.req.schema.js';
-import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto.js';
-import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto.js';
 import { toVndSql } from '../orders/orders.query.js';
 import { isOpenPurchaseOrder } from './purchase-orders.predicate.js';
 import { orderAggregateSubquery } from './purchase-orders.query.js';
+import type { OverduePurchaseOrderRes } from './schemas/overdue-purchase-order.res.schema.js';
+import type { PurchaseOrderSupplierValueRes } from './schemas/purchase-order-supplier-value.res.schema.js';
 
 @Injectable()
 export class PurchaseOrdersSummaryService {
@@ -36,7 +36,7 @@ export class PurchaseOrdersSummaryService {
 
   getSupplierValueSummary(
     query: GetPurchaseOrderSupplierValueSummaryReq,
-  ): Promise<PurchaseOrderSupplierValueResDto[]> {
+  ): Promise<PurchaseOrderSupplierValueRes[]> {
     const orderedAgg = orderAggregateSubquery(this.db);
     // Gộp nhiều PO khác tiền tệ nên quy từng đơn về VND rồi mới cộng.
     const totalValue = sql<number>`sum(${toVndSql(orderedAgg.totalAmount, purchaseOrders.exchangeRate)})::float8`;
@@ -68,7 +68,7 @@ export class PurchaseOrdersSummaryService {
   // Nhận hàng tính từ phiếu nhập mua đã ghi sổ; phiếu trả hàng chưa trừ vào số đã nhận
   getOverduePurchaseOrders(
     query: GetOverduePurchaseOrdersReq,
-  ): Promise<OverduePurchaseOrderResDto[]> {
+  ): Promise<OverduePurchaseOrderRes[]> {
     const orderedLines = this.orderedQuantityByPurchaseOrder();
     const receivedLines = this.postedReceivedQuantityByPurchaseOrder();
     const receivedQuantity = sql<number>`coalesce(${receivedLines.quantity}, 0)`;

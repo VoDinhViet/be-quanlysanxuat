@@ -11,9 +11,12 @@ import {
 import { formatDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  FileKind,
   InventoryDocumentStatus,
+  InventoryReceiptAssetType,
   InventoryReceiptType,
   ReceiptStockKind,
+  UploadType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
@@ -95,19 +98,46 @@ const errorOf = async (promise: Promise<unknown>) => {
   throw new Error('expected the call to throw');
 };
 
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const fullFile = (id: string) => ({
+  id,
+  storageKey: `uploads/${id}.png`,
+  thumbnailStorageKey: null,
+  originalName: `${id}.png`,
+  mimetype: 'image/png',
+  size: 1024,
+  type: UploadType.SUPPLY_IMAGE,
+  kind: FileKind.IMAGE,
+  createdAt: new Date('2026-11-28T03:00:00Z'),
+});
+
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const fullItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 'item-1',
+  code: 'VT01',
+  revision: 'A',
+  name: 'Vật tư 1',
+  ...overrides,
+});
+
 const receiptEntity = (overrides: Record<string, unknown> = {}) => ({
   id: receiptId,
   code: 'PNK-2026-0001',
   receiptType: InventoryReceiptType.PURCHASE,
   stockKind: ReceiptStockKind.MATERIAL,
+  assetType: InventoryReceiptAssetType.COMPANY,
   status: InventoryDocumentStatus.POSTED,
+  requiresIqc: false,
   receiptDate: new Date('2026-11-28T00:00:00Z'),
   createdAt: new Date('2026-11-28T03:00:00Z'),
+  updatedAt: new Date('2026-11-29T10:00:00Z'),
   postedAt: new Date('2026-11-29T10:00:00Z'),
+  confirmedAt: null,
   reason: null,
   note: null,
   supplier: {
     id: 'supplier-id',
+    code: 'NCC-01',
     name: 'Công ty A',
     address: 'Hà Nội',
     taxCode: '0101',
@@ -115,8 +145,10 @@ const receiptEntity = (overrides: Record<string, unknown> = {}) => ({
   partner: null,
   purchaseRequest: null,
   productionOrder: null,
-  creatorBy: { fullName: 'Người lập' },
-  posterBy: { fullName: 'Thủ kho' },
+  productionJob: null,
+  confirmerBy: null,
+  creatorBy: { id: 'creator-id', code: 'NV-01', fullName: 'Người lập' },
+  posterBy: { id: 'poster-id', code: 'NV-02', fullName: 'Thủ kho' },
   items: [],
   ...overrides,
 });
@@ -306,6 +338,8 @@ describe('InventoryReceiptsService reading', () => {
         expect(
           await poOrReasonOf({
             purchaseRequest: {
+              id: 'purchase-request-id',
+              code: 'DNMH-1',
               note: 'Mua gấp',
               productionOrder: { order: { buyerPoNo: 'PO-KH-09' } },
             },
@@ -313,7 +347,12 @@ describe('InventoryReceiptsService reading', () => {
         ).toBe('PO-KH-09');
         expect(
           await poOrReasonOf({
-            purchaseRequest: { note: 'Mua gấp', productionOrder: null },
+            purchaseRequest: {
+              id: 'purchase-request-id',
+              code: 'DNMH-1',
+              note: 'Mua gấp',
+              productionOrder: null,
+            },
           }),
         ).toBe('Mua gấp');
       });
@@ -321,7 +360,11 @@ describe('InventoryReceiptsService reading', () => {
       it('falls back to the buyer PO number of the production order, then to null', async () => {
         expect(
           await poOrReasonOf({
-            productionOrder: { order: { buyerPoNo: 'PO-KH-77' } },
+            productionOrder: {
+              id: 'production-order-id',
+              code: 'LSX-1',
+              order: { buyerPoNo: 'PO-KH-77' },
+            },
           }),
         ).toBe('PO-KH-77');
         expect(await poOrReasonOf({})).toBeNull();
@@ -406,15 +449,16 @@ describe('InventoryReceiptsService reading', () => {
   });
 
   describe('getInventoryReceipt', () => {
+    // Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
     const lineRow = (overrides: Record<string, unknown> = {}) => ({
       id: 'line-1',
       quantity: 10,
       unitPrice: null,
       quotationQuantity: null,
       note: null,
-      item: { id: 'item-1', code: 'VT01', name: 'Vật tư 1' },
+      item: fullItem(),
       imageFile: null,
-      unit: { id: 'unit-id', name: 'cái' },
+      unit: { id: 'unit-id', code: 'CAI', name: 'cái' },
       purchaseOrderItem: null,
       purchaseOrder: null,
       quotationUnit: null,
@@ -477,7 +521,12 @@ describe('InventoryReceiptsService reading', () => {
       });
       queueSelects([
         lineRow({
-          purchaseOrderItem: { id: 'po-line', quotationQuantity: 12 },
+          purchaseOrderItem: {
+            id: 'po-line',
+            quantity: 20,
+            vatPercent: 8,
+            quotationQuantity: 12,
+          },
         }),
         lineRow({ id: 'line-2' }),
       ]);
@@ -492,7 +541,7 @@ describe('InventoryReceiptsService reading', () => {
     it('returns the purchase orders of the lines and the files of the receipt in order', async () => {
       mockDb.query.inventoryReceipts.findFirst.mockResolvedValue({
         ...receiptEntity(),
-        files: [{ file: { id: 'file-1' } }, { file: { id: 'file-2' } }],
+        files: [{ file: fullFile('file-1') }, { file: fullFile('file-2') }],
       });
       purchaseOrderIds.mockResolvedValue(new Map([[receiptId, ['po-1']]]));
       queueSelects([lineRow()], [{ id: 'po-1', code: 'DMH-1' }]);
@@ -543,9 +592,9 @@ describe('InventoryReceiptsService reading', () => {
       quantity: 6,
       unitPrice: null,
       note: 'ghi chú',
-      item: { id: 'item-fg', code: 'TP01', name: 'Thành phẩm 1' },
-      imageFile: { id: 'image-id' },
-      unit: { id: 'unit-id', name: 'bộ' },
+      item: fullItem({ id: 'item-fg', code: 'TP01', name: 'Thành phẩm 1' }),
+      imageFile: fullFile('image-id'),
+      unit: { id: 'unit-id', code: 'BO', name: 'bộ' },
       ...overrides,
     });
     const listItems = () =>

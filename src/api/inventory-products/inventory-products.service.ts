@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -53,13 +52,20 @@ import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-
 import type { ExportInventoryProductsReq } from './schemas/export-inventory-products.req.schema.js';
 import type { GetInventoryProductsReq } from './schemas/get-inventory-products.req.schema.js';
 import type { GetProductLedgerReq } from './schemas/get-product-ledger.req.schema.js';
-import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
-import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto.js';
 import { INVENTORY_PRODUCT_EXPORT_COLUMNS } from './inventory-products.export.js';
 import {
   productLedgerDateRangeCondition,
   productLedgerSubquery,
 } from './product-ledger.query.js';
+import { z } from 'zod';
+import {
+  inventoryProductResSchema,
+  type InventoryProductRes,
+} from './schemas/inventory-product.res.schema.js';
+import {
+  productLedgerEntryResSchema,
+  type ProductLedgerEntryRes,
+} from './schemas/product-ledger-entry.res.schema.js';
 
 /** Tồn kho thành phẩm (FG). Vật tư SUPPLY nằm ở `inventory-supplies`, hai nhánh không đọc chéo nhau
  * (`docs/CODEMAPS/inventory.md`). */
@@ -72,7 +78,7 @@ export class InventoryProductsService {
    * `.select()` duy nhất. */
   async getInventoryProducts(
     query: GetInventoryProductsReq,
-  ): Promise<OffsetPaginatedDto<InventoryProductResDto>> {
+  ): Promise<OffsetPaginatedDto<InventoryProductRes>> {
     const stock = balanceByItemSubquery(this.db, query.asOfDate);
     const openOrderDemand = openOrderDemandByItemSubquery(this.db);
     const outboundHeld = outboundHeldQuantityByItemSubquery(this.db);
@@ -137,9 +143,7 @@ export class InventoryProductsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(InventoryProductResDto, products, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(inventoryProductResSchema).parse(products),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -173,7 +177,7 @@ export class InventoryProductsService {
   async getProductLedger(
     itemId: string,
     query: GetProductLedgerReq,
-  ): Promise<OffsetPaginatedDto<ProductLedgerEntryResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductLedgerEntryRes>> {
     await this.ensureFinishedGoodExists(itemId);
 
     const ledger = productLedgerSubquery(this.db, itemId);
@@ -257,9 +261,7 @@ export class InventoryProductsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductLedgerEntryResDto, ledgerEntries, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(productLedgerEntryResSchema).parse(ledgerEntries),
       new OffsetPaginationDto(total, query),
     );
   }

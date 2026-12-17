@@ -16,9 +16,9 @@ import {
   type GetProductLedgerReq,
   getProductLedgerReqSchema,
 } from './schemas/get-product-ledger.req.schema.js';
-import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
-import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto.js';
 import { InventoryProductsService } from './inventory-products.service.js';
+import type { InventoryProductRes } from './schemas/inventory-product.res.schema.js';
+import type { ProductLedgerEntryRes } from './schemas/product-ledger-entry.res.schema.js';
 
 @Controller('inventory-products')
 export class InventoryProductsController {
@@ -34,7 +34,7 @@ export class InventoryProductsController {
   getInventoryProducts(
     @Query({ schema: getInventoryProductsReqSchema })
     query: GetInventoryProductsReq,
-  ): Promise<OffsetPaginatedDto<InventoryProductResDto>> {
+  ): Promise<OffsetPaginatedDto<InventoryProductRes>> {
     return this.inventoryProductsService.getInventoryProducts(query);
   }
 
@@ -61,7 +61,7 @@ export class InventoryProductsController {
     @UUIDParam('itemId') itemId: string,
     @Query({ schema: getProductLedgerReqSchema })
     query: GetProductLedgerReq,
-  ): Promise<OffsetPaginatedDto<ProductLedgerEntryResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductLedgerEntryRes>> {
     return this.inventoryProductsService.getProductLedger(itemId, query);
   }
 }

@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -41,8 +40,6 @@ import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js'
 import type { CreateInventoryRequisitionItemReq } from './schemas/create-inventory-requisition-item.req.schema.js';
 import type { CreateInventoryRequisitionReq } from './schemas/create-inventory-requisition.req.schema.js';
 import type { GetInventoryRequisitionsReq } from './schemas/get-inventory-requisitions.req.schema.js';
-import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto.js';
-import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto.js';
 import type { RejectInventoryRequisitionReq } from './schemas/reject-inventory-requisition.req.schema.js';
 import type { UpdateInventoryRequisitionReq } from './schemas/update-inventory-requisition.req.schema.js';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
@@ -50,6 +47,15 @@ import {
   getIssuedQuantities,
   getReservedQuantities,
 } from './inventory-requisitions.query.js';
+import { z } from 'zod';
+import {
+  inventoryRequisitionResSchema,
+  type InventoryRequisitionRes,
+} from './schemas/inventory-requisition.res.schema.js';
+import {
+  pageInventoryRequisitionResSchema,
+  type PageInventoryRequisitionRes,
+} from './schemas/page-inventory-requisition.res.schema.js';
 
 /**
  * Phiếu lãnh vật tư — chứng từ duy nhất đưa SUPPLY ra khỏi kho cho sản xuất. Phần đọc (tab chi tiết
@@ -66,7 +72,7 @@ export class InventoryRequisitionsService {
 
   async getInventoryRequisitions(
     query: GetInventoryRequisitionsReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryRequisitionResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryRequisitionRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const filtersOf = (table: typeof inventoryRequisitions) =>
@@ -129,16 +135,14 @@ export class InventoryRequisitionsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageInventoryRequisitionResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageInventoryRequisitionResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }
 
   async getInventoryRequisition(
     requisitionId: string,
-  ): Promise<InventoryRequisitionResDto> {
+  ): Promise<InventoryRequisitionRes> {
     const inventoryRequisition =
       await this.db.query.inventoryRequisitions.findFirst({
         where: { id: requisitionId },
@@ -164,11 +168,10 @@ export class InventoryRequisitionsService {
         productionJobId: inventoryRequisition.productionJobId,
       });
 
-    return plainToInstance(
-      InventoryRequisitionResDto,
-      { ...inventoryRequisition, items: requisitionLines },
-      { excludeExtraneousValues: true },
-    );
+    return inventoryRequisitionResSchema.parse({
+      ...inventoryRequisition,
+      items: requisitionLines,
+    });
   }
 
   async createInventoryRequisition(

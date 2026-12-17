@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   count,
@@ -53,8 +52,6 @@ import { PaymentRequestsService } from '../payment-requests/payment-requests.ser
 import type { CancelPurchaseOrderReq } from './schemas/cancel-purchase-order.req.schema.js';
 import type { ClosePurchaseOrderReq } from './schemas/close-purchase-order.req.schema.js';
 import type { GetPurchaseOrdersReq } from './schemas/get-purchase-orders.req.schema.js';
-import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto.js';
-import { PurchaseOrderResDto } from './dto/purchase-order.res.dto.js';
 import type { UpdatePurchaseOrderAdvancePaymentReq } from './schemas/update-purchase-order-advance-payment.req.schema.js';
 import type { UpdatePurchaseOrderItemReq } from './schemas/update-purchase-order-item.req.schema.js';
 import type { UpdatePurchaseOrderReq } from './schemas/update-purchase-order.req.schema.js';
@@ -72,6 +69,15 @@ import type {
   CreatePendingOrdersFromQuotationInput,
   PurchaseOrderPendingLine,
 } from './types/pending-order.type.js';
+import { z } from 'zod';
+import {
+  pagePurchaseOrderResSchema,
+  type PagePurchaseOrderRes,
+} from './schemas/page-purchase-order.res.schema.js';
+import {
+  purchaseOrderResSchema,
+  type PurchaseOrderRes,
+} from './schemas/purchase-order.res.schema.js';
 
 type OrderProgressRefs = {
   orderedQuantity: SQL<number>;
@@ -104,7 +110,7 @@ export class PurchaseOrdersService {
 
   async getPurchaseOrders(
     query: GetPurchaseOrdersReq,
-  ): Promise<OffsetPaginatedDto<PagePurchaseOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PagePurchaseOrderRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const supplyKeyword = query.supplyKeyword
       ? containsPattern(query.supplyKeyword)
@@ -321,9 +327,7 @@ export class PurchaseOrdersService {
     });
 
     return new OffsetPaginatedDto(
-      plainToInstance(PagePurchaseOrderResDto, pageOrders, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pagePurchaseOrderResSchema).parse(pageOrders),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -405,9 +409,7 @@ export class PurchaseOrdersService {
     }
   }
 
-  async getPurchaseOrder(
-    purchaseOrderId: string,
-  ): Promise<PurchaseOrderResDto> {
+  async getPurchaseOrder(purchaseOrderId: string): Promise<PurchaseOrderRes> {
     const order = await this.findPurchaseOrderDetail(purchaseOrderId);
 
     const [receivedQuantityByItemId, onHandByItemId] = await Promise.all([
@@ -429,32 +431,28 @@ export class PurchaseOrdersService {
       ? await this.previewEarlyCloseAmounts(order)
       : null;
 
-    return plainToInstance(
-      PurchaseOrderResDto,
-      {
-        ...order,
-        ...actions,
-        ...amounts,
-        earlyCloseTotalAmount: earlyClose?.totalAmount ?? null,
-        progress: this.resolveOrderProgress(
-          order.status,
-          order.items.reduce((sum, item) => sum + item.quantity, 0),
-          order.items.reduce(
-            (sum, item) => sum + (receivedQuantityByItemId.get(item.id) ?? 0),
-            0,
-          ),
+    return purchaseOrderResSchema.parse({
+      ...order,
+      ...actions,
+      ...amounts,
+      earlyCloseTotalAmount: earlyClose?.totalAmount ?? null,
+      progress: this.resolveOrderProgress(
+        order.status,
+        order.items.reduce((sum, item) => sum + item.quantity, 0),
+        order.items.reduce(
+          (sum, item) => sum + (receivedQuantityByItemId.get(item.id) ?? 0),
+          0,
         ),
-        quotationStatus: order.quotation?.status ?? null,
-        items: amounts.items.map((item) => ({
-          ...item,
-          earlyCloseAmount: earlyClose?.lineTotalByItemId.get(item.id) ?? null,
-          receivedQuantity: receivedQuantityByItemId.get(item.id) ?? 0,
-          onHand: onHandByItemId.get(item.purchaseRequestItem.item.id) ?? 0,
-          neededDate: item.purchaseRequestItem.purchaseRequest.neededDate,
-        })),
-      },
-      { excludeExtraneousValues: true },
-    );
+      ),
+      quotationStatus: order.quotation?.status ?? null,
+      items: amounts.items.map((item) => ({
+        ...item,
+        earlyCloseAmount: earlyClose?.lineTotalByItemId.get(item.id) ?? null,
+        receivedQuantity: receivedQuantityByItemId.get(item.id) ?? 0,
+        onHand: onHandByItemId.get(item.purchaseRequestItem.item.id) ?? 0,
+        neededDate: item.purchaseRequestItem.purchaseRequest.neededDate,
+      })),
+    });
   }
 
   /** Số tiền còn lại nếu đóng sớm PO — lấy đúng công thức chốt YCTT (SL thực nhập, SL ĐVBG thực cân)

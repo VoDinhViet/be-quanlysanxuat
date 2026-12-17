@@ -40,10 +40,6 @@ import {
   getInventoryReceiptsReqSchema,
   type GetInventoryReceiptsReq,
 } from './schemas/get-inventory-receipts.req.schema.js';
-import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
-import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
-import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto.js';
-import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
 import {
   postFinishedGoodsReceiptReqSchema,
   type PostFinishedGoodsReceiptReq,
@@ -54,6 +50,10 @@ import {
 } from './schemas/update-finished-goods-receipt.req.schema.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
+import type { InventoryReceiptStatusStatRes } from './schemas/inventory-receipt-status-stat.res.schema.js';
+import type { InventoryReceiptRes } from './schemas/inventory-receipt.res.schema.js';
+import type { PageInventoryReceiptItemRes } from './schemas/page-inventory-receipt-item.res.schema.js';
+import type { PageInventoryReceiptRes } from './schemas/page-inventory-receipt.res.schema.js';
 
 @Controller('finished-goods-receipts')
 export class FinishedGoodsReceiptsController {
@@ -70,7 +70,7 @@ export class FinishedGoodsReceiptsController {
   getFinishedGoodsReceipts(
     @Query({ schema: getInventoryReceiptsReqSchema })
     query: GetInventoryReceiptsReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptRes>> {
     return this.inventoryReceiptsService.getInventoryReceipts(
       query,
       ReceiptStockKind.FINISHED_GOODS,
@@ -86,7 +86,7 @@ export class FinishedGoodsReceiptsController {
   getFinishedGoodsReceiptStatusStats(
     @Query({ schema: getInventoryReceiptStatusStatsReqSchema })
     query: GetInventoryReceiptStatusStatsReq,
-  ): Promise<InventoryReceiptStatusStatResDto[]> {
+  ): Promise<InventoryReceiptStatusStatRes[]> {
     return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
       query,
       ReceiptStockKind.FINISHED_GOODS,
@@ -98,7 +98,7 @@ export class FinishedGoodsReceiptsController {
   @ApiAuth({ summary: 'Get finished-goods receipt detail' })
   getFinishedGoodsReceipt(
     @UUIDParam('receiptId') receiptId: string,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     return this.inventoryReceiptsService.getInventoryReceipt(
       receiptId,
       ReceiptStockKind.FINISHED_GOODS,
@@ -113,7 +113,7 @@ export class FinishedGoodsReceiptsController {
   getFinishedGoodsReceiptItems(
     @UUIDParam('receiptId') receiptId: string,
     @Query({ schema: pageOptionsSchema }) query: PageOptions,
-  ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemRes>> {
     return this.inventoryReceiptsService.getFinishedGoodsReceiptItems(
       receiptId,
       query,
@@ -131,7 +131,7 @@ export class FinishedGoodsReceiptsController {
     @Body({ schema: createFinishedGoodsReceiptReqSchema })
     body: CreateFinishedGoodsReceiptReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     return this.inventoryReceiptsService.createInventoryReceipt(
       {
         ...body,
@@ -149,7 +149,7 @@ export class FinishedGoodsReceiptsController {
     @UUIDParam('receiptId') receiptId: string,
     @Body({ schema: updateFinishedGoodsReceiptReqSchema })
     body: UpdateFinishedGoodsReceiptReq,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     return this.inventoryReceiptsService.updateInventoryReceipt(
       receiptId,
       body,

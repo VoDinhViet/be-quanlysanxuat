@@ -28,13 +28,10 @@ import {
   getRequisitionLinesReqSchema,
   type GetRequisitionLinesReq,
 } from './schemas/get-requisition-lines.req.schema.js';
-import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto.js';
-import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto.js';
 import {
   rejectInventoryRequisitionReqSchema,
   type RejectInventoryRequisitionReq,
 } from './schemas/reject-inventory-requisition.req.schema.js';
-import { RequisitionLineResDto } from './dto/requisition-line.res.dto.js';
 import {
   updateInventoryRequisitionReqSchema,
   type UpdateInventoryRequisitionReq,
@@ -42,6 +39,9 @@ import {
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service.js';
 import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
+import type { InventoryRequisitionRes } from './schemas/inventory-requisition.res.schema.js';
+import type { PageInventoryRequisitionRes } from './schemas/page-inventory-requisition.res.schema.js';
+import type { RequisitionLineRes } from './schemas/requisition-line.res.schema.js';
 
 @Controller('inventory-requisitions')
 export class InventoryRequisitionsController {
@@ -57,7 +57,7 @@ export class InventoryRequisitionsController {
   getInventoryRequisitions(
     @Query({ schema: getInventoryRequisitionsReqSchema })
     query: GetInventoryRequisitionsReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryRequisitionResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryRequisitionRes>> {
     return this.inventoryRequisitionsService.getInventoryRequisitions(query);
   }
 
@@ -73,7 +73,7 @@ export class InventoryRequisitionsController {
   getRequisitionLines(
     @Query({ schema: getRequisitionLinesReqSchema })
     query: GetRequisitionLinesReq,
-  ): Promise<OffsetPaginatedDto<RequisitionLineResDto>> {
+  ): Promise<OffsetPaginatedDto<RequisitionLineRes>> {
     return this.requisitionLinesService.getRequisitionPickerLines(query);
   }
 
@@ -82,7 +82,7 @@ export class InventoryRequisitionsController {
   @ApiAuth({ summary: 'Chi tiết phiếu lãnh vật tư' })
   getInventoryRequisition(
     @UUIDParam('requisitionId') requisitionId: string,
-  ): Promise<InventoryRequisitionResDto> {
+  ): Promise<InventoryRequisitionRes> {
     return this.inventoryRequisitionsService.getInventoryRequisition(
       requisitionId,
     );

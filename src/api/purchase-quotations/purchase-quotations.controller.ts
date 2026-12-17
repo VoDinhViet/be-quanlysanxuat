@@ -32,15 +32,10 @@ import {
   getQuotationLastPurchasesReqSchema,
   type GetQuotationLastPurchasesReq,
 } from './schemas/get-quotation-last-purchases.req.schema.js';
-import { QuotationLastPurchaseResDto } from './dto/quotation-last-purchase.res.dto.js';
 import {
   getQuotationsReqSchema,
   type GetQuotationsReq,
 } from './schemas/get-quotations.req.schema.js';
-import { PageQuotationResDto } from './dto/page-quotation.res.dto.js';
-import { QuotationItemResDto } from './dto/quotation-item.res.dto.js';
-import { QuotationResDto } from './dto/quotation.res.dto.js';
-import { QuotationStatusStatResDto } from './dto/quotation-status-stat.res.dto.js';
 import {
   cancelQuotationReqSchema,
   type CancelQuotationReq,
@@ -56,6 +51,11 @@ import {
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 import { PurchaseQuotationsSummaryService } from './purchase-quotations-summary.service.js';
 import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
+import type { PageQuotationRes } from './schemas/page-quotation.res.schema.js';
+import type { QuotationItemRes } from './schemas/quotation-item.res.schema.js';
+import type { QuotationLastPurchaseRes } from './schemas/quotation-last-purchase.res.schema.js';
+import type { QuotationStatusStatRes } from './schemas/quotation-status-stat.res.schema.js';
+import type { QuotationRes } from './schemas/quotation.res.schema.js';
 
 @Controller('purchase-quotations')
 export class PurchaseQuotationsController {
@@ -70,7 +70,7 @@ export class PurchaseQuotationsController {
   @ApiAuth({ summary: 'List báo giá (RFQ)' })
   getQuotations(
     @Query({ schema: getQuotationsReqSchema }) query: GetQuotationsReq,
-  ): Promise<OffsetPaginatedDto<PageQuotationResDto>> {
+  ): Promise<OffsetPaginatedDto<PageQuotationRes>> {
     return this.purchaseQuotationsService.getQuotations(query);
   }
 
@@ -83,7 +83,7 @@ export class PurchaseQuotationsController {
   getLastPurchases(
     @Query({ schema: getQuotationLastPurchasesReqSchema })
     query: GetQuotationLastPurchasesReq,
-  ): Promise<QuotationLastPurchaseResDto[]> {
+  ): Promise<QuotationLastPurchaseRes[]> {
     return this.purchaseQuotationsService.getLastPurchases(query);
   }
 
@@ -96,7 +96,7 @@ export class PurchaseQuotationsController {
   getQuotationStatusStats(
     @Query({ schema: getQuotationStatusStatsReqSchema })
     query: GetQuotationStatusStatsReq,
-  ): Promise<QuotationStatusStatResDto[]> {
+  ): Promise<QuotationStatusStatRes[]> {
     return this.purchaseQuotationsSummaryService.getStatusStats(query);
   }
 
@@ -105,7 +105,7 @@ export class PurchaseQuotationsController {
   @ApiAuth({ summary: 'Get báo giá detail' })
   getQuotation(
     @UUIDParam('quotationId') quotationId: string,
-  ): Promise<QuotationResDto> {
+  ): Promise<QuotationRes> {
     return this.purchaseQuotationsService.getQuotation(quotationId);
   }
 
@@ -114,7 +114,7 @@ export class PurchaseQuotationsController {
   @ApiAuth({ summary: 'Bảng so sánh báo giá của RFQ' })
   getQuotationComparison(
     @UUIDParam('quotationId') quotationId: string,
-  ): Promise<QuotationItemResDto[]> {
+  ): Promise<QuotationItemRes[]> {
     return this.purchaseQuotationsService.getQuotationComparison(quotationId);
   }
 

@@ -27,9 +27,9 @@ import {
   getOqcsReqSchema,
   type GetOqcsReq,
 } from './schemas/get-oqcs.req.schema.js';
-import { OqcResDto } from './dto/oqc.res.dto.js';
-import { PageOqcResDto } from './dto/page-oqc.res.dto.js';
 import { OqcService } from './oqc.service.js';
+import type { OqcRes } from './schemas/oqc.res.schema.js';
+import type { PageOqcRes } from './schemas/page-oqc.res.schema.js';
 
 @Controller('oqc')
 export class OqcController {
@@ -40,7 +40,7 @@ export class OqcController {
   @ApiAuth({ summary: 'List phiếu OQC (kiểm chất lượng lô thành phẩm)' })
   getOqcs(
     @Query({ schema: getOqcsReqSchema }) query: GetOqcsReq,
-  ): Promise<OffsetPaginatedDto<PageOqcResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOqcRes>> {
     return this.oqcService.getOqcs(query);
   }
 
@@ -60,7 +60,7 @@ export class OqcController {
   @Get(':oqcId')
   @Permissions('oqc:read')
   @ApiAuth({ summary: 'Chi tiết phiếu OQC' })
-  getOqc(@UUIDParam('oqcId') oqcId: string): Promise<OqcResDto> {
+  getOqc(@UUIDParam('oqcId') oqcId: string): Promise<OqcRes> {
     return this.oqcService.getOqc(oqcId);
   }
 

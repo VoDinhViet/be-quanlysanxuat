@@ -1,13 +1,14 @@
 import { z } from 'zod';
 
-
 export const purchaseChainNoteItemResSchema = z.object({
   id: z.string(),
   code: z.string(),
   note: z.string().nullable(),
 });
 
-export type PurchaseChainNoteItemRes = z.infer<typeof purchaseChainNoteItemResSchema>;
+export type PurchaseChainNoteItemRes = z.infer<
+  typeof purchaseChainNoteItemResSchema
+>;
 
 export const purchaseChainNotesResSchema = z.object({
   purchaseRequests: z.array(purchaseChainNoteItemResSchema),

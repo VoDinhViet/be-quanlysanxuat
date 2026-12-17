@@ -37,13 +37,10 @@ import {
   getStuckPurchaseRequestsReqSchema,
   type GetStuckPurchaseRequestsReq,
 } from './schemas/get-stuck-purchase-requests.req.schema.js';
-import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
-import { PurchaseRequestResDto } from './dto/purchase-request.res.dto.js';
 import {
   rejectPurchaseRequestReqSchema,
   type RejectPurchaseRequestReq,
 } from './schemas/reject-purchase-request.req.schema.js';
-import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto.js';
 import {
   updatePurchaseRequestItemReqSchema,
   type UpdatePurchaseRequestItemReq,
@@ -64,6 +61,9 @@ import { PurchaseRequestsArchiveService } from './purchase-requests.archive.serv
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
+import type { PagePurchaseRequestRes } from './schemas/page-purchase-request.res.schema.js';
+import type { PurchaseRequestRes } from './schemas/purchase-request.res.schema.js';
+import type { StuckPurchaseRequestRes } from './schemas/stuck-purchase-request.res.schema.js';
 
 @Controller('purchase-requests')
 export class PurchaseRequestsController {
@@ -80,7 +80,7 @@ export class PurchaseRequestsController {
   getPurchaseRequests(
     @Query({ schema: getPurchaseRequestsReqSchema })
     query: GetPurchaseRequestsReq,
-  ): Promise<OffsetPaginatedDto<PagePurchaseRequestResDto>> {
+  ): Promise<OffsetPaginatedDto<PagePurchaseRequestRes>> {
     return this.purchaseRequestsService.getPurchaseRequests(query);
   }
 
@@ -94,7 +94,7 @@ export class PurchaseRequestsController {
   getStuckPurchaseRequests(
     @Query({ schema: getStuckPurchaseRequestsReqSchema })
     query: GetStuckPurchaseRequestsReq,
-  ): Promise<StuckPurchaseRequestResDto[]> {
+  ): Promise<StuckPurchaseRequestRes[]> {
     return this.purchaseRequestsSummaryService.getStuckPurchaseRequests(query);
   }
 
@@ -103,7 +103,7 @@ export class PurchaseRequestsController {
   @ApiAuth({ summary: 'Get purchase request detail' })
   getPurchaseRequest(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
-  ): Promise<PurchaseRequestResDto> {
+  ): Promise<PurchaseRequestRes> {
     return this.purchaseRequestsService.getPurchaseRequest(purchaseRequestId);
   }
 

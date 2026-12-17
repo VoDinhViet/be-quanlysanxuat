@@ -38,6 +38,7 @@ type StoredLine = {
   quotationQuantity: number | null;
 };
 
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedLine = (overrides: Partial<StoredLine> = {}) => ({
   id: purchaseOrderItemId,
   quantity: 10,
@@ -50,8 +51,20 @@ const storedLine = (overrides: Partial<StoredLine> = {}) => ({
   purchaseRequestItem: {
     id: 'purchase-request-item-id',
     quantity: 10,
-    item: { id: 'item-id', code: 'VT-1', name: 'Vật tư 1' },
-    purchaseRequest: { neededDate: new Date('2026-12-20T00:00:00Z') },
+    note: null,
+    item: {
+      id: 'item-id',
+      code: 'VT-1',
+      revision: 'A',
+      name: 'Vật tư 1',
+      unit: { id: 'unit-id', code: 'BO', name: 'Bộ' },
+      imageFile: null,
+    },
+    purchaseRequest: {
+      id: 'purchase-request-id',
+      code: 'DNMH-2026-0001',
+      neededDate: new Date('2026-12-20T00:00:00Z'),
+    },
   },
   ...overrides,
 });
@@ -61,12 +74,34 @@ const storedPurchaseOrder = (overrides: Record<string, unknown> = {}) => ({
   code: 'DMH-2026-0001',
   status: PurchaseOrderStatus.ORDERED,
   quotationId: 'quotation-id',
-  quotation: { id: 'quotation-id', status: PurchaseQuotationStatus.APPROVED },
+  quotation: {
+    id: 'quotation-id',
+    code: 'BG-2026-0001',
+    status: PurchaseQuotationStatus.APPROVED,
+  },
+  supplier: { id: 'supplier-id', code: 'NCC001', name: 'Nhà cung cấp A' },
+  orderDate: new Date('2026-11-30T00:00:00Z'),
+  expectedDate: null,
+  assignedUser: null,
+  paymentTerm: null,
+  note: null,
+  ordererBy: null,
+  orderedAt: null,
+  cancellerBy: null,
+  cancelledAt: null,
+  cancellationReason: null,
+  closerBy: null,
   closedAt: null,
+  closureReason: null,
+  creatorBy: null,
+  createdAt: new Date('2026-11-30T03:00:00Z'),
+  updatedAt: new Date('2026-11-30T03:00:00Z'),
   currency: Currency.VND,
   exchangeRate: 1,
   otherCost: 500,
+  otherCostNote: null,
   advancePaymentAmount: 2000,
+  advancePaymentNote: null,
   items: [storedLine()],
   ...overrides,
 });
@@ -322,6 +357,7 @@ describe('PurchaseOrdersService reads and edits', () => {
         {
           quotation: {
             id: 'quotation-id',
+            code: 'BG-2026-0001',
             status: PurchaseQuotationStatus.DRAFT,
           },
         },

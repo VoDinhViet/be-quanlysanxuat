@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 import {
   SUMMARY_MAX_DAYS,
-  SUMMARY_DEFAULT_LIMIT, SUMMARY_MAX_LIMIT,
+  SUMMARY_DEFAULT_LIMIT,
+  SUMMARY_MAX_LIMIT,
 } from '../../../common/summary/summary.constant.js';
 
 export const getLateProductionJobOperationsReqSchema = z.object({
@@ -12,7 +13,9 @@ export const getLateProductionJobOperationsReqSchema = z.object({
     .min(1)
     .max(SUMMARY_MAX_LIMIT)
     .optional()
-    .describe(`Số dòng tối đa (1-${SUMMARY_MAX_LIMIT}), mặc định ${SUMMARY_DEFAULT_LIMIT}`),
+    .describe(
+      `Số dòng tối đa (1-${SUMMARY_MAX_LIMIT}), mặc định ${SUMMARY_DEFAULT_LIMIT}`,
+    ),
   staleDays: z.coerce
     .number()
     .int()

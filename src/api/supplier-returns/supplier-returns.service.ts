@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -38,10 +37,17 @@ import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
 import type { GetSupplierReturnsReq } from './schemas/get-supplier-returns.req.schema.js';
-import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto.js';
 import type { PostSupplierReturnReq } from './schemas/post-supplier-return.req.schema.js';
 import type { UpdateSupplierReturnReq } from './schemas/update-supplier-return.req.schema.js';
-import { SupplierReturnResDto } from './dto/supplier-return.res.dto.js';
+import { z } from 'zod';
+import {
+  pageSupplierReturnResSchema,
+  type PageSupplierReturnRes,
+} from './schemas/page-supplier-return.res.schema.js';
+import {
+  supplierReturnResSchema,
+  type SupplierReturnRes,
+} from './schemas/supplier-return.res.schema.js';
 
 @Injectable()
 export class SupplierReturnsService {
@@ -53,7 +59,7 @@ export class SupplierReturnsService {
 
   async getSupplierReturns(
     query: GetSupplierReturnsReq,
-  ): Promise<OffsetPaginatedDto<PageSupplierReturnResDto>> {
+  ): Promise<OffsetPaginatedDto<PageSupplierReturnRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const supplyKeyword = query.supplyKeyword
       ? containsPattern(query.supplyKeyword)
@@ -149,14 +155,12 @@ export class SupplierReturnsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(
-        PageSupplierReturnResDto,
+      z.array(pageSupplierReturnResSchema).parse(
         entities.map((entity) => ({
           ...entity,
           ...this.resolveItemSnapshot(entity),
           iqc: this.toIqcRef(entity.qualityInspection),
         })),
-        { excludeExtraneousValues: true },
       ),
       new OffsetPaginationDto(total, query),
     );
@@ -175,7 +179,7 @@ export class SupplierReturnsService {
     };
   }
 
-  /** `iqc` trả dạng `{id, code}` (`IqcRefResDto`) cho FE; `code` lấy từ `inspectionNo` của
+  /** `iqc` trả dạng `{id, code}` (`IqcRefRes`) cho FE; `code` lấy từ `inspectionNo` của
    * `quality_inspections`. */
   private toIqcRef(
     qualityInspection: { id: string; inspectionNo: string } | null,
@@ -187,7 +191,7 @@ export class SupplierReturnsService {
 
   async getSupplierReturn(
     supplierReturnId: string,
-  ): Promise<SupplierReturnResDto> {
+  ): Promise<SupplierReturnRes> {
     const supplierReturn = await this.db.query.supplierReturns.findFirst({
       where: { id: supplierReturnId },
       with: {
@@ -208,26 +212,22 @@ export class SupplierReturnsService {
       throw new AppException(ErrorCode.E137, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(
-      SupplierReturnResDto,
-      {
-        ...supplierReturn,
-        ...this.resolveItemSnapshot(supplierReturn),
-        iqc: this.toIqcRef(supplierReturn.qualityInspection),
-        returnReason:
-          supplierReturn.note !== null
-            ? supplierReturn.note
-            : (supplierReturn.qualityInspectionResult?.dispositionNote ?? null),
-        files: supplierReturn.files.map((row) => row.file),
-      },
-      { excludeExtraneousValues: true },
-    );
+    return supplierReturnResSchema.parse({
+      ...supplierReturn,
+      ...this.resolveItemSnapshot(supplierReturn),
+      iqc: this.toIqcRef(supplierReturn.qualityInspection),
+      returnReason:
+        supplierReturn.note !== null
+          ? supplierReturn.note
+          : (supplierReturn.qualityInspectionResult?.dispositionNote ?? null),
+      files: supplierReturn.files.map((row) => row.file),
+    });
   }
 
   async updateSupplierReturn(
     supplierReturnId: string,
     body: UpdateSupplierReturnReq,
-  ): Promise<SupplierReturnResDto> {
+  ): Promise<SupplierReturnRes> {
     const supplierReturn = await this.db.query.supplierReturns.findFirst({
       where: { id: supplierReturnId },
     });

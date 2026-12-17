@@ -38,9 +38,6 @@ import {
   getInventoryReceiptsReqSchema,
   type GetInventoryReceiptsReq,
 } from './schemas/get-inventory-receipts.req.schema.js';
-import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
-import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
-import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
 import {
   updateInventoryReceiptReqSchema,
   type UpdateInventoryReceiptReq,
@@ -48,6 +45,9 @@ import {
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
+import type { InventoryReceiptStatusStatRes } from './schemas/inventory-receipt-status-stat.res.schema.js';
+import type { InventoryReceiptRes } from './schemas/inventory-receipt.res.schema.js';
+import type { PageInventoryReceiptRes } from './schemas/page-inventory-receipt.res.schema.js';
 
 @Controller('inventory-receipts')
 export class InventoryReceiptsController {
@@ -63,7 +63,7 @@ export class InventoryReceiptsController {
   getInventoryReceipts(
     @Query({ schema: getInventoryReceiptsReqSchema })
     query: GetInventoryReceiptsReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryReceiptRes>> {
     return this.inventoryReceiptsService.getInventoryReceipts(
       query,
       ReceiptStockKind.MATERIAL,
@@ -94,7 +94,7 @@ export class InventoryReceiptsController {
   getReceiptStatusStats(
     @Query({ schema: getInventoryReceiptStatusStatsReqSchema })
     query: GetInventoryReceiptStatusStatsReq,
-  ): Promise<InventoryReceiptStatusStatResDto[]> {
+  ): Promise<InventoryReceiptStatusStatRes[]> {
     return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
       query,
       ReceiptStockKind.MATERIAL,
@@ -106,7 +106,7 @@ export class InventoryReceiptsController {
   @ApiAuth({ summary: 'Get inventory receipt detail' })
   getInventoryReceipt(
     @UUIDParam('receiptId') receiptId: string,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     return this.inventoryReceiptsService.getInventoryReceipt(
       receiptId,
       ReceiptStockKind.MATERIAL,
@@ -123,7 +123,7 @@ export class InventoryReceiptsController {
     @Body({ schema: createInventoryReceiptReqSchema })
     body: CreateInventoryReceiptReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     return this.inventoryReceiptsService.createInventoryReceipt(
       body,
       payload.userId,
@@ -138,7 +138,7 @@ export class InventoryReceiptsController {
     @UUIDParam('receiptId') receiptId: string,
     @Body({ schema: updateInventoryReceiptReqSchema })
     body: UpdateInventoryReceiptReq,
-  ): Promise<InventoryReceiptResDto> {
+  ): Promise<InventoryReceiptRes> {
     return this.inventoryReceiptsService.updateInventoryReceipt(
       receiptId,
       body,

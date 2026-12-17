@@ -6,9 +6,12 @@ import { vi, type Mock } from 'vitest';
 import { XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  FileKind,
+  NcrStatus,
   QualityEvidenceKind,
   QualityInspectionStatus,
   qualityInspections,
+  UploadType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
@@ -45,13 +48,49 @@ const ncrId = 'ncr-id';
 const pageRequest = (overrides: Partial<GetOqcsReq> = {}) =>
   ({ limit: 10, page: 1, order: OrderBy.ASC, ...overrides }) as GetOqcsReq;
 
+// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const detailRow = (overrides: Record<string, unknown> = {}) => ({
   id: oqcId,
   code: 'OQC-2026-00001',
-  quantity: 10,
-  status: QualityInspectionStatus.DRAFT,
+  productionJob: { id: 'job-id', code: 'JOB-2026-00001' },
+  orderCode: 'SO-2026-00001',
+  buyerPoNo: null,
+  ncrAction: null,
   ncrId: null,
+  operation: { code: 'OP-10', name: 'Hàn' },
+  bomItem: { code: 'BOM-1', name: 'Khung' },
+  item: { id: 'item-id', code: 'ITEM-1', revision: 'A', name: 'Khung thép' },
+  imageFile: null,
+  revision: 'A',
+  unit: { id: 'unit-id', code: 'CAI', name: 'Cái' },
+  quantity: 10,
+  inspectionDate: new Date('2026-01-01T00:00:00Z'),
+  result: null,
+  status: QualityInspectionStatus.DRAFT,
+  resultNote: null,
+  disposition: null,
+  dispositionNote: null,
+  sortOkQty: null,
+  sortNgQty: null,
+  confirmerBy: null,
+  confirmedAt: null,
+  resolverBy: null,
+  resolvedAt: null,
+  creatorBy: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
   ...overrides,
+});
+
+const fileRow = (id: string) => ({
+  id,
+  storageKey: `oqc/${id}.png`,
+  thumbnailStorageKey: null,
+  originalName: `${id}.png`,
+  mimetype: 'image/png',
+  size: 1024,
+  type: UploadType.OQC_EVIDENCE,
+  kind: FileKind.IMAGE,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
 });
 
 describe('OqcService reading', () => {
@@ -161,7 +200,11 @@ describe('OqcService reading', () => {
 
     it('lists the NCRs spawned by this OQC', async () => {
       vi.mocked(getNcrRefsByQualityInspectionId).mockResolvedValue([
-        { id: 'spawned-ncr-id', code: 'NCR-2026-00001' } as never,
+        {
+          id: 'spawned-ncr-id',
+          code: 'NCR-2026-00001',
+          status: NcrStatus.OPEN,
+        } as never,
       ]);
 
       const oqc = await service.getOqc(oqcId);
@@ -185,6 +228,7 @@ describe('OqcService reading', () => {
       vi.mocked(getNcrRefById).mockResolvedValue({
         id: ncrId,
         code: 'NCR-2026-00002',
+        status: NcrStatus.OPEN,
       } as never);
 
       const oqc = await service.getOqc(oqcId);
@@ -199,7 +243,7 @@ describe('OqcService reading', () => {
           {
             id: 'evidence-1',
             kind: QualityEvidenceKind.QC_EVIDENCE,
-            file: { id: 'file-1' },
+            file: fileRow('file-1'),
           },
         ],
       });

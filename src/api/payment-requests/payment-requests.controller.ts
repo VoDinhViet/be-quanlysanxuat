@@ -43,11 +43,6 @@ import {
   getPaymentRequestsReqSchema,
   type GetPaymentRequestsReq,
 } from './schemas/get-payment-requests.req.schema.js';
-import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto.js';
-import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto.js';
-import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto.js';
-import { PaymentRequestResDto } from './dto/payment-request.res.dto.js';
-import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto.js';
 import {
   rejectPaymentRequestReqSchema,
   type RejectPaymentRequestReq,
@@ -71,6 +66,11 @@ import {
 import { PaymentRequestPdfService } from './payment-request-pdf.service.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
+import type { OverduePaymentRequestRes } from './schemas/overdue-payment-request.res.schema.js';
+import type { PagePaymentRequestRes } from './schemas/page-payment-request.res.schema.js';
+import type { PaymentRequestLogRes } from './schemas/payment-request-log.res.schema.js';
+import type { PaymentRequestValueSummaryRes } from './schemas/payment-request-value-summary.res.schema.js';
+import type { PaymentRequestRes } from './schemas/payment-request.res.schema.js';
 
 @Controller('payment-requests')
 export class PaymentRequestsController {
@@ -86,7 +86,7 @@ export class PaymentRequestsController {
   getPaymentRequests(
     @Query({ schema: getPaymentRequestsReqSchema })
     query: GetPaymentRequestsReq,
-  ): Promise<OffsetPaginatedDto<PagePaymentRequestResDto>> {
+  ): Promise<OffsetPaginatedDto<PagePaymentRequestRes>> {
     return this.paymentRequestsService.getPaymentRequests(query);
   }
 
@@ -114,7 +114,7 @@ export class PaymentRequestsController {
   getOverduePaymentRequests(
     @Query({ schema: getOverduePaymentRequestsReqSchema })
     query: GetOverduePaymentRequestsReq,
-  ): Promise<OverduePaymentRequestResDto[]> {
+  ): Promise<OverduePaymentRequestRes[]> {
     return this.paymentRequestsSummaryService.getOverduePaymentRequests(query);
   }
 
@@ -127,7 +127,7 @@ export class PaymentRequestsController {
   getPaymentRequestValueSummary(
     @Query({ schema: getPaymentRequestValueSummaryReqSchema })
     query: GetPaymentRequestValueSummaryReq,
-  ): Promise<PaymentRequestValueSummaryResDto[]> {
+  ): Promise<PaymentRequestValueSummaryRes[]> {
     return this.paymentRequestsSummaryService.getValueSummary(query);
   }
 
@@ -136,7 +136,7 @@ export class PaymentRequestsController {
   @ApiAuth({ summary: 'Chi tiết yêu cầu thanh toán' })
   getPaymentRequest(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-  ): Promise<PaymentRequestResDto> {
+  ): Promise<PaymentRequestRes> {
     return this.paymentRequestsService.getPaymentRequest(paymentRequestId);
   }
 
@@ -342,7 +342,7 @@ export class PaymentRequestsController {
     @UUIDParam('paymentRequestId') paymentRequestId: string,
     @Query({ schema: getPaymentRequestLogsReqSchema })
     query: GetPaymentRequestLogsReq,
-  ): Promise<OffsetPaginatedDto<PaymentRequestLogResDto>> {
+  ): Promise<OffsetPaginatedDto<PaymentRequestLogRes>> {
     return this.paymentRequestsService.getPaymentRequestLogs(
       paymentRequestId,
       query,

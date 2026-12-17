@@ -10,7 +10,9 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   Currency,
   PaymentRequestLogAction,
+  FileKind,
   PaymentRequestStatus,
+  UploadType,
   paymentRequestFiles,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -129,6 +131,8 @@ describe('PaymentRequestsService reads and files', () => {
         address: 'HCM',
         internalNote: 'must not leak',
       },
+      currency: Currency.VND,
+      exchangeRate: 1,
       purchaseOrderTotalAmount: 16000,
       advancePaymentAmount: 0,
       requestedAmount: 16000,
@@ -187,6 +191,7 @@ describe('PaymentRequestsService reads and files', () => {
   });
 
   describe('getPaymentRequest', () => {
+    // Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
     const paymentRequestRow = (
       lines: Record<string, unknown>[],
       overrides: Record<string, unknown> = {},
@@ -197,16 +202,43 @@ describe('PaymentRequestsService reads and files', () => {
       requestedAmount: 12500,
       advancePaymentAmount: 6000,
       extraCost: 2500,
+      extraCostNote: null,
+      dueDate: new Date('2026-12-30'),
+      note: null,
+      supplierInvoiceNo: null,
+      isUrgent: false,
+      createdAt: new Date('2026-11-30T03:00:00Z'),
+      sentAt: null,
+      rejectedAt: null,
+      rejectionReason: null,
+      paidAt: null,
+      cancelledAt: null,
+      cancellationReason: null,
+      sentByUser: null,
+      rejectedByUser: null,
+      paidByUser: null,
+      cancelledByUser: null,
+      creatorBy: null,
       purchaseOrder: {
         id: 'purchase-order-id',
         code: 'DMH-00001',
+        orderDate: new Date('2026-11-30'),
+        expectedDate: null,
+        paymentTerm: null,
         currency: Currency.VND,
         exchangeRate: 1,
         otherCost: 5000,
         note: 'Ghi chú đơn mua',
         advancePaymentNote: null,
         otherCostNote: null,
-        supplier: { id: 'supplier-id', code: 'NCC001', name: 'NCC A' },
+        supplier: {
+          id: 'supplier-id',
+          code: 'NCC001',
+          name: 'NCC A',
+          address: 'HCM',
+          phoneNumber: null,
+          email: null,
+        },
         assignedUser: null,
         items: lines,
       },
@@ -301,7 +333,21 @@ describe('PaymentRequestsService reads and files', () => {
     it('lists the attached files and the people behind each step', async () => {
       mockDb.query.paymentRequests.findFirst.mockResolvedValue(
         paymentRequestRow([line()], {
-          files: [{ file: { id: 'file-id', originalName: 'a.png' } }],
+          files: [
+            {
+              file: {
+                id: 'file-id',
+                storageKey: 'uploads/a.png',
+                thumbnailStorageKey: null,
+                originalName: 'a.png',
+                mimetype: 'image/png',
+                size: 1024,
+                type: UploadType.PAYMENT_REQUEST_DOCUMENT,
+                kind: FileKind.IMAGE,
+                createdAt: new Date('2026-11-30T03:00:00Z'),
+              },
+            },
+          ],
           sentByUser: { id: 'sender-id', code: 'NV1', fullName: 'Người gửi' },
           creatorBy: null,
         }),

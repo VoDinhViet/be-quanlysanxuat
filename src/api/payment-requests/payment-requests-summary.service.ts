@@ -20,9 +20,9 @@ import {
 } from '../../database/schemas/index.js';
 import type { GetOverduePaymentRequestsReq } from './schemas/get-overdue-payment-requests.req.schema.js';
 import type { GetPaymentRequestValueSummaryReq } from './schemas/get-payment-request-value-summary.req.schema.js';
-import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto.js';
-import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto.js';
 import { toVndSql } from '../orders/orders.query.js';
+import type { OverduePaymentRequestRes } from './schemas/overdue-payment-request.res.schema.js';
+import type { PaymentRequestValueSummaryRes } from './schemas/payment-request-value-summary.res.schema.js';
 
 // PAID và CANCELLED đã xong nên không bao giờ "quá hạn"
 const UNPAID_OPEN_STATUSES: PaymentRequestStatus[] = [
@@ -37,7 +37,7 @@ export class PaymentRequestsSummaryService {
 
   getOverduePaymentRequests(
     query: GetOverduePaymentRequestsReq,
-  ): Promise<OverduePaymentRequestResDto[]> {
+  ): Promise<OverduePaymentRequestRes[]> {
     return this.db
       .select({
         id: paymentRequests.id,
@@ -66,7 +66,7 @@ export class PaymentRequestsSummaryService {
 
   getValueSummary(
     query: GetPaymentRequestValueSummaryReq,
-  ): Promise<PaymentRequestValueSummaryResDto[]> {
+  ): Promise<PaymentRequestValueSummaryRes[]> {
     // Gộp nhiều phiếu khác tiền tệ nên quy từng phiếu về VND rồi mới cộng.
     const totalValue = sql<number>`sum(${toVndSql(paymentRequests.requestedAmount, purchaseOrders.exchangeRate)})::float8`;
 

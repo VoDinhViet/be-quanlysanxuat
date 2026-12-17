@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import { and, count, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -64,10 +63,17 @@ import type { CreateInventoryIssueReq } from './schemas/create-inventory-issue.r
 import type { ExportInventoryIssuesReq } from './schemas/export-inventory-issues.req.schema.js';
 import type { GetInventoryIssuesReq } from './schemas/get-inventory-issues.req.schema.js';
 import type { InventoryIssueItemReq } from './schemas/inventory-issue-item.req.schema.js';
-import { InventoryIssueResDto } from './dto/inventory-issue.res.dto.js';
 import type { PostInventoryIssueReq } from './schemas/post-inventory-issue.req.schema.js';
-import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto.js';
 import type { UpdateInventoryIssueReq } from './schemas/update-inventory-issue.req.schema.js';
+import { z } from 'zod';
+import {
+  inventoryIssueResSchema,
+  type InventoryIssueRes,
+} from './schemas/inventory-issue.res.schema.js';
+import {
+  pageInventoryIssueResSchema,
+  type PageInventoryIssueRes,
+} from './schemas/page-inventory-issue.res.schema.js';
 
 /** Loại phiếu → loại bút toán lúc `post` — bảng đầy đủ ở `docs/CODEMAPS/inventory.md`. */
 const issueTypeTransactionType: Record<
@@ -111,7 +117,7 @@ export class InventoryIssuesService {
 
   async getInventoryIssues(
     query: GetInventoryIssuesReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryIssueResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryIssueRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryIssues) =>
       and(
@@ -210,8 +216,7 @@ export class InventoryIssuesService {
     );
 
     return new OffsetPaginatedDto(
-      plainToInstance(
-        PageInventoryIssueResDto,
+      z.array(pageInventoryIssueResSchema).parse(
         entities.map((entity) => {
           const requisition = requisitionByIssueId.get(entity.id) ?? null;
 
@@ -225,9 +230,6 @@ export class InventoryIssuesService {
             ),
           };
         }),
-        {
-          excludeExtraneousValues: true,
-        },
       ),
       new OffsetPaginationDto(total, query),
     );
@@ -393,7 +395,7 @@ export class InventoryIssuesService {
     );
   }
 
-  async getInventoryIssue(issueId: string): Promise<InventoryIssueResDto> {
+  async getInventoryIssue(issueId: string): Promise<InventoryIssueRes> {
     const inventoryIssue = await this.db.query.inventoryIssues.findFirst({
       where: { id: issueId },
       with: {
@@ -423,15 +425,11 @@ export class InventoryIssuesService {
       issueId,
     ]);
 
-    return plainToInstance(
-      InventoryIssueResDto,
-      {
-        ...inventoryIssue,
-        files: inventoryIssue.files.map((issueFile) => issueFile.file),
-        requisition: requisitionByIssueId.get(issueId) ?? null,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return inventoryIssueResSchema.parse({
+      ...inventoryIssue,
+      files: inventoryIssue.files.map((issueFile) => issueFile.file),
+      requisition: requisitionByIssueId.get(issueId) ?? null,
+    });
   }
 
   /** "PO / Lý do" dùng chung quy tắc với cột của danh sách (`resolvePoOrReason`); người lãnh in ra

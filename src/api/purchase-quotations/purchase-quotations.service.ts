@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   count,
@@ -55,16 +54,29 @@ import type { CreateQuotationItemReq } from './schemas/create-quotation-item.req
 import type { CreateQuotationItemSupplierReq } from './schemas/create-quotation-item-supplier.req.schema.js';
 import type { CreateQuotationReq } from './schemas/create-quotation.req.schema.js';
 import type { GetQuotationsReq } from './schemas/get-quotations.req.schema.js';
-import { PageQuotationResDto } from './dto/page-quotation.res.dto.js';
-import { QuotationItemResDto } from './dto/quotation-item.res.dto.js';
-import { QuotationResDto } from './dto/quotation.res.dto.js';
 import type { CancelQuotationReq } from './schemas/cancel-quotation.req.schema.js';
 import type { RejectQuotationReq } from './schemas/reject-quotation.req.schema.js';
 import type { UpdateQuotationReq } from './schemas/update-quotation.req.schema.js';
 import type { GetQuotationLastPurchasesReq } from './schemas/get-quotation-last-purchases.req.schema.js';
-import { QuotationLastPurchaseResDto } from './dto/quotation-last-purchase.res.dto.js';
 import { lastPurchaseQuery } from './purchase-quotations.query.js';
 import { FilesService } from '../files/files.service.js';
+import { z } from 'zod';
+import {
+  pageQuotationResSchema,
+  type PageQuotationRes,
+} from './schemas/page-quotation.res.schema.js';
+import {
+  quotationItemResSchema,
+  type QuotationItemRes,
+} from './schemas/quotation-item.res.schema.js';
+import {
+  quotationLastPurchaseResSchema,
+  type QuotationLastPurchaseRes,
+} from './schemas/quotation-last-purchase.res.schema.js';
+import {
+  quotationResSchema,
+  type QuotationRes,
+} from './schemas/quotation.res.schema.js';
 
 type QuotationAllocationDetail = PurchaseQuotationItemAllocationSelect & {
   purchaseRequest: PurchaseRequestSelect;
@@ -87,7 +99,7 @@ export class PurchaseQuotationsService {
 
   async getQuotations(
     query: GetQuotationsReq,
-  ): Promise<OffsetPaginatedDto<PageQuotationResDto>> {
+  ): Promise<OffsetPaginatedDto<PageQuotationRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const supplyKeyword = query.supplyKeyword
       ? containsPattern(query.supplyKeyword)
@@ -263,14 +275,12 @@ export class PurchaseQuotationsService {
     }));
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageQuotationResDto, entitiesWithItemCount, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageQuotationResSchema).parse(entitiesWithItemCount),
       new OffsetPaginationDto(total, query),
     );
   }
 
-  async getQuotation(quotationId: string): Promise<QuotationResDto> {
+  async getQuotation(quotationId: string): Promise<QuotationRes> {
     const quotation = await this.db.query.purchaseQuotations.findFirst({
       where: { id: quotationId },
       with: {
@@ -285,14 +295,12 @@ export class PurchaseQuotationsService {
       throw new AppException(ErrorCode.E117, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(QuotationResDto, quotation, {
-      excludeExtraneousValues: true,
-    });
+    return quotationResSchema.parse(quotation);
   }
 
   async getQuotationComparison(
     quotationId: string,
-  ): Promise<QuotationItemResDto[]> {
+  ): Promise<QuotationItemRes[]> {
     const quotation = await this.db.query.purchaseQuotations.findFirst({
       where: { id: quotationId },
       with: {
@@ -348,16 +356,14 @@ export class PurchaseQuotationsService {
       };
     });
 
-    return plainToInstance(QuotationItemResDto, comparisonItems, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(quotationItemResSchema).parse(comparisonItems);
   }
 
   /** Giá mua gần nhất của từng vật tư với từng NCC từng bán nó (mỗi cặp một dòng, mới nhất trước) —
    * để màn khai báo NCC hiện giá tham khảo kể cả khi NCC đang chọn chưa từng bán vật tư đó. */
   async getLastPurchases(
     query: GetQuotationLastPurchasesReq,
-  ): Promise<QuotationLastPurchaseResDto[]> {
+  ): Promise<QuotationLastPurchaseRes[]> {
     const lastPurchases = await lastPurchaseQuery(this.db, query.itemIds);
     if (!lastPurchases.length) {
       return [];
@@ -375,15 +381,13 @@ export class PurchaseQuotationsService {
       purchasedSuppliers.map((supplier) => [supplier.id, supplier]),
     );
 
-    return plainToInstance(
-      QuotationLastPurchaseResDto,
+    return z.array(quotationLastPurchaseResSchema).parse(
       lastPurchases
         .map((purchase) => ({
           ...purchase,
           supplier: supplierById.get(purchase.supplierId),
         }))
         .sort((a, b) => b.orderDate.getTime() - a.orderDate.getTime()),
-      { excludeExtraneousValues: true },
     );
   }
 

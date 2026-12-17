@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import {
   and,
@@ -73,8 +72,6 @@ import type { CreatePurchaseRequestItemsReq } from './schemas/create-purchase-re
 import type { CreatePurchaseRequestItemReq } from './schemas/create-purchase-request-item.req.schema.js';
 import type { CreatePurchaseRequestReq } from './schemas/create-purchase-request.req.schema.js';
 import type { GetPurchaseRequestsReq } from './schemas/get-purchase-requests.req.schema.js';
-import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
-import { PurchaseRequestResDto } from './dto/purchase-request.res.dto.js';
 import {
   archivablePurchaseRequestCondition,
   findBlockingDocuments,
@@ -86,6 +83,15 @@ import type { UpdatePurchaseRequestItemPurchasableReq } from './schemas/update-p
 import type { UpdatePurchaseRequestNeededDateReq } from './schemas/update-purchase-request-needed-date.req.schema.js';
 import type { UpdatePurchaseRequestNoteReq } from './schemas/update-purchase-request-note.req.schema.js';
 import { CreateShortageRequestInput } from './types/shortage-request.type.js';
+import { z } from 'zod';
+import {
+  pagePurchaseRequestResSchema,
+  type PagePurchaseRequestRes,
+} from './schemas/page-purchase-request.res.schema.js';
+import {
+  purchaseRequestResSchema,
+  type PurchaseRequestRes,
+} from './schemas/purchase-request.res.schema.js';
 
 /** Đưa `productionOrder.order.buyerPoNo` lên `productionOrder.buyerPoNo` cho ref DTO phẳng. */
 function flattenBuyerPoNo(purchaseRequest: {
@@ -111,7 +117,7 @@ export class PurchaseRequestsService {
 
   async getPurchaseRequests(
     query: GetPurchaseRequestsReq,
-  ): Promise<OffsetPaginatedDto<PagePurchaseRequestResDto>> {
+  ): Promise<OffsetPaginatedDto<PagePurchaseRequestRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const supplyKeyword = query.supplyKeyword
       ? containsPattern(query.supplyKeyword)
@@ -220,20 +226,16 @@ export class PurchaseRequestsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(
-        PagePurchaseRequestResDto,
-        entities.map(flattenBuyerPoNo),
-        {
-          excludeExtraneousValues: true,
-        },
-      ),
+      z
+        .array(pagePurchaseRequestResSchema)
+        .parse(entities.map(flattenBuyerPoNo)),
       new OffsetPaginationDto(total, query),
     );
   }
 
   async getPurchaseRequest(
     purchaseRequestId: string,
-  ): Promise<PurchaseRequestResDto> {
+  ): Promise<PurchaseRequestRes> {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       where: { id: purchaseRequestId },
       with: {
@@ -274,17 +276,13 @@ export class PurchaseRequestsService {
       }),
     ]);
 
-    return plainToInstance(
-      PurchaseRequestResDto,
-      {
-        ...flattenBuyerPoNo(purchaseRequest),
-        canArchive,
-        archiveBlockedBy,
-        items: lines,
-        receipts,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return purchaseRequestResSchema.parse({
+      ...flattenBuyerPoNo(purchaseRequest),
+      canArchive,
+      archiveBlockedBy,
+      items: lines,
+      receipts,
+    });
   }
 
   /** Dòng đã huỷ (`cancelledAt`) không mua nên không in; hai ô ký là người đề xuất và người duyệt

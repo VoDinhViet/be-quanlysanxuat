@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
 import {
@@ -13,7 +12,11 @@ import {
   ReceiptStockKind,
 } from '../../database/schemas/index.js';
 import type { GetInventoryReceiptStatusStatsReq } from './schemas/get-inventory-receipt-status-stats.req.schema.js';
-import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
+import { z } from 'zod';
+import {
+  inventoryReceiptStatusStatResSchema,
+  type InventoryReceiptStatusStatRes,
+} from './schemas/inventory-receipt-status-stat.res.schema.js';
 
 @Injectable()
 export class InventoryReceiptsSummaryService {
@@ -22,7 +25,7 @@ export class InventoryReceiptsSummaryService {
   async getReceiptStatusStats(
     query: GetInventoryReceiptStatusStatsReq,
     stockKind: ReceiptStockKind,
-  ): Promise<InventoryReceiptStatusStatResDto[]> {
+  ): Promise<InventoryReceiptStatusStatRes[]> {
     // Ép text để enum Postgres luôn ra chuỗi và sắp xếp ổn định theo tên
     const receiptType = asText(inventoryReceipts.receiptType);
     const status = asText(inventoryReceipts.status);
@@ -43,8 +46,6 @@ export class InventoryReceiptsSummaryService {
       .groupBy(inventoryReceipts.receiptType, inventoryReceipts.status)
       .orderBy(asc(receiptType), asc(status));
 
-    return plainToInstance(InventoryReceiptStatusStatResDto, receiptCounts, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(inventoryReceiptStatusStatResSchema).parse(receiptCounts);
   }
 }

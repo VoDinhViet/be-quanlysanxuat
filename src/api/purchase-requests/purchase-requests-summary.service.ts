@@ -14,7 +14,7 @@ import {
   PurchaseRequestStatus,
 } from '../../database/schemas/index.js';
 import type { GetStuckPurchaseRequestsReq } from './schemas/get-stuck-purchase-requests.req.schema.js';
-import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto.js';
+import type { StuckPurchaseRequestRes } from './schemas/stuck-purchase-request.res.schema.js';
 
 @Injectable()
 export class PurchaseRequestsSummaryService {
@@ -23,7 +23,7 @@ export class PurchaseRequestsSummaryService {
   // Dòng đề nghị còn hiệu lực mà chưa nằm trong đơn mua nào chưa huỷ
   getStuckPurchaseRequests(
     query: GetStuckPurchaseRequestsReq,
-  ): Promise<StuckPurchaseRequestResDto[]> {
+  ): Promise<StuckPurchaseRequestRes[]> {
     const orderedRequestLines = this.orderedRequestLines();
 
     return this.db
