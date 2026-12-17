@@ -1,6 +1,12 @@
-import { DateField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePurchaseRequestNeededDateReqDto {
-  @DateField({ description: 'Ngày cần vật tư' })
-  readonly neededDate!: Date;
-}
+export const updatePurchaseRequestNeededDateReqSchema = z.object({
+  neededDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .describe('Ngày cần vật tư'),
+});
+
+export type UpdatePurchaseRequestNeededDateReq = z.infer<
+  typeof updatePurchaseRequestNeededDateReqSchema
+>;

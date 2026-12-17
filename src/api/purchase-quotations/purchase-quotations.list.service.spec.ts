@@ -6,11 +6,12 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
+import { DEFAULT_PAGE_LIMIT, OrderBy } from '../../constants/app.constant.js';
 import { purchaseQuotations } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
-import { GetQuotationsReqDto } from './dto/get-quotations.req.dto.js';
+import type { GetQuotationsReq } from './schemas/get-quotations.req.schema.js';
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
 // `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
@@ -26,15 +27,21 @@ describe('PurchaseQuotationsService list filters', () => {
   // Query builder thật (không kết nối) để các truy vấn con của bộ lọc ra đúng SQL khi render.
   const queryBuilderDb = drizzle.mock();
 
-  const listQuery = (overrides: Partial<GetQuotationsReqDto>) =>
-    Object.assign(new GetQuotationsReqDto(), overrides);
+  const listQuery = (
+    overrides: Partial<GetQuotationsReq>,
+  ): GetQuotationsReq => ({
+    limit: DEFAULT_PAGE_LIMIT,
+    page: 1,
+    order: OrderBy.ASC,
+    ...overrides,
+  });
   const filterOfFirstCall = () => {
     const { where } = (findMany.mock.calls[0] as unknown[])[0] as {
       where: { RAW: (table: typeof purchaseQuotations) => unknown };
     };
     return where.RAW(purchaseQuotations);
   };
-  const renderedFilter = async (overrides: Partial<GetQuotationsReqDto>) => {
+  const renderedFilter = async (overrides: Partial<GetQuotationsReq>) => {
     await service.getQuotations(listQuery(overrides));
     return renderSql(filterOfFirstCall());
   };

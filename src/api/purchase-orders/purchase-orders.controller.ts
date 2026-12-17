@@ -18,18 +18,42 @@ import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
-import { CancelPurchaseOrderReqDto } from './dto/cancel-purchase-order.req.dto.js';
-import { ClosePurchaseOrderReqDto } from './dto/close-purchase-order.req.dto.js';
-import { GetOverduePurchaseOrdersReqDto } from './dto/get-overdue-purchase-orders.req.dto.js';
-import { GetPurchaseOrderSupplierValueSummaryReqDto } from './dto/get-purchase-order-supplier-value-summary.req.dto.js';
-import { GetPurchaseOrdersReqDto } from './dto/get-purchase-orders.req.dto.js';
+import {
+  cancelPurchaseOrderReqSchema,
+  type CancelPurchaseOrderReq,
+} from './schemas/cancel-purchase-order.req.schema.js';
+import {
+  closePurchaseOrderReqSchema,
+  type ClosePurchaseOrderReq,
+} from './schemas/close-purchase-order.req.schema.js';
+import {
+  getOverduePurchaseOrdersReqSchema,
+  type GetOverduePurchaseOrdersReq,
+} from './schemas/get-overdue-purchase-orders.req.schema.js';
+import {
+  getPurchaseOrderSupplierValueSummaryReqSchema,
+  type GetPurchaseOrderSupplierValueSummaryReq,
+} from './schemas/get-purchase-order-supplier-value-summary.req.schema.js';
+import {
+  getPurchaseOrdersReqSchema,
+  type GetPurchaseOrdersReq,
+} from './schemas/get-purchase-orders.req.schema.js';
 import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto.js';
 import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto.js';
 import { PurchaseOrderResDto } from './dto/purchase-order.res.dto.js';
 import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto.js';
-import { UpdatePurchaseOrderAdvancePaymentReqDto } from './dto/update-purchase-order-advance-payment.req.dto.js';
-import { UpdatePurchaseOrderItemReqDto } from './dto/update-purchase-order-item.req.dto.js';
-import { UpdatePurchaseOrderReqDto } from './dto/update-purchase-order.req.dto.js';
+import {
+  updatePurchaseOrderAdvancePaymentReqSchema,
+  type UpdatePurchaseOrderAdvancePaymentReq,
+} from './schemas/update-purchase-order-advance-payment.req.schema.js';
+import {
+  updatePurchaseOrderItemReqSchema,
+  type UpdatePurchaseOrderItemReq,
+} from './schemas/update-purchase-order-item.req.schema.js';
+import {
+  updatePurchaseOrderReqSchema,
+  type UpdatePurchaseOrderReq,
+} from './schemas/update-purchase-order.req.schema.js';
 import { PurchaseOrderPdfService } from './purchase-order-pdf.service.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
@@ -52,9 +76,9 @@ export class PurchaseOrdersController {
     isPaginated: true,
   })
   getPurchaseOrders(
-    @Query() reqDto: GetPurchaseOrdersReqDto,
+    @Query({ schema: getPurchaseOrdersReqSchema }) query: GetPurchaseOrdersReq,
   ): Promise<OffsetPaginatedDto<PagePurchaseOrderResDto>> {
-    return this.purchaseOrdersService.getPurchaseOrders(reqDto);
+    return this.purchaseOrdersService.getPurchaseOrders(query);
   }
 
   // Khai trước ':purchaseOrderId' để 'supplier-value-summary' và 'overdue' không bị bắt nhầm thành id.
@@ -67,9 +91,10 @@ export class PurchaseOrdersController {
       'Purchase order (DMH) value and count per supplier for one status, optionally within an order date range',
   })
   getPurchaseOrderSupplierValueSummary(
-    @Query() reqDto: GetPurchaseOrderSupplierValueSummaryReqDto,
+    @Query({ schema: getPurchaseOrderSupplierValueSummaryReqSchema })
+    query: GetPurchaseOrderSupplierValueSummaryReq,
   ): Promise<PurchaseOrderSupplierValueResDto[]> {
-    return this.purchaseOrdersSummaryService.getSupplierValueSummary(reqDto);
+    return this.purchaseOrdersSummaryService.getSupplierValueSummary(query);
   }
 
   @Get('overdue')
@@ -81,9 +106,10 @@ export class PurchaseOrdersController {
       'Ordered purchase orders (DMH) past the expected date and not fully received, most overdue first',
   })
   getOverduePurchaseOrders(
-    @Query() reqDto: GetOverduePurchaseOrdersReqDto,
+    @Query({ schema: getOverduePurchaseOrdersReqSchema })
+    query: GetOverduePurchaseOrdersReq,
   ): Promise<OverduePurchaseOrderResDto[]> {
-    return this.purchaseOrdersSummaryService.getOverduePurchaseOrders(reqDto);
+    return this.purchaseOrdersSummaryService.getOverduePurchaseOrders(query);
   }
 
   @Get(':purchaseOrderId')
@@ -107,11 +133,12 @@ export class PurchaseOrdersController {
   })
   updatePurchaseOrder(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
-    @Body() reqDto: UpdatePurchaseOrderReqDto,
+    @Body({ schema: updatePurchaseOrderReqSchema })
+    body: UpdatePurchaseOrderReq,
   ): Promise<void> {
     return this.purchaseOrdersService.updatePurchaseOrder(
       purchaseOrderId,
-      reqDto,
+      body,
     );
   }
 
@@ -124,12 +151,13 @@ export class PurchaseOrdersController {
   })
   updatePurchaseOrderAdvancePayment(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
-    @Body() reqDto: UpdatePurchaseOrderAdvancePaymentReqDto,
+    @Body({ schema: updatePurchaseOrderAdvancePaymentReqSchema })
+    body: UpdatePurchaseOrderAdvancePaymentReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseOrdersService.updatePurchaseOrderAdvancePayment(
       purchaseOrderId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -144,12 +172,13 @@ export class PurchaseOrdersController {
   updatePurchaseOrderItem(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
     @UUIDParam('purchaseOrderItemId') purchaseOrderItemId: string,
-    @Body() reqDto: UpdatePurchaseOrderItemReqDto,
+    @Body({ schema: updatePurchaseOrderItemReqSchema })
+    body: UpdatePurchaseOrderItemReq,
   ): Promise<void> {
     return this.purchaseOrdersService.updatePurchaseOrderItem(
       purchaseOrderId,
       purchaseOrderItemId,
-      reqDto,
+      body,
     );
   }
 
@@ -178,12 +207,13 @@ export class PurchaseOrdersController {
   })
   cancelPurchaseOrder(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
-    @Body() reqDto: CancelPurchaseOrderReqDto,
+    @Body({ schema: cancelPurchaseOrderReqSchema })
+    body: CancelPurchaseOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseOrdersService.cancelPurchaseOrder(
       purchaseOrderId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -197,12 +227,12 @@ export class PurchaseOrdersController {
   })
   closePurchaseOrder(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
-    @Body() reqDto: ClosePurchaseOrderReqDto,
+    @Body({ schema: closePurchaseOrderReqSchema }) body: ClosePurchaseOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseOrdersService.closePurchaseOrder(
       purchaseOrderId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

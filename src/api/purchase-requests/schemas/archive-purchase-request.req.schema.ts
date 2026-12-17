@@ -1,10 +1,16 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class ArchivePurchaseRequestReqDto {
-  @StringField({
-    maxLength: 500,
-    description:
+export const archivePurchaseRequestReqSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .describe(
       'Lý do lưu trữ; ghi luôn làm lý do "Không mua" của các dòng chưa xong',
-  })
-  readonly reason!: string;
-}
+    ),
+});
+
+export type ArchivePurchaseRequestReq = z.infer<
+  typeof archivePurchaseRequestReqSchema
+>;

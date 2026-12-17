@@ -1,19 +1,20 @@
-import {
-  NumberField,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePurchaseOrderAdvancePaymentReqDto {
-  @NumberField({
-    min: 0,
-    description: 'Tiền đã tạm ứng/thanh toán trước cho NCC (VNĐ), 0 = không có',
-  })
-  readonly advancePaymentAmount!: number;
+export const updatePurchaseOrderAdvancePaymentReqSchema = z.object({
+  advancePaymentAmount: z
+    .number()
+    .min(0)
+    .describe('Tiền đã tạm ứng/thanh toán trước cho NCC (VNĐ), 0 = không có'),
+  advancePaymentNote: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .nullable()
+    .optional()
+    .describe('Diễn giải tạm ứng'),
+});
 
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 255,
-    description: 'Diễn giải tạm ứng',
-  })
-  readonly advancePaymentNote?: string | null;
-}
+export type UpdatePurchaseOrderAdvancePaymentReq = z.infer<
+  typeof updatePurchaseOrderAdvancePaymentReqSchema
+>;

@@ -1,6 +1,9 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePurchaseRequestNoteReqDto {
-  @StringField({ nullable: true, maxLength: 1000 })
-  readonly note!: string | null;
-}
+export const updatePurchaseRequestNoteReqSchema = z.object({
+  note: z.string().trim().min(1).max(1000).nullable(),
+});
+
+export type UpdatePurchaseRequestNoteReq = z.infer<
+  typeof updatePurchaseRequestNoteReqSchema
+>;

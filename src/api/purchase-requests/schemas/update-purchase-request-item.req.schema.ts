@@ -1,12 +1,10 @@
-import {
-  NumberFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePurchaseRequestItemReqDto {
-  @NumberFieldOptional({ isPositive: true, description: 'SL đề xuất' })
-  readonly quantity?: number;
+export const updatePurchaseRequestItemReqSchema = z.object({
+  quantity: z.number().positive().optional().describe('SL đề xuất'),
+  note: z.string().trim().min(1).max(500).nullable().optional(),
+});
 
-  @StringFieldOptional({ nullable: true, maxLength: 500 })
-  readonly note?: string | null;
-}
+export type UpdatePurchaseRequestItemReq = z.infer<
+  typeof updatePurchaseRequestItemReqSchema
+>;

@@ -18,19 +18,43 @@ import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
-import { ApproveQuotationReqDto } from './dto/approve-quotation.req.dto.js';
-import { CreateQuotationReqDto } from './dto/create-quotation.req.dto.js';
-import { GetQuotationStatusStatsReqDto } from './dto/get-quotation-status-stats.req.dto.js';
-import { GetQuotationLastPurchasesReqDto } from './dto/get-quotation-last-purchases.req.dto.js';
+import {
+  approveQuotationReqSchema,
+  type ApproveQuotationReq,
+} from './schemas/approve-quotation.req.schema.js';
+import {
+  createQuotationReqSchema,
+  type CreateQuotationReq,
+} from './schemas/create-quotation.req.schema.js';
+import {
+  getQuotationStatusStatsReqSchema,
+  type GetQuotationStatusStatsReq,
+} from './schemas/get-quotation-status-stats.req.schema.js';
+import {
+  getQuotationLastPurchasesReqSchema,
+  type GetQuotationLastPurchasesReq,
+} from './schemas/get-quotation-last-purchases.req.schema.js';
 import { QuotationLastPurchaseResDto } from './dto/quotation-last-purchase.res.dto.js';
-import { GetQuotationsReqDto } from './dto/get-quotations.req.dto.js';
+import {
+  getQuotationsReqSchema,
+  type GetQuotationsReq,
+} from './schemas/get-quotations.req.schema.js';
 import { PageQuotationResDto } from './dto/page-quotation.res.dto.js';
 import { QuotationItemResDto } from './dto/quotation-item.res.dto.js';
 import { QuotationResDto } from './dto/quotation.res.dto.js';
 import { QuotationStatusStatResDto } from './dto/quotation-status-stat.res.dto.js';
-import { CancelQuotationReqDto } from './dto/cancel-quotation.req.dto.js';
-import { RejectQuotationReqDto } from './dto/reject-quotation.req.dto.js';
-import { UpdateQuotationReqDto } from './dto/update-quotation.req.dto.js';
+import {
+  cancelQuotationReqSchema,
+  type CancelQuotationReq,
+} from './schemas/cancel-quotation.req.schema.js';
+import {
+  rejectQuotationReqSchema,
+  type RejectQuotationReq,
+} from './schemas/reject-quotation.req.schema.js';
+import {
+  updateQuotationReqSchema,
+  type UpdateQuotationReq,
+} from './schemas/update-quotation.req.schema.js';
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 import { PurchaseQuotationsSummaryService } from './purchase-quotations-summary.service.js';
 
@@ -51,9 +75,9 @@ export class PurchaseQuotationsController {
     isPaginated: true,
   })
   getQuotations(
-    @Query() reqDto: GetQuotationsReqDto,
+    @Query({ schema: getQuotationsReqSchema }) query: GetQuotationsReq,
   ): Promise<OffsetPaginatedDto<PageQuotationResDto>> {
-    return this.purchaseQuotationsService.getQuotations(reqDto);
+    return this.purchaseQuotationsService.getQuotations(query);
   }
 
   @Get('last-purchases')
@@ -65,9 +89,10 @@ export class PurchaseQuotationsController {
     isArray: true,
   })
   getLastPurchases(
-    @Query() reqDto: GetQuotationLastPurchasesReqDto,
+    @Query({ schema: getQuotationLastPurchasesReqSchema })
+    query: GetQuotationLastPurchasesReq,
   ): Promise<QuotationLastPurchaseResDto[]> {
-    return this.purchaseQuotationsService.getLastPurchases(reqDto);
+    return this.purchaseQuotationsService.getLastPurchases(query);
   }
 
   @Get('status-stats')
@@ -79,9 +104,10 @@ export class PurchaseQuotationsController {
       'Quotation (RFQ) counts per status, optionally within a created date range',
   })
   getQuotationStatusStats(
-    @Query() reqDto: GetQuotationStatusStatsReqDto,
+    @Query({ schema: getQuotationStatusStatsReqSchema })
+    query: GetQuotationStatusStatsReq,
   ): Promise<QuotationStatusStatResDto[]> {
-    return this.purchaseQuotationsSummaryService.getStatusStats(reqDto);
+    return this.purchaseQuotationsSummaryService.getStatusStats(query);
   }
 
   @Get(':quotationId')
@@ -117,13 +143,10 @@ export class PurchaseQuotationsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createQuotation(
-    @Body() reqDto: CreateQuotationReqDto,
+    @Body({ schema: createQuotationReqSchema }) body: CreateQuotationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.purchaseQuotationsService.createQuotation(
-      reqDto,
-      payload.userId,
-    );
+    return this.purchaseQuotationsService.createQuotation(body, payload.userId);
   }
 
   @Patch(':quotationId')
@@ -135,9 +158,9 @@ export class PurchaseQuotationsController {
   })
   updateQuotation(
     @UUIDParam('quotationId') quotationId: string,
-    @Body() reqDto: UpdateQuotationReqDto,
+    @Body({ schema: updateQuotationReqSchema }) body: UpdateQuotationReq,
   ): Promise<void> {
-    return this.purchaseQuotationsService.updateQuotation(quotationId, reqDto);
+    return this.purchaseQuotationsService.updateQuotation(quotationId, body);
   }
 
   @Delete(':quotationId')
@@ -178,12 +201,12 @@ export class PurchaseQuotationsController {
   })
   approveQuotation(
     @UUIDParam('quotationId') quotationId: string,
-    @Body() reqDto: ApproveQuotationReqDto,
+    @Body({ schema: approveQuotationReqSchema }) body: ApproveQuotationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseQuotationsService.approveQuotation(
       quotationId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -196,12 +219,12 @@ export class PurchaseQuotationsController {
   })
   rejectQuotation(
     @UUIDParam('quotationId') quotationId: string,
-    @Body() reqDto: RejectQuotationReqDto,
+    @Body({ schema: rejectQuotationReqSchema }) body: RejectQuotationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseQuotationsService.rejectQuotation(
       quotationId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -215,12 +238,12 @@ export class PurchaseQuotationsController {
   })
   cancelQuotation(
     @UUIDParam('quotationId') quotationId: string,
-    @Body() reqDto: CancelQuotationReqDto,
+    @Body({ schema: cancelQuotationReqSchema }) body: CancelQuotationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseQuotationsService.cancelQuotation(
       quotationId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

@@ -1,51 +1,48 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import { PurchaseOrderStatus } from '../../../database/schemas/index.js';
-import {
-  BooleanFieldOptional,
-  DateFieldOptional,
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 import { PurchaseOrderProgress } from '../purchase-orders.constant.js';
 
-export class GetPurchaseOrdersReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Filter theo NCC' })
-  readonly supplierId?: string;
-
-  @UUIDFieldOptional({
-    description: 'Filter theo báo giá NCC đã sinh ra đơn mua',
-  })
-  readonly quotationId?: string;
-
-  @EnumFieldOptional(() => PurchaseOrderStatus)
-  readonly status?: PurchaseOrderStatus;
-
-  @EnumFieldOptional(() => PurchaseOrderProgress, {
-    description:
+export const getPurchaseOrdersReqSchema = pageOptionsSchema.extend({
+  supplierId: z.uuid().optional().describe('Filter theo NCC'),
+  quotationId: z
+    .uuid()
+    .optional()
+    .describe('Filter theo báo giá NCC đã sinh ra đơn mua'),
+  status: z.enum(PurchaseOrderStatus).optional(),
+  progress: z
+    .enum(PurchaseOrderProgress)
+    .optional()
+    .describe(
       'Filter theo tiến độ nhận hàng (5 giá trị, suy từ status + receivedQuantity/orderedQuantity) — độc lập với status (3 giá trị, lọc thẳng cột)',
-  })
-  readonly progress?: PurchaseOrderProgress;
-
-  @BooleanFieldOptional({
-    description:
+    ),
+  hasRemainingReceipt: z
+    .stringbool()
+    .optional()
+    .describe(
       'Chỉ PO đã ORDERED và còn hàng chưa nhập đủ (progress=ORDERED hoặc RECEIVING) — độc lập với progress',
-  })
-  readonly hasRemainingReceipt?: boolean;
+    ),
+  purchaseRequestId: z
+    .uuid()
+    .optional()
+    .describe('Filter theo đề xuất mua hàng có dòng trong đơn mua'),
+  supplyKeyword: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Tìm theo tên hoặc mã vật tư trong dòng đơn mua'),
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: orderDate >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: orderDate <= endDate'),
+});
 
-  @UUIDFieldOptional({
-    description: 'Filter theo đề xuất mua hàng có dòng trong đơn mua',
-  })
-  readonly purchaseRequestId?: string;
-
-  @StringFieldOptional({
-    description: 'Tìm theo tên hoặc mã vật tư trong dòng đơn mua',
-  })
-  readonly supplyKeyword?: string;
-
-  @DateFieldOptional({ description: 'Filter: orderDate >= startDate' })
-  readonly startDate?: Date;
-
-  @DateFieldOptional({ description: 'Filter: orderDate <= endDate' })
-  readonly endDate?: Date;
-}
+export type GetPurchaseOrdersReq = z.infer<typeof getPurchaseOrdersReqSchema>;

@@ -1,6 +1,9 @@
-import { BooleanField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePurchaseRequestItemPurchasableReqDto {
-  @BooleanField({ description: 'true: Cần mua, false: Không mua' })
-  readonly requiresPurchase!: boolean;
-}
+export const updatePurchaseRequestItemPurchasableReqSchema = z.object({
+  requiresPurchase: z.boolean().describe('true: Cần mua, false: Không mua'),
+});
+
+export type UpdatePurchaseRequestItemPurchasableReq = z.infer<
+  typeof updatePurchaseRequestItemPurchasableReqSchema
+>;

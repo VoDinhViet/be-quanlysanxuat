@@ -1,11 +1,15 @@
-import { ClassField } from '../../../decorators/field.decorators.js';
-import { CreatePurchaseRequestItemReqDto } from './create-purchase-request-item.req.dto.js';
+import { z } from 'zod';
 
-export class CreatePurchaseRequestItemsReqDto {
-  @ClassField(() => CreatePurchaseRequestItemReqDto, {
-    each: true,
-    description:
+import { createPurchaseRequestItemReqSchema } from './create-purchase-request-item.req.schema.js';
+
+export const createPurchaseRequestItemsReqSchema = z.object({
+  items: z
+    .array(createPurchaseRequestItemReqSchema)
+    .describe(
       'Dòng vật tư thêm vào — tối thiểu 1 dòng, không trùng itemId, không trùng dòng đã có trong phiếu',
-  })
-  readonly items!: CreatePurchaseRequestItemReqDto[];
-}
+    ),
+});
+
+export type CreatePurchaseRequestItemsReq = z.infer<
+  typeof createPurchaseRequestItemsReqSchema
+>;

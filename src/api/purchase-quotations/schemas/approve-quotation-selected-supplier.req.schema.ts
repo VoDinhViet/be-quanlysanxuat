@@ -1,12 +1,16 @@
-import { UUIDField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class ApproveQuotationSelectedSupplierReqDto {
-  @UUIDField({ description: 'Id dòng vật tư (purchase_quotation_items)' })
-  readonly quotationItemId!: string;
-
-  @UUIDField({
-    description:
+export const approveQuotationSelectedSupplierReqSchema = z.object({
+  quotationItemId: z
+    .uuid()
+    .describe('Id dòng vật tư (purchase_quotation_items)'),
+  quotationItemSupplierId: z
+    .uuid()
+    .describe(
       'Id dòng NCC thắng thầu (purchase_quotation_item_suppliers), phải thuộc đúng quotationItemId',
-  })
-  readonly quotationItemSupplierId!: string;
-}
+    ),
+});
+
+export type ApproveQuotationSelectedSupplierReq = z.infer<
+  typeof approveQuotationSelectedSupplierReqSchema
+>;

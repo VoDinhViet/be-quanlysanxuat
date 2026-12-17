@@ -19,19 +19,49 @@ import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
-import { CreatePurchaseRequestItemsReqDto } from './dto/create-purchase-request-items.req.dto.js';
-import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.dto.js';
-import { ArchivePurchaseRequestReqDto } from './dto/archive-purchase-request.req.dto.js';
-import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
-import { GetStuckPurchaseRequestsReqDto } from './dto/get-stuck-purchase-requests.req.dto.js';
+import {
+  createPurchaseRequestItemsReqSchema,
+  type CreatePurchaseRequestItemsReq,
+} from './schemas/create-purchase-request-items.req.schema.js';
+import {
+  createPurchaseRequestReqSchema,
+  type CreatePurchaseRequestReq,
+} from './schemas/create-purchase-request.req.schema.js';
+import {
+  archivePurchaseRequestReqSchema,
+  type ArchivePurchaseRequestReq,
+} from './schemas/archive-purchase-request.req.schema.js';
+import {
+  getPurchaseRequestsReqSchema,
+  type GetPurchaseRequestsReq,
+} from './schemas/get-purchase-requests.req.schema.js';
+import {
+  getStuckPurchaseRequestsReqSchema,
+  type GetStuckPurchaseRequestsReq,
+} from './schemas/get-stuck-purchase-requests.req.schema.js';
 import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
 import { PurchaseRequestResDto } from './dto/purchase-request.res.dto.js';
-import { RejectPurchaseRequestReqDto } from './dto/reject-purchase-request.req.dto.js';
+import {
+  rejectPurchaseRequestReqSchema,
+  type RejectPurchaseRequestReq,
+} from './schemas/reject-purchase-request.req.schema.js';
 import { StuckPurchaseRequestResDto } from './dto/stuck-purchase-request.res.dto.js';
-import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-item.req.dto.js';
-import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto.js';
-import { UpdatePurchaseRequestNeededDateReqDto } from './dto/update-purchase-request-needed-date.req.dto.js';
-import { UpdatePurchaseRequestNoteReqDto } from './dto/update-purchase-request-note.req.dto.js';
+import {
+  updatePurchaseRequestItemReqSchema,
+  type UpdatePurchaseRequestItemReq,
+} from './schemas/update-purchase-request-item.req.schema.js';
+import {
+  updatePurchaseRequestItemPurchasableReqSchema,
+  type UpdatePurchaseRequestItemPurchasableReq,
+} from './schemas/update-purchase-request-item-purchasable.req.schema.js';
+import {
+  updatePurchaseRequestNeededDateReqSchema,
+  type UpdatePurchaseRequestNeededDateReq,
+} from './schemas/update-purchase-request-needed-date.req.schema.js';
+import {
+  updatePurchaseRequestNoteReqSchema,
+  type UpdatePurchaseRequestNoteReq,
+} from './schemas/update-purchase-request-note.req.schema.js';
 import { PurchaseRequestsArchiveService } from './purchase-requests.archive.service.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
@@ -54,9 +84,10 @@ export class PurchaseRequestsController {
     isPaginated: true,
   })
   getPurchaseRequests(
-    @Query() reqDto: GetPurchaseRequestsReqDto,
+    @Query({ schema: getPurchaseRequestsReqSchema })
+    query: GetPurchaseRequestsReq,
   ): Promise<OffsetPaginatedDto<PagePurchaseRequestResDto>> {
-    return this.purchaseRequestsService.getPurchaseRequests(reqDto);
+    return this.purchaseRequestsService.getPurchaseRequests(query);
   }
 
   // Khai trước ':purchaseRequestId' để 'stuck' không bị bắt nhầm thành id.
@@ -69,9 +100,10 @@ export class PurchaseRequestsController {
       'Approved purchase requests that still have lines not yet on any purchase order (DMH), earliest needed date first',
   })
   getStuckPurchaseRequests(
-    @Query() reqDto: GetStuckPurchaseRequestsReqDto,
+    @Query({ schema: getStuckPurchaseRequestsReqSchema })
+    query: GetStuckPurchaseRequestsReq,
   ): Promise<StuckPurchaseRequestResDto[]> {
-    return this.purchaseRequestsSummaryService.getStuckPurchaseRequests(reqDto);
+    return this.purchaseRequestsSummaryService.getStuckPurchaseRequests(query);
   }
 
   @Get(':purchaseRequestId')
@@ -94,11 +126,12 @@ export class PurchaseRequestsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createPurchaseRequest(
-    @Body() reqDto: CreatePurchaseRequestReqDto,
+    @Body({ schema: createPurchaseRequestReqSchema })
+    body: CreatePurchaseRequestReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseRequestsService.createPurchaseRequest(
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -160,12 +193,13 @@ export class PurchaseRequestsController {
   })
   rejectPurchaseRequest(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
-    @Body() reqDto: RejectPurchaseRequestReqDto,
+    @Body({ schema: rejectPurchaseRequestReqSchema })
+    body: RejectPurchaseRequestReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseRequestsService.rejectPurchaseRequest(
       purchaseRequestId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -179,12 +213,13 @@ export class PurchaseRequestsController {
   })
   archivePurchaseRequest(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
-    @Body() reqDto: ArchivePurchaseRequestReqDto,
+    @Body({ schema: archivePurchaseRequestReqSchema })
+    body: ArchivePurchaseRequestReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseRequestsArchiveService.archivePurchaseRequest(
       purchaseRequestId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -212,11 +247,12 @@ export class PurchaseRequestsController {
   })
   createPurchaseRequestItems(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
-    @Body() reqDto: CreatePurchaseRequestItemsReqDto,
+    @Body({ schema: createPurchaseRequestItemsReqSchema })
+    body: CreatePurchaseRequestItemsReq,
   ): Promise<void> {
     return this.purchaseRequestsService.createPurchaseRequestItems(
       purchaseRequestId,
-      reqDto,
+      body,
     );
   }
 
@@ -230,12 +266,13 @@ export class PurchaseRequestsController {
   updatePurchaseRequestItem(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
     @UUIDParam('purchaseRequestItemId') purchaseRequestItemId: string,
-    @Body() reqDto: UpdatePurchaseRequestItemReqDto,
+    @Body({ schema: updatePurchaseRequestItemReqSchema })
+    body: UpdatePurchaseRequestItemReq,
   ): Promise<void> {
     return this.purchaseRequestsService.updatePurchaseRequestItem(
       purchaseRequestId,
       purchaseRequestItemId,
-      reqDto,
+      body,
     );
   }
 
@@ -266,13 +303,14 @@ export class PurchaseRequestsController {
   updatePurchaseRequestItemPurchasable(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
     @UUIDParam('purchaseRequestItemId') purchaseRequestItemId: string,
-    @Body() reqDto: UpdatePurchaseRequestItemPurchasableReqDto,
+    @Body({ schema: updatePurchaseRequestItemPurchasableReqSchema })
+    body: UpdatePurchaseRequestItemPurchasableReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.purchaseRequestsService.updatePurchaseRequestItemPurchasable(
       purchaseRequestId,
       purchaseRequestItemId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -285,11 +323,12 @@ export class PurchaseRequestsController {
   })
   updatePurchaseRequestNote(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
-    @Body() reqDto: UpdatePurchaseRequestNoteReqDto,
+    @Body({ schema: updatePurchaseRequestNoteReqSchema })
+    body: UpdatePurchaseRequestNoteReq,
   ): Promise<void> {
     return this.purchaseRequestsService.updatePurchaseRequestNote(
       purchaseRequestId,
-      reqDto,
+      body,
     );
   }
 
@@ -302,11 +341,12 @@ export class PurchaseRequestsController {
   })
   updatePurchaseRequestNeededDate(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
-    @Body() reqDto: UpdatePurchaseRequestNeededDateReqDto,
+    @Body({ schema: updatePurchaseRequestNeededDateReqSchema })
+    body: UpdatePurchaseRequestNeededDateReq,
   ): Promise<void> {
     return this.purchaseRequestsService.updatePurchaseRequestNeededDate(
       purchaseRequestId,
-      reqDto,
+      body,
     );
   }
 

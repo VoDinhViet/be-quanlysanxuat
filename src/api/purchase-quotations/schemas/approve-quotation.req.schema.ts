@@ -1,11 +1,13 @@
-import { ClassField } from '../../../decorators/field.decorators.js';
-import { ApproveQuotationSelectedSupplierReqDto } from './approve-quotation-selected-supplier.req.dto.js';
+import { z } from 'zod';
 
-export class ApproveQuotationReqDto {
-  @ClassField(() => ApproveQuotationSelectedSupplierReqDto, {
-    each: true,
-    description:
+import { approveQuotationSelectedSupplierReqSchema } from './approve-quotation-selected-supplier.req.schema.js';
+
+export const approveQuotationReqSchema = z.object({
+  selectedSuppliers: z
+    .array(approveQuotationSelectedSupplierReqSchema)
+    .describe(
       'NCC thắng thầu cho từng vật tư — bắt buộc đủ mọi vật tư của báo giá',
-  })
-  readonly selectedSuppliers!: ApproveQuotationSelectedSupplierReqDto[];
-}
+    ),
+});
+
+export type ApproveQuotationReq = z.infer<typeof approveQuotationReqSchema>;

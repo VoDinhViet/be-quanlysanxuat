@@ -1,16 +1,11 @@
-import {
-  NumberField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CreatePurchaseRequestItemReqDto {
-  @UUIDField({ description: 'Id vật tư — bắt buộc type = SUPPLY' })
-  readonly itemId!: string;
+export const createPurchaseRequestItemReqSchema = z.object({
+  itemId: z.uuid().describe('Id vật tư — bắt buộc type = SUPPLY'),
+  quantity: z.number().positive().describe('SL đề xuất'),
+  note: z.string().trim().min(1).max(500).nullable().optional(),
+});
 
-  @NumberField({ isPositive: true, description: 'SL đề xuất' })
-  readonly quantity!: number;
-
-  @StringFieldOptional({ nullable: true, maxLength: 500 })
-  readonly note?: string | null;
-}
+export type CreatePurchaseRequestItemReq = z.infer<
+  typeof createPurchaseRequestItemReqSchema
+>;

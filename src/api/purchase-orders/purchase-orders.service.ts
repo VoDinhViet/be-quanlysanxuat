@@ -19,6 +19,7 @@ import {
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -49,14 +50,14 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
 import { receiptIdsOfPurchaseOrder } from '../inventory-receipts/inventory-receipts.query.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
-import { CancelPurchaseOrderReqDto } from './dto/cancel-purchase-order.req.dto.js';
-import { ClosePurchaseOrderReqDto } from './dto/close-purchase-order.req.dto.js';
-import { GetPurchaseOrdersReqDto } from './dto/get-purchase-orders.req.dto.js';
+import type { CancelPurchaseOrderReq } from './schemas/cancel-purchase-order.req.schema.js';
+import type { ClosePurchaseOrderReq } from './schemas/close-purchase-order.req.schema.js';
+import type { GetPurchaseOrdersReq } from './schemas/get-purchase-orders.req.schema.js';
 import { PagePurchaseOrderResDto } from './dto/page-purchase-order.res.dto.js';
 import { PurchaseOrderResDto } from './dto/purchase-order.res.dto.js';
-import { UpdatePurchaseOrderAdvancePaymentReqDto } from './dto/update-purchase-order-advance-payment.req.dto.js';
-import { UpdatePurchaseOrderItemReqDto } from './dto/update-purchase-order-item.req.dto.js';
-import { UpdatePurchaseOrderReqDto } from './dto/update-purchase-order.req.dto.js';
+import type { UpdatePurchaseOrderAdvancePaymentReq } from './schemas/update-purchase-order-advance-payment.req.schema.js';
+import type { UpdatePurchaseOrderItemReq } from './schemas/update-purchase-order-item.req.schema.js';
+import type { UpdatePurchaseOrderReq } from './schemas/update-purchase-order.req.schema.js';
 import { PurchaseOrderProgress } from './purchase-orders.constant.js';
 import {
   calculatePurchaseOrderAmounts,
@@ -102,18 +103,18 @@ export class PurchaseOrdersService {
   ) {}
 
   async getPurchaseOrders(
-    reqDto: GetPurchaseOrdersReqDto,
+    query: GetPurchaseOrdersReq,
   ): Promise<OffsetPaginatedDto<PagePurchaseOrderResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const supplyKeyword = reqDto.supplyKeyword
-      ? containsPattern(reqDto.supplyKeyword)
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const supplyKeyword = query.supplyKeyword
+      ? containsPattern(query.supplyKeyword)
       : undefined;
 
     const orderedAgg = orderAggregateSubquery(this.db);
     const receivedAgg = orderReceivedQuantitySubquery(this.db);
     const refs = this.buildProgressRefs(orderedAgg, receivedAgg);
 
-    const hasItemFilters = Boolean(reqDto.purchaseRequestId || supplyKeyword);
+    const hasItemFilters = Boolean(query.purchaseRequestId || supplyKeyword);
 
     const where = and(
       keyword
@@ -151,17 +152,17 @@ export class PurchaseOrdersService {
             ),
           )
         : undefined,
-      reqDto.supplierId
-        ? eq(purchaseOrders.supplierId, reqDto.supplierId)
+      query.supplierId
+        ? eq(purchaseOrders.supplierId, query.supplierId)
         : undefined,
-      reqDto.quotationId
-        ? eq(purchaseOrders.quotationId, reqDto.quotationId)
+      query.quotationId
+        ? eq(purchaseOrders.quotationId, query.quotationId)
         : undefined,
-      reqDto.status ? eq(purchaseOrders.status, reqDto.status) : undefined,
-      reqDto.progress
-        ? this.buildProgressCondition(refs, reqDto.progress)
+      query.status ? eq(purchaseOrders.status, query.status) : undefined,
+      query.progress
+        ? this.buildProgressCondition(refs, query.progress)
         : undefined,
-      reqDto.hasRemainingReceipt
+      query.hasRemainingReceipt
         ? or(
             this.buildProgressCondition(refs, PurchaseOrderProgress.ORDERED),
             this.buildProgressCondition(refs, PurchaseOrderProgress.RECEIVING),
@@ -183,10 +184,10 @@ export class PurchaseOrdersService {
               .where(
                 and(
                   eq(purchaseOrderItems.purchaseOrderId, purchaseOrders.id),
-                  reqDto.purchaseRequestId
+                  query.purchaseRequestId
                     ? eq(
                         purchaseRequestItems.purchaseRequestId,
-                        reqDto.purchaseRequestId,
+                        query.purchaseRequestId,
                       )
                     : undefined,
                   supplyKeyword
@@ -199,13 +200,13 @@ export class PurchaseOrdersService {
               ),
           )
         : undefined,
-      reqDto.startDate
-        ? gte(purchaseOrders.orderDate, reqDto.startDate)
+      query.startDate
+        ? gte(purchaseOrders.orderDate, query.startDate)
         : undefined,
-      reqDto.endDate
+      query.endDate
         ? lt(
             purchaseOrders.orderDate,
-            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+            new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
           )
         : undefined,
     );
@@ -233,8 +234,8 @@ export class PurchaseOrdersService {
         )
         .where(where)
         .orderBy(desc(purchaseOrders.createdAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(purchaseOrders)
@@ -323,7 +324,7 @@ export class PurchaseOrdersService {
       plainToInstance(PagePurchaseOrderResDto, pageOrders, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -627,31 +628,29 @@ export class PurchaseOrdersService {
    */
   async updatePurchaseOrder(
     purchaseOrderId: string,
-    reqDto: UpdatePurchaseOrderReqDto,
+    body: UpdatePurchaseOrderReq,
   ): Promise<void> {
     const order =
       await this.ensurePurchaseOrderPendingConfirmation(purchaseOrderId);
 
-    if (reqDto.assignedUserId) {
-      await this.ensureAssignedUserExists(reqDto.assignedUserId);
+    if (body.assignedUserId) {
+      await this.ensureAssignedUserExists(body.assignedUserId);
     }
-    if (reqDto.expectedDate && reqDto.expectedDate < vnToday()) {
+    if (body.expectedDate && body.expectedDate < vnToday()) {
       throw new AppException(ErrorCode.E338, HttpStatus.UNPROCESSABLE_ENTITY);
     }
-    if (!hasFields(reqDto)) {
+    if (!hasFields(body)) {
       return;
     }
 
-    const currency = reqDto.currency ?? order.currency;
+    const currency = body.currency ?? order.currency;
     const currencyChanged = currency !== order.currency;
-    if (currencyChanged && currency !== Currency.VND && !reqDto.exchangeRate) {
+    if (currencyChanged && currency !== Currency.VND && !body.exchangeRate) {
       throw new AppException(ErrorCode.E358, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     const exchangeRate =
-      currency === Currency.VND
-        ? 1
-        : (reqDto.exchangeRate ?? order.exchangeRate);
+      currency === Currency.VND ? 1 : (body.exchangeRate ?? order.exchangeRate);
     const isRepricing = currencyChanged || exchangeRate !== order.exchangeRate;
     if (isRepricing && order.advancePaymentAmount > 0) {
       throw new AppException(ErrorCode.E359, HttpStatus.UNPROCESSABLE_ENTITY);
@@ -664,17 +663,17 @@ export class PurchaseOrdersService {
       ? convertAmount(order.otherCost, currency, conversionRate)
       : undefined;
     const otherCost =
-      reqDto.otherCost !== undefined
-        ? roundDecimal(reqDto.otherCost, moneyDecimals(currency))
+      body.otherCost !== undefined
+        ? roundDecimal(body.otherCost, moneyDecimals(currency))
         : convertedOtherCost;
 
     await this.db.transaction(async (tx) => {
       const updated = await tx
         .update(purchaseOrders)
         .set({
-          ...reqDto,
+          ...body,
           exchangeRate:
-            currencyChanged || reqDto.exchangeRate !== undefined
+            currencyChanged || body.exchangeRate !== undefined
               ? exchangeRate
               : undefined,
           otherCost,
@@ -761,7 +760,7 @@ export class PurchaseOrdersService {
    * kế toán đang duyệt), `PAID` thì chặn (`E284`, tiền đã chi), `CANCELLED` bỏ qua (sẽ sinh lại theo số PO hiện tại). Tạm ứng không được vượt tổng tiền PO. */
   async updatePurchaseOrderAdvancePayment(
     purchaseOrderId: string,
-    reqDto: UpdatePurchaseOrderAdvancePaymentReqDto,
+    body: UpdatePurchaseOrderAdvancePaymentReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -793,7 +792,7 @@ export class PurchaseOrdersService {
 
       const decimals = moneyDecimals(purchaseOrder.currency);
       const advancePaymentAmount = roundDecimal(
-        reqDto.advancePaymentAmount,
+        body.advancePaymentAmount,
         decimals,
       );
       const estimatedAmounts = calculatePurchaseOrderAmounts({
@@ -827,7 +826,7 @@ export class PurchaseOrdersService {
         .update(purchaseOrders)
         .set({
           advancePaymentAmount,
-          advancePaymentNote: reqDto.advancePaymentNote ?? null,
+          advancePaymentNote: body.advancePaymentNote ?? null,
         })
         .where(eq(purchaseOrders.id, purchaseOrderId));
     });
@@ -836,7 +835,7 @@ export class PurchaseOrdersService {
   async updatePurchaseOrderItem(
     purchaseOrderId: string,
     purchaseOrderItemId: string,
-    reqDto: UpdatePurchaseOrderItemReqDto,
+    body: UpdatePurchaseOrderItemReq,
   ): Promise<void> {
     await this.ensurePurchaseOrderPendingConfirmation(purchaseOrderId);
 
@@ -850,22 +849,22 @@ export class PurchaseOrdersService {
       throw new AppException(ErrorCode.E123, HttpStatus.NOT_FOUND);
     }
     // SL báo giá chỉ có nghĩa khi dòng đã có ĐVBG (đặt từ báo giá của NCC).
-    if (reqDto.quotationQuantity !== undefined && !item.quotationUnit) {
+    if (body.quotationQuantity !== undefined && !item.quotationUnit) {
       throw new AppException(ErrorCode.E316, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
-    if (hasFields(reqDto)) {
+    if (hasFields(body)) {
       // Điều kiện trạng thái PO nằm ngay trong câu UPDATE: PO vừa được xác nhận hay huỷ xen giữa
       // lượt kiểm ở đầu hàm và lượt ghi này thì không còn dòng nào khớp.
       const updated = await this.db
         .update(purchaseOrderItems)
         .set({
-          ...reqDto,
+          ...body,
           unitPrice:
-            reqDto.unitPrice === undefined
+            body.unitPrice === undefined
               ? undefined
               : roundDecimal(
-                  reqDto.unitPrice,
+                  body.unitPrice,
                   moneyDecimals(item.purchaseOrder.currency),
                 ),
         })
@@ -936,7 +935,7 @@ export class PurchaseOrdersService {
 
   async cancelPurchaseOrder(
     purchaseOrderId: string,
-    reqDto: CancelPurchaseOrderReqDto,
+    body: CancelPurchaseOrderReq,
     userId: string,
   ): Promise<void> {
     const order = await this.ensurePurchaseOrderCancellable(purchaseOrderId);
@@ -956,7 +955,7 @@ export class PurchaseOrdersService {
           status: PurchaseOrderStatus.CANCELLED,
           cancelledBy: userId,
           cancelledAt: new Date(),
-          cancellationReason: reqDto.reason,
+          cancellationReason: body.reason,
         })
         .where(
           and(
@@ -967,7 +966,7 @@ export class PurchaseOrdersService {
         .returning({ id: purchaseOrders.id });
       this.ensureRowChanged(cancelled);
 
-      await this.settleQuotationAfterCancel(tx, order, reqDto, userId);
+      await this.settleQuotationAfterCancel(tx, order, body, userId);
     });
   }
 
@@ -1042,7 +1041,7 @@ export class PurchaseOrdersService {
   private async settleQuotationAfterCancel(
     tx: DbTransaction,
     order: CancellableOrder,
-    reqDto: CancelPurchaseOrderReqDto,
+    body: CancelPurchaseOrderReq,
     userId: string,
   ): Promise<void> {
     const quotationId = order.quotationId;
@@ -1053,7 +1052,7 @@ export class PurchaseOrdersService {
       return;
     }
 
-    if (reqDto.reopenQuotation === true) {
+    if (body.reopenQuotation === true) {
       // Kiểm trong transaction; throw → rollback cả việc huỷ PO.
       const blockers = await this.findOtherOrderedOrders(
         tx,
@@ -1077,7 +1076,7 @@ export class PurchaseOrdersService {
         status: PurchaseQuotationStatus.CANCELLED,
         cancelledBy: userId,
         cancelledAt: new Date(),
-        cancellationReason: `Huỷ đơn đặt hàng NCC ${order.code}: ${reqDto.reason}`,
+        cancellationReason: `Huỷ đơn đặt hàng NCC ${order.code}: ${body.reason}`,
       })
       .where(eq(purchaseQuotations.id, quotationId));
   }
@@ -1156,7 +1155,7 @@ export class PurchaseOrdersService {
    * Chặn khi còn phiếu nhập chưa ghi sổ (`E285`) hoặc không có gì để đóng (`E286`). */
   async closePurchaseOrder(
     purchaseOrderId: string,
-    reqDto: ClosePurchaseOrderReqDto,
+    body: ClosePurchaseOrderReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -1182,7 +1181,7 @@ export class PurchaseOrdersService {
         underReceivedLines,
         receivedQuantityByItemId,
         billedQuotationQuantityByItemId,
-        reqDto.reason,
+        body.reason,
       );
 
       await tx
@@ -1190,7 +1189,7 @@ export class PurchaseOrdersService {
         .set({
           closedBy: userId,
           closedAt: new Date(),
-          closureReason: reqDto.reason,
+          closureReason: body.reason,
         })
         .where(eq(purchaseOrders.id, purchaseOrderId));
 

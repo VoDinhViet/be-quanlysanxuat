@@ -20,6 +20,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -68,10 +69,10 @@ import {
   jobIssueDemandSubquery,
 } from '../inventory/item-stock.query.js';
 import { purchaseRequestSource } from '../inventory-receipts/inventory-receipts.query.js';
-import { CreatePurchaseRequestItemsReqDto } from './dto/create-purchase-request-items.req.dto.js';
-import { CreatePurchaseRequestItemReqDto } from './dto/create-purchase-request-item.req.dto.js';
-import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.dto.js';
-import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
+import type { CreatePurchaseRequestItemsReq } from './schemas/create-purchase-request-items.req.schema.js';
+import type { CreatePurchaseRequestItemReq } from './schemas/create-purchase-request-item.req.schema.js';
+import type { CreatePurchaseRequestReq } from './schemas/create-purchase-request.req.schema.js';
+import type { GetPurchaseRequestsReq } from './schemas/get-purchase-requests.req.schema.js';
 import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
 import { PurchaseRequestResDto } from './dto/purchase-request.res.dto.js';
 import {
@@ -79,11 +80,11 @@ import {
   findBlockingDocuments,
 } from './purchase-requests.archive.query.js';
 import { PurchaseRequestArchiveState } from './types/purchase-request-archive.type.js';
-import { RejectPurchaseRequestReqDto } from './dto/reject-purchase-request.req.dto.js';
-import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-item.req.dto.js';
-import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto.js';
-import { UpdatePurchaseRequestNeededDateReqDto } from './dto/update-purchase-request-needed-date.req.dto.js';
-import { UpdatePurchaseRequestNoteReqDto } from './dto/update-purchase-request-note.req.dto.js';
+import type { RejectPurchaseRequestReq } from './schemas/reject-purchase-request.req.schema.js';
+import type { UpdatePurchaseRequestItemReq } from './schemas/update-purchase-request-item.req.schema.js';
+import type { UpdatePurchaseRequestItemPurchasableReq } from './schemas/update-purchase-request-item-purchasable.req.schema.js';
+import type { UpdatePurchaseRequestNeededDateReq } from './schemas/update-purchase-request-needed-date.req.schema.js';
+import type { UpdatePurchaseRequestNoteReq } from './schemas/update-purchase-request-note.req.schema.js';
 import { CreateShortageRequestInput } from './types/shortage-request.type.js';
 
 /** Đưa `productionOrder.order.buyerPoNo` lên `productionOrder.buyerPoNo` cho ref DTO phẳng. */
@@ -109,11 +110,11 @@ export class PurchaseRequestsService {
   ) {}
 
   async getPurchaseRequests(
-    reqDto: GetPurchaseRequestsReqDto,
+    query: GetPurchaseRequestsReq,
   ): Promise<OffsetPaginatedDto<PagePurchaseRequestResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const supplyKeyword = reqDto.supplyKeyword
-      ? containsPattern(reqDto.supplyKeyword)
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const supplyKeyword = query.supplyKeyword
+      ? containsPattern(query.supplyKeyword)
       : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên không dùng `exists` tương quan được; mỗi điều kiện
@@ -173,34 +174,32 @@ export class PurchaseRequestsService {
         supplyKeyword
           ? inArray(table.id, purchaseRequestIdsWithItem(supplyKeyword))
           : undefined,
-        reqDto.productionOrderId
-          ? eq(table.productionOrderId, reqDto.productionOrderId)
+        query.productionOrderId
+          ? eq(table.productionOrderId, query.productionOrderId)
           : undefined,
-        reqDto.productionJobId
-          ? eq(table.productionJobId, reqDto.productionJobId)
+        query.productionJobId
+          ? eq(table.productionJobId, query.productionJobId)
           : undefined,
-        reqDto.requesterId
-          ? eq(table.createdBy, reqDto.requesterId)
+        query.requesterId ? eq(table.createdBy, query.requesterId) : undefined,
+        query.departmentId
+          ? eq(table.departmentId, query.departmentId)
           : undefined,
-        reqDto.departmentId
-          ? eq(table.departmentId, reqDto.departmentId)
+        query.status ? eq(table.status, query.status) : undefined,
+        this.archiveStateConditionOf(table, query.archiveState),
+        query.neededDate ? eq(table.neededDate, query.neededDate) : undefined,
+        query.createdStartDate
+          ? gte(table.createdAt, startOfVnDay(query.createdStartDate))
           : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        this.archiveStateConditionOf(table, reqDto.archiveState),
-        reqDto.neededDate ? eq(table.neededDate, reqDto.neededDate) : undefined,
-        reqDto.createdStartDate
-          ? gte(table.createdAt, startOfVnDay(reqDto.createdStartDate))
-          : undefined,
-        reqDto.createdEndDate
-          ? lt(table.createdAt, exclusiveEndOfDay(reqDto.createdEndDate))
+        query.createdEndDate
+          ? lt(table.createdAt, exclusiveEndOfDay(query.createdEndDate))
           : undefined,
       );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.purchaseRequests.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
         with: {
           department: true,
@@ -228,7 +227,7 @@ export class PurchaseRequestsService {
           excludeExtraneousValues: true,
         },
       ),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -434,9 +433,9 @@ export class PurchaseRequestsService {
    * dòng hiện có. Cùng cửa `DRAFT`/`REJECTED` với sửa/xoá dòng. */
   async createPurchaseRequestItems(
     purchaseRequestId: string,
-    reqDto: CreatePurchaseRequestItemsReqDto,
+    body: CreatePurchaseRequestItemsReq,
   ): Promise<void> {
-    await this.ensureRequestItemsValid(reqDto.items);
+    await this.ensureRequestItemsValid(body.items);
 
     await this.db.transaction(async (tx) => {
       await this.ensurePurchaseRequestEditable(tx, purchaseRequestId);
@@ -445,7 +444,7 @@ export class PurchaseRequestsService {
         columns: { itemId: true },
         where: {
           purchaseRequestId,
-          itemId: { in: reqDto.items.map((item) => item.itemId) },
+          itemId: { in: body.items.map((item) => item.itemId) },
         },
       });
 
@@ -454,7 +453,7 @@ export class PurchaseRequestsService {
       }
 
       await tx.insert(purchaseRequestItems).values(
-        reqDto.items.map((item) => ({
+        body.items.map((item) => ({
           ...item,
           purchaseRequestId,
         })),
@@ -465,7 +464,7 @@ export class PurchaseRequestsService {
   async updatePurchaseRequestItem(
     purchaseRequestId: string,
     purchaseRequestItemId: string,
-    reqDto: UpdatePurchaseRequestItemReqDto,
+    body: UpdatePurchaseRequestItemReq,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       await this.ensurePurchaseRequestEditable(tx, purchaseRequestId);
@@ -479,10 +478,10 @@ export class PurchaseRequestsService {
         throw new AppException(ErrorCode.E113, HttpStatus.NOT_FOUND);
       }
 
-      if (hasFields(reqDto)) {
+      if (hasFields(body)) {
         await tx
           .update(purchaseRequestItems)
-          .set(reqDto)
+          .set(body)
           .where(eq(purchaseRequestItems.id, purchaseRequestItemId));
       }
     });
@@ -527,7 +526,7 @@ export class PurchaseRequestsService {
   async updatePurchaseRequestItemPurchasable(
     purchaseRequestId: string,
     purchaseRequestItemId: string,
-    reqDto: UpdatePurchaseRequestItemPurchasableReqDto,
+    body: UpdatePurchaseRequestItemPurchasableReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -568,7 +567,7 @@ export class PurchaseRequestsService {
         throw new AppException(ErrorCode.E113, HttpStatus.NOT_FOUND);
       }
 
-      if (reqDto.requiresPurchase) {
+      if (body.requiresPurchase) {
         await tx
           .update(purchaseRequestItems)
           .set({
@@ -659,7 +658,7 @@ export class PurchaseRequestsService {
 
   async updatePurchaseRequestNote(
     purchaseRequestId: string,
-    reqDto: UpdatePurchaseRequestNoteReqDto,
+    body: UpdatePurchaseRequestNoteReq,
   ): Promise<void> {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true, archivedAt: true },
@@ -672,7 +671,7 @@ export class PurchaseRequestsService {
 
     await this.db
       .update(purchaseRequests)
-      .set({ note: reqDto.note })
+      .set({ note: body.note })
       .where(eq(purchaseRequests.id, purchaseRequestId));
   }
 
@@ -681,14 +680,14 @@ export class PurchaseRequestsService {
    * (`createShortageRequest`) và người dùng không có cách nào đặt lại. */
   async updatePurchaseRequestNeededDate(
     purchaseRequestId: string,
-    reqDto: UpdatePurchaseRequestNeededDateReqDto,
+    body: UpdatePurchaseRequestNeededDateReq,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       await this.ensurePurchaseRequestEditable(tx, purchaseRequestId);
 
       await tx
         .update(purchaseRequests)
-        .set({ neededDate: reqDto.neededDate })
+        .set({ neededDate: body.neededDate })
         .where(eq(purchaseRequests.id, purchaseRequestId));
     });
   }
@@ -754,7 +753,7 @@ export class PurchaseRequestsService {
    * (`ensurePurchaseRequestEditable`) để tự về `DRAFT`, hoặc xoá phiếu. */
   async rejectPurchaseRequest(
     purchaseRequestId: string,
-    reqDto: RejectPurchaseRequestReqDto,
+    body: RejectPurchaseRequestReq,
     userId: string,
   ): Promise<void> {
     await this.ensurePendingApproval(purchaseRequestId);
@@ -765,7 +764,7 @@ export class PurchaseRequestsService {
         status: PurchaseRequestStatus.REJECTED,
         rejectedBy: userId,
         rejectedAt: new Date(),
-        rejectionReason: reqDto.reason,
+        rejectionReason: body.reason,
       })
       .where(
         and(
@@ -904,10 +903,10 @@ export class PurchaseRequestsService {
   /** Đường sinh **tay** — luôn `DRAFT`, luôn là đề xuất chung (`productionOrderId`/
    * `productionJobId` để `NULL`); muốn gắn LSX/Job thì chỉ có `createShortageRequest`. */
   async createPurchaseRequest(
-    reqDto: CreatePurchaseRequestReqDto,
+    body: CreatePurchaseRequestReq,
     userId: string,
   ): Promise<void> {
-    const { items: itemsToCreate, ...purchaseRequestFields } = reqDto;
+    const { items: itemsToCreate, ...purchaseRequestFields } = body;
 
     await Promise.all([
       this.ensureDepartmentExists(purchaseRequestFields.departmentId),
@@ -949,7 +948,7 @@ export class PurchaseRequestsService {
    * trùng `itemId` trong cùng payload (`E147`) và mọi dòng phải là SUPPLY (`E148`) — đường tự động lấy
    * dòng từ `production_job_issues` nên vốn đã đúng cả ba. */
   private async ensureRequestItemsValid(
-    itemsToValidate: CreatePurchaseRequestItemReqDto[],
+    itemsToValidate: CreatePurchaseRequestItemReq[],
   ): Promise<void> {
     if (!itemsToValidate.length) {
       throw new AppException(ErrorCode.E146, HttpStatus.BAD_REQUEST);

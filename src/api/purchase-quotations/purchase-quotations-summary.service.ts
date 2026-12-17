@@ -9,7 +9,7 @@ import {
 import { vnTimestamp } from '../../common/utils/time.js';
 import type { Database } from '../../database/database.type.js';
 import { purchaseQuotations } from '../../database/schemas/index.js';
-import { GetQuotationStatusStatsReqDto } from './dto/get-quotation-status-stats.req.dto.js';
+import type { GetQuotationStatusStatsReq } from './schemas/get-quotation-status-stats.req.schema.js';
 import { QuotationStatusStatResDto } from './dto/quotation-status-stat.res.dto.js';
 
 @Injectable()
@@ -17,7 +17,7 @@ export class PurchaseQuotationsSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   getStatusStats(
-    reqDto: GetQuotationStatusStatsReqDto,
+    query: GetQuotationStatusStatsReq,
   ): Promise<QuotationStatusStatResDto[]> {
     return this.db
       .select({
@@ -29,7 +29,7 @@ export class PurchaseQuotationsSummaryService {
         and(
           ...dateRangeConditions(
             vnTimestamp(purchaseQuotations.createdAt),
-            reqDto,
+            query,
           ),
         ),
       )

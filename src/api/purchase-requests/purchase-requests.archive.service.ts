@@ -14,7 +14,7 @@ import {
   orderedQuantitySubquery,
   receivedQuantitySubquery,
 } from '../purchase-ledger/purchase-ledger.query.js';
-import { ArchivePurchaseRequestReqDto } from './dto/archive-purchase-request.req.dto.js';
+import type { ArchivePurchaseRequestReq } from './schemas/archive-purchase-request.req.schema.js';
 import { findBlockingDocuments } from './purchase-requests.archive.query.js';
 
 /** Lưu trữ đề xuất mua hàng: ẩn phiếu khỏi các màn đang dùng mà không đổi `status`. Đề xuất
@@ -32,7 +32,7 @@ export class PurchaseRequestsArchiveService {
    *   lý do lưu trữ. */
   async archivePurchaseRequest(
     purchaseRequestId: string,
-    reqDto: ArchivePurchaseRequestReqDto,
+    body: ArchivePurchaseRequestReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -62,7 +62,7 @@ export class PurchaseRequestsArchiveService {
         await this.markUnfinishedLinesNotPurchasable(
           tx,
           purchaseRequestId,
-          reqDto.reason,
+          body.reason,
           userId,
         );
       }
@@ -72,7 +72,7 @@ export class PurchaseRequestsArchiveService {
         .set({
           archivedAt: new Date(),
           archivedBy: userId,
-          archiveReason: reqDto.reason,
+          archiveReason: body.reason,
         })
         .where(eq(purchaseRequests.id, purchaseRequestId));
     });

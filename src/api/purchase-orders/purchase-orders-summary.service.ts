@@ -22,8 +22,8 @@ import {
   PurchaseOrderStatus,
   suppliers,
 } from '../../database/schemas/index.js';
-import { GetOverduePurchaseOrdersReqDto } from './dto/get-overdue-purchase-orders.req.dto.js';
-import { GetPurchaseOrderSupplierValueSummaryReqDto } from './dto/get-purchase-order-supplier-value-summary.req.dto.js';
+import type { GetOverduePurchaseOrdersReq } from './schemas/get-overdue-purchase-orders.req.schema.js';
+import type { GetPurchaseOrderSupplierValueSummaryReq } from './schemas/get-purchase-order-supplier-value-summary.req.schema.js';
 import { OverduePurchaseOrderResDto } from './dto/overdue-purchase-order.res.dto.js';
 import { PurchaseOrderSupplierValueResDto } from './dto/purchase-order-supplier-value.res.dto.js';
 import { toVndSql } from '../orders/orders.query.js';
@@ -35,7 +35,7 @@ export class PurchaseOrdersSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   getSupplierValueSummary(
-    reqDto: GetPurchaseOrderSupplierValueSummaryReqDto,
+    query: GetPurchaseOrderSupplierValueSummaryReq,
   ): Promise<PurchaseOrderSupplierValueResDto[]> {
     const orderedAgg = orderAggregateSubquery(this.db);
     // Gộp nhiều PO khác tiền tệ nên quy từng đơn về VND rồi mới cộng.
@@ -55,19 +55,19 @@ export class PurchaseOrdersSummaryService {
         and(
           equalsText(
             purchaseOrders.status,
-            reqDto.status ?? PurchaseOrderStatus.ORDERED,
+            query.status ?? PurchaseOrderStatus.ORDERED,
           ),
-          ...dateRangeConditions(sql`${purchaseOrders.orderDate}`, reqDto),
+          ...dateRangeConditions(sql`${purchaseOrders.orderDate}`, query),
         ),
       )
       .groupBy(suppliers.id, suppliers.name)
       .orderBy(desc(totalValue), asc(suppliers.name))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
   }
 
   // Nhận hàng tính từ phiếu nhập mua đã ghi sổ; phiếu trả hàng chưa trừ vào số đã nhận
   getOverduePurchaseOrders(
-    reqDto: GetOverduePurchaseOrdersReqDto,
+    query: GetOverduePurchaseOrdersReq,
   ): Promise<OverduePurchaseOrderResDto[]> {
     const orderedLines = this.orderedQuantityByPurchaseOrder();
     const receivedLines = this.postedReceivedQuantityByPurchaseOrder();
@@ -101,7 +101,7 @@ export class PurchaseOrdersSummaryService {
         ),
       )
       .orderBy(asc(purchaseOrders.expectedDate), asc(purchaseOrders.code))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
   }
 
   // Alias khác nhau giữa hai subquery vì Drizzle in cột alias không kèm tên bảng con: trùng tên

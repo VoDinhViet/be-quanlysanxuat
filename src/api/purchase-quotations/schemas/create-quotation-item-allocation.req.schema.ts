@@ -1,25 +1,20 @@
-import {
-  NumberField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CreateQuotationItemAllocationReqDto {
-  @UUIDField({
-    description:
+export const createQuotationItemAllocationReqSchema = z.object({
+  purchaseRequestItemId: z
+    .uuid()
+    .describe(
       'Id dòng đề xuất mua hàng (purchase_request_items) được gộp vào vật tư này',
-  })
-  readonly purchaseRequestItemId!: string;
-
-  @NumberField({
-    isPositive: true,
-    description: 'SL báo giá phân bổ cho dòng đề xuất này',
-  })
-  readonly quantity!: number;
-
-  @StringFieldOptional({
-    maxLength: 500,
-    description: 'Lý do khi SL phân bổ khác SL đề xuất gốc của dòng này',
-  })
-  readonly quantityAdjustmentReason?: string;
-}
+    ),
+  quantity: z
+    .number()
+    .positive()
+    .describe('SL báo giá phân bổ cho dòng đề xuất này'),
+  quantityAdjustmentReason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .optional()
+    .describe('Lý do khi SL phân bổ khác SL đề xuất gốc của dòng này'),
+});

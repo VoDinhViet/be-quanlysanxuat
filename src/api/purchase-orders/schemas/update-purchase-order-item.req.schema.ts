@@ -1,28 +1,29 @@
-import {
-  NumberFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePurchaseOrderItemReqDto {
-  @NumberFieldOptional({ isPositive: true, description: 'SL đặt' })
-  readonly quantity?: number;
+export const updatePurchaseOrderItemReqSchema = z.object({
+  quantity: z.number().positive().optional().describe('SL đặt'),
+  unitPrice: z.number().positive().optional().describe('Đơn giá'),
+  vatPercent: z
+    .number()
+    .min(0)
+    .max(100)
+    .optional()
+    .describe('Thuế suất VAT (%)'),
+  quotationQuantity: z
+    .number()
+    .positive()
+    .optional()
+    .describe('SL báo giá theo ĐVBG; chỉ dòng PO có ĐVBG mới sửa được'),
+  quantityAdjustmentReason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe('Lý do điều chỉnh SL'),
+});
 
-  @NumberFieldOptional({ isPositive: true, description: 'Đơn giá' })
-  readonly unitPrice?: number;
-
-  @NumberFieldOptional({ min: 0, max: 100, description: 'Thuế suất VAT (%)' })
-  readonly vatPercent?: number;
-
-  @NumberFieldOptional({
-    isPositive: true,
-    description: 'SL báo giá theo ĐVBG; chỉ dòng PO có ĐVBG mới sửa được',
-  })
-  readonly quotationQuantity?: number;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 500,
-    description: 'Lý do điều chỉnh SL',
-  })
-  readonly quantityAdjustmentReason?: string | null;
-}
+export type UpdatePurchaseOrderItemReq = z.infer<
+  typeof updatePurchaseOrderItemReqSchema
+>;

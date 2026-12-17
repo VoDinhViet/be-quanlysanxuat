@@ -4,12 +4,13 @@ import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { formatDecimal } from '../../common/utils/decimal.js';
+import { DEFAULT_PAGE_LIMIT, OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, QueryMockArgs } from '../../test-utils/chainable-mock.js';
 import { FormTemplateType } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
-import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
+import type { GetPurchaseRequestsReq } from './schemas/get-purchase-requests.req.schema.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 
 // `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
@@ -35,8 +36,14 @@ const storedPurchaseRequest = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const pageOptions = (query: Partial<GetPurchaseRequestsReqDto> = {}) =>
-  Object.assign(new GetPurchaseRequestsReqDto(), query);
+const pageOptions = (
+  query: Partial<GetPurchaseRequestsReq> = {},
+): GetPurchaseRequestsReq => ({
+  limit: DEFAULT_PAGE_LIMIT,
+  page: 1,
+  order: OrderBy.ASC,
+  ...query,
+});
 
 describe('PurchaseRequestsService reading', () => {
   let service: PurchaseRequestsService;

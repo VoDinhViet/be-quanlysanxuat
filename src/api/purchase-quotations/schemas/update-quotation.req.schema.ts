@@ -1,20 +1,15 @@
-import {
-  ClassField,
-  NumberFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
-import { CreateQuotationItemReqDto } from './create-quotation-item.req.dto.js';
+import { z } from 'zod';
 
-export class UpdateQuotationReqDto {
-  @StringFieldOptional({ maxLength: 1000, nullable: true })
-  readonly note?: string | null;
+import { createQuotationItemReqSchema } from './create-quotation-item.req.schema.js';
 
-  @NumberFieldOptional({
-    min: 0.000001,
-    description: 'VND cho 1 USD; bắt buộc khi có giá báo bằng USD',
-  })
-  readonly exchangeRate?: number;
+export const updateQuotationReqSchema = z.object({
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+  exchangeRate: z
+    .number()
+    .min(0.000001)
+    .optional()
+    .describe('VND cho 1 USD; bắt buộc khi có giá báo bằng USD'),
+  items: z.array(createQuotationItemReqSchema),
+});
 
-  @ClassField(() => CreateQuotationItemReqDto, { each: true })
-  readonly items!: CreateQuotationItemReqDto[];
-}
+export type UpdateQuotationReq = z.infer<typeof updateQuotationReqSchema>;

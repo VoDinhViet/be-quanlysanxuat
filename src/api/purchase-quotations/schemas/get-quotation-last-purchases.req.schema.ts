@@ -1,8 +1,13 @@
-import { UUIDField } from '../../../decorators/field.decorators.js';
-import { ToArrayFromCsv } from '../../../decorators/transform.decorators.js';
+import { z } from 'zod';
 
-export class GetQuotationLastPurchasesReqDto {
-  @ToArrayFromCsv()
-  @UUIDField({ each: true, description: 'Các vật tư cần tra giá mua gần nhất' })
-  readonly itemIds!: string[];
-}
+export const getQuotationLastPurchasesReqSchema = z.object({
+  itemIds: z
+    .string()
+    .transform((value) => value.split(','))
+    .pipe(z.array(z.uuid()))
+    .describe('Các vật tư cần tra giá mua gần nhất'),
+});
+
+export type GetQuotationLastPurchasesReq = z.infer<
+  typeof getQuotationLastPurchasesReqSchema
+>;

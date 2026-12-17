@@ -20,6 +20,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 import { moneyDecimals, roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -48,19 +49,19 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
 import type { PendingPurchaseOrder } from '../purchase-orders/types/pending-order.type.js';
-import { ApproveQuotationSelectedSupplierReqDto } from './dto/approve-quotation-selected-supplier.req.dto.js';
-import { ApproveQuotationReqDto } from './dto/approve-quotation.req.dto.js';
-import { CreateQuotationItemReqDto } from './dto/create-quotation-item.req.dto.js';
-import { CreateQuotationItemSupplierReqDto } from './dto/create-quotation-item-supplier.req.dto.js';
-import { CreateQuotationReqDto } from './dto/create-quotation.req.dto.js';
-import { GetQuotationsReqDto } from './dto/get-quotations.req.dto.js';
+import type { ApproveQuotationSelectedSupplierReq } from './schemas/approve-quotation-selected-supplier.req.schema.js';
+import type { ApproveQuotationReq } from './schemas/approve-quotation.req.schema.js';
+import type { CreateQuotationItemReq } from './schemas/create-quotation-item.req.schema.js';
+import type { CreateQuotationItemSupplierReq } from './schemas/create-quotation-item-supplier.req.schema.js';
+import type { CreateQuotationReq } from './schemas/create-quotation.req.schema.js';
+import type { GetQuotationsReq } from './schemas/get-quotations.req.schema.js';
 import { PageQuotationResDto } from './dto/page-quotation.res.dto.js';
 import { QuotationItemResDto } from './dto/quotation-item.res.dto.js';
 import { QuotationResDto } from './dto/quotation.res.dto.js';
-import { CancelQuotationReqDto } from './dto/cancel-quotation.req.dto.js';
-import { RejectQuotationReqDto } from './dto/reject-quotation.req.dto.js';
-import { UpdateQuotationReqDto } from './dto/update-quotation.req.dto.js';
-import { GetQuotationLastPurchasesReqDto } from './dto/get-quotation-last-purchases.req.dto.js';
+import type { CancelQuotationReq } from './schemas/cancel-quotation.req.schema.js';
+import type { RejectQuotationReq } from './schemas/reject-quotation.req.schema.js';
+import type { UpdateQuotationReq } from './schemas/update-quotation.req.schema.js';
+import type { GetQuotationLastPurchasesReq } from './schemas/get-quotation-last-purchases.req.schema.js';
 import { QuotationLastPurchaseResDto } from './dto/quotation-last-purchase.res.dto.js';
 import { lastPurchaseQuery } from './purchase-quotations.query.js';
 import { FilesService } from '../files/files.service.js';
@@ -85,11 +86,11 @@ export class PurchaseQuotationsService {
   ) {}
 
   async getQuotations(
-    reqDto: GetQuotationsReqDto,
+    query: GetQuotationsReq,
   ): Promise<OffsetPaginatedDto<PageQuotationResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const supplyKeyword = reqDto.supplyKeyword
-      ? containsPattern(reqDto.supplyKeyword)
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const supplyKeyword = query.supplyKeyword
+      ? containsPattern(query.supplyKeyword)
       : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên điều kiện của ô tìm chung là các truy vấn con độc
@@ -145,9 +146,9 @@ export class PurchaseQuotationsService {
     const filtersOf = (table: typeof purchaseQuotations) =>
       and(
         keywordConditionOf(table),
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.createdBy ? eq(table.createdBy, reqDto.createdBy) : undefined,
-        reqDto.purchaseRequestId || reqDto.supplierId || supplyKeyword
+        query.status ? eq(table.status, query.status) : undefined,
+        query.createdBy ? eq(table.createdBy, query.createdBy) : undefined,
+        query.purchaseRequestId || query.supplierId || supplyKeyword
           ? inArray(
               table.id,
               this.db
@@ -162,7 +163,7 @@ export class PurchaseQuotationsService {
                           unaccentILike(items.code, supplyKeyword),
                         )
                       : undefined,
-                    reqDto.purchaseRequestId
+                    query.purchaseRequestId
                       ? exists(
                           this.db
                             .select({ one: sql`1` })
@@ -182,13 +183,13 @@ export class PurchaseQuotationsService {
                                 ),
                                 eq(
                                   purchaseRequestItems.purchaseRequestId,
-                                  reqDto.purchaseRequestId,
+                                  query.purchaseRequestId,
                                 ),
                               ),
                             ),
                         )
                       : undefined,
-                    reqDto.supplierId
+                    query.supplierId
                       ? exists(
                           this.db
                             .select({ one: sql`1` })
@@ -201,7 +202,7 @@ export class PurchaseQuotationsService {
                                 ),
                                 eq(
                                   purchaseQuotationItemSuppliers.supplierId,
-                                  reqDto.supplierId,
+                                  query.supplierId,
                                 ),
                               ),
                             ),
@@ -211,19 +212,19 @@ export class PurchaseQuotationsService {
                 ),
             )
           : undefined,
-        reqDto.startDate
-          ? gte(table.createdAt, startOfVnDay(reqDto.startDate))
+        query.startDate
+          ? gte(table.createdAt, startOfVnDay(query.startDate))
           : undefined,
-        reqDto.endDate
-          ? lt(table.createdAt, exclusiveEndOfDay(reqDto.endDate))
+        query.endDate
+          ? lt(table.createdAt, exclusiveEndOfDay(query.endDate))
           : undefined,
       );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.purchaseQuotations.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
         with: {
           creatorBy: true,
@@ -265,7 +266,7 @@ export class PurchaseQuotationsService {
       plainToInstance(PageQuotationResDto, entitiesWithItemCount, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -355,9 +356,9 @@ export class PurchaseQuotationsService {
   /** Giá mua gần nhất của từng vật tư với từng NCC từng bán nó (mỗi cặp một dòng, mới nhất trước) —
    * để màn khai báo NCC hiện giá tham khảo kể cả khi NCC đang chọn chưa từng bán vật tư đó. */
   async getLastPurchases(
-    reqDto: GetQuotationLastPurchasesReqDto,
+    query: GetQuotationLastPurchasesReq,
   ): Promise<QuotationLastPurchaseResDto[]> {
-    const lastPurchases = await lastPurchaseQuery(this.db, reqDto.itemIds);
+    const lastPurchases = await lastPurchaseQuery(this.db, query.itemIds);
     if (!lastPurchases.length) {
       return [];
     }
@@ -468,10 +469,10 @@ export class PurchaseQuotationsService {
   }
 
   async createQuotation(
-    reqDto: CreateQuotationReqDto,
+    body: CreateQuotationReq,
     userId: string,
   ): Promise<void> {
-    const { items: itemsReq, exchangeRate, ...quotationFields } = reqDto;
+    const { items: itemsReq, exchangeRate, ...quotationFields } = body;
     const quotationItems = await this.prepareQuotationItems(itemsReq);
     const usdExchangeRate = this.resolveExchangeRate(
       quotationItems,
@@ -503,11 +504,11 @@ export class PurchaseQuotationsService {
 
   async updateQuotation(
     quotationId: string,
-    reqDto: UpdateQuotationReqDto,
+    body: UpdateQuotationReq,
   ): Promise<void> {
     await this.ensureQuotationStatus(quotationId, EDITABLE_STATUSES);
 
-    const { items: itemsReq, exchangeRate, ...quotationFields } = reqDto;
+    const { items: itemsReq, exchangeRate, ...quotationFields } = body;
     const quotationItems = await this.prepareQuotationItems(itemsReq);
     const usdExchangeRate = this.resolveExchangeRate(
       quotationItems,
@@ -622,7 +623,7 @@ export class PurchaseQuotationsService {
 
   async approveQuotation(
     quotationId: string,
-    reqDto: ApproveQuotationReqDto,
+    body: ApproveQuotationReq,
     userId: string,
   ): Promise<void> {
     await this.ensureQuotationStatus(
@@ -699,7 +700,7 @@ export class PurchaseQuotationsService {
 
     const items = [...itemsById.values()];
 
-    this.validateSelectedSuppliers(items, reqDto.selectedSuppliers);
+    this.validateSelectedSuppliers(items, body.selectedSuppliers);
 
     const supplierRowById = new Map(
       itemSuppliers.map((supplier) => [supplier.id, supplier]),
@@ -707,7 +708,7 @@ export class PurchaseQuotationsService {
 
     const pendingOrderByKey = new Map<string, PendingPurchaseOrder>();
     for (const item of items) {
-      const selection = reqDto.selectedSuppliers.find(
+      const selection = body.selectedSuppliers.find(
         (s) => s.quotationItemId === item.id,
       )!;
       const selectedSupplierRow = supplierRowById.get(
@@ -739,7 +740,7 @@ export class PurchaseQuotationsService {
       pendingOrderByKey.set(orderKey, pendingOrder);
     }
 
-    const selectedSupplierRowIds = reqDto.selectedSuppliers.map(
+    const selectedSupplierRowIds = body.selectedSuppliers.map(
       (s) => s.quotationItemSupplierId,
     );
 
@@ -787,7 +788,7 @@ export class PurchaseQuotationsService {
    * (`updateQuotation`) để tự về `DRAFT`. Lý do từ chối giữ lại đến lần gửi duyệt kế tiếp. */
   async rejectQuotation(
     quotationId: string,
-    reqDto: RejectQuotationReqDto,
+    body: RejectQuotationReq,
     userId: string,
   ): Promise<void> {
     await this.ensureQuotationStatus(
@@ -802,7 +803,7 @@ export class PurchaseQuotationsService {
         status: PurchaseQuotationStatus.REJECTED,
         cancelledBy: userId,
         cancelledAt: new Date(),
-        cancellationReason: reqDto.reason,
+        cancellationReason: body.reason,
       })
       .where(
         and(
@@ -823,7 +824,7 @@ export class PurchaseQuotationsService {
    * đã báo giá cho đề xuất mua. Chặn nếu đã có PO được đặt hàng — cùng điều kiện với `recall`. */
   async cancelQuotation(
     quotationId: string,
-    reqDto: CancelQuotationReqDto,
+    body: CancelQuotationReq,
     userId: string,
   ): Promise<void> {
     await this.ensureQuotationStatus(
@@ -851,7 +852,7 @@ export class PurchaseQuotationsService {
           status: PurchaseQuotationStatus.CANCELLED,
           cancelledBy: userId,
           cancelledAt: new Date(),
-          cancellationReason: reqDto.reason,
+          cancellationReason: body.reason,
         })
         .where(
           and(
@@ -869,7 +870,7 @@ export class PurchaseQuotationsService {
   private async createQuotationItems(
     tx: DbTransaction,
     quotationId: string,
-    itemsReq: CreateQuotationItemReqDto[],
+    itemsReq: CreateQuotationItemReq[],
   ): Promise<void> {
     if (!itemsReq.length) return;
 
@@ -940,7 +941,7 @@ export class PurchaseQuotationsService {
 
   private validateSelectedSuppliers(
     items: { id: string; suppliers: { id: string }[] }[],
-    selectedSuppliers: ApproveQuotationSelectedSupplierReqDto[],
+    selectedSuppliers: ApproveQuotationSelectedSupplierReq[],
   ): void {
     if (selectedSuppliers.length !== items.length) {
       throw new AppException(ErrorCode.E132, HttpStatus.CONFLICT);
@@ -969,8 +970,8 @@ export class PurchaseQuotationsService {
   /** Gộp payload theo `itemId` rồi validate mảng đã gộp — dùng chung cho `createQuotation`/
    * `updateQuotation`, cả hai đều cần đúng 3 bước này theo đúng thứ tự trước khi ghi. */
   private async prepareQuotationItems(
-    itemsReq: CreateQuotationItemReqDto[],
-  ): Promise<CreateQuotationItemReqDto[]> {
+    itemsReq: CreateQuotationItemReq[],
+  ): Promise<CreateQuotationItemReq[]> {
     const quotationItems = this.mergeItemsByItemId(itemsReq);
 
     this.validateQuotationUnits(quotationItems);
@@ -984,7 +985,7 @@ export class PurchaseQuotationsService {
 
   /** Tỷ giá chỉ lưu khi phiếu có giá USD, và khi đó bắt buộc phải có (`E357`). */
   private resolveExchangeRate(
-    quotationItems: CreateQuotationItemReqDto[],
+    quotationItems: CreateQuotationItemReq[],
     exchangeRate: number | undefined,
   ): number | null {
     const hasUsdPrice = quotationItems
@@ -1002,7 +1003,7 @@ export class PurchaseQuotationsService {
   /** ĐVBG và SL báo giá đi cùng nhau (cùng có, SL > 0, hoặc cùng trống) — khớp CHECK
    * `chk_purchase_quotation_item_suppliers_quotation_unit`; kiểm ở đây để trả 422 thay vì 500. */
   private validateQuotationUnits(
-    quotationItems: CreateQuotationItemReqDto[],
+    quotationItems: CreateQuotationItemReq[],
   ): void {
     const hasInvalidPair = quotationItems
       .flatMap((item) => item.suppliers)
@@ -1021,7 +1022,7 @@ export class PurchaseQuotationsService {
    *  Runs outside `tx` on purpose — `FilesService.linkFiles` uses `this.db` (the pool),
    *  calling it inside a transaction deadlocks when every pool connection is reserved. */
   private async linkQuotationSupplierFiles(
-    itemsReq: CreateQuotationItemReqDto[],
+    itemsReq: CreateQuotationItemReq[],
   ): Promise<void> {
     const allFileIds = itemsReq.flatMap((item) =>
       item.suppliers.flatMap((s) => s.fileIds ?? []),
@@ -1051,9 +1052,9 @@ export class PurchaseQuotationsService {
    * `uq_purchase_quotation_items_quotation_item` làm chốt chặn cuối, không còn là cơ chế chính
    * (`docs/CODEMAPS/purchasing.md`). */
   private mergeItemsByItemId(
-    itemsReq: CreateQuotationItemReqDto[],
-  ): CreateQuotationItemReqDto[] {
-    const mergedByItemId = new Map<string, CreateQuotationItemReqDto>();
+    itemsReq: CreateQuotationItemReq[],
+  ): CreateQuotationItemReq[] {
+    const mergedByItemId = new Map<string, CreateQuotationItemReq>();
 
     for (const item of itemsReq) {
       const merged = mergedByItemId.get(item.itemId);
@@ -1073,9 +1074,9 @@ export class PurchaseQuotationsService {
   /** Cùng `supplierId` mà `unitPrice`/`currency`/ĐVBG/SL báo giá/`leadTimeDays`/`note` khác nhau là xung đột thật, ném E129
    * — không tự chọn hộ giá nào. Trùng khít thì giữ lần xuất hiện đầu. */
   private mergeAndValidateSuppliers(
-    base: CreateQuotationItemSupplierReqDto[],
-    incoming: CreateQuotationItemSupplierReqDto[],
-  ): CreateQuotationItemSupplierReqDto[] {
+    base: CreateQuotationItemSupplierReq[],
+    incoming: CreateQuotationItemSupplierReq[],
+  ): CreateQuotationItemSupplierReq[] {
     const bySupplierId = new Map(base.map((s) => [s.supplierId, s]));
 
     for (const supplier of incoming) {
@@ -1104,7 +1105,7 @@ export class PurchaseQuotationsService {
    * chưa hủy tay (E125), đúng vật tư của dòng báo giá chứa nó (E149). SL phân bổ chỉ cần > 0,
    * không giới hạn trên so với SL đề xuất mua. */
   private async validateAllocations(
-    itemsReq: CreateQuotationItemReqDto[],
+    itemsReq: CreateQuotationItemReq[],
   ): Promise<void> {
     if (itemsReq.some((item) => !item.allocations.length)) {
       throw new AppException(ErrorCode.E150, HttpStatus.BAD_REQUEST);
