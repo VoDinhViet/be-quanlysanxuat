@@ -44,14 +44,6 @@ import {
   getOverdueOrdersReqSchema,
   type GetOverdueOrdersReq,
 } from './schemas/get-overdue-orders.req.schema.js';
-import { OrderItemResDto } from './dto/order-item.res.dto.js';
-import { OrderProgressResDto } from './dto/order-progress.res.dto.js';
-import { OrderResDto } from './dto/order.res.dto.js';
-import { OrderStatsResDto } from './dto/order-stats.res.dto.js';
-import { OrderTopValueResDto } from './dto/order-top-value.res.dto.js';
-import { OrderValueSummaryResDto } from './dto/order-value-summary.res.dto.js';
-import { OverdueOrderResDto } from './dto/overdue-order.res.dto.js';
-import { PageOrderResDto } from './dto/page-order.res.dto.js';
 import {
   completeOrderReqSchema,
   type CompleteOrderReq,
@@ -70,6 +62,14 @@ import {
 } from './schemas/update-order.req.schema.js';
 import { OrdersSummaryService } from './orders-summary.service.js';
 import { OrdersService } from './orders.service.js';
+import type { OrderItemRes } from './schemas/order-item.res.schema.js';
+import type { OrderProgressRes } from './schemas/order-progress.res.schema.js';
+import type { OrderStatsRes } from './schemas/order-stats.res.schema.js';
+import type { OrderTopValueRes } from './schemas/order-top-value.res.schema.js';
+import type { OrderValueSummaryRes } from './schemas/order-value-summary.res.schema.js';
+import type { OrderRes } from './schemas/order.res.schema.js';
+import type { OverdueOrderRes } from './schemas/overdue-order.res.schema.js';
+import type { PageOrderRes } from './schemas/page-order.res.schema.js';
 
 @Controller('orders')
 export class OrdersController {
@@ -83,7 +83,7 @@ export class OrdersController {
   @ApiAuth({ summary: 'List orders' })
   getOrders(
     @Query({ schema: getOrdersReqSchema }) query: GetOrdersReq,
-  ): Promise<OffsetPaginatedDto<PageOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOrderRes>> {
     return this.ordersService.getOrders(query);
   }
 
@@ -94,7 +94,7 @@ export class OrdersController {
     summary:
       'Get order dashboard stats (totals, month/week trends, delivered/in-progress/overdue/completed)',
   })
-  getOrderStats(): Promise<OrderStatsResDto> {
+  getOrderStats(): Promise<OrderStatsRes> {
     return this.ordersService.getOrderStats();
   }
 
@@ -109,7 +109,7 @@ export class OrdersController {
   getOrderValueSummary(
     @Query({ schema: getOrderValueSummaryReqSchema })
     query: GetOrderValueSummaryReq,
-  ): Promise<OrderValueSummaryResDto[]> {
+  ): Promise<OrderValueSummaryRes[]> {
     return this.ordersSummaryService.getOrderValueSummary(query);
   }
 
@@ -118,7 +118,7 @@ export class OrdersController {
   @ApiAuth({ summary: 'Largest single orders by total value' })
   getOrderTopValue(
     @Query({ schema: getOrderTopValueReqSchema }) query: GetOrderTopValueReq,
-  ): Promise<OrderTopValueResDto[]> {
+  ): Promise<OrderTopValueRes[]> {
     return this.ordersSummaryService.getOrderTopValue(query);
   }
 
@@ -129,7 +129,7 @@ export class OrdersController {
   })
   getOverdueOrders(
     @Query({ schema: getOverdueOrdersReqSchema }) query: GetOverdueOrdersReq,
-  ): Promise<OverdueOrderResDto[]> {
+  ): Promise<OverdueOrderRes[]> {
     return this.ordersSummaryService.getOverdueOrders(query);
   }
 
@@ -140,7 +140,7 @@ export class OrdersController {
   })
   getOrderProgress(
     @Query({ schema: getOrderProgressReqSchema }) query: GetOrderProgressReq,
-  ): Promise<OrderProgressResDto[]> {
+  ): Promise<OrderProgressRes[]> {
     return this.ordersSummaryService.getOrderProgress(query);
   }
 
@@ -183,7 +183,7 @@ export class OrdersController {
   @Get(':orderId')
   @Permissions('orders:read')
   @ApiAuth({ summary: 'Get order detail' })
-  getOrder(@UUIDParam('orderId') orderId: string): Promise<OrderResDto> {
+  getOrder(@UUIDParam('orderId') orderId: string): Promise<OrderRes> {
     return this.ordersService.getOrder(orderId);
   }
 
@@ -201,7 +201,7 @@ export class OrdersController {
   @ApiAuth({ summary: 'Danh sách dòng sản phẩm của đơn hàng' })
   getOrderItems(
     @UUIDParam('orderId') orderId: string,
-  ): Promise<OrderItemResDto[]> {
+  ): Promise<OrderItemRes[]> {
     return this.ordersService.getOrderItems(orderId);
   }
 
@@ -211,7 +211,7 @@ export class OrdersController {
   createOrder(
     @Body({ schema: createOrderReqSchema }) body: CreateOrderReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<OrderResDto> {
+  ): Promise<OrderRes> {
     return this.ordersService.createOrder(body, payload.userId);
   }
 

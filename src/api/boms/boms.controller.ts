@@ -13,7 +13,6 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { BomItemResDto } from './dto/bom-item.res.dto.js';
 import {
   createBomItemReqSchema,
   type CreateBomItemReq,
@@ -23,6 +22,7 @@ import {
   type UpdateBomItemReq,
 } from './schemas/update-bom-item.req.schema.js';
 import { BomsService } from './boms.service.js';
+import type { BomItemRes } from './schemas/bom-item.res.schema.js';
 
 @Controller('items/:itemId/bom')
 export class BomsController {
@@ -31,7 +31,7 @@ export class BomsController {
   @Get()
   @Permissions('items:read')
   @ApiAuth({ summary: "Get an item's BOM structure tree (Cấu trúc sản phẩm)" })
-  getBomItems(@UUIDParam('itemId') itemId: string): Promise<BomItemResDto[]> {
+  getBomItems(@UUIDParam('itemId') itemId: string): Promise<BomItemRes[]> {
     return this.bomsService.getBomItems(itemId);
   }
 

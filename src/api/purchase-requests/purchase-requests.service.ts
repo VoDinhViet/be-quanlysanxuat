@@ -420,7 +420,7 @@ export class PurchaseRequestsService {
       .orderBy(asc(items.code));
 
     // `unit`/`imageFile` join phẳng ở cấp gốc — lồng vào trong `item` cho khớp shape
-    // `OrderItemRefResDto` (`item.unit`, `item.image`) mà `.select()` không tự lồng được.
+    // `OrderItemRefRes` (`item.unit`, `item.image`) mà `.select()` không tự lồng được.
     // `imageFile` bắt buộc ở cấp gốc: drizzle chỉ null-collapse LEFT JOIN trượt ở độ sâu 1
     // (`mapResultRow`), lồng sẵn trong `item` sẽ ra `{id: null, ...}` chứ không phải `null`.
     return rows.map(({ item, unit, imageFile, ...line }) => ({

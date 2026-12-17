@@ -140,7 +140,18 @@ describe('InventoryAdjustmentsService CRUD', () => {
     it('passes the page window to the query and reports the counted total', async () => {
       selectTotal.mockReturnValue(chainable([{ total: 23 }]));
       findAdjustments.mockResolvedValue([
-        { id: adjustmentId, code: 'PDC-2026-0001', items: [] },
+        {
+          id: adjustmentId,
+          code: 'PDC-2026-0001',
+          adjustmentType: InventoryAdjustmentType.INCREASE,
+          reason: InventoryAdjustmentReason.STOCKTAKE,
+          status: InventoryDocumentStatus.DRAFT,
+          adjustmentDate: new Date('2026-11-30'),
+          note: null,
+          items: [],
+          creatorBy: null,
+          createdAt: new Date('2026-11-30'),
+        },
       ]);
 
       const page = await service.getInventoryAdjustments({
@@ -179,8 +190,17 @@ describe('InventoryAdjustmentsService CRUD', () => {
       findAdjustment.mockResolvedValue({
         id: adjustmentId,
         code: 'PDC-2026-0001',
+        adjustmentType: InventoryAdjustmentType.INCREASE,
+        reason: InventoryAdjustmentReason.STOCKTAKE,
         status: InventoryDocumentStatus.DRAFT,
+        adjustmentDate: new Date('2026-11-30'),
+        note: null,
         items: [],
+        posterBy: null,
+        postedAt: null,
+        creatorBy: null,
+        createdAt: new Date('2026-11-30'),
+        updatedAt: new Date('2026-11-30'),
       });
 
       expect(await service.getInventoryAdjustment(adjustmentId)).toMatchObject({

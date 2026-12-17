@@ -95,6 +95,45 @@ describe('OrdersService (create, update, delete)', () => {
         { subtotal, discount_amount: discountAmount, status },
       ]);
 
+  // Một dòng `getOrder` đầy đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+  const readOrderRow = () => ({
+    id: orderId,
+    code: 'SO0042',
+    partner: null,
+    partnerPerson: null,
+    orderDate: new Date('2026-11-30'),
+    dueDate: null,
+    buyerPoNo: null,
+    consigneeAddress: null,
+    paymentTerm: null,
+    currency: Currency.VND,
+    exchangeRate: 1,
+    status: OrderStatus.DRAFT,
+    approvedAt: null,
+    rejectedAt: null,
+    rejectionReason: null,
+    completedAt: null,
+    completionReason: null,
+    subtotal: 100,
+    discountType: OrderDiscountType.PERCENT,
+    discountValue: 0,
+    discountAmount: 0,
+    vatPercent: 0,
+    vatAmount: 0,
+    shippingFee: 0,
+    total: 100,
+    note: null,
+    internalNote: null,
+    createdAt: new Date('2026-11-30'),
+    updatedAt: new Date('2026-11-30'),
+    assignedUser: null,
+    approverBy: null,
+    rejecterBy: null,
+    creatorBy: null,
+    totalVnd: 100,
+    expired: false,
+  });
+
   const storedOrder = (overrides: Record<string, unknown> = {}) => ({
     id: orderId,
     status: OrderStatus.DRAFT,
@@ -161,7 +200,7 @@ describe('OrdersService (create, update, delete)', () => {
       totalsReturned('100.00', '0.00');
       // `getOrder` đọc lại đơn vừa tạo: câu đầu là đơn, câu hai là file đính kèm.
       mockDb.select
-        .mockReturnValueOnce(chain([{ id: orderId, code: 'SO0042' }]))
+        .mockReturnValueOnce(chain([readOrderRow()]))
         .mockReturnValueOnce(chain([]));
     });
 

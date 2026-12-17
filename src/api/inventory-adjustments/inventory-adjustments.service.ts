@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, eq, gte, lt } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -29,9 +28,16 @@ import { InventoryPostingService } from '../inventory/inventory-posting.service.
 import type { CreateInventoryAdjustmentReq } from './schemas/create-inventory-adjustment.req.schema.js';
 import type { GetInventoryAdjustmentsReq } from './schemas/get-inventory-adjustments.req.schema.js';
 import type { InventoryAdjustmentItemReq } from './schemas/inventory-adjustment-item.req.schema.js';
-import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto.js';
-import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto.js';
 import type { UpdateInventoryAdjustmentReq } from './schemas/update-inventory-adjustment.req.schema.js';
+import { z } from 'zod';
+import {
+  inventoryAdjustmentResSchema,
+  type InventoryAdjustmentRes,
+} from './schemas/inventory-adjustment.res.schema.js';
+import {
+  pageInventoryAdjustmentResSchema,
+  type PageInventoryAdjustmentRes,
+} from './schemas/page-inventory-adjustment.res.schema.js';
 
 const adjustmentTypeTransactionType: Record<
   InventoryAdjustmentType,
@@ -75,7 +81,7 @@ export class InventoryAdjustmentsService {
 
   async getInventoryAdjustments(
     query: GetInventoryAdjustmentsReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryAdjustmentResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryAdjustmentRes>> {
     const filtersOf = (table: typeof inventoryAdjustments) =>
       and(
         query.adjustmentType
@@ -113,16 +119,14 @@ export class InventoryAdjustmentsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageInventoryAdjustmentResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageInventoryAdjustmentResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }
 
   async getInventoryAdjustment(
     adjustmentId: string,
-  ): Promise<InventoryAdjustmentResDto> {
+  ): Promise<InventoryAdjustmentRes> {
     const inventoryAdjustment =
       await this.db.query.inventoryAdjustments.findFirst({
         where: { id: adjustmentId },
@@ -137,9 +141,7 @@ export class InventoryAdjustmentsService {
       throw new AppException(ErrorCode.E096, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(InventoryAdjustmentResDto, inventoryAdjustment, {
-      excludeExtraneousValues: true,
-    });
+    return inventoryAdjustmentResSchema.parse(inventoryAdjustment);
   }
 
   async createInventoryAdjustment(

@@ -95,7 +95,12 @@ describe('InventoryService', () => {
               quantity: 12,
               reservedQuantity: 5,
               updatedAt: new Date('2026-11-30T00:00:00.000Z'),
-              item: { id: 'item-1', code: 'VT-1' },
+              item: {
+                id: 'item-1',
+                code: 'VT-1',
+                revision: 'R01',
+                name: 'Vật tư 1',
+              },
             },
           ])(),
         )
@@ -166,7 +171,14 @@ describe('InventoryService', () => {
           referenceType: InventoryReferenceType.INVENTORY_RECEIPT,
           referenceId: 'receipt-1',
           transactionDate: new Date('2026-11-30T00:00:00.000Z'),
-          item: { id: 'item-1', code: 'VT-1' },
+          creatorBy: null,
+          createdAt: new Date('2026-11-30T00:00:00.000Z'),
+          item: {
+            id: 'item-1',
+            code: 'VT-1',
+            revision: 'R01',
+            name: 'Vật tư 1',
+          },
         },
       ]);
       mockDb.select.mockReturnValue(chainableMock([{ total: 11 }])());

@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   asc,
   eq,
@@ -37,11 +36,14 @@ import {
   compareBomPaths,
 } from './bom-tree.js';
 import { buildItemOperationLog } from './item-operation-log.js';
-import { BomItemResDto } from './dto/bom-item.res.dto.js';
 import type { CreateBomItemReq } from './schemas/create-bom-item.req.schema.js';
 import type { UpdateBomItemReq } from './schemas/update-bom-item.req.schema.js';
 import { z } from 'zod';
 import { bomOperationResSchema } from '../bom-operations/schemas/bom-operation.res.schema.js';
+import {
+  bomItemResSchema,
+  type BomItemRes,
+} from './schemas/bom-item.res.schema.js';
 
 /**
  * Cây BOM một item FG — `bom_items` chứa node COMPONENT (cấu trúc con, `code`/`name` riêng,
@@ -59,7 +61,7 @@ export class BomsService {
     private readonly unitsService: UnitsService,
   ) {}
 
-  async getBomItems(itemId: string): Promise<BomItemResDto[]> {
+  async getBomItems(itemId: string): Promise<BomItemRes[]> {
     await this.ensureItemExists(itemId);
 
     const bom = await this.db.query.boms.findFirst({
@@ -189,9 +191,7 @@ export class BomsService {
       }),
     ];
 
-    return plainToInstance(BomItemResDto, treeNodes, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(bomItemResSchema).parse(treeNodes);
   }
 
   async createBomItem(

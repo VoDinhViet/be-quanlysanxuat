@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import {
   and,
@@ -74,10 +73,6 @@ import type { CreateOrderReq } from './schemas/create-order.req.schema.js';
 import type { ExportOrdersReq } from './schemas/export-orders.req.schema.js';
 import type { GetOrdersReq } from './schemas/get-orders.req.schema.js';
 import type { OrderItemReq } from './schemas/order-item.req.schema.js';
-import { OrderItemResDto } from './dto/order-item.res.dto.js';
-import { OrderResDto } from './dto/order.res.dto.js';
-import { OrderStatsResDto } from './dto/order-stats.res.dto.js';
-import { PageOrderResDto } from './dto/page-order.res.dto.js';
 import type { CompleteOrderReq } from './schemas/complete-order.req.schema.js';
 import type { RejectOrderReq } from './schemas/reject-order.req.schema.js';
 import type { UpdateOrderBuyerPoReq } from './schemas/update-order-buyer-po.req.schema.js';
@@ -93,6 +88,20 @@ import {
   issuedQuantityByOrderItemIdSubquery,
   toVndSql,
 } from './orders.query.js';
+import { z } from 'zod';
+import {
+  orderItemResSchema,
+  type OrderItemRes,
+} from './schemas/order-item.res.schema.js';
+import {
+  orderStatsResSchema,
+  type OrderStatsRes,
+} from './schemas/order-stats.res.schema.js';
+import { orderResSchema, type OrderRes } from './schemas/order.res.schema.js';
+import {
+  pageOrderResSchema,
+  type PageOrderRes,
+} from './schemas/page-order.res.schema.js';
 
 /** Đơn hàng: `DRAFT` → ... → `AWAITING_PRODUCTION` (duyệt Giám đốc) → `IN_PROGRESS`. Vòng đời +
  * business rule đầy đủ: `docs/CODEMAPS/sales.md`. */
@@ -110,7 +119,7 @@ export class OrdersService {
 
   async getOrders(
     query: GetOrdersReq,
-  ): Promise<OffsetPaginatedDto<PageOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOrderRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       isNull(orders.deletedAt),
@@ -199,9 +208,7 @@ export class OrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageOrderResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageOrderResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -346,8 +353,8 @@ export class OrdersService {
 
   /** `expiredTrendCount` so "trễ hạn cách đây 1 tuần" với *trạng thái hôm nay*, không phải trạng
    * thái thật của dòng đó lúc 1 tuần trước — đơn trễ khi đó nhưng đã chuyển `CANCELLED` sẽ không
-   * được tính, vì hệ thống không giữ lịch sử trạng thái. Xem mô tả từng field ở `OrderStatsResDto`. */
-  async getOrderStats(): Promise<OrderStatsResDto> {
+   * được tính, vì hệ thống không giữ lịch sử trạng thái. Xem mô tả từng field ở `OrderStatsRes`. */
+  async getOrderStats(): Promise<OrderStatsRes> {
     // Lặp lại y hệt ở vài biểu thức bên dưới — mọi chỗ lặp phải giữ đúng nguyên văn để cùng trỏ
     // một khung thời gian, vì không có CTE ở đây để tính một lần.
     const thisMonth = sql`${vnTimestamp(orders.createdAt)} >= date_trunc('month', ${VN_NOW})`;
@@ -408,12 +415,10 @@ export class OrdersService {
       .from(orders)
       .where(isNull(orders.deletedAt));
 
-    return plainToInstance(OrderStatsResDto, stats, {
-      excludeExtraneousValues: true,
-    });
+    return orderStatsResSchema.parse(stats);
   }
 
-  async getOrder(orderId: string): Promise<OrderResDto> {
+  async getOrder(orderId: string): Promise<OrderRes> {
     // `orders` có 4 FK riêng biệt trỏ `users` (assignedUser/creator/approver/rejecter) — mỗi FK
     // cần một alias `users` khác nhau để LEFT JOIN cùng lúc, cùng khuôn `creatorBy`/`posterBy` ở
     // `OutsourcingOrdersService.getOutsourcingOrder`.
@@ -460,14 +465,10 @@ export class OrdersService {
       throw new AppException(ErrorCode.E057, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(
-      OrderResDto,
-      {
-        ...order,
-        files: orderFileRows,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return orderResSchema.parse({
+      ...order,
+      files: orderFileRows,
+    });
   }
 
   /** Xuất PDF chi tiết 1 đơn hàng bán — subtotal/chiết khấu/VAT/phí vận chuyển/tổng tiền đọc
@@ -726,7 +727,7 @@ export class OrdersService {
     });
   }
 
-  async getOrderItems(orderId: string): Promise<OrderItemResDto[]> {
+  async getOrderItems(orderId: string): Promise<OrderItemRes[]> {
     await this.ensureOrderExists(orderId);
 
     const issuedByItem = issuedQuantityByOrderItemIdSubquery(this.db);
@@ -763,15 +764,10 @@ export class OrdersService {
       .where(eq(orderItems.orderId, orderId))
       .orderBy(asc(orderItems.sortOrder), asc(orderItems.createdAt));
 
-    return plainToInstance(OrderItemResDto, orderLines, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(orderItemResSchema).parse(orderLines);
   }
 
-  async createOrder(
-    body: CreateOrderReq,
-    userId: string,
-  ): Promise<OrderResDto> {
+  async createOrder(body: CreateOrderReq, userId: string): Promise<OrderRes> {
     if (body.partnerId) {
       await this.ensureBusinessPartnerExists(body.partnerId);
     }

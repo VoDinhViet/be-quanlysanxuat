@@ -1,6 +1,6 @@
 import { groupBy } from '../../common/utils/array.js';
 
-/** Vừa đủ field `buildBomItemPaths` cần đọc — không phải `BomItemResDto`/schema row đầy đủ,
+/** Vừa đủ field `buildBomItemPaths` cần đọc — không phải `BomItemRes`/schema row đầy đủ,
  *  nên hàm test được độc lập mà không cần dựng cả shape đó. */
 type BomItemRef = {
   id: string;

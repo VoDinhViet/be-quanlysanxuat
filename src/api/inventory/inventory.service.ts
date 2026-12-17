@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   count,
@@ -27,12 +26,19 @@ import { reservedQuantitySubquery } from '../inventory-requisitions/inventory-re
 import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query.js';
 import type { GetInventoryBalancesReq } from './schemas/get-inventory-balances.req.schema.js';
 import type { GetInventoryTransactionsReq } from './schemas/get-inventory-transactions.req.schema.js';
-import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto.js';
-import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto.js';
 import {
   balanceByItemSubquery,
   openOrderDemandByItemSubquery,
 } from './inventory.query.js';
+import { z } from 'zod';
+import {
+  inventoryBalanceResSchema,
+  type InventoryBalanceRes,
+} from './schemas/inventory-balance.res.schema.js';
+import {
+  inventoryTransactionResSchema,
+  type InventoryTransactionRes,
+} from './schemas/inventory-transaction.res.schema.js';
 
 /** Đọc tồn thô theo item + sổ cái + tra cứu nội bộ cho các module khác. List tồn kho thành
  * phẩm/vật tư nằm ở `inventory-products`/`inventory-supplies` (`docs/CODEMAPS/inventory.md`). */
@@ -46,7 +52,7 @@ export class InventoryService {
    * `docs/CODEMAPS/inventory.md`. */
   async getInventoryBalances(
     query: GetInventoryBalancesReq,
-  ): Promise<OffsetPaginatedDto<InventoryBalanceResDto>> {
+  ): Promise<OffsetPaginatedDto<InventoryBalanceRes>> {
     const requisitionHeld = reservedQuantitySubquery(this.db);
     const outboundHeld = outboundHeldQuantityByItemSubquery(this.db);
 
@@ -89,9 +95,7 @@ export class InventoryService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(InventoryBalanceResDto, rows, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(inventoryBalanceResSchema).parse(rows),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -99,7 +103,7 @@ export class InventoryService {
   /** Sổ cái — đọc thẳng `inventory_transactions`, chỉ ghi được qua `InventoryPostingService`. */
   async getInventoryTransactions(
     query: GetInventoryTransactionsReq,
-  ): Promise<OffsetPaginatedDto<InventoryTransactionResDto>> {
+  ): Promise<OffsetPaginatedDto<InventoryTransactionRes>> {
     const filtersOf = (table: typeof inventoryTransactions) =>
       and(
         query.itemType
@@ -143,9 +147,7 @@ export class InventoryService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(InventoryTransactionResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(inventoryTransactionResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }

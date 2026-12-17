@@ -3,9 +3,6 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto.js';
-import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto.js';
-import { StockRankingResDto } from './dto/stock-ranking.res.dto.js';
 import { InventorySummaryService } from './inventory-summary.service.js';
 import { InventoryService } from './inventory.service.js';
 import {
@@ -20,6 +17,9 @@ import {
   getStockRankingReqSchema,
   type GetStockRankingReq,
 } from './schemas/get-stock-ranking.req.schema.js';
+import type { InventoryBalanceRes } from './schemas/inventory-balance.res.schema.js';
+import type { InventoryTransactionRes } from './schemas/inventory-transaction.res.schema.js';
+import type { StockRankingRes } from './schemas/stock-ranking.res.schema.js';
 
 @Controller('inventory')
 export class InventoryController {
@@ -37,7 +37,7 @@ export class InventoryController {
   getInventoryBalances(
     @Query({ schema: getInventoryBalancesReqSchema })
     query: GetInventoryBalancesReq,
-  ): Promise<OffsetPaginatedDto<InventoryBalanceResDto>> {
+  ): Promise<OffsetPaginatedDto<InventoryBalanceRes>> {
     return this.inventoryService.getInventoryBalances(query);
   }
 
@@ -47,7 +47,7 @@ export class InventoryController {
   getInventoryTransactions(
     @Query({ schema: getInventoryTransactionsReqSchema })
     query: GetInventoryTransactionsReq,
-  ): Promise<OffsetPaginatedDto<InventoryTransactionResDto>> {
+  ): Promise<OffsetPaginatedDto<InventoryTransactionRes>> {
     return this.inventoryService.getInventoryTransactions(query);
   }
 
@@ -60,7 +60,7 @@ export class InventoryController {
   getStockRanking(
     @Query({ schema: getStockRankingReqSchema })
     query: GetStockRankingReq,
-  ): Promise<StockRankingResDto[]> {
+  ): Promise<StockRankingRes[]> {
     return this.inventorySummaryService.getStockRanking(query);
   }
 }

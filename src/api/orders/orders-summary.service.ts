@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -37,16 +36,29 @@ import type { GetOrderTopValueReq } from './schemas/get-order-top-value.req.sche
 import type { GetOrderProgressReq } from './schemas/get-order-progress.req.schema.js';
 import type { GetOrderValueSummaryReq } from './schemas/get-order-value-summary.req.schema.js';
 import type { GetOverdueOrdersReq } from './schemas/get-overdue-orders.req.schema.js';
-import { OrderProgressResDto } from './dto/order-progress.res.dto.js';
-import { OrderTopValueResDto } from './dto/order-top-value.res.dto.js';
-import { OrderValueSummaryResDto } from './dto/order-value-summary.res.dto.js';
-import { OverdueOrderResDto } from './dto/overdue-order.res.dto.js';
 import {
   DEFAULT_ORDER_RANKING_LIMIT,
   IN_PRODUCTION_STATUSES,
   OrderValueGroupBy,
 } from './orders-summary.constant.js';
 import { toVndSql } from './orders.query.js';
+import { z } from 'zod';
+import {
+  orderProgressResSchema,
+  type OrderProgressRes,
+} from './schemas/order-progress.res.schema.js';
+import {
+  orderTopValueResSchema,
+  type OrderTopValueRes,
+} from './schemas/order-top-value.res.schema.js';
+import {
+  orderValueSummaryResSchema,
+  type OrderValueSummaryRes,
+} from './schemas/order-value-summary.res.schema.js';
+import {
+  overdueOrderResSchema,
+  type OverdueOrderRes,
+} from './schemas/overdue-order.res.schema.js';
 
 interface OrderFilterInput {
   range: DateRange;
@@ -75,7 +87,7 @@ export class OrdersSummaryService {
 
   async getOrderValueSummary(
     query: GetOrderValueSummaryReq,
-  ): Promise<OrderValueSummaryResDto[]> {
+  ): Promise<OrderValueSummaryRes[]> {
     const groupBy = query.groupBy ?? OrderValueGroupBy.MONTH;
     const scope: ValueSummaryScope = {
       filters: this.buildOrderFilters({
@@ -92,14 +104,12 @@ export class OrdersSummaryService {
     };
 
     const valueGroups = await this.queryValueGroups(groupBy, scope, query);
-    return plainToInstance(OrderValueSummaryResDto, valueGroups, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(orderValueSummaryResSchema).parse(valueGroups);
   }
 
   async getOrderTopValue(
     query: GetOrderTopValueReq,
-  ): Promise<OrderTopValueResDto[]> {
+  ): Promise<OrderTopValueRes[]> {
     const filters = and(
       this.buildOrderFilters({
         range: query,
@@ -129,14 +139,12 @@ export class OrdersSummaryService {
       .orderBy(desc(ORDER_TOTAL_VND), asc(orders.code))
       .limit(limitOf(query, DEFAULT_ORDER_RANKING_LIMIT));
 
-    return plainToInstance(OrderTopValueResDto, topOrders, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(orderTopValueResSchema).parse(topOrders);
   }
 
   async getOverdueOrders(
     query: GetOverdueOrdersReq,
-  ): Promise<OverdueOrderResDto[]> {
+  ): Promise<OverdueOrderRes[]> {
     const statuses = query.statuses?.length
       ? query.statuses
       : [...IN_PRODUCTION_STATUSES];
@@ -161,14 +169,12 @@ export class OrdersSummaryService {
       .orderBy(asc(orders.dueDate), asc(orders.code))
       .limit(limitOf(query));
 
-    return plainToInstance(OverdueOrderResDto, overdueOrders, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(overdueOrderResSchema).parse(overdueOrders);
   }
 
   async getOrderProgress(
     query: GetOrderProgressReq,
-  ): Promise<OrderProgressResDto[]> {
+  ): Promise<OrderProgressRes[]> {
     const jobCount = sql<number>`count(${productionJobs.id})::int`;
     const completedJobCount = sql<number>`(count(${productionJobs.id}) FILTER (WHERE ${eq(productionJobs.status, ProductionJobStatus.COMPLETED)}))::int`;
 
@@ -200,9 +206,7 @@ export class OrdersSummaryService {
       .orderBy(asc(orders.dueDate), asc(orders.code))
       .limit(limitOf(query));
 
-    return plainToInstance(OrderProgressResDto, progresses, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(orderProgressResSchema).parse(progresses);
   }
 
   private buildOrderFilters(input: OrderFilterInput): SQL | undefined {
@@ -232,7 +236,7 @@ export class OrdersSummaryService {
     groupBy: OrderValueGroupBy,
     scope: ValueSummaryScope,
     query: GetOrderValueSummaryReq,
-  ): Promise<OrderValueSummaryResDto[]> {
+  ): Promise<OrderValueSummaryRes[]> {
     switch (groupBy) {
       case OrderValueGroupBy.MONTH:
         return this.groupByMonth(scope);
@@ -247,7 +251,7 @@ export class OrdersSummaryService {
 
   private groupByMonth(
     scope: ValueSummaryScope,
-  ): Promise<OrderValueSummaryResDto[]> {
+  ): Promise<OrderValueSummaryRes[]> {
     const month = sql<string>`to_char(date_trunc('month', ${orders.orderDate}), 'YYYY-MM-DD')`;
 
     return this.db
@@ -260,7 +264,7 @@ export class OrdersSummaryService {
 
   private groupByStatus(
     scope: ValueSummaryScope,
-  ): Promise<OrderValueSummaryResDto[]> {
+  ): Promise<OrderValueSummaryRes[]> {
     return this.db
       .select({ status: orders.status, ...VALUE_AGGREGATES })
       .from(orders)
@@ -272,7 +276,7 @@ export class OrdersSummaryService {
   // Đơn chưa có người phụ trách không vào nhóm nào
   private groupBySalesperson(
     scope: ValueSummaryScope,
-  ): Promise<OrderValueSummaryResDto[]> {
+  ): Promise<OrderValueSummaryRes[]> {
     return this.db
       .select({ salespersonName: users.fullName, ...VALUE_AGGREGATES })
       .from(orders)
@@ -286,7 +290,7 @@ export class OrdersSummaryService {
   private groupByPartner(
     scope: ValueSummaryScope,
     query: GetOrderValueSummaryReq,
-  ): Promise<OrderValueSummaryResDto[]> {
+  ): Promise<OrderValueSummaryRes[]> {
     // Lọc theo tổng giá trị đơn của khách trong kỳ, kể cả khi đang xếp theo số đơn
     const partnerTotal = sql`sum(${ORDER_TOTAL_VND})`;
 

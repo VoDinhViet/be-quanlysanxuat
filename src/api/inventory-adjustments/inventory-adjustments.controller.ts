@@ -23,13 +23,13 @@ import {
   getInventoryAdjustmentsReqSchema,
   type GetInventoryAdjustmentsReq,
 } from './schemas/get-inventory-adjustments.req.schema.js';
-import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto.js';
-import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto.js';
 import {
   updateInventoryAdjustmentReqSchema,
   type UpdateInventoryAdjustmentReq,
 } from './schemas/update-inventory-adjustment.req.schema.js';
 import { InventoryAdjustmentsService } from './inventory-adjustments.service.js';
+import type { InventoryAdjustmentRes } from './schemas/inventory-adjustment.res.schema.js';
+import type { PageInventoryAdjustmentRes } from './schemas/page-inventory-adjustment.res.schema.js';
 
 @Controller('inventory-adjustments')
 export class InventoryAdjustmentsController {
@@ -46,7 +46,7 @@ export class InventoryAdjustmentsController {
   getInventoryAdjustments(
     @Query({ schema: getInventoryAdjustmentsReqSchema })
     query: GetInventoryAdjustmentsReq,
-  ): Promise<OffsetPaginatedDto<PageInventoryAdjustmentResDto>> {
+  ): Promise<OffsetPaginatedDto<PageInventoryAdjustmentRes>> {
     return this.inventoryAdjustmentsService.getInventoryAdjustments(query);
   }
 
@@ -55,7 +55,7 @@ export class InventoryAdjustmentsController {
   @ApiAuth({ summary: 'Get inventory adjustment detail' })
   getInventoryAdjustment(
     @UUIDParam('adjustmentId') adjustmentId: string,
-  ): Promise<InventoryAdjustmentResDto> {
+  ): Promise<InventoryAdjustmentRes> {
     return this.inventoryAdjustmentsService.getInventoryAdjustment(
       adjustmentId,
     );

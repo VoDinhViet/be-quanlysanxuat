@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
@@ -12,15 +11,17 @@ import {
   StockRankingOrder,
   type GetStockRankingReq,
 } from './schemas/get-stock-ranking.req.schema.js';
-import { StockRankingResDto } from './dto/stock-ranking.res.dto.js';
+import { z } from 'zod';
+import {
+  stockRankingResSchema,
+  type StockRankingRes,
+} from './schemas/stock-ranking.res.schema.js';
 
 @Injectable()
 export class InventorySummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async getStockRanking(
-    query: GetStockRankingReq,
-  ): Promise<StockRankingResDto[]> {
+  async getStockRanking(query: GetStockRankingReq): Promise<StockRankingRes[]> {
     const rankedBalances = await this.db
       .select({
         id: items.id,
@@ -35,9 +36,7 @@ export class InventorySummaryService {
       .orderBy(this.quantityOrder(query), asc(items.code))
       .limit(limitOf(query));
 
-    return plainToInstance(StockRankingResDto, rankedBalances, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(stockRankingResSchema).parse(rankedBalances);
   }
 
   private stockRankingConditions(query: GetStockRankingReq): SQL[] {
