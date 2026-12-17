@@ -20,7 +20,7 @@ import {
   getUnitsReqSchema,
   type GetUnitsReq,
 } from './schemas/get-units.req.schema.js';
-import { UnitResDto } from './dto/unit.res.dto.js';
+import type { UnitRes } from './schemas/unit.res.schema.js';
 import {
   updateUnitReqSchema,
   type UpdateUnitReq,
@@ -35,13 +35,13 @@ export class UnitsController {
   @ApiAuth({ summary: 'List units' })
   getUnits(
     @Query({ schema: getUnitsReqSchema }) query: GetUnitsReq,
-  ): Promise<UnitResDto[]> {
+  ): Promise<UnitRes[]> {
     return this.unitsService.getUnits(query);
   }
 
   @Get(':unitId')
   @ApiAuth({ summary: 'Get unit detail' })
-  getUnit(@UUIDParam('unitId') unitId: string): Promise<UnitResDto> {
+  getUnit(@UUIDParam('unitId') unitId: string): Promise<UnitRes> {
     return this.unitsService.getUnit(unitId);
   }
 

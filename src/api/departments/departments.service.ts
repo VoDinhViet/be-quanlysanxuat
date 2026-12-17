@@ -1,7 +1,6 @@
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
 import { getOffset } from '../../common/schemas/page-options.schema.js';
@@ -13,9 +12,13 @@ import type { Database } from '../../database/database.type.js';
 import { departments, positions, users } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { CreateDepartmentReq } from './schemas/create-department.req.schema.js';
-import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto.js';
 import type { GetDepartmentsReq } from './schemas/get-departments.req.schema.js';
 import type { UpdateDepartmentReq } from './schemas/update-department.req.schema.js';
+import { z } from 'zod';
+import {
+  departmentWithCountsResSchema,
+  type DepartmentWithCountsRes,
+} from './schemas/department-with-counts.res.schema.js';
 
 @Injectable()
 export class DepartmentsService {
@@ -66,7 +69,7 @@ export class DepartmentsService {
 
   async getDepartments(
     query: GetDepartmentsReq,
-  ): Promise<OffsetPaginatedDto<DepartmentWithCountsResDto>> {
+  ): Promise<OffsetPaginatedDto<DepartmentWithCountsRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       keyword
@@ -90,16 +93,12 @@ export class DepartmentsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(DepartmentWithCountsResDto, listedDepartments, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(departmentWithCountsResSchema).parse(listedDepartments),
       new OffsetPaginationDto(total, query),
     );
   }
 
-  async getDepartment(
-    departmentId: string,
-  ): Promise<DepartmentWithCountsResDto> {
+  async getDepartment(departmentId: string): Promise<DepartmentWithCountsRes> {
     const [department] = await this.departmentsWithCounts().where(
       eq(departments.id, departmentId),
     );
@@ -108,9 +107,7 @@ export class DepartmentsService {
       throw new AppException(ErrorCode.E014, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(DepartmentWithCountsResDto, department, {
-      excludeExtraneousValues: true,
-    });
+    return departmentWithCountsResSchema.parse(department);
   }
 
   async createDepartment(body: CreateDepartmentReq): Promise<void> {

@@ -1,8 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
+import { z } from 'zod';
 
 import { hasFields } from '../../common/utils/object.js';
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
@@ -18,14 +18,14 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import type { CreateUnitReq } from './schemas/create-unit.req.schema.js';
 import type { GetUnitsReq } from './schemas/get-units.req.schema.js';
-import { UnitResDto } from './dto/unit.res.dto.js';
+import { unitResSchema, type UnitRes } from './schemas/unit.res.schema.js';
 import type { UpdateUnitReq } from './schemas/update-unit.req.schema.js';
 
 @Injectable()
 export class UnitsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async getUnits(query: GetUnitsReq): Promise<UnitResDto[]> {
+  async getUnits(query: GetUnitsReq): Promise<UnitRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const foundUnits = await this.db.query.units.findMany({
@@ -44,12 +44,10 @@ export class UnitsService {
       orderBy: { name: 'asc' },
     });
 
-    return plainToInstance(UnitResDto, foundUnits, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(unitResSchema).parse(foundUnits);
   }
 
-  async getUnit(unitId: string): Promise<UnitResDto> {
+  async getUnit(unitId: string): Promise<UnitRes> {
     const unit = await this.db.query.units.findFirst({
       where: { id: unitId },
     });
@@ -58,9 +56,7 @@ export class UnitsService {
       throw new AppException(ErrorCode.E011, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(UnitResDto, unit, {
-      excludeExtraneousValues: true,
-    });
+    return unitResSchema.parse(unit);
   }
 
   async createUnit(body: CreateUnitReq): Promise<void> {

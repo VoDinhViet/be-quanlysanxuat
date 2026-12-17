@@ -1,7 +1,6 @@
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
 import { getOffset } from '../../common/schemas/page-options.schema.js';
@@ -13,9 +12,13 @@ import type { Database } from '../../database/database.type.js';
 import { departments, positions, users } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { CreatePositionReq } from './schemas/create-position.req.schema.js';
-import { PositionResDto } from './dto/position.res.dto.js';
 import type { GetPositionsReq } from './schemas/get-positions.req.schema.js';
 import type { UpdatePositionReq } from './schemas/update-position.req.schema.js';
+import { z } from 'zod';
+import {
+  positionResSchema,
+  type PositionRes,
+} from './schemas/position.res.schema.js';
 
 @Injectable()
 export class PositionsService {
@@ -33,7 +36,7 @@ export class PositionsService {
 
   async getPositions(
     query: GetPositionsReq,
-  ): Promise<OffsetPaginatedDto<PositionResDto>> {
+  ): Promise<OffsetPaginatedDto<PositionRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       keyword
@@ -69,9 +72,7 @@ export class PositionsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PositionResDto, listedPositions, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(positionResSchema).parse(listedPositions),
       new OffsetPaginationDto(total, query),
     );
   }

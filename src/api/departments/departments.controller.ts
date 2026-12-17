@@ -18,7 +18,6 @@ import {
   createDepartmentReqSchema,
   type CreateDepartmentReq,
 } from './schemas/create-department.req.schema.js';
-import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto.js';
 import {
   getDepartmentsReqSchema,
   type GetDepartmentsReq,
@@ -27,6 +26,7 @@ import {
   updateDepartmentReqSchema,
   type UpdateDepartmentReq,
 } from './schemas/update-department.req.schema.js';
+import type { DepartmentWithCountsRes } from './schemas/department-with-counts.res.schema.js';
 
 @Controller('departments')
 export class DepartmentsController {
@@ -36,7 +36,7 @@ export class DepartmentsController {
   @ApiAuth({ summary: 'List departments' })
   getDepartments(
     @Query({ schema: getDepartmentsReqSchema }) query: GetDepartmentsReq,
-  ): Promise<OffsetPaginatedDto<DepartmentWithCountsResDto>> {
+  ): Promise<OffsetPaginatedDto<DepartmentWithCountsRes>> {
     return this.departmentsService.getDepartments(query);
   }
 
@@ -44,7 +44,7 @@ export class DepartmentsController {
   @ApiAuth({ summary: 'Get department detail' })
   getDepartment(
     @UUIDParam('departmentId') departmentId: string,
-  ): Promise<DepartmentWithCountsResDto> {
+  ): Promise<DepartmentWithCountsRes> {
     return this.departmentsService.getDepartment(departmentId);
   }
 

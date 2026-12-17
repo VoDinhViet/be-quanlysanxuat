@@ -21,12 +21,12 @@ import {
   getPositionsReqSchema,
   type GetPositionsReq,
 } from './schemas/get-positions.req.schema.js';
-import { PositionResDto } from './dto/position.res.dto.js';
 import {
   updatePositionReqSchema,
   type UpdatePositionReq,
 } from './schemas/update-position.req.schema.js';
 import { PositionsService } from './positions.service.js';
+import type { PositionRes } from './schemas/position.res.schema.js';
 
 @Controller('positions')
 export class PositionsController {
@@ -36,7 +36,7 @@ export class PositionsController {
   @ApiAuth({ summary: 'List positions' })
   getPositions(
     @Query({ schema: getPositionsReqSchema }) query: GetPositionsReq,
-  ): Promise<OffsetPaginatedDto<PositionResDto>> {
+  ): Promise<OffsetPaginatedDto<PositionRes>> {
     return this.positionsService.getPositions(query);
   }
 
