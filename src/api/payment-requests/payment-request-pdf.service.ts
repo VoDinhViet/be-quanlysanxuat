@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 
 import { formatDecimal } from '../../common/utils/decimal.js';
 import { vnZone } from '../../common/utils/time.js';
-import { formatVndInWords } from '../../common/utils/vnd.js';
+import { amountToWords } from '../../common/utils/amount-to-words.js';
 import type { Database } from '../../database/database.type.js';
 import { Currency } from '../../database/schemas/index.js';
 import {
@@ -115,10 +115,7 @@ export class PaymentRequestPdfService {
       extra_cost: formatDecimal(paymentRequest.extraCost),
       extra_cost_note: paymentRequest.extraCostNote ?? '',
       requested_amount: formatDecimal(paymentRequest.requestedAmount),
-      // Đọc số bằng chữ chỉ có cho tiền đồng.
-      amount_in_words: isVnd
-        ? formatVndInWords(paymentRequest.requestedAmount)
-        : '',
+      amount_in_words: amountToWords(paymentRequest.requestedAmount, currency),
       creator_name: createdBy?.fullName ?? '',
       creator_date: formatDate(paymentRequest.createdAt),
     };

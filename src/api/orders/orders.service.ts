@@ -38,7 +38,7 @@ import {
   vnZone,
 } from '../../common/utils/time.js';
 import { formatDecimal, moneyDecimals } from '../../common/utils/decimal.js';
-import { formatVndInWords } from '../../common/utils/vnd.js';
+import { amountToWords } from '../../common/utils/amount-to-words.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { ORDER_PAYMENT_TERM_LABELS } from '../../constants/payment-term.constant.js';
 import {
@@ -707,7 +707,7 @@ export class OrdersService {
       subtotal: formatDecimal(subtotal),
       vat_amount: formatDecimal(vatAmount),
       grand_total: formatDecimal(grandTotal),
-      amount_in_words: formatVndInWords(grandTotal),
+      amount_in_words: amountToWords(grandTotal, Currency.VND),
       creator_name: preparer?.fullName ?? '',
       creator_date: format(new Date(), 'dd/MM/yyyy', { in: vnZone }),
       orders: templateOrders,

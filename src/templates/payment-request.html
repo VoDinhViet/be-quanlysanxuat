@@ -293,6 +293,22 @@
       margin-left: 0;
     }
 
+    /* Giá trị có thể dài (tên NCC, chủ tài khoản, địa chỉ): xuống dòng thay vì bị cắt, bỏ dòng chấm. */
+    .meta-item-val-wrap {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .meta-item-val-wrap::after {
+      content: none;
+    }
+
+    .meta-row-item:has(> .meta-item-val-wrap) {
+      height: auto;
+      min-height: 22px;
+      align-items: flex-start;
+    }
+
     /* =========================================================
        4. BẢNG DỮ LIỆU & CHÂN BẢNG TÍNH TIỀN LIỀN KHỐI (TFOOT)
        ========================================================= */
@@ -300,7 +316,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 8.5pt;
-      table-layout: fixed;
+      table-layout: auto;
       border: 1px solid var(--navy);
     }
 
@@ -724,11 +740,11 @@
         <div class="meta-flat-grid meta-grid-3">
           <div class="meta-row-item meta-row-full">
             <span class="meta-item-lbl">Tên nhà cung cấp:</span>
-            <div class="meta-item-val font-semibold">{{supplier_name}}</div>
+            <div class="meta-item-val font-semibold meta-item-val-wrap">{{supplier_name}}</div>
           </div>
           <div class="meta-row-item meta-row-full">
             <span class="meta-item-lbl">Địa chỉ:</span>
-            <div class="meta-item-val">{{supplier_address}}</div>
+            <div class="meta-item-val meta-item-val-wrap">{{supplier_address}}</div>
           </div>
 
           <div class="meta-row-item">
@@ -745,7 +761,7 @@
           </div>
           <div class="meta-row-item meta-row-full">
             <span class="meta-item-lbl">Email:</span>
-            <div class="meta-item-val">{{supplier_email}}</div>
+            <div class="meta-item-val meta-item-val-wrap">{{supplier_email}}</div>
           </div>
           <div class="meta-row-item">
             <span class="meta-item-lbl">Số tài khoản:</span>
@@ -753,11 +769,11 @@
           </div>
           <div class="meta-row-item meta-row-wide">
             <span class="meta-item-lbl">Chủ tài khoản:</span>
-            <div class="meta-item-val">{{bank_account_holder}}</div>
+            <div class="meta-item-val meta-item-val-wrap">{{bank_account_holder}}</div>
           </div>
           <div class="meta-row-item meta-row-full">
             <span class="meta-item-lbl">Ngân hàng:</span>
-            <div class="meta-item-val">{{bank_name}}</div>
+            <div class="meta-item-val meta-item-val-wrap">{{bank_name}}</div>
           </div>
         </div>
 
@@ -774,7 +790,7 @@
               <th style="width: 66px;">Đơn giá ({{currency_unit}})</th>
               <th style="width: 78px;">Thành tiền ({{currency_unit}})</th>
               <th style="width: 28px;">VAT %</th>
-              <th style="width: 68px;">Tiền VAT</th>
+              <th style="width: 68px;">Tiền VAT ({{currency_unit}})</th>
               <th style="width: 80px;">Sau thuế ({{currency_unit}})</th>
             </tr>
           </thead>
@@ -798,11 +814,9 @@
           <tfoot>
             <tr class="tfoot-calc-row">
               <td colspan="6" rowspan="7" class="tfoot-notes-cell" style="vertical-align: top;">
-                {{#if amount_in_words}}
                 <div class="tfoot-terms-line">
                   <span class="tfoot-words-lbl">Bằng chữ:</span><span class="tfoot-words-val">{{amount_in_words}}</span>
                 </div>
-                {{/if}}
                 {{#if exchange_rate_label}}
                 <div class="tfoot-terms-line">
                   <span class="tfoot-words-lbl">Tỷ giá:</span>{{exchange_rate_label}}
