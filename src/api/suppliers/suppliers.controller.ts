@@ -18,15 +18,30 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CreateSupplierReqDto } from './dto/create-supplier.req.dto.js';
-import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto.js';
-import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto.js';
-import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto.js';
+import {
+  type CreateSupplierReq,
+  createSupplierReqSchema,
+} from './schemas/create-supplier.req.schema.js';
+import {
+  type ExportSuppliersReq,
+  exportSuppliersReqSchema,
+} from './schemas/export-suppliers.req.schema.js';
+import {
+  type GetSupplierOptionsReq,
+  getSupplierOptionsReqSchema,
+} from './schemas/get-supplier-options.req.schema.js';
+import {
+  type GetSuppliersReq,
+  getSuppliersReqSchema,
+} from './schemas/get-suppliers.req.schema.js';
 import { PageSupplierResDto } from './dto/page-supplier.res.dto.js';
 import { SupplierRefResDto } from './dto/supplier-ref.res.dto.js';
 import { SupplierResDto } from './dto/supplier.res.dto.js';
 import { SupplierStatsResDto } from './dto/supplier-stats.res.dto.js';
-import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto.js';
+import {
+  type UpdateSupplierReq,
+  updateSupplierReqSchema,
+} from './schemas/update-supplier.req.schema.js';
 import { SuppliersService } from './suppliers.service.js';
 
 @ApiTags('Suppliers')
@@ -42,9 +57,10 @@ export class SuppliersController {
     isPaginated: true,
   })
   getSuppliers(
-    @Query() reqDto: GetSuppliersReqDto,
+    @Query({ schema: getSuppliersReqSchema })
+    query: GetSuppliersReq,
   ): Promise<OffsetPaginatedDto<PageSupplierResDto>> {
-    return this.suppliersService.getSuppliers(reqDto);
+    return this.suppliersService.getSuppliers(query);
   }
 
   // Khai trước ':supplierId' để 'export', 'options' và 'stats' không bị bắt nhầm thành id.
@@ -56,9 +72,10 @@ export class SuppliersController {
     fileType: XLSX_MIME,
   })
   exportSuppliers(
-    @Query() reqDto: ExportSuppliersReqDto,
+    @Query({ schema: exportSuppliersReqSchema })
+    query: ExportSuppliersReq,
   ): Promise<StreamableFile> {
-    return this.suppliersService.exportSuppliers(reqDto);
+    return this.suppliersService.exportSuppliers(query);
   }
 
   @Get('options')
@@ -69,9 +86,10 @@ export class SuppliersController {
     isArray: true,
   })
   getSupplierOptions(
-    @Query() reqDto: GetSupplierOptionsReqDto,
+    @Query({ schema: getSupplierOptionsReqSchema })
+    query: GetSupplierOptionsReq,
   ): Promise<SupplierRefResDto[]> {
-    return this.suppliersService.getSupplierOptions(reqDto);
+    return this.suppliersService.getSupplierOptions(query);
   }
 
   @Get('stats')
@@ -103,10 +121,11 @@ export class SuppliersController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createSupplier(
-    @Body() reqDto: CreateSupplierReqDto,
+    @Body({ schema: createSupplierReqSchema })
+    body: CreateSupplierReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.suppliersService.createSupplier(reqDto, payload.userId);
+    return this.suppliersService.createSupplier(body, payload.userId);
   }
 
   @Patch(':supplierId')
@@ -117,9 +136,10 @@ export class SuppliersController {
   })
   updateSupplier(
     @UUIDParam('supplierId') supplierId: string,
-    @Body() reqDto: UpdateSupplierReqDto,
+    @Body({ schema: updateSupplierReqSchema })
+    body: UpdateSupplierReq,
   ): Promise<void> {
-    return this.suppliersService.updateSupplier(supplierId, reqDto);
+    return this.suppliersService.updateSupplier(supplierId, body);
   }
 
   @Delete(':supplierId')

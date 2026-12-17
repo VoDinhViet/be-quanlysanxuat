@@ -16,6 +16,7 @@ import {
   ItemStatus,
   ItemType,
 } from '../../database/schemas/index.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
@@ -168,7 +169,7 @@ describe('ItemsService', () => {
       const page = await service.getItems({
         limit: 20,
         page: 2,
-        offset: 20,
+        order: OrderBy.ASC,
       });
 
       expect(page.pagination).toMatchObject({
@@ -192,7 +193,11 @@ describe('ItemsService', () => {
     });
 
     it('passes the page window to the query', async () => {
-      await service.getItems({ limit: 20, page: 2, offset: 20 });
+      await service.getItems({
+        limit: 20,
+        page: 2,
+        order: OrderBy.ASC,
+      });
 
       expect(mockDb.query.items.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ limit: 20, offset: 20 }),
@@ -211,7 +216,7 @@ describe('ItemsService', () => {
       const page = await service.getItems({
         limit: 20,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
         withOnHand: true,
       });
 

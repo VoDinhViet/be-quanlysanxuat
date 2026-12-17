@@ -1,95 +1,87 @@
+import { z } from 'zod';
+
 import {
   SupplierStatus,
   SupplierType,
 } from '../../../database/schemas/index.js';
-import {
-  ClassFieldOptional,
-  EmailFieldOptional,
-  EnumFieldOptional,
-  NumberFieldOptional,
-  PhoneFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
-import { SupplierPaymentReqDto } from './supplier-payment.req.dto.js';
-import { SupplierRepresentativeReqDto } from './supplier-representative.req.dto.js';
+import { supplierPaymentReqSchema } from './supplier-payment.req.schema.js';
+import { supplierRepresentativeReqSchema } from './supplier-representative.req.schema.js';
 
-export class UpdateSupplierReqDto {
-  @StringFieldOptional({ description: 'Supplier name', maxLength: 255 })
-  name?: string;
+export const updateSupplierReqSchema = z.object({
+  name: z.string().trim().min(1).max(255).optional().describe('Supplier name'),
+  supplierGroupId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe('Supplier group id (Nhóm NCC)'),
+  type: z.enum(SupplierType).optional(),
+  taxCode: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .nullable()
+    .optional()
+    .describe('Tax code (Mã số thuế)'),
+  phoneNumber: z
+    .string()
+    .trim()
+    .min(1)
+    .max(30)
+    .regex(
+      /^\+?\d{8,15}$/,
+      'Số điện thoại không hợp lệ — chỉ nhận chữ số (có thể có dấu "+" ở đầu), 8-15 chữ số.',
+    )
+    .nullable()
+    .optional()
+    .describe('Phone number'),
+  address: z.string().trim().min(1).max(500).optional().describe('Address'),
+  code: z.string().trim().min(1).max(50).optional().describe('Supplier code'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email())
+    .nullable()
+    .optional()
+    .describe('Email'),
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .optional()
+    .describe('Note'),
+  logoFileId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe('Logo file id (from POST /files?type=SUPPLIER_LOGO)'),
+  countryId: z.uuid().nullable().optional().describe('Country id'),
+  payment: supplierPaymentReqSchema.optional(),
+  rating: z
+    .number()
+    .int()
+    .min(0)
+    .max(5)
+    .nullable()
+    .optional()
+    .describe('Rating (0-5)'),
+  status: z.enum(SupplierStatus).optional(),
+  internalNote: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .optional()
+    .describe('Internal note (not visible to the supplier)'),
+  fileIds: z
+    .array(z.uuid())
+    .optional()
+    .describe('File ids (from POST /files?type=SUPPLIER_DOCUMENT)'),
+  representatives: z.array(supplierRepresentativeReqSchema).optional(),
+});
 
-  @UUIDFieldOptional({
-    description: 'Supplier group id (Nhóm NCC)',
-    nullable: true,
-  })
-  supplierGroupId?: string | null;
-
-  @EnumFieldOptional(() => SupplierType)
-  type?: SupplierType;
-
-  @StringFieldOptional({
-    description: 'Tax code (Mã số thuế)',
-    nullable: true,
-    maxLength: 50,
-  })
-  taxCode?: string | null;
-
-  @PhoneFieldOptional({
-    description: 'Phone number',
-    nullable: true,
-    maxLength: 30,
-  })
-  phoneNumber?: string | null;
-
-  @StringFieldOptional({ description: 'Address', maxLength: 500 })
-  address?: string;
-
-  @StringFieldOptional({ description: 'Supplier code', maxLength: 50 })
-  code?: string;
-
-  @EmailFieldOptional({ description: 'Email', nullable: true })
-  email?: string | null;
-
-  @StringFieldOptional({ description: 'Note', nullable: true, maxLength: 1000 })
-  note?: string | null;
-
-  @UUIDFieldOptional({
-    nullable: true,
-    description: 'Logo file id (from POST /files?type=SUPPLIER_LOGO)',
-  })
-  logoFileId?: string | null;
-
-  @UUIDFieldOptional({ description: 'Country id', nullable: true })
-  countryId?: string | null;
-
-  @ClassFieldOptional(() => SupplierPaymentReqDto)
-  payment?: SupplierPaymentReqDto;
-
-  @NumberFieldOptional({
-    description: 'Rating (0-5)',
-    nullable: true,
-    min: 0,
-    max: 5,
-    int: true,
-  })
-  rating?: number | null;
-
-  @EnumFieldOptional(() => SupplierStatus)
-  status?: SupplierStatus;
-
-  @StringFieldOptional({
-    description: 'Internal note (not visible to the supplier)',
-    nullable: true,
-    maxLength: 1000,
-  })
-  internalNote?: string | null;
-
-  @UUIDFieldOptional({
-    each: true,
-    description: 'File ids (from POST /files?type=SUPPLIER_DOCUMENT)',
-  })
-  fileIds?: string[];
-
-  @ClassFieldOptional(() => SupplierRepresentativeReqDto, { each: true })
-  representatives?: SupplierRepresentativeReqDto[];
-}
+export type UpdateSupplierReq = z.infer<typeof updateSupplierReqSchema>;

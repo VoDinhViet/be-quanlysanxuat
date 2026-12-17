@@ -6,9 +6,18 @@ import { XLSX_MIME } from '../../common/utils/excel.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto.js';
-import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto.js';
-import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto.js';
+import {
+  type ExportInventoryProductsReq,
+  exportInventoryProductsReqSchema,
+} from './schemas/export-inventory-products.req.schema.js';
+import {
+  type GetInventoryProductsReq,
+  getInventoryProductsReqSchema,
+} from './schemas/get-inventory-products.req.schema.js';
+import {
+  type GetProductLedgerReq,
+  getProductLedgerReqSchema,
+} from './schemas/get-product-ledger.req.schema.js';
 import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
 import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto.js';
 import { InventoryProductsService } from './inventory-products.service.js';
@@ -28,9 +37,10 @@ export class InventoryProductsController {
     isPaginated: true,
   })
   getInventoryProducts(
-    @Query() reqDto: GetInventoryProductsReqDto,
+    @Query({ schema: getInventoryProductsReqSchema })
+    query: GetInventoryProductsReq,
   ): Promise<OffsetPaginatedDto<InventoryProductResDto>> {
-    return this.inventoryProductsService.getInventoryProducts(reqDto);
+    return this.inventoryProductsService.getInventoryProducts(query);
   }
 
   @Get('export')
@@ -41,9 +51,10 @@ export class InventoryProductsController {
     fileType: XLSX_MIME,
   })
   exportInventoryProducts(
-    @Query() reqDto: ExportInventoryProductsReqDto,
+    @Query({ schema: exportInventoryProductsReqSchema })
+    query: ExportInventoryProductsReq,
   ): Promise<StreamableFile> {
-    return this.inventoryProductsService.exportInventoryProducts(reqDto);
+    return this.inventoryProductsService.exportInventoryProducts(query);
   }
 
   @Get(':itemId/ledger')
@@ -56,8 +67,9 @@ export class InventoryProductsController {
   })
   getProductLedger(
     @UUIDParam('itemId') itemId: string,
-    @Query() reqDto: GetProductLedgerReqDto,
+    @Query({ schema: getProductLedgerReqSchema })
+    query: GetProductLedgerReq,
   ): Promise<OffsetPaginatedDto<ProductLedgerEntryResDto>> {
-    return this.inventoryProductsService.getProductLedger(itemId, reqDto);
+    return this.inventoryProductsService.getProductLedger(itemId, query);
   }
 }

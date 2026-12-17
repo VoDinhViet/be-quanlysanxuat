@@ -84,8 +84,8 @@ describe('ItemsService.exportItems', () => {
     service = moduleRef.get(ItemsService);
   });
 
-  const readWorkbook = async (reqDto: object) => {
-    const file = await service.exportItems(reqDto);
+  const readWorkbook = async (query: object) => {
+    const file = await service.exportItems(query);
     const chunks: Buffer[] = [];
     for await (const chunk of file.getStream()) {
       chunks.push(chunk as Buffer);

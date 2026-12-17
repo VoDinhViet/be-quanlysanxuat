@@ -1,24 +1,18 @@
-import {
-  DateFieldOptional,
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
+
 import { StockStatus } from '../../inventory/inventory.constant.js';
 
-export class ExportInventoryProductsReqDto {
-  @StringFieldOptional()
-  readonly q?: string;
+export const exportInventoryProductsReqSchema = z.object({
+  q: z.string().trim().min(1).optional(),
+  itemId: z.uuid().optional().describe('Filter theo đúng 1 item'),
+  status: z.enum(StockStatus).optional(),
+  asOfDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Xem tồn tại thời điểm 23:59 ngày này; bỏ trống = tồn hiện tại'),
+});
 
-  @UUIDFieldOptional({ description: 'Filter theo đúng 1 item' })
-  readonly itemId?: string;
-
-  @EnumFieldOptional(() => StockStatus)
-  readonly status?: StockStatus;
-
-  @DateFieldOptional({
-    description:
-      'Xem tồn tại thời điểm 23:59 ngày này; bỏ trống = tồn hiện tại',
-  })
-  readonly asOfDate?: Date;
-}
+export type ExportInventoryProductsReq = z.infer<
+  typeof exportInventoryProductsReqSchema
+>;

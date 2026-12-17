@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import {
   buildXlsxBuffer,
@@ -32,15 +33,15 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
-import { CreateSupplierReqDto } from './dto/create-supplier.req.dto.js';
-import { ExportSuppliersReqDto } from './dto/export-suppliers.req.dto.js';
-import { GetSupplierOptionsReqDto } from './dto/get-supplier-options.req.dto.js';
-import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto.js';
+import type { CreateSupplierReq } from './schemas/create-supplier.req.schema.js';
+import type { ExportSuppliersReq } from './schemas/export-suppliers.req.schema.js';
+import type { GetSupplierOptionsReq } from './schemas/get-supplier-options.req.schema.js';
+import type { GetSuppliersReq } from './schemas/get-suppliers.req.schema.js';
 import { PageSupplierResDto } from './dto/page-supplier.res.dto.js';
 import { SupplierRefResDto } from './dto/supplier-ref.res.dto.js';
 import { SupplierResDto } from './dto/supplier.res.dto.js';
 import { SupplierStatsResDto } from './dto/supplier-stats.res.dto.js';
-import { UpdateSupplierReqDto } from './dto/update-supplier.req.dto.js';
+import type { UpdateSupplierReq } from './schemas/update-supplier.req.schema.js';
 import { SUPPLIER_EXPORT_COLUMNS, SupplierExport } from './suppliers.export.js';
 
 @Injectable()
@@ -54,9 +55,9 @@ export class SuppliersService {
   ) {}
 
   async getSuppliers(
-    reqDto: GetSuppliersReqDto,
+    query: GetSuppliersReq,
   ): Promise<OffsetPaginatedDto<PageSupplierResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof suppliers) =>
       and(
         isNull(table.deletedAt),
@@ -74,18 +75,18 @@ export class SuppliersService {
               ),
             )
           : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.supplierGroupId
-          ? eq(table.supplierGroupId, reqDto.supplierGroupId)
+        query.status ? eq(table.status, query.status) : undefined,
+        query.supplierGroupId
+          ? eq(table.supplierGroupId, query.supplierGroupId)
           : undefined,
-        reqDto.countryId ? eq(table.countryId, reqDto.countryId) : undefined,
+        query.countryId ? eq(table.countryId, query.countryId) : undefined,
       );
 
     const [listedSuppliers, [{ total }]] = await Promise.all([
       this.db.query.suppliers.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
         with: {
           group: true,
@@ -107,14 +108,12 @@ export class SuppliersService {
       plainToInstance(PageSupplierResDto, listedSuppliers, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
-  async exportSuppliers(
-    reqDto: ExportSuppliersReqDto,
-  ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async exportSuppliers(query: ExportSuppliersReq): Promise<StreamableFile> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       isNull(suppliers.deletedAt),
       keyword
@@ -131,11 +130,11 @@ export class SuppliersService {
             ),
           )
         : undefined,
-      reqDto.status ? eq(suppliers.status, reqDto.status) : undefined,
-      reqDto.supplierGroupId
-        ? eq(suppliers.supplierGroupId, reqDto.supplierGroupId)
+      query.status ? eq(suppliers.status, query.status) : undefined,
+      query.supplierGroupId
+        ? eq(suppliers.supplierGroupId, query.supplierGroupId)
         : undefined,
-      reqDto.countryId ? eq(suppliers.countryId, reqDto.countryId) : undefined,
+      query.countryId ? eq(suppliers.countryId, query.countryId) : undefined,
     );
 
     const listedSuppliers = await this.db
@@ -203,9 +202,9 @@ export class SuppliersService {
   }
 
   async getSupplierOptions(
-    reqDto: GetSupplierOptionsReqDto,
+    query: GetSupplierOptionsReq,
   ): Promise<SupplierRefResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const matchedSuppliers = await this.db.query.suppliers.findMany({
       columns: { id: true, code: true, name: true },
@@ -281,25 +280,22 @@ export class SuppliersService {
     });
   }
 
-  async createSupplier(
-    reqDto: CreateSupplierReqDto,
-    userId: string,
-  ): Promise<void> {
-    await this.validateCodeUniqueness(reqDto.code);
-    if (reqDto.taxCode) {
-      await this.validateTaxCodeUniqueness(reqDto.taxCode);
+  async createSupplier(body: CreateSupplierReq, userId: string): Promise<void> {
+    await this.validateCodeUniqueness(body.code);
+    if (body.taxCode) {
+      await this.validateTaxCodeUniqueness(body.taxCode);
     }
-    if (reqDto.supplierGroupId) {
-      await this.ensureSupplierGroupExists(reqDto.supplierGroupId);
+    if (body.supplierGroupId) {
+      await this.ensureSupplierGroupExists(body.supplierGroupId);
     }
-    if (reqDto.countryId) {
-      await this.ensureCountryExists(reqDto.countryId);
+    if (body.countryId) {
+      await this.ensureCountryExists(body.countryId);
     }
-    await this.linkSuppliedFiles(reqDto);
+    await this.linkSuppliedFiles(body);
 
     // `payment` / `representatives` / `fileIds` nằm ở bảng riêng — tách ra để phần còn lại của DTO
     // ghi thẳng vào dòng `suppliers`.
-    const { payment, representatives, fileIds, ...supplierFields } = reqDto;
+    const { payment, representatives, fileIds, ...supplierFields } = body;
 
     await this.db.transaction(async (tx) => {
       const [supplier] = await tx
@@ -324,25 +320,25 @@ export class SuppliersService {
 
   async updateSupplier(
     supplierId: string,
-    reqDto: UpdateSupplierReqDto,
+    body: UpdateSupplierReq,
   ): Promise<void> {
     await this.ensureSupplierExists(supplierId);
 
-    if (reqDto.code) {
-      await this.validateCodeUniqueness(reqDto.code, supplierId);
+    if (body.code) {
+      await this.validateCodeUniqueness(body.code, supplierId);
     }
-    if (reqDto.taxCode) {
-      await this.validateTaxCodeUniqueness(reqDto.taxCode, supplierId);
+    if (body.taxCode) {
+      await this.validateTaxCodeUniqueness(body.taxCode, supplierId);
     }
-    if (reqDto.supplierGroupId) {
-      await this.ensureSupplierGroupExists(reqDto.supplierGroupId);
+    if (body.supplierGroupId) {
+      await this.ensureSupplierGroupExists(body.supplierGroupId);
     }
-    if (reqDto.countryId) {
-      await this.ensureCountryExists(reqDto.countryId);
+    if (body.countryId) {
+      await this.ensureCountryExists(body.countryId);
     }
-    await this.linkSuppliedFiles(reqDto);
+    await this.linkSuppliedFiles(body);
 
-    const { payment, representatives, fileIds, ...supplierFields } = reqDto;
+    const { payment, representatives, fileIds, ...supplierFields } = body;
 
     await this.db.transaction(async (tx) => {
       // `updated_at` do `$onUpdate` của cột tự cập nhật.
@@ -414,9 +410,9 @@ export class SuppliersService {
    * leaves them alone. Runs **before** the transaction on purpose — see `FilesService.linkFiles`.
    */
   private async linkSuppliedFiles(
-    reqDto: CreateSupplierReqDto | UpdateSupplierReqDto,
+    body: CreateSupplierReq | UpdateSupplierReq,
   ): Promise<void> {
-    const fileIds = [reqDto.logoFileId, ...(reqDto.fileIds ?? [])].filter(
+    const fileIds = [body.logoFileId, ...(body.fileIds ?? [])].filter(
       (id): id is string => Boolean(id),
     );
 
@@ -443,7 +439,7 @@ export class SuppliersService {
   private async replaceRepresentatives(
     tx: DbTransaction,
     supplierId: string,
-    representatives: CreateSupplierReqDto['representatives'],
+    representatives: CreateSupplierReq['representatives'],
   ): Promise<void> {
     await tx
       .delete(supplierRepresentatives)

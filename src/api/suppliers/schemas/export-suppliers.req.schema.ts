@@ -1,20 +1,12 @@
+import { z } from 'zod';
+
 import { SupplierStatus } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class ExportSuppliersReqDto {
-  @StringFieldOptional()
-  readonly q?: string;
+export const exportSuppliersReqSchema = z.object({
+  q: z.string().trim().min(1).optional(),
+  status: z.enum(SupplierStatus).optional(),
+  supplierGroupId: z.uuid().optional().describe('Filter by supplier group id'),
+  countryId: z.uuid().optional().describe('Filter by country id'),
+});
 
-  @EnumFieldOptional(() => SupplierStatus)
-  readonly status?: SupplierStatus;
-
-  @UUIDFieldOptional({ description: 'Filter by supplier group id' })
-  readonly supplierGroupId?: string;
-
-  @UUIDFieldOptional({ description: 'Filter by country id' })
-  readonly countryId?: string;
-}
+export type ExportSuppliersReq = z.infer<typeof exportSuppliersReqSchema>;

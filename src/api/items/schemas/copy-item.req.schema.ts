@@ -1,22 +1,29 @@
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CopyItemReqDto {
-  @StringFieldOptional({
-    description:
+export const copyItemReqSchema = z.object({
+  revision: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe(
       'FG: phiên bản của bản sao (bắt buộc) — mã giữ nguyên như bản gốc',
-    maxLength: 50,
-  })
-  readonly revision?: string;
+    ),
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe('SUPPLY: mã vật tư mới (bắt buộc)'),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .optional()
+    .describe('SUPPLY: tên vật tư mới — bỏ trống thì giữ tên bản gốc'),
+});
 
-  @StringFieldOptional({
-    description: 'SUPPLY: mã vật tư mới (bắt buộc)',
-    maxLength: 50,
-  })
-  readonly code?: string;
-
-  @StringFieldOptional({
-    description: 'SUPPLY: tên vật tư mới — bỏ trống thì giữ tên bản gốc',
-    maxLength: 255,
-  })
-  readonly name?: string;
-}
+export type CopyItemReq = z.infer<typeof copyItemReqSchema>;

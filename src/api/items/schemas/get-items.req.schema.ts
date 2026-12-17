@@ -1,32 +1,27 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import { ItemStatus, ItemType } from '../../../database/schemas/index.js';
-import {
-  BooleanFieldOptional,
-  EnumFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
-import { ToArrayFromCsv } from '../../../decorators/transform.decorators.js';
 
-export class GetItemsReqDto extends PageOptionsDto {
-  @ToArrayFromCsv()
-  @EnumFieldOptional(() => ItemType, { each: true })
-  readonly type?: ItemType[];
-
-  @UUIDFieldOptional({ description: 'Filter by business partner id' })
-  readonly partnerId?: string;
-
-  @UUIDFieldOptional({ description: 'Filter by supplier id (SUPPLY)' })
-  readonly supplierId?: string;
-
-  @UUIDFieldOptional({ description: 'Filter by item category id (SUPPLY)' })
-  readonly itemCategoryId?: string;
-
-  @EnumFieldOptional(() => ItemStatus)
-  readonly status?: ItemStatus;
-
-  @BooleanFieldOptional({
-    description:
+export const getItemsReqSchema = pageOptionsSchema.extend({
+  type: z
+    .string()
+    .transform((value) => value.split(','))
+    .pipe(z.array(z.enum(ItemType)))
+    .optional(),
+  partnerId: z.uuid().optional().describe('Filter by business partner id'),
+  supplierId: z.uuid().optional().describe('Filter by supplier id (SUPPLY)'),
+  itemCategoryId: z
+    .uuid()
+    .optional()
+    .describe('Filter by item category id (SUPPLY)'),
+  status: z.enum(ItemStatus).optional(),
+  withOnHand: z
+    .stringbool()
+    .optional()
+    .describe(
       'Kèm tồn thực tế hiện tại (gộp mọi kho) của từng vật tư ở field onHand — mặc định không tính',
-  })
-  readonly withOnHand?: boolean;
-}
+    ),
+});
+
+export type GetItemsReq = z.infer<typeof getItemsReqSchema>;

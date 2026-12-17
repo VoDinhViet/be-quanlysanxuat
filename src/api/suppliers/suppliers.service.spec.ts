@@ -1,7 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
-import { plainToInstance } from 'class-transformer';
 import { vi, type Mock } from 'vitest';
 
 import { EXPORT_ROW_LIMIT } from '../../common/utils/excel.js';
@@ -25,8 +24,8 @@ import {
   QueryMockArgs,
 } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
-import { CreateSupplierReqDto } from './dto/create-supplier.req.dto.js';
-import { GetSuppliersReqDto } from './dto/get-suppliers.req.dto.js';
+import type { CreateSupplierReq } from './schemas/create-supplier.req.schema.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { SuppliersService } from './suppliers.service.js';
 
 const supplierId = 'supplier-id';
@@ -56,7 +55,7 @@ const storedSupplier = {
   updatedAt: new Date('2026-01-01'),
 };
 
-const newSupplier: CreateSupplierReqDto = {
+const newSupplier: CreateSupplierReq = {
   code: 'NCC-01',
   name: 'Công ty A',
   type: SupplierType.COMPANY,
@@ -164,12 +163,9 @@ describe('SuppliersService', () => {
     it('turns page and limit into an offset and returns the total count', async () => {
       mockDb.query.suppliers.findMany.mockResolvedValue([storedSupplier]);
       mockDb.select = chainableMock([{ total: 41 }]);
-      const reqDto = plainToInstance(GetSuppliersReqDto, {
-        page: 3,
-        limit: 20,
-      });
+      const query = { page: 3, limit: 20, order: OrderBy.ASC };
 
-      const page = await service.getSuppliers(reqDto);
+      const page = await service.getSuppliers(query);
 
       const queryArgs = (
         mockDb.query.suppliers.findMany.mock.calls[0] as unknown[]
@@ -184,7 +180,7 @@ describe('SuppliersService', () => {
       mockDb.query.suppliers.findMany.mockResolvedValue([]);
       mockDb.select = chainableMock([{ total: 0 }]);
 
-      await service.getSuppliers(plainToInstance(GetSuppliersReqDto, {}));
+      await service.getSuppliers({ page: 1, limit: 10, order: OrderBy.ASC });
 
       const queryArgs = (
         mockDb.query.suppliers.findMany.mock.calls[0] as unknown[]

@@ -1,14 +1,16 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import { PartnerStatus } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class GetBusinessPartnersReqDto extends PageOptionsDto {
-  @EnumFieldOptional(() => PartnerStatus)
-  readonly status?: PartnerStatus;
+export const getBusinessPartnersReqSchema = pageOptionsSchema.extend({
+  status: z.enum(PartnerStatus).optional(),
+  partnerGroupId: z
+    .uuid()
+    .optional()
+    .describe('Filter by business partner group id'),
+});
 
-  @UUIDFieldOptional({ description: 'Filter by business partner group id' })
-  readonly partnerGroupId?: string;
-}
+export type GetBusinessPartnersReq = z.infer<
+  typeof getBusinessPartnersReqSchema
+>;

@@ -15,6 +15,8 @@ import {
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import {
   buildXlsxBuffer,
   ensureExportWithinLimit,
@@ -48,9 +50,9 @@ import {
   stockStatusCondition,
 } from '../inventory/inventory.query.js';
 import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query.js';
-import { ExportInventoryProductsReqDto } from './dto/export-inventory-products.req.dto.js';
-import { GetInventoryProductsReqDto } from './dto/get-inventory-products.req.dto.js';
-import { GetProductLedgerReqDto } from './dto/get-product-ledger.req.dto.js';
+import type { ExportInventoryProductsReq } from './schemas/export-inventory-products.req.schema.js';
+import type { GetInventoryProductsReq } from './schemas/get-inventory-products.req.schema.js';
+import type { GetProductLedgerReq } from './schemas/get-product-ledger.req.schema.js';
 import { InventoryProductResDto } from './dto/inventory-product.res.dto.js';
 import { ProductLedgerEntryResDto } from './dto/product-ledger-entry.res.dto.js';
 import { INVENTORY_PRODUCT_EXPORT_COLUMNS } from './inventory-products.export.js';
@@ -69,12 +71,12 @@ export class InventoryProductsService {
    * tra tồn riêng: filter `status` là giá trị tính nên toàn bộ join + tính toán phải nằm trong một
    * `.select()` duy nhất. */
   async getInventoryProducts(
-    reqDto: GetInventoryProductsReqDto,
+    query: GetInventoryProductsReq,
   ): Promise<OffsetPaginatedDto<InventoryProductResDto>> {
-    const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
+    const stock = balanceByItemSubquery(this.db, query.asOfDate);
     const openOrderDemand = openOrderDemandByItemSubquery(this.db);
     const outboundHeld = outboundHeldQuantityByItemSubquery(this.db);
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const onHandSql = () => sql<number>`coalesce(${stock.onHand}, 0)`;
     const reservedSql = () =>
@@ -88,7 +90,7 @@ export class InventoryProductsService {
       isNull(items.deletedAt),
       eq(items.status, ItemStatus.ACTIVE),
       eq(items.type, ItemType.FG),
-      reqDto.itemId ? eq(items.id, reqDto.itemId) : undefined,
+      query.itemId ? eq(items.id, query.itemId) : undefined,
       keyword
         ? or(
             unaccentILike(items.code, keyword),
@@ -96,8 +98,8 @@ export class InventoryProductsService {
             unaccentILike(items.name, keyword),
           )
         : undefined,
-      reqDto.status
-        ? stockStatusCondition(availableSql, reqDto.status)
+      query.status
+        ? stockStatusCondition(availableSql, query.status)
         : undefined,
     );
 
@@ -123,8 +125,8 @@ export class InventoryProductsService {
         .leftJoin(outboundHeld, eq(outboundHeld.itemId, items.id))
         .where(where)
         .orderBy(asc(items.code))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(items)
@@ -138,19 +140,20 @@ export class InventoryProductsService {
       plainToInstance(InventoryProductResDto, products, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Lấy số liệu qua `getInventoryProducts` để file khớp màn hình. */
   async exportInventoryProducts(
-    reqDto: ExportInventoryProductsReqDto,
+    query: ExportInventoryProductsReq,
   ): Promise<StreamableFile> {
-    const { data: products } = await this.getInventoryProducts(
-      Object.assign(new GetInventoryProductsReqDto(), reqDto, {
-        limit: EXPORT_ROW_LIMIT + 1,
-      }),
-    );
+    const { data: products } = await this.getInventoryProducts({
+      ...query,
+      page: 1,
+      limit: EXPORT_ROW_LIMIT + 1,
+      order: OrderBy.ASC,
+    });
     ensureExportWithinLimit(products.length);
 
     const buffer = await buildXlsxBuffer(
@@ -169,7 +172,7 @@ export class InventoryProductsService {
    * dịch (`docs/CODEMAPS/inventory.md`). */
   async getProductLedger(
     itemId: string,
-    reqDto: GetProductLedgerReqDto,
+    query: GetProductLedgerReq,
   ): Promise<OffsetPaginatedDto<ProductLedgerEntryResDto>> {
     await this.ensureFinishedGoodExists(itemId);
 
@@ -225,8 +228,8 @@ export class InventoryProductsService {
         .where(
           productLedgerDateRangeCondition(
             ledger.transactionDate,
-            reqDto.startDate,
-            reqDto.endDate,
+            query.startDate,
+            query.endDate,
           ),
         )
         .orderBy(
@@ -234,8 +237,8 @@ export class InventoryProductsService {
           desc(ledger.createdAt),
           desc(ledger.id),
         )
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       // Đếm thẳng trên `inventory_transactions` cùng điều kiện, không qua `ledger` (khỏi chạy window
       // function chỉ để đếm).
       this.db
@@ -246,8 +249,8 @@ export class InventoryProductsService {
             eq(inventoryTransactions.itemId, itemId),
             productLedgerDateRangeCondition(
               inventoryTransactions.transactionDate,
-              reqDto.startDate,
-              reqDto.endDate,
+              query.startDate,
+              query.endDate,
             ),
           ),
         ),
@@ -257,7 +260,7 @@ export class InventoryProductsService {
       plainToInstance(ProductLedgerEntryResDto, ledgerEntries, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 

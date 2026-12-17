@@ -7,6 +7,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { BomType } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -54,7 +55,7 @@ describe('ItemsService.getItemIssues', () => {
       .mockReturnValueOnce(chainable(materialRows));
   };
 
-  const page = { limit: 20, page: 1, offset: 0 } as never;
+  const page = { limit: 20, page: 1, order: OrderBy.ASC };
 
   beforeEach(async () => {
     mockDb = {
@@ -199,7 +200,7 @@ describe('ItemsService.getItemIssues', () => {
     const issues = await service.getItemIssues(itemId, {
       limit: 2,
       page: 2,
-      offset: 2,
+      order: OrderBy.ASC,
     });
 
     expect(issues.data.map((issue) => issue.code)).toEqual(['C']);

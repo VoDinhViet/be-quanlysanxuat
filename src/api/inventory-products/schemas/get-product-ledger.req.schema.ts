@@ -1,10 +1,18 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { DateFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetProductLedgerReqDto extends PageOptionsDto {
-  @DateFieldOptional({ description: 'Filter: transactionDate >= startDate' })
-  readonly startDate?: Date;
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 
-  @DateFieldOptional({ description: 'Filter: transactionDate <= endDate' })
-  readonly endDate?: Date;
-}
+export const getProductLedgerReqSchema = pageOptionsSchema.extend({
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: transactionDate >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: transactionDate <= endDate'),
+});
+
+export type GetProductLedgerReq = z.infer<typeof getProductLedgerReqSchema>;

@@ -19,6 +19,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import {
   DocumentType,
@@ -68,17 +69,17 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { buildItemOperationLog } from '../boms/item-operation-log.js';
 import { FilesService } from '../files/files.service.js';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
-import { CopyItemReqDto } from './dto/copy-item.req.dto.js';
-import { CreateItemReqDto } from './dto/create-item.req.dto.js';
-import { ExportItemsReqDto } from './dto/export-items.req.dto.js';
-import { GetItemIssuesReqDto } from './dto/get-item-issues.req.dto.js';
-import { GetItemOptionsReqDto } from './dto/get-item-options.req.dto.js';
-import { GetItemsReqDto } from './dto/get-items.req.dto.js';
+import type { CopyItemReq } from './schemas/copy-item.req.schema.js';
+import type { CreateItemReq } from './schemas/create-item.req.schema.js';
+import type { ExportItemsReq } from './schemas/export-items.req.schema.js';
+import type { GetItemIssuesReq } from './schemas/get-item-issues.req.schema.js';
+import type { GetItemOptionsReq } from './schemas/get-item-options.req.schema.js';
+import type { GetItemsReq } from './schemas/get-items.req.schema.js';
 import { ItemIssueResDto } from './dto/item-issue.res.dto.js';
 import { ItemOptionResDto } from './dto/item-option.res.dto.js';
 import { ItemResDto } from './dto/item.res.dto.js';
 import { PageItemResDto } from './dto/page-item.res.dto.js';
-import { UpdateItemReqDto } from './dto/update-item.req.dto.js';
+import type { UpdateItemReq } from './schemas/update-item.req.schema.js';
 import type { ItemCopyIdentity } from './types/item-copy-identity.type.js';
 import type { ItemBomStructure } from './types/item-bom-structure.type.js';
 import { ITEM_EXPORT_COLUMNS } from './items.export.js';
@@ -102,9 +103,9 @@ export class ItemsService {
   ) {}
 
   async getItems(
-    reqDto: GetItemsReqDto,
+    query: GetItemsReq,
   ): Promise<OffsetPaginatedDto<PageItemResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof items) =>
       and(
         isNull(table.deletedAt),
@@ -115,20 +116,20 @@ export class ItemsService {
               unaccentILike(table.name, keyword),
             )
           : undefined,
-        reqDto.type?.length ? inArray(table.type, reqDto.type) : undefined,
-        reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
-        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
-        reqDto.itemCategoryId
-          ? eq(table.itemCategoryId, reqDto.itemCategoryId)
+        query.type?.length ? inArray(table.type, query.type) : undefined,
+        query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
+        query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
+        query.itemCategoryId
+          ? eq(table.itemCategoryId, query.itemCategoryId)
           : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        query.status ? eq(table.status, query.status) : undefined,
       );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.items.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
         with: {
           partner: true,
@@ -142,7 +143,7 @@ export class ItemsService {
       this.db.select({ total: count() }).from(items).where(filtersOf(items)),
     ]);
 
-    const onHandByItemId = reqDto.withOnHand
+    const onHandByItemId = query.withOnHand
       ? await getOnHandQuantityByItemId(
           this.db,
           entities.map((entity) => entity.id),
@@ -159,14 +160,14 @@ export class ItemsService {
       plainToInstance(PageItemResDto, pageItems, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
    * `getItems` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route đó đổi. */
-  async exportItems(reqDto: ExportItemsReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async exportItems(query: ExportItemsReq): Promise<StreamableFile> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       isNull(items.deletedAt),
       keyword
@@ -176,13 +177,13 @@ export class ItemsService {
             unaccentILike(items.name, keyword),
           )
         : undefined,
-      reqDto.type?.length ? inArray(items.type, reqDto.type) : undefined,
-      reqDto.partnerId ? eq(items.partnerId, reqDto.partnerId) : undefined,
-      reqDto.supplierId ? eq(items.supplierId, reqDto.supplierId) : undefined,
-      reqDto.itemCategoryId
-        ? eq(items.itemCategoryId, reqDto.itemCategoryId)
+      query.type?.length ? inArray(items.type, query.type) : undefined,
+      query.partnerId ? eq(items.partnerId, query.partnerId) : undefined,
+      query.supplierId ? eq(items.supplierId, query.supplierId) : undefined,
+      query.itemCategoryId
+        ? eq(items.itemCategoryId, query.itemCategoryId)
         : undefined,
-      reqDto.status ? eq(items.status, reqDto.status) : undefined,
+      query.status ? eq(items.status, query.status) : undefined,
     );
 
     const rows = await this.db
@@ -229,10 +230,8 @@ export class ItemsService {
     });
   }
 
-  async getItemOptions(
-    reqDto: GetItemOptionsReqDto,
-  ): Promise<ItemOptionResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async getItemOptions(query: GetItemOptionsReq): Promise<ItemOptionResDto[]> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const entities = await this.db.query.items.findMany({
       where: {
@@ -246,7 +245,7 @@ export class ItemsService {
                 unaccentILike(table.name, keyword),
               ) ?? EmptyFilter)
             : EmptyFilter,
-        type: reqDto.type || EmptyFilter,
+        type: query.type || EmptyFilter,
       },
       // Alphabetical, because this list is rendered straight into a dropdown.
       orderBy: { name: 'asc' },
@@ -284,45 +283,45 @@ export class ItemsService {
     });
   }
 
-  async createItem(reqDto: CreateItemReqDto, userId: string): Promise<void> {
-    const type = reqDto.type ?? ItemType.FG;
+  async createItem(body: CreateItemReq, userId: string): Promise<void> {
+    const type = body.type ?? ItemType.FG;
 
     // Mã vật tư do người dùng tự đặt; chỉ FG mới tự sinh `SPxxxx` khi bỏ trống.
-    if (type === ItemType.SUPPLY && !reqDto.code) {
+    if (type === ItemType.SUPPLY && !body.code) {
       throw new AppException(ErrorCode.E276, HttpStatus.BAD_REQUEST);
     }
 
-    if (reqDto.code) {
+    if (body.code) {
       await this.validateCodeRevisionUniqueness(
-        reqDto.code,
-        reqDto.revision ?? ItemsService.DEFAULT_REVISION,
+        body.code,
+        body.revision ?? ItemsService.DEFAULT_REVISION,
       );
     }
 
-    if (type === ItemType.FG && !reqDto.partnerId) {
+    if (type === ItemType.FG && !body.partnerId) {
       throw new AppException(ErrorCode.E295, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
-    await this.ensureUnitExists(reqDto.unitId);
-    if (reqDto.partnerId) {
-      await this.ensureBusinessPartnerExists(reqDto.partnerId);
+    await this.ensureUnitExists(body.unitId);
+    if (body.partnerId) {
+      await this.ensureBusinessPartnerExists(body.partnerId);
     }
-    if (reqDto.supplierId) {
-      await this.ensureSupplierExists(reqDto.supplierId);
+    if (body.supplierId) {
+      await this.ensureSupplierExists(body.supplierId);
     }
-    if (reqDto.itemCategoryId) {
-      await this.ensureItemCategoryExists(reqDto.itemCategoryId);
+    if (body.itemCategoryId) {
+      await this.ensureItemCategoryExists(body.itemCategoryId);
     }
-    await this.linkSuppliedFiles(reqDto);
+    await this.linkSuppliedFiles(body);
 
     // `fileIds` sống ở bảng riêng `item_files` — tách khỏi phần spread thẳng vào `items`.
-    const { fileIds, ...itemFields } = reqDto;
+    const { fileIds, ...itemFields } = body;
 
     try {
       await this.db.transaction(async (tx) => {
         // Chỉ FG tự sinh mã `SPxxxx`; vật tư luôn do người dùng nhập (`E276` nếu thiếu).
         const code =
-          reqDto.code ?? (await generateDocumentCode(tx, DocumentType.ITEM_FG));
+          body.code ?? (await generateDocumentCode(tx, DocumentType.ITEM_FG));
 
         // `type`/`status`/`minStock` đều có default ở cột schema, bỏ trống là DB tự điền.
         const [item] = await tx
@@ -559,47 +558,44 @@ export class ItemsService {
     return [...errors].sort((a, b) => rowOf(a) - rowOf(b));
   }
 
-  async updateItem(itemId: string, reqDto: UpdateItemReqDto): Promise<void> {
+  async updateItem(itemId: string, body: UpdateItemReq): Promise<void> {
     const existing = await this.ensureItemExists(itemId);
 
-    if (reqDto.code !== undefined || reqDto.revision !== undefined) {
+    if (body.code !== undefined || body.revision !== undefined) {
       await this.validateCodeRevisionUniqueness(
-        reqDto.code ?? existing.code,
-        reqDto.revision ?? existing.revision,
+        body.code ?? existing.code,
+        body.revision ?? existing.revision,
         itemId,
       );
     }
-    if (reqDto.unitId) {
-      await this.ensureUnitExists(reqDto.unitId);
+    if (body.unitId) {
+      await this.ensureUnitExists(body.unitId);
     }
-    if (reqDto.partnerId) {
-      await this.ensureBusinessPartnerExists(reqDto.partnerId);
+    if (body.partnerId) {
+      await this.ensureBusinessPartnerExists(body.partnerId);
     }
-    if (reqDto.supplierId) {
-      await this.ensureSupplierExists(reqDto.supplierId);
+    if (body.supplierId) {
+      await this.ensureSupplierExists(body.supplierId);
     }
-    if (reqDto.itemCategoryId) {
-      await this.ensureItemCategoryExists(reqDto.itemCategoryId);
+    if (body.itemCategoryId) {
+      await this.ensureItemCategoryExists(body.itemCategoryId);
     }
     const changesCodeOrUnit =
-      (reqDto.code !== undefined && reqDto.code !== existing.code) ||
-      (reqDto.unitId !== undefined && reqDto.unitId !== existing.unitId);
+      (body.code !== undefined && body.code !== existing.code) ||
+      (body.unitId !== undefined && body.unitId !== existing.unitId);
     if (changesCodeOrUnit) {
       await this.ensureItemNotInUse(itemId);
       await this.ensureItemHasNoStockDocuments(itemId);
     }
-    await this.linkSuppliedFiles(reqDto);
+    await this.linkSuppliedFiles(body);
 
-    const { fileIds, ...itemFields } = reqDto;
+    const { fileIds, ...itemFields } = body;
 
     try {
       await this.db.transaction(async (tx) => {
-        // `updated_at` is bumped by the column's own `$onUpdate`. Skip the `UPDATE` entirely when a
-        // request only sends `fileIds` — `UpdateItemReqDto`'s declared-but-unset fields still show
-        // up as own keys (`undefined`) at runtime, so `Object.keys` alone can't tell "nothing sent"
-        // from "every other field sent"; checking for a defined value avoids drizzle's "No values
-        // to set".
-        if (Object.values(itemFields).some((value) => value !== undefined)) {
+        // `updated_at` do `$onUpdate` của cột tự cập nhật. Bỏ qua `UPDATE` khi request chỉ gửi
+        // `fileIds`, kẻo drizzle báo "No values to set".
+        if (Object.keys(itemFields).length > 0) {
           await tx.update(items).set(itemFields).where(eq(items.id, itemId));
         }
 
@@ -715,9 +711,9 @@ export class ItemsService {
    * leaves them alone. Runs **before** the transaction on purpose — see `FilesService.linkFiles`.
    */
   private async linkSuppliedFiles(
-    reqDto: CreateItemReqDto | UpdateItemReqDto,
+    body: CreateItemReq | UpdateItemReq,
   ): Promise<void> {
-    const fileIds = [reqDto.imageFileId, ...(reqDto.fileIds ?? [])].filter(
+    const fileIds = [body.imageFileId, ...(body.fileIds ?? [])].filter(
       (id): id is string => Boolean(id),
     );
 
@@ -748,7 +744,7 @@ export class ItemsService {
    * trên `bom_items`. */
   async getItemIssues(
     itemId: string,
-    reqDto: GetItemIssuesReqDto,
+    query: GetItemIssuesReq,
   ): Promise<OffsetPaginatedDto<ItemIssueResDto>> {
     await this.ensureItemExists(itemId);
 
@@ -759,7 +755,7 @@ export class ItemsService {
       .limit(1);
 
     if (!bom) {
-      return new OffsetPaginatedDto([], new OffsetPaginationDto(0, reqDto));
+      return new OffsetPaginatedDto([], new OffsetPaginationDto(0, query));
     }
 
     const tree = await this.db
@@ -802,10 +798,10 @@ export class ItemsService {
     }
 
     if (!totalByItemId.size) {
-      return new OffsetPaginatedDto([], new OffsetPaginationDto(0, reqDto));
+      return new OffsetPaginatedDto([], new OffsetPaginationDto(0, query));
     }
 
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const itemRows = await this.db
       .select({
         itemId: items.id,
@@ -837,13 +833,16 @@ export class ItemsService {
       requiredQty: totalByItemId.get(row.itemId)!,
     }));
 
-    const paged = issues.slice(reqDto.offset, reqDto.offset + reqDto.limit);
+    const paged = issues.slice(
+      getOffset(query),
+      getOffset(query) + query.limit,
+    );
 
     return new OffsetPaginatedDto(
       plainToInstance(ItemIssueResDto, paged, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(issues.length, reqDto),
+      new OffsetPaginationDto(issues.length, query),
     );
   }
 
@@ -852,11 +851,11 @@ export class ItemsService {
    * `name` tuỳ chọn, không có BOM. Cả hai giữ `clonedFromItemId` và `item_files`. */
   async copyItem(
     itemId: string,
-    reqDto: CopyItemReqDto,
+    body: CopyItemReq,
     userId: string,
   ): Promise<void> {
     const item = await this.ensureItemExists(itemId);
-    const { code, name, revision } = this.resolveCopyIdentity(item, reqDto);
+    const { code, name, revision } = this.resolveCopyIdentity(item, body);
 
     await this.validateCodeRevisionUniqueness(code, revision);
 
@@ -923,26 +922,26 @@ export class ItemsService {
 
   private resolveCopyIdentity(
     item: ItemSelect,
-    reqDto: CopyItemReqDto,
+    body: CopyItemReq,
   ): ItemCopyIdentity {
     if (item.type === ItemType.SUPPLY) {
-      if (!reqDto.code) {
+      if (!body.code) {
         throw new AppException(ErrorCode.E276, HttpStatus.BAD_REQUEST);
       }
       return {
-        code: reqDto.code,
-        name: reqDto.name ?? item.name,
+        code: body.code,
+        name: body.name ?? item.name,
         revision: ItemsService.DEFAULT_REVISION,
       };
     }
 
-    if (!reqDto.revision) {
+    if (!body.revision) {
       throw new AppException(ErrorCode.E277, HttpStatus.BAD_REQUEST);
     }
     return {
       code: item.code,
       name: item.name,
-      revision: reqDto.revision,
+      revision: body.revision,
     };
   }
 

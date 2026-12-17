@@ -1,54 +1,53 @@
+import { z } from 'zod';
+
 import { PaymentMethod, PaymentTerm } from '../../../database/schemas/index.js';
-import {
-  DateFieldOptional,
-  EnumFieldOptional,
-  NumberFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class SupplierPaymentReqDto {
-  @StringFieldOptional({
-    description: 'Bank name',
-    nullable: true,
-    maxLength: 255,
-  })
-  bankName?: string | null;
-
-  @StringFieldOptional({
-    description: 'Bank account number',
-    nullable: true,
-    maxLength: 50,
-  })
-  bankAccountNumber?: string | null;
-
-  @StringFieldOptional({
-    description: 'Bank account holder',
-    nullable: true,
-    maxLength: 255,
-  })
-  bankAccountHolder?: string | null;
-
-  @StringFieldOptional({
-    description: 'Bank branch',
-    nullable: true,
-    maxLength: 255,
-  })
-  bankBranch?: string | null;
-
-  @EnumFieldOptional(() => PaymentMethod, { nullable: true })
-  defaultPaymentMethod?: PaymentMethod | null;
-
-  @EnumFieldOptional(() => PaymentTerm, { nullable: true })
-  defaultPaymentTerm?: PaymentTerm | null;
-
-  @NumberFieldOptional({
-    description: 'Credit limit (VND)',
-    nullable: true,
-    min: 0,
-    int: true,
-  })
-  creditLimit?: number | null;
-
-  @DateFieldOptional({ description: 'Credit limit start date', nullable: true })
-  creditLimitStartDate?: Date | null;
-}
+export const supplierPaymentReqSchema = z.object({
+  bankName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .nullable()
+    .optional()
+    .describe('Bank name'),
+  bankAccountNumber: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .nullable()
+    .optional()
+    .describe('Bank account number'),
+  bankAccountHolder: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .nullable()
+    .optional()
+    .describe('Bank account holder'),
+  bankBranch: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .nullable()
+    .optional()
+    .describe('Bank branch'),
+  defaultPaymentMethod: z.enum(PaymentMethod).nullable().optional(),
+  defaultPaymentTerm: z.enum(PaymentTerm).nullable().optional(),
+  creditLimit: z
+    .number()
+    .int()
+    .min(0)
+    .nullable()
+    .optional()
+    .describe('Credit limit (VND)'),
+  creditLimitStartDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .nullable()
+    .optional()
+    .describe('Credit limit start date'),
+});

@@ -14,7 +14,7 @@ import {
   chainableMock,
   QueryMockArgs,
 } from '../../test-utils/chainable-mock.js';
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { BusinessPartnersService } from './business-partners.service.js';
 
 const partnerId = 'partner-id';
@@ -121,9 +121,11 @@ describe('BusinessPartnersService', () => {
       ]);
       mockDb.select = chainableMock([{ total: 45 }]);
 
-      const businessPartners = await service.getBusinessPartners(
-        Object.assign(new PageOptionsDto(), { limit: 20, page: 2 }),
-      );
+      const businessPartners = await service.getBusinessPartners({
+        limit: 20,
+        page: 2,
+        order: OrderBy.ASC,
+      });
 
       const [queryArgs] = mockDb.query.businessPartners.findMany.mock
         .calls[0] as QueryMockArgs[];

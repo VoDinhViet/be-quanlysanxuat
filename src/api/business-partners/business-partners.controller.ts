@@ -22,12 +22,27 @@ import { PartnerPersonResDto } from './dto/partner-person.res.dto.js';
 import { BusinessPartnerOptionResDto } from './dto/business-partner-option.res.dto.js';
 import { BusinessPartnerStatusStatResDto } from './dto/business-partner-status-stat.res.dto.js';
 import { BusinessPartnerResDto } from './dto/business-partner.res.dto.js';
-import { CreateBusinessPartnerReqDto } from './dto/create-business-partner.req.dto.js';
-import { GetBusinessPartnerStatusStatsReqDto } from './dto/get-business-partner-status-stats.req.dto.js';
-import { GetBusinessPartnerOptionsReqDto } from './dto/get-business-partner-options.req.dto.js';
-import { GetBusinessPartnersReqDto } from './dto/get-business-partners.req.dto.js';
 import { PageBusinessPartnerResDto } from './dto/page-business-partner.res.dto.js';
-import { UpdateBusinessPartnerReqDto } from './dto/update-business-partner.req.dto.js';
+import {
+  type CreateBusinessPartnerReq,
+  createBusinessPartnerReqSchema,
+} from './schemas/create-business-partner.req.schema.js';
+import {
+  type GetBusinessPartnerOptionsReq,
+  getBusinessPartnerOptionsReqSchema,
+} from './schemas/get-business-partner-options.req.schema.js';
+import {
+  type GetBusinessPartnerStatusStatsReq,
+  getBusinessPartnerStatusStatsReqSchema,
+} from './schemas/get-business-partner-status-stats.req.schema.js';
+import {
+  type GetBusinessPartnersReq,
+  getBusinessPartnersReqSchema,
+} from './schemas/get-business-partners.req.schema.js';
+import {
+  type UpdateBusinessPartnerReq,
+  updateBusinessPartnerReqSchema,
+} from './schemas/update-business-partner.req.schema.js';
 
 @ApiTags('Business Partners')
 @Controller('business-partners')
@@ -45,9 +60,10 @@ export class BusinessPartnersController {
     isPaginated: true,
   })
   getBusinessPartners(
-    @Query() reqDto: GetBusinessPartnersReqDto,
+    @Query({ schema: getBusinessPartnersReqSchema })
+    query: GetBusinessPartnersReq,
   ): Promise<OffsetPaginatedDto<PageBusinessPartnerResDto>> {
-    return this.businessPartnersService.getBusinessPartners(reqDto);
+    return this.businessPartnersService.getBusinessPartners(query);
   }
 
   @Get('options')
@@ -58,9 +74,10 @@ export class BusinessPartnersController {
     isArray: true,
   })
   getBusinessPartnerOptions(
-    @Query() reqDto: GetBusinessPartnerOptionsReqDto,
+    @Query({ schema: getBusinessPartnerOptionsReqSchema })
+    query: GetBusinessPartnerOptionsReq,
   ): Promise<BusinessPartnerOptionResDto[]> {
-    return this.businessPartnersService.getBusinessPartnerOptions(reqDto);
+    return this.businessPartnersService.getBusinessPartnerOptions(query);
   }
 
   // Khai trước ':partnerId' để 'status-stats' không bị bắt nhầm thành id.
@@ -72,10 +89,11 @@ export class BusinessPartnersController {
     isArray: true,
   })
   getBusinessPartnerStatusStats(
-    @Query() reqDto: GetBusinessPartnerStatusStatsReqDto,
+    @Query({ schema: getBusinessPartnerStatusStatsReqSchema })
+    query: GetBusinessPartnerStatusStatsReq,
   ): Promise<BusinessPartnerStatusStatResDto[]> {
     return this.businessPartnersSummaryService.getBusinessPartnerStatusStats(
-      reqDto,
+      query,
     );
   }
 
@@ -111,11 +129,12 @@ export class BusinessPartnersController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createBusinessPartner(
-    @Body() reqDto: CreateBusinessPartnerReqDto,
+    @Body({ schema: createBusinessPartnerReqSchema })
+    body: CreateBusinessPartnerReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.businessPartnersService.createBusinessPartner(
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -128,12 +147,10 @@ export class BusinessPartnersController {
   })
   updateBusinessPartner(
     @UUIDParam('partnerId') partnerId: string,
-    @Body() reqDto: UpdateBusinessPartnerReqDto,
+    @Body({ schema: updateBusinessPartnerReqSchema })
+    body: UpdateBusinessPartnerReq,
   ): Promise<void> {
-    return this.businessPartnersService.updateBusinessPartner(
-      partnerId,
-      reqDto,
-    );
+    return this.businessPartnersService.updateBusinessPartner(partnerId, body);
   }
 
   @Delete(':partnerId')

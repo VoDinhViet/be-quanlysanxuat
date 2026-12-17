@@ -5,6 +5,7 @@ import { and, count, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { hasFields } from '../../common/utils/object.js';
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
@@ -22,11 +23,11 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { PartnerPersonResDto } from './dto/partner-person.res.dto.js';
 import { BusinessPartnerOptionResDto } from './dto/business-partner-option.res.dto.js';
 import { BusinessPartnerResDto } from './dto/business-partner.res.dto.js';
-import { CreateBusinessPartnerReqDto } from './dto/create-business-partner.req.dto.js';
-import { GetBusinessPartnerOptionsReqDto } from './dto/get-business-partner-options.req.dto.js';
-import { GetBusinessPartnersReqDto } from './dto/get-business-partners.req.dto.js';
+import type { CreateBusinessPartnerReq } from './schemas/create-business-partner.req.schema.js';
+import type { GetBusinessPartnerOptionsReq } from './schemas/get-business-partner-options.req.schema.js';
+import type { GetBusinessPartnersReq } from './schemas/get-business-partners.req.schema.js';
 import { PageBusinessPartnerResDto } from './dto/page-business-partner.res.dto.js';
-import { UpdateBusinessPartnerReqDto } from './dto/update-business-partner.req.dto.js';
+import type { UpdateBusinessPartnerReq } from './schemas/update-business-partner.req.schema.js';
 
 @Injectable()
 export class BusinessPartnersService {
@@ -37,9 +38,9 @@ export class BusinessPartnersService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getBusinessPartners(
-    reqDto: GetBusinessPartnersReqDto,
+    query: GetBusinessPartnersReq,
   ): Promise<OffsetPaginatedDto<PageBusinessPartnerResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof businessPartners) =>
       and(
         isNull(table.deletedAt),
@@ -59,17 +60,17 @@ export class BusinessPartnersService {
               ),
             )
           : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.partnerGroupId
-          ? eq(table.partnerGroupId, reqDto.partnerGroupId)
+        query.status ? eq(table.status, query.status) : undefined,
+        query.partnerGroupId
+          ? eq(table.partnerGroupId, query.partnerGroupId)
           : undefined,
       );
 
     const [listedPartners, [{ total }]] = await Promise.all([
       this.db.query.businessPartners.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
         with: {
           group: true,
@@ -87,14 +88,14 @@ export class BusinessPartnersService {
       plainToInstance(PageBusinessPartnerResDto, listedPartners, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   async getBusinessPartnerOptions(
-    reqDto: GetBusinessPartnerOptionsReqDto,
+    query: GetBusinessPartnerOptionsReq,
   ): Promise<BusinessPartnerOptionResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const matchedPartners = await this.db.query.businessPartners.findMany({
       where: {
@@ -153,18 +154,18 @@ export class BusinessPartnersService {
   }
 
   async createBusinessPartner(
-    reqDto: CreateBusinessPartnerReqDto,
+    body: CreateBusinessPartnerReq,
     userId: string,
   ): Promise<void> {
-    await this.validateCodeUniqueness(reqDto.code);
-    if (reqDto.taxCode) {
-      await this.validateTaxCodeUniqueness(reqDto.taxCode);
+    await this.validateCodeUniqueness(body.code);
+    if (body.taxCode) {
+      await this.validateTaxCodeUniqueness(body.taxCode);
     }
-    await this.ensurePartnerGroupExists(reqDto.partnerGroupId);
+    await this.ensurePartnerGroupExists(body.partnerGroupId);
 
     // `people` lives in its own table, not a column on `businessPartners` — peel it off so the rest of
     // the DTO spreads straight onto the row.
-    const { people, ...partnerFields } = reqDto;
+    const { people, ...partnerFields } = body;
 
     await this.db.transaction(async (tx) => {
       let partner: BusinessPartnerSelect;
@@ -193,21 +194,21 @@ export class BusinessPartnersService {
 
   async updateBusinessPartner(
     partnerId: string,
-    reqDto: UpdateBusinessPartnerReqDto,
+    body: UpdateBusinessPartnerReq,
   ): Promise<void> {
     await this.ensureBusinessPartnerExists(partnerId);
 
-    if (reqDto.code) {
-      await this.validateCodeUniqueness(reqDto.code, partnerId);
+    if (body.code) {
+      await this.validateCodeUniqueness(body.code, partnerId);
     }
-    if (reqDto.taxCode) {
-      await this.validateTaxCodeUniqueness(reqDto.taxCode, partnerId);
+    if (body.taxCode) {
+      await this.validateTaxCodeUniqueness(body.taxCode, partnerId);
     }
-    if (reqDto.partnerGroupId) {
-      await this.ensurePartnerGroupExists(reqDto.partnerGroupId);
+    if (body.partnerGroupId) {
+      await this.ensurePartnerGroupExists(body.partnerGroupId);
     }
 
-    const { people, ...partnerFields } = reqDto;
+    const { people, ...partnerFields } = body;
 
     await this.db.transaction(async (tx) => {
       try {
@@ -277,7 +278,7 @@ export class BusinessPartnersService {
   private async replacePartnerPeople(
     tx: DbTransaction,
     partnerId: string,
-    people: CreateBusinessPartnerReqDto['people'] = [],
+    people: CreateBusinessPartnerReq['people'] = [],
   ): Promise<void> {
     const storedPartnerPeople = await tx.query.partnerPeople.findMany({
       columns: { id: true },

@@ -6,14 +6,14 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Database } from '../../database/database.type.js';
 import { businessPartners } from '../../database/schemas/index.js';
 import { BusinessPartnerStatusStatResDto } from './dto/business-partner-status-stat.res.dto.js';
-import { GetBusinessPartnerStatusStatsReqDto } from './dto/get-business-partner-status-stats.req.dto.js';
+import type { GetBusinessPartnerStatusStatsReq } from './schemas/get-business-partner-status-stats.req.schema.js';
 
 @Injectable()
 export class BusinessPartnersSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getBusinessPartnerStatusStats(
-    reqDto: GetBusinessPartnerStatusStatsReqDto,
+    query: GetBusinessPartnerStatusStatsReq,
   ): Promise<BusinessPartnerStatusStatResDto[]> {
     const partnerCount = sql<number>`count(*)::int`;
 
@@ -23,9 +23,7 @@ export class BusinessPartnersSummaryService {
       .where(
         and(
           isNull(businessPartners.deletedAt),
-          reqDto.status
-            ? eq(businessPartners.status, reqDto.status)
-            : undefined,
+          query.status ? eq(businessPartners.status, query.status) : undefined,
         ),
       )
       .groupBy(businessPartners.status)

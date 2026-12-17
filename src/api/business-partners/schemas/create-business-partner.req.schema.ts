@@ -1,55 +1,60 @@
+import { z } from 'zod';
+
 import { PartnerStatus } from '../../../database/schemas/index.js';
-import {
-  ClassFieldOptional,
-  EmailFieldOptional,
-  EnumFieldOptional,
-  PhoneFieldOptional,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
-import { PartnerPersonReqDto } from './partner-person.req.dto.js';
+import { partnerPersonReqSchema } from './partner-person.req.schema.js';
 
-export class CreateBusinessPartnerReqDto {
-  @StringField({ description: 'Business partner code', maxLength: 50 })
-  code!: string;
+export const createBusinessPartnerReqSchema = z.object({
+  code: z.string().trim().min(1).max(50).describe('Business partner code'),
+  name: z.string().trim().min(1).max(255).describe('Business partner name'),
+  partnerGroupId: z.uuid().describe('Business partner group id (Nhóm KH)'),
+  taxCode: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .nullable()
+    .optional()
+    .describe('Tax code (Mã số thuế)'),
+  phoneNumber: z
+    .string()
+    .trim()
+    .min(1)
+    .max(30)
+    .regex(
+      /^\+?\d{8,15}$/,
+      'Số điện thoại không hợp lệ — chỉ nhận chữ số (có thể có dấu "+" ở đầu), 8-15 chữ số.',
+    )
+    .nullable()
+    .optional()
+    .describe('Phone number'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email())
+    .nullable()
+    .optional()
+    .describe('Email'),
+  address: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe('Address'),
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .optional()
+    .describe('Note'),
+  status: z.enum(PartnerStatus).optional(),
+  people: z.array(partnerPersonReqSchema).optional(),
+});
 
-  @StringField({ description: 'Business partner name', maxLength: 255 })
-  name!: string;
-
-  @UUIDField({ description: 'Business partner group id (Nhóm KH)' })
-  partnerGroupId!: string;
-
-  @StringFieldOptional({
-    description: 'Tax code (Mã số thuế)',
-    nullable: true,
-    maxLength: 50,
-  })
-  taxCode?: string | null;
-
-  @PhoneFieldOptional({
-    description: 'Phone number',
-    nullable: true,
-    maxLength: 30,
-  })
-  phoneNumber?: string | null;
-
-  @EmailFieldOptional({ description: 'Email', nullable: true })
-  email?: string | null;
-
-  @StringFieldOptional({
-    description: 'Address',
-    nullable: true,
-    maxLength: 500,
-  })
-  address?: string | null;
-
-  @StringFieldOptional({ description: 'Note', nullable: true, maxLength: 1000 })
-  note?: string | null;
-
-  @EnumFieldOptional(() => PartnerStatus)
-  status?: PartnerStatus;
-
-  @ClassFieldOptional(() => PartnerPersonReqDto, { each: true })
-  people?: PartnerPersonReqDto[];
-}
+export type CreateBusinessPartnerReq = z.infer<
+  typeof createBusinessPartnerReqSchema
+>;

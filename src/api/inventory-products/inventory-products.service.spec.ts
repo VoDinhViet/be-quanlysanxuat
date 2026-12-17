@@ -13,6 +13,7 @@ import {
   balanceByItemSubquery,
   stockStatusCondition,
 } from '../inventory/inventory.query.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { InventoryProductsService } from './inventory-products.service.js';
 import { productLedgerSubquery } from './product-ledger.query.js';
 
@@ -46,7 +47,7 @@ vi.mock('./product-ledger.query.js', async () => ({
 const page = (overrides: Record<string, unknown> = {}) => ({
   limit: 10,
   page: 1,
-  offset: 0,
+  order: OrderBy.ASC,
   ...overrides,
 });
 
@@ -107,9 +108,7 @@ describe('InventoryProductsService', () => {
         [{ total: 25 }],
       );
 
-      const products = await service.getInventoryProducts(
-        page({ page: 2, offset: 10 }),
-      );
+      const products = await service.getInventoryProducts(page({ page: 2 }));
 
       expect(products.data).toEqual([
         expect.objectContaining({

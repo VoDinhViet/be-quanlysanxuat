@@ -22,17 +22,38 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CopyItemReqDto } from './dto/copy-item.req.dto.js';
-import { CreateItemReqDto } from './dto/create-item.req.dto.js';
-import { ExportItemsReqDto } from './dto/export-items.req.dto.js';
-import { GetItemIssuesReqDto } from './dto/get-item-issues.req.dto.js';
-import { GetItemOptionsReqDto } from './dto/get-item-options.req.dto.js';
-import { GetItemsReqDto } from './dto/get-items.req.dto.js';
+import {
+  type CopyItemReq,
+  copyItemReqSchema,
+} from './schemas/copy-item.req.schema.js';
+import {
+  type CreateItemReq,
+  createItemReqSchema,
+} from './schemas/create-item.req.schema.js';
+import {
+  type ExportItemsReq,
+  exportItemsReqSchema,
+} from './schemas/export-items.req.schema.js';
+import {
+  type GetItemIssuesReq,
+  getItemIssuesReqSchema,
+} from './schemas/get-item-issues.req.schema.js';
+import {
+  type GetItemOptionsReq,
+  getItemOptionsReqSchema,
+} from './schemas/get-item-options.req.schema.js';
+import {
+  type GetItemsReq,
+  getItemsReqSchema,
+} from './schemas/get-items.req.schema.js';
 import { ItemIssueResDto } from './dto/item-issue.res.dto.js';
 import { ItemOptionResDto } from './dto/item-option.res.dto.js';
 import { ItemResDto } from './dto/item.res.dto.js';
 import { PageItemResDto } from './dto/page-item.res.dto.js';
-import { UpdateItemReqDto } from './dto/update-item.req.dto.js';
+import {
+  type UpdateItemReq,
+  updateItemReqSchema,
+} from './schemas/update-item.req.schema.js';
 import { ITEM_IMPORT_MAX_FILE_SIZE } from './items.import.js';
 import { ItemsService } from './items.service.js';
 
@@ -49,9 +70,10 @@ export class ItemsController {
     isPaginated: true,
   })
   getItems(
-    @Query() reqDto: GetItemsReqDto,
+    @Query({ schema: getItemsReqSchema })
+    query: GetItemsReq,
   ): Promise<OffsetPaginatedDto<PageItemResDto>> {
-    return this.itemsService.getItems(reqDto);
+    return this.itemsService.getItems(query);
   }
 
   @Get('options')
@@ -62,9 +84,10 @@ export class ItemsController {
     isArray: true,
   })
   getItemOptions(
-    @Query() reqDto: GetItemOptionsReqDto,
+    @Query({ schema: getItemOptionsReqSchema })
+    query: GetItemOptionsReq,
   ): Promise<ItemOptionResDto[]> {
-    return this.itemsService.getItemOptions(reqDto);
+    return this.itemsService.getItemOptions(query);
   }
 
   @Get('export')
@@ -74,8 +97,11 @@ export class ItemsController {
       'Xuất Excel danh sách hàng hoá — cùng bộ lọc GET /items, không phân trang',
     fileType: XLSX_MIME,
   })
-  exportItems(@Query() reqDto: ExportItemsReqDto): Promise<StreamableFile> {
-    return this.itemsService.exportItems(reqDto);
+  exportItems(
+    @Query({ schema: exportItemsReqSchema })
+    query: ExportItemsReq,
+  ): Promise<StreamableFile> {
+    return this.itemsService.exportItems(query);
   }
 
   @Get('import-template')
@@ -133,10 +159,11 @@ export class ItemsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createItem(
-    @Body() reqDto: CreateItemReqDto,
+    @Body({ schema: createItemReqSchema })
+    body: CreateItemReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.itemsService.createItem(reqDto, payload.userId);
+    return this.itemsService.createItem(body, payload.userId);
   }
 
   @Patch(':itemId')
@@ -147,9 +174,10 @@ export class ItemsController {
   })
   updateItem(
     @UUIDParam('itemId') itemId: string,
-    @Body() reqDto: UpdateItemReqDto,
+    @Body({ schema: updateItemReqSchema })
+    body: UpdateItemReq,
   ): Promise<void> {
-    return this.itemsService.updateItem(itemId, reqDto);
+    return this.itemsService.updateItem(itemId, body);
   }
 
   @Get(':itemId/issues')
@@ -162,9 +190,10 @@ export class ItemsController {
   })
   getItemIssues(
     @UUIDParam('itemId') itemId: string,
-    @Query() reqDto: GetItemIssuesReqDto,
+    @Query({ schema: getItemIssuesReqSchema })
+    query: GetItemIssuesReq,
   ): Promise<OffsetPaginatedDto<ItemIssueResDto>> {
-    return this.itemsService.getItemIssues(itemId, reqDto);
+    return this.itemsService.getItemIssues(itemId, query);
   }
 
   @Delete(':itemId')
@@ -186,9 +215,10 @@ export class ItemsController {
   })
   copyItem(
     @UUIDParam('itemId') itemId: string,
-    @Body() reqDto: CopyItemReqDto,
+    @Body({ schema: copyItemReqSchema })
+    body: CopyItemReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.itemsService.copyItem(itemId, reqDto, payload.userId);
+    return this.itemsService.copyItem(itemId, body, payload.userId);
   }
 }
