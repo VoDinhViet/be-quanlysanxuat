@@ -9,7 +9,6 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -46,7 +45,6 @@ import {
 } from './schemas/update-operation.req.schema.js';
 import { OperationsService } from './operations.service.js';
 
-@ApiTags('Operations')
 @Controller('operations')
 export class OperationsController {
   constructor(private readonly operationsService: OperationsService) {}
@@ -54,8 +52,6 @@ export class OperationsController {
   @Get()
   @Permissions('operations:read')
   @ApiAuth({
-    type: OperationResDto,
-    isPaginated: true,
     summary: 'List operations (công đoạn) — phân trang, tìm theo tên',
   })
   getOperations(
@@ -68,8 +64,6 @@ export class OperationsController {
   @Get('options')
   @Permissions('operations:read')
   @ApiAuth({
-    type: OperationRefResDto,
-    isArray: true,
     summary: 'Operation options for dropdowns/pickers (unpaginated, capped)',
   })
   getOperationOptions(
@@ -81,10 +75,7 @@ export class OperationsController {
 
   @Get(':operationId')
   @Permissions('operations:read')
-  @ApiAuth({
-    type: OperationResDto,
-    summary: 'Get operation detail',
-  })
+  @ApiAuth({ summary: 'Get operation detail' })
   getOperation(
     @UUIDParam('operationId') operationId: string,
   ): Promise<OperationResDto> {
@@ -94,8 +85,6 @@ export class OperationsController {
   @Get(':operationId/assignments')
   @Permissions('operations:read')
   @ApiAuth({
-    type: PageUserResDto,
-    isPaginated: true,
     summary:
       'Nhân sự được phân công vào công đoạn — phân trang, tìm theo mã/họ tên (công đoạn = tổ sản xuất)',
   })
@@ -110,8 +99,6 @@ export class OperationsController {
   @Get(':operationId/assignments/ids')
   @Permissions('operations:read')
   @ApiAuth({
-    type: String,
-    isArray: true,
     summary:
       'Toàn bộ id nhân sự đang được phân công (không phân trang) — lựa chọn ban đầu của hộp thoại phân công hàng loạt',
   })

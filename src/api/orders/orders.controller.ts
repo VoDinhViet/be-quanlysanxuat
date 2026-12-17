@@ -9,11 +9,9 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -73,7 +71,6 @@ import {
 import { OrdersSummaryService } from './orders-summary.service.js';
 import { OrdersService } from './orders.service.js';
 
-@ApiTags('Orders')
 @Controller('orders')
 export class OrdersController {
   constructor(
@@ -83,11 +80,7 @@ export class OrdersController {
 
   @Get()
   @Permissions('orders:read')
-  @ApiAuth({
-    type: PageOrderResDto,
-    summary: 'List orders',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List orders' })
   getOrders(
     @Query({ schema: getOrdersReqSchema }) query: GetOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOrderResDto>> {
@@ -98,7 +91,6 @@ export class OrdersController {
   @Get('stats')
   @Permissions('orders:read')
   @ApiAuth({
-    type: OrderStatsResDto,
     summary:
       'Get order dashboard stats (totals, month/week trends, delivered/in-progress/overdue/completed)',
   })
@@ -111,10 +103,8 @@ export class OrdersController {
   @Get('value-summary')
   @Permissions('orders:read')
   @ApiAuth({
-    type: OrderValueSummaryResDto,
     summary:
       'Order value and count grouped by month, partner, status or salesperson',
-    isArray: true,
   })
   getOrderValueSummary(
     @Query({ schema: getOrderValueSummaryReqSchema })
@@ -125,11 +115,7 @@ export class OrdersController {
 
   @Get('top-value')
   @Permissions('orders:read')
-  @ApiAuth({
-    type: OrderTopValueResDto,
-    summary: 'Largest single orders by total value',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'Largest single orders by total value' })
   getOrderTopValue(
     @Query({ schema: getOrderTopValueReqSchema }) query: GetOrderTopValueReq,
   ): Promise<OrderTopValueResDto[]> {
@@ -139,9 +125,7 @@ export class OrdersController {
   @Get('overdue')
   @Permissions('orders:read')
   @ApiAuth({
-    type: OverdueOrderResDto,
     summary: 'Orders past their due date (or due within the next N days)',
-    isArray: true,
   })
   getOverdueOrders(
     @Query({ schema: getOverdueOrdersReqSchema }) query: GetOverdueOrdersReq,
@@ -152,9 +136,7 @@ export class OrdersController {
   @Get('progress')
   @Permissions('orders:read')
   @ApiAuth({
-    type: OrderProgressResDto,
     summary: 'Production progress per order: completed jobs over total jobs',
-    isArray: true,
   })
   getOrderProgress(
     @Query({ schema: getOrderProgressReqSchema }) query: GetOrderProgressReq,
@@ -167,7 +149,6 @@ export class OrdersController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách đơn hàng: theo `orderIds` đã chọn, hoặc theo bộ lọc khi bỏ trống `orderIds` (tối đa 10.000 dòng hàng, quá thì E330)',
-    fileType: XLSX_MIME,
   })
   exportOrdersExcel(
     @Query({ schema: exportOrdersReqSchema }) query: ExportOrdersReq,
@@ -177,10 +158,7 @@ export class OrdersController {
 
   @Get('export')
   @Permissions('orders:read')
-  @ApiAuth({
-    summary: 'Xuất Excel danh sách đơn hàng đã chọn (alias)',
-    fileType: XLSX_MIME,
-  })
+  @ApiAuth({ summary: 'Xuất Excel danh sách đơn hàng đã chọn (alias)' })
   exportOrders(
     @Query({ schema: exportOrdersReqSchema }) query: ExportOrdersReq,
   ): Promise<StreamableFile> {
@@ -193,7 +171,6 @@ export class OrdersController {
   @ApiAuth({
     summary:
       'Xuất PDF danh sách tổng hợp đơn hàng bán: theo `orderIds` đã chọn, hoặc theo bộ lọc khi bỏ trống `orderIds` (tối đa 1.000 đơn, quá thì E330)',
-    fileType: 'application/pdf',
   })
   exportOrdersSummaryPdf(
     @Query({ schema: exportOrdersReqSchema })
@@ -205,20 +182,14 @@ export class OrdersController {
 
   @Get(':orderId')
   @Permissions('orders:read')
-  @ApiAuth({
-    type: OrderResDto,
-    summary: 'Get order detail',
-  })
+  @ApiAuth({ summary: 'Get order detail' })
   getOrder(@UUIDParam('orderId') orderId: string): Promise<OrderResDto> {
     return this.ordersService.getOrder(orderId);
   }
 
   @Get(':orderId/export-pdf')
   @Permissions('orders:read')
-  @ApiAuth({
-    summary: 'Xuất PDF chi tiết đơn hàng bán',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF chi tiết đơn hàng bán' })
   exportOrderPdf(
     @UUIDParam('orderId') orderId: string,
   ): Promise<StreamableFile> {
@@ -227,11 +198,7 @@ export class OrdersController {
 
   @Get(':orderId/items')
   @Permissions('orders:read')
-  @ApiAuth({
-    type: OrderItemResDto,
-    summary: 'Danh sách dòng sản phẩm của đơn hàng',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'Danh sách dòng sản phẩm của đơn hàng' })
   getOrderItems(
     @UUIDParam('orderId') orderId: string,
   ): Promise<OrderItemResDto[]> {
@@ -240,11 +207,7 @@ export class OrdersController {
 
   @Post()
   @Permissions('orders:create')
-  @ApiAuth({
-    type: OrderResDto,
-    summary: 'Create order',
-    statusCode: HttpStatus.CREATED,
-  })
+  @ApiAuth({ summary: 'Create order', statusCode: HttpStatus.CREATED })
   createOrder(
     @Body({ schema: createOrderReqSchema }) body: CreateOrderReq,
     @CurrentUser() payload: JwtPayloadType,

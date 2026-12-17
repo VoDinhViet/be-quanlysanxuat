@@ -8,10 +8,8 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -33,18 +31,13 @@ import { OqcResDto } from './dto/oqc.res.dto.js';
 import { PageOqcResDto } from './dto/page-oqc.res.dto.js';
 import { OqcService } from './oqc.service.js';
 
-@ApiTags('OQC')
 @Controller('oqc')
 export class OqcController {
   constructor(private readonly oqcService: OqcService) {}
 
   @Get()
   @Permissions('oqc:read')
-  @ApiAuth({
-    type: PageOqcResDto,
-    summary: 'List phiếu OQC (kiểm chất lượng lô thành phẩm)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List phiếu OQC (kiểm chất lượng lô thành phẩm)' })
   getOqcs(
     @Query({ schema: getOqcsReqSchema }) query: GetOqcsReq,
   ): Promise<OffsetPaginatedDto<PageOqcResDto>> {
@@ -57,7 +50,6 @@ export class OqcController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách OQC — cùng bộ lọc GET /oqc, không phân trang',
-    fileType: XLSX_MIME,
   })
   exportOqc(
     @Query({ schema: exportOqcReqSchema }) query: ExportOqcReq,
@@ -67,10 +59,7 @@ export class OqcController {
 
   @Get(':oqcId')
   @Permissions('oqc:read')
-  @ApiAuth({
-    type: OqcResDto,
-    summary: 'Chi tiết phiếu OQC',
-  })
+  @ApiAuth({ summary: 'Chi tiết phiếu OQC' })
   getOqc(@UUIDParam('oqcId') oqcId: string): Promise<OqcResDto> {
     return this.oqcService.getOqc(oqcId);
   }

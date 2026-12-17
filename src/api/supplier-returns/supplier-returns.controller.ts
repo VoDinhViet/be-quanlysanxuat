@@ -8,7 +8,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -39,7 +38,6 @@ import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
 
-@ApiTags('Supplier Returns')
 @Controller('supplier-returns')
 export class SupplierReturnsController {
   constructor(
@@ -50,11 +48,7 @@ export class SupplierReturnsController {
 
   @Get()
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: PageSupplierReturnResDto,
-    summary: 'List phiếu trả NCC',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List phiếu trả NCC' })
   getSupplierReturns(
     @Query({ schema: getSupplierReturnsReqSchema })
     query: GetSupplierReturnsReq,
@@ -66,8 +60,6 @@ export class SupplierReturnsController {
   @Get('summary')
   @Permissions('inventory:read')
   @ApiAuth({
-    type: SupplierReturnSummaryResDto,
-    isArray: true,
     summary:
       'Supplier return count and quantity grouped by status or by supplier, optionally within a return date range',
   })
@@ -80,10 +72,7 @@ export class SupplierReturnsController {
 
   @Get(':supplierReturnId')
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: SupplierReturnResDto,
-    summary: 'Get supplier return detail',
-  })
+  @ApiAuth({ summary: 'Get supplier return detail' })
   getSupplierReturn(
     @UUIDParam('supplierReturnId') supplierReturnId: string,
   ): Promise<SupplierReturnResDto> {
@@ -92,10 +81,7 @@ export class SupplierReturnsController {
 
   @Get(':supplierReturnId/export-pdf')
   @Permissions('inventory:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu xuất trả nhà cung cấp (BM 09-08)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu xuất trả nhà cung cấp (BM 09-08)' })
   exportSupplierReturnPdf(
     @UUIDParam('supplierReturnId') supplierReturnId: string,
   ): Promise<StreamableFile> {
@@ -107,7 +93,6 @@ export class SupplierReturnsController {
   @Patch(':supplierReturnId')
   @Permissions('inventory:update')
   @ApiAuth({
-    type: SupplierReturnResDto,
     summary:
       'Cập nhật lý do trả hàng / ghi chú của phiếu trả NCC (chỉ khi DRAFT)',
   })

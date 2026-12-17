@@ -1,5 +1,4 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -22,7 +21,6 @@ import { ReportAlertsResDto } from './dto/report-alerts.res.dto.js';
 import { ReportStatsResDto } from './dto/report-stats.res.dto.js';
 import { ReportsService } from './reports.service.js';
 
-@ApiTags('Reports')
 @Controller('reports')
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
@@ -30,7 +28,6 @@ export class ReportsController {
   @Get('stats')
   @Permissions('reports:read')
   @ApiAuth({
-    type: ReportStatsResDto,
     summary:
       'KPI tổng quan nhà máy (đơn hàng/sản xuất/QC) cho trang Bảng điều khiển — có thể lọc theo khoảng ngày',
   })
@@ -43,7 +40,6 @@ export class ReportsController {
   @Get('alerts')
   @Permissions('reports:read')
   @ApiAuth({
-    type: ReportAlertsResDto,
     summary:
       'Số đếm 4 cảnh báo quan trọng (Job trễ hạn, OS trễ hạn, NCR chưa xử lý, DO sắp giao) — không lọc theo ngày',
   })
@@ -54,8 +50,6 @@ export class ReportsController {
   @Get('job-due-date')
   @Permissions('reports:read')
   @ApiAuth({
-    type: JobDueDateResDto,
-    isArray: true,
     summary:
       'Top 5 Job trễ hạn nhất (jobDueDate xa hôm nay nhất trước) cho widget "Job trễ hạn" — không phân trang, không lọc',
   })
@@ -66,8 +60,6 @@ export class ReportsController {
   @Get('outsourcing-order-due-date')
   @Permissions('reports:read')
   @ApiAuth({
-    type: OutsourcingOrderDueDateResDto,
-    isArray: true,
     summary:
       'Top 5 OS-OUT trễ hạn nhất (expectedReturnDate xa hôm nay nhất trước) cho widget "Gia công ngoài trễ hạn" — không phân trang, không lọc',
   })
@@ -78,8 +70,6 @@ export class ReportsController {
   @Get('qc-pass-rate')
   @Permissions('reports:read')
   @ApiAuth({
-    type: QcPassRateResDto,
-    isArray: true,
     summary:
       'Tỷ lệ đạt IQC/OQC theo ngày, 7 ngày gần nhất (đủ 7 điểm, null cho ngày không có lần kiểm) cho widget "Tỷ lệ đạt QC" — không phân trang, không lọc',
   })
@@ -90,7 +80,6 @@ export class ReportsController {
   @Get('production-progress')
   @Permissions('reports:read')
   @ApiAuth({
-    type: ProductionProgressResDto,
     summary:
       'Phân bố Job theo status cho donut "Tiến độ sản xuất" — luôn đủ 5 status, có thể lọc theo khoảng dueDate của đơn hàng gốc',
   })
@@ -103,7 +92,6 @@ export class ReportsController {
 
   @Get('pending-approvals')
   @ApiAuth({
-    type: PendingApprovalsResDto,
     summary:
       'Số đếm "chờ duyệt" theo module cho badge sidebar — mỗi field chỉ đếm khi user hiện tại có quyền xử lý module đó (approve; riêng việc chờ tạo là create), ngược lại trả 0',
   })

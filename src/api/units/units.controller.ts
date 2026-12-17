@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -28,17 +27,12 @@ import {
 } from './schemas/update-unit.req.schema.js';
 import { UnitsService } from './units.service.js';
 
-@ApiTags('Units')
 @Controller('units')
 export class UnitsController {
   constructor(private readonly unitsService: UnitsService) {}
 
   @Get()
-  @ApiAuth({
-    type: UnitResDto,
-    summary: 'List units',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'List units' })
   getUnits(
     @Query({ schema: getUnitsReqSchema }) query: GetUnitsReq,
   ): Promise<UnitResDto[]> {
@@ -46,20 +40,14 @@ export class UnitsController {
   }
 
   @Get(':unitId')
-  @ApiAuth({
-    type: UnitResDto,
-    summary: 'Get unit detail',
-  })
+  @ApiAuth({ summary: 'Get unit detail' })
   getUnit(@UUIDParam('unitId') unitId: string): Promise<UnitResDto> {
     return this.unitsService.getUnit(unitId);
   }
 
   @Post()
   @Permissions('items:create')
-  @ApiAuth({
-    summary: 'Create a unit',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Create a unit', statusCode: HttpStatus.NO_CONTENT })
   createUnit(
     @Body({ schema: createUnitReqSchema }) body: CreateUnitReq,
   ): Promise<void> {
@@ -68,10 +56,7 @@ export class UnitsController {
 
   @Patch(':unitId')
   @Permissions('items:update')
-  @ApiAuth({
-    summary: 'Update a unit',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Update a unit', statusCode: HttpStatus.NO_CONTENT })
   updateUnit(
     @UUIDParam('unitId') unitId: string,
     @Body({ schema: updateUnitReqSchema }) body: UpdateUnitReq,

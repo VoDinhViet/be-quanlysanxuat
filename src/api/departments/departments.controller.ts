@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -29,17 +28,12 @@ import {
   type UpdateDepartmentReq,
 } from './schemas/update-department.req.schema.js';
 
-@ApiTags('Departments')
 @Controller('departments')
 export class DepartmentsController {
   constructor(private readonly departmentsService: DepartmentsService) {}
 
   @Get()
-  @ApiAuth({
-    type: DepartmentWithCountsResDto,
-    summary: 'List departments',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List departments' })
   getDepartments(
     @Query({ schema: getDepartmentsReqSchema }) query: GetDepartmentsReq,
   ): Promise<OffsetPaginatedDto<DepartmentWithCountsResDto>> {
@@ -47,10 +41,7 @@ export class DepartmentsController {
   }
 
   @Get(':departmentId')
-  @ApiAuth({
-    type: DepartmentWithCountsResDto,
-    summary: 'Get department detail',
-  })
+  @ApiAuth({ summary: 'Get department detail' })
   getDepartment(
     @UUIDParam('departmentId') departmentId: string,
   ): Promise<DepartmentWithCountsResDto> {
@@ -59,10 +50,7 @@ export class DepartmentsController {
 
   @Post()
   @Permissions('departments:create')
-  @ApiAuth({
-    summary: 'Create department',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Create department', statusCode: HttpStatus.NO_CONTENT })
   createDepartment(
     @Body({ schema: createDepartmentReqSchema }) body: CreateDepartmentReq,
   ): Promise<void> {
@@ -71,10 +59,7 @@ export class DepartmentsController {
 
   @Patch(':departmentId')
   @Permissions('departments:update')
-  @ApiAuth({
-    summary: 'Update department',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Update department', statusCode: HttpStatus.NO_CONTENT })
   updateDepartment(
     @UUIDParam('departmentId') departmentId: string,
     @Body({ schema: updateDepartmentReqSchema }) body: UpdateDepartmentReq,
@@ -84,10 +69,7 @@ export class DepartmentsController {
 
   @Delete(':departmentId')
   @Permissions('departments:delete')
-  @ApiAuth({
-    summary: 'Delete department',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Delete department', statusCode: HttpStatus.NO_CONTENT })
   deleteDepartment(
     @UUIDParam('departmentId') departmentId: string,
   ): Promise<void> {

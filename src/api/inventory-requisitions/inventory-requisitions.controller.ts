@@ -9,7 +9,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -44,7 +43,6 @@ import { InventoryRequisitionLinesService } from './inventory-requisition-lines.
 import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service.js';
 import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 
-@ApiTags('Inventory Requisitions')
 @Controller('inventory-requisitions')
 export class InventoryRequisitionsController {
   constructor(
@@ -55,11 +53,7 @@ export class InventoryRequisitionsController {
 
   @Get()
   @Permissions('inventory-requisitions:read')
-  @ApiAuth({
-    type: PageInventoryRequisitionResDto,
-    summary: 'List phiếu lãnh vật tư',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List phiếu lãnh vật tư' })
   getInventoryRequisitions(
     @Query({ schema: getInventoryRequisitionsReqSchema })
     query: GetInventoryRequisitionsReq,
@@ -70,13 +64,11 @@ export class InventoryRequisitionsController {
   @Get('lines')
   @Permissions('inventory-requisitions:read')
   @ApiAuth({
-    type: RequisitionLineResDto,
     summary:
       'Popup chọn vật tư — dùng chung "+ Lãnh từ LSX"/"+ Lãnh thủ công", kèm SL BOM/Đã lãnh/Tồn/' +
       'Đã giữ/Có thể lãnh/Khả dụng/SL lãnh gợi ý. `productionJobId` optional: có thì khoanh vùng ' +
       'theo định mức BOM của Job (SL BOM/Đã lãnh/SL lãnh gợi ý mới khác null), không có thì mọi ' +
       'SUPPLY tại kho',
-    isPaginated: true,
   })
   getRequisitionLines(
     @Query({ schema: getRequisitionLinesReqSchema })
@@ -87,10 +79,7 @@ export class InventoryRequisitionsController {
 
   @Get(':requisitionId')
   @Permissions('inventory-requisitions:read')
-  @ApiAuth({
-    type: InventoryRequisitionResDto,
-    summary: 'Chi tiết phiếu lãnh vật tư',
-  })
+  @ApiAuth({ summary: 'Chi tiết phiếu lãnh vật tư' })
   getInventoryRequisition(
     @UUIDParam('requisitionId') requisitionId: string,
   ): Promise<InventoryRequisitionResDto> {
@@ -101,10 +90,7 @@ export class InventoryRequisitionsController {
 
   @Get(':requisitionId/export-pdf')
   @Permissions('inventory-requisitions:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu lãnh vật tư (BM 09-06)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu lãnh vật tư (BM 09-06)' })
   exportInventoryRequisitionPdf(
     @UUIDParam('requisitionId') requisitionId: string,
   ): Promise<StreamableFile> {

@@ -8,11 +8,9 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -48,16 +46,12 @@ import {
 } from './schemas/update-user.req.schema.js';
 import { UsersService } from './users.service.js';
 
-@ApiTags('Users')
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
-  @ApiAuth({
-    type: CurrentUserResDto,
-    summary: 'Get my profile',
-  })
+  @ApiAuth({ summary: 'Get my profile' })
   getCurrentUser(
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<CurrentUserResDto> {
@@ -67,10 +61,7 @@ export class UsersController {
   // Split out from `GET /users/me` so a permission-only read (the sidebar, route guards) never
   // pays for the profile join (users/credentials/files) it doesn't need.
   @Get('me/permissions')
-  @ApiAuth({
-    type: CurrentPermissionsResDto,
-    summary: 'Get my effective permissions',
-  })
+  @ApiAuth({ summary: 'Get my effective permissions' })
   getCurrentPermissions(
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<CurrentPermissionsResDto> {
@@ -79,11 +70,7 @@ export class UsersController {
 
   @Get()
   @Permissions('users:update')
-  @ApiAuth({
-    type: PageUserResDto,
-    summary: 'List users',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List users' })
   getUsers(
     @Query({ schema: getUsersReqSchema }) query: GetUsersReq,
   ): Promise<OffsetPaginatedDto<PageUserResDto>> {
@@ -92,10 +79,8 @@ export class UsersController {
 
   @Get('options')
   @ApiAuth({
-    type: UserRefResDto,
     summary:
       'List users for dropdown (max 100, đang làm việc, search theo code/tên) — không đòi permission quản lý nhân sự, chỉ cần đăng nhập, để nhân viên các phòng ban khác chọn được đồng nghiệp (vd. người phụ trách một đơn mua hàng)',
-    isArray: true,
   })
   getUserOptions(
     @Query({ schema: getUserOptionsReqSchema }) query: GetUserOptionsReq,
@@ -108,7 +93,6 @@ export class UsersController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách nhân sự — cùng bộ lọc GET /users, không phân trang',
-    fileType: XLSX_MIME,
   })
   exportUsers(
     @Query({ schema: exportUsersReqSchema }) query: ExportUsersReq,
@@ -118,10 +102,7 @@ export class UsersController {
 
   @Get(':userId')
   @Permissions('users:update')
-  @ApiAuth({
-    type: UserResDto,
-    summary: 'Get user detail',
-  })
+  @ApiAuth({ summary: 'Get user detail' })
   getUser(@UUIDParam('userId') userId: string): Promise<UserResDto> {
     return this.usersService.getUser(userId);
   }

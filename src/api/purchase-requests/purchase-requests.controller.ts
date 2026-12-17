@@ -9,7 +9,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -66,7 +65,6 @@ import { PurchaseRequestsArchiveService } from './purchase-requests.archive.serv
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
-@ApiTags('Purchase Requests')
 @Controller('purchase-requests')
 export class PurchaseRequestsController {
   constructor(
@@ -78,11 +76,7 @@ export class PurchaseRequestsController {
 
   @Get()
   @Permissions('purchase-requests:read')
-  @ApiAuth({
-    type: PagePurchaseRequestResDto,
-    summary: 'List purchase requests',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List purchase requests' })
   getPurchaseRequests(
     @Query({ schema: getPurchaseRequestsReqSchema })
     query: GetPurchaseRequestsReq,
@@ -94,8 +88,6 @@ export class PurchaseRequestsController {
   @Get('stuck')
   @Permissions('purchase-requests:read')
   @ApiAuth({
-    type: StuckPurchaseRequestResDto,
-    isArray: true,
     summary:
       'Approved purchase requests that still have lines not yet on any purchase order (DMH), earliest needed date first',
   })
@@ -108,10 +100,7 @@ export class PurchaseRequestsController {
 
   @Get(':purchaseRequestId')
   @Permissions('purchase-requests:read')
-  @ApiAuth({
-    type: PurchaseRequestResDto,
-    summary: 'Get purchase request detail',
-  })
+  @ApiAuth({ summary: 'Get purchase request detail' })
   getPurchaseRequest(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
   ): Promise<PurchaseRequestResDto> {
@@ -352,10 +341,7 @@ export class PurchaseRequestsController {
 
   @Get(':purchaseRequestId/export-pdf')
   @Permissions('purchase-requests:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Đề xuất mua hàng (BM 09-03)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Đề xuất mua hàng (BM 09-03)' })
   exportPurchaseRequestPdf(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
   ): Promise<StreamableFile> {
@@ -367,7 +353,6 @@ export class PurchaseRequestsController {
   @Get(':purchaseRequestId/related-notes')
   @Permissions('purchase-requests:read')
   @ApiAuth({
-    type: PurchaseChainNotesResDto,
     summary:
       'Ghi chú gộp của toàn bộ chứng từ liên quan trong chuỗi mua hàng (Báo giá/Đơn mua/Kho)',
   })

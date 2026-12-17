@@ -9,9 +9,7 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { ReceiptStockKind } from '../../database/schemas/index.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -51,7 +49,6 @@ import {
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-@ApiTags('Inventory Receipts')
 @Controller('inventory-receipts')
 export class InventoryReceiptsController {
   constructor(
@@ -62,11 +59,7 @@ export class InventoryReceiptsController {
 
   @Get()
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: PageInventoryReceiptResDto,
-    summary: 'List inventory receipts (phiếu nhập kho)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List inventory receipts (phiếu nhập kho)' })
   getInventoryReceipts(
     @Query({ schema: getInventoryReceiptsReqSchema })
     query: GetInventoryReceiptsReq,
@@ -83,7 +76,6 @@ export class InventoryReceiptsController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách phiếu nhập kho vật tư — cùng bộ lọc GET /inventory-receipts, không phân trang (tối đa 10.000 dòng, quá thì E336)',
-    fileType: XLSX_MIME,
   })
   exportInventoryReceipts(
     @Query({ schema: exportInventoryReceiptsReqSchema })
@@ -98,11 +90,7 @@ export class InventoryReceiptsController {
   // Khai trước ':receiptId' để 'status-stats' không bị bắt nhầm thành id.
   @Get('status-stats')
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: InventoryReceiptStatusStatResDto,
-    isArray: true,
-    summary: 'Inventory receipt counts by receipt type and status',
-  })
+  @ApiAuth({ summary: 'Inventory receipt counts by receipt type and status' })
   getReceiptStatusStats(
     @Query({ schema: getInventoryReceiptStatusStatsReqSchema })
     query: GetInventoryReceiptStatusStatsReq,
@@ -115,10 +103,7 @@ export class InventoryReceiptsController {
 
   @Get(':receiptId')
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: InventoryReceiptResDto,
-    summary: 'Get inventory receipt detail',
-  })
+  @ApiAuth({ summary: 'Get inventory receipt detail' })
   getInventoryReceipt(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<InventoryReceiptResDto> {
@@ -131,7 +116,6 @@ export class InventoryReceiptsController {
   @Post()
   @Permissions('inventory:create')
   @ApiAuth({
-    type: InventoryReceiptResDto,
     summary: 'Create an inventory receipt — always DRAFT, does not touch stock',
     statusCode: HttpStatus.CREATED,
   })
@@ -149,10 +133,7 @@ export class InventoryReceiptsController {
 
   @Patch(':receiptId')
   @Permissions('inventory:update')
-  @ApiAuth({
-    type: InventoryReceiptResDto,
-    summary: 'Update an inventory receipt — only while DRAFT',
-  })
+  @ApiAuth({ summary: 'Update an inventory receipt — only while DRAFT' })
   updateInventoryReceipt(
     @UUIDParam('receiptId') receiptId: string,
     @Body({ schema: updateInventoryReceiptReqSchema })
@@ -253,10 +234,7 @@ export class InventoryReceiptsController {
 
   @Get(':receiptId/export-pdf')
   @Permissions('inventory:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu nhập kho (BM 09-01)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu nhập kho (BM 09-01)' })
   exportInventoryReceiptPdf(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<StreamableFile> {
@@ -269,7 +247,6 @@ export class InventoryReceiptsController {
   @Get(':receiptId/related-notes')
   @Permissions('inventory:read')
   @ApiAuth({
-    type: PurchaseChainNotesResDto,
     summary:
       'Ghi chú gộp của toàn bộ chứng từ liên quan trong chuỗi mua hàng (ĐXMH/Báo giá/Đơn mua)',
   })

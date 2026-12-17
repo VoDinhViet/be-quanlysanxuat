@@ -11,7 +11,6 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger';
 import type { StoredUpload } from '@nestjs/storage';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
@@ -32,19 +31,14 @@ import {
   uploadFileReqSchema,
   type UploadFileReq,
 } from './schemas/upload-file.req.schema.js';
-import {
-  UPLOAD_TICKET_HEADER,
-  UploadTicketGuard,
-} from './upload-ticket.guard.js';
+import { UploadTicketGuard } from './upload-ticket.guard.js';
 
-@ApiTags('Files')
 @Controller('files')
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
   @Post('upload-tickets')
   @ApiAuth({
-    type: UploadTicketResDto,
     summary:
       'Get a short-lived ticket that lets the browser upload files of one type',
     statusCode: HttpStatus.CREATED,
@@ -60,19 +54,8 @@ export class FilesController {
   @Post()
   @Public()
   @UseGuards(UploadTicketGuard)
-  @ApiHeader({ name: UPLOAD_TICKET_HEADER, required: true })
   @UseInterceptors(FileInterceptor('file', multerOptions))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        file: { type: 'string', format: 'binary' },
-      },
-    },
-  })
   @ApiPublic({
-    type: FileResDto,
     summary:
       'Upload a file with an upload ticket (registered in the `files` registry, not linked yet)',
     statusCode: HttpStatus.CREATED,
@@ -90,7 +73,6 @@ export class FilesController {
 
   @Post('drafts/hold')
   @ApiAuth({
-    type: HoldDraftFilesResDto,
     summary:
       'Hold the files of a saved form draft so the orphan sweep keeps them (own uploads only)',
     statusCode: HttpStatus.OK,
@@ -116,10 +98,7 @@ export class FilesController {
   }
 
   @Get(':fileId')
-  @ApiAuth({
-    type: FileResDto,
-    summary: 'Get file metadata',
-  })
+  @ApiAuth({ summary: 'Get file metadata' })
   getFile(@UUIDParam('fileId') fileId: string): Promise<FileResDto> {
     return this.filesService.getFileById(fileId);
   }

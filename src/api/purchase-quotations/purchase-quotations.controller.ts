@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -58,7 +57,6 @@ import {
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 import { PurchaseQuotationsSummaryService } from './purchase-quotations-summary.service.js';
 
-@ApiTags('Purchase Quotations')
 @Controller('purchase-quotations')
 export class PurchaseQuotationsController {
   constructor(
@@ -69,11 +67,7 @@ export class PurchaseQuotationsController {
 
   @Get()
   @Permissions('purchasing:read')
-  @ApiAuth({
-    type: PageQuotationResDto,
-    summary: 'List báo giá (RFQ)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List báo giá (RFQ)' })
   getQuotations(
     @Query({ schema: getQuotationsReqSchema }) query: GetQuotationsReq,
   ): Promise<OffsetPaginatedDto<PageQuotationResDto>> {
@@ -83,10 +77,8 @@ export class PurchaseQuotationsController {
   @Get('last-purchases')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: QuotationLastPurchaseResDto,
     summary:
       'Giá mua gần nhất của vật tư theo từng NCC (mới nhất trước), để tham khảo khi khai báo NCC',
-    isArray: true,
   })
   getLastPurchases(
     @Query({ schema: getQuotationLastPurchasesReqSchema })
@@ -98,8 +90,6 @@ export class PurchaseQuotationsController {
   @Get('status-stats')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: QuotationStatusStatResDto,
-    isArray: true,
     summary:
       'Quotation (RFQ) counts per status, optionally within a created date range',
   })
@@ -112,10 +102,7 @@ export class PurchaseQuotationsController {
 
   @Get(':quotationId')
   @Permissions('purchasing:read')
-  @ApiAuth({
-    type: QuotationResDto,
-    summary: 'Get báo giá detail',
-  })
+  @ApiAuth({ summary: 'Get báo giá detail' })
   getQuotation(
     @UUIDParam('quotationId') quotationId: string,
   ): Promise<QuotationResDto> {
@@ -124,11 +111,7 @@ export class PurchaseQuotationsController {
 
   @Get(':quotationId/comparison')
   @Permissions('purchasing:read')
-  @ApiAuth({
-    type: QuotationItemResDto,
-    summary: 'Bảng so sánh báo giá của RFQ',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'Bảng so sánh báo giá của RFQ' })
   getQuotationComparison(
     @UUIDParam('quotationId') quotationId: string,
   ): Promise<QuotationItemResDto[]> {
@@ -251,7 +234,6 @@ export class PurchaseQuotationsController {
   @Get(':quotationId/related-notes')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: PurchaseChainNotesResDto,
     summary:
       'Ghi chú gộp của toàn bộ chứng từ liên quan trong chuỗi mua hàng (ĐXMH/Đơn mua/Kho)',
   })

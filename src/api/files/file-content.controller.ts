@@ -1,6 +1,5 @@
 import { Controller, Get, NotFoundException, Req, Res } from '@nestjs/common';
 import { serveFile, StorageDisk } from '@nestjs/storage';
-import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { Public } from '../../decorators/public.decorator.js';
@@ -37,7 +36,6 @@ export const FILE_CONTENT_ROUTES = Array.from(
  * - Khoá không đúng mẫu trả 404 ngay, không chạm đĩa: `/.nest-storage/...` (metadata của disk) và
  *   mọi đường dẫn lạ không bao giờ tới được `serveFile`.
  */
-@ApiExcludeController()
 @Controller()
 export class FileContentController {
   constructor(private readonly disk: StorageDisk) {}

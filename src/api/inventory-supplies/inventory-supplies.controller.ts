@@ -6,10 +6,8 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -37,7 +35,6 @@ import { InventorySupplyResDto } from './dto/inventory-supply.res.dto.js';
 import { InventorySupplyImportService } from './inventory-supply-import.service.js';
 import { InventorySuppliesService } from './inventory-supplies.service.js';
 
-@ApiTags('Inventory Supplies')
 @Controller('inventory-supplies')
 export class InventorySuppliesController {
   constructor(
@@ -48,9 +45,7 @@ export class InventorySuppliesController {
   @Get()
   @Permissions('inventory:read')
   @ApiAuth({
-    type: InventorySupplyResDto,
     summary: 'Tồn kho vật tư (onHand/reserved/bomDemand/available/status)',
-    isPaginated: true,
   })
   getInventorySupplies(
     @Query({ schema: getInventorySuppliesReqSchema })
@@ -64,7 +59,6 @@ export class InventorySuppliesController {
   @ApiAuth({
     summary:
       'Xuất Excel tồn kho vật tư — cùng bộ lọc GET /inventory-supplies, không phân trang (tối đa 10.000 dòng, quá thì E336)',
-    fileType: XLSX_MIME,
   })
   exportInventorySupplies(
     @Query({ schema: exportInventorySuppliesReqSchema })
@@ -76,7 +70,6 @@ export class InventorySuppliesController {
   @Get(':itemId/held-requisitions')
   @Permissions('inventory:read')
   @ApiAuth({
-    type: HeldRequisitionsResDto,
     summary:
       'Các phiếu lãnh APPROVED đang giữ chỗ một vật tư (chi tiết số "Đã giữ"), kèm tổng số lượng giữ',
   })
@@ -92,7 +85,6 @@ export class InventorySuppliesController {
   @Permissions('inventory:import')
   @ApiAuth({
     summary: 'Tải file Excel mẫu nhập tồn kho, điền sẵn vật tư và tồn hiện tại',
-    fileType: XLSX_MIME,
   })
   downloadImportTemplate(): Promise<StreamableFile> {
     return this.inventorySupplyImportService.downloadImportTemplate();
@@ -101,7 +93,6 @@ export class InventorySuppliesController {
   @Post('import')
   @Permissions('inventory:import')
   @ApiAuth({
-    type: InventorySupplyImportResDto,
     summary:
       'Nhập tồn thực tế từ Excel — sinh phiếu điều chỉnh kiểm kê và ghi sổ ngay; tất cả hoặc không',
   })

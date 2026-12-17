@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -31,18 +30,13 @@ import {
   updateRoleReqSchema,
 } from './schemas/update-role.req.schema.js';
 
-@ApiTags('Roles')
 @Controller('roles')
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 
   @Get()
   @Permissions('roles:read')
-  @ApiAuth({
-    type: RoleResDto,
-    summary: 'List roles',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'List roles' })
   getRoles(
     @Query({ schema: getRolesReqSchema }) query: GetRolesReq,
   ): Promise<RoleResDto[]> {
@@ -52,9 +46,7 @@ export class RolesController {
   @Get('permissions')
   @Permissions('roles:read')
   @ApiAuth({
-    type: PermissionResourceResDto,
     summary: 'Get permission catalogue for role configuration matrix',
-    isArray: true,
   })
   getPermissionCatalogue(): PermissionResourceResDto[] {
     return this.rolesService.getPermissionCatalogue();
@@ -62,20 +54,14 @@ export class RolesController {
 
   @Get(':roleId')
   @Permissions('roles:read')
-  @ApiAuth({
-    type: RoleResDto,
-    summary: 'Get role detail',
-  })
+  @ApiAuth({ summary: 'Get role detail' })
   getRole(@UUIDParam('roleId') roleId: string): Promise<RoleResDto> {
     return this.rolesService.getRole(roleId);
   }
 
   @Post()
   @Permissions('roles:create')
-  @ApiAuth({
-    summary: 'Create role',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Create role', statusCode: HttpStatus.NO_CONTENT })
   createRole(
     @Body({ schema: createRoleReqSchema }) body: CreateRoleReq,
     @CurrentUser() payload: JwtPayloadType,
@@ -85,10 +71,7 @@ export class RolesController {
 
   @Patch(':roleId')
   @Permissions('roles:update')
-  @ApiAuth({
-    summary: 'Update role',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Update role', statusCode: HttpStatus.NO_CONTENT })
   updateRole(
     @UUIDParam('roleId') roleId: string,
     @Body({ schema: updateRoleReqSchema }) body: UpdateRoleReq,

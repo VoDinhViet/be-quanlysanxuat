@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -29,17 +28,12 @@ import {
 } from './schemas/update-position.req.schema.js';
 import { PositionsService } from './positions.service.js';
 
-@ApiTags('Positions')
 @Controller('positions')
 export class PositionsController {
   constructor(private readonly positionsService: PositionsService) {}
 
   @Get()
-  @ApiAuth({
-    type: PositionResDto,
-    summary: 'List positions',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List positions' })
   getPositions(
     @Query({ schema: getPositionsReqSchema }) query: GetPositionsReq,
   ): Promise<OffsetPaginatedDto<PositionResDto>> {
@@ -48,10 +42,7 @@ export class PositionsController {
 
   @Post()
   @Permissions('positions:create')
-  @ApiAuth({
-    summary: 'Create position',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Create position', statusCode: HttpStatus.NO_CONTENT })
   createPosition(
     @Body({ schema: createPositionReqSchema }) body: CreatePositionReq,
   ): Promise<void> {
@@ -60,10 +51,7 @@ export class PositionsController {
 
   @Patch(':positionId')
   @Permissions('positions:update')
-  @ApiAuth({
-    summary: 'Update position',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Update position', statusCode: HttpStatus.NO_CONTENT })
   updatePosition(
     @UUIDParam('positionId') positionId: string,
     @Body({ schema: updatePositionReqSchema }) body: UpdatePositionReq,
@@ -73,10 +61,7 @@ export class PositionsController {
 
   @Delete(':positionId')
   @Permissions('positions:delete')
-  @ApiAuth({
-    summary: 'Delete position',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Delete position', statusCode: HttpStatus.NO_CONTENT })
   deletePosition(@UUIDParam('positionId') positionId: string): Promise<void> {
     return this.positionsService.deletePosition(positionId);
   }

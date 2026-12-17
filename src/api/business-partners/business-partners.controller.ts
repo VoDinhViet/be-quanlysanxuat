@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
@@ -44,7 +43,6 @@ import {
   updateBusinessPartnerReqSchema,
 } from './schemas/update-business-partner.req.schema.js';
 
-@ApiTags('Business Partners')
 @Controller('business-partners')
 export class BusinessPartnersController {
   constructor(
@@ -54,11 +52,7 @@ export class BusinessPartnersController {
 
   @Get()
   @Permissions('business-partners:read')
-  @ApiAuth({
-    type: PageBusinessPartnerResDto,
-    summary: 'List business partners',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List business partners' })
   getBusinessPartners(
     @Query({ schema: getBusinessPartnersReqSchema })
     query: GetBusinessPartnersReq,
@@ -68,11 +62,7 @@ export class BusinessPartnersController {
 
   @Get('options')
   @Permissions('business-partners:read')
-  @ApiAuth({
-    type: BusinessPartnerOptionResDto,
-    summary: 'List business partners for dropdown',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'List business partners for dropdown' })
   getBusinessPartnerOptions(
     @Query({ schema: getBusinessPartnerOptionsReqSchema })
     query: GetBusinessPartnerOptionsReq,
@@ -83,11 +73,7 @@ export class BusinessPartnersController {
   // Khai trước ':partnerId' để 'status-stats' không bị bắt nhầm thành id.
   @Get('status-stats')
   @Permissions('business-partners:read')
-  @ApiAuth({
-    type: BusinessPartnerStatusStatResDto,
-    summary: 'Count of business partners grouped by status',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'Count of business partners grouped by status' })
   getBusinessPartnerStatusStats(
     @Query({ schema: getBusinessPartnerStatusStatsReqSchema })
     query: GetBusinessPartnerStatusStatsReq,
@@ -99,10 +85,7 @@ export class BusinessPartnersController {
 
   @Get(':partnerId')
   @Permissions('business-partners:read')
-  @ApiAuth({
-    type: BusinessPartnerResDto,
-    summary: 'Get business partner detail',
-  })
+  @ApiAuth({ summary: 'Get business partner detail' })
   getBusinessPartner(
     @UUIDParam('partnerId') partnerId: string,
   ): Promise<BusinessPartnerResDto> {
@@ -111,11 +94,7 @@ export class BusinessPartnersController {
 
   @Get(':partnerId/people')
   @Permissions('business-partners:read')
-  @ApiAuth({
-    type: PartnerPersonResDto,
-    summary: 'List contact people of a business partner',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'List contact people of a business partner' })
   getPartnerPeople(
     @UUIDParam('partnerId') partnerId: string,
   ): Promise<PartnerPersonResDto[]> {

@@ -1,5 +1,4 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -22,7 +21,6 @@ import {
   type GetStockRankingReq,
 } from './schemas/get-stock-ranking.req.schema.js';
 
-@ApiTags('Inventory')
 @Controller('inventory')
 export class InventoryController {
   constructor(
@@ -33,10 +31,8 @@ export class InventoryController {
   @Get('balances')
   @Permissions('inventory:read')
   @ApiAuth({
-    type: InventoryBalanceResDto,
     summary:
       'Tồn thô theo (kho × mặt hàng) — reservedQuantity tính động lúc đọc, không phải cột lưu sẵn',
-    isPaginated: true,
   })
   getInventoryBalances(
     @Query({ schema: getInventoryBalancesReqSchema })
@@ -47,11 +43,7 @@ export class InventoryController {
 
   @Get('transactions')
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: InventoryTransactionResDto,
-    summary: 'Sổ cái kho — đọc thẳng inventory_transactions',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'Sổ cái kho — đọc thẳng inventory_transactions' })
   getInventoryTransactions(
     @Query({ schema: getInventoryTransactionsReqSchema })
     query: GetInventoryTransactionsReq,
@@ -62,8 +54,6 @@ export class InventoryController {
   @Get('stock-ranking')
   @Permissions('inventory:read')
   @ApiAuth({
-    type: StockRankingResDto,
-    isArray: true,
     summary:
       'Items ranked by stock quantity (highest, lowest, or below minimum stock)',
   })

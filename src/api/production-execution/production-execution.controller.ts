@@ -1,5 +1,4 @@
 import { Body, Controller, Get, HttpStatus, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -39,7 +38,6 @@ import { ProductionExecutionReportResDto } from './dto/production-execution-repo
 import { ProductionExecutionCloseService } from './production-execution.close.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
-@ApiTags('Production Execution')
 @Controller('production-execution')
 export class ProductionExecutionController {
   constructor(
@@ -50,8 +48,6 @@ export class ProductionExecutionController {
   @Get('operations')
   @Permissions('production-execution:read')
   @ApiAuth({
-    type: ProductionExecutionOperationResDto,
-    isArray: true,
     summary:
       '"Thực hiện sản xuất" bước 1 — thẻ chọn công đoạn, một thẻ / công đoạn có ít nhất 1 Job khớp bộ lọc; người dùng chỉ thấy công đoạn được phân công (trừ khi có production-execution:read-all)',
   })
@@ -66,8 +62,6 @@ export class ProductionExecutionController {
   @Get('jobs')
   @Permissions('production-execution:read')
   @ApiAuth({
-    type: PageProductionExecutionJobResDto,
-    isPaginated: true,
     summary:
       '"Thực hiện sản xuất" bước 2 — danh sách công việc của một công đoạn đang chọn',
   })
@@ -82,7 +76,6 @@ export class ProductionExecutionController {
   @Get('jobs/:productionJobId')
   @Permissions('production-execution:read')
   @ApiAuth({
-    type: ProductionExecutionJobDetailResDto,
     summary:
       'Header của Job cho màn "Thực hiện sản xuất" — cần operationId thuộc phạm vi được phân công',
   })
@@ -102,8 +95,6 @@ export class ProductionExecutionController {
   @Get('jobs/:productionJobId/operations')
   @Permissions('production-execution:read')
   @ApiAuth({
-    type: ProductionJobBomItemResDto,
-    isArray: true,
     summary:
       'Part → công đoạn của Job đã lọc theo operationId (bắt buộc, thuộc phạm vi được phân công)',
   })
@@ -123,8 +114,6 @@ export class ProductionExecutionController {
   @Get('jobs/:productionJobId/reports')
   @Permissions('production-execution:read')
   @ApiAuth({
-    type: ProductionExecutionReportResDto,
-    isPaginated: true,
     summary:
       'Lấy lịch sử báo cáo sản lượng của một Job (mỗi lần báo cáo một dòng, phân trang)',
   })

@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -28,17 +27,12 @@ import {
 } from './schemas/update-item-category.req.schema.js';
 import { ItemCategoriesService } from './item-categories.service.js';
 
-@ApiTags('Item categories')
 @Controller('item-categories')
 export class ItemCategoriesController {
   constructor(private readonly itemCategoriesService: ItemCategoriesService) {}
 
   @Get()
-  @ApiAuth({
-    type: ItemCategoryResDto,
-    summary: 'List item categories (nhóm vật tư)',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'List item categories (nhóm vật tư)' })
   getItemCategories(
     @Query({ schema: getItemCategoriesReqSchema }) query: GetItemCategoriesReq,
   ): Promise<ItemCategoryResDto[]> {
@@ -46,10 +40,7 @@ export class ItemCategoriesController {
   }
 
   @Get(':itemCategoryId')
-  @ApiAuth({
-    type: ItemCategoryResDto,
-    summary: 'Get item category detail',
-  })
+  @ApiAuth({ summary: 'Get item category detail' })
   getItemCategory(
     @UUIDParam('itemCategoryId') itemCategoryId: string,
   ): Promise<ItemCategoryResDto> {

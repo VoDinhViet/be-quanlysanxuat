@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
@@ -31,7 +30,6 @@ import {
   type UpdateBomOperationReq,
 } from './schemas/update-bom-operation.req.schema.js';
 
-@ApiTags('Boms')
 @Controller('items/:itemId/bom/items/:bomItemId/operations')
 export class BomOperationsController {
   constructor(private readonly bomOperationsService: BomOperationsService) {}
@@ -39,10 +37,8 @@ export class BomOperationsController {
   @Get()
   @Permissions('items:read')
   @ApiAuth({
-    type: BomOperationResDto,
     summary:
       "List one BOM node's own routing (as-used, Công đoạn), in run order",
-    isPaginated: true,
   })
   getBomOperations(
     @UUIDParam('itemId') itemId: string,

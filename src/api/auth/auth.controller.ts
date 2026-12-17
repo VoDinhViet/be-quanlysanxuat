@@ -1,5 +1,4 @@
 import { Body, Controller, HttpStatus, Post, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -13,7 +12,6 @@ import {
 } from './schemas/refresh-token.req.schema.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
-@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -37,7 +35,6 @@ export class AuthController {
     },
   })
   @ApiPublic({
-    type: LoginResDto,
     summary: 'Đăng nhập bằng username hoặc email',
     statusCode: HttpStatus.OK,
   })
@@ -49,7 +46,6 @@ export class AuthController {
 
   @Post('refresh')
   @ApiPublic({
-    type: LoginResDto,
     summary: 'Làm mới access token bằng refresh token',
     statusCode: HttpStatus.OK,
   })

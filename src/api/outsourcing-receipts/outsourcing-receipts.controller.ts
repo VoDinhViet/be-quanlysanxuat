@@ -7,7 +7,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -34,7 +33,6 @@ import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto.js';
 import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
-@ApiTags('Outsourcing Receipts')
 @Controller('outsourcing-receipts')
 export class OutsourcingReceiptsController {
   constructor(
@@ -44,11 +42,7 @@ export class OutsourcingReceiptsController {
 
   @Get()
   @Permissions('outsourcing:read')
-  @ApiAuth({
-    type: PageOutsourcingReceiptResDto,
-    summary: 'List phiếu nhận gia công ngoài (OS-IN)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List phiếu nhận gia công ngoài (OS-IN)' })
   getOutsourcingReceipts(
     @Query({ schema: getOutsourcingReceiptsReqSchema })
     query: GetOutsourcingReceiptsReq,
@@ -59,10 +53,8 @@ export class OutsourcingReceiptsController {
   @Get('pending-order-items')
   @Permissions('outsourcing:read')
   @ApiAuth({
-    type: PendingOrderItemResDto,
     summary:
       'Popup "chọn hàng cần nhận" — dòng OS-OUT thuộc phiếu POSTED còn SL chưa nhận hết',
-    isPaginated: true,
   })
   getPendingOrderItems(
     @Query({ schema: getPendingOrderItemsReqSchema })
@@ -73,10 +65,7 @@ export class OutsourcingReceiptsController {
 
   @Get(':outsourcingReceiptId')
   @Permissions('outsourcing:read')
-  @ApiAuth({
-    type: OutsourcingReceiptResDto,
-    summary: 'Chi tiết phiếu nhận gia công ngoài (OS-IN)',
-  })
+  @ApiAuth({ summary: 'Chi tiết phiếu nhận gia công ngoài (OS-IN)' })
   getOutsourcingReceipt(
     @UUIDParam('outsourcingReceiptId') outsourcingReceiptId: string,
   ): Promise<OutsourcingReceiptResDto> {
@@ -88,9 +77,7 @@ export class OutsourcingReceiptsController {
   @Get(':outsourcingReceiptId/items')
   @Permissions('outsourcing:read')
   @ApiAuth({
-    type: OutsourcingReceiptItemResDto,
     summary: 'Danh sách chi tiết dòng của phiếu nhận gia công ngoài (OS-IN)',
-    isArray: true,
   })
   getReceiptItems(
     @UUIDParam('outsourcingReceiptId') outsourcingReceiptId: string,
@@ -102,10 +89,7 @@ export class OutsourcingReceiptsController {
 
   @Get(':outsourcingReceiptId/export-pdf')
   @Permissions('outsourcing:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu nhập gia công ngoài (BM 09-07)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu nhập gia công ngoài (BM 09-07)' })
   exportOutsourcingReceiptPdf(
     @UUIDParam('outsourcingReceiptId') outsourcingReceiptId: string,
   ): Promise<StreamableFile> {

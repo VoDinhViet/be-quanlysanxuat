@@ -8,7 +8,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -58,7 +57,6 @@ import { PurchaseOrderPdfService } from './purchase-order-pdf.service.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
 
-@ApiTags('Purchase Orders')
 @Controller('purchase-orders')
 export class PurchaseOrdersController {
   constructor(
@@ -70,11 +68,7 @@ export class PurchaseOrdersController {
 
   @Get()
   @Permissions('purchasing:read')
-  @ApiAuth({
-    type: PagePurchaseOrderResDto,
-    summary: 'List đơn mua (PO)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List đơn mua (PO)' })
   getPurchaseOrders(
     @Query({ schema: getPurchaseOrdersReqSchema }) query: GetPurchaseOrdersReq,
   ): Promise<OffsetPaginatedDto<PagePurchaseOrderResDto>> {
@@ -85,8 +79,6 @@ export class PurchaseOrdersController {
   @Get('supplier-value-summary')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: PurchaseOrderSupplierValueResDto,
-    isArray: true,
     summary:
       'Purchase order (DMH) value and count per supplier for one status, optionally within an order date range',
   })
@@ -100,8 +92,6 @@ export class PurchaseOrdersController {
   @Get('overdue')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: OverduePurchaseOrderResDto,
-    isArray: true,
     summary:
       'Ordered purchase orders (DMH) past the expected date and not fully received, most overdue first',
   })
@@ -114,10 +104,7 @@ export class PurchaseOrdersController {
 
   @Get(':purchaseOrderId')
   @Permissions('purchasing:read')
-  @ApiAuth({
-    type: PurchaseOrderResDto,
-    summary: 'Chi tiết đơn mua (PO)',
-  })
+  @ApiAuth({ summary: 'Chi tiết đơn mua (PO)' })
   getPurchaseOrder(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
   ): Promise<PurchaseOrderResDto> {
@@ -239,10 +226,7 @@ export class PurchaseOrdersController {
 
   @Get(':purchaseOrderId/export-pdf')
   @Permissions('purchasing:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Đơn đặt hàng (BM 05-04)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Đơn đặt hàng (BM 05-04)' })
   exportPurchaseOrderPdf(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
   ): Promise<StreamableFile> {
@@ -252,7 +236,6 @@ export class PurchaseOrdersController {
   @Get(':purchaseOrderId/related-notes')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: PurchaseChainNotesResDto,
     summary:
       'Ghi chú gộp của toàn bộ chứng từ liên quan trong chuỗi mua hàng (ĐXMH/Báo giá/Kho)',
   })

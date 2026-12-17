@@ -9,10 +9,8 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -44,7 +42,6 @@ import {
 } from './schemas/update-inventory-issue.req.schema.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
 
-@ApiTags('Inventory Issues')
 @Controller('inventory-issues')
 export class InventoryIssuesController {
   constructor(
@@ -54,11 +51,7 @@ export class InventoryIssuesController {
 
   @Get()
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: PageInventoryIssueResDto,
-    summary: 'List inventory issues (phiếu xuất kho)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List inventory issues (phiếu xuất kho)' })
   getInventoryIssues(
     @Query({ schema: getInventoryIssuesReqSchema })
     query: GetInventoryIssuesReq,
@@ -72,7 +65,6 @@ export class InventoryIssuesController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách phiếu xuất kho — cùng bộ lọc GET /inventory-issues, không phân trang (tối đa 10.000 dòng, quá thì E336)',
-    fileType: XLSX_MIME,
   })
   exportInventoryIssues(
     @Query({ schema: exportInventoryIssuesReqSchema })
@@ -83,10 +75,7 @@ export class InventoryIssuesController {
 
   @Get(':issueId')
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: InventoryIssueResDto,
-    summary: 'Get inventory issue detail',
-  })
+  @ApiAuth({ summary: 'Get inventory issue detail' })
   getInventoryIssue(
     @UUIDParam('issueId') issueId: string,
   ): Promise<InventoryIssueResDto> {
@@ -95,10 +84,7 @@ export class InventoryIssuesController {
 
   @Get(':issueId/export-pdf')
   @Permissions('inventory:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu xuất kho (BM 09-02)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu xuất kho (BM 09-02)' })
   exportInventoryIssuePdf(
     @UUIDParam('issueId') issueId: string,
   ): Promise<StreamableFile> {

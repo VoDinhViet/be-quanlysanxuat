@@ -8,10 +8,8 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -74,7 +72,6 @@ import { PaymentRequestPdfService } from './payment-request-pdf.service.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
 
-@ApiTags('Payment Requests')
 @Controller('payment-requests')
 export class PaymentRequestsController {
   constructor(
@@ -85,11 +82,7 @@ export class PaymentRequestsController {
 
   @Get()
   @Permissions('purchasing:read')
-  @ApiAuth({
-    type: PagePaymentRequestResDto,
-    summary: 'List yêu cầu thanh toán',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List yêu cầu thanh toán' })
   getPaymentRequests(
     @Query({ schema: getPaymentRequestsReqSchema })
     query: GetPaymentRequestsReq,
@@ -104,7 +97,6 @@ export class PaymentRequestsController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách yêu cầu thanh toán — cùng bộ lọc GET /payment-requests, không phân trang',
-    fileType: XLSX_MIME,
   })
   exportPaymentRequests(
     @Query({ schema: exportPaymentRequestsReqSchema })
@@ -116,8 +108,6 @@ export class PaymentRequestsController {
   @Get('overdue')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: OverduePaymentRequestResDto,
-    isArray: true,
     summary:
       'Draft, pending or rejected payment requests past their due date, most overdue first',
   })
@@ -131,8 +121,6 @@ export class PaymentRequestsController {
   @Get('value-summary')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: PaymentRequestValueSummaryResDto,
-    isArray: true,
     summary:
       'Payment request count and requested amount per status, optionally for one status or a created date range',
   })
@@ -145,10 +133,7 @@ export class PaymentRequestsController {
 
   @Get(':paymentRequestId')
   @Permissions('purchasing:read')
-  @ApiAuth({
-    type: PaymentRequestResDto,
-    summary: 'Chi tiết yêu cầu thanh toán',
-  })
+  @ApiAuth({ summary: 'Chi tiết yêu cầu thanh toán' })
   getPaymentRequest(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
   ): Promise<PaymentRequestResDto> {
@@ -157,10 +142,7 @@ export class PaymentRequestsController {
 
   @Get(':paymentRequestId/export-pdf')
   @Permissions('purchasing:read')
-  @ApiAuth({
-    summary: 'Xuất PDF phiếu đề nghị thanh toán',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF phiếu đề nghị thanh toán' })
   exportPaymentRequestPdf(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
   ): Promise<StreamableFile> {
@@ -353,10 +335,8 @@ export class PaymentRequestsController {
   @Get(':paymentRequestId/logs')
   @Permissions('purchasing:read')
   @ApiAuth({
-    type: PaymentRequestLogResDto,
     summary:
       'Lịch sử thao tác của yêu cầu thanh toán — thời gian, người thực hiện, hành động, nội dung',
-    isPaginated: true,
   })
   getPaymentRequestLogs(
     @UUIDParam('paymentRequestId') paymentRequestId: string,

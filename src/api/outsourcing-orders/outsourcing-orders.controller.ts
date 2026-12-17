@@ -8,7 +8,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -55,7 +54,6 @@ import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service.js';
 import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
 import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 
-@ApiTags('Outsourcing Orders')
 @Controller('outsourcing-orders')
 export class OutsourcingOrdersController {
   constructor(
@@ -67,11 +65,7 @@ export class OutsourcingOrdersController {
 
   @Get()
   @Permissions('outsourcing:read')
-  @ApiAuth({
-    type: PageOutsourcingOrderResDto,
-    summary: 'List phiếu gửi gia công ngoài (OS-OUT)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List phiếu gửi gia công ngoài (OS-OUT)' })
   getOutsourcingOrders(
     @Query({ schema: getOutsourcingOrdersReqSchema })
     query: GetOutsourcingOrdersReq,
@@ -82,10 +76,8 @@ export class OutsourcingOrdersController {
   @Get('outsourceable-operations')
   @Permissions('outsourcing:read')
   @ApiAuth({
-    type: OutsourceableOperationResDto,
     summary:
       'Popup "chọn part cần gia công" — công đoạn OUTSOURCE của Job đang IN_PROGRESS, kèm định mức/đã gửi/còn được phép gửi',
-    isPaginated: true,
   })
   async getOutsourceableOperations(
     @Query({ schema: getOutsourceableOperationsReqSchema })
@@ -104,8 +96,6 @@ export class OutsourcingOrdersController {
   @Get('summary')
   @Permissions('outsourcing:read')
   @ApiAuth({
-    type: OutsourcingOrderSummaryResDto,
-    isArray: true,
     summary: 'Outsourcing order (OS-OUT) counts grouped by status or supplier',
   })
   getOutsourcingOrderSummary(
@@ -118,8 +108,6 @@ export class OutsourcingOrdersController {
   @Get('overdue')
   @Permissions('outsourcing:read')
   @ApiAuth({
-    type: OverdueOutsourcingOrderResDto,
-    isArray: true,
     summary:
       'Outsourcing orders (OS-OUT) still waiting for goods back past the expected return date',
   })
@@ -132,10 +120,7 @@ export class OutsourcingOrdersController {
 
   @Get(':outsourcingOrderId')
   @Permissions('outsourcing:read')
-  @ApiAuth({
-    type: OutsourcingOrderResDto,
-    summary: 'Chi tiết phiếu gửi gia công ngoài (OS-OUT)',
-  })
+  @ApiAuth({ summary: 'Chi tiết phiếu gửi gia công ngoài (OS-OUT)' })
   getOutsourcingOrder(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
   ): Promise<OutsourcingOrderResDto> {
@@ -147,9 +132,7 @@ export class OutsourcingOrdersController {
   @Get(':outsourcingOrderId/items')
   @Permissions('outsourcing:read')
   @ApiAuth({
-    type: OutsourcingOrderItemResDto,
     summary: 'Danh sách chi tiết dòng của phiếu gửi gia công ngoài (OS-OUT)',
-    isArray: true,
   })
   getOrderItems(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
@@ -159,10 +142,7 @@ export class OutsourcingOrdersController {
 
   @Get(':outsourcingOrderId/export-pdf')
   @Permissions('outsourcing:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu xuất gia công ngoài (BM 09-06)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu xuất gia công ngoài (BM 09-06)' })
   exportOutsourcingOrderPdf(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
   ): Promise<StreamableFile> {

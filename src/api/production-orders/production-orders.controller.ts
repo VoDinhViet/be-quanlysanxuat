@@ -8,10 +8,8 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -61,7 +59,6 @@ import {
 import { ProductionOrdersSummaryService } from './production-orders-summary.service.js';
 import { ProductionOrdersService } from './production-orders.service.js';
 
-@ApiTags('Production Orders')
 @Controller('production-orders')
 export class ProductionOrdersController {
   constructor(
@@ -71,11 +68,7 @@ export class ProductionOrdersController {
 
   @Get()
   @Permissions('production:read')
-  @ApiAuth({
-    type: ProductionOrderResDto,
-    summary: 'List LSX main screen rows — one per approved order',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List LSX main screen rows — one per approved order' })
   getProductionOrders(
     @Query({ schema: getProductionOrdersReqSchema })
     query: GetProductionOrdersReq,
@@ -89,7 +82,6 @@ export class ProductionOrdersController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách lệnh sản xuất (LSX) — cùng bộ lọc GET /production-orders, không phân trang',
-    fileType: XLSX_MIME,
   })
   exportProductionOrders(
     @Query({ schema: exportProductionOrdersReqSchema })
@@ -102,8 +94,6 @@ export class ProductionOrdersController {
   @Get('open')
   @Permissions('production:read')
   @ApiAuth({
-    type: OpenProductionOrderResDto,
-    isArray: true,
     summary:
       'Production orders (LSX) not yet COMPLETED, with their sales order code',
   })
@@ -117,8 +107,6 @@ export class ProductionOrdersController {
   @Get('status-stats')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionOrderStatusStatResDto,
-    isArray: true,
     summary:
       'Production order (LSX) counts by status over a creation date range',
   })
@@ -134,7 +122,6 @@ export class ProductionOrdersController {
   @Get(':productionOrdersId')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionOrderDetailResDto,
     summary: 'Get production order detail — snapshot ghi lúc duyệt PO',
   })
   getProductionOrdersById(
@@ -148,7 +135,6 @@ export class ProductionOrdersController {
   @Patch(':productionOrdersId')
   @Permissions('production:update')
   @ApiAuth({
-    type: ProductionOrderDetailResDto,
     summary:
       'Update production quantity per line (manual input) — only while LSX is PENDING',
   })
@@ -207,7 +193,6 @@ export class ProductionOrdersController {
   @Patch(':productionOrdersId/signed-file')
   @Permissions('production:update')
   @ApiAuth({
-    type: ProductionOrderDetailResDto,
     summary: 'Update file LSX đã ký (scan/PDF) — cho phép ở mọi trạng thái',
   })
   updateProductionOrderSignedFile(
@@ -226,9 +211,7 @@ export class ProductionOrdersController {
   @Get(':productionOrdersId/logs')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionOrderLogResDto,
     summary: 'Get LSX action log — thời gian, người thực hiện, nội dung',
-    isPaginated: true,
   })
   getProductionOrderLogs(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
@@ -244,7 +227,6 @@ export class ProductionOrdersController {
   @Post(':productionOrdersId/approve')
   @Permissions('production:approve')
   @ApiAuth({
-    type: ProductionOrderDetailResDto,
     summary: 'Approve LSX — PENDING → APPROVED, đẩy PO gốc sang IN_PROGRESS',
   })
   approveProductionOrder(

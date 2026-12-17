@@ -7,7 +7,6 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -25,18 +24,13 @@ import {
 } from './schemas/update-bom-item.req.schema.js';
 import { BomsService } from './boms.service.js';
 
-@ApiTags('Boms')
 @Controller('items/:itemId/bom')
 export class BomsController {
   constructor(private readonly bomsService: BomsService) {}
 
   @Get()
   @Permissions('items:read')
-  @ApiAuth({
-    type: BomItemResDto,
-    summary: "Get an item's BOM structure tree (Cấu trúc sản phẩm)",
-    isArray: true,
-  })
+  @ApiAuth({ summary: "Get an item's BOM structure tree (Cấu trúc sản phẩm)" })
   getBomItems(@UUIDParam('itemId') itemId: string): Promise<BomItemResDto[]> {
     return this.bomsService.getBomItems(itemId);
   }

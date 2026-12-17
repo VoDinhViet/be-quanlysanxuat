@@ -9,10 +9,8 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -64,7 +62,6 @@ import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
 import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
 import { OutboundOrdersService } from './outbound-orders.service.js';
 
-@ApiTags('Outbound Orders')
 @Controller('outbound-orders')
 export class OutboundOrdersController {
   constructor(
@@ -75,11 +72,7 @@ export class OutboundOrdersController {
 
   @Get()
   @Permissions('outbound:read')
-  @ApiAuth({
-    type: PageOutboundOrderResDto,
-    summary: 'List phiếu giao hàng (DO)',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List phiếu giao hàng (DO)' })
   getOutboundOrders(
     @Query({ schema: getOutboundOrdersReqSchema }) query: GetOutboundOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOutboundOrderResDto>> {
@@ -90,7 +83,6 @@ export class OutboundOrdersController {
   @Get('stats')
   @Permissions('outbound:read')
   @ApiAuth({
-    type: OutboundOrderStatsResDto,
     summary:
       'Thống kê DO: tổng số và số DO đã giao chưa xuất hóa đơn — theo bộ lọc GET /outbound-orders trừ trạng thái, không phân trang',
   })
@@ -105,10 +97,8 @@ export class OutboundOrdersController {
   @Get('pending-delivery')
   @Permissions('outbound:read')
   @ApiAuth({
-    type: PendingDeliveryOutboundOrderResDto,
     summary:
       'Phiếu giao hàng (DO) đang chờ giao, đến hạn trong N ngày tới (kể cả đã quá hạn)',
-    isArray: true,
   })
   getPendingDeliveryOutboundOrders(
     @Query({ schema: getPendingDeliveryOutboundOrdersReqSchema })
@@ -122,10 +112,8 @@ export class OutboundOrdersController {
   @Get('unfulfilled-order-items')
   @Permissions('outbound:read')
   @ApiAuth({
-    type: UnfulfilledOrderItemResDto,
     summary:
       'Bước "Chọn PO/Job cần giao" — dòng PO còn SL chưa giao của đơn đang sản xuất, lọc theo khách hàng / PO / Job / thành phẩm / còn có thể giao',
-    isPaginated: true,
   })
   getUnfulfilledOrderItems(
     @Query({ schema: getUnfulfilledOrderItemsReqSchema })
@@ -141,7 +129,6 @@ export class OutboundOrdersController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách phiếu giao hàng (DO) — cùng bộ lọc GET /outbound-orders, không phân trang',
-    fileType: XLSX_MIME,
   })
   exportOutboundOrders(
     @Query({ schema: exportOutboundOrdersReqSchema })
@@ -152,10 +139,7 @@ export class OutboundOrdersController {
 
   @Get(':outboundOrderId')
   @Permissions('outbound:read')
-  @ApiAuth({
-    type: OutboundOrderResDto,
-    summary: 'Chi tiết phiếu giao hàng (DO)',
-  })
+  @ApiAuth({ summary: 'Chi tiết phiếu giao hàng (DO)' })
   getOutboundOrder(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
   ): Promise<OutboundOrderResDto> {
@@ -164,10 +148,7 @@ export class OutboundOrdersController {
 
   @Get(':outboundOrderId/export-pdf')
   @Permissions('outbound:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu giao hàng (BM 09-04)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu giao hàng (BM 09-04)' })
   exportOutboundOrderPdf(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
   ): Promise<StreamableFile> {
@@ -176,11 +157,7 @@ export class OutboundOrdersController {
 
   @Get(':outboundOrderId/items')
   @Permissions('outbound:read')
-  @ApiAuth({
-    type: OutboundOrderItemResDto,
-    summary: 'Danh sách chi tiết dòng của phiếu giao hàng (DO)',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'Danh sách chi tiết dòng của phiếu giao hàng (DO)' })
   getOutboundOrderItems(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
   ): Promise<OutboundOrderItemResDto[]> {

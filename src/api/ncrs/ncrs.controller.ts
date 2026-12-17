@@ -8,7 +8,6 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -54,14 +53,13 @@ import {
 } from './schemas/update-ncr.req.schema.js';
 import { NcrsService } from './ncrs.service.js';
 
-@ApiTags('NCRs')
 @Controller('ncrs')
 export class NcrsController {
   constructor(private readonly ncrsService: NcrsService) {}
 
   @Get()
   @Permissions('ncr:read')
-  @ApiAuth({ type: NcrResDto, summary: 'List NCR', isPaginated: true })
+  @ApiAuth({ summary: 'List NCR' })
   getNcrs(
     @Query({ schema: getNcrsReqSchema }) query: GetNcrsReq,
   ): Promise<OffsetPaginatedDto<NcrResDto>> {
@@ -83,10 +81,7 @@ export class NcrsController {
 
   @Get('summary')
   @Permissions('ncr:read')
-  @ApiAuth({
-    type: NcrSummaryResDto,
-    summary: 'Số phiếu và tổng SL lỗi của NCR khớp bộ lọc',
-  })
+  @ApiAuth({ summary: 'Số phiếu và tổng SL lỗi của NCR khớp bộ lọc' })
   getNcrSummary(
     @Query({ schema: getNcrsReqSchema }) query: GetNcrsReq,
   ): Promise<NcrSummaryResDto> {
@@ -95,17 +90,14 @@ export class NcrsController {
 
   @Get(':ncrId')
   @Permissions('ncr:read')
-  @ApiAuth({ type: NcrDetailResDto, summary: 'Chi tiết NCR' })
+  @ApiAuth({ summary: 'Chi tiết NCR' })
   getNcr(@UUIDParam('ncrId') ncrId: string): Promise<NcrDetailResDto> {
     return this.ncrsService.getNcr(ncrId);
   }
 
   @Get(':ncrId/operations')
   @Permissions('ncr:read')
-  @ApiAuth({
-    type: NcrOperationResDto,
-    summary: 'Công đoạn của sản phẩm để chọn công đoạn sửa chữa',
-  })
+  @ApiAuth({ summary: 'Công đoạn của sản phẩm để chọn công đoạn sửa chữa' })
   getNcrOperations(
     @UUIDParam('ncrId') ncrId: string,
   ): Promise<NcrOperationResDto[]> {
@@ -142,10 +134,7 @@ export class NcrsController {
 
   @Post(':ncrId/submit')
   @Permissions('ncr:update')
-  @ApiAuth({
-    summary: 'Gửi Giám đốc duyệt',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Gửi Giám đốc duyệt', statusCode: HttpStatus.NO_CONTENT })
   submitNcr(
     @UUIDParam('ncrId') ncrId: string,
     @CurrentUser() payload: JwtPayloadType,

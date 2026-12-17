@@ -1,5 +1,4 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -12,7 +11,6 @@ import {
   type GetBomSuppliesReq,
 } from './schemas/get-bom-supplies.req.schema.js';
 
-@ApiTags('Boms')
 @Controller('items/:itemId/bom/items/:bomItemId/supplies')
 export class BomSuppliesController {
   constructor(private readonly bomSuppliesService: BomSuppliesService) {}
@@ -20,9 +18,7 @@ export class BomSuppliesController {
   @Get()
   @Permissions('items:read')
   @ApiAuth({
-    type: BomSupplyResDto,
     summary: "List one BOM node's own directly-attached vật tư (SUPPLY)",
-    isPaginated: true,
   })
   getBomSupplies(
     @UUIDParam('itemId') itemId: string,

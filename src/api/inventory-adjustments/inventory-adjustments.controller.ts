@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -32,7 +31,6 @@ import {
 } from './schemas/update-inventory-adjustment.req.schema.js';
 import { InventoryAdjustmentsService } from './inventory-adjustments.service.js';
 
-@ApiTags('Inventory Adjustments')
 @Controller('inventory-adjustments')
 export class InventoryAdjustmentsController {
   constructor(
@@ -42,10 +40,8 @@ export class InventoryAdjustmentsController {
   @Get()
   @Permissions('inventory:read')
   @ApiAuth({
-    type: PageInventoryAdjustmentResDto,
     summary:
       'List inventory adjustments (phiếu điều chỉnh tồn — kiểm kê/hao hụt)',
-    isPaginated: true,
   })
   getInventoryAdjustments(
     @Query({ schema: getInventoryAdjustmentsReqSchema })
@@ -56,10 +52,7 @@ export class InventoryAdjustmentsController {
 
   @Get(':adjustmentId')
   @Permissions('inventory:read')
-  @ApiAuth({
-    type: InventoryAdjustmentResDto,
-    summary: 'Get inventory adjustment detail',
-  })
+  @ApiAuth({ summary: 'Get inventory adjustment detail' })
   getInventoryAdjustment(
     @UUIDParam('adjustmentId') adjustmentId: string,
   ): Promise<InventoryAdjustmentResDto> {

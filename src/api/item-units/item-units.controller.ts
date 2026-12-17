@@ -7,7 +7,6 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -23,7 +22,6 @@ import {
 } from './schemas/update-item-unit.req.schema.js';
 import { ItemUnitsService } from './item-units.service.js';
 
-@ApiTags('Items')
 @Controller('items/:itemId/units')
 export class ItemUnitsController {
   constructor(private readonly itemUnitsService: ItemUnitsService) {}
@@ -31,9 +29,7 @@ export class ItemUnitsController {
   @Get()
   @Permissions('items:read')
   @ApiAuth({
-    type: ItemUnitResDto,
     summary: "List an item's secondary units and their conversion factors",
-    isArray: true,
   })
   getItemUnits(@UUIDParam('itemId') itemId: string): Promise<ItemUnitResDto[]> {
     return this.itemUnitsService.getItemUnits(itemId);

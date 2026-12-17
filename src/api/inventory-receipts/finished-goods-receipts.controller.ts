@@ -9,7 +9,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import {
   pageOptionsSchema,
@@ -56,7 +55,6 @@ import {
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-@ApiTags('Finished Goods Receipts')
 @Controller('finished-goods-receipts')
 export class FinishedGoodsReceiptsController {
   constructor(
@@ -67,9 +65,7 @@ export class FinishedGoodsReceiptsController {
   @Get()
   @Permissions('finished-goods-receipts:read')
   @ApiAuth({
-    type: PageInventoryReceiptResDto,
     summary: 'List finished-goods receipts (phiếu nhập kho thành phẩm)',
-    isPaginated: true,
   })
   getFinishedGoodsReceipts(
     @Query({ schema: getInventoryReceiptsReqSchema })
@@ -85,8 +81,6 @@ export class FinishedGoodsReceiptsController {
   @Get('status-stats')
   @Permissions('finished-goods-receipts:read')
   @ApiAuth({
-    type: InventoryReceiptStatusStatResDto,
-    isArray: true,
     summary: 'Finished-goods receipt counts by receipt type and status',
   })
   getFinishedGoodsReceiptStatusStats(
@@ -101,10 +95,7 @@ export class FinishedGoodsReceiptsController {
 
   @Get(':receiptId')
   @Permissions('finished-goods-receipts:read')
-  @ApiAuth({
-    type: InventoryReceiptResDto,
-    summary: 'Get finished-goods receipt detail',
-  })
+  @ApiAuth({ summary: 'Get finished-goods receipt detail' })
   getFinishedGoodsReceipt(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<InventoryReceiptResDto> {
@@ -117,9 +108,7 @@ export class FinishedGoodsReceiptsController {
   @Get(':receiptId/items')
   @Permissions('finished-goods-receipts:read')
   @ApiAuth({
-    type: PageInventoryReceiptItemResDto,
     summary: 'List the lines of a finished-goods receipt (paginated)',
-    isPaginated: true,
   })
   getFinishedGoodsReceiptItems(
     @UUIDParam('receiptId') receiptId: string,
@@ -134,7 +123,6 @@ export class FinishedGoodsReceiptsController {
   @Post()
   @Permissions('finished-goods-receipts:create')
   @ApiAuth({
-    type: InventoryReceiptResDto,
     summary:
       'Create a manual finished-goods receipt (nhập từ khác) — always DRAFT, no IQC, does not touch stock',
     statusCode: HttpStatus.CREATED,
@@ -156,10 +144,7 @@ export class FinishedGoodsReceiptsController {
 
   @Patch(':receiptId')
   @Permissions('finished-goods-receipts:update')
-  @ApiAuth({
-    type: InventoryReceiptResDto,
-    summary: 'Update a finished-goods receipt — only while DRAFT',
-  })
+  @ApiAuth({ summary: 'Update a finished-goods receipt — only while DRAFT' })
   updateFinishedGoodsReceipt(
     @UUIDParam('receiptId') receiptId: string,
     @Body({ schema: updateFinishedGoodsReceiptReqSchema })
@@ -262,10 +247,7 @@ export class FinishedGoodsReceiptsController {
 
   @Get(':receiptId/export-pdf')
   @Permissions('finished-goods-receipts:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Phiếu nhập kho thành phẩm (BM 09-01)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Phiếu nhập kho thành phẩm (BM 09-01)' })
   exportFinishedGoodsReceiptPdf(
     @UUIDParam('receiptId') receiptId: string,
   ): Promise<StreamableFile> {

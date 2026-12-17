@@ -9,10 +9,8 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -59,7 +57,6 @@ import {
 import { IqcService } from './iqc.service.js';
 import { IqcSummaryService } from './iqc-summary.service.js';
 
-@ApiTags('IQC')
 @Controller('iqc')
 export class IqcController {
   constructor(
@@ -69,11 +66,7 @@ export class IqcController {
 
   @Get()
   @Permissions('iqc:read')
-  @ApiAuth({
-    type: PageIqcResDto,
-    summary: 'List phiếu IQC',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List phiếu IQC' })
   getIqcs(
     @Query({ schema: getIqcsReqSchema }) query: GetIqcsReq,
   ): Promise<OffsetPaginatedDto<PageIqcResDto>> {
@@ -84,7 +77,6 @@ export class IqcController {
   @Get('stats')
   @Permissions('iqc:read')
   @ApiAuth({
-    type: IqcStatsResDto,
     summary:
       'Thống kê IQC (tổng / chưa kiểm / PASS / FAIL / chờ xử lý / chờ trả NCC / hoàn thành)',
   })
@@ -96,8 +88,6 @@ export class IqcController {
   @Get('inspection-rate')
   @Permissions('iqc:read')
   @ApiAuth({
-    type: IqcInspectionRateResDto,
-    isArray: true,
     summary:
       'Completed IQC inspections by result (pass, fail), grouped by result, day or supplier',
   })
@@ -111,8 +101,6 @@ export class IqcController {
   @Get('supplier-fail-rate')
   @Permissions('iqc:read')
   @ApiAuth({
-    type: IqcSupplierFailRateResDto,
-    isArray: true,
     summary:
       'IQC fail rate per supplier, only suppliers with at least one failure, highest rate first',
   })
@@ -126,8 +114,6 @@ export class IqcController {
   @Get('open-failures')
   @Permissions('iqc:read')
   @ApiAuth({
-    type: OpenIqcFailureResDto,
-    isArray: true,
     summary:
       'Failed IQC inspections still open (not completed, or completed without a disposition), oldest first',
   })
@@ -144,7 +130,6 @@ export class IqcController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách IQC — cùng bộ lọc GET /iqc, không phân trang',
-    fileType: XLSX_MIME,
   })
   exportIqc(
     @Query({ schema: exportIqcReqSchema }) query: ExportIqcReq,
@@ -154,20 +139,14 @@ export class IqcController {
 
   @Get(':iqcId')
   @Permissions('iqc:read')
-  @ApiAuth({
-    type: IqcResDto,
-    summary: 'Chi tiết phiếu IQC',
-  })
+  @ApiAuth({ summary: 'Chi tiết phiếu IQC' })
   getIqc(@UUIDParam('iqcId') iqcId: string): Promise<IqcResDto> {
     return this.iqcService.getIqc(iqcId);
   }
 
   @Post()
   @Permissions('iqc:create')
-  @ApiAuth({
-    summary: 'Tạo phiếu IQC',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Tạo phiếu IQC', statusCode: HttpStatus.NO_CONTENT })
   createIqc(
     @Body({ schema: createIqcReqSchema }) body: CreateIqcReq,
     @CurrentUser() payload: JwtPayloadType,

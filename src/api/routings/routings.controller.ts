@@ -8,7 +8,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
@@ -31,7 +30,6 @@ import {
   type UpdateRoutingOperationReq,
 } from './schemas/update-routing-operation.req.schema.js';
 
-@ApiTags('Boms')
 @Controller('items/:itemId/operations')
 export class RoutingsController {
   constructor(private readonly routingsService: RoutingsService) {}
@@ -39,10 +37,8 @@ export class RoutingsController {
   @Get()
   @Permissions('items:read')
   @ApiAuth({
-    type: RoutingOperationResDto,
     summary:
       "List an item's own routing (as-used, Công đoạn Cấp 0), in run order",
-    isPaginated: true,
   })
   getRoutingOperations(
     @UUIDParam('itemId') itemId: string,

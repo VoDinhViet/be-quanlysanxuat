@@ -9,7 +9,6 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
@@ -98,7 +97,6 @@ import { ProductionJobPdfService } from './production-job-pdf.service.js';
 import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-@ApiTags('Production Jobs')
 @Controller('production-jobs')
 export class ProductionJobsController {
   constructor(
@@ -112,10 +110,8 @@ export class ProductionJobsController {
   @Get()
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobResDto,
     summary:
       '"Quản lý sản xuất" — list issued Job, one row per FG product per LSX',
-    isPaginated: true,
   })
   getProductionJobs(
     @Query({ schema: getProductionJobsReqSchema }) query: GetProductionJobsReq,
@@ -127,7 +123,6 @@ export class ProductionJobsController {
   @Get('stats')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobStatsResDto,
     summary:
       'Đếm Job theo trạng thái, cùng bộ lọc với danh sách (trừ trạng thái)',
   })
@@ -143,8 +138,6 @@ export class ProductionJobsController {
   @Get('item-summary')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobItemSummaryResDto,
-    isArray: true,
     summary: 'JOB counts per item, filtered by status (default COMPLETED)',
   })
   getProductionJobItemSummary(
@@ -157,8 +150,6 @@ export class ProductionJobsController {
   @Get('late-operations')
   @Permissions('production:read')
   @ApiAuth({
-    type: LateProductionJobOperationResDto,
-    isArray: true,
     summary:
       'Overdue unfinished JOB operations with order and JOB, optionally without recent progress reports',
   })
@@ -172,8 +163,6 @@ export class ProductionJobsController {
   @Get('operation-type-stats')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobOperationTypeStatResDto,
-    isArray: true,
     summary: 'JOB operation counts by type (OUTSOURCE = outsourced operations)',
   })
   getProductionJobOperationTypeStats(
@@ -188,7 +177,6 @@ export class ProductionJobsController {
   @Permissions('production:read')
   @ApiAuth({
     summary: 'Xuất PDF Kế hoạch sản xuất (BM 08-01) cho các Job đã chọn',
-    fileType: 'application/pdf',
   })
   exportProductionPlanPdf(
     @Query({ schema: exportProductionJobsPlanReqSchema })
@@ -199,10 +187,7 @@ export class ProductionJobsController {
 
   @Get(':jobId')
   @Permissions('production:read')
-  @ApiAuth({
-    type: ProductionJobDetailResDto,
-    summary: 'Get one Job',
-  })
+  @ApiAuth({ summary: 'Get one Job' })
   getProductionJob(
     @UUIDParam('jobId') jobId: string,
   ): Promise<ProductionJobDetailResDto> {
@@ -211,10 +196,7 @@ export class ProductionJobsController {
 
   @Get(':jobId/export-pdf')
   @Permissions('production:read')
-  @ApiAuth({
-    summary: 'Xuất PDF Lệnh sản xuất theo Job (BM 08-05)',
-    fileType: 'application/pdf',
-  })
+  @ApiAuth({ summary: 'Xuất PDF Lệnh sản xuất theo Job (BM 08-05)' })
   exportProductionJobPdf(
     @UUIDParam('jobId') jobId: string,
   ): Promise<StreamableFile> {
@@ -223,11 +205,7 @@ export class ProductionJobsController {
 
   @Get(':jobId/bom')
   @Permissions('production:read')
-  @ApiAuth({
-    type: ProductionJobIssueResDto,
-    summary: 'Nhu cầu vật tư của Job',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'Nhu cầu vật tư của Job' })
   getProductionJobBom(
     @UUIDParam('jobId') jobId: string,
     @Query({ schema: getProductionJobBomReqSchema })
@@ -239,8 +217,6 @@ export class ProductionJobsController {
   @Get(':jobId/operations')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobBomItemResDto,
-    isArray: true,
     summary:
       'Công đoạn as-used của Job (INHOUSE + OUTSOURCE), nhóm theo BOM item — dùng để lấy ' +
       'jobOperationId cho POST /production-execution/operations/:jobOperationId/reports. ' +
@@ -267,9 +243,7 @@ export class ProductionJobsController {
   @Get(':jobId/notes')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobNoteResDto,
     summary: 'Ghi chú của Job — trao đổi tự do, không phải log thao tác',
-    isPaginated: true,
   })
   getProductionJobNotes(
     @UUIDParam('jobId') jobId: string,
@@ -282,10 +256,8 @@ export class ProductionJobsController {
   @Get(':jobId/logs')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobLogResDto,
     summary:
       'Lịch sử thao tác của Job — thời gian, người thực hiện, hành động, nội dung',
-    isPaginated: true,
   })
   getProductionJobLogs(
     @UUIDParam('jobId') jobId: string,
@@ -397,8 +369,6 @@ export class ProductionJobsController {
   @Get(':jobId/operations/plan')
   @Permissions('production:read')
   @ApiAuth({
-    type: ProductionJobPlanOperationResDto,
-    isArray: true,
     summary:
       'Lấy danh sách các nhóm công đoạn trong Job để lập kế hoạch sản xuất',
   })

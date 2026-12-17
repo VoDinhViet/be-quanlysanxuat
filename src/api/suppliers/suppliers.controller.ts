@@ -9,11 +9,9 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { XLSX_MIME } from '../../common/utils/excel.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
@@ -44,18 +42,13 @@ import {
 } from './schemas/update-supplier.req.schema.js';
 import { SuppliersService } from './suppliers.service.js';
 
-@ApiTags('Suppliers')
 @Controller('suppliers')
 export class SuppliersController {
   constructor(private readonly suppliersService: SuppliersService) {}
 
   @Get()
   @Permissions('suppliers:read')
-  @ApiAuth({
-    type: PageSupplierResDto,
-    summary: 'List suppliers',
-    isPaginated: true,
-  })
+  @ApiAuth({ summary: 'List suppliers' })
   getSuppliers(
     @Query({ schema: getSuppliersReqSchema })
     query: GetSuppliersReq,
@@ -69,7 +62,6 @@ export class SuppliersController {
   @ApiAuth({
     summary:
       'Xuất Excel danh sách nhà cung cấp — cùng bộ lọc GET /suppliers, không phân trang (tối đa 10.000 dòng, quá thì E336)',
-    fileType: XLSX_MIME,
   })
   exportSuppliers(
     @Query({ schema: exportSuppliersReqSchema })
@@ -80,11 +72,7 @@ export class SuppliersController {
 
   @Get('options')
   @Permissions('suppliers:read')
-  @ApiAuth({
-    type: SupplierRefResDto,
-    summary: 'List suppliers for dropdown',
-    isArray: true,
-  })
+  @ApiAuth({ summary: 'List suppliers for dropdown' })
   getSupplierOptions(
     @Query({ schema: getSupplierOptionsReqSchema })
     query: GetSupplierOptionsReq,
@@ -95,7 +83,6 @@ export class SuppliersController {
   @Get('stats')
   @Permissions('suppliers:read')
   @ApiAuth({
-    type: SupplierStatsResDto,
     summary: 'Get supplier stats (total / active / paused / stopped)',
   })
   getSupplierStats(): Promise<SupplierStatsResDto> {
@@ -104,10 +91,7 @@ export class SuppliersController {
 
   @Get(':supplierId')
   @Permissions('suppliers:read')
-  @ApiAuth({
-    type: SupplierResDto,
-    summary: 'Get supplier detail',
-  })
+  @ApiAuth({ summary: 'Get supplier detail' })
   getSupplier(
     @UUIDParam('supplierId') supplierId: string,
   ): Promise<SupplierResDto> {
@@ -116,10 +100,7 @@ export class SuppliersController {
 
   @Post()
   @Permissions('suppliers:create')
-  @ApiAuth({
-    summary: 'Create supplier',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Create supplier', statusCode: HttpStatus.NO_CONTENT })
   createSupplier(
     @Body({ schema: createSupplierReqSchema })
     body: CreateSupplierReq,
@@ -130,10 +111,7 @@ export class SuppliersController {
 
   @Patch(':supplierId')
   @Permissions('suppliers:update')
-  @ApiAuth({
-    summary: 'Update supplier',
-    statusCode: HttpStatus.NO_CONTENT,
-  })
+  @ApiAuth({ summary: 'Update supplier', statusCode: HttpStatus.NO_CONTENT })
   updateSupplier(
     @UUIDParam('supplierId') supplierId: string,
     @Body({ schema: updateSupplierReqSchema })
