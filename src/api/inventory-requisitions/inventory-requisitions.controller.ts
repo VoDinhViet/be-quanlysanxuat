@@ -17,14 +17,29 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { CreateInventoryRequisitionReqDto } from './dto/create-inventory-requisition.req.dto.js';
-import { GetInventoryRequisitionsReqDto } from './dto/get-inventory-requisitions.req.dto.js';
-import { GetRequisitionLinesReqDto } from './dto/get-requisition-lines.req.dto.js';
+import {
+  createInventoryRequisitionReqSchema,
+  type CreateInventoryRequisitionReq,
+} from './schemas/create-inventory-requisition.req.schema.js';
+import {
+  getInventoryRequisitionsReqSchema,
+  type GetInventoryRequisitionsReq,
+} from './schemas/get-inventory-requisitions.req.schema.js';
+import {
+  getRequisitionLinesReqSchema,
+  type GetRequisitionLinesReq,
+} from './schemas/get-requisition-lines.req.schema.js';
 import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto.js';
 import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto.js';
-import { RejectInventoryRequisitionReqDto } from './dto/reject-inventory-requisition.req.dto.js';
+import {
+  rejectInventoryRequisitionReqSchema,
+  type RejectInventoryRequisitionReq,
+} from './schemas/reject-inventory-requisition.req.schema.js';
 import { RequisitionLineResDto } from './dto/requisition-line.res.dto.js';
-import { UpdateInventoryRequisitionReqDto } from './dto/update-inventory-requisition.req.dto.js';
+import {
+  updateInventoryRequisitionReqSchema,
+  type UpdateInventoryRequisitionReq,
+} from './schemas/update-inventory-requisition.req.schema.js';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service.js';
 import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
@@ -46,9 +61,10 @@ export class InventoryRequisitionsController {
     isPaginated: true,
   })
   getInventoryRequisitions(
-    @Query() reqDto: GetInventoryRequisitionsReqDto,
+    @Query({ schema: getInventoryRequisitionsReqSchema })
+    query: GetInventoryRequisitionsReq,
   ): Promise<OffsetPaginatedDto<PageInventoryRequisitionResDto>> {
-    return this.inventoryRequisitionsService.getInventoryRequisitions(reqDto);
+    return this.inventoryRequisitionsService.getInventoryRequisitions(query);
   }
 
   @Get('lines')
@@ -63,9 +79,10 @@ export class InventoryRequisitionsController {
     isPaginated: true,
   })
   getRequisitionLines(
-    @Query() reqDto: GetRequisitionLinesReqDto,
+    @Query({ schema: getRequisitionLinesReqSchema })
+    query: GetRequisitionLinesReq,
   ): Promise<OffsetPaginatedDto<RequisitionLineResDto>> {
-    return this.requisitionLinesService.getRequisitionPickerLines(reqDto);
+    return this.requisitionLinesService.getRequisitionPickerLines(query);
   }
 
   @Get(':requisitionId')
@@ -103,11 +120,12 @@ export class InventoryRequisitionsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createInventoryRequisition(
-    @Body() reqDto: CreateInventoryRequisitionReqDto,
+    @Body({ schema: createInventoryRequisitionReqSchema })
+    body: CreateInventoryRequisitionReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.inventoryRequisitionsService.createInventoryRequisition(
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -121,11 +139,12 @@ export class InventoryRequisitionsController {
   })
   updateInventoryRequisition(
     @UUIDParam('requisitionId') requisitionId: string,
-    @Body() reqDto: UpdateInventoryRequisitionReqDto,
+    @Body({ schema: updateInventoryRequisitionReqSchema })
+    body: UpdateInventoryRequisitionReq,
   ): Promise<void> {
     return this.inventoryRequisitionsService.updateInventoryRequisition(
       requisitionId,
-      reqDto,
+      body,
     );
   }
 
@@ -185,12 +204,13 @@ export class InventoryRequisitionsController {
   })
   rejectInventoryRequisition(
     @UUIDParam('requisitionId') requisitionId: string,
-    @Body() reqDto: RejectInventoryRequisitionReqDto,
+    @Body({ schema: rejectInventoryRequisitionReqSchema })
+    body: RejectInventoryRequisitionReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.inventoryRequisitionsService.rejectInventoryRequisition(
       requisitionId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

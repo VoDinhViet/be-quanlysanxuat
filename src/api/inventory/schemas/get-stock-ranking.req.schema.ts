@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-import { SUMMARY_MAX_LIMIT } from '../../../common/summary/summary.constant.js';
+import {
+  SUMMARY_DEFAULT_LIMIT,
+  SUMMARY_MAX_LIMIT,
+} from '../../../common/summary/summary.constant.js';
 
 export enum StockRankingOrder {
   HIGHEST = 'highest',
@@ -14,7 +17,9 @@ export const getStockRankingReqSchema = z.object({
     .min(1)
     .max(SUMMARY_MAX_LIMIT)
     .optional()
-    .describe(`Số dòng tối đa (1-${SUMMARY_MAX_LIMIT}), mặc định 20`),
+    .describe(
+      `Số dòng tối đa (1-${SUMMARY_MAX_LIMIT}), mặc định ${SUMMARY_DEFAULT_LIMIT}`,
+    ),
   order: z
     .enum(StockRankingOrder)
     .optional()

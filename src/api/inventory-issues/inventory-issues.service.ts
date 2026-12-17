@@ -6,6 +6,7 @@ import { and, count, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
@@ -59,14 +60,14 @@ import {
   InventoryIssueExport,
 } from './inventory-issues.export.js';
 import { closeOrdersIfFullyDelivered } from '../outbound-orders/outbound-orders.query.js';
-import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto.js';
-import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto.js';
-import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto.js';
-import { InventoryIssueItemReqDto } from './dto/inventory-issue-item.req.dto.js';
+import type { CreateInventoryIssueReq } from './schemas/create-inventory-issue.req.schema.js';
+import type { ExportInventoryIssuesReq } from './schemas/export-inventory-issues.req.schema.js';
+import type { GetInventoryIssuesReq } from './schemas/get-inventory-issues.req.schema.js';
+import type { InventoryIssueItemReq } from './schemas/inventory-issue-item.req.schema.js';
 import { InventoryIssueResDto } from './dto/inventory-issue.res.dto.js';
-import { PostInventoryIssueReqDto } from './dto/post-inventory-issue.req.dto.js';
+import type { PostInventoryIssueReq } from './schemas/post-inventory-issue.req.schema.js';
 import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto.js';
-import { UpdateInventoryIssueReqDto } from './dto/update-inventory-issue.req.dto.js';
+import type { UpdateInventoryIssueReq } from './schemas/update-inventory-issue.req.schema.js';
 
 /** Loại phiếu → loại bút toán lúc `post` — bảng đầy đủ ở `docs/CODEMAPS/inventory.md`. */
 const issueTypeTransactionType: Record<
@@ -109,9 +110,9 @@ export class InventoryIssuesService {
   ) {}
 
   async getInventoryIssues(
-    reqDto: GetInventoryIssuesReqDto,
+    query: GetInventoryIssuesReq,
   ): Promise<OffsetPaginatedDto<PageInventoryIssueResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryIssues) =>
       and(
         // Tìm theo mã phiếu, lý do/PO (note), mã LSX/Job hoặc mã/tên vật tư trong dòng phiếu. Dùng
@@ -150,26 +151,26 @@ export class InventoryIssuesService {
               ),
             )
           : undefined,
-        reqDto.issueType ? eq(table.issueType, reqDto.issueType) : undefined,
-        reqDto.excludeIssueType
-          ? ne(table.issueType, reqDto.excludeIssueType)
+        query.issueType ? eq(table.issueType, query.issueType) : undefined,
+        query.excludeIssueType
+          ? ne(table.issueType, query.excludeIssueType)
           : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.productionOrderId
-          ? eq(table.productionOrderId, reqDto.productionOrderId)
+        query.status ? eq(table.status, query.status) : undefined,
+        query.productionOrderId
+          ? eq(table.productionOrderId, query.productionOrderId)
           : undefined,
-        reqDto.productionJobId
-          ? eq(table.productionJobId, reqDto.productionJobId)
+        query.productionJobId
+          ? eq(table.productionJobId, query.productionJobId)
           : undefined,
-        reqDto.departmentId
-          ? eq(table.departmentId, reqDto.departmentId)
+        query.departmentId
+          ? eq(table.departmentId, query.departmentId)
           : undefined,
-        reqDto.startDate ? gte(table.issueDate, reqDto.startDate) : undefined,
+        query.startDate ? gte(table.issueDate, query.startDate) : undefined,
         // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-        reqDto.endDate
+        query.endDate
           ? lt(
               table.issueDate,
-              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
             )
           : undefined,
       );
@@ -177,8 +178,8 @@ export class InventoryIssuesService {
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryIssues.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { issueDate: 'desc', createdAt: 'desc' },
         with: {
           productionOrder: {
@@ -228,14 +229,14 @@ export class InventoryIssuesService {
           excludeExtraneousValues: true,
         },
       ),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   async exportInventoryIssues(
-    reqDto: ExportInventoryIssuesReqDto,
+    query: ExportInventoryIssuesReq,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       keyword
         ? or(
@@ -270,30 +271,30 @@ export class InventoryIssuesService {
             ),
           )
         : undefined,
-      reqDto.issueType
-        ? eq(inventoryIssues.issueType, reqDto.issueType)
+      query.issueType
+        ? eq(inventoryIssues.issueType, query.issueType)
         : undefined,
-      reqDto.excludeIssueType
-        ? ne(inventoryIssues.issueType, reqDto.excludeIssueType)
+      query.excludeIssueType
+        ? ne(inventoryIssues.issueType, query.excludeIssueType)
         : undefined,
-      reqDto.status ? eq(inventoryIssues.status, reqDto.status) : undefined,
-      reqDto.productionOrderId
-        ? eq(inventoryIssues.productionOrderId, reqDto.productionOrderId)
+      query.status ? eq(inventoryIssues.status, query.status) : undefined,
+      query.productionOrderId
+        ? eq(inventoryIssues.productionOrderId, query.productionOrderId)
         : undefined,
-      reqDto.productionJobId
-        ? eq(inventoryIssues.productionJobId, reqDto.productionJobId)
+      query.productionJobId
+        ? eq(inventoryIssues.productionJobId, query.productionJobId)
         : undefined,
-      reqDto.departmentId
-        ? eq(inventoryIssues.departmentId, reqDto.departmentId)
+      query.departmentId
+        ? eq(inventoryIssues.departmentId, query.departmentId)
         : undefined,
-      reqDto.startDate
-        ? gte(inventoryIssues.issueDate, reqDto.startDate)
+      query.startDate
+        ? gte(inventoryIssues.issueDate, query.startDate)
         : undefined,
       // Cùng cận ngày kế tiếp (loại trừ) như danh sách: `endDate` là 0h UTC nên `lte` mất phiếu cùng ngày.
-      reqDto.endDate
+      query.endDate
         ? lt(
             inventoryIssues.issueDate,
-            new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+            new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
           )
         : undefined,
     );
@@ -518,17 +519,17 @@ export class InventoryIssuesService {
   }
 
   async createInventoryIssue(
-    reqDto: CreateInventoryIssueReqDto,
+    body: CreateInventoryIssueReq,
     userId: string,
   ): Promise<void> {
-    this.ensureNotDirectProductionIssue(reqDto.issueType);
-    const baseUnitByItemId = await this.ensureItemsValid(reqDto.items);
-    await this.ensureReferencesValid(reqDto);
+    this.ensureNotDirectProductionIssue(body.issueType);
+    const baseUnitByItemId = await this.ensureItemsValid(body.items);
+    await this.ensureReferencesValid(body);
 
-    const { items: itemsToCreate, ...issueFields } = reqDto;
+    const { items: itemsToCreate, ...issueFields } = body;
 
     await this.db.transaction(async (tx) => {
-      const year = vnZone(reqDto.issueDate).getFullYear();
+      const year = vnZone(body.issueDate).getFullYear();
       const code = await generateDocumentCode(
         tx,
         DocumentType.INVENTORY_ISSUE,
@@ -551,18 +552,18 @@ export class InventoryIssuesService {
 
   async updateInventoryIssue(
     issueId: string,
-    reqDto: UpdateInventoryIssueReqDto,
+    body: UpdateInventoryIssueReq,
   ): Promise<void> {
     const draftIssue = await this.ensureIssueDraft(issueId);
     if (draftIssue.outboundOrderId) {
       throw new AppException(ErrorCode.E319, HttpStatus.CONFLICT);
     }
 
-    this.ensureNotDirectProductionIssue(reqDto.issueType);
-    const baseUnitByItemId = await this.ensureItemsValid(reqDto.items);
-    await this.ensureReferencesValid(reqDto);
+    this.ensureNotDirectProductionIssue(body.issueType);
+    const baseUnitByItemId = await this.ensureItemsValid(body.items);
+    await this.ensureReferencesValid(body);
 
-    const { items: itemsToReplace, ...issueFields } = reqDto;
+    const { items: itemsToReplace, ...issueFields } = body;
 
     await this.db.transaction(async (tx) => {
       // Body chỉ có `items` thì không còn cột nào để set.
@@ -618,12 +619,12 @@ export class InventoryIssuesService {
    * See `docs/CODEMAPS/inventory.md`. */
   async postInventoryIssue(
     issueId: string,
-    reqDto: PostInventoryIssueReqDto,
+    body: PostInventoryIssueReq,
     userId: string,
   ): Promise<void> {
     // Kiểm file tồn tại và đánh dấu đã dùng trước transaction, cùng khuôn `postSupplierReturn`.
-    if (reqDto.fileIds?.length) {
-      await this.filesService.linkFiles(reqDto.fileIds);
+    if (body.fileIds?.length) {
+      await this.filesService.linkFiles(body.fileIds);
     }
 
     await this.db.transaction(async (tx) => {
@@ -683,15 +684,15 @@ export class InventoryIssuesService {
           issueDate,
           postedBy: userId,
           postedAt: new Date(),
-          postNote: reqDto.note ?? null,
+          postNote: body.note ?? null,
         })
         .where(eq(inventoryIssues.id, issueId));
 
-      if (reqDto.fileIds?.length) {
+      if (body.fileIds?.length) {
         await tx
           .insert(inventoryIssueFiles)
           .values(
-            [...new Set(reqDto.fileIds)].map((fileId) => ({ issueId, fileId })),
+            [...new Set(body.fileIds)].map((fileId) => ({ issueId, fileId })),
           );
       }
 
@@ -773,7 +774,7 @@ export class InventoryIssuesService {
   private async createIssueItems(
     tx: DbTransaction,
     issueId: string,
-    items: InventoryIssueItemReqDto[],
+    items: InventoryIssueItemReq[],
     baseUnitByItemId: Map<string, string>,
   ): Promise<void> {
     await tx.insert(inventoryIssueItems).values(
@@ -788,7 +789,7 @@ export class InventoryIssuesService {
   private async replaceIssueItems(
     tx: DbTransaction,
     issueId: string,
-    items: InventoryIssueItemReqDto[],
+    items: InventoryIssueItemReq[],
     baseUnitByItemId: Map<string, string>,
   ): Promise<void> {
     await tx
@@ -803,7 +804,7 @@ export class InventoryIssuesService {
    * hàng — cố ý. Trả về `itemId → unitId gốc` để mặc định `unitId` hiển thị khi payload không gửi,
    * tránh round-trip kiểm tồn tại item lần hai. */
   private async ensureItemsValid(
-    itemsToValidate: InventoryIssueItemReqDto[],
+    itemsToValidate: InventoryIssueItemReq[],
   ): Promise<Map<string, string>> {
     const itemIds = [...new Set(itemsToValidate.map((item) => item.itemId))];
     const orderItemIds = [
@@ -849,7 +850,7 @@ export class InventoryIssuesService {
     return new Map(foundItems.map((item) => [item.id, item.unitId]));
   }
 
-  private async ensureReferencesValid(reqDto: {
+  private async ensureReferencesValid(body: {
     productionOrderId?: string;
     productionJobId?: string;
     departmentId?: string;
@@ -857,28 +858,28 @@ export class InventoryIssuesService {
   }): Promise<void> {
     const [productionOrder, productionJob, department, requester] =
       await Promise.all([
-        reqDto.productionOrderId
+        body.productionOrderId
           ? this.db.query.productionOrders.findFirst({
               columns: { id: true },
-              where: { id: reqDto.productionOrderId },
+              where: { id: body.productionOrderId },
             })
           : Promise.resolve(true),
-        reqDto.productionJobId
+        body.productionJobId
           ? this.db.query.productionJobs.findFirst({
               columns: { id: true },
-              where: { id: reqDto.productionJobId },
+              where: { id: body.productionJobId },
             })
           : Promise.resolve(true),
-        reqDto.departmentId
+        body.departmentId
           ? this.db.query.departments.findFirst({
               columns: { id: true },
-              where: { id: reqDto.departmentId },
+              where: { id: body.departmentId },
             })
           : Promise.resolve(true),
-        reqDto.requestedBy
+        body.requestedBy
           ? this.db.query.users.findFirst({
               columns: { id: true },
-              where: { id: reqDto.requestedBy, deletedAt: { isNull: true } },
+              where: { id: body.requestedBy, deletedAt: { isNull: true } },
             })
           : Promise.resolve(true),
       ]);

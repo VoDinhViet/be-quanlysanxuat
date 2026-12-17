@@ -12,7 +12,7 @@ import {
   inventoryReceipts,
   ReceiptStockKind,
 } from '../../database/schemas/index.js';
-import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto.js';
+import type { GetInventoryReceiptStatusStatsReq } from './schemas/get-inventory-receipt-status-stats.req.schema.js';
 import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
 
 @Injectable()
@@ -20,7 +20,7 @@ export class InventoryReceiptsSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getReceiptStatusStats(
-    reqDto: GetInventoryReceiptStatusStatsReqDto,
+    query: GetInventoryReceiptStatusStatsReq,
     stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptStatusStatResDto[]> {
     // Ép text để enum Postgres luôn ra chuỗi và sắp xếp ổn định theo tên
@@ -37,7 +37,7 @@ export class InventoryReceiptsSummaryService {
       .where(
         and(
           eq(inventoryReceipts.stockKind, stockKind),
-          ...dateRangeConditions(inventoryReceipts.receiptDate, reqDto),
+          ...dateRangeConditions(inventoryReceipts.receiptDate, query),
         ),
       )
       .groupBy(inventoryReceipts.receiptType, inventoryReceipts.status)

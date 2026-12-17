@@ -11,7 +11,10 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import {
+  pageOptionsSchema,
+  type PageOptions,
+} from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -26,15 +29,30 @@ import {
   updateDocumentFilesReqSchema,
   type UpdateDocumentFilesReq,
 } from '../files/schemas/update-document-files.req.schema.js';
-import { CreateFinishedGoodsReceiptReqDto } from './dto/create-finished-goods-receipt.req.dto.js';
-import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto.js';
-import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto.js';
+import {
+  createFinishedGoodsReceiptReqSchema,
+  type CreateFinishedGoodsReceiptReq,
+} from './schemas/create-finished-goods-receipt.req.schema.js';
+import {
+  getInventoryReceiptStatusStatsReqSchema,
+  type GetInventoryReceiptStatusStatsReq,
+} from './schemas/get-inventory-receipt-status-stats.req.schema.js';
+import {
+  getInventoryReceiptsReqSchema,
+  type GetInventoryReceiptsReq,
+} from './schemas/get-inventory-receipts.req.schema.js';
 import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
 import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
 import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto.js';
 import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
-import { PostFinishedGoodsReceiptReqDto } from './dto/post-finished-goods-receipt.req.dto.js';
-import { UpdateFinishedGoodsReceiptReqDto } from './dto/update-finished-goods-receipt.req.dto.js';
+import {
+  postFinishedGoodsReceiptReqSchema,
+  type PostFinishedGoodsReceiptReq,
+} from './schemas/post-finished-goods-receipt.req.schema.js';
+import {
+  updateFinishedGoodsReceiptReqSchema,
+  type UpdateFinishedGoodsReceiptReq,
+} from './schemas/update-finished-goods-receipt.req.schema.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
@@ -54,10 +72,11 @@ export class FinishedGoodsReceiptsController {
     isPaginated: true,
   })
   getFinishedGoodsReceipts(
-    @Query() reqDto: GetInventoryReceiptsReqDto,
+    @Query({ schema: getInventoryReceiptsReqSchema })
+    query: GetInventoryReceiptsReq,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
     return this.inventoryReceiptsService.getInventoryReceipts(
-      reqDto,
+      query,
       ReceiptStockKind.FINISHED_GOODS,
     );
   }
@@ -71,10 +90,11 @@ export class FinishedGoodsReceiptsController {
     summary: 'Finished-goods receipt counts by receipt type and status',
   })
   getFinishedGoodsReceiptStatusStats(
-    @Query() reqDto: GetInventoryReceiptStatusStatsReqDto,
+    @Query({ schema: getInventoryReceiptStatusStatsReqSchema })
+    query: GetInventoryReceiptStatusStatsReq,
   ): Promise<InventoryReceiptStatusStatResDto[]> {
     return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
-      reqDto,
+      query,
       ReceiptStockKind.FINISHED_GOODS,
     );
   }
@@ -103,11 +123,11 @@ export class FinishedGoodsReceiptsController {
   })
   getFinishedGoodsReceiptItems(
     @UUIDParam('receiptId') receiptId: string,
-    @Query() reqDto: PageOptionsDto,
+    @Query({ schema: pageOptionsSchema }) query: PageOptions,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemResDto>> {
     return this.inventoryReceiptsService.getFinishedGoodsReceiptItems(
       receiptId,
-      reqDto,
+      query,
     );
   }
 
@@ -120,12 +140,13 @@ export class FinishedGoodsReceiptsController {
     statusCode: HttpStatus.CREATED,
   })
   createFinishedGoodsReceipt(
-    @Body() reqDto: CreateFinishedGoodsReceiptReqDto,
+    @Body({ schema: createFinishedGoodsReceiptReqSchema })
+    body: CreateFinishedGoodsReceiptReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<InventoryReceiptResDto> {
     return this.inventoryReceiptsService.createInventoryReceipt(
       {
-        ...reqDto,
+        ...body,
         receiptType: InventoryReceiptType.OTHER,
       },
       payload.userId,
@@ -141,11 +162,12 @@ export class FinishedGoodsReceiptsController {
   })
   updateFinishedGoodsReceipt(
     @UUIDParam('receiptId') receiptId: string,
-    @Body() reqDto: UpdateFinishedGoodsReceiptReqDto,
+    @Body({ schema: updateFinishedGoodsReceiptReqSchema })
+    body: UpdateFinishedGoodsReceiptReq,
   ): Promise<InventoryReceiptResDto> {
     return this.inventoryReceiptsService.updateInventoryReceipt(
       receiptId,
-      reqDto,
+      body,
       ReceiptStockKind.FINISHED_GOODS,
     );
   }
@@ -210,14 +232,15 @@ export class FinishedGoodsReceiptsController {
   })
   postFinishedGoodsReceipt(
     @UUIDParam('receiptId') receiptId: string,
-    @Body() reqDto: PostFinishedGoodsReceiptReqDto,
+    @Body({ schema: postFinishedGoodsReceiptReqSchema })
+    body: PostFinishedGoodsReceiptReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.inventoryReceiptsService.postInventoryReceipt(
       receiptId,
       payload.userId,
       ReceiptStockKind.FINISHED_GOODS,
-      reqDto.lines,
+      body.lines,
     );
   }
 

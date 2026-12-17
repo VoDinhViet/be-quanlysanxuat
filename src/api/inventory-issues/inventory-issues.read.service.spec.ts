@@ -24,6 +24,7 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { INVENTORY_ISSUE_EXPORT_COLUMNS } from './inventory-issues.export.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
+import { OrderBy } from '../../constants/app.constant.js';
 
 // `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
@@ -113,7 +114,7 @@ describe('InventoryIssuesService read and export', () => {
   });
 
   describe('getInventoryIssues', () => {
-    const pageOptions = { limit: 10, page: 2, offset: 10 };
+    const pageOptions = { limit: 10, page: 2, order: OrderBy.ASC };
 
     it('pages the issues, newest first, with the total from the count query', async () => {
       mockDb.query.inventoryIssues.findMany.mockResolvedValue([storedIssue()]);

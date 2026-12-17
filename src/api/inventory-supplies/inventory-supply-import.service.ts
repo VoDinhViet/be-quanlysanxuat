@@ -19,8 +19,8 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service.js';
-import { ImportInventorySupplyRowReqDto } from './dto/import-inventory-supply-row.req.dto.js';
-import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto.js';
+import type { ImportInventorySupplyRowReq } from './schemas/import-inventory-supply-row.req.schema.js';
+import type { ImportInventorySupplyReq } from './schemas/import-inventory-supply.req.schema.js';
 import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto.js';
 import {
   INVENTORY_IMPORT_MAX_ROWS,
@@ -39,7 +39,7 @@ type ImportCandidateItem = {
 };
 
 type ResolvedImportRow = {
-  importRow: ImportInventorySupplyRowReqDto;
+  importRow: ImportInventorySupplyRowReq;
   item: ImportCandidateItem | null;
   actualQuantity: number | null;
   errors: string[];
@@ -100,10 +100,10 @@ export class InventorySupplyImportService {
 
   /** Mọi delta bằng 0 (kiểm kê khớp sổ) là kết quả hợp lệ: trả `documents` rỗng, không sinh phiếu. */
   async importStock(
-    reqDto: ImportInventorySupplyReqDto,
+    body: ImportInventorySupplyReq,
     userId: string,
   ): Promise<InventorySupplyImportResDto> {
-    const resolvedRows = await this.resolveRows(reqDto.rows);
+    const resolvedRows = await this.resolveRows(body.rows);
     this.ensureNoRowErrors(resolvedRows);
 
     // Khoá theo thứ tự `itemId` để hai lượt nhập chạy cùng lúc không chờ chéo nhau. Phiếu nhập/xuất
@@ -171,8 +171,8 @@ export class InventorySupplyImportService {
             {
               adjustmentType,
               reason: InventoryAdjustmentReason.STOCKTAKE,
-              adjustmentDate: reqDto.adjustmentDate,
-              note: reqDto.note ?? null,
+              adjustmentDate: body.adjustmentDate,
+              note: body.note ?? null,
               lines: lines.map((change) => ({
                 itemId: change.itemId,
                 unitId: change.unitId,
@@ -203,7 +203,7 @@ export class InventorySupplyImportService {
 
   /** Tra item theo mã cho mọi dòng rồi kiểm từng dòng, gom lỗi thay vì dừng ở lỗi đầu tiên. */
   private async resolveRows(
-    importRows: ImportInventorySupplyRowReqDto[],
+    importRows: ImportInventorySupplyRowReq[],
   ): Promise<ResolvedImportRow[]> {
     if (importRows.length > INVENTORY_IMPORT_MAX_ROWS) {
       throw new AppException(
@@ -263,7 +263,7 @@ export class InventorySupplyImportService {
   /** Bỏ trống phiên bản chỉ hợp lệ khi mã có đúng một bản chưa xoá. Vẫn trả item khi nó không phải
    * vật tư hoặc đã ngừng dùng để vẫn bắt được dòng trùng. */
   private matchItem(
-    importRow: ImportInventorySupplyRowReqDto,
+    importRow: ImportInventorySupplyRowReq,
     candidatesByCode: Map<string, ImportCandidateItem[]>,
     errors: string[],
   ): ImportCandidateItem | null {

@@ -30,6 +30,7 @@ import {
   getPurchaseSourcesByReceiptId,
 } from './inventory-receipts.query.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
+import { OrderBy } from '../../constants/app.constant.js';
 
 // `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
@@ -175,9 +176,9 @@ describe('InventoryReceiptsService reading', () => {
   });
 
   describe('getInventoryReceipts', () => {
-    const list = (reqDto: Record<string, unknown> = {}) =>
+    const list = (query: Record<string, unknown> = {}) =>
       service.getInventoryReceipts(
-        { limit: 10, page: 2, offset: 10, ...reqDto },
+        { limit: 10, page: 2, order: OrderBy.ASC, ...query },
         ReceiptStockKind.MATERIAL,
       );
 
@@ -551,7 +552,7 @@ describe('InventoryReceiptsService reading', () => {
       service.getFinishedGoodsReceiptItems(receiptId, {
         limit: 5,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
       });
 
     it('rejects an unknown receipt, or a material one, with 404 E096 before reading lines', async () => {

@@ -16,6 +16,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { InventoryAdjustmentsService } from './inventory-adjustments.service.js';
+import { OrderBy } from '../../constants/app.constant.js';
 
 vi.mock('../../common/utils/document-sequence.js', async () => ({
   ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
@@ -144,8 +145,8 @@ describe('InventoryAdjustmentsService CRUD', () => {
 
       const page = await service.getInventoryAdjustments({
         limit: 10,
-        offset: 10,
         page: 2,
+        order: OrderBy.ASC,
       });
 
       const [options] = findAdjustments.mock.calls[0] as [

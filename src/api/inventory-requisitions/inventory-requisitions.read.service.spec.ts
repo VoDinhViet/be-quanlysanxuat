@@ -85,7 +85,7 @@ describe('InventoryRequisitionsService reads', () => {
 
   describe('getInventoryRequisitions', () => {
     const listQuery = (overrides: Record<string, unknown> = {}) =>
-      ({ limit: 10, page: 2, offset: 10, ...overrides }) as never;
+      ({ limit: 10, page: 2, ...overrides }) as never;
 
     it('forwards the page window to the query and builds the pagination from the count', async () => {
       const page = await service.getInventoryRequisitions(listQuery());
@@ -122,7 +122,7 @@ describe('InventoryRequisitionsService reads', () => {
       selectMock.mockImplementation((): unknown => chainable([{ total: 0 }]));
 
       const page = await service.getInventoryRequisitions(
-        listQuery({ page: 1, offset: 0 }),
+        listQuery({ page: 1 }),
       );
 
       expect(page.data).toEqual([]);

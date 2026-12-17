@@ -25,14 +25,29 @@ import {
 } from '../files/schemas/update-document-files.req.schema.js';
 import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
-import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto.js';
-import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto.js';
-import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto.js';
-import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto.js';
+import {
+  createInventoryReceiptReqSchema,
+  type CreateInventoryReceiptReq,
+} from './schemas/create-inventory-receipt.req.schema.js';
+import {
+  exportInventoryReceiptsReqSchema,
+  type ExportInventoryReceiptsReq,
+} from './schemas/export-inventory-receipts.req.schema.js';
+import {
+  getInventoryReceiptStatusStatsReqSchema,
+  type GetInventoryReceiptStatusStatsReq,
+} from './schemas/get-inventory-receipt-status-stats.req.schema.js';
+import {
+  getInventoryReceiptsReqSchema,
+  type GetInventoryReceiptsReq,
+} from './schemas/get-inventory-receipts.req.schema.js';
 import { InventoryReceiptStatusStatResDto } from './dto/inventory-receipt-status-stat.res.dto.js';
 import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
 import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
-import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto.js';
+import {
+  updateInventoryReceiptReqSchema,
+  type UpdateInventoryReceiptReq,
+} from './schemas/update-inventory-receipt.req.schema.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
@@ -53,10 +68,11 @@ export class InventoryReceiptsController {
     isPaginated: true,
   })
   getInventoryReceipts(
-    @Query() reqDto: GetInventoryReceiptsReqDto,
+    @Query({ schema: getInventoryReceiptsReqSchema })
+    query: GetInventoryReceiptsReq,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
     return this.inventoryReceiptsService.getInventoryReceipts(
-      reqDto,
+      query,
       ReceiptStockKind.MATERIAL,
     );
   }
@@ -70,10 +86,11 @@ export class InventoryReceiptsController {
     fileType: XLSX_MIME,
   })
   exportInventoryReceipts(
-    @Query() reqDto: ExportInventoryReceiptsReqDto,
+    @Query({ schema: exportInventoryReceiptsReqSchema })
+    query: ExportInventoryReceiptsReq,
   ): Promise<StreamableFile> {
     return this.inventoryReceiptsService.exportInventoryReceipts(
-      reqDto,
+      query,
       ReceiptStockKind.MATERIAL,
     );
   }
@@ -87,10 +104,11 @@ export class InventoryReceiptsController {
     summary: 'Inventory receipt counts by receipt type and status',
   })
   getReceiptStatusStats(
-    @Query() reqDto: GetInventoryReceiptStatusStatsReqDto,
+    @Query({ schema: getInventoryReceiptStatusStatsReqSchema })
+    query: GetInventoryReceiptStatusStatsReq,
   ): Promise<InventoryReceiptStatusStatResDto[]> {
     return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
-      reqDto,
+      query,
       ReceiptStockKind.MATERIAL,
     );
   }
@@ -118,11 +136,12 @@ export class InventoryReceiptsController {
     statusCode: HttpStatus.CREATED,
   })
   createInventoryReceipt(
-    @Body() reqDto: CreateInventoryReceiptReqDto,
+    @Body({ schema: createInventoryReceiptReqSchema })
+    body: CreateInventoryReceiptReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<InventoryReceiptResDto> {
     return this.inventoryReceiptsService.createInventoryReceipt(
-      reqDto,
+      body,
       payload.userId,
       ReceiptStockKind.MATERIAL,
     );
@@ -136,11 +155,12 @@ export class InventoryReceiptsController {
   })
   updateInventoryReceipt(
     @UUIDParam('receiptId') receiptId: string,
-    @Body() reqDto: UpdateInventoryReceiptReqDto,
+    @Body({ schema: updateInventoryReceiptReqSchema })
+    body: UpdateInventoryReceiptReq,
   ): Promise<InventoryReceiptResDto> {
     return this.inventoryReceiptsService.updateInventoryReceipt(
       receiptId,
-      reqDto,
+      body,
       ReceiptStockKind.MATERIAL,
     );
   }

@@ -15,11 +15,23 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto.js';
-import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto.js';
-import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto.js';
+import {
+  exportInventorySuppliesReqSchema,
+  type ExportInventorySuppliesReq,
+} from './schemas/export-inventory-supplies.req.schema.js';
+import {
+  getHeldRequisitionsReqSchema,
+  type GetHeldRequisitionsReq,
+} from './schemas/get-held-requisitions.req.schema.js';
+import {
+  getInventorySuppliesReqSchema,
+  type GetInventorySuppliesReq,
+} from './schemas/get-inventory-supplies.req.schema.js';
 import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto.js';
-import { ImportInventorySupplyReqDto } from './dto/import-inventory-supply.req.dto.js';
+import {
+  importInventorySupplyReqSchema,
+  type ImportInventorySupplyReq,
+} from './schemas/import-inventory-supply.req.schema.js';
 import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto.js';
 import { InventorySupplyResDto } from './dto/inventory-supply.res.dto.js';
 import { InventorySupplyImportService } from './inventory-supply-import.service.js';
@@ -41,9 +53,10 @@ export class InventorySuppliesController {
     isPaginated: true,
   })
   getInventorySupplies(
-    @Query() reqDto: GetInventorySuppliesReqDto,
+    @Query({ schema: getInventorySuppliesReqSchema })
+    query: GetInventorySuppliesReq,
   ): Promise<OffsetPaginatedDto<InventorySupplyResDto>> {
-    return this.inventorySuppliesService.getInventorySupplies(reqDto);
+    return this.inventorySuppliesService.getInventorySupplies(query);
   }
 
   @Get('export')
@@ -54,9 +67,10 @@ export class InventorySuppliesController {
     fileType: XLSX_MIME,
   })
   exportInventorySupplies(
-    @Query() reqDto: ExportInventorySuppliesReqDto,
+    @Query({ schema: exportInventorySuppliesReqSchema })
+    query: ExportInventorySuppliesReq,
   ): Promise<StreamableFile> {
-    return this.inventorySuppliesService.exportInventorySupplies(reqDto);
+    return this.inventorySuppliesService.exportInventorySupplies(query);
   }
 
   @Get(':itemId/held-requisitions')
@@ -68,9 +82,10 @@ export class InventorySuppliesController {
   })
   getHeldRequisitions(
     @UUIDParam('itemId') itemId: string,
-    @Query() reqDto: GetHeldRequisitionsReqDto,
+    @Query({ schema: getHeldRequisitionsReqSchema })
+    query: GetHeldRequisitionsReq,
   ): Promise<HeldRequisitionsResDto> {
-    return this.inventorySuppliesService.getHeldRequisitions(itemId, reqDto);
+    return this.inventorySuppliesService.getHeldRequisitions(itemId, query);
   }
 
   @Get('import-template')
@@ -91,12 +106,10 @@ export class InventorySuppliesController {
       'Nhập tồn thực tế từ Excel — sinh phiếu điều chỉnh kiểm kê và ghi sổ ngay; tất cả hoặc không',
   })
   importStock(
-    @Body() reqDto: ImportInventorySupplyReqDto,
+    @Body({ schema: importInventorySupplyReqSchema })
+    body: ImportInventorySupplyReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<InventorySupplyImportResDto> {
-    return this.inventorySupplyImportService.importStock(
-      reqDto,
-      payload.userId,
-    );
+    return this.inventorySupplyImportService.importStock(body, payload.userId);
   }
 }

@@ -20,13 +20,28 @@ import { Permissions } from '../../decorators/permissions.decorator.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { CreateInventoryIssueReqDto } from './dto/create-inventory-issue.req.dto.js';
-import { ExportInventoryIssuesReqDto } from './dto/export-inventory-issues.req.dto.js';
-import { GetInventoryIssuesReqDto } from './dto/get-inventory-issues.req.dto.js';
+import {
+  createInventoryIssueReqSchema,
+  type CreateInventoryIssueReq,
+} from './schemas/create-inventory-issue.req.schema.js';
+import {
+  exportInventoryIssuesReqSchema,
+  type ExportInventoryIssuesReq,
+} from './schemas/export-inventory-issues.req.schema.js';
+import {
+  getInventoryIssuesReqSchema,
+  type GetInventoryIssuesReq,
+} from './schemas/get-inventory-issues.req.schema.js';
 import { InventoryIssueResDto } from './dto/inventory-issue.res.dto.js';
-import { PostInventoryIssueReqDto } from './dto/post-inventory-issue.req.dto.js';
+import {
+  postInventoryIssueReqSchema,
+  type PostInventoryIssueReq,
+} from './schemas/post-inventory-issue.req.schema.js';
 import { PageInventoryIssueResDto } from './dto/page-inventory-issue.res.dto.js';
-import { UpdateInventoryIssueReqDto } from './dto/update-inventory-issue.req.dto.js';
+import {
+  updateInventoryIssueReqSchema,
+  type UpdateInventoryIssueReq,
+} from './schemas/update-inventory-issue.req.schema.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
 
 @ApiTags('Inventory Issues')
@@ -45,9 +60,10 @@ export class InventoryIssuesController {
     isPaginated: true,
   })
   getInventoryIssues(
-    @Query() reqDto: GetInventoryIssuesReqDto,
+    @Query({ schema: getInventoryIssuesReqSchema })
+    query: GetInventoryIssuesReq,
   ): Promise<OffsetPaginatedDto<PageInventoryIssueResDto>> {
-    return this.inventoryIssuesService.getInventoryIssues(reqDto);
+    return this.inventoryIssuesService.getInventoryIssues(query);
   }
 
   // Khai trước ':issueId' để 'export' không bị bắt nhầm thành id.
@@ -59,9 +75,10 @@ export class InventoryIssuesController {
     fileType: XLSX_MIME,
   })
   exportInventoryIssues(
-    @Query() reqDto: ExportInventoryIssuesReqDto,
+    @Query({ schema: exportInventoryIssuesReqSchema })
+    query: ExportInventoryIssuesReq,
   ): Promise<StreamableFile> {
-    return this.inventoryIssuesService.exportInventoryIssues(reqDto);
+    return this.inventoryIssuesService.exportInventoryIssues(query);
   }
 
   @Get(':issueId')
@@ -95,11 +112,12 @@ export class InventoryIssuesController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createInventoryIssue(
-    @Body() reqDto: CreateInventoryIssueReqDto,
+    @Body({ schema: createInventoryIssueReqSchema })
+    body: CreateInventoryIssueReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.inventoryIssuesService.createInventoryIssue(
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -113,9 +131,10 @@ export class InventoryIssuesController {
   })
   updateInventoryIssue(
     @UUIDParam('issueId') issueId: string,
-    @Body() reqDto: UpdateInventoryIssueReqDto,
+    @Body({ schema: updateInventoryIssueReqSchema })
+    body: UpdateInventoryIssueReq,
   ): Promise<void> {
-    return this.inventoryIssuesService.updateInventoryIssue(issueId, reqDto);
+    return this.inventoryIssuesService.updateInventoryIssue(issueId, body);
   }
 
   @Delete(':issueId')
@@ -138,12 +157,12 @@ export class InventoryIssuesController {
   })
   postInventoryIssue(
     @UUIDParam('issueId') issueId: string,
-    @Body() reqDto: PostInventoryIssueReqDto,
+    @Body({ schema: postInventoryIssueReqSchema }) body: PostInventoryIssueReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.inventoryIssuesService.postInventoryIssue(
       issueId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

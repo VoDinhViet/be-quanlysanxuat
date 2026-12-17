@@ -5,6 +5,7 @@ import { and, count, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
@@ -37,13 +38,13 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
-import { CreateInventoryRequisitionItemReqDto } from './dto/create-inventory-requisition-item.req.dto.js';
-import { CreateInventoryRequisitionReqDto } from './dto/create-inventory-requisition.req.dto.js';
-import { GetInventoryRequisitionsReqDto } from './dto/get-inventory-requisitions.req.dto.js';
+import type { CreateInventoryRequisitionItemReq } from './schemas/create-inventory-requisition-item.req.schema.js';
+import type { CreateInventoryRequisitionReq } from './schemas/create-inventory-requisition.req.schema.js';
+import type { GetInventoryRequisitionsReq } from './schemas/get-inventory-requisitions.req.schema.js';
 import { InventoryRequisitionResDto } from './dto/inventory-requisition.res.dto.js';
 import { PageInventoryRequisitionResDto } from './dto/page-inventory-requisition.res.dto.js';
-import { RejectInventoryRequisitionReqDto } from './dto/reject-inventory-requisition.req.dto.js';
-import { UpdateInventoryRequisitionReqDto } from './dto/update-inventory-requisition.req.dto.js';
+import type { RejectInventoryRequisitionReq } from './schemas/reject-inventory-requisition.req.schema.js';
+import type { UpdateInventoryRequisitionReq } from './schemas/update-inventory-requisition.req.schema.js';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import {
   getIssuedQuantities,
@@ -64,9 +65,9 @@ export class InventoryRequisitionsService {
   ) {}
 
   async getInventoryRequisitions(
-    reqDto: GetInventoryRequisitionsReqDto,
+    query: GetInventoryRequisitionsReq,
   ): Promise<OffsetPaginatedDto<PageInventoryRequisitionResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const filtersOf = (table: typeof inventoryRequisitions) =>
       and(
@@ -91,28 +92,28 @@ export class InventoryRequisitionsService {
               ),
             )
           : undefined,
-        reqDto.type ? eq(table.type, reqDto.type) : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.createdBy ? eq(table.createdBy, reqDto.createdBy) : undefined,
-        reqDto.productionOrderId
-          ? eq(table.productionOrderId, reqDto.productionOrderId)
+        query.type ? eq(table.type, query.type) : undefined,
+        query.status ? eq(table.status, query.status) : undefined,
+        query.createdBy ? eq(table.createdBy, query.createdBy) : undefined,
+        query.productionOrderId
+          ? eq(table.productionOrderId, query.productionOrderId)
           : undefined,
-        reqDto.productionJobId
-          ? eq(table.productionJobId, reqDto.productionJobId)
+        query.productionJobId
+          ? eq(table.productionJobId, query.productionJobId)
           : undefined,
-        reqDto.startDate
-          ? gte(table.requisitionDate, startOfVnDay(reqDto.startDate))
+        query.startDate
+          ? gte(table.requisitionDate, startOfVnDay(query.startDate))
           : undefined,
-        reqDto.endDate
-          ? lt(table.requisitionDate, exclusiveEndOfDay(reqDto.endDate))
+        query.endDate
+          ? lt(table.requisitionDate, exclusiveEndOfDay(query.endDate))
           : undefined,
       );
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryRequisitions.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
         with: {
           department: true,
@@ -131,7 +132,7 @@ export class InventoryRequisitionsService {
       plainToInstance(PageInventoryRequisitionResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -171,25 +172,25 @@ export class InventoryRequisitionsService {
   }
 
   async createInventoryRequisition(
-    reqDto: CreateInventoryRequisitionReqDto,
+    body: CreateInventoryRequisitionReq,
     userId: string,
   ): Promise<void> {
-    this.ensureRequisitionTypeValid(reqDto.type, reqDto.productionJobId);
+    this.ensureRequisitionTypeValid(body.type, body.productionJobId);
 
-    const { items: itemsToCreate, ...requisitionFields } = reqDto;
+    const { items: itemsToCreate, ...requisitionFields } = body;
     const productionJobId =
-      reqDto.type === InventoryRequisitionType.PRODUCTION
-        ? (reqDto.productionJobId ?? null)
+      body.type === InventoryRequisitionType.PRODUCTION
+        ? (body.productionJobId ?? null)
         : null;
 
     const baseUnitByItemId = await this.validateRequisitionLines(this.db, {
-      type: reqDto.type,
+      type: body.type,
       productionJobId,
       itemsToValidate: itemsToCreate,
     });
 
     await this.db.transaction(async (tx) => {
-      const year = vnZone(reqDto.requisitionDate).getFullYear();
+      const year = vnZone(body.requisitionDate).getFullYear();
       const code = await generateDocumentCode(
         tx,
         DocumentType.INVENTORY_REQUISITION,
@@ -220,17 +221,17 @@ export class InventoryRequisitionsService {
    * kẹt ở `DRAFT` dù update không thành công. */
   async updateInventoryRequisition(
     requisitionId: string,
-    reqDto: UpdateInventoryRequisitionReqDto,
+    body: UpdateInventoryRequisitionReq,
   ): Promise<void> {
-    const { items: itemsToReplace, ...requisitionFields } = reqDto;
+    const { items: itemsToReplace, ...requisitionFields } = body;
 
     await this.db.transaction(async (tx) => {
       const existing = await this.ensureRequisitionEditable(tx, requisitionId);
 
-      const type = reqDto.type ?? existing.type;
+      const type = body.type ?? existing.type;
       const productionJobId =
         type === InventoryRequisitionType.PRODUCTION
-          ? (reqDto.productionJobId ?? existing.productionJobId)
+          ? (body.productionJobId ?? existing.productionJobId)
           : null;
       this.ensureRequisitionTypeValid(type, productionJobId);
 
@@ -386,7 +387,7 @@ export class InventoryRequisitionsService {
 
   async rejectInventoryRequisition(
     requisitionId: string,
-    reqDto: RejectInventoryRequisitionReqDto,
+    body: RejectInventoryRequisitionReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -408,7 +409,7 @@ export class InventoryRequisitionsService {
           status: InventoryRequisitionStatus.REJECTED,
           rejectedBy: userId,
           rejectedAt: new Date(),
-          rejectionReason: reqDto.reason,
+          rejectionReason: body.reason,
         })
         .where(eq(inventoryRequisitions.id, requisitionId));
     });
@@ -496,7 +497,7 @@ export class InventoryRequisitionsService {
   private async createRequisitionItems(
     tx: DbTransaction,
     requisitionId: string,
-    itemsToCreate: CreateInventoryRequisitionItemReqDto[],
+    itemsToCreate: CreateInventoryRequisitionItemReq[],
     baseUnitByItemId: Map<string, string>,
   ): Promise<void> {
     await tx.insert(inventoryRequisitionItems).values(
@@ -512,7 +513,7 @@ export class InventoryRequisitionsService {
   private async replaceRequisitionItems(
     tx: DbTransaction,
     requisitionId: string,
-    itemsToReplace: CreateInventoryRequisitionItemReqDto[],
+    itemsToReplace: CreateInventoryRequisitionItemReq[],
     baseUnitByItemId: Map<string, string>,
   ): Promise<void> {
     await tx

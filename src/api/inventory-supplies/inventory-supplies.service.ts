@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   buildXlsxBuffer,
@@ -45,9 +46,9 @@ import {
   balanceByItemSubquery,
   stockStatusCondition,
 } from '../inventory/inventory.query.js';
-import { ExportInventorySuppliesReqDto } from './dto/export-inventory-supplies.req.dto.js';
-import { GetInventorySuppliesReqDto } from './dto/get-inventory-supplies.req.dto.js';
-import { GetHeldRequisitionsReqDto } from './dto/get-held-requisitions.req.dto.js';
+import type { ExportInventorySuppliesReq } from './schemas/export-inventory-supplies.req.schema.js';
+import type { GetInventorySuppliesReq } from './schemas/get-inventory-supplies.req.schema.js';
+import type { GetHeldRequisitionsReq } from './schemas/get-held-requisitions.req.schema.js';
 import { HeldRequisitionResDto } from './dto/held-requisition.res.dto.js';
 import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto.js';
 import { InventorySupplyResDto } from './dto/inventory-supply.res.dto.js';
@@ -62,12 +63,12 @@ export class InventorySuppliesService {
   /** Liệt kê mọi vật tư ACTIVE, kể cả chưa từng phát sinh kho. Filter `status` là giá trị tính nên
    * toàn bộ join + tính toán phải nằm trong một `.select()` duy nhất. */
   async getInventorySupplies(
-    reqDto: GetInventorySuppliesReqDto,
+    query: GetInventorySuppliesReq,
   ): Promise<OffsetPaginatedDto<InventorySupplyResDto>> {
-    const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
+    const stock = balanceByItemSubquery(this.db, query.asOfDate);
     const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
     const bomRemaining = remainingBomDemandByItemSubquery(this.db);
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const { onHandSql, reservedSql, bomDemandSql, availableSql } =
       stockSqlFragments(stock, requisitionHeld, bomRemaining);
@@ -82,12 +83,12 @@ export class InventorySuppliesService {
             unaccentILike(items.name, keyword),
           )
         : undefined,
-      reqDto.supplierId ? eq(items.supplierId, reqDto.supplierId) : undefined,
-      reqDto.itemCategoryId
-        ? eq(items.itemCategoryId, reqDto.itemCategoryId)
+      query.supplierId ? eq(items.supplierId, query.supplierId) : undefined,
+      query.itemCategoryId
+        ? eq(items.itemCategoryId, query.itemCategoryId)
         : undefined,
-      reqDto.status
-        ? stockStatusCondition(availableSql, reqDto.status)
+      query.status
+        ? stockStatusCondition(availableSql, query.status)
         : undefined,
     );
 
@@ -117,8 +118,8 @@ export class InventorySuppliesService {
         .leftJoin(bomRemaining, eq(bomRemaining.itemId, items.id))
         .where(where)
         .orderBy(asc(items.code))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(items)
@@ -132,18 +133,18 @@ export class InventorySuppliesService {
       plainToInstance(InventorySupplyResDto, rows, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Dùng chung `stockSqlFragments` với `getInventorySupplies` để số tồn trong file khớp màn hình. */
   async exportInventorySupplies(
-    reqDto: ExportInventorySuppliesReqDto,
+    query: ExportInventorySuppliesReq,
   ): Promise<StreamableFile> {
-    const stock = balanceByItemSubquery(this.db, reqDto.asOfDate);
+    const stock = balanceByItemSubquery(this.db, query.asOfDate);
     const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
     const bomRemaining = remainingBomDemandByItemSubquery(this.db);
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const { onHandSql, reservedSql, bomDemandSql, availableSql } =
       stockSqlFragments(stock, requisitionHeld, bomRemaining);
@@ -158,12 +159,12 @@ export class InventorySuppliesService {
             unaccentILike(items.name, keyword),
           )
         : undefined,
-      reqDto.supplierId ? eq(items.supplierId, reqDto.supplierId) : undefined,
-      reqDto.itemCategoryId
-        ? eq(items.itemCategoryId, reqDto.itemCategoryId)
+      query.supplierId ? eq(items.supplierId, query.supplierId) : undefined,
+      query.itemCategoryId
+        ? eq(items.itemCategoryId, query.itemCategoryId)
         : undefined,
-      reqDto.status
-        ? stockStatusCondition(availableSql, reqDto.status)
+      query.status
+        ? stockStatusCondition(availableSql, query.status)
         : undefined,
     );
 
@@ -204,15 +205,15 @@ export class InventorySuppliesService {
    * `getInventorySupplies`. */
   async getHeldRequisitions(
     itemId: string,
-    reqDto: GetHeldRequisitionsReqDto,
+    query: GetHeldRequisitionsReq,
   ): Promise<HeldRequisitionsResDto> {
     await this.ensureSupplyItemExists(itemId);
 
     const heldLines = heldRequisitionLinesSubquery(this.db, {
       itemId,
-      keyword: reqDto.q ? containsPattern(reqDto.q) : undefined,
-      departmentId: reqDto.departmentId,
-      type: reqDto.type,
+      keyword: query.q ? containsPattern(query.q) : undefined,
+      departmentId: query.departmentId,
+      type: query.type,
     });
 
     const [heldRequisitions, [heldTotals]] = await Promise.all([
@@ -220,8 +221,8 @@ export class InventorySuppliesService {
         .select()
         .from(heldLines)
         .orderBy(desc(heldLines.approvedAt), asc(heldLines.code))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({
           total: count(),
@@ -237,7 +238,7 @@ export class InventorySuppliesService {
       plainToInstance(HeldRequisitionResDto, heldRequisitions, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(heldTotals.total, reqDto),
+      new OffsetPaginationDto(heldTotals.total, query),
       heldTotals.totalQuantity,
     );
   }

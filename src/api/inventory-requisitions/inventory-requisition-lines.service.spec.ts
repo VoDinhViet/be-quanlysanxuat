@@ -68,7 +68,7 @@ describe('InventoryRequisitionLinesService', () => {
       .mockReturnValueOnce(chainable([{ total }]));
   };
   const pickerQuery = (overrides: Record<string, unknown> = {}) =>
-    ({ limit: 20, page: 1, offset: 0, ...overrides }) as never;
+    ({ limit: 20, page: 1, ...overrides }) as never;
 
   beforeEach(async () => {
     selectMock = vi.fn();
@@ -300,7 +300,7 @@ describe('InventoryRequisitionLinesService', () => {
       givenPickerRows([pickerRow()], 45);
 
       const page = await service.getRequisitionPickerLines(
-        pickerQuery({ limit: 20, page: 2, offset: 20 }),
+        pickerQuery({ limit: 20, page: 2 }),
       );
 
       expect(page.pagination).toMatchObject({

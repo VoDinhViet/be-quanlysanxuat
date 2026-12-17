@@ -17,6 +17,7 @@ import {
 import { heldRequisitionLinesSubquery } from '../inventory-requisitions/inventory-requisitions.query.js';
 import { StockStatus } from '../inventory/inventory.constant.js';
 import { InventorySuppliesService } from './inventory-supplies.service.js';
+import { OrderBy } from '../../constants/app.constant.js';
 
 // Các truy vấn con tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
 // `select` chỉ còn các truy vấn của chính service.
@@ -66,7 +67,7 @@ vi.mock(
 const page = (overrides: Record<string, unknown> = {}) => ({
   limit: 10,
   page: 1,
-  offset: 0,
+  order: OrderBy.ASC,
   ...overrides,
 });
 
@@ -136,9 +137,7 @@ describe('InventorySuppliesService', () => {
         [{ total: 41 }],
       );
 
-      const supplies = await service.getInventorySupplies(
-        page({ page: 3, offset: 20 }),
-      );
+      const supplies = await service.getInventorySupplies(page({ page: 3 }));
 
       expect(supplies.data).toEqual([
         expect.objectContaining({

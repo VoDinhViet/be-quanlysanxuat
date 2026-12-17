@@ -5,6 +5,7 @@ import { and, count, eq, gte, lt } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
@@ -25,12 +26,12 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
-import { CreateInventoryAdjustmentReqDto } from './dto/create-inventory-adjustment.req.dto.js';
-import { GetInventoryAdjustmentsReqDto } from './dto/get-inventory-adjustments.req.dto.js';
-import { InventoryAdjustmentItemReqDto } from './dto/inventory-adjustment-item.req.dto.js';
+import type { CreateInventoryAdjustmentReq } from './schemas/create-inventory-adjustment.req.schema.js';
+import type { GetInventoryAdjustmentsReq } from './schemas/get-inventory-adjustments.req.schema.js';
+import type { InventoryAdjustmentItemReq } from './schemas/inventory-adjustment-item.req.schema.js';
 import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto.js';
 import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto.js';
-import { UpdateInventoryAdjustmentReqDto } from './dto/update-inventory-adjustment.req.dto.js';
+import type { UpdateInventoryAdjustmentReq } from './schemas/update-inventory-adjustment.req.schema.js';
 
 const adjustmentTypeTransactionType: Record<
   InventoryAdjustmentType,
@@ -73,23 +74,23 @@ export class InventoryAdjustmentsService {
   ) {}
 
   async getInventoryAdjustments(
-    reqDto: GetInventoryAdjustmentsReqDto,
+    query: GetInventoryAdjustmentsReq,
   ): Promise<OffsetPaginatedDto<PageInventoryAdjustmentResDto>> {
     const filtersOf = (table: typeof inventoryAdjustments) =>
       and(
-        reqDto.adjustmentType
-          ? eq(table.adjustmentType, reqDto.adjustmentType)
+        query.adjustmentType
+          ? eq(table.adjustmentType, query.adjustmentType)
           : undefined,
-        reqDto.reason ? eq(table.reason, reqDto.reason) : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.startDate
-          ? gte(table.adjustmentDate, reqDto.startDate)
+        query.reason ? eq(table.reason, query.reason) : undefined,
+        query.status ? eq(table.status, query.status) : undefined,
+        query.startDate
+          ? gte(table.adjustmentDate, query.startDate)
           : undefined,
         // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-        reqDto.endDate
+        query.endDate
           ? lt(
               table.adjustmentDate,
-              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
             )
           : undefined,
       );
@@ -97,8 +98,8 @@ export class InventoryAdjustmentsService {
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryAdjustments.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { adjustmentDate: 'desc', createdAt: 'desc' },
         with: {
           items: { with: { item: true, unit: true } },
@@ -115,7 +116,7 @@ export class InventoryAdjustmentsService {
       plainToInstance(PageInventoryAdjustmentResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -142,15 +143,15 @@ export class InventoryAdjustmentsService {
   }
 
   async createInventoryAdjustment(
-    reqDto: CreateInventoryAdjustmentReqDto,
+    body: CreateInventoryAdjustmentReq,
     userId: string,
   ): Promise<void> {
-    const baseUnitByItemId = await this.ensureItemsValid(reqDto.items);
+    const baseUnitByItemId = await this.ensureItemsValid(body.items);
 
-    const { items: itemsToCreate, ...adjustmentFields } = reqDto;
+    const { items: itemsToCreate, ...adjustmentFields } = body;
 
     await this.db.transaction(async (tx) => {
-      const year = vnZone(reqDto.adjustmentDate).getFullYear();
+      const year = vnZone(body.adjustmentDate).getFullYear();
       const code = await generateDocumentCode(
         tx,
         DocumentType.INVENTORY_ADJUSTMENT,
@@ -173,13 +174,13 @@ export class InventoryAdjustmentsService {
 
   async updateInventoryAdjustment(
     adjustmentId: string,
-    reqDto: UpdateInventoryAdjustmentReqDto,
+    body: UpdateInventoryAdjustmentReq,
   ): Promise<void> {
     await this.ensureAdjustmentDraft(adjustmentId);
 
-    const baseUnitByItemId = await this.ensureItemsValid(reqDto.items);
+    const baseUnitByItemId = await this.ensureItemsValid(body.items);
 
-    const { items: itemsToReplace, ...adjustmentFields } = reqDto;
+    const { items: itemsToReplace, ...adjustmentFields } = body;
 
     await this.db.transaction(async (tx) => {
       // Khoá phiếu rồi kiểm lại: phiếu vừa được ghi sổ giữa hai bước thì không được thay dòng.
@@ -353,7 +354,7 @@ export class InventoryAdjustmentsService {
   private async createAdjustmentItems(
     tx: DbTransaction,
     adjustmentId: string,
-    itemsToCreate: InventoryAdjustmentItemReqDto[],
+    itemsToCreate: InventoryAdjustmentItemReq[],
     baseUnitByItemId: Map<string, string>,
   ): Promise<void> {
     await tx.insert(inventoryAdjustmentItems).values(
@@ -368,7 +369,7 @@ export class InventoryAdjustmentsService {
   private async replaceAdjustmentItems(
     tx: DbTransaction,
     adjustmentId: string,
-    itemsToReplace: InventoryAdjustmentItemReqDto[],
+    itemsToReplace: InventoryAdjustmentItemReq[],
     baseUnitByItemId: Map<string, string>,
   ): Promise<void> {
     await tx
@@ -387,7 +388,7 @@ export class InventoryAdjustmentsService {
    * `itemId → unitId gốc` để mặc định `unitId` hiển thị khi payload không gửi, cùng khuôn
    * `InventoryIssuesService.ensureItemsValid`. */
   private async ensureItemsValid(
-    itemsToValidate: InventoryAdjustmentItemReqDto[],
+    itemsToValidate: InventoryAdjustmentItemReq[],
   ): Promise<Map<string, string>> {
     const itemIds = itemsToValidate.map((item) => item.itemId);
 

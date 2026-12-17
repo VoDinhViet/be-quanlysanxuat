@@ -20,7 +20,10 @@ import {
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import {
+  getOffset,
+  type PageOptions,
+} from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   buildXlsxBuffer,
@@ -109,10 +112,10 @@ import {
   purchaseRequestSource,
   receiptIdsOfPurchaseOrder,
 } from './inventory-receipts.query.js';
-import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto.js';
-import { ExportInventoryReceiptsReqDto } from './dto/export-inventory-receipts.req.dto.js';
-import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto.js';
-import { InventoryReceiptItemReqDto } from './dto/inventory-receipt-item.req.dto.js';
+import type { CreateInventoryReceiptReq } from './schemas/create-inventory-receipt.req.schema.js';
+import type { ExportInventoryReceiptsReq } from './schemas/export-inventory-receipts.req.schema.js';
+import type { GetInventoryReceiptsReq } from './schemas/get-inventory-receipts.req.schema.js';
+import type { InventoryReceiptItemReq } from './schemas/inventory-receipt-item.req.schema.js';
 import { InventoryReceiptResDto } from './dto/inventory-receipt.res.dto.js';
 import {
   INVENTORY_RECEIPT_EXPORT_COLUMNS,
@@ -120,8 +123,8 @@ import {
 } from './inventory-receipts.export.js';
 import { PageInventoryReceiptItemResDto } from './dto/page-inventory-receipt-item.res.dto.js';
 import { PageInventoryReceiptResDto } from './dto/page-inventory-receipt.res.dto.js';
-import { PostFinishedGoodsReceiptLineReqDto } from './dto/post-finished-goods-receipt.req.dto.js';
-import { UpdateInventoryReceiptReqDto } from './dto/update-inventory-receipt.req.dto.js';
+import type { PostFinishedGoodsReceiptLineReq } from './schemas/post-finished-goods-receipt.req.schema.js';
+import type { UpdateInventoryReceiptReq } from './schemas/update-inventory-receipt.req.schema.js';
 import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
@@ -191,10 +194,10 @@ export class InventoryReceiptsService {
   ) {}
 
   async getInventoryReceipts(
-    reqDto: GetInventoryReceiptsReqDto,
+    query: GetInventoryReceiptsReq,
     stockKind: ReceiptStockKind,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryReceipts) =>
       and(
         eq(table.stockKind, stockKind),
@@ -221,30 +224,30 @@ export class InventoryReceiptsService {
               ),
             )
           : undefined,
-        reqDto.receiptType
-          ? eq(table.receiptType, reqDto.receiptType)
+        query.receiptType
+          ? eq(table.receiptType, query.receiptType)
           : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
-        reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
-        reqDto.productionOrderId
-          ? eq(table.productionOrderId, reqDto.productionOrderId)
+        query.status ? eq(table.status, query.status) : undefined,
+        query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
+        query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
+        query.productionOrderId
+          ? eq(table.productionOrderId, query.productionOrderId)
           : undefined,
-        reqDto.productionJobId
-          ? eq(table.productionJobId, reqDto.productionJobId)
+        query.productionJobId
+          ? eq(table.productionJobId, query.productionJobId)
           : undefined,
-        reqDto.purchaseOrderId
+        query.purchaseOrderId
           ? inArray(
               table.id,
-              receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
+              receiptIdsOfPurchaseOrder(this.db, query.purchaseOrderId),
             )
           : undefined,
-        reqDto.startDate ? gte(table.receiptDate, reqDto.startDate) : undefined,
+        query.startDate ? gte(table.receiptDate, query.startDate) : undefined,
         // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-        reqDto.endDate
+        query.endDate
           ? lt(
               table.receiptDate,
-              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
             )
           : undefined,
       );
@@ -252,8 +255,8 @@ export class InventoryReceiptsService {
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryReceipts.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { receiptDate: 'desc', createdAt: 'desc' },
         with: {
           supplier: true,
@@ -299,16 +302,16 @@ export class InventoryReceiptsService {
         }),
         { excludeExtraneousValues: true },
       ),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** `stockKind` do route gọi truyền vào nên phiếu thành phẩm không lọt vào file của vật tư. */
   async exportInventoryReceipts(
-    reqDto: ExportInventoryReceiptsReqDto,
+    query: ExportInventoryReceiptsReq,
     stockKind: ReceiptStockKind,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryReceipts) =>
       and(
         eq(table.stockKind, stockKind),
@@ -333,29 +336,29 @@ export class InventoryReceiptsService {
               ),
             )
           : undefined,
-        reqDto.receiptType
-          ? eq(table.receiptType, reqDto.receiptType)
+        query.receiptType
+          ? eq(table.receiptType, query.receiptType)
           : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
-        reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
-        reqDto.productionOrderId
-          ? eq(table.productionOrderId, reqDto.productionOrderId)
+        query.status ? eq(table.status, query.status) : undefined,
+        query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
+        query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
+        query.productionOrderId
+          ? eq(table.productionOrderId, query.productionOrderId)
           : undefined,
-        reqDto.productionJobId
-          ? eq(table.productionJobId, reqDto.productionJobId)
+        query.productionJobId
+          ? eq(table.productionJobId, query.productionJobId)
           : undefined,
-        reqDto.purchaseOrderId
+        query.purchaseOrderId
           ? inArray(
               table.id,
-              receiptIdsOfPurchaseOrder(this.db, reqDto.purchaseOrderId),
+              receiptIdsOfPurchaseOrder(this.db, query.purchaseOrderId),
             )
           : undefined,
-        reqDto.startDate ? gte(table.receiptDate, reqDto.startDate) : undefined,
-        reqDto.endDate
+        query.startDate ? gte(table.receiptDate, query.startDate) : undefined,
+        query.endDate
           ? lt(
               table.receiptDate,
-              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
             )
           : undefined,
       );
@@ -654,7 +657,7 @@ export class InventoryReceiptsService {
    * `q` khớp mã hoặc tên thành phẩm. Dialog xác nhận nhập kho dùng route này để không phải nạp cả phiếu. */
   async getFinishedGoodsReceiptItems(
     receiptId: string,
-    reqDto: PageOptionsDto,
+    query: PageOptions,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemResDto>> {
     const [inventoryReceipt] = await this.db
       .select({ id: inventoryReceipts.id })
@@ -670,7 +673,7 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E096, HttpStatus.NOT_FOUND);
     }
 
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       eq(inventoryReceiptItems.receiptId, receiptId),
       keyword
@@ -698,8 +701,8 @@ export class InventoryReceiptsService {
         .innerJoin(units, eq(units.id, inventoryReceiptItems.unitId))
         .where(where)
         .orderBy(asc(itemsTable.code), asc(inventoryReceiptItems.id))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(inventoryReceiptItems)
@@ -716,7 +719,7 @@ export class InventoryReceiptsService {
         })),
         { excludeExtraneousValues: true },
       ),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -788,37 +791,34 @@ export class InventoryReceiptsService {
   }
 
   async createInventoryReceipt(
-    reqDto: CreateInventoryReceiptReqDto,
+    body: CreateInventoryReceiptReq,
     userId: string,
     stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptResDto> {
     const baseUnitByItemId = await this.ensureItemsValid(
-      reqDto.items,
-      reqDto.receiptType,
+      body.items,
+      body.receiptType,
       stockKind,
     );
-    await this.ensureReferencesValid(reqDto);
-    this.ensureSupplierPartnerExclusive(reqDto);
-    this.ensureProductionJobRequired(
-      reqDto.receiptType,
-      reqDto.productionJobId,
-    );
+    await this.ensureReferencesValid(body);
+    this.ensureSupplierPartnerExclusive(body);
+    this.ensureProductionJobRequired(body.receiptType, body.productionJobId);
     const quotationUnitPurchaseOrderItemIds =
-      await this.ensurePurchaseOrderItemsValid(reqDto.items, reqDto.supplierId);
-    this.ensureOtherReceiptShape(reqDto, reqDto.items);
-    this.ensureReceiptDateAllowed(reqDto.receiptDate);
+      await this.ensurePurchaseOrderItemsValid(body.items, body.supplierId);
+    this.ensureOtherReceiptShape(body, body.items);
+    this.ensureReceiptDateAllowed(body.receiptDate);
 
-    const { items: itemsToCreate, ...receiptFields } = reqDto;
+    const { items: itemsToCreate, ...receiptFields } = body;
     await this.ensureReceiptQuantitiesWithinOrdered(this.db, itemsToCreate);
 
     const receiptId = await this.db.transaction(async (tx) => {
-      const code = await generateReceiptCode(tx, reqDto.receiptDate);
+      const code = await generateReceiptCode(tx, body.receiptDate);
 
       const [inventoryReceipt] = await tx
         .insert(inventoryReceipts)
         .values({
           ...receiptFields,
-          reason: this.effectiveReason(reqDto.receiptType, reqDto.reason),
+          reason: this.effectiveReason(body.receiptType, body.reason),
           stockKind,
           code,
           createdBy: userId,
@@ -846,7 +846,7 @@ export class InventoryReceiptsService {
 
   async updateInventoryReceipt(
     receiptId: string,
-    reqDto: UpdateInventoryReceiptReqDto,
+    body: UpdateInventoryReceiptReq,
     stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptResDto> {
     const inventoryReceipt = await this.ensureReceiptDraft(
@@ -855,43 +855,41 @@ export class InventoryReceiptsService {
     );
 
     const baseUnitByItemId = await this.ensureItemsValid(
-      reqDto.items,
-      reqDto.receiptType ?? inventoryReceipt.receiptType,
+      body.items,
+      body.receiptType ?? inventoryReceipt.receiptType,
       stockKind,
     );
-    await this.ensureReferencesValid(reqDto);
+    await this.ensureReferencesValid(body);
     this.ensureSupplierPartnerExclusive({
-      supplierId: reqDto.supplierId ?? inventoryReceipt.supplierId,
-      partnerId: reqDto.partnerId ?? inventoryReceipt.partnerId,
+      supplierId: body.supplierId ?? inventoryReceipt.supplierId,
+      partnerId: body.partnerId ?? inventoryReceipt.partnerId,
     });
     this.ensureProductionJobRequired(
-      reqDto.receiptType ?? inventoryReceipt.receiptType,
-      reqDto.productionJobId ?? inventoryReceipt.productionJobId,
+      body.receiptType ?? inventoryReceipt.receiptType,
+      body.productionJobId ?? inventoryReceipt.productionJobId,
     );
     const quotationUnitPurchaseOrderItemIds =
       await this.ensurePurchaseOrderItemsValid(
-        reqDto.items,
-        reqDto.supplierId ?? inventoryReceipt.supplierId,
+        body.items,
+        body.supplierId ?? inventoryReceipt.supplierId,
       );
 
     const effective = {
-      receiptType: reqDto.receiptType ?? inventoryReceipt.receiptType,
-      reason:
-        reqDto.reason !== undefined ? reqDto.reason : inventoryReceipt.reason,
-      supplierId: reqDto.supplierId ?? inventoryReceipt.supplierId,
-      partnerId: reqDto.partnerId ?? inventoryReceipt.partnerId,
-      productionJobId:
-        reqDto.productionJobId ?? inventoryReceipt.productionJobId,
+      receiptType: body.receiptType ?? inventoryReceipt.receiptType,
+      reason: body.reason !== undefined ? body.reason : inventoryReceipt.reason,
+      supplierId: body.supplierId ?? inventoryReceipt.supplierId,
+      partnerId: body.partnerId ?? inventoryReceipt.partnerId,
+      productionJobId: body.productionJobId ?? inventoryReceipt.productionJobId,
     };
-    this.ensureOtherReceiptShape(effective, reqDto.items);
+    this.ensureOtherReceiptShape(effective, body.items);
     if (
-      reqDto.receiptDate &&
-      reqDto.receiptDate.getTime() !== inventoryReceipt.receiptDate.getTime()
+      body.receiptDate &&
+      body.receiptDate.getTime() !== inventoryReceipt.receiptDate.getTime()
     ) {
-      this.ensureReceiptDateAllowed(reqDto.receiptDate);
+      this.ensureReceiptDateAllowed(body.receiptDate);
     }
 
-    const { items: itemsToReplace, ...receiptFields } = reqDto;
+    const { items: itemsToReplace, ...receiptFields } = body;
     await this.ensureReceiptQuantitiesWithinOrdered(this.db, itemsToReplace);
 
     await this.db.transaction(async (tx) => {
@@ -1104,7 +1102,7 @@ export class InventoryReceiptsService {
     receiptId: string,
     userId: string,
     stockKind: ReceiptStockKind,
-    countedLines?: PostFinishedGoodsReceiptLineReqDto[],
+    countedLines?: PostFinishedGoodsReceiptLineReq[],
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
@@ -1198,7 +1196,7 @@ export class InventoryReceiptsService {
       receiptType: InventoryReceiptType;
       productionJobId: string | null;
     },
-    countedLines: PostFinishedGoodsReceiptLineReqDto[] | undefined,
+    countedLines: PostFinishedGoodsReceiptLineReq[] | undefined,
     userId: string,
   ): Promise<void> {
     if (
@@ -1452,7 +1450,7 @@ export class InventoryReceiptsService {
    * phẩm chỉ chứa mặt hàng `FG`; phiếu vật tư không chứa `FG` và không phải loại `PRODUCTION`. Trả
    * về `itemId -> unitId gốc` để mặc định `unitId` khi payload không gửi. */
   private async ensureItemsValid(
-    itemsToValidate: InventoryReceiptItemReqDto[],
+    itemsToValidate: InventoryReceiptItemReq[],
     receiptType: InventoryReceiptType,
     stockKind: ReceiptStockKind,
   ): Promise<Map<string, string>> {
@@ -1486,62 +1484,62 @@ export class InventoryReceiptsService {
     return new Map(found.map((item) => [item.id, item.unitId]));
   }
 
-  private async ensureReferencesValid(reqDto: {
-    supplierId?: string;
-    partnerId?: string;
-    purchaseRequestId?: string;
-    productionOrderId?: string;
-    productionJobId?: string;
+  private async ensureReferencesValid(body: {
+    supplierId?: string | null;
+    partnerId?: string | null;
+    purchaseRequestId?: string | null;
+    productionOrderId?: string | null;
+    productionJobId?: string | null;
   }): Promise<void> {
     const [supplier, partner, purchaseRequest, productionOrder, productionJob] =
       await Promise.all([
-        reqDto.supplierId
+        body.supplierId
           ? this.db
               .select({ id: suppliers.id })
               .from(suppliers)
               .where(
                 and(
-                  eq(suppliers.id, reqDto.supplierId),
+                  eq(suppliers.id, body.supplierId),
                   isNull(suppliers.deletedAt),
                 ),
               )
               .limit(1)
               .then((rows) => rows.length > 0)
           : Promise.resolve(true),
-        reqDto.partnerId
+        body.partnerId
           ? this.db
               .select({ id: businessPartners.id })
               .from(businessPartners)
               .where(
                 and(
-                  eq(businessPartners.id, reqDto.partnerId),
+                  eq(businessPartners.id, body.partnerId),
                   isNull(businessPartners.deletedAt),
                 ),
               )
               .limit(1)
               .then((rows) => rows.length > 0)
           : Promise.resolve(true),
-        reqDto.purchaseRequestId
+        body.purchaseRequestId
           ? this.db
               .select({ id: purchaseRequests.id })
               .from(purchaseRequests)
-              .where(eq(purchaseRequests.id, reqDto.purchaseRequestId))
+              .where(eq(purchaseRequests.id, body.purchaseRequestId))
               .limit(1)
               .then((rows) => rows.length > 0)
           : Promise.resolve(true),
-        reqDto.productionOrderId
+        body.productionOrderId
           ? this.db
               .select({ id: productionOrders.id })
               .from(productionOrders)
-              .where(eq(productionOrders.id, reqDto.productionOrderId))
+              .where(eq(productionOrders.id, body.productionOrderId))
               .limit(1)
               .then((rows) => rows.length > 0)
           : Promise.resolve(true),
-        reqDto.productionJobId
+        body.productionJobId
           ? this.db
               .select({ id: productionJobs.id })
               .from(productionJobs)
-              .where(eq(productionJobs.id, reqDto.productionJobId))
+              .where(eq(productionJobs.id, body.productionJobId))
               .limit(1)
               .then((rows) => rows.length > 0)
           : Promise.resolve(true),
@@ -1618,11 +1616,11 @@ export class InventoryReceiptsService {
     }
   }
 
-  private ensureSupplierPartnerExclusive(reqDto: {
+  private ensureSupplierPartnerExclusive(body: {
     supplierId?: string | null;
     partnerId?: string | null;
   }): void {
-    if (reqDto.supplierId && reqDto.partnerId) {
+    if (body.supplierId && body.partnerId) {
       throw new AppException(ErrorCode.E253, HttpStatus.BAD_REQUEST);
     }
   }
@@ -1670,7 +1668,7 @@ export class InventoryReceiptsService {
    * cùng nhà cung cấp (`E334`) và là NCC của phiếu (`E342`), còn vật tư của dòng phiếu phải đúng vật
    * tư của dòng PO (`E343`). Dòng PO không tồn tại là `E123`. */
   private async ensurePurchaseOrderItemsValid(
-    itemsToValidate: InventoryReceiptItemReqDto[],
+    itemsToValidate: InventoryReceiptItemReq[],
     receiptSupplierId: string | null | undefined,
   ): Promise<Set<string>> {
     const purchaseOrderItemIds = [

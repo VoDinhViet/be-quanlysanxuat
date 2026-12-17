@@ -16,11 +16,20 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { CreateInventoryAdjustmentReqDto } from './dto/create-inventory-adjustment.req.dto.js';
-import { GetInventoryAdjustmentsReqDto } from './dto/get-inventory-adjustments.req.dto.js';
+import {
+  createInventoryAdjustmentReqSchema,
+  type CreateInventoryAdjustmentReq,
+} from './schemas/create-inventory-adjustment.req.schema.js';
+import {
+  getInventoryAdjustmentsReqSchema,
+  type GetInventoryAdjustmentsReq,
+} from './schemas/get-inventory-adjustments.req.schema.js';
 import { InventoryAdjustmentResDto } from './dto/inventory-adjustment.res.dto.js';
 import { PageInventoryAdjustmentResDto } from './dto/page-inventory-adjustment.res.dto.js';
-import { UpdateInventoryAdjustmentReqDto } from './dto/update-inventory-adjustment.req.dto.js';
+import {
+  updateInventoryAdjustmentReqSchema,
+  type UpdateInventoryAdjustmentReq,
+} from './schemas/update-inventory-adjustment.req.schema.js';
 import { InventoryAdjustmentsService } from './inventory-adjustments.service.js';
 
 @ApiTags('Inventory Adjustments')
@@ -39,9 +48,10 @@ export class InventoryAdjustmentsController {
     isPaginated: true,
   })
   getInventoryAdjustments(
-    @Query() reqDto: GetInventoryAdjustmentsReqDto,
+    @Query({ schema: getInventoryAdjustmentsReqSchema })
+    query: GetInventoryAdjustmentsReq,
   ): Promise<OffsetPaginatedDto<PageInventoryAdjustmentResDto>> {
-    return this.inventoryAdjustmentsService.getInventoryAdjustments(reqDto);
+    return this.inventoryAdjustmentsService.getInventoryAdjustments(query);
   }
 
   @Get(':adjustmentId')
@@ -66,11 +76,12 @@ export class InventoryAdjustmentsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createInventoryAdjustment(
-    @Body() reqDto: CreateInventoryAdjustmentReqDto,
+    @Body({ schema: createInventoryAdjustmentReqSchema })
+    body: CreateInventoryAdjustmentReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.inventoryAdjustmentsService.createInventoryAdjustment(
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -83,11 +94,12 @@ export class InventoryAdjustmentsController {
   })
   updateInventoryAdjustment(
     @UUIDParam('adjustmentId') adjustmentId: string,
-    @Body() reqDto: UpdateInventoryAdjustmentReqDto,
+    @Body({ schema: updateInventoryAdjustmentReqSchema })
+    body: UpdateInventoryAdjustmentReq,
   ): Promise<void> {
     return this.inventoryAdjustmentsService.updateInventoryAdjustment(
       adjustmentId,
-      reqDto,
+      body,
     );
   }
 

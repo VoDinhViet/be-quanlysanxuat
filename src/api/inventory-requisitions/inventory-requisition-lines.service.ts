@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import type { Database } from '../../database/database.type.js';
@@ -28,7 +29,7 @@ import {
 } from '../../database/schemas/index.js';
 import { availableQuantityByItemSubquery } from '../inventory/available-quantity.query.js';
 import { jobIssueDemandSubquery } from '../inventory/item-stock.query.js';
-import { GetRequisitionLinesReqDto } from './dto/get-requisition-lines.req.dto.js';
+import type { GetRequisitionLinesReq } from './schemas/get-requisition-lines.req.schema.js';
 import { RequisitionLineResDto } from './dto/requisition-line.res.dto.js';
 import {
   issuedQuantityByJobItemSubquery,
@@ -107,15 +108,15 @@ export class InventoryRequisitionLinesService {
    * - Không Job: mọi vật tư SUPPLY chưa xoá; `bomQuantity`/`issuedQuantity`/`suggestedQuantity`
    *   luôn `null`. */
   async getRequisitionPickerLines(
-    reqDto: GetRequisitionLinesReqDto,
+    query: GetRequisitionLinesReq,
   ): Promise<OffsetPaginatedDto<RequisitionLineResDto>> {
     const issued = issuedQuantityByJobItemSubquery(this.db);
     const reserved = reservedQuantitySubquery(this.db);
     // "Khả dụng" cùng nguồn màn Tồn kho vật tư; khác "Có thể lãnh" (`issuableQuantity`, tồn − đã
     // giữ) là số dùng để chặn thao tác.
     const available = availableQuantityByItemSubquery(this.db);
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const { productionJobId } = reqDto;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const { productionJobId } = query;
 
     const where = and(
       eq(items.type, ItemType.SUPPLY),
@@ -174,8 +175,8 @@ export class InventoryRequisitionLinesService {
         .innerJoin(available, eq(available.itemId, items.id))
         .where(where)
         .orderBy(asc(items.code))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db.select({ total: count() }).from(items).where(where),
     ]);
 
@@ -212,7 +213,7 @@ export class InventoryRequisitionLinesService {
       plainToInstance(RequisitionLineResDto, lines, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 }
