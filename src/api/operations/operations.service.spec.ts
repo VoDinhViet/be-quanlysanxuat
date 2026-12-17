@@ -60,7 +60,10 @@ describe('OperationsService', () => {
     insert: Mock;
     update: Mock;
     transaction: Mock;
-    query: { operations: { findMany: Mock; findFirst: Mock } };
+    query: {
+      operations: { findMany: Mock; findFirst: Mock };
+      productOperations: { findFirst: Mock };
+    };
   };
 
   // Kiểm tra tồn tại đi qua `findFirst`; `select` chỉ còn cho các truy vấn đọc và đếm, mỗi lần gọi trả kết quả kế tiếp.
@@ -88,7 +91,10 @@ describe('OperationsService', () => {
       transaction: vi.fn((callback: (tx: unknown) => Promise<void>) =>
         callback(tx),
       ),
-      query: { operations: { findMany: vi.fn(), findFirst: vi.fn() } },
+      query: {
+        operations: { findMany: vi.fn(), findFirst: vi.fn() },
+        productOperations: { findFirst: vi.fn().mockResolvedValue(undefined) },
+      },
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -385,34 +391,25 @@ describe('OperationsService', () => {
       await expect(service.deleteOperation(operationId)).rejects.toMatchObject(
         notFound,
       );
-      expect(mockDb.select).not.toHaveBeenCalled();
+      expect(mockDb.query.productOperations.findFirst).not.toHaveBeenCalled();
       expect(mockDb.update).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ['an active BOM step', [{ id: 'step' }], []],
-      ['an active routing step', [], [{ id: 'step' }]],
-    ] as const)(
-      'blocks the delete with 409 E248 when %s uses the operation',
-      async (_user, bomSteps, routingSteps) => {
-        mockDb.query.operations.findFirst.mockResolvedValue({
-          id: operationId,
-        });
-        selectReturns([...bomSteps], [...routingSteps]);
+    it('blocks the delete with 409 E248 when an active product operation uses it', async () => {
+      mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
+      mockDb.query.productOperations.findFirst.mockResolvedValue({
+        id: 'step',
+      });
 
-        await expect(
-          service.deleteOperation(operationId),
-        ).rejects.toMatchObject({
-          status: HttpStatus.CONFLICT,
-          response: { errorCode: ErrorCode.E248 },
-        });
-        expect(mockDb.update).not.toHaveBeenCalled();
-      },
-    );
+      await expect(service.deleteOperation(operationId)).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E248 },
+      });
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
 
     it('soft deletes an unused operation by stamping deletedAt', async () => {
       mockDb.query.operations.findFirst.mockResolvedValue({ id: operationId });
-      selectReturns([], []);
 
       await service.deleteOperation(operationId);
 

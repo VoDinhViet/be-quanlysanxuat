@@ -9,8 +9,6 @@ import { AppService } from './app.service.js';
 import type { Env } from './config/env.schema.js';
 import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
 import { getEnvFilePaths } from './config/env-files.js';
-import { BomSuppliesModule } from './api/bom-supplies/bom-supplies.module.js';
-import { BomOperationsModule } from './api/bom-operations/bom-operations.module.js';
 import { BomsModule } from './api/boms/boms.module.js';
 import { PermissionsGuard } from './api/auth/guards/permissions.guard.js';
 import { RolesModule } from './api/roles/roles.module.js';
@@ -56,7 +54,7 @@ import { PurchaseOrdersModule } from './api/purchase-orders/purchase-orders.modu
 import { PurchaseQuotationsModule } from './api/purchase-quotations/purchase-quotations.module.js';
 import { PurchaseRequestsModule } from './api/purchase-requests/purchase-requests.module.js';
 import { ReportsModule } from './api/reports/reports.module.js';
-import { RoutingsModule } from './api/routings/routings.module.js';
+import { ProductOperationsModule } from './api/product-operations/product-operations.module.js';
 import { SupplierReturnsModule } from './api/supplier-returns/supplier-returns.module.js';
 import { TracesModule } from './api/traces/traces.module.js';
 import { UnitsModule } from './api/units/units.module.js';
@@ -98,9 +96,7 @@ import { UsersModule } from './api/users/users.module.js';
     ItemsModule,
     ItemUnitsModule,
     BomsModule,
-    BomOperationsModule,
-    BomSuppliesModule,
-    RoutingsModule,
+    ProductOperationsModule,
     OperationsModule,
     DepartmentsModule,
     FilesModule,

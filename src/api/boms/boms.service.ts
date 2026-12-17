@@ -1,468 +1,209 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
+  and,
   asc,
   eq,
-  and,
+  exists,
   getTableColumns,
-  inArray,
   isNull,
   sql,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { z } from 'zod';
 
-import { groupBy } from '../../common/utils/array.js';
-import { hasFields } from '../../common/utils/object.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  bomItems,
-  bomOperations,
-  boms,
-  BomType,
+  bomLines,
+  businessPartners,
   files,
-  ItemOperationLogAction,
-  itemOperationLogs,
   items,
   ItemType,
-  operations,
+  productOperations,
   units,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { FilesService } from '../files/files.service.js';
-import { UnitsService } from '../units/units.service.js';
+import { productTreeIdsQuery } from './product-structure.query.js';
 import {
-  buildBomItemPaths,
-  collectBomSubtreeIds,
-  compareBomPaths,
-} from './bom-tree.js';
-import { buildItemOperationLog } from './item-operation-log.js';
-import type { CreateBomItemReq } from './schemas/create-bom-item.req.schema.js';
-import type { UpdateBomItemReq } from './schemas/update-bom-item.req.schema.js';
-import { z } from 'zod';
-import { bomOperationResSchema } from '../bom-operations/schemas/bom-operation.res.schema.js';
+  bomLineResSchema,
+  type BomLineRes,
+} from './schemas/bom-line.res.schema.js';
+import type { CreateBomLineReq } from './schemas/create-bom-line.req.schema.js';
 import {
-  bomItemResSchema,
-  type BomItemRes,
-} from './schemas/bom-item.res.schema.js';
+  productUsingItemResSchema,
+  type ProductUsingItemRes,
+} from './schemas/product-using-item.res.schema.js';
+import type { UpdateBomLineReq } from './schemas/update-bom-line.req.schema.js';
 
 /**
- * Cây BOM một item FG — `bom_items` chứa node COMPONENT (cấu trúc con, `code`/`name` riêng,
- * không trỏ item) lẫn lá SUPPLY (trỏ `items`).
- * SUPPLY luôn là lá: không được nhận con (`E052`) và không được gắn `bom_operations`
- * (`E063`); ngược lại, SUPPLY chỉ được gắn vào node chưa có con COMPONENT (`E273`), trừ vật tư
- * ngoài cấu trúc (`isOffStructure`).
- * Xem `docs/CODEMAPS/product-structure.md`.
+ * BOM phẳng của một sản phẩm (FG): mỗi dòng trỏ một vật tư hoặc một sản phẩm con, nhiều cấp là
+ * do sản phẩm con có BOM riêng.
+ *
+ * Rules:
+ * - Sản phẩm không chứa chính nó, trực tiếp hay gián tiếp (`E371`).
+ * - Sản phẩm con có định mức nguyên (`E055`).
+ * - Một item chỉ một dòng trong cùng một công đoạn (`E245`); công đoạn phải thuộc sản phẩm
+ *   (`E109`).
  */
 @Injectable()
 export class BomsService {
-  constructor(
-    @InjectDrizzle() private readonly db: Database,
-    private readonly filesService: FilesService,
-    private readonly unitsService: UnitsService,
-  ) {}
+  constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async getBomItems(itemId: string): Promise<BomItemRes[]> {
-    await this.ensureItemExists(itemId);
+  async getBomLines(productId: string): Promise<BomLineRes[]> {
+    await this.ensureItemExists(productId);
 
-    const bom = await this.db.query.boms.findFirst({
-      columns: { id: true },
-      where: { itemId },
-    });
-
-    // Chưa có BOM (chưa ghi node nào) → mảng rỗng. Cấp 0 (chính item FG) không nằm trong mảng này
-    // — FE đọc thông tin Cấp 0 qua `GET /items/:itemId` và công đoạn Cấp 0 qua
-    // `GET /items/:itemId/operations`.
-    if (!bom) {
-      return [];
-    }
-
-    // Sắp theo (level, sortOrder, createdAt) — chưa phải depth-first theo từng nhánh, nhưng đủ để
-    // `buildBomItemPaths` bên dưới gom đúng theo cha (2 node cùng cha luôn cùng level).
-    const activeBomItems = await this.db
+    const childLines = alias(bomLines, 'child_line');
+    const lines = await this.db
       .select({
-        id: bomItems.id,
-        parentId: bomItems.parentId,
-        type: bomItems.type,
-        itemId: bomItems.itemId,
-        // Node COMPONENT mang `code`/`name` trên chính dòng; node SUPPLY đọc từ item được
-        // trỏ tới.
-        code: sql<string>`coalesce(${bomItems.code}, ${items.code})`,
-        name: sql<string>`coalesce(${bomItems.name}, ${items.name})`,
+        id: bomLines.id,
+        type: items.type,
+        itemId: bomLines.itemId,
+        code: items.code,
         revision: items.revision,
-        image: getTableColumns(files),
+        name: items.name,
         unit: getTableColumns(units),
-        quantity: bomItems.quantity,
-        level: bomItems.level,
-        sortOrder: bomItems.sortOrder,
-        note: bomItems.note,
-        isOffStructure: bomItems.isOffStructure,
-      })
-      .from(bomItems)
-      .leftJoin(items, eq(bomItems.itemId, items.id))
-      .leftJoin(
-        units,
-        eq(units.id, sql`coalesce(${items.unitId}, ${bomItems.unitId})`),
-      )
-      .leftJoin(
-        files,
-        eq(
-          files.id,
-          sql`coalesce(${items.imageFileId}, ${bomItems.imageFileId})`,
+        image: getTableColumns(files),
+        quantity: bomLines.quantity,
+        productOperationId: bomLines.productOperationId,
+        sortOrder: bomLines.sortOrder,
+        note: bomLines.note,
+        hasBom: exists(
+          this.db
+            .select({ id: childLines.id })
+            .from(childLines)
+            .where(
+              and(
+                eq(childLines.productId, bomLines.itemId),
+                isNull(childLines.deletedAt),
+              ),
+            ),
         ),
-      )
-      .where(and(eq(bomItems.bomId, bom.id), isNull(bomItems.deletedAt)))
-      .orderBy(
-        asc(bomItems.level),
-        asc(bomItems.sortOrder),
-        asc(bomItems.createdAt),
-      );
-
-    // Vật tư ngoài cấu trúc không tính vào path nên STT của Part không đổi — chúng đứng ngay sau
-    // node chủ (Cấp 0 → đầu mảng), `path` mượn của chủ.
-    const treeBomItems = activeBomItems.filter(
-      (bomItem) => !bomItem.isOffStructure,
-    );
-    const offStructureBomItems = activeBomItems.filter(
-      (bomItem) => bomItem.isOffStructure,
-    );
-    const pathByBomItemId = buildBomItemPaths(treeBomItems);
-    treeBomItems.sort((bomItem, nextBomItem) =>
-      compareBomPaths(
-        pathByBomItemId.get(bomItem.id) ?? [],
-        pathByBomItemId.get(nextBomItem.id) ?? [],
-      ),
-    );
-
-    // Một query cho cả cây thay vì N+1 theo từng node — FE hiện chuỗi công đoạn ngay trên bảng cây.
-    const bomSteps = await this.db
-      .select({
-        bomItemId: bomOperations.bomItemId,
-        id: bomOperations.id,
-        type: bomOperations.type,
-        sortOrder: bomOperations.sortOrder,
-        note: bomOperations.note,
-        createdAt: bomOperations.createdAt,
-        updatedAt: bomOperations.updatedAt,
-        operation: operations,
       })
-      .from(bomOperations)
-      .innerJoin(operations, eq(operations.id, bomOperations.operationId))
-      .where(
-        and(
-          inArray(
-            bomOperations.bomItemId,
-            treeBomItems.map((bomItem) => bomItem.id),
-          ),
-          isNull(bomOperations.deletedAt),
-        ),
-      )
-      .orderBy(
-        asc(bomOperations.bomItemId),
-        asc(bomOperations.sortOrder),
-        asc(bomOperations.createdAt),
-      );
-    const stepsByBomItemId = groupBy(bomSteps, ({ bomItemId }) => bomItemId);
+      .from(bomLines)
+      .innerJoin(items, eq(items.id, bomLines.itemId))
+      .innerJoin(units, eq(units.id, items.unitId))
+      .leftJoin(files, eq(files.id, items.imageFileId))
+      .where(and(eq(bomLines.productId, productId), isNull(bomLines.deletedAt)))
+      .orderBy(asc(bomLines.sortOrder), asc(bomLines.createdAt));
 
-    const offStructureByOwnerId = groupBy(
-      offStructureBomItems,
-      (bomItem) => bomItem.parentId,
-    );
-    const toOffStructureBomItems = (ownerId: string | null, path: number[]) =>
-      (offStructureByOwnerId.get(ownerId) ?? []).map((bomItem) => ({
-        ...bomItem,
-        path,
-        operations: [],
-      }));
-
-    const treeNodes = [
-      ...toOffStructureBomItems(null, []),
-      ...treeBomItems.flatMap((bomItem) => {
-        const path = pathByBomItemId.get(bomItem.id) ?? [];
-        return [
-          {
-            ...bomItem,
-            path,
-            operations: z
-              .array(bomOperationResSchema)
-              .parse(stepsByBomItemId.get(bomItem.id) ?? []),
-          },
-          ...toOffStructureBomItems(bomItem.id, path),
-        ];
-      }),
-    ];
-
-    return z.array(bomItemResSchema).parse(treeNodes);
+    return z.array(bomLineResSchema).parse(lines);
   }
 
-  async createBomItem(
-    itemId: string,
-    body: CreateBomItemReq,
+  /** Sản phẩm có `itemId` trong BOM trực tiếp, cho tab "Đang dùng trong". */
+  async getProductsUsingItem(itemId: string): Promise<ProductUsingItemRes[]> {
+    await this.ensureItemExists(itemId);
+
+    const products = await this.db
+      .select({
+        bomLineId: bomLines.id,
+        productId: items.id,
+        code: items.code,
+        revision: items.revision,
+        name: items.name,
+        partner: {
+          id: businessPartners.id,
+          code: businessPartners.code,
+          name: businessPartners.name,
+        },
+        quantity: bomLines.quantity,
+      })
+      .from(bomLines)
+      .innerJoin(items, eq(items.id, bomLines.productId))
+      .leftJoin(businessPartners, eq(businessPartners.id, items.partnerId))
+      .where(
+        and(
+          eq(bomLines.itemId, itemId),
+          isNull(bomLines.deletedAt),
+          isNull(items.deletedAt),
+        ),
+      )
+      .orderBy(asc(items.code), asc(items.revision));
+
+    return z.array(productUsingItemResSchema).parse(products);
+  }
+
+  async createBomLine(
+    productId: string,
+    body: CreateBomLineReq,
     userId: string,
   ): Promise<void> {
-    const rootItem = await this.ensureItemExists(itemId);
-    if (rootItem.type === ItemType.SUPPLY) {
-      throw new AppException(ErrorCode.E111, HttpStatus.BAD_REQUEST);
-    }
-
-    this.ensureBomItemShapeValid(body);
-    if (body.type === BomType.SUPPLY) {
-      // `ensureBomItemShapeValid` đã đảm bảo SUPPLY luôn kèm `itemId`.
-      const supplyItem = await this.ensureItemExists(body.itemId!);
-      if (supplyItem.type !== ItemType.SUPPLY) {
-        throw new AppException(ErrorCode.E270, HttpStatus.BAD_REQUEST);
-      }
-    }
-    this.ensureComponentOnlyFields(body.type, body);
-    if (body.unitId) {
-      await this.unitsService.ensureUnitExists(body.unitId);
-    }
-    this.ensureQuantityValid(body.type, body.quantity);
-
-    const existingBom = await this.db.query.boms.findFirst({
-      columns: { id: true },
-      where: { itemId },
-    });
-
-    // `body.parentId` là id một node `bom_items` thật, hoặc omit/null nghĩa là con trực tiếp của
-    // Cấp 0. `ensureParentBomItemExists` tự trả `E051` nếu chưa có BOM (không dòng nào khớp).
-    let parentId: string | null = null;
-    if (body.parentId) {
-      const parentBomItem = await this.ensureParentBomItemExists(
-        itemId,
-        body.parentId,
-      );
-      // SUPPLY là lá — không được nhận node con.
-      if (parentBomItem.type === BomType.SUPPLY) {
-        throw new AppException(ErrorCode.E052, HttpStatus.BAD_REQUEST);
-      }
-      parentId = body.parentId;
-    }
-
-    if (body.imageFileId) {
-      await this.filesService.linkFiles([body.imageFileId]);
+    await this.ensureProductExists(productId);
+    const item = await this.ensureItemExists(body.itemId);
+    if (item.type === ItemType.FG) {
+      this.ensureSubProductQuantityValid(body.quantity);
     }
 
     await this.db.transaction(async (tx) => {
-      const { bomId } = await this.getOrCreateBomId(
-        tx,
-        itemId,
-        existingBom?.id,
-        userId,
-      );
-      await this.lockBomStructure(tx, bomId);
-
-      if (body.type === BomType.SUPPLY) {
-        if (!body.isOffStructure) {
-          await this.ensureParentHasNoComponents(tx, bomId, parentId);
-        }
-        // `ensureBomItemShapeValid` đã đảm bảo SUPPLY luôn kèm `itemId`.
-        await this.validateSupplyUniqueness(tx, bomId, parentId, body.itemId!);
-      } else {
-        await this.ensureParentHasNoSupplyMaterials(tx, bomId, parentId);
+      if (body.productOperationId) {
+        await this.lockProductOperation(tx, productId, body.productOperationId);
+      }
+      if (item.type === ItemType.FG) {
+        await this.ensureNoProductCycle(tx, productId, item.id);
       }
 
-      let parentLevel = 0;
-      if (parentId) {
-        const lockedParent = await this.lockActiveBomItem(tx, parentId);
-        parentLevel = lockedParent.level;
-      }
+      // Hai index unique từng phần (có và không có công đoạn) là chốt chặn trùng dòng.
+      const [createdLine] = await tx
+        .insert(bomLines)
+        .values({ ...body, productId, createdBy: userId })
+        .onConflictDoNothing()
+        .returning({ id: bomLines.id });
 
-      await tx.insert(bomItems).values({
-        ...body,
-        bomId,
-        parentId,
-        itemId: body.itemId ?? null,
-        code: body.code ?? null,
-        name: body.name ?? null,
-        level: parentLevel + 1,
-        sortOrder: body.sortOrder ?? 0,
-        createdBy: userId,
-      });
+      if (!createdLine) {
+        throw new AppException(ErrorCode.E245, HttpStatus.CONFLICT);
+      }
     });
   }
 
-  /** Chỉ sửa SL/note (+ `code`/`name`/`unitId`/`imageFileId` của node COMPONENT) —
-   * `type`/`itemId`/`parentId` bất biến, đổi thì xoá + thêm lại. */
-  async updateBomItem(
-    itemId: string,
-    bomItemId: string,
-    body: UpdateBomItemReq,
+  async updateBomLine(
+    productId: string,
+    bomLineId: string,
+    body: UpdateBomLineReq,
   ): Promise<void> {
-    await this.ensureItemExists(itemId);
+    await this.db.transaction(async (tx) => {
+      const line = await this.lockActiveBomLine(tx, productId, bomLineId);
+      if (body.quantity !== undefined && line.itemType === ItemType.FG) {
+        this.ensureSubProductQuantityValid(body.quantity);
+      }
+      if (body.productOperationId) {
+        await this.lockProductOperation(tx, productId, body.productOperationId);
+      }
+      if (body.productOperationId !== undefined) {
+        await this.validateBomLineUniqueness(tx, {
+          productId,
+          itemId: line.itemId,
+          productOperationId: body.productOperationId,
+          ignoredBomLineId: bomLineId,
+        });
+      }
 
-    const bomItem = await this.ensureBomItemExists(itemId, bomItemId);
-
-    if (
-      bomItem.type === BomType.SUPPLY &&
-      (body.code !== undefined || body.name !== undefined)
-    ) {
-      throw new AppException(ErrorCode.E271, HttpStatus.BAD_REQUEST);
-    }
-    if (body.quantity !== undefined) {
-      this.ensureQuantityValid(bomItem.type, body.quantity);
-    }
-    this.ensureComponentOnlyFields(bomItem.type, body);
-    if (body.unitId) {
-      await this.unitsService.ensureUnitExists(body.unitId);
-    }
-    if (body.imageFileId) {
-      await this.filesService.linkFiles([body.imageFileId]);
-    }
-
-    if (hasFields(body)) {
-      await this.db
-        .update(bomItems)
-        .set(body)
-        .where(and(eq(bomItems.id, bomItemId), isNull(bomItems.deletedAt)));
-    }
+      await tx.update(bomLines).set(body).where(eq(bomLines.id, bomLineId));
+    });
   }
 
-  async deleteBomItem(
-    itemId: string,
-    bomItemId: string,
+  async deleteBomLine(
+    productId: string,
+    bomLineId: string,
     userId: string,
   ): Promise<void> {
-    await this.ensureItemExists(itemId);
-
-    const { bomId } = await this.ensureBomItemExists(itemId, bomItemId);
-
-    await this.db.transaction(async (tx) => {
-      await this.lockBomStructure(tx, bomId);
-      // Chờ các request đang thêm công đoạn vào Part (giữ `FOR SHARE`) xong, và chặn request mới,
-      // để câu đọc công đoạn ngay sau đó thấy đủ.
-      const activeBomItems = await tx
-        .select({
-          id: bomItems.id,
-          parentId: bomItems.parentId,
-          code: bomItems.code,
-        })
-        .from(bomItems)
-        .where(and(eq(bomItems.bomId, bomId), isNull(bomItems.deletedAt)))
-        .for('update');
-      const deletedPart = activeBomItems.find(
-        (bomItem) => bomItem.id === bomItemId,
-      );
-      // Request xoá đồng thời đến sau: khoá xong mới thấy Part đã bị xoá.
-      if (!deletedPart) {
-        throw new AppException(ErrorCode.E050, HttpStatus.NOT_FOUND);
-      }
-
-      const deletedBomItemIds = collectBomSubtreeIds(activeBomItems, bomItemId);
-      // Cùng một mốc thời gian cho cả nhánh để sau này nhận ra các dòng bị xoá chung một lần.
-      const softDeleteFields = { deletedAt: new Date(), deletedBy: userId };
-
-      await this.softDeleteStepsOfDeletedParts(tx, {
-        itemId,
-        deletedPartCode: deletedPart.code,
-        deletedBomItemIds,
-        softDeleteFields,
-      });
-
-      await tx
-        .update(bomItems)
-        .set(softDeleteFields)
-        .where(inArray(bomItems.id, deletedBomItemIds));
-    });
-  }
-
-  /** Xếp hàng các thao tác thêm và xoá node trên cùng một BOM: request xoá không thấy Part con đang
-   * được thêm dở nên sẽ bỏ sót nó, mà xoá mềm không có FK cascade nào dọn giúp. Dùng
-   * `NO KEY UPDATE` để không chặn việc thêm công đoạn, vốn chỉ cần `FOR KEY SHARE` của FK `bom_id`. */
-  private async lockBomStructure(
-    tx: DbTransaction,
-    bomId: string,
-  ): Promise<void> {
-    await tx
-      .select({ id: boms.id })
-      .from(boms)
-      .where(eq(boms.id, bomId))
-      .for('no key update');
-  }
-
-  /** Công đoạn của Part bị xoá phải xoá mềm và ghi log cùng Part, vì mọi chỗ đọc công đoạn lọc trên
-   * chính `bom_operations.deleted_at`. */
-  private async softDeleteStepsOfDeletedParts(
-    tx: DbTransaction,
-    params: {
-      itemId: string;
-      deletedPartCode: string | null;
-      deletedBomItemIds: string[];
-      softDeleteFields: { deletedAt: Date; deletedBy: string };
-    },
-  ): Promise<void> {
-    // Khoá để không ghi log trùng với request đang xoá riêng một công đoạn trong nhánh này.
-    const activeSteps = await tx
-      .select({
-        id: bomOperations.id,
-        bomItemId: bomOperations.bomItemId,
-        operationId: bomOperations.operationId,
-        type: bomOperations.type,
-        sortOrder: bomOperations.sortOrder,
-        note: bomOperations.note,
-        operationCode: operations.code,
-        operationName: operations.name,
-        partCode: bomItems.code,
-      })
-      .from(bomOperations)
-      .innerJoin(operations, eq(operations.id, bomOperations.operationId))
-      .innerJoin(bomItems, eq(bomItems.id, bomOperations.bomItemId))
+    const [deletedLine] = await this.db
+      .update(bomLines)
+      .set({ deletedAt: new Date(), deletedBy: userId })
       .where(
         and(
-          inArray(bomOperations.bomItemId, params.deletedBomItemIds),
-          isNull(bomOperations.deletedAt),
+          eq(bomLines.id, bomLineId),
+          eq(bomLines.productId, productId),
+          isNull(bomLines.deletedAt),
         ),
       )
-      .orderBy(asc(bomOperations.bomItemId), asc(bomOperations.sortOrder))
-      .for('update', { of: bomOperations });
+      .returning({ id: bomLines.id });
 
-    if (activeSteps.length === 0) {
-      return;
+    if (!deletedLine) {
+      throw new AppException(ErrorCode.E050, HttpStatus.NOT_FOUND);
     }
-
-    await tx.insert(itemOperationLogs).values(
-      activeSteps.map((step) =>
-        buildItemOperationLog({
-          itemId: params.itemId,
-          action: ItemOperationLogAction.DELETED_WITH_PART,
-          deletedPartCode: params.deletedPartCode,
-          step,
-          performedBy: params.softDeleteFields.deletedBy,
-        }),
-      ),
-    );
-
-    await tx
-      .update(bomOperations)
-      .set(params.softDeleteFields)
-      .where(
-        and(
-          inArray(bomOperations.bomItemId, params.deletedBomItemIds),
-          isNull(bomOperations.deletedAt),
-        ),
-      );
   }
 
-  /** Giữ Part không bị xoá cho tới hết transaction ghi con hoặc công đoạn vào nó: xoá mềm không còn
-   * FK nào chặn việc gắn vào một Part vừa xoá. Public vì `BomOperationsService` cũng cần. */
-  async lockActiveBomItem(
-    tx: DbTransaction,
-    bomItemId: string,
-  ): Promise<{ level: number; code: string | null }> {
-    const [bomItem] = await tx
-      .select({ level: bomItems.level, code: bomItems.code })
-      .from(bomItems)
-      .where(and(eq(bomItems.id, bomItemId), isNull(bomItems.deletedAt)))
-      .limit(1)
-      .for('share');
-
-    if (!bomItem) {
-      throw new AppException(ErrorCode.E051, HttpStatus.NOT_FOUND);
-    }
-
-    return bomItem;
-  }
-
-  /** Dùng chung với `BomOperationsService` (`BomOperationsModule` import `BomsModule`). */
+  /** Dùng chung với `ProductOperationsService`. */
   async ensureItemExists(
     itemId: string,
   ): Promise<{ id: string; type: ItemType }> {
@@ -478,105 +219,109 @@ export class BomsService {
     return item;
   }
 
-  /** Kiểm hình dạng node (SUPPLY chỉ có `itemId`, COMPONENT chỉ có `code`+`name`) ở đây để trả
-   * 400 thay vì để CHECK `chk_bom_items_node_shape` ở DB nổ thành 500. */
-  private ensureBomItemShapeValid(payload: CreateBomItemReq): void {
-    const isValid =
-      payload.type === BomType.SUPPLY
-        ? !!payload.itemId && payload.code == null && payload.name == null
-        : !payload.itemId &&
-          !!payload.code &&
-          !!payload.name &&
-          !payload.isOffStructure;
+  /** Chỉ sản phẩm (FG) có BOM và công đoạn. Dùng chung với `ProductOperationsService`. */
+  async ensureProductExists(productId: string): Promise<void> {
+    const product = await this.ensureItemExists(productId);
 
-    if (!isValid) {
-      throw new AppException(ErrorCode.E271, HttpStatus.BAD_REQUEST);
+    if (product.type === ItemType.SUPPLY) {
+      throw new AppException(ErrorCode.E111, HttpStatus.BAD_REQUEST);
     }
   }
 
-  /** ĐVT/ảnh riêng chỉ COMPONENT được gán — SUPPLY đã có cả hai qua join item
-   * (`chk_bom_items_node_shape` chặn ở tầng DB, đây là kiểm sớm để trả 400 thay vì 500). */
-  private ensureComponentOnlyFields(
-    type: BomType,
-    body: Pick<UpdateBomItemReq, 'unitId' | 'imageFileId'>,
-  ): void {
-    if (
-      type !== BomType.COMPONENT &&
-      (body.unitId !== undefined || body.imageFileId !== undefined)
-    ) {
-      throw new AppException(ErrorCode.E271, HttpStatus.BAD_REQUEST);
-    }
-  }
-
-  /** COMPONENT bắt buộc SL nguyên (cấu trúc lắp ráp); SUPPLY được phép SL lẻ (định mức
-   * vật tư). */
-  private ensureQuantityValid(type: BomType, quantity: number): void {
-    if (type === BomType.COMPONENT && !Number.isInteger(quantity)) {
+  private ensureSubProductQuantityValid(quantity: number): void {
+    if (!Number.isInteger(quantity)) {
       throw new AppException(ErrorCode.E055, HttpStatus.BAD_REQUEST);
     }
   }
 
-  /** Vật tư chỉ gắn vào node chưa có con COMPONENT — `parentId: null` nghĩa là ngay dưới Cấp 0
-   * (không phải một node thật), nên cần lọc kèm `bomId` thay vì chỉ `parentId`. */
-  private async ensureParentHasNoComponents(
+  /** Khoá dùng chung (`FOR SHARE`) để công đoạn không bị xoá khi đang gắn dòng vào: lệnh xoá công
+   * đoạn khoá `FOR UPDATE` rồi mới đếm dòng gắn vào (`E372`). */
+  private async lockProductOperation(
     tx: DbTransaction,
-    bomId: string,
-    parentId: string | null,
+    productId: string,
+    productOperationId: string,
   ): Promise<void> {
-    const componentChild = await tx.query.bomItems.findFirst({
-      columns: { id: true },
-      where: {
-        bomId,
-        parentId: parentId ?? { isNull: true },
-        type: BomType.COMPONENT,
-        deletedAt: { isNull: true },
-      },
-    });
+    const [productOperation] = await tx
+      .select({ id: productOperations.id })
+      .from(productOperations)
+      .where(
+        and(
+          eq(productOperations.id, productOperationId),
+          eq(productOperations.productId, productId),
+          isNull(productOperations.deletedAt),
+        ),
+      )
+      .for('share');
 
-    if (componentChild) {
-      throw new AppException(ErrorCode.E273, HttpStatus.BAD_REQUEST);
+    if (!productOperation) {
+      throw new AppException(ErrorCode.E109, HttpStatus.NOT_FOUND);
     }
   }
 
-  /** Thêm COMPONENT biến node cha thành node cấu trúc, nên node đó không được còn vật tư SUPPLY khai
-   * trực tiếp (`E340`); người dùng xoá vật tư trước. Vật tư ngoài cấu trúc không bị tính. */
-  private async ensureParentHasNoSupplyMaterials(
+  /** Gắn `childProductId` vào `productId` tạo vòng khi `productId` đã nằm trong cây của sản phẩm
+   * con (kể cả chính nó). Khoá advisory xếp hàng mọi lần gắn sản phẩm con, vì hai lần gắn A→B và
+   * B→A chạy song song đều không thấy dòng của nhau. */
+  private async ensureNoProductCycle(
     tx: DbTransaction,
-    bomId: string,
-    parentId: string | null,
+    productId: string,
+    childProductId: string,
   ): Promise<void> {
-    const supplyMaterial = await tx.query.bomItems.findFirst({
-      columns: { id: true },
-      where: {
-        bomId,
-        parentId: parentId ?? { isNull: true },
-        type: BomType.SUPPLY,
-        isOffStructure: false,
-        deletedAt: { isNull: true },
-      },
-    });
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext('bom_products'))`,
+    );
+    const [{ found }] = await tx.execute<{ found: boolean }>(
+      sql`select ${productId}::uuid in ${productTreeIdsQuery([childProductId])} as found`,
+    );
 
-    if (supplyMaterial) {
-      throw new AppException(ErrorCode.E340, HttpStatus.CONFLICT);
+    if (found) {
+      throw new AppException(ErrorCode.E371, HttpStatus.BAD_REQUEST);
     }
   }
 
-  /** Chặn thêm cùng `itemId` hai lần dưới cùng node cha — nổ BOM sẽ cộng trùng nhu cầu nếu lọt.
-   * `parentId: null` nghĩa là ngay dưới Cấp 0 (không phải một node thật), lọc bằng `isNull` thay
-   * vì so `=` (Postgres không khớp NULL với NULL qua `=`). Chạy trong `tx` của `createBomItem` vì
-   * phải sau khi `getOrCreateBomId` resolve xong `bomId`. */
-  private async validateSupplyUniqueness(
+  /** Khoá dòng để lệnh sửa không ghi đè lên dòng vừa bị xoá ở request khác. */
+  private async lockActiveBomLine(
     tx: DbTransaction,
-    bomId: string,
-    parentId: string | null,
-    itemId: string,
+    productId: string,
+    bomLineId: string,
+  ): Promise<{ itemId: string; itemType: ItemType }> {
+    const [line] = await tx
+      .select({ itemId: bomLines.itemId, itemType: items.type })
+      .from(bomLines)
+      .innerJoin(items, eq(items.id, bomLines.itemId))
+      .where(
+        and(
+          eq(bomLines.id, bomLineId),
+          eq(bomLines.productId, productId),
+          isNull(bomLines.deletedAt),
+        ),
+      )
+      .for('update', { of: bomLines });
+
+    if (!line) {
+      throw new AppException(ErrorCode.E050, HttpStatus.NOT_FOUND);
+    }
+
+    return line;
+  }
+
+  /** Đổi công đoạn của dòng sang công đoạn đã có cùng item: báo `E245` thay vì để index unique
+   * trả 409 chung chung. */
+  private async validateBomLineUniqueness(
+    tx: DbTransaction,
+    params: {
+      productId: string;
+      itemId: string;
+      productOperationId: string | null;
+      ignoredBomLineId: string;
+    },
   ): Promise<void> {
-    const duplicate = await tx.query.bomItems.findFirst({
+    const duplicate = await tx.query.bomLines.findFirst({
       columns: { id: true },
       where: {
-        bomId,
-        parentId: parentId ?? { isNull: true },
-        itemId,
+        productId: params.productId,
+        itemId: params.itemId,
+        productOperationId: params.productOperationId ?? { isNull: true },
+        id: { ne: params.ignoredBomLineId },
         deletedAt: { isNull: true },
       },
     });
@@ -584,76 +329,5 @@ export class BomsService {
     if (duplicate) {
       throw new AppException(ErrorCode.E245, HttpStatus.CONFLICT);
     }
-  }
-
-  /** Node cha (hoặc node chủ của công đoạn) phải thuộc đúng BOM của `itemId` — chặn
-   * `bomItemId` của cây item khác lọt qua. Trả `type` để caller tự kiểm SUPPLY (lá không nhận con
-   * `E052`, không nhận công đoạn `E063`). Public vì `BomOperationsService` và `BomSuppliesService`
-   * cũng cần. */
-  async ensureParentBomItemExists(
-    itemId: string,
-    parentId: string,
-  ): Promise<{ type: BomType }> {
-    const parentNode = await this.db.query.bomItems.findFirst({
-      columns: { type: true },
-      where: { id: parentId, deletedAt: { isNull: true }, bom: { itemId } },
-    });
-
-    if (!parentNode) {
-      throw new AppException(ErrorCode.E051, HttpStatus.NOT_FOUND);
-    }
-
-    return parentNode;
-  }
-
-  private async ensureBomItemExists(
-    itemId: string,
-    bomItemId: string,
-  ): Promise<{ bomId: string; type: BomType }> {
-    const bomItem = await this.db.query.bomItems.findFirst({
-      columns: { bomId: true, type: true },
-      where: { id: bomItemId, deletedAt: { isNull: true }, bom: { itemId } },
-    });
-
-    if (!bomItem) {
-      throw new AppException(ErrorCode.E050, HttpStatus.NOT_FOUND);
-    }
-
-    return bomItem;
-  }
-
-  /** Header `boms` sinh lười — get-or-create trong transaction ghi node đầu tiên của item.
-   * `onConflictDoNothing` (trên `boms.itemId`) là chốt chặn race thật: Postgres khoá dòng đang
-   * insert tới khi giao dịch thắng cuộc đua commit, nhánh thua (`createdBom` rỗng) đọc lại luôn thấy
-   * header đã có sẵn. `existingBomId` (đọc trước transaction) chỉ để tránh round-trip insert thừa
-   * khi header đã chắc chắn có sẵn. Public vì `RoutingsService` (`RoutingsModule` import
-   * `BomsModule`) cần header này để ghi công đoạn Cấp 0 đầu tiên của item. */
-  async getOrCreateBomId(
-    tx: DbTransaction,
-    itemId: string,
-    existingBomId: string | undefined,
-    userId: string,
-  ): Promise<{ bomId: string }> {
-    if (existingBomId) {
-      return { bomId: existingBomId };
-    }
-
-    const [createdBom] = await tx
-      .insert(boms)
-      .values({ itemId, createdBy: userId })
-      .onConflictDoNothing({ target: boms.itemId })
-      .returning({ id: boms.id });
-
-    if (createdBom) {
-      return { bomId: createdBom.id };
-    }
-
-    const [concurrentBom] = await tx
-      .select({ id: boms.id })
-      .from(boms)
-      .where(eq(boms.itemId, itemId))
-      .limit(1);
-
-    return { bomId: concurrentBom.id };
   }
 }

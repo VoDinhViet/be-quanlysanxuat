@@ -6,10 +6,7 @@ import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
-  bomItems,
-  bomOperations,
-  boms,
-  BomType,
+  bomLines,
   itemFiles,
   ItemOperationLogAction,
   itemOperationLogs,
@@ -17,7 +14,7 @@ import {
   ItemStatus,
   ItemType,
   OperationType,
-  routingOperations,
+  productOperations,
 } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
@@ -26,7 +23,6 @@ import { ItemsService } from './items.service.js';
 const userId = 'user-id';
 const sourceItemId = 'source-item-id';
 const copiedItemId = 'copied-item-id';
-const newBomId = 'new-bom-id';
 
 const sourceFinishedGood = {
   id: sourceItemId,
@@ -58,27 +54,14 @@ const sourceSupply = {
   supplierId: 'supplier-id',
 };
 
-const rootNode = {
-  id: 'old-root-id',
-  parentId: null,
-  bomId: 'old-bom-id',
-  type: BomType.COMPONENT,
-  level: 1,
-  sortOrder: 0,
-  code: 'KHUNG',
-  name: 'Khung',
-  quantity: 1,
-  createdAt: new Date('2026-01-01'),
-  updatedAt: new Date('2026-01-01'),
-};
-const childNode = {
-  ...rootNode,
-  id: 'old-child-id',
-  parentId: 'old-root-id',
-  level: 2,
-  code: 'THANH',
-  name: 'Thanh',
-  quantity: 4,
+const sourceStep = {
+  sourceId: 'old-step-id',
+  operationId: 'operation-id',
+  type: OperationType.INHOUSE,
+  sortOrder: 1,
+  note: 'hàn',
+  operationCode: 'HAN',
+  operationName: 'Hàn',
 };
 
 // Kiểu khai báo của `postgres` chỉ nhận chuỗi, còn lúc chạy constructor nhận cả object trường lỗi.
@@ -95,37 +78,30 @@ describe('ItemsService.copyItem', () => {
   let service: ItemsService;
   let insertValuesByTable: Map<unknown, Mock>;
   let transactionSelect: Mock;
-  let mockTx: { insert: Mock; select: Mock; delete: Mock };
+  let mockTx: {
+    insert: Mock;
+    select: Mock;
+    delete: Mock;
+    query: { bomLines: { findMany: Mock } };
+  };
   let mockDb: {
     select: Mock;
     transaction: Mock;
-    query: {
-      items: { findFirst: Mock };
-      bomItems: { findMany: Mock };
-    };
+    query: { items: { findFirst: Mock } };
   };
 
   const insertedRows = (table: unknown) =>
     (insertValuesByTable.get(table)?.mock.calls[0] as unknown[])?.[0];
 
-  /** Hai lần `db.select` ngoài transaction, theo thứ tự service gọi: header BOM rồi `item_files`. */
-  const stubOutsideReads = (
-    bomRows: { id: string }[],
-    itemFileRows: { fileId: string }[],
-  ) => {
-    mockDb.select
-      .mockReturnValueOnce(chainable(bomRows))
-      .mockReturnValueOnce(chainable(itemFileRows));
+  /** `db.select` ngoài transaction chỉ còn đọc `item_files`. */
+  const stubItemFiles = (itemFileRows: { fileId: string }[]) => {
+    mockDb.select.mockReturnValueOnce(chainable(itemFileRows));
   };
 
-  /** Hai lần `tx.select` trong transaction: công đoạn node rồi công đoạn Cấp 0. */
-  const stubTransactionReads = (
-    bomSteps: unknown[],
-    routingSteps: unknown[],
-  ) => {
-    transactionSelect
-      .mockReturnValueOnce(chainable(bomSteps))
-      .mockReturnValueOnce(chainable(routingSteps));
+  /** Trong transaction: `tx.select` đọc công đoạn, `tx.query.bomLines` đọc dòng BOM. */
+  const stubSourceStructure = (steps: unknown[], lines: unknown[]) => {
+    transactionSelect.mockReturnValueOnce(chainable(steps));
+    mockTx.query.bomLines.findMany.mockResolvedValue(lines);
   };
 
   beforeEach(async () => {
@@ -139,10 +115,8 @@ describe('ItemsService.copyItem', () => {
       insertValuesByTable.set(table, values);
     };
     valuesFor(items, [{ id: copiedItemId }]);
-    valuesFor(boms, [{ id: newBomId }]);
-    valuesFor(bomItems);
-    valuesFor(bomOperations);
-    valuesFor(routingOperations);
+    valuesFor(bomLines);
+    valuesFor(productOperations);
     valuesFor(itemOperationLogs);
     valuesFor(itemFiles);
 
@@ -153,22 +127,21 @@ describe('ItemsService.copyItem', () => {
       })),
       select: transactionSelect,
       delete: vi.fn(() => ({ where: vi.fn() })),
+      query: { bomLines: { findMany: vi.fn().mockResolvedValue([]) } },
     };
     mockDb = {
       select: vi.fn(),
       transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
         callback(mockTx),
       ),
-      query: {
-        items: { findFirst: vi.fn() },
-        bomItems: { findMany: vi.fn().mockResolvedValue([]) },
-      },
+      query: { items: { findFirst: vi.fn() } },
     };
     // Mặc định: item gốc tồn tại, mã và phiên bản mới còn trống, không có BOM, không có tệp.
     mockDb.query.items.findFirst
       .mockResolvedValueOnce(sourceFinishedGood)
       .mockResolvedValue(undefined);
-    stubOutsideReads([], []);
+    stubItemFiles([]);
+    transactionSelect.mockReturnValue(chainable([]));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -291,7 +264,7 @@ describe('ItemsService.copyItem', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a code and revision that already exist with 409 E008 before reading the BOM', async () => {
+    it('rejects a code and revision that already exist with 409 E008 before reading anything else', async () => {
       mockDb.query.items.findFirst.mockReset();
       mockDb.query.items.findFirst
         .mockResolvedValueOnce(sourceFinishedGood)
@@ -333,89 +306,32 @@ describe('ItemsService.copyItem', () => {
   });
 
   describe('BOM and attachments', () => {
-    it('writes no BOM at all for an item that has none', async () => {
+    it('writes no operation, line or log for a product that has none', async () => {
       await service.copyItem(sourceItemId, { revision: 'R02' }, userId);
 
-      expect(mockDb.query.bomItems.findMany).not.toHaveBeenCalled();
-      expect(insertValuesByTable.get(boms)).not.toHaveBeenCalled();
-      expect(insertValuesByTable.get(bomItems)).not.toHaveBeenCalled();
+      expect(insertValuesByTable.get(productOperations)).not.toHaveBeenCalled();
+      expect(insertValuesByTable.get(bomLines)).not.toHaveBeenCalled();
       expect(insertValuesByTable.get(itemOperationLogs)).not.toHaveBeenCalled();
     });
 
-    it('rebuilds the node tree under a new header with fresh ids and the new parent links', async () => {
-      mockDb.select.mockReset();
-      stubOutsideReads([{ id: 'old-bom-id' }], []);
-      mockDb.query.bomItems.findMany.mockResolvedValue([rootNode, childNode]);
-      stubTransactionReads([], []);
+    it('copies each operation with a fresh id and logs it as COPIED from the source code', async () => {
+      stubSourceStructure([sourceStep], []);
 
       await service.copyItem(sourceItemId, { revision: 'R02' }, userId);
 
-      expect(insertedRows(boms)).toEqual({
-        itemId: copiedItemId,
-        createdBy: userId,
-      });
-      const copiedNodes = insertedRows(bomItems) as {
-        id: string;
-        parentId: string | null;
-        bomId: string;
-        code: string;
-        quantity: number;
-        createdBy: string;
-      }[];
-      expect(copiedNodes).toHaveLength(2);
-      const [copiedRoot, copiedChild] = copiedNodes;
-      expect(copiedRoot).toMatchObject({
-        parentId: null,
-        bomId: newBomId,
-        code: 'KHUNG',
-        createdBy: userId,
-      });
-      expect(copiedChild).toMatchObject({
-        parentId: copiedRoot.id,
-        bomId: newBomId,
-        code: 'THANH',
-        quantity: 4,
-      });
-      expect([rootNode.id, childNode.id]).not.toContain(copiedRoot.id);
-      expect([rootNode.id, childNode.id]).not.toContain(copiedChild.id);
-      expect(copiedChild).not.toHaveProperty('createdAt');
-    });
-
-    it('copies node steps onto the new nodes and logs each one as COPIED from the source code', async () => {
-      mockDb.select.mockReset();
-      stubOutsideReads([{ id: 'old-bom-id' }], []);
-      mockDb.query.bomItems.findMany.mockResolvedValue([rootNode]);
-      stubTransactionReads(
-        [
-          {
-            bomItemId: rootNode.id,
-            operationId: 'operation-id',
-            type: OperationType.INHOUSE,
-            sortOrder: 1,
-            note: 'hàn',
-            operationCode: 'HAN',
-            operationName: 'Hàn',
-            partCode: 'KHUNG',
-          },
-        ],
-        [],
-      );
-
-      await service.copyItem(sourceItemId, { revision: 'R02' }, userId);
-
-      const [copiedRoot] = insertedRows(bomItems) as { id: string }[];
-      const [copiedStep] = insertedRows(bomOperations) as Record<
+      const [copiedStep] = insertedRows(productOperations) as Record<
         string,
         unknown
       >[];
       expect(copiedStep).toMatchObject({
-        bomItemId: copiedRoot.id,
+        productId: copiedItemId,
         operationId: 'operation-id',
         type: OperationType.INHOUSE,
         sortOrder: 1,
         note: 'hàn',
         createdBy: userId,
       });
+      expect(copiedStep.id).not.toBe(sourceStep.sourceId);
       const [stepLog] = insertedRows(itemOperationLogs) as Record<
         string,
         unknown
@@ -429,47 +345,55 @@ describe('ItemsService.copyItem', () => {
       expect(String(stepLog.content)).toContain('SP0001');
     });
 
-    it('copies the Level-0 routing steps onto the new header even when the BOM has no node', async () => {
-      mockDb.select.mockReset();
-      stubOutsideReads([{ id: 'old-bom-id' }], []);
-      mockDb.query.bomItems.findMany.mockResolvedValue([]);
-      transactionSelect.mockReturnValueOnce(
-        chainable([
+    it('copies the lines onto the new product and moves each operation link to the copied step', async () => {
+      stubSourceStructure(
+        [sourceStep],
+        [
           {
-            operationId: 'operation-id',
-            type: OperationType.OUTSOURCE,
-            sortOrder: 2,
+            itemId: 'bolt-id',
+            quantity: 4,
+            productOperationId: sourceStep.sourceId,
+            sortOrder: 0,
             note: null,
-            operationCode: 'SON',
-            operationName: 'Sơn',
           },
-        ]),
+          {
+            itemId: 'sub-product-id',
+            quantity: 2,
+            productOperationId: null,
+            sortOrder: 1,
+            note: 'lắp',
+          },
+        ],
       );
 
       await service.copyItem(sourceItemId, { revision: 'R02' }, userId);
 
-      expect(insertValuesByTable.get(bomItems)).not.toHaveBeenCalled();
-      expect(insertValuesByTable.get(bomOperations)).not.toHaveBeenCalled();
-      expect(insertedRows(routingOperations)).toEqual([
-        expect.objectContaining({
-          bomId: newBomId,
-          operationId: 'operation-id',
-          type: OperationType.OUTSOURCE,
-          sortOrder: 2,
+      const [copiedStep] = insertedRows(productOperations) as { id: string }[];
+      expect(insertedRows(bomLines)).toEqual([
+        {
+          itemId: 'bolt-id',
+          quantity: 4,
+          productOperationId: copiedStep.id,
+          sortOrder: 0,
+          note: null,
+          productId: copiedItemId,
           createdBy: userId,
-        }),
-      ]);
-      expect(insertedRows(itemOperationLogs)).toEqual([
-        expect.objectContaining({
-          action: ItemOperationLogAction.COPIED,
-          itemId: copiedItemId,
-        }),
+        },
+        {
+          itemId: 'sub-product-id',
+          quantity: 2,
+          productOperationId: null,
+          sortOrder: 1,
+          note: 'lắp',
+          productId: copiedItemId,
+          createdBy: userId,
+        },
       ]);
     });
 
     it('links the same attachments to the copy', async () => {
       mockDb.select.mockReset();
-      stubOutsideReads([], [{ fileId: 'file-1' }, { fileId: 'file-2' }]);
+      stubItemFiles([{ fileId: 'file-1' }, { fileId: 'file-2' }]);
 
       await service.copyItem(sourceItemId, { revision: 'R02' }, userId);
 

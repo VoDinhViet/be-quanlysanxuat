@@ -4,18 +4,21 @@ import { alias } from 'drizzle-orm/pg-core';
 import { asNumber, asText } from '../../common/summary/summary.sql.js';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
-  bomItems,
-  bomOperations,
-  boms,
+  bomLines,
   inventoryBalances,
   items,
   operations,
+  productOperations,
   purchaseOrderItems,
   purchaseOrders,
   purchaseRequestItems,
   purchaseRequests,
   PurchaseRequestStatus,
 } from '../../database/schemas/index.js';
+import {
+  itemAndParentProductIdsQuery,
+  productTreeIdsQuery,
+} from '../boms/product-structure.query.js';
 import { isOpenPurchaseOrder } from '../purchase-orders/purchase-orders.predicate.js';
 import {
   BOM_TREE_LIMIT,
@@ -60,7 +63,8 @@ export function findItemsByCode(
     .limit(MAX_MATCHED_ITEMS);
 }
 
-/** Sản phẩm có vật tư trong BOM; `quantity` là định mức trên một sản phẩm. */
+/** Sản phẩm có item trong BOM, trực tiếp hoặc qua sản phẩm con: mỗi dòng là một sản phẩm cha,
+ * `parentCode` là mã item hay sản phẩm con nó chứa, `quantity` là định mức trên một sản phẩm. */
 export function findProductsUsingItems(
   tx: DbTransaction,
   itemIds: string[],
@@ -73,21 +77,18 @@ export function findProductsUsingItems(
       code: items.code,
       status: asText(items.status),
       dueDate: NO_TEXT,
-      quantity: asNumber(bomItems.quantity),
+      quantity: asNumber(bomLines.quantity),
       parentCode: material.code,
-      note: sql<
-        string | null
-      >`${items.name} || ', level ' || ${bomItems.level}`,
+      note: items.name,
     })
-    .from(bomItems)
-    .innerJoin(boms, eq(boms.id, bomItems.bomId))
-    .innerJoin(items, eq(items.id, boms.itemId))
-    .innerJoin(material, eq(material.id, bomItems.itemId))
+    .from(bomLines)
+    .innerJoin(items, eq(items.id, bomLines.productId))
+    .innerJoin(material, eq(material.id, bomLines.itemId))
     .where(
       and(
-        inArray(bomItems.itemId, itemIds),
+        sql`${bomLines.itemId} in ${itemAndParentProductIdsQuery(itemIds)}`,
         isNull(items.deletedAt),
-        isNull(bomItems.deletedAt),
+        isNull(bomLines.deletedAt),
       ),
     )
     .orderBy(asc(items.code))
@@ -137,70 +138,75 @@ export function openPurchaseOrderIdsOfItems(
     );
 }
 
-/**
- * Cây BOM của sản phẩm theo tầng đã lưu (`level`), không cần đệ quy. `parentCode` là mã nút cha,
- * rỗng với nút ngay dưới sản phẩm; nút cụm lắp (COMPONENT) không có item nên lấy mã nhập tay.
- */
+/** Dòng BOM của sản phẩm và mọi sản phẩm con lồng trong nó. `parentCode` là mã sản phẩm sở hữu
+ * dòng; `status` là loại item (FG là sản phẩm con). */
 export function findBomTree(
   tx: DbTransaction,
   productIds: string[],
 ): Promise<TraceStepRow[]> {
-  const parent = alias(bomItems, 'parent');
-  const parentItem = alias(items, 'parent_item');
-  return tx
-    .select({
-      id: bomItems.id,
-      step: toStep(TraceStep.BOM),
-      code: sql<string | null>`coalesce(${items.code}, ${bomItems.code})`,
-      status: asText(bomItems.type),
-      dueDate: NO_TEXT,
-      quantity: asNumber(bomItems.quantity),
-      parentCode: sql<
-        string | null
-      >`coalesce(${parentItem.code}, ${parent.code}, ${productItems.code})`,
-      note: sql<
-        string | null
-      >`coalesce(${items.name}, ${bomItems.name}) || ', level ' || ${bomItems.level}`,
-    })
-    .from(bomItems)
-    .innerJoin(boms, eq(boms.id, bomItems.bomId))
-    .innerJoin(productItems, eq(productItems.id, boms.itemId))
-    .leftJoin(items, eq(items.id, bomItems.itemId))
-    .leftJoin(parent, eq(parent.id, bomItems.parentId))
-    .leftJoin(parentItem, eq(parentItem.id, parent.itemId))
-    .where(and(inArray(boms.itemId, productIds), isNull(bomItems.deletedAt)))
-    .orderBy(asc(bomItems.level), asc(bomItems.sortOrder))
-    .limit(BOM_TREE_LIMIT);
+  return (
+    tx
+      .select({
+        id: bomLines.id,
+        step: toStep(TraceStep.BOM),
+        code: items.code,
+        status: asText(items.type),
+        dueDate: NO_TEXT,
+        quantity: asNumber(bomLines.quantity),
+        parentCode: productItems.code,
+        note: items.name,
+      })
+      .from(bomLines)
+      .innerJoin(productItems, eq(productItems.id, bomLines.productId))
+      .innerJoin(items, eq(items.id, bomLines.itemId))
+      .where(
+        and(
+          sql`${bomLines.productId} in ${productTreeIdsQuery(productIds)}`,
+          isNull(bomLines.deletedAt),
+        ),
+      )
+      // Dòng của chính sản phẩm được tra đứng trước để không bị `BOM_TREE_LIMIT` cắt mất.
+      .orderBy(
+        desc(inArray(bomLines.productId, productIds)),
+        asc(productItems.code),
+        asc(bomLines.sortOrder),
+        asc(bomLines.createdAt),
+      )
+      .limit(BOM_TREE_LIMIT)
+  );
 }
 
-/** Công đoạn gắn vào từng nút BOM; `parentCode` là mã nút BOM mà công đoạn thuộc về. */
+/** Công đoạn của sản phẩm và mọi sản phẩm con lồng trong nó; `parentCode` là mã sản phẩm. */
 export function findBomOperations(
   tx: DbTransaction,
   productIds: string[],
 ): Promise<TraceStepRow[]> {
   return tx
     .select({
-      id: bomOperations.id,
+      id: productOperations.id,
       step: toStep(TraceStep.OPERATION),
       code: operations.code,
       status: NO_TEXT,
       dueDate: NO_TEXT,
       quantity: NO_NUMBER,
-      parentCode: sql<string | null>`coalesce(${items.code}, ${bomItems.code})`,
+      parentCode: productItems.code,
       note: operations.name,
     })
-    .from(bomOperations)
-    .innerJoin(bomItems, eq(bomItems.id, bomOperations.bomItemId))
-    .innerJoin(boms, eq(boms.id, bomItems.bomId))
-    .innerJoin(operations, eq(operations.id, bomOperations.operationId))
-    .leftJoin(items, eq(items.id, bomItems.itemId))
+    .from(productOperations)
+    .innerJoin(productItems, eq(productItems.id, productOperations.productId))
+    .innerJoin(operations, eq(operations.id, productOperations.operationId))
     .where(
       and(
-        inArray(boms.itemId, productIds),
+        sql`${productOperations.productId} in ${productTreeIdsQuery(productIds)}`,
         isNull(operations.deletedAt),
-        isNull(bomOperations.deletedAt),
+        isNull(productOperations.deletedAt),
       ),
     )
-    .orderBy(asc(bomItems.level), asc(bomOperations.sortOrder))
+    .orderBy(
+      desc(inArray(productOperations.productId, productIds)),
+      asc(productItems.code),
+      asc(productOperations.sortOrder),
+      asc(productOperations.createdAt),
+    )
     .limit(BOM_TREE_LIMIT);
 }

@@ -1,0 +1,27 @@
+import { z } from 'zod';
+
+export const createBomLineReqSchema = z.object({
+  itemId: z
+    .uuid()
+    .describe(
+      'Vật tư (SUPPLY) hoặc sản phẩm con (FG); loại dòng suy từ item. Chính sản phẩm hoặc sản ' +
+        'phẩm chứa nó → E371; đã có cùng item ở cùng công đoạn → E245',
+    ),
+  quantity: z
+    .number()
+    .positive()
+    .max(999_999.999999)
+    .describe('Định mức trên một sản phẩm; sản phẩm con phải nguyên (E055)'),
+  productOperationId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
+      'Công đoạn của chính sản phẩm nơi vật tư được dùng hoặc sản phẩm con được lắp (E109 nếu ' +
+        'không thuộc sản phẩm); bỏ trống là chưa gán công đoạn',
+    ),
+  sortOrder: z.number().int().min(0).optional(),
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+});
+
+export type CreateBomLineReq = z.infer<typeof createBomLineReqSchema>;

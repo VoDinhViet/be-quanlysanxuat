@@ -4,159 +4,103 @@ import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import {
-  bomItems,
-  boms,
-  BomType,
-  ItemType,
-} from '../../database/schemas/index.js';
+import { bomLines, ItemType } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
-import { FilesService } from '../files/files.service.js';
-import { UnitsService } from '../units/units.service.js';
-import { AppException } from '../../exceptions/app.exception.js';
 import { BomsService } from './boms.service.js';
-import type { CreateBomItemReq } from './schemas/create-bom-item.req.schema.js';
 
 // `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
 
-const fgItemId = 'fg-item-id';
-const supplyItemId = 'supply-item-id';
-const parentId = 'parent-node-id';
-const bomId = 'bom-id';
+const productId = 'product-id';
+const supplyId = 'supply-id';
+const subProductId = 'sub-product-id';
+const productOperationId = 'product-operation-id';
 const userId = 'user-id';
 
 type RecordedWrite = { table: unknown; values: unknown };
 
-describe('BomsService.createBomItem', () => {
+describe('BomsService.createBomLine', () => {
   let service: BomsService;
   let inserted: RecordedWrite[];
-  let updated: RecordedWrite[];
-  let createdBoms: { id: string }[];
-  let mockDb: {
-    query: {
-      items: { findFirst: Mock };
-      bomItems: { findFirst: Mock };
-      boms: { findFirst: Mock };
-    };
-    select: Mock;
-    transaction: Mock;
-  };
-  let tx: {
-    query: { bomItems: { findFirst: Mock } };
-    select: Mock;
-    insert: Mock;
-    update: Mock;
-  };
-  let filesService: { linkFiles: Mock };
-  let unitsService: { ensureUnitExists: Mock };
+  let createdLines: { id: string }[];
+  let mockDb: { query: { items: { findFirst: Mock } }; transaction: Mock };
+  let tx: { select: Mock; execute: Mock; insert: Mock };
 
-  const queueSelects = (select: Mock, ...resultsInOrder: unknown[]) => {
-    resultsInOrder.forEach((selectResult) =>
-      select.mockReturnValueOnce(chainable(selectResult)),
-    );
-  };
-
-  // Lần đọc `items` đầu là thành phẩm của URL, lần hai là vật tư SUPPLY của node.
-  const stubSupplyItem = (supplyItem: unknown) =>
+  // Lần đọc `items` đầu là sản phẩm của URL, lần hai là item của dòng.
+  const stubItems = (product: unknown, lineItem: unknown) =>
     mockDb.query.items.findFirst
-      .mockResolvedValueOnce({ id: fgItemId, type: ItemType.FG })
-      .mockResolvedValueOnce(supplyItem);
-
-  const insertedInto = (table: unknown) =>
-    inserted.filter((write) => write.table === table);
-
-  const createComponent = (
-    overrides: Partial<CreateBomItemReq> = {},
-  ): CreateBomItemReq => ({
-    type: BomType.COMPONENT,
-    code: 'KHUNG',
-    name: 'Khung',
-    quantity: 2,
-    ...overrides,
-  });
-
-  const createSupply = (
-    overrides: Partial<CreateBomItemReq> = {},
-  ): CreateBomItemReq => ({
-    type: BomType.SUPPLY,
-    itemId: supplyItemId,
-    quantity: 1.5,
-    ...overrides,
-  });
+      .mockResolvedValueOnce(product)
+      .mockResolvedValueOnce(lineItem);
+  const stubSupplyLine = () =>
+    stubItems(
+      { id: productId, type: ItemType.FG },
+      { id: supplyId, type: ItemType.SUPPLY },
+    );
+  const stubSubProductLine = () =>
+    stubItems(
+      { id: productId, type: ItemType.FG },
+      { id: subProductId, type: ItemType.FG },
+    );
 
   beforeEach(async () => {
     inserted = [];
-    updated = [];
-    createdBoms = [{ id: bomId }];
+    createdLines = [{ id: 'line-id' }];
     mockDb = {
-      query: {
-        items: {
-          findFirst: vi
-            .fn()
-            .mockResolvedValue({ id: fgItemId, type: ItemType.FG }),
-        },
-        bomItems: { findFirst: vi.fn() },
-        boms: { findFirst: vi.fn() },
-      },
-      select: vi.fn(),
+      query: { items: { findFirst: vi.fn() } },
       transaction: vi.fn(),
     };
     tx = {
-      query: { bomItems: { findFirst: vi.fn() } },
-      select: vi.fn(),
+      select: vi.fn(() => chained([{ id: productOperationId }])),
+      execute: vi.fn().mockResolvedValue([{ found: false }]),
       insert: vi.fn((table: unknown) => ({
         values: vi.fn((values: unknown) => {
           inserted.push({ table, values });
-          return chained(table === boms ? createdBoms : undefined);
-        }),
-      })),
-      update: vi.fn((table: unknown) => ({
-        set: vi.fn((values: unknown) => {
-          updated.push({ table, values });
-          return chained(undefined);
+          return chained(createdLines);
         }),
       })),
     };
     mockDb.transaction.mockImplementation((work: (tx: unknown) => unknown) =>
       work(tx),
     );
-    filesService = { linkFiles: vi.fn() };
-    unitsService = { ensureUnitExists: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         BomsService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: FilesService, useValue: filesService },
-        { provide: UnitsService, useValue: unitsService },
       ],
     }).compile();
     service = moduleRef.get(BomsService);
   });
 
   describe('checks before the transaction', () => {
-    it('answers 404 E007 when the product does not exist and touches nothing else', async () => {
+    it('answers 404 E007 when the product does not exist', async () => {
       mockDb.query.items.findFirst.mockResolvedValue(undefined);
 
       await expect(
-        service.createBomItem(fgItemId, createComponent(), userId),
+        service.createBomLine(
+          productId,
+          { itemId: supplyId, quantity: 1 },
+          userId,
+        ),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E007 },
       });
-      expect(mockDb.select).not.toHaveBeenCalled();
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a BOM on a SUPPLY item with 400 E111', async () => {
+    it('answers 400 E111 when the owner is a supply, which has no BOM', async () => {
       mockDb.query.items.findFirst.mockResolvedValue({
-        id: fgItemId,
+        id: productId,
         type: ItemType.SUPPLY,
       });
 
       await expect(
-        service.createBomItem(fgItemId, createComponent(), userId),
+        service.createBomLine(
+          productId,
+          { itemId: supplyId, quantity: 1 },
+          userId,
+        ),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
         response: { errorCode: ErrorCode.E111 },
@@ -164,107 +108,26 @@ describe('BomsService.createBomItem', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ['a SUPPLY node without itemId', { type: BomType.SUPPLY, quantity: 1 }],
-      [
-        'a SUPPLY node that also carries code and name',
-        createSupply({ code: 'X', name: 'X' }),
-      ],
-      [
-        'a COMPONENT node without code',
-        { type: BomType.COMPONENT, name: 'Khung', quantity: 1 },
-      ],
-      [
-        'a COMPONENT node without name',
-        { type: BomType.COMPONENT, code: 'KHUNG', quantity: 1 },
-      ],
-      [
-        'a COMPONENT node that points at an item',
-        createComponent({ itemId: supplyItemId }),
-      ],
-      [
-        'a COMPONENT node marked off-structure',
-        createComponent({ isOffStructure: true }),
-      ],
-    ] as const)(
-      'rejects %s with 400 E271 before reading any other table',
-      async (_label, payload) => {
-        await expect(
-          service.createBomItem(fgItemId, payload as CreateBomItemReq, userId),
-        ).rejects.toMatchObject({
-          status: HttpStatus.BAD_REQUEST,
-          response: { errorCode: ErrorCode.E271 },
-        });
-        expect(mockDb.select).not.toHaveBeenCalled();
-        expect(mockDb.transaction).not.toHaveBeenCalled();
-      },
-    );
-
-    it('answers 404 E007 when the SUPPLY item behind the node does not exist', async () => {
-      stubSupplyItem(undefined);
+    it('answers 404 E007 when the line item does not exist', async () => {
+      stubItems({ id: productId, type: ItemType.FG }, undefined);
 
       await expect(
-        service.createBomItem(fgItemId, createSupply(), userId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E007 },
-      });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
-    });
-
-    it('rejects a SUPPLY node whose item is a finished good with 400 E270', async () => {
-      stubSupplyItem({ id: supplyItemId, type: ItemType.FG });
-
-      await expect(
-        service.createBomItem(fgItemId, createSupply(), userId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.BAD_REQUEST,
-        response: { errorCode: ErrorCode.E270 },
-      });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
-    });
-
-    it.each([
-      ['unitId', { unitId: 'unit-id' }],
-      ['imageFileId', { imageFileId: 'file-id' }],
-      ['an explicit null imageFileId', { imageFileId: null }],
-    ] as const)(
-      'rejects %s on a SUPPLY node with 400 E271',
-      async (_label, extra) => {
-        stubSupplyItem({ id: supplyItemId, type: ItemType.SUPPLY });
-
-        await expect(
-          service.createBomItem(fgItemId, createSupply(extra), userId),
-        ).rejects.toMatchObject({
-          status: HttpStatus.BAD_REQUEST,
-          response: { errorCode: ErrorCode.E271 },
-        });
-        expect(unitsService.ensureUnitExists).not.toHaveBeenCalled();
-        expect(filesService.linkFiles).not.toHaveBeenCalled();
-      },
-    );
-
-    it('stops on the unit lookup error and links no file', async () => {
-      unitsService.ensureUnitExists.mockRejectedValue(
-        new AppException(ErrorCode.E011, HttpStatus.NOT_FOUND),
-      );
-
-      await expect(
-        service.createBomItem(
-          fgItemId,
-          createComponent({ unitId: 'missing-unit', imageFileId: 'file-id' }),
+        service.createBomLine(
+          productId,
+          { itemId: supplyId, quantity: 1 },
           userId,
         ),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E011 } });
-      expect(filesService.linkFiles).not.toHaveBeenCalled();
+      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects a fractional COMPONENT quantity with 400 E055', async () => {
+    it('answers 400 E055 for a fractional sub-product quantity', async () => {
+      stubSubProductLine();
+
       await expect(
-        service.createBomItem(
-          fgItemId,
-          createComponent({ quantity: 1.5 }),
+        service.createBomLine(
+          productId,
+          { itemId: subProductId, quantity: 1.5 },
           userId,
         ),
       ).rejects.toMatchObject({
@@ -273,260 +136,105 @@ describe('BomsService.createBomItem', () => {
       });
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
+  });
 
-    it('checks the node shape before the quantity', async () => {
+  describe('supply lines', () => {
+    it('accepts a fractional norm and skips the cycle check', async () => {
+      stubSupplyLine();
+
+      await service.createBomLine(
+        productId,
+        { itemId: supplyId, quantity: 1.5 },
+        userId,
+      );
+
+      expect(tx.execute).not.toHaveBeenCalled();
+      expect(inserted).toEqual([
+        {
+          table: bomLines,
+          values: {
+            itemId: supplyId,
+            quantity: 1.5,
+            productId,
+            createdBy: userId,
+          },
+        },
+      ]);
+    });
+
+    it('answers 404 E109 and inserts nothing when the operation is not one of the product', async () => {
+      stubSupplyLine();
+      tx.select.mockReturnValueOnce(chained([]));
+
       await expect(
-        service.createBomItem(
-          fgItemId,
-          createComponent({ itemId: supplyItemId, quantity: 1.5 }),
+        service.createBomLine(
+          productId,
+          { itemId: supplyId, quantity: 1, productOperationId },
           userId,
         ),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E271 } });
-    });
-
-    it('answers 404 E051 when the parent node is not in this product BOM or is deleted', async () => {
-      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
-
-      await expect(
-        service.createBomItem(fgItemId, createComponent({ parentId }), userId),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E051 },
+        response: { errorCode: ErrorCode.E109 },
       });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
+      expect(inserted).toHaveLength(0);
     });
 
-    it('rejects a child under a SUPPLY parent with 400 E052', async () => {
-      mockDb.query.bomItems.findFirst.mockResolvedValue({
-        type: BomType.SUPPLY,
-      });
+    it('answers 409 E245 when the same item is already on the same operation', async () => {
+      stubSupplyLine();
+      createdLines = [];
 
       await expect(
-        service.createBomItem(fgItemId, createComponent({ parentId }), userId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.BAD_REQUEST,
-        response: { errorCode: ErrorCode.E052 },
-      });
-      expect(filesService.linkFiles).not.toHaveBeenCalled();
-      expect(mockDb.transaction).not.toHaveBeenCalled();
-    });
-
-    it('links the image only after every check passed', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]);
-
-      await service.createBomItem(
-        fgItemId,
-        createComponent({ imageFileId: 'file-id' }),
-        userId,
-      );
-
-      expect(filesService.linkFiles).toHaveBeenCalledWith(['file-id']);
-      expect(mockDb.transaction).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not link a null image', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]);
-
-      await service.createBomItem(
-        fgItemId,
-        createComponent({ imageFileId: null }),
-        userId,
-      );
-
-      expect(filesService.linkFiles).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('writing a COMPONENT node', () => {
-    it('creates the BOM header with the first node and inserts at level 1 under Level 0', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue(undefined);
-      queueSelects(tx.select, [{ id: bomId }]);
-
-      await service.createBomItem(fgItemId, createComponent(), userId);
-
-      expect(insertedInto(boms)).toEqual([
-        { table: boms, values: { itemId: fgItemId, createdBy: userId } },
-      ]);
-      expect(insertedInto(bomItems)).toHaveLength(1);
-      expect(insertedInto(bomItems)[0].values).toMatchObject({
-        bomId,
-        parentId: null,
-        type: BomType.COMPONENT,
-        itemId: null,
-        code: 'KHUNG',
-        name: 'Khung',
-        quantity: 2,
-        level: 1,
-        sortOrder: 0,
-        createdBy: userId,
-      });
-    });
-
-    it('reuses an existing header without inserting a new one', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]);
-
-      await service.createBomItem(fgItemId, createComponent(), userId);
-
-      expect(insertedInto(boms)).toHaveLength(0);
-      expect(insertedInto(bomItems)).toHaveLength(1);
-    });
-
-    it('re-reads the header when a concurrent request created it first', async () => {
-      createdBoms = [];
-      mockDb.query.boms.findFirst.mockResolvedValue(undefined);
-      queueSelects(
-        tx.select,
-        [{ id: 'winner-bom-id' }], // đọc lại header
-        [{ id: 'winner-bom-id' }], // khoá cấu trúc
-      );
-
-      await service.createBomItem(fgItemId, createComponent(), userId);
-
-      expect(insertedInto(bomItems)[0].values).toMatchObject({
-        bomId: 'winner-bom-id',
-      });
-    });
-
-    it('puts a child one level below its locked parent', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      mockDb.query.bomItems.findFirst.mockResolvedValue({
-        type: BomType.COMPONENT,
-      });
-      queueSelects(
-        tx.select,
-        [{ id: bomId }], // khoá cấu trúc
-        [{ level: 3, code: 'CHA' }], // khoá node cha
-      );
-
-      await service.createBomItem(
-        fgItemId,
-        createComponent({ parentId, sortOrder: 4, note: 'ghi chú' }),
-        userId,
-      );
-
-      expect(insertedInto(bomItems)[0].values).toMatchObject({
-        parentId,
-        level: 4,
-        sortOrder: 4,
-        note: 'ghi chú',
-      });
-    });
-
-    it('answers 404 E051 when the parent is deleted between the check and the lock', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      mockDb.query.bomItems.findFirst.mockResolvedValue({
-        type: BomType.COMPONENT,
-      });
-      queueSelects(tx.select, [{ id: bomId }], []);
-
-      await expect(
-        service.createBomItem(fgItemId, createComponent({ parentId }), userId),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E051 } });
-      expect(insertedInto(bomItems)).toHaveLength(0);
-    });
-
-    it('rejects a COMPONENT under a node that still holds a SUPPLY material with 409 E340 and writes nothing', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]);
-      tx.query.bomItems.findFirst.mockResolvedValue({ id: 'supply-sibling' });
-
-      await expect(
-        service.createBomItem(fgItemId, createComponent(), userId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.CONFLICT,
-        response: { errorCode: ErrorCode.E340 },
-      });
-      expect(insertedInto(bomItems)).toHaveLength(0);
-      expect(updated).toHaveLength(0);
-    });
-  });
-
-  describe('writing a SUPPLY node', () => {
-    beforeEach(() => {
-      stubSupplyItem({ id: supplyItemId, type: ItemType.SUPPLY });
-    });
-
-    it('inserts a fractional quantity and soft-deletes nothing', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]); // khoá cấu trúc
-
-      await service.createBomItem(fgItemId, createSupply(), userId);
-
-      expect(updated).toHaveLength(0);
-      expect(insertedInto(bomItems)[0].values).toMatchObject({
-        type: BomType.SUPPLY,
-        itemId: supplyItemId,
-        code: null,
-        name: null,
-        quantity: 1.5,
-        level: 1,
-      });
-    });
-
-    it('rejects a SUPPLY beside a COMPONENT sibling with 400 E273', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]);
-      tx.query.bomItems.findFirst.mockResolvedValue({
-        id: 'component-sibling',
-      });
-
-      await expect(
-        service.createBomItem(fgItemId, createSupply(), userId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.BAD_REQUEST,
-        response: { errorCode: ErrorCode.E273 },
-      });
-      expect(insertedInto(bomItems)).toHaveLength(0);
-    });
-
-    it('skips the COMPONENT sibling check for an off-structure SUPPLY', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]); // khoá cấu trúc
-
-      await service.createBomItem(
-        fgItemId,
-        createSupply({ isOffStructure: true }),
-        userId,
-      );
-
-      expect(insertedInto(bomItems)[0].values).toMatchObject({
-        isOffStructure: true,
-      });
-    });
-
-    it('rejects the same SUPPLY item twice under one parent with 409 E245', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]);
-      tx.query.bomItems.findFirst
-        .mockResolvedValueOnce(undefined) // không có con COMPONENT
-        .mockResolvedValueOnce({ id: 'existing-supply-node' }); // đã có cùng vật tư
-
-      await expect(
-        service.createBomItem(fgItemId, createSupply(), userId),
+        service.createBomLine(
+          productId,
+          { itemId: supplyId, quantity: 1, productOperationId },
+          userId,
+        ),
       ).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E245 },
       });
-      expect(insertedInto(bomItems)).toHaveLength(0);
     });
+  });
 
-    it('still rejects a duplicate when the SUPPLY is off-structure', async () => {
-      mockDb.query.boms.findFirst.mockResolvedValue({ id: bomId });
-      queueSelects(tx.select, [{ id: bomId }]);
-      tx.query.bomItems.findFirst.mockResolvedValue({
-        id: 'existing-supply-node',
-      });
+  describe('sub-product lines', () => {
+    it('answers 400 E371 and inserts nothing when the sub-product already contains the product', async () => {
+      stubSubProductLine();
+      tx.execute
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ found: true }]);
 
       await expect(
-        service.createBomItem(
-          fgItemId,
-          createSupply({ isOffStructure: true }),
+        service.createBomLine(
+          productId,
+          { itemId: subProductId, quantity: 2 },
           userId,
         ),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E245 } });
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        response: { errorCode: ErrorCode.E371 },
+      });
+      expect(inserted).toHaveLength(0);
+    });
+
+    it('takes the advisory lock, checks the cycle, then inserts the line', async () => {
+      stubSubProductLine();
+      tx.execute
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ found: false }]);
+
+      await service.createBomLine(
+        productId,
+        { itemId: subProductId, quantity: 2, productOperationId },
+        userId,
+      );
+
+      expect(tx.execute).toHaveBeenCalledTimes(2);
+      expect(inserted[0].values).toMatchObject({
+        itemId: subProductId,
+        quantity: 2,
+        productOperationId,
+        productId,
+      });
     });
   });
 });

@@ -22,7 +22,6 @@ import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import {
-  bomOperations,
   credentials,
   departments,
   files,
@@ -30,7 +29,6 @@ import {
   operations,
   positions,
   roles,
-  routingOperations,
   users,
   UserStatus,
 } from '../../database/schemas/index.js';
@@ -303,33 +301,15 @@ export class OperationsService {
     }
   }
 
-  /** Chặn xoá khi còn `bom_operations` hoặc `routing_operations` đang hoạt động trỏ tới — FK là
-   * `restrict`, xoá mềm không tự kích hoạt ràng buộc đó nên phải tự kiểm ở tầng service. */
+  /** Chặn xoá khi còn `product_operations` đang hoạt động trỏ tới: FK là `restrict` nhưng xoá mềm
+   * không kích hoạt nó. */
   private async ensureOperationIsDeletable(operationId: string): Promise<void> {
-    const [[bomOperation], [routingOperation]] = await Promise.all([
-      this.db
-        .select({ id: bomOperations.id })
-        .from(bomOperations)
-        .where(
-          and(
-            eq(bomOperations.operationId, operationId),
-            isNull(bomOperations.deletedAt),
-          ),
-        )
-        .limit(1),
-      this.db
-        .select({ id: routingOperations.id })
-        .from(routingOperations)
-        .where(
-          and(
-            eq(routingOperations.operationId, operationId),
-            isNull(routingOperations.deletedAt),
-          ),
-        )
-        .limit(1),
-    ]);
+    const productOperation = await this.db.query.productOperations.findFirst({
+      columns: { id: true },
+      where: { operationId, deletedAt: { isNull: true } },
+    });
 
-    if (bomOperation || routingOperation) {
+    if (productOperation) {
       throw new AppException(ErrorCode.E248, HttpStatus.CONFLICT);
     }
   }

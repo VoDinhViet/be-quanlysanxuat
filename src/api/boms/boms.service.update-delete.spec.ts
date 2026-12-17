@@ -4,445 +4,156 @@ import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import {
-  bomItems,
-  bomOperations,
-  BomType,
-  ItemOperationLogAction,
-  itemOperationLogs,
-  ItemType,
-  OperationType,
-} from '../../database/schemas/index.js';
+import { bomLines, ItemType } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
-import { FilesService } from '../files/files.service.js';
-import { UnitsService } from '../units/units.service.js';
-import { AppException } from '../../exceptions/app.exception.js';
 import { BomsService } from './boms.service.js';
 
 // `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
 
-const itemId = 'fg-item-id';
-const bomId = 'bom-id';
-const bomItemId = 'node-id';
+const productId = 'product-id';
+const bomLineId = 'line-id';
+const productOperationId = 'product-operation-id';
 const userId = 'user-id';
 
-type RecordedWrite = {
-  kind: 'insert' | 'update';
-  table: unknown;
-  values: unknown;
-};
+type RecordedWrite = { table: unknown; values: unknown };
 
-describe('BomsService update, delete and shared guards', () => {
+describe('BomsService update and delete', () => {
   let service: BomsService;
-  let writes: RecordedWrite[];
-  let mockDb: {
-    query: {
-      items: { findFirst: Mock };
-      bomItems: { findFirst: Mock };
-    };
+  let updated: RecordedWrite[];
+  let deletedLines: { id: string }[];
+  let mockDb: { update: Mock; transaction: Mock };
+  let tx: {
     select: Mock;
     update: Mock;
-    transaction: Mock;
-  };
-  let tx: { select: Mock; insert: Mock; update: Mock };
-  let filesService: { linkFiles: Mock };
-  let unitsService: { ensureUnitExists: Mock };
-
-  const queueSelects = (select: Mock, ...resultsInOrder: unknown[]) => {
-    resultsInOrder.forEach((selectResult) =>
-      select.mockReturnValueOnce(chainable(selectResult)),
-    );
+    query: { bomLines: { findFirst: Mock } };
   };
 
-  const writesTo = (kind: RecordedWrite['kind'], table: unknown) =>
-    writes.filter((write) => write.kind === kind && write.table === table);
+  const recordingUpdate = (result: () => unknown) =>
+    vi.fn((table: unknown) => ({
+      set: vi.fn((values: unknown) => {
+        updated.push({ table, values });
+        return chained(result());
+      }),
+    }));
 
-  const recordingWriter = (kind: RecordedWrite['kind']) =>
-    vi.fn((table: unknown) => {
-      const record = (values: unknown) => {
-        writes.push({ kind, table, values });
-        return chained(undefined);
-      };
-      return kind === 'insert' ? { values: record } : { set: record };
-    });
+  // Lần `select` đầu khoá dòng BOM, lần sau khoá công đoạn được gửi lên.
+  const stubLockedLine = (itemType: ItemType) =>
+    tx.select.mockReturnValueOnce(chained([{ itemId: 'item-id', itemType }]));
 
   beforeEach(async () => {
-    writes = [];
+    updated = [];
+    deletedLines = [{ id: bomLineId }];
     mockDb = {
-      query: {
-        items: {
-          findFirst: vi
-            .fn()
-            .mockResolvedValue({ id: itemId, type: ItemType.FG }),
-        },
-        bomItems: { findFirst: vi.fn() },
-      },
-      select: vi.fn(),
-      update: recordingWriter('update'),
+      update: recordingUpdate(() => deletedLines),
       transaction: vi.fn(),
     };
     tx = {
-      select: vi.fn(),
-      insert: recordingWriter('insert'),
-      update: recordingWriter('update'),
+      select: vi.fn(() => chained([{ id: productOperationId }])),
+      update: recordingUpdate(() => undefined),
+      query: { bomLines: { findFirst: vi.fn().mockResolvedValue(undefined) } },
     };
     mockDb.transaction.mockImplementation((work: (tx: unknown) => unknown) =>
       work(tx),
     );
-    filesService = { linkFiles: vi.fn() };
-    unitsService = { ensureUnitExists: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         BomsService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: FilesService, useValue: filesService },
-        { provide: UnitsService, useValue: unitsService },
       ],
     }).compile();
     service = moduleRef.get(BomsService);
   });
 
-  describe('updateBomItem', () => {
-    const existingNode = (type: BomType) =>
-      mockDb.query.bomItems.findFirst.mockResolvedValue({ bomId, type });
-
-    it('answers 404 E007 when the product does not exist', async () => {
-      mockDb.query.items.findFirst.mockResolvedValue(undefined);
+  describe('updateBomLine', () => {
+    it('answers 404 E050 and writes nothing when the line is not an active line of the product', async () => {
+      tx.select.mockReturnValueOnce(chained([]));
 
       await expect(
-        service.updateBomItem(itemId, bomItemId, { quantity: 1 }),
-      ).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E007 },
-      });
-      expect(mockDb.update).not.toHaveBeenCalled();
-    });
-
-    it('answers 404 E050 when the node is not an active node of this product BOM', async () => {
-      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
-
-      await expect(
-        service.updateBomItem(itemId, bomItemId, { quantity: 1 }),
+        service.updateBomLine(productId, bomLineId, { quantity: 2 }),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E050 },
       });
-      expect(mockDb.update).not.toHaveBeenCalled();
+      expect(updated).toHaveLength(0);
     });
 
-    it.each([
-      ['code', { code: 'MOI' }],
-      ['name', { name: 'Tên mới' }],
-    ] as const)(
-      'rejects %s on a SUPPLY node with 400 E271',
-      async (_field, changes) => {
-        existingNode(BomType.SUPPLY);
-
-        await expect(
-          service.updateBomItem(itemId, bomItemId, changes),
-        ).rejects.toMatchObject({
-          status: HttpStatus.BAD_REQUEST,
-          response: { errorCode: ErrorCode.E271 },
-        });
-        expect(mockDb.update).not.toHaveBeenCalled();
-      },
-    );
-
-    it.each([
-      ['unitId', { unitId: 'unit-id' }],
-      ['an explicit null unitId', { unitId: null }],
-      ['imageFileId', { imageFileId: 'file-id' }],
-      ['an explicit null imageFileId', { imageFileId: null }],
-    ] as const)(
-      'rejects %s on a SUPPLY node with 400 E271',
-      async (_label, changes) => {
-        existingNode(BomType.SUPPLY);
-
-        await expect(
-          service.updateBomItem(itemId, bomItemId, changes),
-        ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E271 } });
-        expect(mockDb.update).not.toHaveBeenCalled();
-      },
-    );
-
-    it('rejects a fractional quantity on a COMPONENT node with 400 E055', async () => {
-      existingNode(BomType.COMPONENT);
+    it('answers 400 E055 for a fractional quantity on a sub-product line', async () => {
+      stubLockedLine(ItemType.FG);
 
       await expect(
-        service.updateBomItem(itemId, bomItemId, { quantity: 2.5 }),
+        service.updateBomLine(productId, bomLineId, { quantity: 0.5 }),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
         response: { errorCode: ErrorCode.E055 },
       });
-      expect(mockDb.update).not.toHaveBeenCalled();
+      expect(updated).toHaveLength(0);
     });
 
-    it('accepts a fractional quantity on a SUPPLY node', async () => {
-      existingNode(BomType.SUPPLY);
+    it('answers 404 E109 when the new operation is not one of the product', async () => {
+      stubLockedLine(ItemType.SUPPLY);
+      tx.select.mockReturnValueOnce(chained([]));
 
-      await service.updateBomItem(itemId, bomItemId, { quantity: 0.25 });
+      await expect(
+        service.updateBomLine(productId, bomLineId, { productOperationId }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.NOT_FOUND,
+        response: { errorCode: ErrorCode.E109 },
+      });
+      expect(updated).toHaveLength(0);
+    });
 
-      expect(writesTo('update', bomItems)[0].values).toEqual({
+    it('answers 409 E245 when the item already has a line on the new operation', async () => {
+      stubLockedLine(ItemType.SUPPLY);
+      tx.query.bomLines.findFirst.mockResolvedValue({ id: 'other-line-id' });
+
+      await expect(
+        service.updateBomLine(productId, bomLineId, { productOperationId }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: { errorCode: ErrorCode.E245 },
+      });
+      expect(updated).toHaveLength(0);
+    });
+
+    it('writes the sent fields without a uniqueness check when the operation is unchanged', async () => {
+      stubLockedLine(ItemType.SUPPLY);
+
+      await service.updateBomLine(productId, bomLineId, {
         quantity: 0.25,
-      });
-    });
-
-    it('stops before writing when the new unit does not exist', async () => {
-      existingNode(BomType.COMPONENT);
-      unitsService.ensureUnitExists.mockRejectedValue(
-        new AppException(ErrorCode.E011, HttpStatus.NOT_FOUND),
-      );
-
-      await expect(
-        service.updateBomItem(itemId, bomItemId, {
-          unitId: 'missing-unit',
-          imageFileId: 'file-id',
-        }),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E011 } });
-      expect(filesService.linkFiles).not.toHaveBeenCalled();
-      expect(mockDb.update).not.toHaveBeenCalled();
-    });
-
-    it('writes the sent fields of a COMPONENT node and links a new image', async () => {
-      existingNode(BomType.COMPONENT);
-
-      await service.updateBomItem(itemId, bomItemId, {
-        code: 'MOI',
-        name: 'Tên mới',
-        quantity: 3,
-        unitId: 'unit-id',
-        imageFileId: 'file-id',
-        note: null,
+        note: 'ghi chú',
       });
 
-      expect(unitsService.ensureUnitExists).toHaveBeenCalledWith('unit-id');
-      expect(filesService.linkFiles).toHaveBeenCalledWith(['file-id']);
-      expect(writesTo('update', bomItems)[0].values).toEqual({
-        code: 'MOI',
-        name: 'Tên mới',
-        quantity: 3,
-        unitId: 'unit-id',
-        imageFileId: 'file-id',
-        note: null,
-      });
-    });
-
-    it('writes nothing when the body carries no value', async () => {
-      existingNode(BomType.COMPONENT);
-
-      await service.updateBomItem(itemId, bomItemId, {
-        quantity: undefined,
-      });
-
-      expect(mockDb.update).not.toHaveBeenCalled();
-    });
-
-    it('does not touch the unit lookup for an explicit null unitId', async () => {
-      existingNode(BomType.COMPONENT);
-
-      await service.updateBomItem(itemId, bomItemId, { unitId: null });
-
-      expect(unitsService.ensureUnitExists).not.toHaveBeenCalled();
-      expect(writesTo('update', bomItems)[0].values).toEqual({ unitId: null });
+      expect(tx.query.bomLines.findFirst).not.toHaveBeenCalled();
+      expect(updated).toEqual([
+        { table: bomLines, values: { quantity: 0.25, note: 'ghi chú' } },
+      ]);
     });
   });
 
-  describe('deleteBomItem', () => {
-    const deletedPartCode = 'CHA';
-    const step = {
-      id: 'step-id',
-      bomItemId: 'child-id',
-      operationId: 'operation-id',
-      type: OperationType.INHOUSE,
-      sortOrder: 1,
-      note: null,
-      operationCode: 'CAT',
-      operationName: 'Cắt',
-      partCode: 'CON',
-    };
+  describe('deleteBomLine', () => {
+    it('soft-deletes the line with the caller and a timestamp', async () => {
+      await service.deleteBomLine(productId, bomLineId, userId);
 
-    const stubExistingNode = () =>
-      mockDb.query.bomItems.findFirst.mockResolvedValue({
-        bomId,
-        type: BomType.COMPONENT,
-      });
-
-    it('answers 404 E007 when the product does not exist', async () => {
-      mockDb.query.items.findFirst.mockResolvedValue(undefined);
-
-      await expect(
-        service.deleteBomItem(itemId, bomItemId, userId),
-      ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
+      const softDelete = updated[0].values as {
+        deletedAt: Date;
+        deletedBy: string;
+      };
+      expect(updated[0].table).toBe(bomLines);
+      expect(softDelete.deletedBy).toBe(userId);
+      expect(softDelete.deletedAt).toBeInstanceOf(Date);
     });
 
-    it('answers 404 E050 when the node is not in this product BOM', async () => {
-      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
+    it('answers 404 E050 when no active line of the product matches', async () => {
+      deletedLines = [];
 
       await expect(
-        service.deleteBomItem(itemId, bomItemId, userId),
+        service.deleteBomLine(productId, bomLineId, userId),
       ).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E050 },
       });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
-    });
-
-    it('answers 404 E050 and writes nothing when a concurrent delete won the lock', async () => {
-      stubExistingNode();
-      queueSelects(
-        tx.select,
-        [{ id: bomId }], // khoá cấu trúc
-        [{ id: 'other-node', parentId: null, code: 'KHAC' }], // node đã bị xoá khỏi danh sách đang sống
-      );
-
-      await expect(
-        service.deleteBomItem(itemId, bomItemId, userId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E050 },
-      });
-      expect(writes).toHaveLength(0);
-    });
-
-    it('soft-deletes the node and its whole subtree with one timestamp and no log when it has no step', async () => {
-      stubExistingNode();
-      queueSelects(
-        tx.select,
-        [{ id: bomId }],
-        [
-          { id: bomItemId, parentId: null, code: deletedPartCode },
-          { id: 'child-id', parentId: bomItemId, code: 'CON' },
-          { id: 'grandchild-id', parentId: 'child-id', code: null },
-          { id: 'sibling-id', parentId: null, code: 'ANH-EM' },
-        ],
-        [], // không có công đoạn nào
-      );
-
-      await service.deleteBomItem(itemId, bomItemId, userId);
-
-      expect(writesTo('insert', itemOperationLogs)).toHaveLength(0);
-      expect(writesTo('update', bomOperations)).toHaveLength(0);
-      const [nodeUpdate] = writesTo('update', bomItems);
-      expect(nodeUpdate.values).toMatchObject({ deletedBy: userId });
-      expect(
-        (nodeUpdate.values as { deletedAt: Date }).deletedAt,
-      ).toBeInstanceOf(Date);
-    });
-
-    it('logs DELETED_WITH_PART for every active step and soft-deletes the steps before the nodes', async () => {
-      stubExistingNode();
-      queueSelects(
-        tx.select,
-        [{ id: bomId }],
-        [
-          { id: bomItemId, parentId: null, code: deletedPartCode },
-          { id: 'child-id', parentId: bomItemId, code: 'CON' },
-        ],
-        [step, { ...step, id: 'step-2', sortOrder: 2 }],
-      );
-
-      await service.deleteBomItem(itemId, bomItemId, userId);
-
-      const [logInsert] = writesTo('insert', itemOperationLogs);
-      const logs = logInsert.values as {
-        action: ItemOperationLogAction;
-        itemId: string;
-        stepId: string;
-        content: string;
-        performedBy: string;
-      }[];
-      expect(logs).toHaveLength(2);
-      expect(logs[0]).toMatchObject({
-        action: ItemOperationLogAction.DELETED_WITH_PART,
-        itemId,
-        stepId: 'step-id',
-        performedBy: userId,
-      });
-      expect(logs[0].content).toContain(`do xoá Part ${deletedPartCode}`);
-      expect(logs[1].stepId).toBe('step-2');
-
-      const writeTables = writes.map((write) => write.table);
-      expect(writeTables).toEqual([itemOperationLogs, bomOperations, bomItems]);
-      const stepUpdate = writesTo('update', bomOperations)[0].values;
-      const nodeUpdate = writesTo('update', bomItems)[0].values;
-      expect(stepUpdate).toEqual(nodeUpdate);
-    });
-  });
-
-  describe('shared guards used by the other BOM modules', () => {
-    it('ensureItemExists returns the id and type of an active item', async () => {
-      await expect(service.ensureItemExists(itemId)).resolves.toEqual({
-        id: itemId,
-        type: ItemType.FG,
-      });
-    });
-
-    it('ensureItemExists answers 404 E007 for a missing or deleted item', async () => {
-      mockDb.query.items.findFirst.mockResolvedValue(undefined);
-
-      await expect(service.ensureItemExists(itemId)).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E007 },
-      });
-    });
-
-    it('ensureParentBomItemExists returns the type of a node of the product and looks it up through the product BOM', async () => {
-      mockDb.query.bomItems.findFirst.mockResolvedValue({
-        type: BomType.COMPONENT,
-      });
-
-      await expect(
-        service.ensureParentBomItemExists(itemId, bomItemId),
-      ).resolves.toEqual({ type: BomType.COMPONENT });
-      expect(mockDb.query.bomItems.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            id: bomItemId,
-            bom: { itemId },
-          }) as unknown,
-        }),
-      );
-    });
-
-    it('ensureParentBomItemExists answers 404 E051 for a node of another product or a deleted one', async () => {
-      mockDb.query.bomItems.findFirst.mockResolvedValue(undefined);
-
-      await expect(
-        service.ensureParentBomItemExists(itemId, bomItemId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E051 },
-      });
-    });
-
-    it('lockActiveBomItem returns level and code of the locked node', async () => {
-      queueSelects(tx.select, [{ level: 2, code: 'CHA' }]);
-
-      await expect(
-        service.lockActiveBomItem(tx as never, bomItemId),
-      ).resolves.toEqual({ level: 2, code: 'CHA' });
-    });
-
-    it('lockActiveBomItem answers 404 E051 when the node is deleted', async () => {
-      queueSelects(tx.select, []);
-
-      await expect(
-        service.lockActiveBomItem(tx as never, bomItemId),
-      ).rejects.toMatchObject({
-        status: HttpStatus.NOT_FOUND,
-        response: { errorCode: ErrorCode.E051 },
-      });
-    });
-
-    it('getOrCreateBomId returns the known header without any query', async () => {
-      await expect(
-        service.getOrCreateBomId(tx as never, itemId, bomId, userId),
-      ).resolves.toEqual({ bomId });
-      expect(tx.insert).not.toHaveBeenCalled();
-      expect(tx.select).not.toHaveBeenCalled();
     });
   });
 });

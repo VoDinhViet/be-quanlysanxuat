@@ -1,17 +1,15 @@
-import { BomType } from '../../../database/schemas/index.js';
-import { createBomItemReqSchema } from './create-bom-item.req.schema.js';
-import { updateBomItemReqSchema } from './update-bom-item.req.schema.js';
+import { createBomLineReqSchema } from './create-bom-line.req.schema.js';
+import { updateBomLineReqSchema } from './update-bom-line.req.schema.js';
 
-// Cột `bom_items.quantity` là numeric(12, 6): từ 1.000.000 trở lên Postgres báo tràn số (500).
-describe('BOM item quantity limit', () => {
+// Định mức giữ trần của `bom_items` cũ (numeric(12, 6)): dưới 1.000.000.
+describe('BOM line quantity limit', () => {
   const createErrors = (quantity: number) =>
-    createBomItemReqSchema.safeParse({
-      type: BomType.SUPPLY,
+    createBomLineReqSchema.safeParse({
       itemId: '0b0e2d4e-6d0e-4b7e-9d3a-2f6a7c1d9e11',
       quantity,
     });
   const updateErrors = (quantity: number) =>
-    updateBomItemReqSchema.safeParse({ quantity });
+    updateBomLineReqSchema.safeParse({ quantity });
 
   it.each([createErrors, updateErrors])(
     'accepts the largest quantity the column holds',

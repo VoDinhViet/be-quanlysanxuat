@@ -803,11 +803,36 @@ describe('ItemsService', () => {
       });
     });
 
-    it('checks exactly the orders, production orders and production jobs, never the BOM', async () => {
+    it('checks the orders, production orders, production jobs, then the BOM of other products', async () => {
       await service.deleteItem(itemId);
 
-      expect(mockDb.selectDistinct).toHaveBeenCalledTimes(2);
+      expect(mockDb.selectDistinct).toHaveBeenCalledTimes(3);
       expect(mockDb.select).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the parent products in the 409 E255 details when only a BOM uses the item', async () => {
+      mockDb.selectDistinct = vi
+        .fn()
+        .mockReturnValueOnce(chainable([]))
+        .mockReturnValueOnce(chainable([]))
+        .mockReturnValueOnce(
+          chainable([{ code: 'SP0009 R01' }, { code: 'SP0009 R02' }]),
+        );
+
+      await expect(service.deleteItem(itemId)).rejects.toMatchObject({
+        status: HttpStatus.CONFLICT,
+        response: {
+          errorCode: ErrorCode.E255,
+          details: [
+            {
+              property: 'products',
+              code: ErrorCode.E255,
+              message: 'SP0009 R01, SP0009 R02',
+            },
+          ],
+        },
+      });
+      expect(mockDb.update).not.toHaveBeenCalled();
     });
   });
 });

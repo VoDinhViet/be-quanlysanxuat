@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { OperationType } from '../../../database/schemas/index.js';
 import { operationRefResSchema } from '../../operations/schemas/operation-ref.res.schema.js';
 
-export const routingOperationResSchema = z.object({
+export const productOperationResSchema = z.object({
   id: z.string(),
   type: z.enum(OperationType),
   sortOrder: z.coerce.number(),
@@ -13,4 +13,4 @@ export const routingOperationResSchema = z.object({
   updatedAt: z.coerce.date(),
 });
 
-export type RoutingOperationRes = z.infer<typeof routingOperationResSchema>;
+export type ProductOperationRes = z.infer<typeof productOperationResSchema>;

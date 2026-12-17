@@ -5,7 +5,7 @@ import {
   type OperationType,
 } from '../../database/schemas/index.js';
 
-/** Công đoạn đang được ghi log. Có `bomItemId` là công đoạn của Part, không có là công đoạn Cấp 0. */
+/** Công đoạn sản phẩm đang được ghi log. */
 type LoggedStep = {
   id: string;
   operationId: string;
@@ -14,8 +14,6 @@ type LoggedStep = {
   type: OperationType;
   sortOrder: number;
   note: string | null;
-  bomItemId?: string;
-  partCode?: string | null;
 };
 
 type LoggedEvent =
@@ -23,11 +21,7 @@ type LoggedEvent =
       action: ItemOperationLogAction.CREATED | ItemOperationLogAction.DELETED;
     }
   | { action: ItemOperationLogAction.COPIED; sourceItemCode: string }
-  | { action: ItemOperationLogAction.UPDATED; changes: string }
-  | {
-      action: ItemOperationLogAction.DELETED_WITH_PART;
-      deletedPartCode: string | null;
-    };
+  | { action: ItemOperationLogAction.UPDATED; changes: string };
 
 type StepChanges = {
   type?: OperationType;
@@ -35,7 +29,8 @@ type StepChanges = {
   note?: string | null;
 };
 
-/** Mọi dòng `item_operation_logs` dựng ở đây để câu log và cột phân loại luôn khớp nhau. */
+/** Mọi dòng `item_operation_logs` dựng ở đây để câu log và cột phân loại luôn khớp nhau. Mọi công
+ * đoạn giờ là công đoạn sản phẩm nên `stepLevel` luôn `ROUTING`, tới khi migration thu gọn bỏ cột. */
 export function buildItemOperationLog(
   params: LoggedEvent & {
     itemId: string;
@@ -48,12 +43,9 @@ export function buildItemOperationLog(
   return {
     itemId,
     action,
-    stepLevel: step.bomItemId
-      ? ItemOperationStepLevel.PART
-      : ItemOperationStepLevel.ROUTING,
+    stepLevel: ItemOperationStepLevel.ROUTING,
     stepId: step.id,
     operationId: step.operationId,
-    bomItemId: step.bomItemId,
     content: describeEvent(params, step),
     performedBy,
   };
@@ -85,18 +77,15 @@ function describeEvent(event: LoggedEvent, step: LoggedStep): string {
   const operationName = `${step.operationCode} - ${step.operationName}`;
   const noteSuffix = step.note ? `, ghi chú: ${step.note}` : '';
   const operationDetail = `${operationName} (STT ${step.sortOrder}, ${step.type}${noteSuffix})`;
-  const location = step.bomItemId ? `Part ${step.partCode}` : 'Cấp 0';
 
   switch (event.action) {
     case ItemOperationLogAction.CREATED:
-      return `Thêm công đoạn ${operationDetail} vào ${location}`;
+      return `Thêm công đoạn ${operationDetail}`;
     case ItemOperationLogAction.COPIED:
-      return `Sao chép công đoạn ${operationDetail} vào ${location} từ sản phẩm ${event.sourceItemCode}`;
+      return `Sao chép công đoạn ${operationDetail} từ sản phẩm ${event.sourceItemCode}`;
     case ItemOperationLogAction.UPDATED:
-      return `Sửa công đoạn ${operationName} ở ${location}: ${event.changes}`;
+      return `Sửa công đoạn ${operationName}: ${event.changes}`;
     case ItemOperationLogAction.DELETED:
-      return `Xoá công đoạn ${operationDetail} khỏi ${location}`;
-    case ItemOperationLogAction.DELETED_WITH_PART:
-      return `Xoá công đoạn ${operationDetail} của ${location} do xoá Part ${event.deletedPartCode}`;
+      return `Xoá công đoạn ${operationDetail}`;
   }
 }

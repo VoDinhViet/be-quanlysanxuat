@@ -801,6 +801,10 @@ export enum ErrorCode {
   E369 = 'production_order.error.invalid_ng_allowance',
   // Sửa mức NG cho phép của LSX đã Hoàn thành.
   E370 = 'production_order.error.completed',
+  // Gắn sản phẩm con làm sản phẩm chứa chính nó, trực tiếp hay qua sản phẩm con khác.
+  E371 = 'bom_line.error.product_cycle',
+  // Xoá công đoạn sản phẩm khi còn dòng BOM gắn vào nó.
+  E372 = 'product_operation.error.in_use',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

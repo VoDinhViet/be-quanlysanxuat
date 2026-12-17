@@ -13,10 +13,11 @@ import {
   inArray,
   isNull,
   or,
+  sql,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
-import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -36,11 +37,8 @@ import { getFileTimestamp } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  bomItems,
+  bomLines,
   ItemSelect,
-  bomOperations,
-  boms,
-  BomType,
   businessPartners,
   files,
   inventoryIssueItems,
@@ -58,14 +56,18 @@ import {
   productionJobs,
   productionOrderItems,
   productionOrders,
+  productOperations,
   purchaseRequestItems,
-  routingOperations,
   suppliers,
   units,
   users,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { buildItemOperationLog } from '../boms/item-operation-log.js';
+import {
+  loadBomLinesByProductId,
+  sumSupplyQuantities,
+} from '../boms/product-structure.query.js';
+import { buildItemOperationLog } from '../product-operations/item-operation-log.js';
 import { FilesService } from '../files/files.service.js';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
 import type { CopyItemReq } from './schemas/copy-item.req.schema.js';
@@ -76,7 +78,6 @@ import type { GetItemOptionsReq } from './schemas/get-item-options.req.schema.js
 import type { GetItemsReq } from './schemas/get-items.req.schema.js';
 import type { UpdateItemReq } from './schemas/update-item.req.schema.js';
 import type { ItemCopyIdentity } from './types/item-copy-identity.type.js';
-import type { ItemBomStructure } from './types/item-bom-structure.type.js';
 import { ITEM_EXPORT_COLUMNS } from './items.export.js';
 import {
   hasMatchingImportHeader,
@@ -100,6 +101,14 @@ import {
   pageItemResSchema,
   type PageItemRes,
 } from './schemas/page-item.res.schema.js';
+
+/** Một lần chép BOM và công đoạn từ sản phẩm nguồn sang sản phẩm vừa tạo. */
+type ProductStructureCopy = {
+  sourceProductId: string;
+  sourceProductCode: string;
+  productId: string;
+  userId: string;
+};
 
 @Injectable()
 export class ItemsService {
@@ -617,6 +626,7 @@ export class ItemsService {
   async deleteItem(itemId: string): Promise<void> {
     await this.ensureItemExists(itemId);
     await this.ensureItemNotInUse(itemId);
+    await this.ensureItemNotInOtherBoms(itemId);
 
     await this.db
       .update(items)
@@ -656,7 +666,8 @@ export class ItemsService {
    *
    * Rules:
    * - Đơn hàng đã xoá mềm không chặn; đơn đã huỷ vẫn chặn. LSX và Job không có xoá mềm nên luôn chặn.
-   * - Không chặn theo BOM: xoá mềm item không phá cấu trúc BOM của item khác.
+   * - Không xét BOM: `deleteItem` kiểm riêng ở `ensureItemNotInOtherBoms`, vì đổi mã hay ĐVT (cũng
+   *   gọi hàm này) không làm hỏng BOM của sản phẩm cha.
    * - Mỗi loại chỉ lấy `maxCodesPerKind` mã để thông báo lỗi không quá dài.
    */
   private async ensureItemNotInUse(itemId: string): Promise<void> {
@@ -707,6 +718,37 @@ export class ItemsService {
     }
   }
 
+  /** Sản phẩm con và vật tư là item thật trong BOM của sản phẩm cha, nên xoá chúng làm hỏng BOM đó
+   * (`E255`, liệt kê tối đa 5 mã sản phẩm cha kèm revision). Chặn từ 17/12/2026 (VĐ05). */
+  private async ensureItemNotInOtherBoms(itemId: string): Promise<void> {
+    const maxParentCodes = 5;
+    const parentProduct = alias(items, 'parent_product');
+    const parentProducts = await this.db
+      .selectDistinct({
+        code: sql<string>`${parentProduct.code} || ' ' || ${parentProduct.revision}`,
+      })
+      .from(bomLines)
+      .innerJoin(parentProduct, eq(parentProduct.id, bomLines.productId))
+      .where(
+        and(
+          eq(bomLines.itemId, itemId),
+          isNull(bomLines.deletedAt),
+          isNull(parentProduct.deletedAt),
+        ),
+      )
+      .limit(maxParentCodes);
+
+    if (parentProducts.length > 0) {
+      throw new AppException(ErrorCode.E255, HttpStatus.CONFLICT, undefined, [
+        {
+          property: 'products',
+          code: ErrorCode.E255,
+          message: parentProducts.map((product) => product.code).join(', '),
+        },
+      ]);
+    }
+  }
+
   /**
    * Validates every file id the request carries and marks them linked, so the orphan sweeper
    * leaves them alone. Runs **before** the transaction on purpose — see `FilesService.linkFiles`.
@@ -736,67 +778,18 @@ export class ItemsService {
     }
   }
 
-  /** "Thành phần vật tư" — báo cáo phái sinh chỉ-đọc, KHÁC `getBom` (cây thật, `quantity` thô so
-   * cha trực tiếp): ở đây `requiredQty` là định mức đã nổ cấp (nhân luỹ kế qua chuỗi node cha, seed
-   * = 1 tại gốc) và gộp theo `itemId` — cùng tên, cùng khái niệm với
-   * `ProductionJobIssueRes.requiredQty` (seed = SL Job), xem "Chuẩn nổ cấp BOM" ở
-   * `docs/CODEMAPS/product-structure.md`. Cây BOM nhỏ nên dựng multiplier + gộp trong bộ nhớ (cùng
-   * tiền lệ `copyBomTree`), phân trang cũng áp trên mảng đã gộp — không còn phân trang bằng SQL
-   * trên `bom_items`. */
+  /** "Thành phần vật tư": định mức vật tư đã bung qua mọi cấp sản phẩm con cho một sản phẩm, gộp
+   * theo vật tư (`sumSupplyQuantities`). Phân trang trên mảng đã gộp vì BOM nhỏ. */
   async getItemIssues(
     itemId: string,
     query: GetItemIssuesReq,
   ): Promise<OffsetPaginatedDto<ItemIssueRes>> {
     await this.ensureItemExists(itemId);
 
-    const [bom] = await this.db
-      .select({ id: boms.id })
-      .from(boms)
-      .where(eq(boms.itemId, itemId))
-      .limit(1);
-
-    if (!bom) {
-      return new OffsetPaginatedDto([], new OffsetPaginationDto(0, query));
-    }
-
-    const tree = await this.db
-      .select({
-        id: bomItems.id,
-        parentId: bomItems.parentId,
-        itemId: bomItems.itemId,
-        quantity: bomItems.quantity,
-        type: bomItems.type,
-      })
-      .from(bomItems)
-      .where(and(eq(bomItems.bomId, bom.id), isNull(bomItems.deletedAt)))
-      .orderBy(asc(bomItems.level), asc(bomItems.sortOrder));
-
-    // multiplier[node] = multiplier[cha] × quantity node, gốc (parentId null) = 1 × quantity —
-    // đi từ gốc xuống đúng N tầng COMPONENT rồi dừng ở SUPPLY, không cần xử lý SUPPLY có con (bất biến `E052`).
-    // Làm tròn scale 6 ngay mỗi bước nhân (không chỉ lúc gộp cuối) — khác `createJobBomItems`/
-    // `createJobIssues` phía Job, số ở đây không đi qua cột `numeric(18,6)` nào để Postgres tự làm
-    // tròn hộ giữa các cấp, nên tự làm tròn để tránh rác dấu phẩy động lọt ra JSON (cùng idiom
-    // `IqcService.validateDecision`'s `scale`).
-    const multiplierById = new Map<string, number>();
-    const totalByItemId = new Map<string, number>();
-
-    for (const node of tree) {
-      const parentMultiplier = node.parentId
-        ? multiplierById.get(node.parentId)!
-        : 1;
-      const multiplier = roundDecimal(parentMultiplier * node.quantity, 6);
-      multiplierById.set(node.id, multiplier);
-
-      if (node.type === BomType.SUPPLY) {
-        // Lá SUPPLY luôn trỏ item (`chk_bom_items_node_shape`).
-        const supplyItemId = node.itemId!;
-        const total = roundDecimal(
-          (totalByItemId.get(supplyItemId) ?? 0) + multiplier,
-          6,
-        );
-        totalByItemId.set(supplyItemId, total);
-      }
-    }
+    const totalByItemId = sumSupplyQuantities(
+      await loadBomLinesByProductId(this.db, itemId),
+      itemId,
+    );
 
     if (!totalByItemId.size) {
       return new OffsetPaginatedDto([], new OffsetPaginationDto(0, query));
@@ -845,7 +838,7 @@ export class ItemsService {
     );
   }
 
-  /** Clone một item. FG: giữ nguyên `code`, mang `revision` người dùng nhập, nhân bản cả cây BOM.
+  /** Clone một item. FG: giữ nguyên `code`, mang `revision` người dùng nhập, chép BOM và công đoạn.
    * SUPPLY: "tạo vật tư tương tự" — `code` mới bắt buộc (`E276`), `revision` giữ mặc định,
    * `name` tuỳ chọn, không có BOM. Cả hai giữ `clonedFromItemId` và `item_files`. */
   async copyItem(
@@ -858,15 +851,11 @@ export class ItemsService {
 
     await this.validateCodeRevisionUniqueness(code, revision);
 
-    // 1. Đọc BOM + tài liệu đính kèm gốc trước khi mở transaction (vật tư không có BOM → null)
-    const bomStructure = await this.getBomStructureToCopy(itemId);
-
     const itemFilesToCopy = await this.db
       .select({ fileId: itemFiles.fileId })
       .from(itemFiles)
       .where(eq(itemFiles.itemId, itemId));
 
-    // 2. Mở transaction để ghi dữ liệu mới
     try {
       await this.db.transaction(async (tx) => {
         const {
@@ -891,15 +880,12 @@ export class ItemsService {
           })
           .returning({ id: items.id });
 
-        if (bomStructure) {
-          await this.copyBomTree(
-            tx,
-            createdItem.id,
-            item.code,
-            bomStructure,
-            userId,
-          );
-        }
+        await this.copyProductStructure(tx, {
+          sourceProductId: itemId,
+          sourceProductCode: item.code,
+          productId: createdItem.id,
+          userId,
+        });
 
         if (itemFilesToCopy.length) {
           await this.replaceFiles(
@@ -944,203 +930,96 @@ export class ItemsService {
     };
   }
 
-  private async getBomStructureToCopy(
-    itemId: string,
-  ): Promise<ItemBomStructure | null> {
-    const [bom] = await this.db
-      .select({ id: boms.id })
-      .from(boms)
-      .where(eq(boms.itemId, itemId))
-      .limit(1);
+  /** Chép công đoạn rồi dòng BOM của sản phẩm nguồn; sản phẩm con được dùng lại, không chép. Dòng
+   * gắn công đoạn nào thì bản chép gắn công đoạn tương ứng của sản phẩm mới. */
+  private async copyProductStructure(
+    tx: DbTransaction,
+    params: ProductStructureCopy,
+  ): Promise<void> {
+    const { sourceProductId, productId, userId } = params;
+    const newOperationIdByOldId = await this.copyProductOperations(tx, params);
 
-    if (!bom) return null;
-
-    const bomItemsToCopy = await this.db.query.bomItems.findMany({
-      where: { bomId: bom.id, deletedAt: { isNull: true } },
-      orderBy: { level: 'asc', sortOrder: 'asc' },
+    const sourceLines = await tx.query.bomLines.findMany({
+      columns: {
+        itemId: true,
+        quantity: true,
+        productOperationId: true,
+        sortOrder: true,
+        note: true,
+      },
+      where: { productId: sourceProductId, deletedAt: { isNull: true } },
     });
 
-    return { bom, bomItems: bomItemsToCopy };
-  }
-
-  /** Nhân bản cây `bom_items` + công đoạn as-used (`bom_operations`) của từng node COMPONENT, cộng
-   * công đoạn Cấp 0 (`routing_operations`, neo `bomId` — không phải một node `bom_items`)
-   * — bảng riêng nên copy 2 bước độc lập. */
-  private async copyBomTree(
-    tx: DbTransaction,
-    itemId: string,
-    sourceItemCode: string,
-    bomStructure: ItemBomStructure,
-    userId: string,
-  ): Promise<void> {
-    const [newBom] = await tx
-      .insert(boms)
-      .values({ itemId, createdBy: userId })
-      .returning({ id: boms.id });
-
-    const newIdByOldId = new Map<string, string>();
-
-    const newItems = bomStructure.bomItems.map(
-      ({
-        id: oldId,
-        parentId: oldParentId,
-        bomId: _bomId,
-        createdAt,
-        updatedAt,
-        ...node
-      }) => {
-        const id = crypto.randomUUID();
-        newIdByOldId.set(oldId, id);
-
-        return {
-          ...node,
-          id,
-          bomId: newBom.id,
-          parentId: oldParentId
-            ? (newIdByOldId.get(oldParentId) ?? null)
+    if (sourceLines.length) {
+      await tx.insert(bomLines).values(
+        sourceLines.map((line) => ({
+          ...line,
+          productId,
+          productOperationId: line.productOperationId
+            ? newOperationIdByOldId.get(line.productOperationId)
             : null,
           createdBy: userId,
-        };
-      },
-    );
-
-    if (newItems.length) {
-      await tx.insert(bomItems).values(newItems);
-
-      await this.copyBomSteps(tx, itemId, sourceItemCode, newIdByOldId, userId);
+        })),
+      );
     }
-
-    await this.copyRoutingSteps(
-      tx,
-      itemId,
-      sourceItemCode,
-      bomStructure.bom.id,
-      newBom.id,
-      userId,
-    );
   }
 
-  private async copyBomSteps(
+  private async copyProductOperations(
     tx: DbTransaction,
-    itemId: string,
-    sourceItemCode: string,
-    newBomItemIdByOldId: Map<string, string>,
-    userId: string,
-  ): Promise<void> {
+    params: ProductStructureCopy,
+  ): Promise<Map<string, string>> {
     const sourceSteps = await tx
       .select({
-        bomItemId: bomOperations.bomItemId,
-        operationId: bomOperations.operationId,
-        type: bomOperations.type,
-        sortOrder: bomOperations.sortOrder,
-        note: bomOperations.note,
+        sourceId: productOperations.id,
+        operationId: productOperations.operationId,
+        type: productOperations.type,
+        sortOrder: productOperations.sortOrder,
+        note: productOperations.note,
         operationCode: operations.code,
         operationName: operations.name,
-        partCode: bomItems.code,
       })
-      .from(bomOperations)
-      .innerJoin(operations, eq(operations.id, bomOperations.operationId))
-      .innerJoin(bomItems, eq(bomItems.id, bomOperations.bomItemId))
+      .from(productOperations)
+      .innerJoin(operations, eq(operations.id, productOperations.operationId))
       .where(
         and(
-          inArray(bomOperations.bomItemId, [...newBomItemIdByOldId.keys()]),
-          isNull(bomOperations.deletedAt),
+          eq(productOperations.productId, params.sourceProductId),
+          isNull(productOperations.deletedAt),
         ),
       );
-
-    if (sourceSteps.length === 0) {
-      return;
-    }
 
     const copiedSteps = sourceSteps.map((step) => ({
       ...step,
       id: crypto.randomUUID(),
-      bomItemId: newBomItemIdByOldId.get(step.bomItemId)!,
     }));
+    if (copiedSteps.length === 0) {
+      return new Map();
+    }
 
-    await tx.insert(bomOperations).values(
+    await tx.insert(productOperations).values(
       copiedSteps.map((step) => ({
         id: step.id,
-        bomItemId: step.bomItemId,
+        productId: params.productId,
         operationId: step.operationId,
         type: step.type,
         sortOrder: step.sortOrder,
         note: step.note,
-        createdBy: userId,
+        createdBy: params.userId,
       })),
     );
 
     await tx.insert(itemOperationLogs).values(
       copiedSteps.map((step) =>
         buildItemOperationLog({
-          itemId,
+          itemId: params.productId,
           action: ItemOperationLogAction.COPIED,
-          sourceItemCode,
+          sourceItemCode: params.sourceProductCode,
           step,
-          performedBy: userId,
+          performedBy: params.userId,
         }),
       ),
     );
-  }
 
-  private async copyRoutingSteps(
-    tx: DbTransaction,
-    itemId: string,
-    sourceItemCode: string,
-    sourceBomId: string,
-    newBomId: string,
-    userId: string,
-  ): Promise<void> {
-    const sourceSteps = await tx
-      .select({
-        operationId: routingOperations.operationId,
-        type: routingOperations.type,
-        sortOrder: routingOperations.sortOrder,
-        note: routingOperations.note,
-        operationCode: operations.code,
-        operationName: operations.name,
-      })
-      .from(routingOperations)
-      .innerJoin(operations, eq(operations.id, routingOperations.operationId))
-      .where(
-        and(
-          eq(routingOperations.bomId, sourceBomId),
-          isNull(routingOperations.deletedAt),
-        ),
-      );
-
-    if (sourceSteps.length === 0) {
-      return;
-    }
-
-    const copiedSteps = sourceSteps.map((step) => ({
-      ...step,
-      id: crypto.randomUUID(),
-    }));
-
-    await tx.insert(routingOperations).values(
-      copiedSteps.map((step) => ({
-        id: step.id,
-        bomId: newBomId,
-        operationId: step.operationId,
-        type: step.type,
-        sortOrder: step.sortOrder,
-        note: step.note,
-        createdBy: userId,
-      })),
-    );
-
-    await tx.insert(itemOperationLogs).values(
-      copiedSteps.map((step) =>
-        buildItemOperationLog({
-          itemId,
-          action: ItemOperationLogAction.COPIED,
-          sourceItemCode,
-          step,
-          performedBy: userId,
-        }),
-      ),
-    );
+    return new Map(copiedSteps.map((step) => [step.sourceId, step.id]));
   }
 
   private async ensureItemExists(itemId: string) {

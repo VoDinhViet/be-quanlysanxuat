@@ -9,19 +9,21 @@ import { BomsService } from './boms.service.js';
 describe('BomsController', () => {
   let controller: BomsController;
   let bomsService: {
-    getBomItems: Mock;
-    createBomItem: Mock;
-    updateBomItem: Mock;
-    deleteBomItem: Mock;
+    getBomLines: Mock;
+    getProductsUsingItem: Mock;
+    createBomLine: Mock;
+    updateBomLine: Mock;
+    deleteBomLine: Mock;
   };
   const caller = { userId: 'caller-user-id' } as never;
 
   beforeEach(async () => {
     bomsService = {
-      getBomItems: vi.fn(),
-      createBomItem: vi.fn(),
-      updateBomItem: vi.fn(),
-      deleteBomItem: vi.fn(),
+      getBomLines: vi.fn(),
+      getProductsUsingItem: vi.fn(),
+      createBomLine: vi.fn(),
+      updateBomLine: vi.fn(),
+      deleteBomLine: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
       controllers: [BomsController],
@@ -30,51 +32,58 @@ describe('BomsController', () => {
     controller = moduleRef.get(BomsController);
   });
 
-  it('passes the product id to the tree read', async () => {
-    bomsService.getBomItems.mockResolvedValue([]);
+  it('passes the product id to the line list', async () => {
+    bomsService.getBomLines.mockResolvedValue([]);
 
-    await expect(controller.getBomItems('item-id')).resolves.toEqual([]);
+    await expect(controller.getBomLines('item-id')).resolves.toEqual([]);
 
-    expect(bomsService.getBomItems).toHaveBeenCalledWith('item-id');
+    expect(bomsService.getBomLines).toHaveBeenCalledWith('item-id');
   });
 
-  it('passes the body and the caller user id when creating a node', async () => {
-    const body = { type: 'COMPONENT', code: 'A', name: 'A', quantity: 1 };
+  it('passes the item id to the used-in list', async () => {
+    await controller.getProductsUsingItem('item-id');
 
-    await controller.createBomItem('item-id', body as never, caller);
+    expect(bomsService.getProductsUsingItem).toHaveBeenCalledWith('item-id');
+  });
 
-    expect(bomsService.createBomItem).toHaveBeenCalledWith(
+  it('passes the body and the caller user id when creating a line', async () => {
+    const body = { itemId: 'supply-id', quantity: 1 };
+
+    await controller.createBomLine('item-id', body, caller);
+
+    expect(bomsService.createBomLine).toHaveBeenCalledWith(
       'item-id',
       body,
       'caller-user-id',
     );
   });
 
-  it('passes the ids and body when updating a node, without the caller', async () => {
-    await controller.updateBomItem('item-id', 'node-id', { quantity: 3 });
+  it('passes the ids and body when updating a line, without the caller', async () => {
+    await controller.updateBomLine('item-id', 'line-id', { quantity: 3 });
 
-    expect(bomsService.updateBomItem).toHaveBeenCalledWith(
+    expect(bomsService.updateBomLine).toHaveBeenCalledWith(
       'item-id',
-      'node-id',
+      'line-id',
       { quantity: 3 },
     );
   });
 
-  it('passes the ids and the caller user id when deleting a node', async () => {
-    await controller.deleteBomItem('item-id', 'node-id', caller);
+  it('passes the ids and the caller user id when deleting a line', async () => {
+    await controller.deleteBomLine('item-id', 'line-id', caller);
 
-    expect(bomsService.deleteBomItem).toHaveBeenCalledWith(
+    expect(bomsService.deleteBomLine).toHaveBeenCalledWith(
       'item-id',
-      'node-id',
+      'line-id',
       'caller-user-id',
     );
   });
 
   it.each([
-    ['getBomItems', ['items:read']],
-    ['createBomItem', ['items:bom-manage']],
-    ['updateBomItem', ['items:bom-manage']],
-    ['deleteBomItem', ['items:bom-manage']],
+    ['getBomLines', ['items:read']],
+    ['getProductsUsingItem', ['items:read']],
+    ['createBomLine', ['items:bom-manage']],
+    ['updateBomLine', ['items:bom-manage']],
+    ['deleteBomLine', ['items:bom-manage']],
   ] as const)('guards %s with %j', (handler, permissions) => {
     expect(
       Reflect.getMetadata(PERMISSIONS_KEY, BomsController.prototype[handler]),
@@ -82,10 +91,11 @@ describe('BomsController', () => {
   });
 
   it.each([
-    'getBomItems',
-    'createBomItem',
-    'updateBomItem',
-    'deleteBomItem',
+    'getBomLines',
+    'getProductsUsingItem',
+    'createBomLine',
+    'updateBomLine',
+    'deleteBomLine',
   ] as const)('keeps %s behind login', (handler) => {
     expect(
       Reflect.getMetadata(IS_PUBLIC_KEY, BomsController.prototype[handler]),
