@@ -34,9 +34,9 @@ import {
   ProductionJobStatus,
   productionOrders,
 } from '../../database/schemas/index.js';
-import { GetLateProductionJobOperationsReqDto } from './dto/get-late-production-job-operations.req.dto.js';
-import { GetProductionJobItemSummaryReqDto } from './dto/get-production-job-item-summary.req.dto.js';
-import { GetProductionJobOperationTypeStatsReqDto } from './dto/get-production-job-operation-type-stats.req.dto.js';
+import type { GetLateProductionJobOperationsReq } from './schemas/get-late-production-job-operations.req.schema.js';
+import type { GetProductionJobItemSummaryReq } from './schemas/get-production-job-item-summary.req.schema.js';
+import type { GetProductionJobOperationTypeStatsReq } from './schemas/get-production-job-operation-type-stats.req.schema.js';
 import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
 import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto.js';
 import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto.js';
@@ -49,7 +49,7 @@ export class ProductionJobsSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getItemSummary(
-    reqDto: GetProductionJobItemSummaryReqDto,
+    query: GetProductionJobItemSummaryReq,
   ): Promise<ProductionJobItemSummaryResDto[]> {
     const jobCountByItem = await this.db
       .select({
@@ -64,14 +64,14 @@ export class ProductionJobsSummaryService {
         and(
           equalsText(
             productionJobs.status,
-            reqDto.status ?? DEFAULT_ITEM_SUMMARY_STATUS,
+            query.status ?? DEFAULT_ITEM_SUMMARY_STATUS,
           ),
-          ...dateRangeConditions(vnTimestamp(productionJobs.createdAt), reqDto),
+          ...dateRangeConditions(vnTimestamp(productionJobs.createdAt), query),
         ),
       )
       .groupBy(items.id, items.code, items.name)
       .orderBy(desc(sql`count(*)`), asc(items.code))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
 
     return plainToInstance(ProductionJobItemSummaryResDto, jobCountByItem, {
       excludeExtraneousValues: true,
@@ -79,7 +79,7 @@ export class ProductionJobsSummaryService {
   }
 
   async getLateOperations(
-    reqDto: GetLateProductionJobOperationsReqDto,
+    query: GetLateProductionJobOperationsReq,
   ): Promise<LateProductionJobOperationResDto[]> {
     const lateOperations = await this.db
       .select({
@@ -101,9 +101,9 @@ export class ProductionJobsSummaryService {
         eq(productionOrders.id, productionJobs.productionOrderId),
       )
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
-      .where(and(...this.lateOperationConditions(reqDto)))
+      .where(and(...this.lateOperationConditions(query)))
       .orderBy(asc(productionJobOperations.dueDate), asc(productionJobs.code))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
 
     return plainToInstance(LateProductionJobOperationResDto, lateOperations, {
       excludeExtraneousValues: true,
@@ -111,7 +111,7 @@ export class ProductionJobsSummaryService {
   }
 
   async getOperationTypeStats(
-    reqDto: GetProductionJobOperationTypeStatsReqDto,
+    query: GetProductionJobOperationTypeStatsReq,
   ): Promise<ProductionJobOperationTypeStatResDto[]> {
     const operationCountByType = await this.db
       .select({
@@ -120,8 +120,8 @@ export class ProductionJobsSummaryService {
       })
       .from(productionJobOperations)
       .where(
-        reqDto.type
-          ? equalsText(productionJobOperations.type, reqDto.type)
+        query.type
+          ? equalsText(productionJobOperations.type, query.type)
           : undefined,
       )
       .groupBy(productionJobOperations.type)
@@ -135,7 +135,7 @@ export class ProductionJobsSummaryService {
   }
 
   private lateOperationConditions(
-    reqDto: GetLateProductionJobOperationsReqDto,
+    query: GetLateProductionJobOperationsReq,
   ): SQL[] {
     const conditions: SQL[] = [
       sql`${productionJobOperations.dueDate} < ${TODAY}`,
@@ -146,7 +146,7 @@ export class ProductionJobsSummaryService {
       isNull(orders.deletedAt),
       notInArray(orders.status, INACTIVE_ORDER_STATUSES),
     ];
-    if (!reqDto.staleDays) {
+    if (!query.staleDays) {
       return conditions;
     }
 
@@ -154,7 +154,7 @@ export class ProductionJobsSummaryService {
     return [
       ...conditions,
       sql`(${productionJobOperations.lastReportedAt} IS NULL
-        OR ${vnTimestamp(productionJobOperations.lastReportedAt)}::date < ${TODAY} - ${reqDto.staleDays}::int)`,
+        OR ${vnTimestamp(productionJobOperations.lastReportedAt)}::date < ${TODAY} - ${query.staleDays}::int)`,
     ];
   }
 }

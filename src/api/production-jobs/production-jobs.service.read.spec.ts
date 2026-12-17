@@ -3,6 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   productionJobNotes,
@@ -52,7 +53,7 @@ vi.mock('./production-job-snapshot.query.js', () => ({
 }));
 
 const jobId = 'job-id';
-const pageOptions = { page: 2, limit: 5, offset: 5 };
+const pageOptions = { page: 2, limit: 5, order: OrderBy.ASC };
 
 type RecordedCall = { method: string; args: unknown[] };
 

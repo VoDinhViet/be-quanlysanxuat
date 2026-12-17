@@ -19,20 +19,62 @@ import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { OqcService } from '../oqc/oqc.service.js';
-import { RequestJobOqcReqDto } from '../oqc/dto/request-job-oqc.req.dto.js';
-import { ExportProductionJobsPlanReqDto } from './dto/export-production-jobs-plan.req.dto.js';
-import { CreateProductionJobIssuesReqDto } from './dto/create-production-job-issues.req.dto.js';
-import { UpdateProductionJobIssueReqDto } from './dto/update-production-job-issue.req.dto.js';
-import { CreateProductionJobNoteReqDto } from './dto/create-production-job-note.req.dto.js';
-import { GetLateProductionJobOperationsReqDto } from './dto/get-late-production-job-operations.req.dto.js';
-import { GetProductionJobBomReqDto } from './dto/get-production-job-bom.req.dto.js';
-import { GetProductionJobItemSummaryReqDto } from './dto/get-production-job-item-summary.req.dto.js';
-import { GetProductionJobLogsReqDto } from './dto/get-production-job-logs.req.dto.js';
-import { GetProductionJobNotesReqDto } from './dto/get-production-job-notes.req.dto.js';
-import { GetProductionJobOperationsReqDto } from './dto/get-production-job-operations.req.dto.js';
-import { GetProductionJobOperationTypeStatsReqDto } from './dto/get-production-job-operation-type-stats.req.dto.js';
-import { GetProductionJobStatsReqDto } from './dto/get-production-job-stats.req.dto.js';
-import { GetProductionJobsReqDto } from './dto/get-production-jobs.req.dto.js';
+import {
+  requestJobOqcReqSchema,
+  type RequestJobOqcReq,
+} from '../oqc/schemas/request-job-oqc.req.schema.js';
+import {
+  exportProductionJobsPlanReqSchema,
+  type ExportProductionJobsPlanReq,
+} from './schemas/export-production-jobs-plan.req.schema.js';
+import {
+  createProductionJobIssuesReqSchema,
+  type CreateProductionJobIssuesReq,
+} from './schemas/create-production-job-issues.req.schema.js';
+import {
+  updateProductionJobIssueReqSchema,
+  type UpdateProductionJobIssueReq,
+} from './schemas/update-production-job-issue.req.schema.js';
+import {
+  createProductionJobNoteReqSchema,
+  type CreateProductionJobNoteReq,
+} from './schemas/create-production-job-note.req.schema.js';
+import {
+  getLateProductionJobOperationsReqSchema,
+  type GetLateProductionJobOperationsReq,
+} from './schemas/get-late-production-job-operations.req.schema.js';
+import {
+  getProductionJobBomReqSchema,
+  type GetProductionJobBomReq,
+} from './schemas/get-production-job-bom.req.schema.js';
+import {
+  getProductionJobItemSummaryReqSchema,
+  type GetProductionJobItemSummaryReq,
+} from './schemas/get-production-job-item-summary.req.schema.js';
+import {
+  getProductionJobLogsReqSchema,
+  type GetProductionJobLogsReq,
+} from './schemas/get-production-job-logs.req.schema.js';
+import {
+  getProductionJobNotesReqSchema,
+  type GetProductionJobNotesReq,
+} from './schemas/get-production-job-notes.req.schema.js';
+import {
+  getProductionJobOperationsReqSchema,
+  type GetProductionJobOperationsReq,
+} from './schemas/get-production-job-operations.req.schema.js';
+import {
+  getProductionJobOperationTypeStatsReqSchema,
+  type GetProductionJobOperationTypeStatsReq,
+} from './schemas/get-production-job-operation-type-stats.req.schema.js';
+import {
+  getProductionJobStatsReqSchema,
+  type GetProductionJobStatsReq,
+} from './schemas/get-production-job-stats.req.schema.js';
+import {
+  getProductionJobsReqSchema,
+  type GetProductionJobsReq,
+} from './schemas/get-production-jobs.req.schema.js';
 import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
 import { ProductionJobBomItemResDto } from './dto/production-job-bom-operation.res.dto.js';
 import { ProductionJobPlanOperationResDto } from './dto/production-job-plan-operation.res.dto.js';
@@ -44,8 +86,14 @@ import { ProductionJobNoteResDto } from './dto/production-job-note.res.dto.js';
 import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto.js';
 import { ProductionJobStatsResDto } from './dto/production-job-stats.res.dto.js';
 import { ProductionJobResDto } from './dto/production-job.res.dto.js';
-import { UpdateProductionJobOperationDueDateReqDto } from './dto/update-production-job-operation-due-date.req.dto.js';
-import { UpdateProductionJobOperationsPlanReqDto } from './dto/update-production-job-operations-plan.req.dto.js';
+import {
+  updateProductionJobOperationDueDateReqSchema,
+  type UpdateProductionJobOperationDueDateReq,
+} from './schemas/update-production-job-operation-due-date.req.schema.js';
+import {
+  updateProductionJobOperationsPlanReqSchema,
+  type UpdateProductionJobOperationsPlanReq,
+} from './schemas/update-production-job-operations-plan.req.schema.js';
 import { ProductionJobPdfService } from './production-job-pdf.service.js';
 import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
 import { ProductionJobsService } from './production-jobs.service.js';
@@ -70,9 +118,9 @@ export class ProductionJobsController {
     isPaginated: true,
   })
   getProductionJobs(
-    @Query() reqDto: GetProductionJobsReqDto,
+    @Query({ schema: getProductionJobsReqSchema }) query: GetProductionJobsReq,
   ): Promise<OffsetPaginatedDto<ProductionJobResDto>> {
-    return this.productionJobsService.getProductionJobs(reqDto);
+    return this.productionJobsService.getProductionJobs(query);
   }
 
   // Khai trước ':jobId' để 'stats' không bị bắt nhầm thành id.
@@ -84,9 +132,10 @@ export class ProductionJobsController {
       'Đếm Job theo trạng thái, cùng bộ lọc với danh sách (trừ trạng thái)',
   })
   getProductionJobStats(
-    @Query() reqDto: GetProductionJobStatsReqDto,
+    @Query({ schema: getProductionJobStatsReqSchema })
+    query: GetProductionJobStatsReq,
   ): Promise<ProductionJobStatsResDto> {
-    return this.productionJobsService.getProductionJobStats(reqDto);
+    return this.productionJobsService.getProductionJobStats(query);
   }
 
   // Khai trước ':jobId' để 'item-summary', 'late-operations' và 'operation-type-stats' không bị
@@ -99,9 +148,10 @@ export class ProductionJobsController {
     summary: 'JOB counts per item, filtered by status (default COMPLETED)',
   })
   getProductionJobItemSummary(
-    @Query() reqDto: GetProductionJobItemSummaryReqDto,
+    @Query({ schema: getProductionJobItemSummaryReqSchema })
+    query: GetProductionJobItemSummaryReq,
   ): Promise<ProductionJobItemSummaryResDto[]> {
-    return this.productionJobsSummaryService.getItemSummary(reqDto);
+    return this.productionJobsSummaryService.getItemSummary(query);
   }
 
   @Get('late-operations')
@@ -113,9 +163,10 @@ export class ProductionJobsController {
       'Overdue unfinished JOB operations with order and JOB, optionally without recent progress reports',
   })
   getLateProductionJobOperations(
-    @Query() reqDto: GetLateProductionJobOperationsReqDto,
+    @Query({ schema: getLateProductionJobOperationsReqSchema })
+    query: GetLateProductionJobOperationsReq,
   ): Promise<LateProductionJobOperationResDto[]> {
-    return this.productionJobsSummaryService.getLateOperations(reqDto);
+    return this.productionJobsSummaryService.getLateOperations(query);
   }
 
   @Get('operation-type-stats')
@@ -126,9 +177,10 @@ export class ProductionJobsController {
     summary: 'JOB operation counts by type (OUTSOURCE = outsourced operations)',
   })
   getProductionJobOperationTypeStats(
-    @Query() reqDto: GetProductionJobOperationTypeStatsReqDto,
+    @Query({ schema: getProductionJobOperationTypeStatsReqSchema })
+    query: GetProductionJobOperationTypeStatsReq,
   ): Promise<ProductionJobOperationTypeStatResDto[]> {
-    return this.productionJobsSummaryService.getOperationTypeStats(reqDto);
+    return this.productionJobsSummaryService.getOperationTypeStats(query);
   }
 
   // Khai trước ':jobId' để không bị nuốt thành param đó.
@@ -139,9 +191,10 @@ export class ProductionJobsController {
     fileType: 'application/pdf',
   })
   exportProductionPlanPdf(
-    @Query() reqDto: ExportProductionJobsPlanReqDto,
+    @Query({ schema: exportProductionJobsPlanReqSchema })
+    query: ExportProductionJobsPlanReq,
   ): Promise<StreamableFile> {
-    return this.productionJobsService.exportProductionPlanPdf(reqDto);
+    return this.productionJobsService.exportProductionPlanPdf(query);
   }
 
   @Get(':jobId')
@@ -177,9 +230,10 @@ export class ProductionJobsController {
   })
   getProductionJobBom(
     @UUIDParam('jobId') jobId: string,
-    @Query() reqDto: GetProductionJobBomReqDto,
+    @Query({ schema: getProductionJobBomReqSchema })
+    query: GetProductionJobBomReq,
   ): Promise<OffsetPaginatedDto<ProductionJobIssueResDto>> {
-    return this.productionJobsService.getProductionJobBom(jobId, reqDto);
+    return this.productionJobsService.getProductionJobBom(jobId, query);
   }
 
   @Get(':jobId/operations')
@@ -195,17 +249,18 @@ export class ProductionJobsController {
   })
   async getProductionJobOperations(
     @UUIDParam('jobId') jobId: string,
-    @Query() reqDto: GetProductionJobOperationsReqDto,
+    @Query({ schema: getProductionJobOperationsReqSchema })
+    query: GetProductionJobOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<ProductionJobBomItemResDto[]> {
     // Có `operationId` = đang xem từ màn "Thực hiện sản xuất" → chỉ công đoạn được phân công.
-    if (reqDto.operationId) {
-      await this.operationAccess.assertCanAccess(payload, reqDto.operationId);
+    if (query.operationId) {
+      await this.operationAccess.assertCanAccess(payload, query.operationId);
     }
 
     return this.productionJobsService.getProductionJobOperations(
       jobId,
-      reqDto.operationId,
+      query.operationId,
     );
   }
 
@@ -218,9 +273,10 @@ export class ProductionJobsController {
   })
   getProductionJobNotes(
     @UUIDParam('jobId') jobId: string,
-    @Query() reqDto: GetProductionJobNotesReqDto,
+    @Query({ schema: getProductionJobNotesReqSchema })
+    query: GetProductionJobNotesReq,
   ): Promise<OffsetPaginatedDto<ProductionJobNoteResDto>> {
-    return this.productionJobsService.getProductionJobNotes(jobId, reqDto);
+    return this.productionJobsService.getProductionJobNotes(jobId, query);
   }
 
   @Get(':jobId/logs')
@@ -233,9 +289,10 @@ export class ProductionJobsController {
   })
   getProductionJobLogs(
     @UUIDParam('jobId') jobId: string,
-    @Query() reqDto: GetProductionJobLogsReqDto,
+    @Query({ schema: getProductionJobLogsReqSchema })
+    query: GetProductionJobLogsReq,
   ): Promise<OffsetPaginatedDto<ProductionJobLogResDto>> {
-    return this.productionJobsService.getProductionJobLogs(jobId, reqDto);
+    return this.productionJobsService.getProductionJobLogs(jobId, query);
   }
 
   @Post(':jobId/notes')
@@ -246,12 +303,13 @@ export class ProductionJobsController {
   })
   createProductionJobNote(
     @UUIDParam('jobId') jobId: string,
-    @Body() reqDto: CreateProductionJobNoteReqDto,
+    @Body({ schema: createProductionJobNoteReqSchema })
+    body: CreateProductionJobNoteReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.productionJobsService.createProductionJobNote(
       jobId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -265,10 +323,11 @@ export class ProductionJobsController {
   })
   addIssues(
     @UUIDParam('jobId') jobId: string,
-    @Body() reqDto: CreateProductionJobIssuesReqDto,
+    @Body({ schema: createProductionJobIssuesReqSchema })
+    body: CreateProductionJobIssuesReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.productionJobsService.addIssues(jobId, reqDto, payload.userId);
+    return this.productionJobsService.addIssues(jobId, body, payload.userId);
   }
 
   @Patch(':jobId/bom/:issueId')
@@ -280,13 +339,14 @@ export class ProductionJobsController {
   updateIssue(
     @UUIDParam('jobId') jobId: string,
     @UUIDParam('issueId') issueId: string,
-    @Body() reqDto: UpdateProductionJobIssueReqDto,
+    @Body({ schema: updateProductionJobIssueReqSchema })
+    body: UpdateProductionJobIssueReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.productionJobsService.updateIssue(
       jobId,
       issueId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -357,11 +417,12 @@ export class ProductionJobsController {
   })
   updateProductionJobOperationsPlan(
     @UUIDParam('jobId') jobId: string,
-    @Body() reqDto: UpdateProductionJobOperationsPlanReqDto,
+    @Body({ schema: updateProductionJobOperationsPlanReqSchema })
+    body: UpdateProductionJobOperationsPlanReq,
   ): Promise<void> {
     return this.productionJobsService.updateProductionJobOperationsPlan(
       jobId,
-      reqDto,
+      body,
     );
   }
 
@@ -375,12 +436,13 @@ export class ProductionJobsController {
   updateProductionJobOperationDueDate(
     @UUIDParam('jobId') jobId: string,
     @UUIDParam('jobOperationId') jobOperationId: string,
-    @Body() reqDto: UpdateProductionJobOperationDueDateReqDto,
+    @Body({ schema: updateProductionJobOperationDueDateReqSchema })
+    body: UpdateProductionJobOperationDueDateReq,
   ): Promise<void> {
     return this.productionJobsService.updateProductionJobOperationDueDate(
       jobId,
       jobOperationId,
-      reqDto,
+      body,
     );
   }
 
@@ -394,9 +456,9 @@ export class ProductionJobsController {
   })
   requestJobQc(
     @UUIDParam('jobId') jobId: string,
-    @Body() reqDto: RequestJobOqcReqDto,
+    @Body({ schema: requestJobOqcReqSchema }) body: RequestJobOqcReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.oqcService.createOqcForJob(jobId, reqDto, payload.userId);
+    return this.oqcService.createOqcForJob(jobId, body, payload.userId);
   }
 }

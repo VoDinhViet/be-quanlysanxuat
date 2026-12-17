@@ -133,12 +133,12 @@ describe('ProductionJobsSummaryService', () => {
     });
 
     it('adds the no-recent-report condition only when staleDays is given', () => {
-      const conditionsOf = (reqDto: { staleDays?: number }) =>
+      const conditionsOf = (query: { staleDays?: number }) =>
         (
           service as unknown as {
-            lateOperationConditions: (reqDto: object) => unknown[];
+            lateOperationConditions: (query: object) => unknown[];
           }
-        ).lateOperationConditions(reqDto);
+        ).lateOperationConditions(query);
 
       const withoutStaleDays = conditionsOf({});
       const withStaleDays = conditionsOf({ staleDays: 3 });
