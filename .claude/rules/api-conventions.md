@@ -16,14 +16,14 @@ paths:
 
 ## Controllers
 
-- `@ApiAuth({ type, summary, ... })` and `@ApiPublic(...)` (`src/decorators/http.decorators.ts`) set the default 200 status and the Swagger and error responses.
+- `@ApiAuth({ summary, statusCode })` and `@ApiPublic(...)` (`src/decorators/http.decorators.ts`) set the success status (default 200); `@ApiPublic` also marks the route `@Public()`. There is no Swagger: `summary` is documentation for the reader of the code.
 - Throw `AppException` with an `ErrorCode` from `src/constants/error-code.constant.ts`. Validation errors are 422.
 - Create and update return nothing (204); the client refetches, so the handler does not re-read the row.
 - Read routes (list, detail, options) use `@ApiAuth` without `@Permissions`, so any signed-in user reads reference data. `@ApiPublic` is for a route that must work before login, with the reason stated in the controller.
 
 ## DTOs
 
-- Request validation uses zod. Each domain keeps request schemas in `schemas/<name>.req.schema.ts` (export `<name>ReqSchema` and `type <Name>Req = z.infer<...>`) and binds them with `@Body({ schema })`, `@Query({ schema })` or `@Param('id', { schema })`; the global `StandardSchemaValidationPipe` answers 422. The field decorators in `src/decorators/field.decorators.ts` serve response DTOs only (Swagger and `@Expose`); never validate a request with them.
-- Response DTOs are `@Exclude()` classes with `@Expose()` fields, built by `plainToInstance(..., { excludeExtraneousValues: true })`. Narrow variants come from `PickType` (`BusinessPartnerRefResDto`), which is also how sensitive columns stay out of the output.
+- Request validation uses zod. Each domain keeps request schemas in `schemas/<name>.req.schema.ts` (export `<name>ReqSchema` and `type <Name>Req = z.infer<...>`) and binds them with `@Body({ schema })`, `@Query({ schema })` or `@Param('id', { schema })`; the global `StandardSchemaValidationPipe` answers 422. A request is never validated with a class or a decorator.
+- Response DTOs are `@Exclude()` classes with `@Expose()` fields, built by `plainToInstance(..., { excludeExtraneousValues: true })`. Add `@Type(() => Number)` to a `numeric` column (Drizzle returns a string), `@Type(() => Date)` to a `date` column and `@Type(() => X)` to a nested object. Narrow variants come from `PickType` of `@nestjs/mapped-types` (`BusinessPartnerRefResDto`), which is also how sensitive columns stay out of the output.
 - Name a response DTO after what it holds, not the route: `DepartmentWithCountsResDto`, not `DepartmentDetailResDto`.
 - Lists take `pageOptionsSchema` (`limit`, `page`, `q`, `order`; `.extend({...})` for filters, `getOffset` for the SQL offset) and return `OffsetPaginatedDto` (`data`, `pagination.totalRecords`). `limit` has no maximum, so a non-HTTP caller caps it.

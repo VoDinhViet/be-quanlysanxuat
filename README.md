@@ -1,6 +1,6 @@
 # Quản Lý Sản Xuất API
 
-Backend cho hệ thống quản lý sản xuất. NestJS 12 modular monolith — PostgreSQL + Drizzle ORM, Redis, JWT + RBAC, Swagger. Package manager: **pnpm**.
+Backend cho hệ thống quản lý sản xuất. NestJS 12 modular monolith — PostgreSQL + Drizzle ORM, Redis, JWT + RBAC. Package manager: **pnpm**.
 
 ## Yêu cầu
 
@@ -22,7 +22,7 @@ pnpm start:dev      # dev, watch mode
 pnpm build && pnpm start:prod
 ```
 
-API ở `http://localhost:$PORT/api` — cổng lấy từ biến môi trường `PORT` (`.env.example` đặt sẵn `8003`, không phải 3000); Swagger UI ở `http://localhost:$PORT/api-docs` (ngoài production).
+API ở `http://localhost:$PORT/api` — cổng lấy từ biến môi trường `PORT` (`.env.example` đặt sẵn `8003`, không phải 3000);
 
 ## Database
 
@@ -93,11 +93,11 @@ Postgres trên VPS, nên không có secret riêng cho nó.
 
 Secret của environment `production` (Settings → Environments → production):
 
-| Secret | Nội dung |
-| --- | --- |
-| `VPS_HOST` | IP hoặc hostname VPS |
-| `VPS_SSH_KEY` | private key SSH dành riêng cho CI (public key nằm trong `authorized_keys` của VPS) |
-| `VPS_KNOWN_HOSTS` | host key của VPS (`ssh-keyscan -t ed25519 <host>`), để pin chứ không tin lần đầu |
+| Secret            | Nội dung                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `VPS_HOST`        | IP hoặc hostname VPS                                                               |
+| `VPS_SSH_KEY`     | private key SSH dành riêng cho CI (public key nằm trong `authorized_keys` của VPS) |
+| `VPS_KNOWN_HOSTS` | host key của VPS (`ssh-keyscan -t ed25519 <host>`), để pin chứ không tin lần đầu   |
 
 Lưu ý:
 
@@ -181,5 +181,4 @@ src/api/<module>/
   dto/
 ```
 
-Danh sách module: xem `src/api/` và Swagger `/api-docs` (reference route/DTO tự sinh từ code).
-
+Danh sách module: xem `src/api/`.
