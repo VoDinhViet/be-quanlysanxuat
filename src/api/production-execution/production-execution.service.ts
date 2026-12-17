@@ -44,7 +44,6 @@ import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { FilesService } from '../files/files.service.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
-import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto.js';
 import {
   closeJobIfFinalAssemblyDone,
   countPendingOperations,
@@ -63,6 +62,7 @@ import {
   ProductionExecutionOperationSort,
 } from './production-execution.constant.js';
 import { readyPartCondition } from './production-execution.query.js';
+import type { ProductionJobBomItemRes } from '../production-jobs/schemas/production-job-bom-operation.res.schema.js';
 
 /**
  * Màn "Thực hiện sản xuất" (góc nhìn tổ sản xuất, đi từ công đoạn xuống): đọc snapshot của
@@ -449,7 +449,7 @@ export class ProductionExecutionService {
     productionJobId: string,
     operationId: string,
     payload: JwtPayloadType,
-  ): Promise<ProductionJobBomItemResDto[]> {
+  ): Promise<ProductionJobBomItemRes[]> {
     await this.operationAccess.assertCanAccess(payload, operationId);
     await this.ensureJobHasOperation(productionJobId, operationId);
 

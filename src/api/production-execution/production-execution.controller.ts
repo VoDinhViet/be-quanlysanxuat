@@ -6,7 +6,6 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto.js';
 import {
   closeJobOperationReqSchema,
   type CloseJobOperationReq,
@@ -37,6 +36,7 @@ import { ProductionExecutionOperationResDto } from './dto/production-execution-o
 import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto.js';
 import { ProductionExecutionCloseService } from './production-execution.close.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
+import type { ProductionJobBomItemRes } from '../production-jobs/schemas/production-job-bom-operation.res.schema.js';
 
 @Controller('production-execution')
 export class ProductionExecutionController {
@@ -103,7 +103,7 @@ export class ProductionExecutionController {
     @Query({ schema: getProductionExecutionJobReqSchema })
     query: GetProductionExecutionJobReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<ProductionJobBomItemResDto[]> {
+  ): Promise<ProductionJobBomItemRes[]> {
     return this.productionExecutionService.getJobOperations(
       productionJobId,
       query.operationId,

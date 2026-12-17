@@ -10,6 +10,7 @@ import {
   ProductionOrderLogAction,
   ProductionOrderSourceType,
   ProductionOrderStatus,
+  PartnerStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import {
@@ -39,6 +40,39 @@ const errorOf = async (promise: Promise<unknown>) => {
     };
   }
   throw new Error('expected the call to throw');
+};
+
+// Dòng đơn hàng và khách đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const storedPartner = {
+  id: 'partner-id',
+  code: 'KH01',
+  name: 'Khách A',
+  taxCode: null,
+  phoneNumber: null,
+  email: null,
+  address: null,
+  note: null,
+  status: PartnerStatus.ACTIVE,
+  createdAt: new Date('2026-11-01'),
+  updatedAt: new Date('2026-11-01'),
+};
+
+const storedOrder = {
+  id: 'order-id',
+  code: 'SO-1',
+  partner: storedPartner,
+  orderDate: new Date('2026-11-30'),
+  dueDate: null,
+  buyerPoNo: null,
+  note: null,
+};
+
+const detailDefaults = {
+  ncrId: null,
+  approvedAt: null,
+  signedFile: null,
+  allowedNgPercent: null,
+  allowedNgQuantity: null,
 };
 
 describe('ProductionOrdersService read flows', () => {
@@ -85,8 +119,15 @@ describe('ProductionOrdersService read flows', () => {
               status: ProductionOrderStatus.APPROVED,
               sourceType: ProductionOrderSourceType.NCR,
               ncrCode: 'NCR-1',
-              order: { id: 'order-id', code: 'SO-1' },
-              partner: { id: 'partner-id', name: 'Khách A' },
+              order: {
+                id: 'order-id',
+                code: 'SO-1',
+                orderDate: new Date('2026-11-30'),
+                dueDate: null,
+                buyerPoNo: null,
+                note: null,
+              },
+              partner: storedPartner,
             },
           ]),
         )
@@ -152,11 +193,11 @@ describe('ProductionOrdersService read flows', () => {
         code: 'LSX0005',
         status: ProductionOrderStatus.PENDING,
         sourceType: ProductionOrderSourceType.NCR,
+        ...detailDefaults,
         ncrId: 'ncr-id',
         ncr: { code: 'NCR-9' },
         note: 'Ghi chú LSX',
-        order: { id: 'order-id', code: 'SO-1', note: 'Ghi chú đơn' },
-        signedFile: null,
+        order: { ...storedOrder, note: 'Ghi chú đơn' },
         items: [],
       });
 
@@ -178,9 +219,10 @@ describe('ProductionOrdersService read flows', () => {
         code: null,
         status: ProductionOrderStatus.PENDING,
         sourceType: ProductionOrderSourceType.ORDER,
+        ...detailDefaults,
         ncr: null,
         note: null,
-        order: { id: 'order-id', code: 'SO-1' },
+        order: storedOrder,
         items: [],
       });
 
@@ -196,15 +238,26 @@ describe('ProductionOrdersService read flows', () => {
         code: 'LSX0005',
         status: ProductionOrderStatus.APPROVED,
         sourceType: ProductionOrderSourceType.ORDER,
+        ...detailDefaults,
         ncr: null,
         note: null,
-        order: { id: 'order-id', code: 'SO-1' },
+        order: storedOrder,
         items: [
           {
-            id: 'line-1',
+            orderItemId: 'order-item-1',
             quantity: 4,
             orderQty: 10,
-            item: { id: 'item-1', revision: 'B' },
+            onHandQty: 0,
+            availableQty: 0,
+            fromStockQty: 6,
+            item: {
+              id: 'item-1',
+              code: 'TP-1',
+              revision: 'B',
+              name: 'Thành phẩm 1',
+              unit: { id: 'unit-id', code: 'CAI', name: 'Cái' },
+              imageFile: null,
+            },
           },
         ],
       });
@@ -243,7 +296,7 @@ describe('ProductionOrdersService read flows', () => {
           id: 'log-1',
           action: ProductionOrderLogAction.APPROVED,
           content: 'Duyệt LSX LSX0005, sinh 2 Job',
-          performerBy: { id: 'user-1', fullName: 'Lan' },
+          performerBy: { id: 'user-1', code: 'NV01', fullName: 'Lan' },
           createdAt: new Date('2026-12-01T03:00:00Z'),
         },
         {

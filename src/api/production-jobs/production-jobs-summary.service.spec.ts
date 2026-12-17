@@ -4,9 +4,6 @@ import { vi } from 'vitest';
 
 import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant.js';
 import { OperationType } from '../../database/schemas/index.js';
-import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
-import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto.js';
-import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto.js';
 import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
 
 // Chỉ phần ánh xạ sang DTO, giới hạn dòng và số điều kiện lọc. Việc đếm, gom nhóm, lọc trạng thái,
@@ -67,7 +64,6 @@ describe('ProductionJobsSummaryService', () => {
       const summaries = await service.getItemSummary({});
 
       expect(summaries).toHaveLength(1);
-      expect(summaries[0]).toBeInstanceOf(ProductionJobItemSummaryResDto);
       expect({ ...summaries[0] }).toEqual({
         itemId: 'item-1',
         itemCode: 'TP-1',
@@ -110,9 +106,6 @@ describe('ProductionJobsSummaryService', () => {
 
       const lateOperations = await service.getLateOperations({});
 
-      expect(lateOperations[0]).toBeInstanceOf(
-        LateProductionJobOperationResDto,
-      );
       expect({ ...lateOperations[0] }).toEqual({
         orderCode: 'SO-1',
         jobCode: '26-LSX00001-001',
@@ -153,7 +146,6 @@ describe('ProductionJobsSummaryService', () => {
 
       const stats = await service.getOperationTypeStats({});
 
-      expect(stats[0]).toBeInstanceOf(ProductionJobOperationTypeStatResDto);
       expect({ ...stats[0] }).toEqual({ type: 'OUTSOURCE', operationCount: 3 });
     });
 

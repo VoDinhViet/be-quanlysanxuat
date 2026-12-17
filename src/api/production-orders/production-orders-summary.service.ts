@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
@@ -17,8 +16,15 @@ import {
 } from '../../database/schemas/index.js';
 import type { GetOpenProductionOrdersReq } from './schemas/get-open-production-orders.req.schema.js';
 import type { GetProductionOrderStatusStatsReq } from './schemas/get-production-order-status-stats.req.schema.js';
-import { OpenProductionOrderResDto } from './dto/open-production-order.res.dto.js';
-import { ProductionOrderStatusStatResDto } from './dto/production-order-status-stat.res.dto.js';
+import { z } from 'zod';
+import {
+  openProductionOrderResSchema,
+  type OpenProductionOrderRes,
+} from './schemas/open-production-order.res.schema.js';
+import {
+  productionOrderStatusStatResSchema,
+  type ProductionOrderStatusStatRes,
+} from './schemas/production-order-status-stat.res.schema.js';
 
 @Injectable()
 export class ProductionOrdersSummaryService {
@@ -26,7 +32,7 @@ export class ProductionOrdersSummaryService {
 
   async getOpenProductionOrders(
     query: GetOpenProductionOrdersReq,
-  ): Promise<OpenProductionOrderResDto[]> {
+  ): Promise<OpenProductionOrderRes[]> {
     const openProductionOrders = await this.db
       .select({
         id: productionOrders.id,
@@ -45,14 +51,12 @@ export class ProductionOrdersSummaryService {
       .orderBy(asc(productionOrders.code))
       .limit(limitOf(query));
 
-    return plainToInstance(OpenProductionOrderResDto, openProductionOrders, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(openProductionOrderResSchema).parse(openProductionOrders);
   }
 
   async getProductionOrderStatusStats(
     query: GetProductionOrderStatusStatsReq,
-  ): Promise<ProductionOrderStatusStatResDto[]> {
+  ): Promise<ProductionOrderStatusStatRes[]> {
     const statusCounts = await this.db
       .select({
         status: asText(productionOrders.status),
@@ -70,8 +74,6 @@ export class ProductionOrdersSummaryService {
       .groupBy(productionOrders.status)
       .orderBy(desc(sql`count(*)`), asc(productionOrders.status));
 
-    return plainToInstance(ProductionOrderStatusStatResDto, statusCounts, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(productionOrderStatusStatResSchema).parse(statusCounts);
   }
 }

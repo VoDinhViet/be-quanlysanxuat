@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import {
   and,
@@ -72,14 +71,6 @@ import type { GetProductionJobLogsReq } from './schemas/get-production-job-logs.
 import type { GetProductionJobNotesReq } from './schemas/get-production-job-notes.req.schema.js';
 import type { GetProductionJobStatsReq } from './schemas/get-production-job-stats.req.schema.js';
 import type { GetProductionJobsReq } from './schemas/get-production-jobs.req.schema.js';
-import { ProductionJobBomItemResDto } from './dto/production-job-bom-operation.res.dto.js';
-import { ProductionJobPlanOperationResDto } from './dto/production-job-plan-operation.res.dto.js';
-import { ProductionJobDetailResDto } from './dto/production-job-detail.res.dto.js';
-import { ProductionJobIssueResDto } from './dto/production-job-issue.res.dto.js';
-import { ProductionJobLogResDto } from './dto/production-job-log.res.dto.js';
-import { ProductionJobNoteResDto } from './dto/production-job-note.res.dto.js';
-import { ProductionJobStatsResDto } from './dto/production-job-stats.res.dto.js';
-import { ProductionJobResDto } from './dto/production-job.res.dto.js';
 import type { UpdateProductionJobOperationDueDateReq } from './schemas/update-production-job-operation-due-date.req.schema.js';
 import type { UpdateProductionJobOperationsPlanReq } from './schemas/update-production-job-operations-plan.req.schema.js';
 import {
@@ -92,6 +83,39 @@ import {
   createJobSnapshot,
   type ReworkSnapshotOptions,
 } from './production-job-snapshot.query.js';
+import { z } from 'zod';
+import {
+  productionJobBomItemResSchema,
+  type ProductionJobBomItemRes,
+} from './schemas/production-job-bom-operation.res.schema.js';
+import {
+  productionJobDetailResSchema,
+  type ProductionJobDetailRes,
+} from './schemas/production-job-detail.res.schema.js';
+import {
+  productionJobIssueResSchema,
+  type ProductionJobIssueRes,
+} from './schemas/production-job-issue.res.schema.js';
+import {
+  productionJobLogResSchema,
+  type ProductionJobLogRes,
+} from './schemas/production-job-log.res.schema.js';
+import {
+  productionJobNoteResSchema,
+  type ProductionJobNoteRes,
+} from './schemas/production-job-note.res.schema.js';
+import {
+  productionJobPlanOperationResSchema,
+  type ProductionJobPlanOperationRes,
+} from './schemas/production-job-plan-operation.res.schema.js';
+import {
+  productionJobStatsResSchema,
+  type ProductionJobStatsRes,
+} from './schemas/production-job-stats.res.schema.js';
+import {
+  productionJobResSchema,
+  type ProductionJobRes,
+} from './schemas/production-job.res.schema.js';
 
 const NCR_ACTION_PLAN_LABELS: Record<ProductionOrderNcrAction, string> = {
   [ProductionOrderNcrAction.REWORK]: 'sửa chữa',
@@ -182,7 +206,7 @@ export class ProductionJobsService {
   /** `.select()` thủ công vì `q` lọc trên bảng join (`productionOrders`/`orders`/`items`). */
   async getProductionJobs(
     query: GetProductionJobsReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobRes>> {
     const where = and(
       this.buildProductionJobFilter(query),
       query.statuses?.length
@@ -238,9 +262,7 @@ export class ProductionJobsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionJobResDto, rows, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(productionJobResSchema).parse(rows),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -249,7 +271,7 @@ export class ProductionJobsService {
    * danh sách khi lọc theo trạng thái đó. */
   async getProductionJobStats(
     query: GetProductionJobStatsReq,
-  ): Promise<ProductionJobStatsResDto> {
+  ): Promise<ProductionJobStatsRes> {
     const countByStatus = (status: ProductionJobStatus) =>
       count(sql`case when ${productionJobs.status} = ${status} then 1 end`);
 
@@ -271,22 +293,18 @@ export class ProductionJobsService {
       .innerJoin(items, eq(items.id, productionJobs.itemId))
       .where(this.buildProductionJobFilter(query));
 
-    return plainToInstance(ProductionJobStatsResDto, jobStats, {
-      excludeExtraneousValues: true,
-    });
+    return productionJobStatsResSchema.parse(jobStats);
   }
 
-  async getProductionJob(jobId: string): Promise<ProductionJobDetailResDto> {
-    return plainToInstance(
-      ProductionJobDetailResDto,
+  async getProductionJob(jobId: string): Promise<ProductionJobDetailRes> {
+    return productionJobDetailResSchema.parse(
       await this.getProductionJobRecord(jobId),
-      { excludeExtraneousValues: true },
     );
   }
 
-  /** Bản ghi thô của chi tiết Job, chưa qua DTO. Lớp nào mở rộng `ProductionJobDetailResDto` phải
-   * build từ bản ghi này: `plainToInstance` lần hai trên `FileRes` đã build làm `url` thành null
-   * (`FileUrlField` chỉ đọc `storageKey`). */
+  /** Bản ghi thô của chi tiết Job, chưa qua schema. Schema nào mở rộng `productionJobDetailResSchema`
+   * phải parse từ bản ghi này: `fileResSchema` đọc `storageKey`, mà `FileRes` đã parse không còn
+   * `storageKey` nên parse lần hai làm hỏng `url`. */
   async getProductionJobRecord(jobId: string) {
     const [job] = await this.db
       .select({
@@ -358,7 +376,7 @@ export class ProductionJobsService {
   async getProductionJobBom(
     jobId: string,
     query: GetProductionJobBomReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobIssueResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobIssueRes>> {
     await this.ensureJobExists(jobId);
 
     const keyword = query.q ? containsPattern(query.q) : undefined;
@@ -442,9 +460,7 @@ export class ProductionJobsService {
     }));
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionJobIssueResDto, lines, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(productionJobIssueResSchema).parse(lines),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -458,7 +474,7 @@ export class ProductionJobsService {
   async getProductionJobOperations(
     jobId: string,
     operationId?: string,
-  ): Promise<ProductionJobBomItemResDto[]> {
+  ): Promise<ProductionJobBomItemRes[]> {
     const job = await this.ensureJobExists(jobId);
 
     const [bomItems, jobOperations, ngAllowance] = await Promise.all([
@@ -548,9 +564,7 @@ export class ProductionJobsService {
       })
       .filter((bomItem) => bomItem.operations.length > 0);
 
-    return plainToInstance(ProductionJobBomItemResDto, groups, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(productionJobBomItemResSchema).parse(groups);
   }
 
   /** Người đóng tay các công đoạn, tra một lần theo id để gắn vào DTO. */
@@ -626,7 +640,7 @@ export class ProductionJobsService {
 
   async getProductionJobPlanOperations(
     jobId: string,
-  ): Promise<ProductionJobPlanOperationResDto[]> {
+  ): Promise<ProductionJobPlanOperationRes[]> {
     await this.ensureJobExists(jobId);
 
     const [bomItems, jobOperations] = await Promise.all([
@@ -715,9 +729,7 @@ export class ProductionJobsService {
         a.sortOrder - b.sortOrder,
     );
 
-    return plainToInstance(ProductionJobPlanOperationResDto, result, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(productionJobPlanOperationResSchema).parse(result);
   }
 
   /** Cập nhật hàng loạt hạn của các công đoạn trong Job — chỉ khi Job `IN_PROGRESS`. */
@@ -781,7 +793,7 @@ export class ProductionJobsService {
   async getProductionJobNotes(
     jobId: string,
     query: GetProductionJobNotesReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobNoteResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobNoteRes>> {
     await this.ensureJobExists(jobId);
 
     const [notes, [{ total }]] = await Promise.all([
@@ -799,9 +811,7 @@ export class ProductionJobsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionJobNoteResDto, notes, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(productionJobNoteResSchema).parse(notes),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -809,7 +819,7 @@ export class ProductionJobsService {
   async getProductionJobLogs(
     jobId: string,
     query: GetProductionJobLogsReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobLogResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobLogRes>> {
     await this.ensureJobExists(jobId);
 
     const [logs, [{ total }]] = await Promise.all([
@@ -827,9 +837,7 @@ export class ProductionJobsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionJobLogResDto, logs, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(productionJobLogResSchema).parse(logs),
       new OffsetPaginationDto(total, query),
     );
   }

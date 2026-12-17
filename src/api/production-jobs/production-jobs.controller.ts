@@ -74,17 +74,6 @@ import {
   getProductionJobsReqSchema,
   type GetProductionJobsReq,
 } from './schemas/get-production-jobs.req.schema.js';
-import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
-import { ProductionJobBomItemResDto } from './dto/production-job-bom-operation.res.dto.js';
-import { ProductionJobPlanOperationResDto } from './dto/production-job-plan-operation.res.dto.js';
-import { ProductionJobDetailResDto } from './dto/production-job-detail.res.dto.js';
-import { ProductionJobIssueResDto } from './dto/production-job-issue.res.dto.js';
-import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto.js';
-import { ProductionJobLogResDto } from './dto/production-job-log.res.dto.js';
-import { ProductionJobNoteResDto } from './dto/production-job-note.res.dto.js';
-import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto.js';
-import { ProductionJobStatsResDto } from './dto/production-job-stats.res.dto.js';
-import { ProductionJobResDto } from './dto/production-job.res.dto.js';
 import {
   updateProductionJobOperationDueDateReqSchema,
   type UpdateProductionJobOperationDueDateReq,
@@ -96,6 +85,17 @@ import {
 import { ProductionJobPdfService } from './production-job-pdf.service.js';
 import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
 import { ProductionJobsService } from './production-jobs.service.js';
+import type { LateProductionJobOperationRes } from './schemas/late-production-job-operation.res.schema.js';
+import type { ProductionJobBomItemRes } from './schemas/production-job-bom-operation.res.schema.js';
+import type { ProductionJobDetailRes } from './schemas/production-job-detail.res.schema.js';
+import type { ProductionJobIssueRes } from './schemas/production-job-issue.res.schema.js';
+import type { ProductionJobItemSummaryRes } from './schemas/production-job-item-summary.res.schema.js';
+import type { ProductionJobLogRes } from './schemas/production-job-log.res.schema.js';
+import type { ProductionJobNoteRes } from './schemas/production-job-note.res.schema.js';
+import type { ProductionJobOperationTypeStatRes } from './schemas/production-job-operation-type-stat.res.schema.js';
+import type { ProductionJobPlanOperationRes } from './schemas/production-job-plan-operation.res.schema.js';
+import type { ProductionJobStatsRes } from './schemas/production-job-stats.res.schema.js';
+import type { ProductionJobRes } from './schemas/production-job.res.schema.js';
 
 @Controller('production-jobs')
 export class ProductionJobsController {
@@ -115,7 +115,7 @@ export class ProductionJobsController {
   })
   getProductionJobs(
     @Query({ schema: getProductionJobsReqSchema }) query: GetProductionJobsReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobRes>> {
     return this.productionJobsService.getProductionJobs(query);
   }
 
@@ -129,7 +129,7 @@ export class ProductionJobsController {
   getProductionJobStats(
     @Query({ schema: getProductionJobStatsReqSchema })
     query: GetProductionJobStatsReq,
-  ): Promise<ProductionJobStatsResDto> {
+  ): Promise<ProductionJobStatsRes> {
     return this.productionJobsService.getProductionJobStats(query);
   }
 
@@ -143,7 +143,7 @@ export class ProductionJobsController {
   getProductionJobItemSummary(
     @Query({ schema: getProductionJobItemSummaryReqSchema })
     query: GetProductionJobItemSummaryReq,
-  ): Promise<ProductionJobItemSummaryResDto[]> {
+  ): Promise<ProductionJobItemSummaryRes[]> {
     return this.productionJobsSummaryService.getItemSummary(query);
   }
 
@@ -156,7 +156,7 @@ export class ProductionJobsController {
   getLateProductionJobOperations(
     @Query({ schema: getLateProductionJobOperationsReqSchema })
     query: GetLateProductionJobOperationsReq,
-  ): Promise<LateProductionJobOperationResDto[]> {
+  ): Promise<LateProductionJobOperationRes[]> {
     return this.productionJobsSummaryService.getLateOperations(query);
   }
 
@@ -168,7 +168,7 @@ export class ProductionJobsController {
   getProductionJobOperationTypeStats(
     @Query({ schema: getProductionJobOperationTypeStatsReqSchema })
     query: GetProductionJobOperationTypeStatsReq,
-  ): Promise<ProductionJobOperationTypeStatResDto[]> {
+  ): Promise<ProductionJobOperationTypeStatRes[]> {
     return this.productionJobsSummaryService.getOperationTypeStats(query);
   }
 
@@ -190,7 +190,7 @@ export class ProductionJobsController {
   @ApiAuth({ summary: 'Get one Job' })
   getProductionJob(
     @UUIDParam('jobId') jobId: string,
-  ): Promise<ProductionJobDetailResDto> {
+  ): Promise<ProductionJobDetailRes> {
     return this.productionJobsService.getProductionJob(jobId);
   }
 
@@ -210,7 +210,7 @@ export class ProductionJobsController {
     @UUIDParam('jobId') jobId: string,
     @Query({ schema: getProductionJobBomReqSchema })
     query: GetProductionJobBomReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobIssueResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobIssueRes>> {
     return this.productionJobsService.getProductionJobBom(jobId, query);
   }
 
@@ -228,7 +228,7 @@ export class ProductionJobsController {
     @Query({ schema: getProductionJobOperationsReqSchema })
     query: GetProductionJobOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<ProductionJobBomItemResDto[]> {
+  ): Promise<ProductionJobBomItemRes[]> {
     // Có `operationId` = đang xem từ màn "Thực hiện sản xuất" → chỉ công đoạn được phân công.
     if (query.operationId) {
       await this.operationAccess.assertCanAccess(payload, query.operationId);
@@ -249,7 +249,7 @@ export class ProductionJobsController {
     @UUIDParam('jobId') jobId: string,
     @Query({ schema: getProductionJobNotesReqSchema })
     query: GetProductionJobNotesReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobNoteResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobNoteRes>> {
     return this.productionJobsService.getProductionJobNotes(jobId, query);
   }
 
@@ -263,7 +263,7 @@ export class ProductionJobsController {
     @UUIDParam('jobId') jobId: string,
     @Query({ schema: getProductionJobLogsReqSchema })
     query: GetProductionJobLogsReq,
-  ): Promise<OffsetPaginatedDto<ProductionJobLogResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionJobLogRes>> {
     return this.productionJobsService.getProductionJobLogs(jobId, query);
   }
 
@@ -374,7 +374,7 @@ export class ProductionJobsController {
   })
   getProductionJobPlanOperations(
     @UUIDParam('jobId') jobId: string,
-  ): Promise<ProductionJobPlanOperationResDto[]> {
+  ): Promise<ProductionJobPlanOperationRes[]> {
     return this.productionJobsService.getProductionJobPlanOperations(jobId);
   }
 

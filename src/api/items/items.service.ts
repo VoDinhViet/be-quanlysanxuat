@@ -739,7 +739,7 @@ export class ItemsService {
   /** "Thành phần vật tư" — báo cáo phái sinh chỉ-đọc, KHÁC `getBom` (cây thật, `quantity` thô so
    * cha trực tiếp): ở đây `requiredQty` là định mức đã nổ cấp (nhân luỹ kế qua chuỗi node cha, seed
    * = 1 tại gốc) và gộp theo `itemId` — cùng tên, cùng khái niệm với
-   * `ProductionJobIssueResDto.requiredQty` (seed = SL Job), xem "Chuẩn nổ cấp BOM" ở
+   * `ProductionJobIssueRes.requiredQty` (seed = SL Job), xem "Chuẩn nổ cấp BOM" ở
    * `docs/CODEMAPS/product-structure.md`. Cây BOM nhỏ nên dựng multiplier + gộp trong bộ nhớ (cùng
    * tiền lệ `copyBomTree`), phân trang cũng áp trên mảng đã gộp — không còn phân trang bằng SQL
    * trên `bom_items`. */

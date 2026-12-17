@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -37,9 +36,19 @@ import {
 import type { GetLateProductionJobOperationsReq } from './schemas/get-late-production-job-operations.req.schema.js';
 import type { GetProductionJobItemSummaryReq } from './schemas/get-production-job-item-summary.req.schema.js';
 import type { GetProductionJobOperationTypeStatsReq } from './schemas/get-production-job-operation-type-stats.req.schema.js';
-import { LateProductionJobOperationResDto } from './dto/late-production-job-operation.res.dto.js';
-import { ProductionJobItemSummaryResDto } from './dto/production-job-item-summary.res.dto.js';
-import { ProductionJobOperationTypeStatResDto } from './dto/production-job-operation-type-stat.res.dto.js';
+import { z } from 'zod';
+import {
+  lateProductionJobOperationResSchema,
+  type LateProductionJobOperationRes,
+} from './schemas/late-production-job-operation.res.schema.js';
+import {
+  productionJobItemSummaryResSchema,
+  type ProductionJobItemSummaryRes,
+} from './schemas/production-job-item-summary.res.schema.js';
+import {
+  productionJobOperationTypeStatResSchema,
+  type ProductionJobOperationTypeStatRes,
+} from './schemas/production-job-operation-type-stat.res.schema.js';
 
 const DEFAULT_ITEM_SUMMARY_STATUS = ProductionJobStatus.COMPLETED;
 const INACTIVE_ORDER_STATUSES = [OrderStatus.CANCELLED, OrderStatus.REJECTED];
@@ -50,7 +59,7 @@ export class ProductionJobsSummaryService {
 
   async getItemSummary(
     query: GetProductionJobItemSummaryReq,
-  ): Promise<ProductionJobItemSummaryResDto[]> {
+  ): Promise<ProductionJobItemSummaryRes[]> {
     const jobCountByItem = await this.db
       .select({
         itemId: items.id,
@@ -73,14 +82,12 @@ export class ProductionJobsSummaryService {
       .orderBy(desc(sql`count(*)`), asc(items.code))
       .limit(limitOf(query));
 
-    return plainToInstance(ProductionJobItemSummaryResDto, jobCountByItem, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(productionJobItemSummaryResSchema).parse(jobCountByItem);
   }
 
   async getLateOperations(
     query: GetLateProductionJobOperationsReq,
-  ): Promise<LateProductionJobOperationResDto[]> {
+  ): Promise<LateProductionJobOperationRes[]> {
     const lateOperations = await this.db
       .select({
         orderCode: orders.code,
@@ -105,14 +112,12 @@ export class ProductionJobsSummaryService {
       .orderBy(asc(productionJobOperations.dueDate), asc(productionJobs.code))
       .limit(limitOf(query));
 
-    return plainToInstance(LateProductionJobOperationResDto, lateOperations, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(lateProductionJobOperationResSchema).parse(lateOperations);
   }
 
   async getOperationTypeStats(
     query: GetProductionJobOperationTypeStatsReq,
-  ): Promise<ProductionJobOperationTypeStatResDto[]> {
+  ): Promise<ProductionJobOperationTypeStatRes[]> {
     const operationCountByType = await this.db
       .select({
         type: asText(productionJobOperations.type),
@@ -127,11 +132,9 @@ export class ProductionJobsSummaryService {
       .groupBy(productionJobOperations.type)
       .orderBy(desc(sql`count(*)`), asc(productionJobOperations.type));
 
-    return plainToInstance(
-      ProductionJobOperationTypeStatResDto,
-      operationCountByType,
-      { excludeExtraneousValues: true },
-    );
+    return z
+      .array(productionJobOperationTypeStatResSchema)
+      .parse(operationCountByType);
   }
 
   private lateOperationConditions(

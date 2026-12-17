@@ -15,6 +15,8 @@ import {
   productionOrderLogs,
   productionOrders,
   ProductionOrderStatus,
+  PartnerStatus,
+  ProductionOrderSourceType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
@@ -46,13 +48,44 @@ const headerOf = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+// Dòng đơn hàng và khách đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const storedPartner = {
+  id: 'partner-id',
+  code: 'KH01',
+  name: 'Khách A',
+  taxCode: null,
+  phoneNumber: null,
+  email: null,
+  address: null,
+  note: null,
+  status: PartnerStatus.ACTIVE,
+  createdAt: new Date('2026-11-01'),
+  updatedAt: new Date('2026-11-01'),
+};
+
+const storedOrder = {
+  id: orderId,
+  code: 'SO-1',
+  partner: storedPartner,
+  orderDate: new Date('2026-11-30'),
+  dueDate: null,
+  buyerPoNo: null,
+  note: null,
+};
+
 const storedDetail = {
   id: productionOrderId,
   code: 'LSX0005',
   status: ProductionOrderStatus.APPROVED,
   note: null,
   ncr: null,
-  order: { id: orderId, code: 'SO-1' },
+  order: storedOrder,
+  sourceType: ProductionOrderSourceType.ORDER,
+  ncrId: null,
+  approvedAt: null,
+  signedFile: null,
+  allowedNgPercent: null,
+  allowedNgQuantity: null,
   items: [],
 };
 

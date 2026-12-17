@@ -35,11 +35,6 @@ import {
   getProductionOrdersReqSchema,
   type GetProductionOrdersReq,
 } from './schemas/get-production-orders.req.schema.js';
-import { OpenProductionOrderResDto } from './dto/open-production-order.res.dto.js';
-import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto.js';
-import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
-import { ProductionOrderStatusStatResDto } from './dto/production-order-status-stat.res.dto.js';
-import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
 import {
   updateProductionOrderNgAllowanceReqSchema,
   type UpdateProductionOrderNgAllowanceReq,
@@ -58,6 +53,11 @@ import {
 } from './schemas/update-production-order.req.schema.js';
 import { ProductionOrdersSummaryService } from './production-orders-summary.service.js';
 import { ProductionOrdersService } from './production-orders.service.js';
+import type { OpenProductionOrderRes } from './schemas/open-production-order.res.schema.js';
+import type { ProductionOrderDetailRes } from './schemas/production-order-detail.res.schema.js';
+import type { ProductionOrderLogRes } from './schemas/production-order-log.res.schema.js';
+import type { ProductionOrderStatusStatRes } from './schemas/production-order-status-stat.res.schema.js';
+import type { ProductionOrderRes } from './schemas/production-order.res.schema.js';
 
 @Controller('production-orders')
 export class ProductionOrdersController {
@@ -72,7 +72,7 @@ export class ProductionOrdersController {
   getProductionOrders(
     @Query({ schema: getProductionOrdersReqSchema })
     query: GetProductionOrdersReq,
-  ): Promise<OffsetPaginatedDto<ProductionOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionOrderRes>> {
     return this.productionOrdersService.getProductionOrders(query);
   }
 
@@ -100,7 +100,7 @@ export class ProductionOrdersController {
   getOpenProductionOrders(
     @Query({ schema: getOpenProductionOrdersReqSchema })
     query: GetOpenProductionOrdersReq,
-  ): Promise<OpenProductionOrderResDto[]> {
+  ): Promise<OpenProductionOrderRes[]> {
     return this.productionOrdersSummaryService.getOpenProductionOrders(query);
   }
 
@@ -113,7 +113,7 @@ export class ProductionOrdersController {
   getProductionOrderStatusStats(
     @Query({ schema: getProductionOrderStatusStatsReqSchema })
     query: GetProductionOrderStatusStatsReq,
-  ): Promise<ProductionOrderStatusStatResDto[]> {
+  ): Promise<ProductionOrderStatusStatRes[]> {
     return this.productionOrdersSummaryService.getProductionOrderStatusStats(
       query,
     );
@@ -126,7 +126,7 @@ export class ProductionOrdersController {
   })
   getProductionOrdersById(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     return this.productionOrdersService.getProductionOrdersById(
       productionOrdersId,
     );
@@ -143,7 +143,7 @@ export class ProductionOrdersController {
     @Body({ schema: updateProductionOrderReqSchema })
     body: UpdateProductionOrderReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     return this.productionOrdersService.updateProductionOrder(
       productionOrdersId,
       body,
@@ -200,7 +200,7 @@ export class ProductionOrdersController {
     @Body({ schema: updateProductionOrderSignedFileReqSchema })
     body: UpdateProductionOrderSignedFileReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     return this.productionOrdersService.updateProductionOrderSignedFile(
       productionOrdersId,
       body,
@@ -217,7 +217,7 @@ export class ProductionOrdersController {
     @UUIDParam('productionOrdersId') productionOrdersId: string,
     @Query({ schema: getProductionOrderLogsReqSchema })
     query: GetProductionOrderLogsReq,
-  ): Promise<OffsetPaginatedDto<ProductionOrderLogResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionOrderLogRes>> {
     return this.productionOrdersService.getProductionOrderLogs(
       productionOrdersId,
       query,
@@ -232,7 +232,7 @@ export class ProductionOrdersController {
   approveProductionOrder(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     return this.productionOrdersService.approveProductionOrder(
       productionOrdersId,
       payload.userId,

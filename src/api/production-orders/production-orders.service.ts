@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   count,
@@ -48,15 +47,25 @@ import { ProductionJobsService } from '../production-jobs/production-jobs.servic
 import type { ExportProductionOrdersReq } from './schemas/export-production-orders.req.schema.js';
 import type { GetProductionOrderLogsReq } from './schemas/get-production-order-logs.req.schema.js';
 import type { GetProductionOrdersReq } from './schemas/get-production-orders.req.schema.js';
-import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto.js';
-import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
-import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
 import type { UpdateProductionOrderNgAllowanceReq } from './schemas/update-production-order-ng-allowance.req.schema.js';
 import type { UpdateProductionOrderNoteReq } from './schemas/update-production-order-note.req.schema.js';
 import type { UpdateProductionOrderReq } from './schemas/update-production-order.req.schema.js';
 import type { UpdateProductionOrderSignedFileReq } from './schemas/update-production-order-signed-file.req.schema.js';
 import { FilesService } from '../files/files.service.js';
 import { PRODUCTION_ORDER_EXPORT_COLUMNS } from './production-orders.export.js';
+import { z } from 'zod';
+import {
+  productionOrderDetailResSchema,
+  type ProductionOrderDetailRes,
+} from './schemas/production-order-detail.res.schema.js';
+import {
+  productionOrderLogResSchema,
+  type ProductionOrderLogRes,
+} from './schemas/production-order-log.res.schema.js';
+import {
+  productionOrderResSchema,
+  type ProductionOrderRes,
+} from './schemas/production-order.res.schema.js';
 
 interface PlanItem {
   orderItemId: string;
@@ -85,7 +94,7 @@ export class ProductionOrdersService {
 
   async getProductionOrders(
     query: GetProductionOrdersReq,
-  ): Promise<OffsetPaginatedDto<ProductionOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionOrderRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     // Base table là `production_orders`: mọi LSX đều có `orderId`, nên inner join `orders` không bỏ
     // sót dòng nào. Một đơn có thể hiện nhiều dòng (LSX thường + LSX phụ NCR).
@@ -131,13 +140,11 @@ export class ProductionOrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(
-        ProductionOrderResDto,
+      z.array(productionOrderResSchema).parse(
         entities.map(({ order, partner, ...productionOrder }) => ({
           ...productionOrder,
           order: { ...order, partner },
         })),
-        { excludeExtraneousValues: true },
       ),
       new OffsetPaginationDto(total, query),
     );
@@ -201,7 +208,7 @@ export class ProductionOrdersService {
    * không tính lại live qua `InventoryService`. */
   async getProductionOrdersById(
     productionOrdersId: string,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
       where: { id: productionOrdersId },
       with: {
@@ -225,19 +232,15 @@ export class ProductionOrdersService {
       throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(
-      ProductionOrderDetailResDto,
-      {
-        ...productionOrder,
-        ncrCode: productionOrder.ncr?.code ?? null,
-        productionOrderNote: productionOrder.note,
-        items: productionOrder.items.map((item) => ({
-          ...item,
-          revision: item.item?.revision,
-        })),
-      },
-      { excludeExtraneousValues: true },
-    );
+    return productionOrderDetailResSchema.parse({
+      ...productionOrder,
+      ncrCode: productionOrder.ncr?.code ?? null,
+      productionOrderNote: productionOrder.note,
+      items: productionOrder.items.map((item) => ({
+        ...item,
+        revision: item.item?.revision,
+      })),
+    });
   }
 
   /** Sửa tay số lượng sản xuất từng dòng, chỉ khi LSX còn `PENDING` (`E084`).
@@ -250,7 +253,7 @@ export class ProductionOrdersService {
     productionOrdersId: string,
     body: UpdateProductionOrderReq,
     userId: string,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
       columns: { id: true, status: true },
       where: { id: productionOrdersId },
@@ -353,7 +356,7 @@ export class ProductionOrdersService {
   async approveProductionOrder(
     productionOrdersId: string,
     userId: string,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     const [productionOrder] = await this.db
       .select({
         id: productionOrders.id,
@@ -580,7 +583,7 @@ export class ProductionOrdersService {
   async getProductionOrderLogs(
     productionOrdersId: string,
     query: GetProductionOrderLogsReq,
-  ): Promise<OffsetPaginatedDto<ProductionOrderLogResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionOrderLogRes>> {
     const exists = await this.db.query.productionOrders.findFirst({
       columns: { id: true },
       where: { id: productionOrdersId },
@@ -604,9 +607,7 @@ export class ProductionOrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProductionOrderLogResDto, logs, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(productionOrderLogResSchema).parse(logs),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -616,7 +617,7 @@ export class ProductionOrdersService {
     productionOrdersId: string,
     body: UpdateProductionOrderSignedFileReq,
     userId: string,
-  ): Promise<ProductionOrderDetailResDto> {
+  ): Promise<ProductionOrderDetailRes> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
       columns: { id: true, code: true },
       where: { id: productionOrdersId },
