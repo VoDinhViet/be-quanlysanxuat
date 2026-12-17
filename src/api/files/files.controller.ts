@@ -19,9 +19,6 @@ import { ApiAuth, ApiPublic } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Public } from '../../decorators/public.decorator.js';
 import { multerOptions } from './multer.config.js';
-import { FileResDto } from './dto/file.res.dto.js';
-import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
-import { UploadTicketResDto } from './dto/upload-ticket.res.dto.js';
 import { FilesService } from './files.service.js';
 import {
   draftFilesReqSchema,
@@ -32,6 +29,9 @@ import {
   type UploadFileReq,
 } from './schemas/upload-file.req.schema.js';
 import { UploadTicketGuard } from './upload-ticket.guard.js';
+import type { FileRes } from './schemas/file.res.schema.js';
+import type { HoldDraftFilesRes } from './schemas/hold-draft-files.res.schema.js';
+import type { UploadTicketRes } from './schemas/upload-ticket.res.schema.js';
 
 @Controller('files')
 export class FilesController {
@@ -46,7 +46,7 @@ export class FilesController {
   createUploadTicket(
     @Body({ schema: uploadFileReqSchema }) body: UploadFileReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<UploadTicketResDto> {
+  ): Promise<UploadTicketRes> {
     return this.filesService.createUploadTicket(body.type, payload);
   }
 
@@ -64,7 +64,7 @@ export class FilesController {
     @UploadedFile() file: StoredUpload | undefined,
     @Query({ schema: uploadFileReqSchema }) query: UploadFileReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<FileResDto> {
+  ): Promise<FileRes> {
     return this.filesService.upload(file, {
       type: query.type,
       uploadedBy: payload.userId,
@@ -80,7 +80,7 @@ export class FilesController {
   holdDraftFiles(
     @Body({ schema: draftFilesReqSchema }) body: DraftFilesReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<HoldDraftFilesResDto> {
+  ): Promise<HoldDraftFilesRes> {
     return this.filesService.holdDraftFiles(body.fileIds, payload.userId);
   }
 
@@ -99,7 +99,7 @@ export class FilesController {
 
   @Get(':fileId')
   @ApiAuth({ summary: 'Get file metadata' })
-  getFile(@UUIDParam('fileId') fileId: string): Promise<FileResDto> {
+  getFile(@UUIDParam('fileId') fileId: string): Promise<FileRes> {
     return this.filesService.getFileById(fileId);
   }
 

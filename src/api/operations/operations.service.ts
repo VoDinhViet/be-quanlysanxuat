@@ -36,7 +36,6 @@ import {
   UserStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { PageUserResDto } from '../users/dto/page-user.res.dto.js';
 import type { CreateOperationReq } from './schemas/create-operation.req.schema.js';
 import type { GetOperationAssignmentsReq } from './schemas/get-operation-assignments.req.schema.js';
 import type { GetOperationOptionsReq } from './schemas/get-operation-options.req.schema.js';
@@ -45,6 +44,11 @@ import { OperationRefResDto } from './dto/operation-ref.res.dto.js';
 import { OperationResDto } from './dto/operation.res.dto.js';
 import type { UpdateOperationAssignmentsReq } from './schemas/update-operation-assignments.req.schema.js';
 import type { UpdateOperationReq } from './schemas/update-operation.req.schema.js';
+import { z } from 'zod';
+import {
+  pageUserResSchema,
+  type PageUserRes,
+} from '../users/schemas/page-user.res.schema.js';
 
 @Injectable()
 export class OperationsService {
@@ -128,7 +132,7 @@ export class OperationsService {
   async getOperationAssignments(
     operationId: string,
     query: GetOperationAssignmentsReq,
-  ): Promise<OffsetPaginatedDto<PageUserResDto>> {
+  ): Promise<OffsetPaginatedDto<PageUserRes>> {
     await this.ensureOperationExists(operationId);
 
     const keyword = query.q ? containsPattern(query.q) : undefined;
@@ -177,9 +181,7 @@ export class OperationsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageUserResDto, assignedUsers, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageUserResSchema).parse(assignedUsers),
       new OffsetPaginationDto(total, query),
     );
   }

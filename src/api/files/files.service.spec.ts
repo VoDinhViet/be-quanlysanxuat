@@ -13,7 +13,6 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import { FileKind, UploadType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
-import { FileResDto } from './dto/file.res.dto.js';
 import { FilesService } from './files.service.js';
 import { uploadPolicies } from './upload-policy.js';
 
@@ -460,7 +459,6 @@ describe('FilesService', () => {
     it('returns only the public fields of the file', async () => {
       const created = await upload(storedUpload());
 
-      expect(created).toBeInstanceOf(FileResDto);
       expect(Object.keys(created).sort()).toEqual(
         [
           'createdAt',

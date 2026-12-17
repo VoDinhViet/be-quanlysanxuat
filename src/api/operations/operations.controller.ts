@@ -15,7 +15,6 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { PageUserResDto } from '../users/dto/page-user.res.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   createOperationReqSchema,
@@ -44,6 +43,7 @@ import {
   type UpdateOperationReq,
 } from './schemas/update-operation.req.schema.js';
 import { OperationsService } from './operations.service.js';
+import type { PageUserRes } from '../users/schemas/page-user.res.schema.js';
 
 @Controller('operations')
 export class OperationsController {
@@ -92,7 +92,7 @@ export class OperationsController {
     @UUIDParam('operationId') operationId: string,
     @Query({ schema: getOperationAssignmentsReqSchema })
     query: GetOperationAssignmentsReq,
-  ): Promise<OffsetPaginatedDto<PageUserResDto>> {
+  ): Promise<OffsetPaginatedDto<PageUserRes>> {
     return this.operationsService.getOperationAssignments(operationId, query);
   }
 

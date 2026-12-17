@@ -1,7 +1,6 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { hash } from 'bcryptjs';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   count,
@@ -50,18 +49,31 @@ import { FilesService } from '../files/files.service.js';
 import type { AssignRoleReq } from './schemas/assign-role.req.schema.js';
 import type { CreateCredentialReq } from './schemas/create-credential.req.schema.js';
 import type { CreateUserReq } from './schemas/create-user.req.schema.js';
-import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto.js';
-import { CurrentUserResDto } from './dto/current-user.res.dto.js';
 import type { ExportUsersReq } from './schemas/export-users.req.schema.js';
 import type { GetUsersReq } from './schemas/get-users.req.schema.js';
-import { PageUserResDto } from './dto/page-user.res.dto.js';
 import type { GetUserOptionsReq } from './schemas/get-user-options.req.schema.js';
 import type { UpdateCredentialReq } from './schemas/update-credential.req.schema.js';
 import type { UpdateUserReq } from './schemas/update-user.req.schema.js';
-import { UserRefResDto } from './dto/user-ref.res.dto.js';
-import { UserResDto } from './dto/user.res.dto.js';
 import { USER_EXPORT_COLUMNS } from './users.export.js';
 import { containsPattern, unaccentILike } from '../../common/utils/search.js';
+import { z } from 'zod';
+import {
+  currentPermissionsResSchema,
+  type CurrentPermissionsRes,
+} from './schemas/current-permissions.res.schema.js';
+import {
+  currentUserResSchema,
+  type CurrentUserRes,
+} from './schemas/current-user.res.schema.js';
+import {
+  pageUserResSchema,
+  type PageUserRes,
+} from './schemas/page-user.res.schema.js';
+import {
+  type UserRefRes,
+  userRefResSchema,
+} from './schemas/user-ref.res.schema.js';
+import { type UserRes, userResSchema } from './schemas/user.res.schema.js';
 
 @Injectable()
 export class UsersService {
@@ -75,9 +87,7 @@ export class UsersService {
     private readonly filesService: FilesService,
   ) {}
 
-  async getUsers(
-    query: GetUsersReq,
-  ): Promise<OffsetPaginatedDto<PageUserResDto>> {
+  async getUsers(query: GetUsersReq): Promise<OffsetPaginatedDto<PageUserRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     // `credentials.isProtected` (hiện chỉ tài khoản admin) ẩn khỏi danh sách — cờ riêng trên
     // credential, không suy từ role, nên đổi role của tài khoản không tự ý làm nó hiện/ẩn lại.
@@ -140,9 +150,7 @@ export class UsersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageUserResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageUserResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -212,7 +220,7 @@ export class UsersService {
 
   // Không đòi permission quản lý nhân sự: để các màn khác (vd. "Người phụ trách" trên PO) chọn
   // được đồng nghiệp đang làm việc. `q` tìm theo code hoặc fullName (không phân biệt dấu).
-  async getUserOptions(query: GetUserOptionsReq): Promise<UserRefResDto[]> {
+  async getUserOptions(query: GetUserOptionsReq): Promise<UserRefRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const entities = await this.db.query.users.findMany({
@@ -230,12 +238,10 @@ export class UsersService {
       limit: 100,
     });
 
-    return plainToInstance(UserRefResDto, entities, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(userRefResSchema).parse(entities);
   }
 
-  async getCurrentUser(credentialId: string): Promise<CurrentUserResDto> {
+  async getCurrentUser(credentialId: string): Promise<CurrentUserRes> {
     // `fullName` sống ở `users` (bắt buộc gắn kèm — `innerJoin`), `role` ở `roles`, `avatar` ở
     // `files` (qua `users.avatarFileId`) — chỉ `role`/`avatarFile` còn có thể vắng mặt (left join).
     const [currentUser] = await this.db
@@ -262,9 +268,7 @@ export class UsersService {
       throw new AppException(ErrorCode.E002, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(CurrentUserResDto, currentUser, {
-      excludeExtraneousValues: true,
-    });
+    return currentUserResSchema.parse(currentUser);
   }
 
   /** Split out from `getCurrentUser` — no `credentials`/`users`/`files` join, just the effective
@@ -272,15 +276,11 @@ export class UsersService {
    * profile. */
   async getCurrentPermissions(
     credentialId: string,
-  ): Promise<CurrentPermissionsResDto> {
+  ): Promise<CurrentPermissionsRes> {
     const permissions =
       await this.permissionsService.getPermissionCodes(credentialId);
 
-    return plainToInstance(
-      CurrentPermissionsResDto,
-      { permissions },
-      { excludeExtraneousValues: true },
-    );
+    return currentPermissionsResSchema.parse({ permissions });
   }
 
   /** Ghi `users` trước rồi `credentials` (có `userId` NOT NULL) trong cùng transaction; một user
@@ -602,7 +602,7 @@ export class UsersService {
     });
   }
 
-  async getUser(userId: string): Promise<UserResDto> {
+  async getUser(userId: string): Promise<UserRes> {
     const user = await this.db.query.users.findFirst({
       where: { id: userId },
       with: {
@@ -617,9 +617,7 @@ export class UsersService {
       throw new AppException(ErrorCode.E012, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(UserResDto, user, {
-      excludeExtraneousValues: true,
-    });
+    return userResSchema.parse(user);
   }
 
   /** Bộ phận của một user, đọc trong transaction của nơi gọi (vd

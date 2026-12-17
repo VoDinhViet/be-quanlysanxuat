@@ -3,7 +3,6 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { ConfigService } from '@nestjs/config';
 import type { Cache } from 'cache-manager';
-import { plainToInstance } from 'class-transformer';
 import { createHash, randomBytes } from 'crypto';
 import { StorageDisk, type StoredUpload } from '@nestjs/storage';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
@@ -17,9 +16,6 @@ import { files, FileSelect, UploadType } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { FileResDto } from './dto/file.res.dto.js';
-import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
-import { UploadTicketResDto } from './dto/upload-ticket.res.dto.js';
 import { hasThumbnail, writeThumbnail } from './file-thumbnail.js';
 import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
 import {
@@ -27,6 +23,15 @@ import {
   uploadTicketCacheKey,
   type UploadTicket,
 } from './upload-ticket.guard.js';
+import { fileResSchema, type FileRes } from './schemas/file.res.schema.js';
+import {
+  holdDraftFilesResSchema,
+  type HoldDraftFilesRes,
+} from './schemas/hold-draft-files.res.schema.js';
+import {
+  type UploadTicketRes,
+  uploadTicketResSchema,
+} from './schemas/upload-ticket.res.schema.js';
 
 type UploadOptions = {
   type: UploadType;
@@ -48,7 +53,7 @@ export class FilesService {
   async createUploadTicket(
     type: UploadType,
     { sub, sessionId }: JwtPayloadType,
-  ): Promise<UploadTicketResDto> {
+  ): Promise<UploadTicketRes> {
     const ticket = randomBytes(32).toString('base64url');
     const uploadTicket: UploadTicket = {
       credentialId: sub,
@@ -61,11 +66,10 @@ export class FilesService {
       UPLOAD_TICKET_TTL_MS,
     );
 
-    return plainToInstance(
-      UploadTicketResDto,
-      { ticket, expiresAt: new Date(Date.now() + UPLOAD_TICKET_TTL_MS) },
-      { excludeExtraneousValues: true },
-    );
+    return uploadTicketResSchema.parse({
+      ticket,
+      expiresAt: new Date(Date.now() + UPLOAD_TICKET_TTL_MS),
+    });
   }
 
   /** `type` (`UploadOptions`) đến từ query param của controller, không phải multipart field — vì
@@ -79,7 +83,7 @@ export class FilesService {
   async upload(
     file: StoredUpload | undefined,
     options: UploadOptions,
-  ): Promise<FileResDto> {
+  ): Promise<FileRes> {
     if (!file) {
       throw new AppException(ErrorCode.E016, HttpStatus.BAD_REQUEST);
     }
@@ -141,7 +145,7 @@ export class FilesService {
     }
   }
 
-  async getFileById(fileId: string): Promise<FileResDto> {
+  async getFileById(fileId: string): Promise<FileRes> {
     const file = await this.ensureFileExists(fileId);
     return this.toResDto(file);
   }
@@ -228,7 +232,7 @@ export class FilesService {
   async holdDraftFiles(
     fileIds: string[],
     actorUserId: string,
-  ): Promise<HoldDraftFilesResDto> {
+  ): Promise<HoldDraftFilesRes> {
     const draftTtl = this.configService.getOrThrow('UPLOAD_DRAFT_TTL', {
       infer: true,
     });
@@ -293,12 +297,8 @@ export class FilesService {
   private toHoldResDto(
     expiresAt: Date,
     missingFileIds: string[],
-  ): HoldDraftFilesResDto {
-    return plainToInstance(
-      HoldDraftFilesResDto,
-      { expiresAt, missingFileIds },
-      { excludeExtraneousValues: true },
-    );
+  ): HoldDraftFilesRes {
+    return holdDraftFilesResSchema.parse({ expiresAt, missingFileIds });
   }
 
   private async ensureFileExists(fileId: string) {
@@ -367,7 +367,7 @@ export class FilesService {
     return hash.digest('hex');
   }
 
-  private toResDto(file: FileSelect): FileResDto {
-    return plainToInstance(FileResDto, file, { excludeExtraneousValues: true });
+  private toResDto(file: FileSelect): FileRes {
+    return fileResSchema.parse(file);
   }
 }

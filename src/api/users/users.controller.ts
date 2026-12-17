@@ -15,11 +15,6 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto.js';
-import { CurrentUserResDto } from './dto/current-user.res.dto.js';
-import { PageUserResDto } from './dto/page-user.res.dto.js';
-import { UserRefResDto } from './dto/user-ref.res.dto.js';
-import { UserResDto } from './dto/user.res.dto.js';
 import {
   type AssignRoleReq,
   assignRoleReqSchema,
@@ -45,6 +40,11 @@ import {
   updateUserReqSchema,
 } from './schemas/update-user.req.schema.js';
 import { UsersService } from './users.service.js';
+import type { CurrentPermissionsRes } from './schemas/current-permissions.res.schema.js';
+import type { CurrentUserRes } from './schemas/current-user.res.schema.js';
+import type { PageUserRes } from './schemas/page-user.res.schema.js';
+import type { UserRefRes } from './schemas/user-ref.res.schema.js';
+import type { UserRes } from './schemas/user.res.schema.js';
 
 @Controller('users')
 export class UsersController {
@@ -54,7 +54,7 @@ export class UsersController {
   @ApiAuth({ summary: 'Get my profile' })
   getCurrentUser(
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<CurrentUserResDto> {
+  ): Promise<CurrentUserRes> {
     return this.usersService.getCurrentUser(payload.sub);
   }
 
@@ -64,7 +64,7 @@ export class UsersController {
   @ApiAuth({ summary: 'Get my effective permissions' })
   getCurrentPermissions(
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<CurrentPermissionsResDto> {
+  ): Promise<CurrentPermissionsRes> {
     return this.usersService.getCurrentPermissions(payload.sub);
   }
 
@@ -73,7 +73,7 @@ export class UsersController {
   @ApiAuth({ summary: 'List users' })
   getUsers(
     @Query({ schema: getUsersReqSchema }) query: GetUsersReq,
-  ): Promise<OffsetPaginatedDto<PageUserResDto>> {
+  ): Promise<OffsetPaginatedDto<PageUserRes>> {
     return this.usersService.getUsers(query);
   }
 
@@ -84,7 +84,7 @@ export class UsersController {
   })
   getUserOptions(
     @Query({ schema: getUserOptionsReqSchema }) query: GetUserOptionsReq,
-  ): Promise<UserRefResDto[]> {
+  ): Promise<UserRefRes[]> {
     return this.usersService.getUserOptions(query);
   }
 
@@ -103,7 +103,7 @@ export class UsersController {
   @Get(':userId')
   @Permissions('users:update')
   @ApiAuth({ summary: 'Get user detail' })
-  getUser(@UUIDParam('userId') userId: string): Promise<UserResDto> {
+  getUser(@UUIDParam('userId') userId: string): Promise<UserRes> {
     return this.usersService.getUser(userId);
   }
 
