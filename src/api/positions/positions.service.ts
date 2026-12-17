@@ -4,6 +4,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -11,10 +12,10 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import { departments, positions, users } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { CreatePositionReqDto } from './dto/create-position.req.dto.js';
+import type { CreatePositionReq } from './schemas/create-position.req.schema.js';
 import { PositionResDto } from './dto/position.res.dto.js';
-import { GetPositionsReqDto } from './dto/get-positions.req.dto.js';
-import { UpdatePositionReqDto } from './dto/update-position.req.dto.js';
+import type { GetPositionsReq } from './schemas/get-positions.req.schema.js';
+import type { UpdatePositionReq } from './schemas/update-position.req.schema.js';
 
 @Injectable()
 export class PositionsService {
@@ -31,9 +32,9 @@ export class PositionsService {
   }
 
   async getPositions(
-    reqDto: GetPositionsReqDto,
+    query: GetPositionsReq,
   ): Promise<OffsetPaginatedDto<PositionResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       keyword
         ? or(
@@ -41,8 +42,8 @@ export class PositionsService {
             unaccentILike(positions.name, keyword),
           )
         : undefined,
-      reqDto.departmentId
-        ? eq(positions.departmentId, reqDto.departmentId)
+      query.departmentId
+        ? eq(positions.departmentId, query.departmentId)
         : undefined,
     );
     const orderBy = desc(positions.createdAt);
@@ -62,8 +63,8 @@ export class PositionsService {
         .leftJoin(employeeCounts, eq(employeeCounts.positionId, positions.id))
         .where(where)
         .orderBy(orderBy)
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db.select({ total: count() }).from(positions).where(where),
     ]);
 
@@ -71,37 +72,37 @@ export class PositionsService {
       plainToInstance(PositionResDto, listedPositions, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
-  async createPosition(reqDto: CreatePositionReqDto): Promise<void> {
-    await this.ensureDepartmentExists(reqDto.departmentId);
-    await this.validatePositionCodeUniqueness(reqDto.code);
+  async createPosition(body: CreatePositionReq): Promise<void> {
+    await this.ensureDepartmentExists(body.departmentId);
+    await this.validatePositionCodeUniqueness(body.code);
 
-    await this.db.insert(positions).values(reqDto);
+    await this.db.insert(positions).values(body);
   }
 
   async updatePosition(
     positionId: string,
-    reqDto: UpdatePositionReqDto,
+    body: UpdatePositionReq,
   ): Promise<void> {
     const position = await this.ensurePositionExists(positionId);
 
-    if (reqDto.departmentId) {
-      await this.ensureDepartmentExists(reqDto.departmentId);
+    if (body.departmentId) {
+      await this.ensureDepartmentExists(body.departmentId);
 
-      if (reqDto.departmentId !== position.departmentId) {
+      if (body.departmentId !== position.departmentId) {
         await this.ensureDepartmentChangeAllowed(positionId);
       }
     }
-    if (reqDto.code) {
-      await this.validatePositionCodeUniqueness(reqDto.code, positionId);
+    if (body.code) {
+      await this.validatePositionCodeUniqueness(body.code, positionId);
     }
 
     await this.db
       .update(positions)
-      .set(reqDto)
+      .set(body)
       .where(eq(positions.id, positionId));
   }
 

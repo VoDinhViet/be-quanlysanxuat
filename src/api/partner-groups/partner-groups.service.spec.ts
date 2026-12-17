@@ -7,11 +7,18 @@ import {
   chainableMock,
   QueryMockArgs,
 } from '../../test-utils/chainable-mock.js';
-import { PageOptionsDto } from '../../common/dto/offset-pagination/page-options.dto.js';
+import type { GetPartnerGroupsReq } from './schemas/get-partner-groups.req.schema.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { PartnerGroupsService } from './partner-groups.service.js';
 
-const pageOptions = (overrides: Partial<PageOptionsDto> = {}) =>
-  Object.assign(new PageOptionsDto(), overrides);
+const pageOptions = (
+  overrides: Partial<GetPartnerGroupsReq> = {},
+): GetPartnerGroupsReq => ({
+  limit: 10,
+  page: 1,
+  order: OrderBy.ASC,
+  ...overrides,
+});
 
 describe('PartnerGroupsService', () => {
   let service: PartnerGroupsService;

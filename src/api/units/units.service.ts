@@ -16,17 +16,17 @@ import {
   units,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { CreateUnitReqDto } from './dto/create-unit.req.dto.js';
-import { GetUnitsReqDto } from './dto/get-units.req.dto.js';
+import type { CreateUnitReq } from './schemas/create-unit.req.schema.js';
+import type { GetUnitsReq } from './schemas/get-units.req.schema.js';
 import { UnitResDto } from './dto/unit.res.dto.js';
-import { UpdateUnitReqDto } from './dto/update-unit.req.dto.js';
+import type { UpdateUnitReq } from './schemas/update-unit.req.schema.js';
 
 @Injectable()
 export class UnitsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async getUnits(reqDto: GetUnitsReqDto): Promise<UnitResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async getUnits(query: GetUnitsReq): Promise<UnitResDto[]> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const foundUnits = await this.db.query.units.findMany({
       where: {
@@ -37,8 +37,8 @@ export class UnitsService {
                 unaccentILike(table.name, keyword),
               ) ?? EmptyFilter)
             : EmptyFilter,
-        type: reqDto.type || EmptyFilter,
-        status: reqDto.status || EmptyFilter,
+        type: query.type || EmptyFilter,
+        status: query.status || EmptyFilter,
       },
       // Sắp theo tên vì danh sách này đổ thẳng vào dropdown.
       orderBy: { name: 'asc' },
@@ -63,11 +63,11 @@ export class UnitsService {
     });
   }
 
-  async createUnit(reqDto: CreateUnitReqDto): Promise<void> {
-    await this.validateCodeUniqueness(reqDto.code);
+  async createUnit(body: CreateUnitReq): Promise<void> {
+    await this.validateCodeUniqueness(body.code);
 
     try {
-      await this.db.insert(units).values(reqDto);
+      await this.db.insert(units).values(body);
     } catch (error) {
       // Bắt xung đột unique code nếu có race condition
       if (extractPostgresError(error)?.code === '23505') {
@@ -77,17 +77,17 @@ export class UnitsService {
     }
   }
 
-  async updateUnit(unitId: string, reqDto: UpdateUnitReqDto): Promise<void> {
+  async updateUnit(unitId: string, body: UpdateUnitReq): Promise<void> {
     await this.ensureUnitExists(unitId);
 
-    if (reqDto.code) {
-      await this.validateCodeUniqueness(reqDto.code, unitId);
+    if (body.code) {
+      await this.validateCodeUniqueness(body.code, unitId);
     }
 
     // `updated_at` được bump bởi `$onUpdate` của cột.
-    if (hasFields(reqDto)) {
+    if (hasFields(body)) {
       try {
-        await this.db.update(units).set(reqDto).where(eq(units.id, unitId));
+        await this.db.update(units).set(body).where(eq(units.id, unitId));
       } catch (error) {
         // Race giữa `validateCodeUniqueness` và `UPDATE`: unique constraint là chốt chặn cuối.
         if (extractPostgresError(error)?.code === '23505') {

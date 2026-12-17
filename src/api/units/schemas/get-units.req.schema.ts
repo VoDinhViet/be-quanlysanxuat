@@ -1,18 +1,16 @@
+import { z } from 'zod';
+
 import { UnitStatus, UnitType } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class GetUnitsReqDto {
-  @StringFieldOptional({
-    description: 'Search on code or name (accent-insensitive)',
-  })
-  readonly q?: string;
+export const getUnitsReqSchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Search on code or name (accent-insensitive)'),
+  type: z.enum(UnitType).optional().describe('Filter by unit type'),
+  status: z.enum(UnitStatus).optional(),
+});
 
-  @EnumFieldOptional(() => UnitType, { description: 'Filter by unit type' })
-  readonly type?: UnitType;
-
-  @EnumFieldOptional(() => UnitStatus)
-  readonly status?: UnitStatus;
-}
+export type GetUnitsReq = z.infer<typeof getUnitsReqSchema>;

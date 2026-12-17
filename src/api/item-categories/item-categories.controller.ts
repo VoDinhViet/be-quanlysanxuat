@@ -13,10 +13,19 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CreateItemCategoryReqDto } from './dto/create-item-category.req.dto.js';
-import { GetItemCategoriesReqDto } from './dto/get-item-categories.req.dto.js';
+import {
+  createItemCategoryReqSchema,
+  type CreateItemCategoryReq,
+} from './schemas/create-item-category.req.schema.js';
+import {
+  getItemCategoriesReqSchema,
+  type GetItemCategoriesReq,
+} from './schemas/get-item-categories.req.schema.js';
 import { ItemCategoryResDto } from './dto/item-category.res.dto.js';
-import { UpdateItemCategoryReqDto } from './dto/update-item-category.req.dto.js';
+import {
+  updateItemCategoryReqSchema,
+  type UpdateItemCategoryReq,
+} from './schemas/update-item-category.req.schema.js';
 import { ItemCategoriesService } from './item-categories.service.js';
 
 @ApiTags('Item categories')
@@ -31,9 +40,9 @@ export class ItemCategoriesController {
     isArray: true,
   })
   getItemCategories(
-    @Query() reqDto: GetItemCategoriesReqDto,
+    @Query({ schema: getItemCategoriesReqSchema }) query: GetItemCategoriesReq,
   ): Promise<ItemCategoryResDto[]> {
-    return this.itemCategoriesService.getItemCategories(reqDto);
+    return this.itemCategoriesService.getItemCategories(query);
   }
 
   @Get(':itemCategoryId')
@@ -53,8 +62,10 @@ export class ItemCategoriesController {
     summary: 'Create an item category',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  createItemCategory(@Body() reqDto: CreateItemCategoryReqDto): Promise<void> {
-    return this.itemCategoriesService.createItemCategory(reqDto);
+  createItemCategory(
+    @Body({ schema: createItemCategoryReqSchema }) body: CreateItemCategoryReq,
+  ): Promise<void> {
+    return this.itemCategoriesService.createItemCategory(body);
   }
 
   @Patch(':itemCategoryId')
@@ -65,12 +76,9 @@ export class ItemCategoriesController {
   })
   updateItemCategory(
     @UUIDParam('itemCategoryId') itemCategoryId: string,
-    @Body() reqDto: UpdateItemCategoryReqDto,
+    @Body({ schema: updateItemCategoryReqSchema }) body: UpdateItemCategoryReq,
   ): Promise<void> {
-    return this.itemCategoriesService.updateItemCategory(
-      itemCategoryId,
-      reqDto,
-    );
+    return this.itemCategoriesService.updateItemCategory(itemCategoryId, body);
   }
 
   @Delete(':itemCategoryId')

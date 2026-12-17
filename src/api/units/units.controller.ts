@@ -13,10 +13,19 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CreateUnitReqDto } from './dto/create-unit.req.dto.js';
-import { GetUnitsReqDto } from './dto/get-units.req.dto.js';
+import {
+  createUnitReqSchema,
+  type CreateUnitReq,
+} from './schemas/create-unit.req.schema.js';
+import {
+  getUnitsReqSchema,
+  type GetUnitsReq,
+} from './schemas/get-units.req.schema.js';
 import { UnitResDto } from './dto/unit.res.dto.js';
-import { UpdateUnitReqDto } from './dto/update-unit.req.dto.js';
+import {
+  updateUnitReqSchema,
+  type UpdateUnitReq,
+} from './schemas/update-unit.req.schema.js';
 import { UnitsService } from './units.service.js';
 
 @ApiTags('Units')
@@ -30,8 +39,10 @@ export class UnitsController {
     summary: 'List units',
     isArray: true,
   })
-  getUnits(@Query() reqDto: GetUnitsReqDto): Promise<UnitResDto[]> {
-    return this.unitsService.getUnits(reqDto);
+  getUnits(
+    @Query({ schema: getUnitsReqSchema }) query: GetUnitsReq,
+  ): Promise<UnitResDto[]> {
+    return this.unitsService.getUnits(query);
   }
 
   @Get(':unitId')
@@ -49,8 +60,10 @@ export class UnitsController {
     summary: 'Create a unit',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  createUnit(@Body() reqDto: CreateUnitReqDto): Promise<void> {
-    return this.unitsService.createUnit(reqDto);
+  createUnit(
+    @Body({ schema: createUnitReqSchema }) body: CreateUnitReq,
+  ): Promise<void> {
+    return this.unitsService.createUnit(body);
   }
 
   @Patch(':unitId')
@@ -61,9 +74,9 @@ export class UnitsController {
   })
   updateUnit(
     @UUIDParam('unitId') unitId: string,
-    @Body() reqDto: UpdateUnitReqDto,
+    @Body({ schema: updateUnitReqSchema }) body: UpdateUnitReq,
   ): Promise<void> {
-    return this.unitsService.updateUnit(unitId, reqDto);
+    return this.unitsService.updateUnit(unitId, body);
   }
 
   @Delete(':unitId')

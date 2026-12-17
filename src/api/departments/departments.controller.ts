@@ -15,10 +15,19 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import { DepartmentsService } from './departments.service.js';
-import { CreateDepartmentReqDto } from './dto/create-department.req.dto.js';
+import {
+  createDepartmentReqSchema,
+  type CreateDepartmentReq,
+} from './schemas/create-department.req.schema.js';
 import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto.js';
-import { GetDepartmentsReqDto } from './dto/get-departments.req.dto.js';
-import { UpdateDepartmentReqDto } from './dto/update-department.req.dto.js';
+import {
+  getDepartmentsReqSchema,
+  type GetDepartmentsReq,
+} from './schemas/get-departments.req.schema.js';
+import {
+  updateDepartmentReqSchema,
+  type UpdateDepartmentReq,
+} from './schemas/update-department.req.schema.js';
 
 @ApiTags('Departments')
 @Controller('departments')
@@ -32,9 +41,9 @@ export class DepartmentsController {
     isPaginated: true,
   })
   getDepartments(
-    @Query() reqDto: GetDepartmentsReqDto,
+    @Query({ schema: getDepartmentsReqSchema }) query: GetDepartmentsReq,
   ): Promise<OffsetPaginatedDto<DepartmentWithCountsResDto>> {
-    return this.departmentsService.getDepartments(reqDto);
+    return this.departmentsService.getDepartments(query);
   }
 
   @Get(':departmentId')
@@ -54,8 +63,10 @@ export class DepartmentsController {
     summary: 'Create department',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  createDepartment(@Body() reqDto: CreateDepartmentReqDto): Promise<void> {
-    return this.departmentsService.createDepartment(reqDto);
+  createDepartment(
+    @Body({ schema: createDepartmentReqSchema }) body: CreateDepartmentReq,
+  ): Promise<void> {
+    return this.departmentsService.createDepartment(body);
   }
 
   @Patch(':departmentId')
@@ -66,9 +77,9 @@ export class DepartmentsController {
   })
   updateDepartment(
     @UUIDParam('departmentId') departmentId: string,
-    @Body() reqDto: UpdateDepartmentReqDto,
+    @Body({ schema: updateDepartmentReqSchema }) body: UpdateDepartmentReq,
   ): Promise<void> {
-    return this.departmentsService.updateDepartment(departmentId, reqDto);
+    return this.departmentsService.updateDepartment(departmentId, body);
   }
 
   @Delete(':departmentId')

@@ -4,22 +4,23 @@ import { plainToInstance } from 'class-transformer';
 import { count, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import type { Database } from '../../database/database.type.js';
 import { partnerGroups } from '../../database/schemas/index.js';
 import { PartnerGroupResDto } from './dto/partner-group.res.dto.js';
-import { GetPartnerGroupsReqDto } from './dto/get-partner-groups.req.dto.js';
+import type { GetPartnerGroupsReq } from './schemas/get-partner-groups.req.schema.js';
 
 @Injectable()
 export class PartnerGroupsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getPartnerGroups(
-    reqDto: GetPartnerGroupsReqDto,
+    query: GetPartnerGroupsReq,
   ): Promise<OffsetPaginatedDto<PartnerGroupResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof partnerGroups) =>
       keyword
         ? or(
@@ -31,8 +32,8 @@ export class PartnerGroupsService {
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.partnerGroups.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
       }),
       this.db
@@ -45,7 +46,7 @@ export class PartnerGroupsService {
       plainToInstance(PartnerGroupResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 }

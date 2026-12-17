@@ -118,14 +118,14 @@ describe('ItemCategoriesService', () => {
   });
 
   describe('createItemCategory', () => {
-    const reqDto = { code: 'OCVIT', name: 'Ốc vít' };
+    const body = { code: 'OCVIT', name: 'Ốc vít' };
 
     it('inserts the category with the entered code', async () => {
       mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
 
-      await expect(service.createItemCategory(reqDto)).resolves.toBeUndefined();
+      await expect(service.createItemCategory(body)).resolves.toBeUndefined();
 
-      expect(insertedValues).toHaveBeenCalledWith(reqDto);
+      expect(insertedValues).toHaveBeenCalledWith(body);
     });
 
     it('rejects a duplicate code with 409 E324 and does not insert', async () => {
@@ -133,7 +133,7 @@ describe('ItemCategoriesService', () => {
         id: 'other-id',
       });
 
-      await expect(service.createItemCategory(reqDto)).rejects.toMatchObject({
+      await expect(service.createItemCategory(body)).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E324 },
       });
@@ -144,7 +144,7 @@ describe('ItemCategoriesService', () => {
       mockDb.query.itemCategories.findFirst.mockResolvedValue(undefined);
       insertedValues.mockRejectedValue(postgresError('23505'));
 
-      await expect(service.createItemCategory(reqDto)).rejects.toMatchObject({
+      await expect(service.createItemCategory(body)).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E324 },
       });
@@ -155,7 +155,7 @@ describe('ItemCategoriesService', () => {
       const failure = postgresError('08006');
       insertedValues.mockRejectedValue(failure);
 
-      await expect(service.createItemCategory(reqDto)).rejects.toBe(failure);
+      await expect(service.createItemCategory(body)).rejects.toBe(failure);
     });
   });
 

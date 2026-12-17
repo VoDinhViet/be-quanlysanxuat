@@ -8,9 +8,9 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import { itemUnits } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { CreateItemUnitReqDto } from './dto/create-item-unit.req.dto.js';
+import type { CreateItemUnitReq } from './schemas/create-item-unit.req.schema.js';
 import { ItemUnitResDto } from './dto/item-unit.res.dto.js';
-import { UpdateItemUnitReqDto } from './dto/update-item-unit.req.dto.js';
+import type { UpdateItemUnitReq } from './schemas/update-item-unit.req.schema.js';
 
 /** Đơn vị phụ khai báo riêng theo từng item — thuần thông tin tham khảo, không module nào đọc lại để
  * tính toán. */
@@ -34,19 +34,16 @@ export class ItemUnitsService {
     );
   }
 
-  async createItemUnit(
-    itemId: string,
-    reqDto: CreateItemUnitReqDto,
-  ): Promise<void> {
+  async createItemUnit(itemId: string, body: CreateItemUnitReq): Promise<void> {
     const item = await this.ensureItemExists(itemId);
-    await this.ensureUnitExists(reqDto.unitId);
+    await this.ensureUnitExists(body.unitId);
 
-    if (reqDto.unitId === item.unitId) {
+    if (body.unitId === item.unitId) {
       throw new AppException(ErrorCode.E263, HttpStatus.CONFLICT);
     }
 
     try {
-      await this.db.insert(itemUnits).values({ itemId, ...reqDto });
+      await this.db.insert(itemUnits).values({ itemId, ...body });
     } catch (error) {
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E263, HttpStatus.CONFLICT);
@@ -58,14 +55,14 @@ export class ItemUnitsService {
   async updateItemUnit(
     itemId: string,
     unitId: string,
-    reqDto: UpdateItemUnitReqDto,
+    body: UpdateItemUnitReq,
   ): Promise<void> {
     await this.ensureItemExists(itemId);
     await this.ensureItemUnitExists(itemId, unitId);
 
     await this.db
       .update(itemUnits)
-      .set(reqDto)
+      .set(body)
       .where(and(eq(itemUnits.itemId, itemId), eq(itemUnits.unitId, unitId)));
   }
 

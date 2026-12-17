@@ -1,7 +1,9 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { BooleanFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetDepartmentsReqDto extends PageOptionsDto {
-  @BooleanFieldOptional({ description: 'Filter by active status' })
-  isActive?: boolean;
-}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+
+export const getDepartmentsReqSchema = pageOptionsSchema.extend({
+  isActive: z.stringbool().optional().describe('Filter by active status'),
+});
+
+export type GetDepartmentsReq = z.infer<typeof getDepartmentsReqSchema>;

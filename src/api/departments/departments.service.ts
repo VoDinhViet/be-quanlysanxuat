@@ -4,6 +4,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { plainToInstance } from 'class-transformer';
 import { and, count, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -11,10 +12,10 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import { departments, positions, users } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { CreateDepartmentReqDto } from './dto/create-department.req.dto.js';
+import type { CreateDepartmentReq } from './schemas/create-department.req.schema.js';
 import { DepartmentWithCountsResDto } from './dto/department-with-counts.res.dto.js';
-import { GetDepartmentsReqDto } from './dto/get-departments.req.dto.js';
-import { UpdateDepartmentReqDto } from './dto/update-department.req.dto.js';
+import type { GetDepartmentsReq } from './schemas/get-departments.req.schema.js';
+import type { UpdateDepartmentReq } from './schemas/update-department.req.schema.js';
 
 @Injectable()
 export class DepartmentsService {
@@ -64,9 +65,9 @@ export class DepartmentsService {
   }
 
   async getDepartments(
-    reqDto: GetDepartmentsReqDto,
+    query: GetDepartmentsReq,
   ): Promise<OffsetPaginatedDto<DepartmentWithCountsResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       keyword
         ? or(
@@ -74,8 +75,8 @@ export class DepartmentsService {
             unaccentILike(departments.name, keyword),
           )
         : undefined,
-      reqDto.isActive !== undefined
-        ? eq(departments.isActive, reqDto.isActive)
+      query.isActive !== undefined
+        ? eq(departments.isActive, query.isActive)
         : undefined,
     );
 
@@ -83,8 +84,8 @@ export class DepartmentsService {
       this.departmentsWithCounts()
         .where(where)
         .orderBy(desc(departments.createdAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db.select({ total: count() }).from(departments).where(where),
     ]);
 
@@ -92,7 +93,7 @@ export class DepartmentsService {
       plainToInstance(DepartmentWithCountsResDto, listedDepartments, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -112,25 +113,25 @@ export class DepartmentsService {
     });
   }
 
-  async createDepartment(reqDto: CreateDepartmentReqDto): Promise<void> {
-    await this.validateDepartmentCodeUniqueness(reqDto.code);
+  async createDepartment(body: CreateDepartmentReq): Promise<void> {
+    await this.validateDepartmentCodeUniqueness(body.code);
 
-    await this.db.insert(departments).values(reqDto);
+    await this.db.insert(departments).values(body);
   }
 
   async updateDepartment(
     departmentId: string,
-    reqDto: UpdateDepartmentReqDto,
+    body: UpdateDepartmentReq,
   ): Promise<void> {
     await this.ensureDepartmentExists(departmentId);
 
-    if (reqDto.code) {
-      await this.validateDepartmentCodeUniqueness(reqDto.code, departmentId);
+    if (body.code) {
+      await this.validateDepartmentCodeUniqueness(body.code, departmentId);
     }
 
     await this.db
       .update(departments)
-      .set(reqDto)
+      .set(body)
       .where(eq(departments.id, departmentId));
   }
 

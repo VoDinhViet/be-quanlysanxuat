@@ -1,3 +1,7 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import type { z } from 'zod';
 
-export class GetPartnerGroupsReqDto extends PageOptionsDto {}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+
+export const getPartnerGroupsReqSchema = pageOptionsSchema;
+
+export type GetPartnerGroupsReq = z.infer<typeof getPartnerGroupsReqSchema>;

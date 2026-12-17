@@ -3,7 +3,10 @@ import { ApiTags } from '@nestjs/swagger';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
-import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto.js';
+import {
+  getSupplierGroupsReqSchema,
+  type GetSupplierGroupsReq,
+} from './schemas/get-supplier-groups.req.schema.js';
 import { SupplierGroupResDto } from './dto/supplier-group.res.dto.js';
 import { SupplierGroupsService } from './supplier-groups.service.js';
 
@@ -19,8 +22,8 @@ export class SupplierGroupsController {
     isPaginated: true,
   })
   getSupplierGroups(
-    @Query() reqDto: GetSupplierGroupsReqDto,
+    @Query({ schema: getSupplierGroupsReqSchema }) query: GetSupplierGroupsReq,
   ): Promise<OffsetPaginatedDto<SupplierGroupResDto>> {
-    return this.supplierGroupsService.getSupplierGroups(reqDto);
+    return this.supplierGroupsService.getSupplierGroups(query);
   }
 }

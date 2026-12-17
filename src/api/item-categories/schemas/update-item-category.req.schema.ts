@@ -1,20 +1,9 @@
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdateItemCategoryReqDto {
-  @StringFieldOptional({
-    maxLength: 50,
-    trim: true,
-    description: 'Category code',
-  })
-  code?: string;
+export const updateItemCategoryReqSchema = z.object({
+  code: z.string().trim().min(1).max(50).optional().describe('Category code'),
+  name: z.string().trim().min(1).max(255).optional().describe('Category name'),
+  description: z.string().trim().min(1).max(500).nullable().optional(),
+});
 
-  @StringFieldOptional({
-    maxLength: 255,
-    trim: true,
-    description: 'Category name',
-  })
-  name?: string;
-
-  @StringFieldOptional({ maxLength: 500, nullable: true })
-  description?: string | null;
-}
+export type UpdateItemCategoryReq = z.infer<typeof updateItemCategoryReqSchema>;

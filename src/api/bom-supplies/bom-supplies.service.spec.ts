@@ -3,6 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -13,7 +14,7 @@ describe('BomSuppliesService.getBomSupplies', () => {
   let service: BomSuppliesService;
   let mockDb: { select: Mock };
   let bomsService: { ensureParentBomItemExists: Mock };
-  const query = { limit: 2, page: 2, offset: 2 } as never;
+  const query = { limit: 2, page: 2, order: OrderBy.ASC };
 
   beforeEach(async () => {
     mockDb = { select: vi.fn() };

@@ -4,7 +4,10 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { CountriesService } from './countries.service.js';
 import { CountryResDto } from './dto/country.res.dto.js';
-import { GetCountriesReqDto } from './dto/get-countries.req.dto.js';
+import {
+  getCountriesReqSchema,
+  type GetCountriesReq,
+} from './schemas/get-countries.req.schema.js';
 
 @ApiTags('Countries')
 @Controller('countries')
@@ -17,7 +20,9 @@ export class CountriesController {
     summary: 'List countries',
     isArray: true,
   })
-  getCountries(@Query() reqDto: GetCountriesReqDto): Promise<CountryResDto[]> {
-    return this.countriesService.getCountries(reqDto);
+  getCountries(
+    @Query({ schema: getCountriesReqSchema }) query: GetCountriesReq,
+  ): Promise<CountryResDto[]> {
+    return this.countriesService.getCountries(query);
   }
 }

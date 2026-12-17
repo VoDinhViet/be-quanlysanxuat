@@ -7,7 +7,10 @@ import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import { BomSuppliesService } from './bom-supplies.service.js';
 import { BomSupplyResDto } from './dto/bom-supply.res.dto.js';
-import { GetBomSuppliesReqDto } from './dto/get-bom-supplies.req.dto.js';
+import {
+  getBomSuppliesReqSchema,
+  type GetBomSuppliesReq,
+} from './schemas/get-bom-supplies.req.schema.js';
 
 @ApiTags('Boms')
 @Controller('items/:itemId/bom/items/:bomItemId/supplies')
@@ -24,8 +27,8 @@ export class BomSuppliesController {
   getBomSupplies(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
-    @Query() reqDto: GetBomSuppliesReqDto,
+    @Query({ schema: getBomSuppliesReqSchema }) query: GetBomSuppliesReq,
   ): Promise<OffsetPaginatedDto<BomSupplyResDto>> {
-    return this.bomSuppliesService.getBomSupplies(itemId, bomItemId, reqDto);
+    return this.bomSuppliesService.getBomSupplies(itemId, bomItemId, query);
   }
 }

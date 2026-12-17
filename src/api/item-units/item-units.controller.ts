@@ -12,9 +12,15 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CreateItemUnitReqDto } from './dto/create-item-unit.req.dto.js';
+import {
+  createItemUnitReqSchema,
+  type CreateItemUnitReq,
+} from './schemas/create-item-unit.req.schema.js';
 import { ItemUnitResDto } from './dto/item-unit.res.dto.js';
-import { UpdateItemUnitReqDto } from './dto/update-item-unit.req.dto.js';
+import {
+  updateItemUnitReqSchema,
+  type UpdateItemUnitReq,
+} from './schemas/update-item-unit.req.schema.js';
 import { ItemUnitsService } from './item-units.service.js';
 
 @ApiTags('Items')
@@ -41,9 +47,9 @@ export class ItemUnitsController {
   })
   createItemUnit(
     @UUIDParam('itemId') itemId: string,
-    @Body() reqDto: CreateItemUnitReqDto,
+    @Body({ schema: createItemUnitReqSchema }) body: CreateItemUnitReq,
   ): Promise<void> {
-    return this.itemUnitsService.createItemUnit(itemId, reqDto);
+    return this.itemUnitsService.createItemUnit(itemId, body);
   }
 
   @Patch(':unitId')
@@ -55,9 +61,9 @@ export class ItemUnitsController {
   updateItemUnit(
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('unitId') unitId: string,
-    @Body() reqDto: UpdateItemUnitReqDto,
+    @Body({ schema: updateItemUnitReqSchema }) body: UpdateItemUnitReq,
   ): Promise<void> {
-    return this.itemUnitsService.updateItemUnit(itemId, unitId, reqDto);
+    return this.itemUnitsService.updateItemUnit(itemId, unitId, body);
   }
 
   @Delete(':unitId')

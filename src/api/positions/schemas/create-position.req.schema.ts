@@ -1,19 +1,16 @@
-import {
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CreatePositionReqDto {
-  @UUIDField({ description: 'Department this position belongs to' })
-  departmentId!: string;
+export const createPositionReqSchema = z.object({
+  departmentId: z.uuid().describe('Department this position belongs to'),
+  code: z.string().trim().min(1).max(50).describe('Position code'),
+  name: z.string().trim().min(1).max(255).describe('Position name'),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .optional()
+    .describe('Position description'),
+});
 
-  @StringField({ maxLength: 50, description: 'Position code' })
-  code!: string;
-
-  @StringField({ maxLength: 255, description: 'Position name' })
-  name!: string;
-
-  @StringFieldOptional({ maxLength: 500, description: 'Position description' })
-  description?: string;
-}
+export type CreatePositionReq = z.infer<typeof createPositionReqSchema>;

@@ -1,23 +1,14 @@
-import {
-  StringField,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CreateItemCategoryReqDto {
-  @StringField({
-    maxLength: 50,
-    trim: true,
-    description: 'Category code, e.g. BULONG',
-  })
-  code!: string;
+export const createItemCategoryReqSchema = z.object({
+  code: z.string().trim().min(1).max(50).describe('Category code, e.g. BULONG'),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .describe('Category name, e.g. Bulong'),
+  description: z.string().trim().min(1).max(500).optional(),
+});
 
-  @StringField({
-    maxLength: 255,
-    trim: true,
-    description: 'Category name, e.g. Bulong',
-  })
-  name!: string;
-
-  @StringFieldOptional({ maxLength: 500 })
-  description?: string;
-}
+export type CreateItemCategoryReq = z.infer<typeof createItemCategoryReqSchema>;

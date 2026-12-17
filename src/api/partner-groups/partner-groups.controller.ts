@@ -5,7 +5,10 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { PartnerGroupsService } from './partner-groups.service.js';
 import { PartnerGroupResDto } from './dto/partner-group.res.dto.js';
-import { GetPartnerGroupsReqDto } from './dto/get-partner-groups.req.dto.js';
+import {
+  getPartnerGroupsReqSchema,
+  type GetPartnerGroupsReq,
+} from './schemas/get-partner-groups.req.schema.js';
 
 @ApiTags('BusinessPartner Groups')
 @Controller('partner-groups')
@@ -19,8 +22,8 @@ export class PartnerGroupsController {
     isPaginated: true,
   })
   getPartnerGroups(
-    @Query() reqDto: GetPartnerGroupsReqDto,
+    @Query({ schema: getPartnerGroupsReqSchema }) query: GetPartnerGroupsReq,
   ): Promise<OffsetPaginatedDto<PartnerGroupResDto>> {
-    return this.partnerGroupsService.getPartnerGroups(reqDto);
+    return this.partnerGroupsService.getPartnerGroups(query);
   }
 }

@@ -1,21 +1,22 @@
-import {
-  BooleanFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdateDepartmentReqDto {
-  @StringFieldOptional({ maxLength: 50, description: 'Department code' })
-  code?: string;
+export const updateDepartmentReqSchema = z.object({
+  code: z.string().trim().min(1).max(50).optional().describe('Department code'),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .optional()
+    .describe('Department name'),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .optional()
+    .describe('Department description'),
+  isActive: z.boolean().optional().describe('Active status'),
+});
 
-  @StringFieldOptional({ maxLength: 255, description: 'Department name' })
-  name?: string;
-
-  @StringFieldOptional({
-    maxLength: 500,
-    description: 'Department description',
-  })
-  description?: string;
-
-  @BooleanFieldOptional({ description: 'Active status' })
-  isActive?: boolean;
-}
+export type UpdateDepartmentReq = z.infer<typeof updateDepartmentReqSchema>;

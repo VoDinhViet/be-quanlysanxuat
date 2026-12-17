@@ -14,10 +14,19 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CreatePositionReqDto } from './dto/create-position.req.dto.js';
-import { GetPositionsReqDto } from './dto/get-positions.req.dto.js';
+import {
+  createPositionReqSchema,
+  type CreatePositionReq,
+} from './schemas/create-position.req.schema.js';
+import {
+  getPositionsReqSchema,
+  type GetPositionsReq,
+} from './schemas/get-positions.req.schema.js';
 import { PositionResDto } from './dto/position.res.dto.js';
-import { UpdatePositionReqDto } from './dto/update-position.req.dto.js';
+import {
+  updatePositionReqSchema,
+  type UpdatePositionReq,
+} from './schemas/update-position.req.schema.js';
 import { PositionsService } from './positions.service.js';
 
 @ApiTags('Positions')
@@ -32,9 +41,9 @@ export class PositionsController {
     isPaginated: true,
   })
   getPositions(
-    @Query() reqDto: GetPositionsReqDto,
+    @Query({ schema: getPositionsReqSchema }) query: GetPositionsReq,
   ): Promise<OffsetPaginatedDto<PositionResDto>> {
-    return this.positionsService.getPositions(reqDto);
+    return this.positionsService.getPositions(query);
   }
 
   @Post()
@@ -43,8 +52,10 @@ export class PositionsController {
     summary: 'Create position',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  createPosition(@Body() reqDto: CreatePositionReqDto): Promise<void> {
-    return this.positionsService.createPosition(reqDto);
+  createPosition(
+    @Body({ schema: createPositionReqSchema }) body: CreatePositionReq,
+  ): Promise<void> {
+    return this.positionsService.createPosition(body);
   }
 
   @Patch(':positionId')
@@ -55,9 +66,9 @@ export class PositionsController {
   })
   updatePosition(
     @UUIDParam('positionId') positionId: string,
-    @Body() reqDto: UpdatePositionReqDto,
+    @Body({ schema: updatePositionReqSchema }) body: UpdatePositionReq,
   ): Promise<void> {
-    return this.positionsService.updatePosition(positionId, reqDto);
+    return this.positionsService.updatePosition(positionId, body);
   }
 
   @Delete(':positionId')

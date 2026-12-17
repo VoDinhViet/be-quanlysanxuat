@@ -1,6 +1,5 @@
 import { Test } from '@nestjs/testing';
 import { getDrizzleToken } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
@@ -8,8 +7,18 @@ import {
   chainableMock,
   QueryMockArgs,
 } from '../../test-utils/chainable-mock.js';
-import { GetSupplierGroupsReqDto } from './dto/get-supplier-groups.req.dto.js';
+import { OrderBy } from '../../constants/app.constant.js';
+import type { GetSupplierGroupsReq } from './schemas/get-supplier-groups.req.schema.js';
 import { SupplierGroupsService } from './supplier-groups.service.js';
+
+const query = (
+  overrides: Partial<GetSupplierGroupsReq> = {},
+): GetSupplierGroupsReq => ({
+  limit: 10,
+  page: 1,
+  order: OrderBy.ASC,
+  ...overrides,
+});
 
 const storedSupplierGroup = {
   id: 'supplier-group-id',
@@ -45,9 +54,7 @@ describe('SupplierGroupsService', () => {
   });
 
   it('returns only id, code and name of each group with the total count', async () => {
-    const reqDto = plainToInstance(GetSupplierGroupsReqDto, {});
-
-    const page = await service.getSupplierGroups(reqDto);
+    const page = await service.getSupplierGroups(query());
 
     expect(page.data).toEqual([
       { id: 'supplier-group-id', code: 'NVL', name: 'Nguyên vật liệu' },
@@ -56,12 +63,7 @@ describe('SupplierGroupsService', () => {
   });
 
   it('turns page and limit into an offset on the group query', async () => {
-    const reqDto = plainToInstance(GetSupplierGroupsReqDto, {
-      page: 3,
-      limit: 5,
-    });
-
-    await service.getSupplierGroups(reqDto);
+    await service.getSupplierGroups(query({ page: 3, limit: 5 }));
 
     const queryArgs = (
       mockDb.query.supplierGroups.findMany.mock.calls[0] as unknown[]
@@ -71,12 +73,8 @@ describe('SupplierGroupsService', () => {
   });
 
   it('adds no keyword condition to the group query when q is empty', async () => {
-    await service.getSupplierGroups(
-      plainToInstance(GetSupplierGroupsReqDto, {}),
-    );
-    await service.getSupplierGroups(
-      plainToInstance(GetSupplierGroupsReqDto, { q: 'nvl' }),
-    );
+    await service.getSupplierGroups(query());
+    await service.getSupplierGroups(query({ q: 'nvl' }));
 
     const [withoutKeyword, withKeyword] =
       mockDb.query.supplierGroups.findMany.mock.calls.map(

@@ -1,3 +1,7 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import type { z } from 'zod';
 
-export class GetBomSuppliesReqDto extends PageOptionsDto {}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+
+export const getBomSuppliesReqSchema = pageOptionsSchema;
+
+export type GetBomSuppliesReq = z.infer<typeof getBomSuppliesReqSchema>;

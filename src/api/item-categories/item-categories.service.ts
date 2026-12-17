@@ -11,19 +11,19 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import { itemCategories, items } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { CreateItemCategoryReqDto } from './dto/create-item-category.req.dto.js';
-import { GetItemCategoriesReqDto } from './dto/get-item-categories.req.dto.js';
+import type { CreateItemCategoryReq } from './schemas/create-item-category.req.schema.js';
+import type { GetItemCategoriesReq } from './schemas/get-item-categories.req.schema.js';
 import { ItemCategoryResDto } from './dto/item-category.res.dto.js';
-import { UpdateItemCategoryReqDto } from './dto/update-item-category.req.dto.js';
+import type { UpdateItemCategoryReq } from './schemas/update-item-category.req.schema.js';
 
 @Injectable()
 export class ItemCategoriesService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getItemCategories(
-    reqDto: GetItemCategoriesReqDto,
+    query: GetItemCategoriesReq,
   ): Promise<ItemCategoryResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const foundItemCategories = await this.db.query.itemCategories.findMany({
       where: {
@@ -58,11 +58,11 @@ export class ItemCategoriesService {
     });
   }
 
-  async createItemCategory(reqDto: CreateItemCategoryReqDto): Promise<void> {
-    await this.validateCodeUniqueness(reqDto.code);
+  async createItemCategory(body: CreateItemCategoryReq): Promise<void> {
+    await this.validateCodeUniqueness(body.code);
 
     try {
-      await this.db.insert(itemCategories).values(reqDto);
+      await this.db.insert(itemCategories).values(body);
     } catch (error) {
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E324, HttpStatus.CONFLICT);
@@ -73,20 +73,20 @@ export class ItemCategoriesService {
 
   async updateItemCategory(
     itemCategoryId: string,
-    reqDto: UpdateItemCategoryReqDto,
+    body: UpdateItemCategoryReq,
   ): Promise<void> {
     await this.ensureItemCategoryExists(itemCategoryId);
 
-    if (reqDto.code) {
-      await this.validateCodeUniqueness(reqDto.code, itemCategoryId);
+    if (body.code) {
+      await this.validateCodeUniqueness(body.code, itemCategoryId);
     }
 
     // `updated_at` được bump bởi `$onUpdate` của cột.
-    if (hasFields(reqDto)) {
+    if (hasFields(body)) {
       try {
         await this.db
           .update(itemCategories)
-          .set(reqDto)
+          .set(body)
           .where(eq(itemCategories.id, itemCategoryId));
       } catch (error) {
         if (extractPostgresError(error)?.code === '23505') {

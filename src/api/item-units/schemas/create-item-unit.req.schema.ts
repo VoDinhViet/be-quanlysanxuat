@@ -1,15 +1,11 @@
-import {
-  NumberField,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CreateItemUnitReqDto {
-  @UUIDField({ description: 'Đơn vị phụ — phải khác đơn vị gốc của item' })
-  readonly unitId!: string;
+export const createItemUnitReqSchema = z.object({
+  unitId: z.uuid().describe('Đơn vị phụ — phải khác đơn vị gốc của item'),
+  conversionFactor: z
+    .number()
+    .positive()
+    .describe('1 đơn vị này = bao nhiêu đơn vị gốc của item'),
+});
 
-  @NumberField({
-    isPositive: true,
-    description: '1 đơn vị này = bao nhiêu đơn vị gốc của item',
-  })
-  readonly conversionFactor!: number;
-}
+export type CreateItemUnitReq = z.infer<typeof createItemUnitReqSchema>;

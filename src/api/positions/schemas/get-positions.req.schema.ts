@@ -1,7 +1,9 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { UUIDFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetPositionsReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Filter by department id' })
-  readonly departmentId?: string;
-}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+
+export const getPositionsReqSchema = pageOptionsSchema.extend({
+  departmentId: z.uuid().optional().describe('Filter by department id'),
+});
+
+export type GetPositionsReq = z.infer<typeof getPositionsReqSchema>;

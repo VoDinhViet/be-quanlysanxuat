@@ -1,8 +1,12 @@
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetItemCategoriesReqDto {
-  @StringFieldOptional({
-    description: 'Search on code or name (accent-insensitive)',
-  })
-  readonly q?: string;
-}
+export const getItemCategoriesReqSchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Search on code or name (accent-insensitive)'),
+});
+
+export type GetItemCategoriesReq = z.infer<typeof getItemCategoriesReqSchema>;

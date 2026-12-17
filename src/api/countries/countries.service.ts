@@ -7,14 +7,14 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import type { Database } from '../../database/database.type.js';
 import { CountryResDto } from './dto/country.res.dto.js';
-import { GetCountriesReqDto } from './dto/get-countries.req.dto.js';
+import type { GetCountriesReq } from './schemas/get-countries.req.schema.js';
 
 @Injectable()
 export class CountriesService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async getCountries(reqDto: GetCountriesReqDto): Promise<CountryResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async getCountries(query: GetCountriesReq): Promise<CountryResDto[]> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const entities = await this.db.query.countries.findMany({
       where: {

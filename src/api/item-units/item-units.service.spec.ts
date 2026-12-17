@@ -119,22 +119,20 @@ describe('ItemUnitsService', () => {
   });
 
   describe('createItemUnit', () => {
-    const reqDto = { unitId: secondaryUnitId, conversionFactor: 12 };
+    const body = { unitId: secondaryUnitId, conversionFactor: 12 };
 
     it('inserts the secondary unit with the item id', async () => {
       await expect(
-        service.createItemUnit(itemId, reqDto),
+        service.createItemUnit(itemId, body),
       ).resolves.toBeUndefined();
 
-      expect(insertedValues).toHaveBeenCalledWith({ itemId, ...reqDto });
+      expect(insertedValues).toHaveBeenCalledWith({ itemId, ...body });
     });
 
     it('answers 404 E007 and writes nothing when the item does not exist', async () => {
       itemMissing();
 
-      await expect(
-        service.createItemUnit(itemId, reqDto),
-      ).rejects.toMatchObject({
+      await expect(service.createItemUnit(itemId, body)).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E007 },
       });
@@ -145,9 +143,7 @@ describe('ItemUnitsService', () => {
     it('answers 404 E011 and writes nothing when the unit does not exist', async () => {
       mockDb.query.units.findFirst.mockResolvedValue(undefined);
 
-      await expect(
-        service.createItemUnit(itemId, reqDto),
-      ).rejects.toMatchObject({
+      await expect(service.createItemUnit(itemId, body)).rejects.toMatchObject({
         status: HttpStatus.NOT_FOUND,
         response: { errorCode: ErrorCode.E011 },
       });
@@ -156,7 +152,7 @@ describe('ItemUnitsService', () => {
 
     it('rejects the base unit of the item with 409 E263 and writes nothing', async () => {
       await expect(
-        service.createItemUnit(itemId, { ...reqDto, unitId: baseUnitId }),
+        service.createItemUnit(itemId, { ...body, unitId: baseUnitId }),
       ).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E263 },
@@ -167,9 +163,7 @@ describe('ItemUnitsService', () => {
     it('turns a unique violation (unit already declared) into 409 E263', async () => {
       insertedValues.mockRejectedValue(postgresError('23505'));
 
-      await expect(
-        service.createItemUnit(itemId, reqDto),
-      ).rejects.toMatchObject({
+      await expect(service.createItemUnit(itemId, body)).rejects.toMatchObject({
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E263 },
       });
@@ -179,9 +173,7 @@ describe('ItemUnitsService', () => {
       const failure = postgresError('08006');
       insertedValues.mockRejectedValue(failure);
 
-      await expect(service.createItemUnit(itemId, reqDto)).rejects.toBe(
-        failure,
-      );
+      await expect(service.createItemUnit(itemId, body)).rejects.toBe(failure);
     });
   });
 

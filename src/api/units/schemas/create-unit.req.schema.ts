@@ -1,23 +1,18 @@
+import { z } from 'zod';
+
 import { UnitStatus, UnitType } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringField,
-} from '../../../decorators/field.decorators.js';
 
-export class CreateUnitReqDto {
-  @StringField({ maxLength: 50, description: 'Unit code, e.g. CAI' })
-  code!: string;
+export const createUnitReqSchema = z.object({
+  code: z.string().trim().min(1).max(50).describe('Unit code, e.g. CAI'),
+  name: z.string().trim().min(1).max(100).describe('Unit name, e.g. Cái'),
+  type: z
+    .enum(UnitType)
+    .optional()
+    .describe('Defaults to QUANTITY when omitted'),
+  status: z
+    .enum(UnitStatus)
+    .optional()
+    .describe('Defaults to ACTIVE when omitted'),
+});
 
-  @StringField({ maxLength: 100, description: 'Unit name, e.g. Cái' })
-  name!: string;
-
-  @EnumFieldOptional(() => UnitType, {
-    description: 'Defaults to QUANTITY when omitted',
-  })
-  type?: UnitType;
-
-  @EnumFieldOptional(() => UnitStatus, {
-    description: 'Defaults to ACTIVE when omitted',
-  })
-  status?: UnitStatus;
-}
+export type CreateUnitReq = z.infer<typeof createUnitReqSchema>;
