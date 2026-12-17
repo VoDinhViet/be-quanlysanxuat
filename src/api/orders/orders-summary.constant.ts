@@ -10,3 +10,10 @@ export const IN_PRODUCTION_STATUSES: readonly OrderStatus[] = [
 ];
 
 export const MAX_DUE_WITHIN_DAYS = 30;
+
+export enum OrderValueGroupBy {
+  MONTH = 'month',
+  PARTNER = 'partner',
+  STATUS = 'status',
+  SALESPERSON = 'salesperson',
+}

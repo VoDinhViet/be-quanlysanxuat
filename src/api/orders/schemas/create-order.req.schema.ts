@@ -1,117 +1,103 @@
+import { z } from 'zod';
+
 import {
   Currency,
   OrderDiscountType,
   OrderStatus,
   PaymentTerm,
 } from '../../../database/schemas/index.js';
-import {
-  ClassFieldOptional,
-  DateField,
-  EnumFieldOptional,
-  NumberFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
-import { OrderItemReqDto } from './order-item.req.dto.js';
+import { orderItemReqSchema } from './order-item.req.schema.js';
 
-export class CreateOrderReqDto {
-  @UUIDFieldOptional({
-    nullable: true,
-    description: 'BusinessPartner (khách hàng) id — optional temporarily',
-  })
-  readonly partnerId?: string | null;
-
-  @UUIDFieldOptional({
-    nullable: true,
-    description:
+export const createOrderReqSchema = z.object({
+  partnerId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe('BusinessPartner (khách hàng) id — optional temporarily'),
+  partnerPersonId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
       'Người liên hệ (partner_people.id) — phải thuộc khách hàng của đơn',
-  })
-  readonly partnerPersonId?: string | null;
-
-  @UUIDFieldOptional({
-    nullable: true,
-    description: 'Nhân viên kinh doanh (users.id) id',
-  })
-  readonly assignedUserId?: string | null;
-
-  @DateField({ description: 'Ngày đặt hàng' })
-  readonly orderDate!: Date;
-
-  @DateField({ description: 'Ngày giao hàng yêu cầu' })
-  readonly dueDate!: Date;
-
-  @StringFieldOptional({
-    maxLength: 100,
-    nullable: true,
-    description:
+    ),
+  assignedUserId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe('Nhân viên kinh doanh (users.id) id'),
+  orderDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .describe('Ngày đặt hàng'),
+  dueDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .describe('Ngày giao hàng yêu cầu'),
+  buyerPoNo: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .nullable()
+    .optional()
+    .describe(
       'Số PO của khách hàng (user tự nhập) — khác mã đơn nội bộ do hệ thống sinh',
-  })
-  readonly buyerPoNo?: string | null;
-
-  @StringFieldOptional({
-    maxLength: 500,
-    nullable: true,
-    description:
+    ),
+  consigneeAddress: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe(
       'Địa chỉ người nhận hàng — có thể khác khách hàng đặt đơn (đại lý/đối tác)',
-  })
-  readonly consigneeAddress?: string | null;
-
-  @EnumFieldOptional(() => PaymentTerm, { nullable: true })
-  readonly paymentTerm?: PaymentTerm | null;
-
-  @EnumFieldOptional(() => Currency, { description: 'Defaults to VND' })
-  readonly currency?: Currency;
-
-  @NumberFieldOptional({
-    min: 0.000001,
-    description:
+    ),
+  paymentTerm: z.enum(PaymentTerm).nullable().optional(),
+  currency: z.enum(Currency).optional().describe('Defaults to VND'),
+  exchangeRate: z
+    .number()
+    .min(0.000001)
+    .optional()
+    .describe(
       'Defaults to 1. Must be positive — dashboard totals convert every order to VND via total * exchangeRate.',
-  })
-  readonly exchangeRate?: number;
-
-  @EnumFieldOptional(() => OrderDiscountType, {
-    description: 'Defaults to PERCENT',
-  })
-  readonly discountType?: OrderDiscountType;
-
-  @NumberFieldOptional({
-    min: 0,
-    description:
+    ),
+  discountType: z
+    .enum(OrderDiscountType)
+    .optional()
+    .describe('Defaults to PERCENT'),
+  discountValue: z
+    .number()
+    .min(0)
+    .optional()
+    .describe(
       'Chiết khấu đơn — % hoặc số tiền tuỳ discountType; defaults to 0',
-  })
-  readonly discountValue?: number;
-
-  @NumberFieldOptional({
-    min: 0,
-    max: 100,
-    description: 'Thuế VAT (%); defaults to 0',
-  })
-  readonly vatPercent?: number;
-
-  @NumberFieldOptional({
-    min: 0,
-    description: 'Phí vận chuyển; defaults to 0',
-  })
-  readonly shippingFee?: number;
-
-  @EnumFieldOptional(() => OrderStatus, {
-    description:
+    ),
+  vatPercent: z
+    .number()
+    .min(0)
+    .max(100)
+    .optional()
+    .describe('Thuế VAT (%); defaults to 0'),
+  shippingFee: z
+    .number()
+    .min(0)
+    .optional()
+    .describe('Phí vận chuyển; defaults to 0'),
+  status: z
+    .enum(OrderStatus)
+    .optional()
+    .describe(
       'Defaults to DRAFT. Cannot be set to AWAITING_PRODUCTION or REJECTED.',
-  })
-  readonly status?: OrderStatus;
+    ),
+  note: z.string().trim().min(1).max(1000).nullable().optional(),
+  internalNote: z.string().trim().min(1).max(1000).nullable().optional(),
+  items: z.array(orderItemReqSchema).optional(),
+  fileIds: z
+    .array(z.uuid())
+    .optional()
+    .describe('File ids (from POST /files, type=ORDER_DOCUMENT)'),
+});
 
-  @StringFieldOptional({ maxLength: 1000, nullable: true })
-  readonly note?: string | null;
-
-  @StringFieldOptional({ maxLength: 1000, nullable: true })
-  readonly internalNote?: string | null;
-
-  @ClassFieldOptional(() => OrderItemReqDto, { each: true })
-  readonly items?: OrderItemReqDto[];
-
-  @UUIDFieldOptional({
-    each: true,
-    description: 'File ids (from POST /files, type=ORDER_DOCUMENT)',
-  })
-  readonly fileIds?: string[];
-}
+export type CreateOrderReq = z.infer<typeof createOrderReqSchema>;

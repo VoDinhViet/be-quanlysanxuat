@@ -1,9 +1,6 @@
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
-
 import { FulfillmentType } from '../../../database/schemas/index.js';
-import { CreateOutboundOrderReqDto } from './create-outbound-order.req.dto.js';
-import { UpdateOutboundOrderReqDto } from './update-outbound-order.req.dto.js';
+import { createOutboundOrderReqSchema } from './create-outbound-order.req.schema.js';
+import { updateOutboundOrderReqSchema } from './update-outbound-order.req.schema.js';
 
 // Một phiếu xuất không dòng làm `insert ... values []` ném lỗi Drizzle và trả 500.
 describe('outbound order items', () => {
@@ -12,32 +9,31 @@ describe('outbound order items', () => {
     itemId: '1c1f3e5f-7e1f-4c8f-8e4b-3a7b8d2e0f22',
     quantity: 3,
   };
-  const createErrors = (items: unknown[]) =>
-    validate(
-      plainToInstance(CreateOutboundOrderReqDto, {
-        partnerId: '2d2a4f6a-8f2a-4d9a-9f5c-4b8c9e3f1a33',
-        fulfillmentDate: '2026-12-05',
-        fulfillmentType: FulfillmentType.STANDARD,
-        items,
-      }),
-    );
-  const updateErrors = (items: unknown[]) =>
-    validate(plainToInstance(UpdateOutboundOrderReqDto, { items }));
+  const createResult = (items: unknown[]) =>
+    createOutboundOrderReqSchema.safeParse({
+      partnerId: '2d2a4f6a-8f2a-4d9a-9f5c-4b8c9e3f1a33',
+      fulfillmentDate: '2026-12-05',
+      fulfillmentType: FulfillmentType.STANDARD,
+      items,
+    });
+  const updateResult = (items: unknown[]) =>
+    updateOutboundOrderReqSchema.safeParse({ items });
 
   it.each([
-    ['create', createErrors],
-    ['update', updateErrors],
-  ])('accepts one line on %s', async (_, errorsOf) => {
-    expect(await errorsOf([line])).toEqual([]);
+    ['create', createResult],
+    ['update', updateResult],
+  ])('accepts one line on %s', (_, resultOf) => {
+    expect(resultOf([line]).success).toBe(true);
   });
 
   it.each([
-    ['create', createErrors],
-    ['update', updateErrors],
-  ])('rejects an empty line list on %s', async (_, errorsOf) => {
-    const errors = await errorsOf([]);
+    ['create', createResult],
+    ['update', updateResult],
+  ])('rejects an empty line list on %s', (_, resultOf) => {
+    const result = resultOf([]);
 
-    expect(errors).toHaveLength(1);
-    expect(errors[0].property).toBe('items');
+    expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+      ['items'],
+    ]);
   });
 });

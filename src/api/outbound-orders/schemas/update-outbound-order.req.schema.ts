@@ -1,61 +1,68 @@
+import { z } from 'zod';
+
 import { FulfillmentType } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  DateFieldOptional,
-  EnumFieldOptional,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
-import { OutboundOrderItemReqDto } from './outbound-order-item.req.dto.js';
+import { outboundOrderItemReqSchema } from './outbound-order-item.req.schema.js';
 
 // Chỉ hợp lệ khi phiếu còn DRAFT (`E259`). Không có `partnerId` vì bất biến (1 phiếu = 1 khách
 // hàng, xem `outbound_orders`). `items` là replace-all, phải gửi lại toàn bộ dòng.
-export class UpdateOutboundOrderReqDto {
-  @DateFieldOptional({ description: 'Ngày giao' })
-  readonly fulfillmentDate?: Date;
-
-  @EnumFieldOptional(() => FulfillmentType, { description: 'Hình thức giao' })
-  readonly fulfillmentType?: FulfillmentType;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 500,
-    description: 'Ghi chú',
-  })
-  readonly note?: string | null;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 500,
-    description: 'Địa chỉ giao hàng',
-  })
-  readonly deliveryAddress?: string | null;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 255,
-    description: 'Người nhận',
-  })
-  readonly receiverName?: string | null;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 30,
-    description: 'Điện thoại người nhận',
-  })
-  readonly receiverPhone?: string | null;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 255,
-    description: 'Phương tiện',
-  })
-  readonly vehicle?: string | null;
-
-  @ClassField(() => OutboundOrderItemReqDto, {
-    each: true,
-    minItems: 1,
-    description:
+export const updateOutboundOrderReqSchema = z.object({
+  fulfillmentDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Ngày giao'),
+  fulfillmentType: z
+    .enum(FulfillmentType)
+    .optional()
+    .describe('Hình thức giao'),
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe('Ghi chú'),
+  deliveryAddress: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe('Địa chỉ giao hàng'),
+  receiverName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .nullable()
+    .optional()
+    .describe('Người nhận'),
+  receiverPhone: z
+    .string()
+    .trim()
+    .min(1)
+    .max(30)
+    .nullable()
+    .optional()
+    .describe('Điện thoại người nhận'),
+  vehicle: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .nullable()
+    .optional()
+    .describe('Phương tiện'),
+  items: z
+    .array(outboundOrderItemReqSchema)
+    .min(1)
+    .describe(
       'Dòng giao hàng — replace-all, phải gửi lại toàn bộ; khách hàng của phiếu không sửa được',
-  })
-  readonly items!: OutboundOrderItemReqDto[];
-}
+    ),
+});
+
+export type UpdateOutboundOrderReq = z.infer<
+  typeof updateOutboundOrderReqSchema
+>;

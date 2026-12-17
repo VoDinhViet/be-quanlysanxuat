@@ -1,10 +1,12 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CompleteOrderReqDto {
-  @StringField({
-    minLength: 1,
-    maxLength: 500,
-    description: 'Lý do hoàn thành đơn khi chưa giao đủ số lượng đặt',
-  })
-  readonly reason!: string;
-}
+export const completeOrderReqSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .describe('Lý do hoàn thành đơn khi chưa giao đủ số lượng đặt'),
+});
+
+export type CompleteOrderReq = z.infer<typeof completeOrderReqSchema>;

@@ -1,18 +1,14 @@
-import {
-  BooleanFieldOptional,
-  EnumFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
+
 import { OrderStatus } from '../../../database/schemas/index.js';
-import { OrderTotalRangeReqDto } from './order-total-range.req.dto.js';
+import { orderTotalRangeReqSchema } from './order-total-range.req.schema.js';
 
-export class GetOrderTopValueReqDto extends OrderTotalRangeReqDto {
-  @EnumFieldOptional(() => OrderStatus, {
-    description: 'Chỉ đơn ở trạng thái này',
-  })
-  readonly status?: OrderStatus;
+export const getOrderTopValueReqSchema = orderTotalRangeReqSchema.extend({
+  status: z.enum(OrderStatus).optional().describe('Chỉ đơn ở trạng thái này'),
+  excludeRejected: z
+    .stringbool()
+    .optional()
+    .describe('Bỏ đơn REJECTED; mặc định true, trừ khi đã lọc theo status'),
+});
 
-  @BooleanFieldOptional({
-    description: 'Bỏ đơn REJECTED; mặc định true, trừ khi đã lọc theo status',
-  })
-  readonly excludeRejected?: boolean;
-}
+export type GetOrderTopValueReq = z.infer<typeof getOrderTopValueReqSchema>;

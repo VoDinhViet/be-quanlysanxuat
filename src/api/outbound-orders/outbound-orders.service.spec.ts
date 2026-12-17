@@ -163,7 +163,7 @@ describe('OutboundOrdersService', () => {
   });
 
   describe('createOutboundOrder', () => {
-    const reqDto = {
+    const body = {
       partnerId,
       fulfillmentDate: new Date('2099-12-10'),
       fulfillmentType: 'STANDARD',
@@ -184,9 +184,7 @@ describe('OutboundOrdersService', () => {
     it('rejects an unknown partner with 404 E009 before opening a transaction', async () => {
       mockDb.query.businessPartners.findFirst.mockResolvedValue(undefined);
 
-      const error = await errorOf(
-        service.createOutboundOrder(reqDto, 'user-1'),
-      );
+      const error = await errorOf(service.createOutboundOrder(body, 'user-1'));
 
       expect(error.status).toBe(HttpStatus.NOT_FOUND);
       expect(error.errorCode).toBe(ErrorCode.E009);
@@ -218,7 +216,7 @@ describe('OutboundOrdersService', () => {
         toFake: ['Date'],
       });
 
-      await service.createOutboundOrder(reqDto, 'user-1');
+      await service.createOutboundOrder(body, 'user-1');
 
       expect(generateCode).toHaveBeenCalledWith(
         tx,
@@ -228,7 +226,7 @@ describe('OutboundOrdersService', () => {
     });
 
     it('inserts the header as the creator with the generated code and no lines in it', async () => {
-      await service.createOutboundOrder(reqDto, 'user-1');
+      await service.createOutboundOrder(body, 'user-1');
 
       expect(valuesOfInsert(outboundOrders)).toEqual({
         partnerId,
@@ -241,7 +239,7 @@ describe('OutboundOrdersService', () => {
     });
 
     it('inserts the lines under the new document in input order', async () => {
-      await service.createOutboundOrder(reqDto, 'user-1');
+      await service.createOutboundOrder(body, 'user-1');
 
       expect(valuesOfInsert(outboundOrderItems)).toEqual([
         { ...lineOf(3), outboundOrderId, sortOrder: 0 },
@@ -250,7 +248,7 @@ describe('OutboundOrdersService', () => {
     });
 
     it('checks the quantity only after the lines are written', async () => {
-      await service.createOutboundOrder(reqDto, 'user-1');
+      await service.createOutboundOrder(body, 'user-1');
 
       const lastInsertOrder = Math.max(...tx.insert.mock.invocationCallOrder);
       expect(lockBalances.mock.invocationCallOrder[0]).toBeGreaterThan(
@@ -260,7 +258,7 @@ describe('OutboundOrdersService', () => {
     });
 
     it('leaves the new document out of the quantity it competes with', async () => {
-      await service.createOutboundOrder(reqDto, 'user-1');
+      await service.createOutboundOrder(body, 'user-1');
 
       expect(heldByOthers).toHaveBeenCalledWith(tx, {
         itemIds: [itemId],
@@ -271,9 +269,7 @@ describe('OutboundOrdersService', () => {
     it('rejects with 409 E194 when the lines of one item together exceed the stock', async () => {
       setStock(4);
 
-      const error = await errorOf(
-        service.createOutboundOrder(reqDto, 'user-1'),
-      );
+      const error = await errorOf(service.createOutboundOrder(body, 'user-1'));
 
       expect(error.status).toBe(HttpStatus.CONFLICT);
       expect(error.errorCode).toBe(ErrorCode.E194);
@@ -283,16 +279,14 @@ describe('OutboundOrdersService', () => {
       setStock(5);
 
       await expect(
-        service.createOutboundOrder(reqDto, 'user-1'),
+        service.createOutboundOrder(body, 'user-1'),
       ).resolves.toBeUndefined();
     });
 
     it('subtracts what other documents hold from the stock', async () => {
       setStock(10, 6);
 
-      const error = await errorOf(
-        service.createOutboundOrder(reqDto, 'user-1'),
-      );
+      const error = await errorOf(service.createOutboundOrder(body, 'user-1'));
 
       expect(error.errorCode).toBe(ErrorCode.E194);
     });
@@ -301,7 +295,7 @@ describe('OutboundOrdersService', () => {
       setStock(10, 5);
 
       await expect(
-        service.createOutboundOrder(reqDto, 'user-1'),
+        service.createOutboundOrder(body, 'user-1'),
       ).resolves.toBeUndefined();
     });
 
@@ -309,9 +303,7 @@ describe('OutboundOrdersService', () => {
       lockBalances.mockResolvedValue([]);
       heldByOthers.mockResolvedValue(new Map());
 
-      const error = await errorOf(
-        service.createOutboundOrder(reqDto, 'user-1'),
-      );
+      const error = await errorOf(service.createOutboundOrder(body, 'user-1'));
 
       expect(error.errorCode).toBe(ErrorCode.E194);
     });
@@ -328,9 +320,7 @@ describe('OutboundOrdersService', () => {
       ]);
       heldByOthers.mockResolvedValue(new Map());
 
-      const error = await errorOf(
-        service.createOutboundOrder(reqDto, 'user-1'),
-      );
+      const error = await errorOf(service.createOutboundOrder(body, 'user-1'));
 
       expect(error.errorCode).toBe(ErrorCode.E194);
       expect(lockBalances).toHaveBeenCalledWith(tx, [itemId, 'other-item-id']);
@@ -338,7 +328,7 @@ describe('OutboundOrdersService', () => {
   });
 
   describe('updateOutboundOrder', () => {
-    const reqDto = {
+    const body = {
       note: 'Sửa ghi chú',
       fulfillmentType: 'PICKUP',
       items: [lineOf(4), lineOf(1)],
@@ -379,7 +369,7 @@ describe('OutboundOrdersService', () => {
       queueSelects([]);
 
       const error = await errorOf(
-        service.updateOutboundOrder(outboundOrderId, reqDto),
+        service.updateOutboundOrder(outboundOrderId, body),
       );
 
       expect(error.status).toBe(HttpStatus.NOT_FOUND);
@@ -401,7 +391,7 @@ describe('OutboundOrdersService', () => {
         queueSelects(lockedOutboundOrder(status));
 
         const error = await errorOf(
-          service.updateOutboundOrder(outboundOrderId, reqDto),
+          service.updateOutboundOrder(outboundOrderId, body),
         );
 
         expect(error.status).toBe(HttpStatus.CONFLICT);
@@ -419,7 +409,7 @@ describe('OutboundOrdersService', () => {
         { itemId, quantity: 1 },
       ]);
 
-      await service.updateOutboundOrder(outboundOrderId, reqDto);
+      await service.updateOutboundOrder(outboundOrderId, body);
 
       expect(tx.update).toHaveBeenCalledWith(outboundOrders);
       expect((updatedValues.mock.calls[0] as unknown[])[0]).toEqual({
@@ -454,7 +444,7 @@ describe('OutboundOrdersService', () => {
         { itemId, quantity: 5 },
       ]);
 
-      await service.updateOutboundOrder(outboundOrderId, reqDto);
+      await service.updateOutboundOrder(outboundOrderId, body);
 
       const [deleteOrder] = tx.delete.mock.invocationCallOrder;
       const [insertOrder] = tx.insert.mock.invocationCallOrder;
@@ -470,7 +460,7 @@ describe('OutboundOrdersService', () => {
       setStock(10, 6);
 
       const error = await errorOf(
-        service.updateOutboundOrder(outboundOrderId, reqDto),
+        service.updateOutboundOrder(outboundOrderId, body),
       );
 
       expect(error.errorCode).toBe(ErrorCode.E194);

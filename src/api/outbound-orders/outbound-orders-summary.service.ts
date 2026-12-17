@@ -11,7 +11,7 @@ import {
   outboundOrders,
   OutboundOrderStatus,
 } from '../../database/schemas/index.js';
-import { GetPendingDeliveryOutboundOrdersReqDto } from './dto/get-pending-delivery-outbound-orders.req.dto.js';
+import type { GetPendingDeliveryOutboundOrdersReq } from './schemas/get-pending-delivery-outbound-orders.req.schema.js';
 import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto.js';
 import { DEFAULT_PENDING_DELIVERY_DAYS_AHEAD } from './outbound-orders-summary.constant.js';
 
@@ -20,9 +20,9 @@ export class OutboundOrdersSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getPendingDeliveryOutboundOrders(
-    reqDto: GetPendingDeliveryOutboundOrdersReqDto,
+    query: GetPendingDeliveryOutboundOrdersReq,
   ): Promise<PendingDeliveryOutboundOrderResDto[]> {
-    const daysAhead = reqDto.daysAhead ?? DEFAULT_PENDING_DELIVERY_DAYS_AHEAD;
+    const daysAhead = query.daysAhead ?? DEFAULT_PENDING_DELIVERY_DAYS_AHEAD;
 
     const pendingOutboundOrders = await this.db
       .select({
@@ -44,7 +44,7 @@ export class OutboundOrdersSummaryService {
         ),
       )
       .orderBy(asc(outboundOrders.fulfillmentDate), asc(outboundOrders.code))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
 
     return plainToInstance(
       PendingDeliveryOutboundOrderResDto,

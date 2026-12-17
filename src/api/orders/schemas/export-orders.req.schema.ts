@@ -1,55 +1,48 @@
-import { Transform } from 'class-transformer';
-import { ArrayMinSize, IsArray } from 'class-validator';
+import { z } from 'zod';
+
 import { OrderStatus } from '../../../database/schemas/index.js';
-import {
-  DateFieldOptional,
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class ExportOrdersReqDto {
-  @Transform(({ value }: { value: unknown }) => {
-    if (typeof value === 'string') {
-      return value
-        .split(',')
+export const exportOrdersReqSchema = z.object({
+  orderIds: z
+    .union([z.string(), z.array(z.string())], {
+      error: 'Danh sách đơn hàng không hợp lệ.',
+    })
+    .transform((value) =>
+      (Array.isArray(value) ? value : value.split(','))
         .map((id) => id.trim())
-        .filter(Boolean);
-    }
-    if (Array.isArray(value)) {
-      return value.map((id) => String(id).trim()).filter(Boolean);
-    }
-    return value;
-  })
-  @IsArray({ message: 'Danh sách đơn hàng không hợp lệ.' })
-  @ArrayMinSize(1, {
-    message: 'Vui lòng chọn ít nhất một đơn hàng để xuất.',
-  })
-  @UUIDFieldOptional({
-    each: true,
-    description:
+        .filter(Boolean),
+    )
+    .pipe(
+      z.array(z.uuid()).min(1, 'Vui lòng chọn ít nhất một đơn hàng để xuất.'),
+    )
+    .optional()
+    .describe(
       'Danh sách ID đơn hàng cần xuất; bỏ trống thì xuất mọi đơn khớp bộ lọc bên dưới',
-  })
-  readonly orderIds?: string[];
-
-  @StringFieldOptional({
-    description:
+    ),
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
       'Bộ lọc như danh sách đơn hàng: mã đơn, PO khách, khách hàng, sản phẩm',
-  })
-  readonly q?: string;
+    ),
+  partnerId: z.uuid().optional().describe('Bộ lọc: khách hàng'),
+  assignedUserId: z
+    .uuid()
+    .optional()
+    .describe('Bộ lọc: nhân viên kinh doanh (users)'),
+  status: z.enum(OrderStatus).optional(),
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Bộ lọc: dueDate >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Bộ lọc: dueDate <= endDate'),
+});
 
-  @UUIDFieldOptional({ description: 'Bộ lọc: khách hàng' })
-  readonly partnerId?: string;
-
-  @UUIDFieldOptional({ description: 'Bộ lọc: nhân viên kinh doanh (users)' })
-  readonly assignedUserId?: string;
-
-  @EnumFieldOptional(() => OrderStatus)
-  readonly status?: OrderStatus;
-
-  @DateFieldOptional({ description: 'Bộ lọc: dueDate >= startDate' })
-  readonly startDate?: Date;
-
-  @DateFieldOptional({ description: 'Bộ lọc: dueDate <= endDate' })
-  readonly endDate?: Date;
-}
+export type ExportOrdersReq = z.infer<typeof exportOrdersReqSchema>;

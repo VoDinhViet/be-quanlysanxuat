@@ -1,6 +1,7 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class RejectOrderReqDto {
-  @StringField({ maxLength: 1000, description: 'Lý do từ chối' })
-  readonly reason!: string;
-}
+export const rejectOrderReqSchema = z.object({
+  reason: z.string().trim().min(1).max(1000).describe('Lý do từ chối'),
+});
+
+export type RejectOrderReq = z.infer<typeof rejectOrderReqSchema>;

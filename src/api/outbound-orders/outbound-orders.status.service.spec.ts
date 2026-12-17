@@ -497,13 +497,13 @@ describe('OutboundOrdersService status transitions', () => {
   });
 
   describe('rejectOutboundOrder', () => {
-    const reqDto = { reason: 'Sai số lượng' };
+    const body = { reason: 'Sai số lượng' };
 
     it('rejects an unknown document with 404 E195', async () => {
       queueSelects([]);
 
       const error = await errorOf(
-        service.rejectOutboundOrder(outboundOrderId, reqDto, userId),
+        service.rejectOutboundOrder(outboundOrderId, body, userId),
       );
 
       expect(error).toEqual({
@@ -523,7 +523,7 @@ describe('OutboundOrdersService status transitions', () => {
       queueSelects(lockedOutboundOrder(status));
 
       const error = await errorOf(
-        service.rejectOutboundOrder(outboundOrderId, reqDto, userId),
+        service.rejectOutboundOrder(outboundOrderId, body, userId),
       );
 
       expect(error).toEqual({
@@ -536,7 +536,7 @@ describe('OutboundOrdersService status transitions', () => {
     it('moves the document to REJECTED with the reason and the rejecter, without touching stock or issues', async () => {
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.PENDING_APPROVAL));
 
-      await service.rejectOutboundOrder(outboundOrderId, reqDto, userId);
+      await service.rejectOutboundOrder(outboundOrderId, body, userId);
 
       expect(updatedValues).toHaveBeenCalledWith({
         status: OutboundOrderStatus.REJECTED,
@@ -551,13 +551,13 @@ describe('OutboundOrdersService status transitions', () => {
   });
 
   describe('updateOutboundOrderInvoice', () => {
-    const reqDto = { invoiceNo: 'HD-001', invoiceDate: new Date('2026-12-05') };
+    const body = { invoiceNo: 'HD-001', invoiceDate: new Date('2026-12-05') };
 
     it('rejects an unknown document with 404 E195', async () => {
       queueSelects([]);
 
       const error = await errorOf(
-        service.updateOutboundOrderInvoice(outboundOrderId, reqDto, userId),
+        service.updateOutboundOrderInvoice(outboundOrderId, body, userId),
       );
 
       expect(error).toEqual({
@@ -577,7 +577,7 @@ describe('OutboundOrdersService status transitions', () => {
       queueSelects(lockedOutboundOrder(status));
 
       const error = await errorOf(
-        service.updateOutboundOrderInvoice(outboundOrderId, reqDto, userId),
+        service.updateOutboundOrderInvoice(outboundOrderId, body, userId),
       );
 
       expect(error).toEqual({
@@ -590,7 +590,7 @@ describe('OutboundOrdersService status transitions', () => {
     it('marks a delivered document as ISSUED with the number, date and who saved it', async () => {
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DELIVERED));
 
-      await service.updateOutboundOrderInvoice(outboundOrderId, reqDto, userId);
+      await service.updateOutboundOrderInvoice(outboundOrderId, body, userId);
 
       expect(tx.update).toHaveBeenCalledWith(outboundOrders);
       expect(updatedValues).toHaveBeenCalledWith({
@@ -611,7 +611,7 @@ describe('OutboundOrdersService status transitions', () => {
         },
       ]);
 
-      await service.updateOutboundOrderInvoice(outboundOrderId, reqDto, userId);
+      await service.updateOutboundOrderInvoice(outboundOrderId, body, userId);
 
       expect(updatedValues).toHaveBeenCalledTimes(1);
     });

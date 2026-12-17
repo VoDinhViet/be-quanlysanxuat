@@ -1,12 +1,13 @@
-import {
-  DateField,
-  StringField,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdateOutboundOrderInvoiceReqDto {
-  @StringField({ maxLength: 100, trim: true, description: 'Số hóa đơn' })
-  readonly invoiceNo!: string;
+export const updateOutboundOrderInvoiceReqSchema = z.object({
+  invoiceNo: z.string().trim().min(1).max(100).describe('Số hóa đơn'),
+  invoiceDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .describe('Ngày xuất hóa đơn'),
+});
 
-  @DateField({ description: 'Ngày xuất hóa đơn' })
-  readonly invoiceDate!: Date;
-}
+export type UpdateOutboundOrderInvoiceReq = z.infer<
+  typeof updateOutboundOrderInvoiceReqSchema
+>;

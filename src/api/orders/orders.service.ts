@@ -23,6 +23,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
@@ -69,19 +70,18 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
 import { ProductionOrdersService } from '../production-orders/production-orders.service.js';
-import { CreateOrderReqDto } from './dto/create-order.req.dto.js';
-import { ExportOrdersSummaryPdfReqDto } from './dto/export-orders-summary-pdf.req.dto.js';
-import { ExportOrdersReqDto } from './dto/export-orders.req.dto.js';
-import { GetOrdersReqDto } from './dto/get-orders.req.dto.js';
-import { OrderItemReqDto } from './dto/order-item.req.dto.js';
+import type { CreateOrderReq } from './schemas/create-order.req.schema.js';
+import type { ExportOrdersReq } from './schemas/export-orders.req.schema.js';
+import type { GetOrdersReq } from './schemas/get-orders.req.schema.js';
+import type { OrderItemReq } from './schemas/order-item.req.schema.js';
 import { OrderItemResDto } from './dto/order-item.res.dto.js';
 import { OrderResDto } from './dto/order.res.dto.js';
 import { OrderStatsResDto } from './dto/order-stats.res.dto.js';
 import { PageOrderResDto } from './dto/page-order.res.dto.js';
-import { CompleteOrderReqDto } from './dto/complete-order.req.dto.js';
-import { RejectOrderReqDto } from './dto/reject-order.req.dto.js';
-import { UpdateOrderBuyerPoReqDto } from './dto/update-order-buyer-po.req.dto.js';
-import { UpdateOrderReqDto } from './dto/update-order.req.dto.js';
+import type { CompleteOrderReq } from './schemas/complete-order.req.schema.js';
+import type { RejectOrderReq } from './schemas/reject-order.req.schema.js';
+import type { UpdateOrderBuyerPoReq } from './schemas/update-order-buyer-po.req.schema.js';
+import type { UpdateOrderReq } from './schemas/update-order.req.schema.js';
 import {
   ORDER_ITEM_TRACKING_COLUMNS,
   ORDER_TRACKING_FIRST_DATA_ROW,
@@ -109,9 +109,9 @@ export class OrdersService {
   ) {}
 
   async getOrders(
-    reqDto: GetOrdersReqDto,
+    query: GetOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOrderResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       isNull(orders.deletedAt),
       // `q` khớp mã đơn, HOẶC tên/mã khách hàng, HOẶC tên/mã sản phẩm nằm trong dòng đơn — 1 ô
@@ -152,13 +152,13 @@ export class OrdersService {
             ),
           )
         : undefined,
-      reqDto.status ? eq(orders.status, reqDto.status) : undefined,
-      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-      reqDto.assignedUserId
-        ? eq(orders.assignedUserId, reqDto.assignedUserId)
+      query.status ? eq(orders.status, query.status) : undefined,
+      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+      query.assignedUserId
+        ? eq(orders.assignedUserId, query.assignedUserId)
         : undefined,
-      reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
-      reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
+      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
+      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
     );
     const orderBy = desc(orders.createdAt);
 
@@ -192,8 +192,8 @@ export class OrdersService {
         .leftJoin(approverAlias, eq(approverAlias.id, orders.approvedBy))
         .leftJoin(rejecterAlias, eq(rejecterAlias.id, orders.rejectedBy))
         .where(where)
-        .limit(reqDto.limit)
-        .offset(reqDto.offset)
+        .limit(query.limit)
+        .offset(getOffset(query))
         .orderBy(orderBy),
       this.db.select({ total: count() }).from(orders).where(where),
     ]);
@@ -202,17 +202,17 @@ export class OrdersService {
       plainToInstance(PageOrderResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Xuất Excel theo mẫu "Theo dõi đơn hàng" của khách: mỗi dòng hàng một dòng Excel, xem
    * `findOrderItemTrackings`. Tách riêng khỏi `getOrders` dù bộ lọc trông giống nhau — hai route
    * độc lập, sửa filter route nào chỉ route đó đổi. */
-  async exportOrdersExcel(reqDto: ExportOrdersReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const exportedOrders = reqDto.orderIds
-      ? inArray(orders.id, reqDto.orderIds)
+  async exportOrdersExcel(query: ExportOrdersReq): Promise<StreamableFile> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const exportedOrders = query.orderIds
+      ? inArray(orders.id, query.orderIds)
       : and(
           keyword
             ? or(
@@ -249,13 +249,13 @@ export class OrdersService {
                 ),
               )
             : undefined,
-          reqDto.status ? eq(orders.status, reqDto.status) : undefined,
-          reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-          reqDto.assignedUserId
-            ? eq(orders.assignedUserId, reqDto.assignedUserId)
+          query.status ? eq(orders.status, query.status) : undefined,
+          query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+          query.assignedUserId
+            ? eq(orders.assignedUserId, query.assignedUserId)
             : undefined,
-          reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
-          reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
+          query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
+          query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
         );
     const orderItemTrackings =
       await this.findOrderItemTrackings(exportedOrders);
@@ -589,12 +589,12 @@ export class OrdersService {
    * `MAX_SUMMARY_PDF_ORDERS`) — mỗi dòng là 1 đơn, không phải dòng sản phẩm. Số tiền/VAT/tổng tiền
    * đọc thẳng từ cột đã lưu trên từng `orders`, không tính lại. */
   async exportOrdersSummaryPdf(
-    reqDto: ExportOrdersSummaryPdfReqDto,
+    query: ExportOrdersReq,
     userId: string,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const exportedOrders = reqDto.orderIds
-      ? inArray(orders.id, reqDto.orderIds)
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const exportedOrders = query.orderIds
+      ? inArray(orders.id, query.orderIds)
       : and(
           keyword
             ? or(
@@ -631,13 +631,13 @@ export class OrdersService {
                 ),
               )
             : undefined,
-          reqDto.status ? eq(orders.status, reqDto.status) : undefined,
-          reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-          reqDto.assignedUserId
-            ? eq(orders.assignedUserId, reqDto.assignedUserId)
+          query.status ? eq(orders.status, query.status) : undefined,
+          query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+          query.assignedUserId
+            ? eq(orders.assignedUserId, query.assignedUserId)
             : undefined,
-          reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
-          reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
+          query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
+          query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
         );
 
     const orderRows = await this.db
@@ -769,30 +769,30 @@ export class OrdersService {
   }
 
   async createOrder(
-    reqDto: CreateOrderReqDto,
+    body: CreateOrderReq,
     userId: string,
   ): Promise<OrderResDto> {
-    if (reqDto.partnerId) {
-      await this.ensureBusinessPartnerExists(reqDto.partnerId);
+    if (body.partnerId) {
+      await this.ensureBusinessPartnerExists(body.partnerId);
     }
-    if (reqDto.partnerPersonId) {
+    if (body.partnerPersonId) {
       await this.ensurePartnerPersonBelongsToPartner(
-        reqDto.partnerPersonId,
-        reqDto.partnerId,
+        body.partnerPersonId,
+        body.partnerId,
       );
     }
-    if (reqDto.assignedUserId) {
-      await this.ensureAssignedUserExists(reqDto.assignedUserId);
+    if (body.assignedUserId) {
+      await this.ensureAssignedUserExists(body.assignedUserId);
     }
-    if (reqDto.items?.length) {
-      await this.ensureItemsExist(reqDto.items.map((item) => item.itemId));
+    if (body.items?.length) {
+      await this.ensureItemsExist(body.items.map((item) => item.itemId));
     }
-    this.ensureStatusSettable(reqDto.status);
-    this.ensureDueDateNotBeforeOrderDate(reqDto.orderDate, reqDto.dueDate);
+    this.ensureStatusSettable(body.status);
+    this.ensureDueDateNotBeforeOrderDate(body.orderDate, body.dueDate);
 
-    await this.filesService.linkFiles(reqDto.fileIds ?? []);
+    await this.filesService.linkFiles(body.fileIds ?? []);
 
-    const { items, fileIds, ...orderFields } = reqDto;
+    const { items, fileIds, ...orderFields } = body;
     const currency = orderFields.currency ?? Currency.VND;
 
     // Order, dòng, đính kèm và total dẫn xuất từ dòng phải vào cùng lúc — nếu không, insert dòng
@@ -810,7 +810,7 @@ export class OrdersService {
             orderFields.exchangeRate,
           ),
           code,
-          status: reqDto.status ?? OrderStatus.DRAFT,
+          status: body.status ?? OrderStatus.DRAFT,
           createdBy: userId,
         })
         .returning();
@@ -835,57 +835,57 @@ export class OrdersService {
     return this.getOrder(orderId);
   }
 
-  async updateOrder(orderId: string, reqDto: UpdateOrderReqDto): Promise<void> {
+  async updateOrder(orderId: string, body: UpdateOrderReq): Promise<void> {
     const existing = await this.ensureOrderExists(orderId);
     this.ensureOrderEditable(existing.status);
 
-    if (reqDto.partnerId) {
-      await this.ensureBusinessPartnerExists(reqDto.partnerId);
+    if (body.partnerId) {
+      await this.ensureBusinessPartnerExists(body.partnerId);
     }
-    if (reqDto.partnerPersonId) {
+    if (body.partnerPersonId) {
       await this.ensurePartnerPersonBelongsToPartner(
-        reqDto.partnerPersonId,
-        reqDto.partnerId ?? existing.partnerId,
+        body.partnerPersonId,
+        body.partnerId ?? existing.partnerId,
       );
     }
-    if (reqDto.assignedUserId) {
-      await this.ensureAssignedUserExists(reqDto.assignedUserId);
+    if (body.assignedUserId) {
+      await this.ensureAssignedUserExists(body.assignedUserId);
     }
-    if (reqDto.items?.length) {
-      await this.ensureItemsExist(reqDto.items.map((item) => item.itemId));
+    if (body.items?.length) {
+      await this.ensureItemsExist(body.items.map((item) => item.itemId));
     }
-    this.ensureStatusTransitionAllowed(existing.status, reqDto.status);
+    this.ensureStatusTransitionAllowed(existing.status, body.status);
     // Chỉ kiểm khi request đụng tới một trong hai ngày: đơn cũ đã lệch ngày vẫn huỷ/đổi trạng thái được.
-    if (reqDto.orderDate || reqDto.dueDate) {
+    if (body.orderDate || body.dueDate) {
       this.ensureDueDateNotBeforeOrderDate(
-        reqDto.orderDate ?? existing.orderDate,
-        reqDto.dueDate ?? existing.dueDate,
+        body.orderDate ?? existing.orderDate,
+        body.dueDate ?? existing.dueDate,
       );
     }
-    if (reqDto.status === OrderStatus.PENDING_CONFIRMATION) {
-      await this.ensureOrderHasNormalItems(orderId, reqDto.items);
+    if (body.status === OrderStatus.PENDING_CONFIRMATION) {
+      await this.ensureOrderHasNormalItems(orderId, body.items);
     }
-    if (reqDto.items !== undefined) {
+    if (body.items !== undefined) {
       await this.ensureItemsNotLockedByProduction(orderId);
     }
-    if (reqDto.status === OrderStatus.CANCELLED) {
+    if (body.status === OrderStatus.CANCELLED) {
       await this.ensureProductionOrderNotApproved(orderId);
     }
 
-    await this.filesService.linkFiles(reqDto.fileIds ?? []);
+    await this.filesService.linkFiles(body.fileIds ?? []);
 
-    const { items, fileIds, ...orderFields } = reqDto;
+    const { items, fileIds, ...orderFields } = body;
     // So với currency hiện tại của dòng khi request không đụng tới `currency`.
     const currency = orderFields.currency ?? existing.currency;
     // Sửa một đơn đang REJECTED = làm lại từ đầu → tự về DRAFT, giữ nguyên rejectedBy/rejectedAt/
     // rejectionReason làm lịch sử. Request gửi `status` rõ ràng (vd CANCELLED) thì tôn trọng nó.
     const revertsToDraft =
-      existing.status === OrderStatus.REJECTED && reqDto.status === undefined;
+      existing.status === OrderStatus.REJECTED && body.status === undefined;
     // Đổi khách hàng mà không chọn lại người liên hệ → bỏ liên hệ cũ (thuộc khách hàng khác).
     const resetsPartnerPerson =
-      reqDto.partnerId !== undefined &&
-      reqDto.partnerId !== existing.partnerId &&
-      reqDto.partnerPersonId === undefined;
+      body.partnerId !== undefined &&
+      body.partnerId !== existing.partnerId &&
+      body.partnerPersonId === undefined;
 
     await this.db.transaction(async (tx) => {
       await tx
@@ -903,7 +903,7 @@ export class OrdersService {
 
       // Khi huỷ đơn (status = CANCELLED), nếu LSX còn PENDING thì dọn để không mồ côi (xem E236).
       // Khi thay items, ensureItemsNotLockedByProduction ở trên đã chặn nếu đã có LSX.
-      if (reqDto.status === OrderStatus.CANCELLED) {
+      if (body.status === OrderStatus.CANCELLED) {
         await tx
           .delete(productionOrders)
           .where(
@@ -937,14 +937,14 @@ export class OrdersService {
    */
   async updateOrderBuyerPo(
     orderId: string,
-    reqDto: UpdateOrderBuyerPoReqDto,
+    body: UpdateOrderBuyerPoReq,
   ): Promise<void> {
     const existing = await this.ensureOrderExists(orderId);
     this.ensureOrderEditable(existing.status);
 
     await this.db
       .update(orders)
-      .set({ buyerPoNo: reqDto.buyerPoNo })
+      .set({ buyerPoNo: body.buyerPoNo })
       .where(eq(orders.id, orderId));
   }
 
@@ -998,7 +998,7 @@ export class OrdersService {
   /** Sửa lại (không kèm `status`) mới tự về `DRAFT` — xem `updateOrder`. */
   async rejectOrder(
     orderId: string,
-    reqDto: RejectOrderReqDto,
+    body: RejectOrderReq,
     userId: string,
   ): Promise<void> {
     const existing = await this.ensureOrderExists(orderId);
@@ -1010,7 +1010,7 @@ export class OrdersService {
         status: OrderStatus.REJECTED,
         rejectedBy: userId,
         rejectedAt: new Date(),
-        rejectionReason: reqDto.reason,
+        rejectionReason: body.reason,
       })
       .where(
         and(
@@ -1028,7 +1028,7 @@ export class OrdersService {
   /** Chốt đơn khi phần còn lại sẽ không giao nữa; đơn tự Hoàn thành do giao đủ nằm ở `closeOrdersIfFullyDelivered`. */
   async completeOrder(
     orderId: string,
-    reqDto: CompleteOrderReqDto,
+    body: CompleteOrderReq,
     userId: string,
   ): Promise<void> {
     await this.ensureOrderExists(orderId);
@@ -1039,7 +1039,7 @@ export class OrdersService {
         status: OrderStatus.COMPLETED,
         completedAt: new Date(),
         completedBy: userId,
-        completionReason: reqDto.reason,
+        completionReason: body.reason,
       })
       .where(
         and(eq(orders.id, orderId), eq(orders.status, OrderStatus.IN_PROGRESS)),
@@ -1152,7 +1152,7 @@ export class OrdersService {
   private async replaceOrderItems(
     tx: DbTransaction,
     orderId: string,
-    items: OrderItemReqDto[],
+    items: OrderItemReq[],
   ): Promise<void> {
     await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
 
@@ -1344,7 +1344,7 @@ export class OrdersService {
    * không thì dòng đang lưu. */
   private async ensureOrderHasNormalItems(
     orderId: string,
-    requestedItems: OrderItemReqDto[] | undefined,
+    requestedItems: OrderItemReq[] | undefined,
   ): Promise<void> {
     const hasNormalItem = requestedItems
       ? requestedItems.some(

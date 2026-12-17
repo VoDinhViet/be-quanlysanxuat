@@ -1,51 +1,52 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import {
   FulfillmentType,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
 } from '../../../database/schemas/index.js';
-import {
-  DateFieldOptional,
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class GetOutboundOrdersReqDto extends PageOptionsDto {
-  @UUIDFieldOptional()
-  readonly partnerId?: string;
-
-  @EnumFieldOptional(() => OutboundOrderStatus)
-  readonly status?: OutboundOrderStatus;
-
-  @EnumFieldOptional(() => FulfillmentType)
-  readonly fulfillmentType?: FulfillmentType;
-
-  @EnumFieldOptional(() => OutboundOrderInvoiceStatus, {
-    description:
+export const getOutboundOrdersReqSchema = pageOptionsSchema.extend({
+  partnerId: z.uuid().optional(),
+  status: z.enum(OutboundOrderStatus).optional(),
+  fulfillmentType: z.enum(FulfillmentType).optional(),
+  invoiceStatus: z
+    .enum(OutboundOrderInvoiceStatus)
+    .optional()
+    .describe(
       'Trạng thái hóa đơn. DO chưa giao luôn là NOT_ISSUED, nên lọc "chưa xuất" cần kèm status=DELIVERED',
-  })
-  readonly invoiceStatus?: OutboundOrderInvoiceStatus;
-
-  @DateFieldOptional({ description: 'Filter: fulfillmentDate >= startDate' })
-  readonly startDate?: Date;
-
-  @DateFieldOptional({ description: 'Filter: fulfillmentDate <= endDate' })
-  readonly endDate?: Date;
-
-  @StringFieldOptional({
-    description:
+    ),
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: fulfillmentDate >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: fulfillmentDate <= endDate'),
+  poNo: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
       'Filter: PO của khách hoặc mã đơn hàng (SO) của một dòng trong phiếu',
-  })
-  readonly poNo?: string;
+    ),
+  itemCode: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Filter: mã thành phẩm của một dòng trong phiếu'),
+  itemName: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Filter: tên thành phẩm của một dòng trong phiếu'),
+});
 
-  @StringFieldOptional({
-    description: 'Filter: mã thành phẩm của một dòng trong phiếu',
-  })
-  readonly itemCode?: string;
-
-  @StringFieldOptional({
-    description: 'Filter: tên thành phẩm của một dòng trong phiếu',
-  })
-  readonly itemName?: string;
-}
+export type GetOutboundOrdersReq = z.infer<typeof getOutboundOrdersReqSchema>;

@@ -18,21 +18,48 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { CreateOutboundOrderReqDto } from './dto/create-outbound-order.req.dto.js';
-import { ExportOutboundOrdersReqDto } from './dto/export-outbound-orders.req.dto.js';
-import { GetOutboundOrderStatsReqDto } from './dto/get-outbound-order-stats.req.dto.js';
-import { GetOutboundOrdersReqDto } from './dto/get-outbound-orders.req.dto.js';
-import { GetPendingDeliveryOutboundOrdersReqDto } from './dto/get-pending-delivery-outbound-orders.req.dto.js';
-import { GetUnfulfilledOrderItemsReqDto } from './dto/get-unfulfilled-order-items.req.dto.js';
+import {
+  createOutboundOrderReqSchema,
+  type CreateOutboundOrderReq,
+} from './schemas/create-outbound-order.req.schema.js';
+import {
+  exportOutboundOrdersReqSchema,
+  type ExportOutboundOrdersReq,
+} from './schemas/export-outbound-orders.req.schema.js';
+import {
+  getOutboundOrderStatsReqSchema,
+  type GetOutboundOrderStatsReq,
+} from './schemas/get-outbound-order-stats.req.schema.js';
+import {
+  getOutboundOrdersReqSchema,
+  type GetOutboundOrdersReq,
+} from './schemas/get-outbound-orders.req.schema.js';
+import {
+  getPendingDeliveryOutboundOrdersReqSchema,
+  type GetPendingDeliveryOutboundOrdersReq,
+} from './schemas/get-pending-delivery-outbound-orders.req.schema.js';
+import {
+  getUnfulfilledOrderItemsReqSchema,
+  type GetUnfulfilledOrderItemsReq,
+} from './schemas/get-unfulfilled-order-items.req.schema.js';
 import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto.js';
 import { OutboundOrderResDto } from './dto/outbound-order.res.dto.js';
 import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto.js';
 import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto.js';
-import { RejectOutboundOrderReqDto } from './dto/reject-outbound-order.req.dto.js';
+import {
+  rejectOutboundOrderReqSchema,
+  type RejectOutboundOrderReq,
+} from './schemas/reject-outbound-order.req.schema.js';
 import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto.js';
 import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto.js';
-import { UpdateOutboundOrderInvoiceReqDto } from './dto/update-outbound-order-invoice.req.dto.js';
-import { UpdateOutboundOrderReqDto } from './dto/update-outbound-order.req.dto.js';
+import {
+  updateOutboundOrderInvoiceReqSchema,
+  type UpdateOutboundOrderInvoiceReq,
+} from './schemas/update-outbound-order-invoice.req.schema.js';
+import {
+  updateOutboundOrderReqSchema,
+  type UpdateOutboundOrderReq,
+} from './schemas/update-outbound-order.req.schema.js';
 import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
 import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
 import { OutboundOrdersService } from './outbound-orders.service.js';
@@ -54,9 +81,9 @@ export class OutboundOrdersController {
     isPaginated: true,
   })
   getOutboundOrders(
-    @Query() reqDto: GetOutboundOrdersReqDto,
+    @Query({ schema: getOutboundOrdersReqSchema }) query: GetOutboundOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOutboundOrderResDto>> {
-    return this.outboundOrdersService.getOutboundOrders(reqDto);
+    return this.outboundOrdersService.getOutboundOrders(query);
   }
 
   // Khai trước ':outboundOrderId' để 'stats' không bị bắt nhầm thành id.
@@ -68,9 +95,10 @@ export class OutboundOrdersController {
       'Thống kê DO: tổng số và số DO đã giao chưa xuất hóa đơn — theo bộ lọc GET /outbound-orders trừ trạng thái, không phân trang',
   })
   getOutboundOrderStats(
-    @Query() reqDto: GetOutboundOrderStatsReqDto,
+    @Query({ schema: getOutboundOrderStatsReqSchema })
+    query: GetOutboundOrderStatsReq,
   ): Promise<OutboundOrderStatsResDto> {
-    return this.outboundOrdersService.getOutboundOrderStats(reqDto);
+    return this.outboundOrdersService.getOutboundOrderStats(query);
   }
 
   // Khai trước ':outboundOrderId' để 'pending-delivery' không bị bắt nhầm thành id.
@@ -83,10 +111,11 @@ export class OutboundOrdersController {
     isArray: true,
   })
   getPendingDeliveryOutboundOrders(
-    @Query() reqDto: GetPendingDeliveryOutboundOrdersReqDto,
+    @Query({ schema: getPendingDeliveryOutboundOrdersReqSchema })
+    query: GetPendingDeliveryOutboundOrdersReq,
   ): Promise<PendingDeliveryOutboundOrderResDto[]> {
     return this.outboundOrdersSummaryService.getPendingDeliveryOutboundOrders(
-      reqDto,
+      query,
     );
   }
 
@@ -99,9 +128,10 @@ export class OutboundOrdersController {
     isPaginated: true,
   })
   getUnfulfilledOrderItems(
-    @Query() reqDto: GetUnfulfilledOrderItemsReqDto,
+    @Query({ schema: getUnfulfilledOrderItemsReqSchema })
+    query: GetUnfulfilledOrderItemsReq,
   ): Promise<OffsetPaginatedDto<UnfulfilledOrderItemResDto>> {
-    return this.outboundOrdersService.getUnfulfilledOrderItems(reqDto);
+    return this.outboundOrdersService.getUnfulfilledOrderItems(query);
   }
 
   // Khai trước ':outboundOrderId' để 'export' không bị bắt nhầm thành id (như
@@ -114,9 +144,10 @@ export class OutboundOrdersController {
     fileType: XLSX_MIME,
   })
   exportOutboundOrders(
-    @Query() reqDto: ExportOutboundOrdersReqDto,
+    @Query({ schema: exportOutboundOrdersReqSchema })
+    query: ExportOutboundOrdersReq,
   ): Promise<StreamableFile> {
-    return this.outboundOrdersService.exportOutboundOrders(reqDto);
+    return this.outboundOrdersService.exportOutboundOrders(query);
   }
 
   @Get(':outboundOrderId')
@@ -164,13 +195,11 @@ export class OutboundOrdersController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createOutboundOrder(
-    @Body() reqDto: CreateOutboundOrderReqDto,
+    @Body({ schema: createOutboundOrderReqSchema })
+    body: CreateOutboundOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.outboundOrdersService.createOutboundOrder(
-      reqDto,
-      payload.userId,
-    );
+    return this.outboundOrdersService.createOutboundOrder(body, payload.userId);
   }
 
   @Patch(':outboundOrderId')
@@ -181,11 +210,12 @@ export class OutboundOrdersController {
   })
   updateOutboundOrder(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
-    @Body() reqDto: UpdateOutboundOrderReqDto,
+    @Body({ schema: updateOutboundOrderReqSchema })
+    body: UpdateOutboundOrderReq,
   ): Promise<void> {
     return this.outboundOrdersService.updateOutboundOrder(
       outboundOrderId,
-      reqDto,
+      body,
     );
   }
 
@@ -231,12 +261,13 @@ export class OutboundOrdersController {
   })
   rejectOutboundOrder(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
-    @Body() reqDto: RejectOutboundOrderReqDto,
+    @Body({ schema: rejectOutboundOrderReqSchema })
+    body: RejectOutboundOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.outboundOrdersService.rejectOutboundOrder(
       outboundOrderId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -250,12 +281,13 @@ export class OutboundOrdersController {
   })
   updateOutboundOrderInvoice(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
-    @Body() reqDto: UpdateOutboundOrderInvoiceReqDto,
+    @Body({ schema: updateOutboundOrderInvoiceReqSchema })
+    body: UpdateOutboundOrderInvoiceReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.outboundOrdersService.updateOutboundOrderInvoice(
       outboundOrderId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

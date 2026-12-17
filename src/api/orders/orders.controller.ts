@@ -18,14 +18,34 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CreateOrderReqDto } from './dto/create-order.req.dto.js';
-import { ExportOrdersSummaryPdfReqDto } from './dto/export-orders-summary-pdf.req.dto.js';
-import { ExportOrdersReqDto } from './dto/export-orders.req.dto.js';
-import { GetOrderProgressReqDto } from './dto/get-order-progress.req.dto.js';
-import { GetOrderTopValueReqDto } from './dto/get-order-top-value.req.dto.js';
-import { GetOrderValueSummaryReqDto } from './dto/get-order-value-summary.req.dto.js';
-import { GetOrdersReqDto } from './dto/get-orders.req.dto.js';
-import { GetOverdueOrdersReqDto } from './dto/get-overdue-orders.req.dto.js';
+import {
+  createOrderReqSchema,
+  type CreateOrderReq,
+} from './schemas/create-order.req.schema.js';
+import {
+  exportOrdersReqSchema,
+  type ExportOrdersReq,
+} from './schemas/export-orders.req.schema.js';
+import {
+  getOrderProgressReqSchema,
+  type GetOrderProgressReq,
+} from './schemas/get-order-progress.req.schema.js';
+import {
+  getOrderTopValueReqSchema,
+  type GetOrderTopValueReq,
+} from './schemas/get-order-top-value.req.schema.js';
+import {
+  getOrderValueSummaryReqSchema,
+  type GetOrderValueSummaryReq,
+} from './schemas/get-order-value-summary.req.schema.js';
+import {
+  getOrdersReqSchema,
+  type GetOrdersReq,
+} from './schemas/get-orders.req.schema.js';
+import {
+  getOverdueOrdersReqSchema,
+  type GetOverdueOrdersReq,
+} from './schemas/get-overdue-orders.req.schema.js';
 import { OrderItemResDto } from './dto/order-item.res.dto.js';
 import { OrderProgressResDto } from './dto/order-progress.res.dto.js';
 import { OrderResDto } from './dto/order.res.dto.js';
@@ -34,10 +54,22 @@ import { OrderTopValueResDto } from './dto/order-top-value.res.dto.js';
 import { OrderValueSummaryResDto } from './dto/order-value-summary.res.dto.js';
 import { OverdueOrderResDto } from './dto/overdue-order.res.dto.js';
 import { PageOrderResDto } from './dto/page-order.res.dto.js';
-import { CompleteOrderReqDto } from './dto/complete-order.req.dto.js';
-import { RejectOrderReqDto } from './dto/reject-order.req.dto.js';
-import { UpdateOrderBuyerPoReqDto } from './dto/update-order-buyer-po.req.dto.js';
-import { UpdateOrderReqDto } from './dto/update-order.req.dto.js';
+import {
+  completeOrderReqSchema,
+  type CompleteOrderReq,
+} from './schemas/complete-order.req.schema.js';
+import {
+  rejectOrderReqSchema,
+  type RejectOrderReq,
+} from './schemas/reject-order.req.schema.js';
+import {
+  updateOrderBuyerPoReqSchema,
+  type UpdateOrderBuyerPoReq,
+} from './schemas/update-order-buyer-po.req.schema.js';
+import {
+  updateOrderReqSchema,
+  type UpdateOrderReq,
+} from './schemas/update-order.req.schema.js';
 import { OrdersSummaryService } from './orders-summary.service.js';
 import { OrdersService } from './orders.service.js';
 
@@ -57,9 +89,9 @@ export class OrdersController {
     isPaginated: true,
   })
   getOrders(
-    @Query() reqDto: GetOrdersReqDto,
+    @Query({ schema: getOrdersReqSchema }) query: GetOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOrderResDto>> {
-    return this.ordersService.getOrders(reqDto);
+    return this.ordersService.getOrders(query);
   }
 
   // Declared before ':orderId' so "stats" isn't captured as a UUID path param.
@@ -85,9 +117,10 @@ export class OrdersController {
     isArray: true,
   })
   getOrderValueSummary(
-    @Query() reqDto: GetOrderValueSummaryReqDto,
+    @Query({ schema: getOrderValueSummaryReqSchema })
+    query: GetOrderValueSummaryReq,
   ): Promise<OrderValueSummaryResDto[]> {
-    return this.ordersSummaryService.getOrderValueSummary(reqDto);
+    return this.ordersSummaryService.getOrderValueSummary(query);
   }
 
   @Get('top-value')
@@ -98,9 +131,9 @@ export class OrdersController {
     isArray: true,
   })
   getOrderTopValue(
-    @Query() reqDto: GetOrderTopValueReqDto,
+    @Query({ schema: getOrderTopValueReqSchema }) query: GetOrderTopValueReq,
   ): Promise<OrderTopValueResDto[]> {
-    return this.ordersSummaryService.getOrderTopValue(reqDto);
+    return this.ordersSummaryService.getOrderTopValue(query);
   }
 
   @Get('overdue')
@@ -111,9 +144,9 @@ export class OrdersController {
     isArray: true,
   })
   getOverdueOrders(
-    @Query() reqDto: GetOverdueOrdersReqDto,
+    @Query({ schema: getOverdueOrdersReqSchema }) query: GetOverdueOrdersReq,
   ): Promise<OverdueOrderResDto[]> {
-    return this.ordersSummaryService.getOverdueOrders(reqDto);
+    return this.ordersSummaryService.getOverdueOrders(query);
   }
 
   @Get('progress')
@@ -124,9 +157,9 @@ export class OrdersController {
     isArray: true,
   })
   getOrderProgress(
-    @Query() reqDto: GetOrderProgressReqDto,
+    @Query({ schema: getOrderProgressReqSchema }) query: GetOrderProgressReq,
   ): Promise<OrderProgressResDto[]> {
-    return this.ordersSummaryService.getOrderProgress(reqDto);
+    return this.ordersSummaryService.getOrderProgress(query);
   }
 
   @Get('export-excel')
@@ -137,9 +170,9 @@ export class OrdersController {
     fileType: XLSX_MIME,
   })
   exportOrdersExcel(
-    @Query() reqDto: ExportOrdersReqDto,
+    @Query({ schema: exportOrdersReqSchema }) query: ExportOrdersReq,
   ): Promise<StreamableFile> {
-    return this.ordersService.exportOrdersExcel(reqDto);
+    return this.ordersService.exportOrdersExcel(query);
   }
 
   @Get('export')
@@ -148,8 +181,10 @@ export class OrdersController {
     summary: 'Xuất Excel danh sách đơn hàng đã chọn (alias)',
     fileType: XLSX_MIME,
   })
-  exportOrders(@Query() reqDto: ExportOrdersReqDto): Promise<StreamableFile> {
-    return this.ordersService.exportOrdersExcel(reqDto);
+  exportOrders(
+    @Query({ schema: exportOrdersReqSchema }) query: ExportOrdersReq,
+  ): Promise<StreamableFile> {
+    return this.ordersService.exportOrdersExcel(query);
   }
 
   // Khai trước ':orderId' để không bị nuốt thành param đó.
@@ -161,10 +196,11 @@ export class OrdersController {
     fileType: 'application/pdf',
   })
   exportOrdersSummaryPdf(
-    @Query() reqDto: ExportOrdersSummaryPdfReqDto,
+    @Query({ schema: exportOrdersReqSchema })
+    query: ExportOrdersReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<StreamableFile> {
-    return this.ordersService.exportOrdersSummaryPdf(reqDto, payload.userId);
+    return this.ordersService.exportOrdersSummaryPdf(query, payload.userId);
   }
 
   @Get(':orderId')
@@ -210,10 +246,10 @@ export class OrdersController {
     statusCode: HttpStatus.CREATED,
   })
   createOrder(
-    @Body() reqDto: CreateOrderReqDto,
+    @Body({ schema: createOrderReqSchema }) body: CreateOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<OrderResDto> {
-    return this.ordersService.createOrder(reqDto, payload.userId);
+    return this.ordersService.createOrder(body, payload.userId);
   }
 
   @Patch(':orderId')
@@ -225,9 +261,9 @@ export class OrdersController {
   })
   updateOrder(
     @UUIDParam('orderId') orderId: string,
-    @Body() reqDto: UpdateOrderReqDto,
+    @Body({ schema: updateOrderReqSchema }) body: UpdateOrderReq,
   ): Promise<void> {
-    return this.ordersService.updateOrder(orderId, reqDto);
+    return this.ordersService.updateOrder(orderId, body);
   }
 
   @Patch(':orderId/buyer-po')
@@ -239,9 +275,9 @@ export class OrdersController {
   })
   updateOrderBuyerPo(
     @UUIDParam('orderId') orderId: string,
-    @Body() reqDto: UpdateOrderBuyerPoReqDto,
+    @Body({ schema: updateOrderBuyerPoReqSchema }) body: UpdateOrderBuyerPoReq,
   ): Promise<void> {
-    return this.ordersService.updateOrderBuyerPo(orderId, reqDto);
+    return this.ordersService.updateOrderBuyerPo(orderId, body);
   }
 
   @Post(':orderId/approve')
@@ -267,10 +303,10 @@ export class OrdersController {
   })
   rejectOrder(
     @UUIDParam('orderId') orderId: string,
-    @Body() reqDto: RejectOrderReqDto,
+    @Body({ schema: rejectOrderReqSchema }) body: RejectOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.ordersService.rejectOrder(orderId, reqDto, payload.userId);
+    return this.ordersService.rejectOrder(orderId, body, payload.userId);
   }
 
   @Post(':orderId/complete')
@@ -282,10 +318,10 @@ export class OrdersController {
   })
   completeOrder(
     @UUIDParam('orderId') orderId: string,
-    @Body() reqDto: CompleteOrderReqDto,
+    @Body({ schema: completeOrderReqSchema }) body: CompleteOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.ordersService.completeOrder(orderId, reqDto, payload.userId);
+    return this.ordersService.completeOrder(orderId, body, payload.userId);
   }
 
   @Delete(':orderId')

@@ -17,6 +17,7 @@ import {
   sql,
 } from 'drizzle-orm';
 
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
@@ -58,20 +59,20 @@ import {
 } from '../inventory/item-stock.query.js';
 import { getJobFinalOperation, getJobQcCoverage } from '../oqc/oqc.query.js';
 import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query.js';
-import { CreateOutboundOrderReqDto } from './dto/create-outbound-order.req.dto.js';
-import { ExportOutboundOrdersReqDto } from './dto/export-outbound-orders.req.dto.js';
-import { GetOutboundOrderStatsReqDto } from './dto/get-outbound-order-stats.req.dto.js';
-import { GetOutboundOrdersReqDto } from './dto/get-outbound-orders.req.dto.js';
-import { GetUnfulfilledOrderItemsReqDto } from './dto/get-unfulfilled-order-items.req.dto.js';
+import type { CreateOutboundOrderReq } from './schemas/create-outbound-order.req.schema.js';
+import type { ExportOutboundOrdersReq } from './schemas/export-outbound-orders.req.schema.js';
+import type { GetOutboundOrderStatsReq } from './schemas/get-outbound-order-stats.req.schema.js';
+import type { GetOutboundOrdersReq } from './schemas/get-outbound-orders.req.schema.js';
+import type { GetUnfulfilledOrderItemsReq } from './schemas/get-unfulfilled-order-items.req.schema.js';
 import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto.js';
 import { OutboundOrderResDto } from './dto/outbound-order.res.dto.js';
 import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto.js';
 import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto.js';
-import { OutboundOrderItemReqDto } from './dto/outbound-order-item.req.dto.js';
-import { RejectOutboundOrderReqDto } from './dto/reject-outbound-order.req.dto.js';
+import type { OutboundOrderItemReq } from './schemas/outbound-order-item.req.schema.js';
+import type { RejectOutboundOrderReq } from './schemas/reject-outbound-order.req.schema.js';
 import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto.js';
-import { UpdateOutboundOrderInvoiceReqDto } from './dto/update-outbound-order-invoice.req.dto.js';
-import { UpdateOutboundOrderReqDto } from './dto/update-outbound-order.req.dto.js';
+import type { UpdateOutboundOrderInvoiceReq } from './schemas/update-outbound-order-invoice.req.schema.js';
+import type { UpdateOutboundOrderReq } from './schemas/update-outbound-order.req.schema.js';
 import { OUTBOUND_ORDER_EXPORT_COLUMNS } from './outbound-orders.export.js';
 import {
   getOutboundHeldQuantities,
@@ -96,29 +97,29 @@ export class OutboundOrdersService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOutboundOrders(
-    reqDto: GetOutboundOrdersReqDto,
+    query: GetOutboundOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOutboundOrderResDto>> {
     const where = and(
-      reqDto.q
-        ? unaccentILike(outboundOrders.code, containsPattern(reqDto.q))
+      query.q
+        ? unaccentILike(outboundOrders.code, containsPattern(query.q))
         : undefined,
-      reqDto.partnerId
-        ? eq(outboundOrders.partnerId, reqDto.partnerId)
+      query.partnerId
+        ? eq(outboundOrders.partnerId, query.partnerId)
         : undefined,
-      reqDto.status ? eq(outboundOrders.status, reqDto.status) : undefined,
-      reqDto.fulfillmentType
-        ? eq(outboundOrders.fulfillmentType, reqDto.fulfillmentType)
+      query.status ? eq(outboundOrders.status, query.status) : undefined,
+      query.fulfillmentType
+        ? eq(outboundOrders.fulfillmentType, query.fulfillmentType)
         : undefined,
-      reqDto.startDate
-        ? gte(outboundOrders.fulfillmentDate, reqDto.startDate)
+      query.startDate
+        ? gte(outboundOrders.fulfillmentDate, query.startDate)
         : undefined,
-      reqDto.endDate
-        ? lte(outboundOrders.fulfillmentDate, reqDto.endDate)
+      query.endDate
+        ? lte(outboundOrders.fulfillmentDate, query.endDate)
         : undefined,
-      reqDto.invoiceStatus
-        ? eq(outboundOrders.invoiceStatus, reqDto.invoiceStatus)
+      query.invoiceStatus
+        ? eq(outboundOrders.invoiceStatus, query.invoiceStatus)
         : undefined,
-      outboundOrderLineMatchExists(this.db, reqDto),
+      outboundOrderLineMatchExists(this.db, query),
     );
 
     const summary = outboundOrderSummarySubquery(this.db);
@@ -143,8 +144,8 @@ export class OutboundOrdersService {
         .leftJoin(summary, eq(summary.outboundOrderId, outboundOrders.id))
         .where(where)
         .orderBy(desc(outboundOrders.createdAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db.select({ total: count() }).from(outboundOrders).where(where),
     ]);
 
@@ -152,7 +153,7 @@ export class OutboundOrdersService {
       plainToInstance(PageOutboundOrderResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -160,25 +161,25 @@ export class OutboundOrdersService {
    * đơn, để bấm vào một thẻ không làm con số đổi. Bộ lọc tách riêng khỏi `getOutboundOrders` như
    * `exportOutboundOrders`: route độc lập, sửa filter route nào chỉ route đó đổi. */
   async getOutboundOrderStats(
-    reqDto: GetOutboundOrderStatsReqDto,
+    query: GetOutboundOrderStatsReq,
   ): Promise<OutboundOrderStatsResDto> {
     const where = and(
-      reqDto.q
-        ? unaccentILike(outboundOrders.code, containsPattern(reqDto.q))
+      query.q
+        ? unaccentILike(outboundOrders.code, containsPattern(query.q))
         : undefined,
-      reqDto.partnerId
-        ? eq(outboundOrders.partnerId, reqDto.partnerId)
+      query.partnerId
+        ? eq(outboundOrders.partnerId, query.partnerId)
         : undefined,
-      reqDto.fulfillmentType
-        ? eq(outboundOrders.fulfillmentType, reqDto.fulfillmentType)
+      query.fulfillmentType
+        ? eq(outboundOrders.fulfillmentType, query.fulfillmentType)
         : undefined,
-      reqDto.startDate
-        ? gte(outboundOrders.fulfillmentDate, reqDto.startDate)
+      query.startDate
+        ? gte(outboundOrders.fulfillmentDate, query.startDate)
         : undefined,
-      reqDto.endDate
-        ? lte(outboundOrders.fulfillmentDate, reqDto.endDate)
+      query.endDate
+        ? lte(outboundOrders.fulfillmentDate, query.endDate)
         : undefined,
-      outboundOrderLineMatchExists(this.db, reqDto),
+      outboundOrderLineMatchExists(this.db, query),
     );
 
     const [stats] = await this.db
@@ -201,29 +202,29 @@ export class OutboundOrdersService {
    * `getOutboundOrders` dù trông giống nhau: hai route độc lập, sửa filter route nào chỉ route đó
    * đổi. Riêng bộ lọc theo dòng (`outboundOrderLineMatchExists`) dùng chung có chủ đích. */
   async exportOutboundOrders(
-    reqDto: ExportOutboundOrdersReqDto,
+    query: ExportOutboundOrdersReq,
   ): Promise<StreamableFile> {
     const where = and(
-      reqDto.q
-        ? unaccentILike(outboundOrders.code, containsPattern(reqDto.q))
+      query.q
+        ? unaccentILike(outboundOrders.code, containsPattern(query.q))
         : undefined,
-      reqDto.partnerId
-        ? eq(outboundOrders.partnerId, reqDto.partnerId)
+      query.partnerId
+        ? eq(outboundOrders.partnerId, query.partnerId)
         : undefined,
-      reqDto.status ? eq(outboundOrders.status, reqDto.status) : undefined,
-      reqDto.fulfillmentType
-        ? eq(outboundOrders.fulfillmentType, reqDto.fulfillmentType)
+      query.status ? eq(outboundOrders.status, query.status) : undefined,
+      query.fulfillmentType
+        ? eq(outboundOrders.fulfillmentType, query.fulfillmentType)
         : undefined,
-      reqDto.startDate
-        ? gte(outboundOrders.fulfillmentDate, reqDto.startDate)
+      query.startDate
+        ? gte(outboundOrders.fulfillmentDate, query.startDate)
         : undefined,
-      reqDto.endDate
-        ? lte(outboundOrders.fulfillmentDate, reqDto.endDate)
+      query.endDate
+        ? lte(outboundOrders.fulfillmentDate, query.endDate)
         : undefined,
-      reqDto.invoiceStatus
-        ? eq(outboundOrders.invoiceStatus, reqDto.invoiceStatus)
+      query.invoiceStatus
+        ? eq(outboundOrders.invoiceStatus, query.invoiceStatus)
         : undefined,
-      outboundOrderLineMatchExists(this.db, reqDto),
+      outboundOrderLineMatchExists(this.db, query),
     );
 
     const summary = outboundOrderSummarySubquery(this.db);
@@ -372,31 +373,31 @@ export class OutboundOrdersService {
    * khách hàng. Các cột tồn kho cùng khuôn `getOutboundOrderItems`; `excludeOutboundOrderId` loại
    * chính phiếu đang sửa khỏi "Đã giữ". */
   async getUnfulfilledOrderItems(
-    reqDto: GetUnfulfilledOrderItemsReqDto,
+    query: GetUnfulfilledOrderItemsReq,
   ): Promise<OffsetPaginatedDto<UnfulfilledOrderItemResDto>> {
     const issuedQty = issuedQuantityByOrderItemIdSubquery(this.db);
     const onHand = onHandQuantityByItemSubquery(this.db);
     const held = outboundHeldQuantityByItemSubquery(
       this.db,
-      reqDto.excludeOutboundOrderId,
+      query.excludeOutboundOrderId,
     );
 
     const issuedQtySql = () =>
       sql<number>`coalesce(${issuedQty.issuedQty}, 0)`.mapWith(Number);
 
     const availableQtySql = sql<number>`coalesce(${onHand.onHand}, 0) - coalesce(${held.heldQuantity}, 0)`;
-    const itemKeyword = reqDto.itemKeyword
-      ? containsPattern(reqDto.itemKeyword)
+    const itemKeyword = query.itemKeyword
+      ? containsPattern(query.itemKeyword)
       : undefined;
 
     const where = and(
       isNull(orders.deletedAt),
       inArray(orders.status, OutboundOrdersService.UNFULFILLED_ORDER_STATUSES),
       eq(orderItems.status, OrderItemStatus.NORMAL),
-      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-      reqDto.poNo ? orderPoNoMatch(reqDto.poNo) : undefined,
-      reqDto.jobCode
-        ? unaccentILike(productionJobs.code, containsPattern(reqDto.jobCode))
+      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+      query.poNo ? orderPoNoMatch(query.poNo) : undefined,
+      query.jobCode
+        ? unaccentILike(productionJobs.code, containsPattern(query.jobCode))
         : undefined,
       itemKeyword
         ? or(
@@ -405,7 +406,7 @@ export class OutboundOrdersService {
             unaccentILike(items.revision, itemKeyword),
           )
         : undefined,
-      reqDto.deliverableOnly ? sql`${availableQtySql} > 0` : undefined,
+      query.deliverableOnly ? sql`${availableQtySql} > 0` : undefined,
       sql`${issuedQtySql()} < ${orderItems.quantity}`,
     );
 
@@ -458,8 +459,8 @@ export class OutboundOrdersService {
         .leftJoin(held, eq(held.itemId, orderItems.itemId))
         .where(where)
         .orderBy(desc(orders.createdAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(orderItems)
@@ -489,7 +490,7 @@ export class OutboundOrdersService {
       plainToInstance(UnfulfilledOrderItemResDto, unfulfilledItems, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -498,13 +499,13 @@ export class OutboundOrdersService {
    * giao được, vượt SL còn phải giao), `ensureOutboundLinesIssuable` chặn `E194` nếu vượt tồn khả
    * dụng. `productionJobId` do client gửi (lấy từ popup `unfulfilled-order-items`), không resolve lại. */
   async createOutboundOrder(
-    reqDto: CreateOutboundOrderReqDto,
+    body: CreateOutboundOrderReq,
     userId: string,
   ): Promise<void> {
-    await this.ensureBusinessPartnerExists(reqDto.partnerId);
-    this.ensureFulfillmentDateNotPast(reqDto.fulfillmentDate);
+    await this.ensureBusinessPartnerExists(body.partnerId);
+    this.ensureFulfillmentDateNotPast(body.fulfillmentDate);
 
-    const { items: reqItems, ...outboundOrderFields } = reqDto;
+    const { items: reqItems, ...outboundOrderFields } = body;
 
     await this.db.transaction(async (tx) => {
       // Ngày là lúc tạo phiếu, không phải `fulfillmentDate` (có thể ở tương lai). `yyMMdd` đi vào
@@ -524,7 +525,7 @@ export class OutboundOrdersService {
       await this.createOutboundOrderItems(
         tx,
         outboundOrder.id,
-        reqDto.partnerId,
+        body.partnerId,
         reqItems,
       );
 
@@ -538,9 +539,9 @@ export class OutboundOrdersService {
    * dòng và SL có thể đổi. `partnerId` bất biến nên không cần `ensureBusinessPartnerExists` lại. */
   async updateOutboundOrder(
     outboundOrderId: string,
-    reqDto: UpdateOutboundOrderReqDto,
+    body: UpdateOutboundOrderReq,
   ): Promise<void> {
-    const { items: itemsToReplace, ...outboundOrderFields } = reqDto;
+    const { items: itemsToReplace, ...outboundOrderFields } = body;
 
     await this.db.transaction(async (tx) => {
       const outboundOrder = await this.getOutboundOrderForUpdate(
@@ -553,7 +554,7 @@ export class OutboundOrdersService {
       }
 
       // Form sửa gửi lại cả ngày giao cũ, nên chỉ chặn ngày quá khứ khi ngày thực sự đổi.
-      const { fulfillmentDate } = reqDto;
+      const { fulfillmentDate } = body;
       if (
         fulfillmentDate &&
         fulfillmentDate.getTime() !== outboundOrder.fulfillmentDate.getTime()
@@ -659,7 +660,7 @@ export class OutboundOrdersService {
     tx: DbTransaction,
     outboundOrderId: string,
     partnerId: string,
-    items: OutboundOrderItemReqDto[],
+    items: OutboundOrderItemReq[],
   ): Promise<void> {
     const orderLines = await tx.query.orderItems.findMany({
       columns: { id: true, itemId: true },
@@ -693,7 +694,7 @@ export class OutboundOrdersService {
     tx: DbTransaction,
     outboundOrderId: string,
     partnerId: string,
-    items: OutboundOrderItemReqDto[],
+    items: OutboundOrderItemReq[],
   ): Promise<void> {
     await tx
       .delete(outboundOrderItems)
@@ -900,7 +901,7 @@ export class OutboundOrdersService {
    * (`updateOutboundOrder` chỉ nhận `DRAFT`) và không huỷ được (`E257`). */
   async rejectOutboundOrder(
     outboundOrderId: string,
-    reqDto: RejectOutboundOrderReqDto,
+    body: RejectOutboundOrderReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -919,7 +920,7 @@ export class OutboundOrdersService {
           status: OutboundOrderStatus.REJECTED,
           rejectedBy: userId,
           rejectedAt: new Date(),
-          rejectionReason: reqDto.reason,
+          rejectionReason: body.reason,
         })
         .where(eq(outboundOrders.id, outboundOrderId));
     });
@@ -965,7 +966,7 @@ export class OutboundOrdersService {
    * `ISSUED`. Khoá dòng DO để hai lần lưu đồng thời không ghi chồng nhau. */
   async updateOutboundOrderInvoice(
     outboundOrderId: string,
-    reqDto: UpdateOutboundOrderInvoiceReqDto,
+    body: UpdateOutboundOrderInvoiceReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -982,8 +983,8 @@ export class OutboundOrdersService {
         .update(outboundOrders)
         .set({
           invoiceStatus: OutboundOrderInvoiceStatus.ISSUED,
-          invoiceNo: reqDto.invoiceNo,
-          invoiceDate: reqDto.invoiceDate,
+          invoiceNo: body.invoiceNo,
+          invoiceDate: body.invoiceDate,
           invoicedBy: userId,
           invoicedAt: new Date(),
         })

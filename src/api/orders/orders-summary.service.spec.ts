@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import { SummaryMetric } from '../../common/summary/summary.dto.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { OrderStatus } from '../../database/schemas/index.js';
-import { OrderValueGroupBy } from './dto/get-order-value-summary.req.dto.js';
+import { OrderValueGroupBy } from './orders-summary.constant.js';
 import { OrdersSummaryService } from './orders-summary.service.js';
 
 type Call = { method: string; args: unknown[] };

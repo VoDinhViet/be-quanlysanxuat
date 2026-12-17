@@ -1,24 +1,25 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import { OrderStatus } from '../../../database/schemas/index.js';
-import {
-  DateFieldOptional,
-  EnumFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class GetOrdersReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Filter by business partner id' })
-  readonly partnerId?: string;
+export const getOrdersReqSchema = pageOptionsSchema.extend({
+  partnerId: z.uuid().optional().describe('Filter by business partner id'),
+  assignedUserId: z
+    .uuid()
+    .optional()
+    .describe('Filter by sales staff (users) id'),
+  status: z.enum(OrderStatus).optional(),
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: dueDate >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: dueDate <= endDate'),
+});
 
-  @UUIDFieldOptional({ description: 'Filter by sales staff (users) id' })
-  readonly assignedUserId?: string;
-
-  @EnumFieldOptional(() => OrderStatus)
-  readonly status?: OrderStatus;
-
-  @DateFieldOptional({ description: 'Filter: dueDate >= startDate' })
-  readonly startDate?: Date;
-
-  @DateFieldOptional({ description: 'Filter: dueDate <= endDate' })
-  readonly endDate?: Date;
-}
+export type GetOrdersReq = z.infer<typeof getOrdersReqSchema>;

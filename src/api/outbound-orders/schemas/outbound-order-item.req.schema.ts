@@ -1,23 +1,21 @@
-import {
-  NumberField,
-  StringFieldOptional,
-  UUIDField,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class OutboundOrderItemReqDto {
-  @UUIDField({ description: 'Dòng PO nguồn (order_items) cần giao' })
-  readonly orderItemId!: string;
+export const outboundOrderItemReqSchema = z.object({
+  orderItemId: z.uuid().describe('Dòng PO nguồn (order_items) cần giao'),
+  productionJobId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe('Job as-used sản xuất mặt hàng trên (snapshot từ popup)'),
+  quantity: z.number().positive().describe('SL giao dòng này'),
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe('Ghi chú dòng'),
+});
 
-  @UUIDFieldOptional({
-    nullable: true,
-    description: 'Job as-used sản xuất mặt hàng trên (snapshot từ popup)',
-  })
-  readonly productionJobId?: string | null;
-
-  @NumberField({ isPositive: true, description: 'SL giao dòng này' })
-  readonly quantity!: number;
-
-  @StringFieldOptional({ maxLength: 500, description: 'Ghi chú dòng' })
-  readonly note?: string;
-}
+export type OutboundOrderItemReq = z.infer<typeof outboundOrderItemReqSchema>;

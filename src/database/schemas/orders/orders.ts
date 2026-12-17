@@ -87,7 +87,7 @@ export const orders = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
-    // Nullable temporarily — see `CreateOrderReqDto.partnerId`.
+    // Nullable temporarily — see `createOrderReqSchema.partnerId`.
     partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'restrict',
     }),
