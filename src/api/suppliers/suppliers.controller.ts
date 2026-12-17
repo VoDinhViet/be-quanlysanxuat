@@ -32,15 +32,15 @@ import {
   type GetSuppliersReq,
   getSuppliersReqSchema,
 } from './schemas/get-suppliers.req.schema.js';
-import { PageSupplierResDto } from './dto/page-supplier.res.dto.js';
-import { SupplierRefResDto } from './dto/supplier-ref.res.dto.js';
-import { SupplierResDto } from './dto/supplier.res.dto.js';
-import { SupplierStatsResDto } from './dto/supplier-stats.res.dto.js';
 import {
   type UpdateSupplierReq,
   updateSupplierReqSchema,
 } from './schemas/update-supplier.req.schema.js';
 import { SuppliersService } from './suppliers.service.js';
+import type { PageSupplierRes } from './schemas/page-supplier.res.schema.js';
+import type { SupplierRefRes } from './schemas/supplier-ref.res.schema.js';
+import type { SupplierStatsRes } from './schemas/supplier-stats.res.schema.js';
+import type { SupplierRes } from './schemas/supplier.res.schema.js';
 
 @Controller('suppliers')
 export class SuppliersController {
@@ -52,7 +52,7 @@ export class SuppliersController {
   getSuppliers(
     @Query({ schema: getSuppliersReqSchema })
     query: GetSuppliersReq,
-  ): Promise<OffsetPaginatedDto<PageSupplierResDto>> {
+  ): Promise<OffsetPaginatedDto<PageSupplierRes>> {
     return this.suppliersService.getSuppliers(query);
   }
 
@@ -76,7 +76,7 @@ export class SuppliersController {
   getSupplierOptions(
     @Query({ schema: getSupplierOptionsReqSchema })
     query: GetSupplierOptionsReq,
-  ): Promise<SupplierRefResDto[]> {
+  ): Promise<SupplierRefRes[]> {
     return this.suppliersService.getSupplierOptions(query);
   }
 
@@ -85,7 +85,7 @@ export class SuppliersController {
   @ApiAuth({
     summary: 'Get supplier stats (total / active / paused / stopped)',
   })
-  getSupplierStats(): Promise<SupplierStatsResDto> {
+  getSupplierStats(): Promise<SupplierStatsRes> {
     return this.suppliersService.getSupplierStats();
   }
 
@@ -94,7 +94,7 @@ export class SuppliersController {
   @ApiAuth({ summary: 'Get supplier detail' })
   getSupplier(
     @UUIDParam('supplierId') supplierId: string,
-  ): Promise<SupplierResDto> {
+  ): Promise<SupplierRes> {
     return this.suppliersService.getSupplier(supplierId);
   }
 

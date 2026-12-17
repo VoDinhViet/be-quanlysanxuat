@@ -4,13 +4,13 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth, ApiPublic } from '../../decorators/http.decorators.js';
 import { AuthService } from './auth.service.js';
-import { LoginResDto } from './dto/login.res.dto.js';
 import { type LoginReq, loginReqSchema } from './schemas/login.req.schema.js';
 import {
   type RefreshTokenReq,
   refreshTokenReqSchema,
 } from './schemas/refresh-token.req.schema.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
+import type { LoginRes } from './schemas/login.res.schema.js';
 
 @Controller('auth')
 export class AuthController {
@@ -38,9 +38,7 @@ export class AuthController {
     summary: 'Đăng nhập bằng username hoặc email',
     statusCode: HttpStatus.OK,
   })
-  login(
-    @Body({ schema: loginReqSchema }) body: LoginReq,
-  ): Promise<LoginResDto> {
+  login(@Body({ schema: loginReqSchema }) body: LoginReq): Promise<LoginRes> {
     return this.authService.login(body);
   }
 
@@ -51,7 +49,7 @@ export class AuthController {
   })
   refresh(
     @Body({ schema: refreshTokenReqSchema }) body: RefreshTokenReq,
-  ): Promise<LoginResDto> {
+  ): Promise<LoginRes> {
     return this.authService.refresh(body);
   }
 

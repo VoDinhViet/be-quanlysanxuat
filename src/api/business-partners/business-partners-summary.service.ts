@@ -1,12 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database.type.js';
 import { businessPartners } from '../../database/schemas/index.js';
-import { BusinessPartnerStatusStatResDto } from './dto/business-partner-status-stat.res.dto.js';
 import type { GetBusinessPartnerStatusStatsReq } from './schemas/get-business-partner-status-stats.req.schema.js';
+import { z } from 'zod';
+import {
+  businessPartnerStatusStatResSchema,
+  type BusinessPartnerStatusStatRes,
+} from './schemas/business-partner-status-stat.res.schema.js';
 
 @Injectable()
 export class BusinessPartnersSummaryService {
@@ -14,7 +17,7 @@ export class BusinessPartnersSummaryService {
 
   async getBusinessPartnerStatusStats(
     query: GetBusinessPartnerStatusStatsReq,
-  ): Promise<BusinessPartnerStatusStatResDto[]> {
+  ): Promise<BusinessPartnerStatusStatRes[]> {
     const partnerCount = sql<number>`count(*)::int`;
 
     const statusStats = await this.db
@@ -29,8 +32,6 @@ export class BusinessPartnersSummaryService {
       .groupBy(businessPartners.status)
       .orderBy(desc(partnerCount));
 
-    return plainToInstance(BusinessPartnerStatusStatResDto, statusStats, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(businessPartnerStatusStatResSchema).parse(statusStats);
   }
 }

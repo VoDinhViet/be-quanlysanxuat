@@ -20,12 +20,12 @@ import {
   getItemCategoriesReqSchema,
   type GetItemCategoriesReq,
 } from './schemas/get-item-categories.req.schema.js';
-import { ItemCategoryResDto } from './dto/item-category.res.dto.js';
 import {
   updateItemCategoryReqSchema,
   type UpdateItemCategoryReq,
 } from './schemas/update-item-category.req.schema.js';
 import { ItemCategoriesService } from './item-categories.service.js';
+import type { ItemCategoryRes } from './schemas/item-category.res.schema.js';
 
 @Controller('item-categories')
 export class ItemCategoriesController {
@@ -35,7 +35,7 @@ export class ItemCategoriesController {
   @ApiAuth({ summary: 'List item categories (nhóm vật tư)' })
   getItemCategories(
     @Query({ schema: getItemCategoriesReqSchema }) query: GetItemCategoriesReq,
-  ): Promise<ItemCategoryResDto[]> {
+  ): Promise<ItemCategoryRes[]> {
     return this.itemCategoriesService.getItemCategories(query);
   }
 
@@ -43,7 +43,7 @@ export class ItemCategoriesController {
   @ApiAuth({ summary: 'Get item category detail' })
   getItemCategory(
     @UUIDParam('itemCategoryId') itemCategoryId: string,
-  ): Promise<ItemCategoryResDto> {
+  ): Promise<ItemCategoryRes> {
     return this.itemCategoriesService.getItemCategory(itemCategoryId);
   }
 

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { count, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -11,7 +10,11 @@ import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import type { Database } from '../../database/database.type.js';
 import { supplierGroups } from '../../database/schemas/index.js';
 import type { GetSupplierGroupsReq } from './schemas/get-supplier-groups.req.schema.js';
-import { SupplierGroupResDto } from './dto/supplier-group.res.dto.js';
+import { z } from 'zod';
+import {
+  supplierGroupResSchema,
+  type SupplierGroupRes,
+} from './schemas/supplier-group.res.schema.js';
 
 @Injectable()
 export class SupplierGroupsService {
@@ -19,7 +22,7 @@ export class SupplierGroupsService {
 
   async getSupplierGroups(
     query: GetSupplierGroupsReq,
-  ): Promise<OffsetPaginatedDto<SupplierGroupResDto>> {
+  ): Promise<OffsetPaginatedDto<SupplierGroupRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof supplierGroups) =>
       keyword
@@ -43,9 +46,7 @@ export class SupplierGroupsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(SupplierGroupResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(supplierGroupResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }

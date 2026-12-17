@@ -6,8 +6,8 @@ import {
   getSupplierGroupsReqSchema,
   type GetSupplierGroupsReq,
 } from './schemas/get-supplier-groups.req.schema.js';
-import { SupplierGroupResDto } from './dto/supplier-group.res.dto.js';
 import { SupplierGroupsService } from './supplier-groups.service.js';
+import type { SupplierGroupRes } from './schemas/supplier-group.res.schema.js';
 
 @Controller('supplier-groups')
 export class SupplierGroupsController {
@@ -17,7 +17,7 @@ export class SupplierGroupsController {
   @ApiAuth({ summary: 'List supplier groups' })
   getSupplierGroups(
     @Query({ schema: getSupplierGroupsReqSchema }) query: GetSupplierGroupsReq,
-  ): Promise<OffsetPaginatedDto<SupplierGroupResDto>> {
+  ): Promise<OffsetPaginatedDto<SupplierGroupRes>> {
     return this.supplierGroupsService.getSupplierGroups(query);
   }
 }

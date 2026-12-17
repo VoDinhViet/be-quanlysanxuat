@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
 
 import { BomsService } from '../boms/boms.service.js';
@@ -16,8 +15,12 @@ import {
   items,
   units,
 } from '../../database/schemas/index.js';
-import { BomSupplyResDto } from './dto/bom-supply.res.dto.js';
 import type { GetBomSuppliesReq } from './schemas/get-bom-supplies.req.schema.js';
+import { z } from 'zod';
+import {
+  bomSupplyResSchema,
+  type BomSupplyRes,
+} from './schemas/bom-supply.res.schema.js';
 
 @Injectable()
 export class BomSuppliesService {
@@ -30,7 +33,7 @@ export class BomSuppliesService {
     itemId: string,
     bomItemId: string,
     query: GetBomSuppliesReq,
-  ): Promise<OffsetPaginatedDto<BomSupplyResDto>> {
+  ): Promise<OffsetPaginatedDto<BomSupplyRes>> {
     await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
     const keyword = query.q ? containsPattern(query.q) : undefined;
@@ -75,9 +78,7 @@ export class BomSuppliesService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(BomSupplyResDto, bomSupplies, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(bomSupplyResSchema).parse(bomSupplies),
       new OffsetPaginationDto(total, query),
     );
   }

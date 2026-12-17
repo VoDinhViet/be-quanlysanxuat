@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, count, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -37,12 +36,25 @@ import type { CreateSupplierReq } from './schemas/create-supplier.req.schema.js'
 import type { ExportSuppliersReq } from './schemas/export-suppliers.req.schema.js';
 import type { GetSupplierOptionsReq } from './schemas/get-supplier-options.req.schema.js';
 import type { GetSuppliersReq } from './schemas/get-suppliers.req.schema.js';
-import { PageSupplierResDto } from './dto/page-supplier.res.dto.js';
-import { SupplierRefResDto } from './dto/supplier-ref.res.dto.js';
-import { SupplierResDto } from './dto/supplier.res.dto.js';
-import { SupplierStatsResDto } from './dto/supplier-stats.res.dto.js';
 import type { UpdateSupplierReq } from './schemas/update-supplier.req.schema.js';
 import { SUPPLIER_EXPORT_COLUMNS, SupplierExport } from './suppliers.export.js';
+import { z } from 'zod';
+import {
+  pageSupplierResSchema,
+  type PageSupplierRes,
+} from './schemas/page-supplier.res.schema.js';
+import {
+  supplierRefResSchema,
+  type SupplierRefRes,
+} from './schemas/supplier-ref.res.schema.js';
+import {
+  supplierStatsResSchema,
+  type SupplierStatsRes,
+} from './schemas/supplier-stats.res.schema.js';
+import {
+  supplierResSchema,
+  type SupplierRes,
+} from './schemas/supplier.res.schema.js';
 
 @Injectable()
 export class SuppliersService {
@@ -56,7 +68,7 @@ export class SuppliersService {
 
   async getSuppliers(
     query: GetSuppliersReq,
-  ): Promise<OffsetPaginatedDto<PageSupplierResDto>> {
+  ): Promise<OffsetPaginatedDto<PageSupplierRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof suppliers) =>
       and(
@@ -105,9 +117,7 @@ export class SuppliersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageSupplierResDto, listedSuppliers, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageSupplierResSchema).parse(listedSuppliers),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -203,7 +213,7 @@ export class SuppliersService {
 
   async getSupplierOptions(
     query: GetSupplierOptionsReq,
-  ): Promise<SupplierRefResDto[]> {
+  ): Promise<SupplierRefRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const matchedSuppliers = await this.db.query.suppliers.findMany({
@@ -223,12 +233,10 @@ export class SuppliersService {
       limit: SuppliersService.OPTIONS_LIMIT,
     });
 
-    return plainToInstance(SupplierRefResDto, matchedSuppliers, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(supplierRefResSchema).parse(matchedSuppliers);
   }
 
-  async getSupplierStats(): Promise<SupplierStatsResDto> {
+  async getSupplierStats(): Promise<SupplierStatsRes> {
     const statusCounts = await this.db
       .select({ status: suppliers.status, total: count() })
       .from(suppliers)
@@ -242,22 +250,18 @@ export class SuppliersService {
       ]),
     );
 
-    return plainToInstance(
-      SupplierStatsResDto,
-      {
-        total: statusCounts.reduce(
-          (sum, statusCount) => sum + statusCount.total,
-          0,
-        ),
-        active: byStatus[SupplierStatus.ACTIVE] ?? 0,
-        paused: byStatus[SupplierStatus.PAUSED] ?? 0,
-        stopped: byStatus[SupplierStatus.STOPPED] ?? 0,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return supplierStatsResSchema.parse({
+      total: statusCounts.reduce(
+        (sum, statusCount) => sum + statusCount.total,
+        0,
+      ),
+      active: byStatus[SupplierStatus.ACTIVE] ?? 0,
+      paused: byStatus[SupplierStatus.PAUSED] ?? 0,
+      stopped: byStatus[SupplierStatus.STOPPED] ?? 0,
+    });
   }
 
-  async getSupplier(supplierId: string): Promise<SupplierResDto> {
+  async getSupplier(supplierId: string): Promise<SupplierRes> {
     const supplier = await this.db.query.suppliers.findFirst({
       where: { id: supplierId, deletedAt: { isNull: true } },
       with: {
@@ -275,9 +279,7 @@ export class SuppliersService {
       throw new AppException(ErrorCode.E019, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(SupplierResDto, supplier, {
-      excludeExtraneousValues: true,
-    });
+    return supplierResSchema.parse(supplier);
   }
 
   async createSupplier(body: CreateSupplierReq, userId: string): Promise<void> {

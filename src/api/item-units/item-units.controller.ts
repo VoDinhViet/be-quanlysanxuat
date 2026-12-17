@@ -15,12 +15,12 @@ import {
   createItemUnitReqSchema,
   type CreateItemUnitReq,
 } from './schemas/create-item-unit.req.schema.js';
-import { ItemUnitResDto } from './dto/item-unit.res.dto.js';
 import {
   updateItemUnitReqSchema,
   type UpdateItemUnitReq,
 } from './schemas/update-item-unit.req.schema.js';
 import { ItemUnitsService } from './item-units.service.js';
+import type { ItemUnitRes } from './schemas/item-unit.res.schema.js';
 
 @Controller('items/:itemId/units')
 export class ItemUnitsController {
@@ -31,7 +31,7 @@ export class ItemUnitsController {
   @ApiAuth({
     summary: "List an item's secondary units and their conversion factors",
   })
-  getItemUnits(@UUIDParam('itemId') itemId: string): Promise<ItemUnitResDto[]> {
+  getItemUnits(@UUIDParam('itemId') itemId: string): Promise<ItemUnitRes[]> {
     return this.itemUnitsService.getItemUnits(itemId);
   }
 

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { count, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -10,8 +9,12 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import type { Database } from '../../database/database.type.js';
 import { partnerGroups } from '../../database/schemas/index.js';
-import { PartnerGroupResDto } from './dto/partner-group.res.dto.js';
 import type { GetPartnerGroupsReq } from './schemas/get-partner-groups.req.schema.js';
+import { z } from 'zod';
+import {
+  partnerGroupResSchema,
+  type PartnerGroupRes,
+} from './schemas/partner-group.res.schema.js';
 
 @Injectable()
 export class PartnerGroupsService {
@@ -19,7 +22,7 @@ export class PartnerGroupsService {
 
   async getPartnerGroups(
     query: GetPartnerGroupsReq,
-  ): Promise<OffsetPaginatedDto<PartnerGroupResDto>> {
+  ): Promise<OffsetPaginatedDto<PartnerGroupRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof partnerGroups) =>
       keyword
@@ -43,9 +46,7 @@ export class PartnerGroupsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PartnerGroupResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(partnerGroupResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }

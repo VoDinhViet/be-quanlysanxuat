@@ -21,7 +21,6 @@ import {
   updateDocumentFilesReqSchema,
   type UpdateDocumentFilesReq,
 } from '../files/schemas/update-document-files.req.schema.js';
-import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
 import {
   createInventoryReceiptReqSchema,
@@ -48,6 +47,7 @@ import {
 } from './schemas/update-inventory-receipt.req.schema.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
+import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
 
 @Controller('inventory-receipts')
 export class InventoryReceiptsController {
@@ -252,7 +252,7 @@ export class InventoryReceiptsController {
   })
   getRelatedNotes(
     @UUIDParam('receiptId') receiptId: string,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     return this.purchaseNotesService.getChainNotesFromReceipt(receiptId);
   }
 }

@@ -16,6 +16,8 @@ const storedRole = {
   description: null,
   permissions: ['iqc:read'],
   isSystem: false,
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
   deletedAt: null,
 };
 
@@ -251,6 +253,8 @@ describe('RolesService', () => {
         description: null,
         permissions: ['iqc:read'],
         isSystem: false,
+        createdAt: storedRole.createdAt,
+        updatedAt: storedRole.updatedAt,
       });
     });
   });

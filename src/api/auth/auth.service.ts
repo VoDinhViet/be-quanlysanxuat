@@ -4,7 +4,6 @@ import { type TokenPair, TokenService } from '@nestjs/authentication';
 import { HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { compare } from 'bcryptjs';
-import { plainToInstance } from 'class-transformer';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -15,10 +14,10 @@ import {
   UserStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { LoginResDto } from './dto/login.res.dto.js';
 import type { LoginReq } from './schemas/login.req.schema.js';
 import type { RefreshTokenReq } from './schemas/refresh-token.req.schema.js';
 import { JwtPayloadType } from './types/jwt-payload.type.js';
+import { loginResSchema, type LoginRes } from './schemas/login.res.schema.js';
 
 // Hash bcrypt cost 10 (như mọi credential hiện có) của một mật khẩu bỏ đi, để so sánh khi không có
 // tài khoản: thời gian phản hồi của username không tồn tại và của sai mật khẩu phải như nhau.
@@ -32,7 +31,7 @@ export class AuthService {
     private readonly tokenService: TokenService,
   ) {}
 
-  async login(body: LoginReq): Promise<LoginResDto> {
+  async login(body: LoginReq): Promise<LoginRes> {
     const credential = await this.db.query.credentials.findFirst({
       where: {
         OR: [
@@ -67,7 +66,7 @@ export class AuthService {
    * `RefreshTokenError`, interceptor của thư viện trả 401). Claims nạp lại từ DB mỗi lần làm mới
    * và việc tắt tài khoản bị chặn ở đây trước khi token cũ bị đánh dấu đã dùng.
    */
-  async refresh(body: RefreshTokenReq): Promise<LoginResDto> {
+  async refresh(body: RefreshTokenReq): Promise<LoginRes> {
     // Thư viện chỉ trả token; `userId` lấy từ credential đã nạp trong mapper bên dưới.
     let userId = '';
     const refreshed = await this.tokenService.refresh(body.refreshToken, {
@@ -144,11 +143,7 @@ export class AuthService {
     };
   }
 
-  private buildLoginResDto(userId: string, tokens: TokenPair): LoginResDto {
-    return plainToInstance(
-      LoginResDto,
-      { ...tokens, userId, tokenType: 'Bearer' },
-      { excludeExtraneousValues: true },
-    );
+  private buildLoginResDto(userId: string, tokens: TokenPair): LoginRes {
+    return loginResSchema.parse({ ...tokens, userId, tokenType: 'Bearer' });
   }
 }

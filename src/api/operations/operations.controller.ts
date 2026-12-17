@@ -32,8 +32,6 @@ import {
   getOperationsReqSchema,
   type GetOperationsReq,
 } from './schemas/get-operations.req.schema.js';
-import { OperationRefResDto } from './dto/operation-ref.res.dto.js';
-import { OperationResDto } from './dto/operation.res.dto.js';
 import {
   updateOperationAssignmentsReqSchema,
   type UpdateOperationAssignmentsReq,
@@ -44,6 +42,8 @@ import {
 } from './schemas/update-operation.req.schema.js';
 import { OperationsService } from './operations.service.js';
 import type { PageUserRes } from '../users/schemas/page-user.res.schema.js';
+import type { OperationRefRes } from './schemas/operation-ref.res.schema.js';
+import type { OperationRes } from './schemas/operation.res.schema.js';
 
 @Controller('operations')
 export class OperationsController {
@@ -56,7 +56,7 @@ export class OperationsController {
   })
   getOperations(
     @Query({ schema: getOperationsReqSchema }) query: GetOperationsReq,
-  ): Promise<OffsetPaginatedDto<OperationResDto>> {
+  ): Promise<OffsetPaginatedDto<OperationRes>> {
     return this.operationsService.getOperations(query);
   }
 
@@ -69,7 +69,7 @@ export class OperationsController {
   getOperationOptions(
     @Query({ schema: getOperationOptionsReqSchema })
     query: GetOperationOptionsReq,
-  ): Promise<OperationRefResDto[]> {
+  ): Promise<OperationRefRes[]> {
     return this.operationsService.getOperationOptions(query);
   }
 
@@ -78,7 +78,7 @@ export class OperationsController {
   @ApiAuth({ summary: 'Get operation detail' })
   getOperation(
     @UUIDParam('operationId') operationId: string,
-  ): Promise<OperationResDto> {
+  ): Promise<OperationRes> {
     return this.operationsService.getOperation(operationId);
   }
 

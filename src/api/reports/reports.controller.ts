@@ -12,14 +12,14 @@ import {
   getReportStatsReqSchema,
   type GetReportStatsReq,
 } from './schemas/get-report-stats.req.schema.js';
-import { JobDueDateResDto } from './dto/job-due-date.res.dto.js';
-import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto.js';
-import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto.js';
-import { ProductionProgressResDto } from './dto/production-progress.res.dto.js';
-import { QcPassRateResDto } from './dto/qc-pass-rate.res.dto.js';
-import { ReportAlertsResDto } from './dto/report-alerts.res.dto.js';
-import { ReportStatsResDto } from './dto/report-stats.res.dto.js';
 import { ReportsService } from './reports.service.js';
+import type { JobDueDateRes } from './schemas/job-due-date.res.schema.js';
+import type { OutsourcingOrderDueDateRes } from './schemas/outsourcing-order-due-date.res.schema.js';
+import type { PendingApprovalsRes } from './schemas/pending-approvals.res.schema.js';
+import type { ProductionProgressRes } from './schemas/production-progress.res.schema.js';
+import type { QcPassRateRes } from './schemas/qc-pass-rate.res.schema.js';
+import type { ReportAlertsRes } from './schemas/report-alerts.res.schema.js';
+import type { ReportStatsRes } from './schemas/report-stats.res.schema.js';
 
 @Controller('reports')
 export class ReportsController {
@@ -33,7 +33,7 @@ export class ReportsController {
   })
   getStats(
     @Query({ schema: getReportStatsReqSchema }) query: GetReportStatsReq,
-  ): Promise<ReportStatsResDto> {
+  ): Promise<ReportStatsRes> {
     return this.reportsService.getStats(query);
   }
 
@@ -43,7 +43,7 @@ export class ReportsController {
     summary:
       'Số đếm 4 cảnh báo quan trọng (Job trễ hạn, OS trễ hạn, NCR chưa xử lý, DO sắp giao) — không lọc theo ngày',
   })
-  getAlerts(): Promise<ReportAlertsResDto> {
+  getAlerts(): Promise<ReportAlertsRes> {
     return this.reportsService.getAlerts();
   }
 
@@ -53,7 +53,7 @@ export class ReportsController {
     summary:
       'Top 5 Job trễ hạn nhất (jobDueDate xa hôm nay nhất trước) cho widget "Job trễ hạn" — không phân trang, không lọc',
   })
-  getJobDueDate(): Promise<JobDueDateResDto[]> {
+  getJobDueDate(): Promise<JobDueDateRes[]> {
     return this.reportsService.getJobDueDate();
   }
 
@@ -63,7 +63,7 @@ export class ReportsController {
     summary:
       'Top 5 OS-OUT trễ hạn nhất (expectedReturnDate xa hôm nay nhất trước) cho widget "Gia công ngoài trễ hạn" — không phân trang, không lọc',
   })
-  getOutsourcingOrderDueDate(): Promise<OutsourcingOrderDueDateResDto[]> {
+  getOutsourcingOrderDueDate(): Promise<OutsourcingOrderDueDateRes[]> {
     return this.reportsService.getOutsourcingOrderDueDate();
   }
 
@@ -73,7 +73,7 @@ export class ReportsController {
     summary:
       'Tỷ lệ đạt IQC/OQC theo ngày, 7 ngày gần nhất (đủ 7 điểm, null cho ngày không có lần kiểm) cho widget "Tỷ lệ đạt QC" — không phân trang, không lọc',
   })
-  getQcPassRate(): Promise<QcPassRateResDto[]> {
+  getQcPassRate(): Promise<QcPassRateRes[]> {
     return this.reportsService.getQcPassRate();
   }
 
@@ -86,7 +86,7 @@ export class ReportsController {
   getProductionProgress(
     @Query({ schema: getProductionProgressReqSchema })
     query: GetProductionProgressReq,
-  ): Promise<ProductionProgressResDto> {
+  ): Promise<ProductionProgressRes> {
     return this.reportsService.getProductionProgress(query);
   }
 
@@ -97,7 +97,7 @@ export class ReportsController {
   })
   getPendingApprovals(
     @CurrentUser() user: JwtPayloadType,
-  ): Promise<PendingApprovalsResDto> {
+  ): Promise<PendingApprovalsRes> {
     return this.reportsService.getPendingApprovals(user);
   }
 }

@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -40,8 +39,6 @@ import type { CreateOperationReq } from './schemas/create-operation.req.schema.j
 import type { GetOperationAssignmentsReq } from './schemas/get-operation-assignments.req.schema.js';
 import type { GetOperationOptionsReq } from './schemas/get-operation-options.req.schema.js';
 import type { GetOperationsReq } from './schemas/get-operations.req.schema.js';
-import { OperationRefResDto } from './dto/operation-ref.res.dto.js';
-import { OperationResDto } from './dto/operation.res.dto.js';
 import type { UpdateOperationAssignmentsReq } from './schemas/update-operation-assignments.req.schema.js';
 import type { UpdateOperationReq } from './schemas/update-operation.req.schema.js';
 import { z } from 'zod';
@@ -49,6 +46,14 @@ import {
   pageUserResSchema,
   type PageUserRes,
 } from '../users/schemas/page-user.res.schema.js';
+import {
+  operationRefResSchema,
+  type OperationRefRes,
+} from './schemas/operation-ref.res.schema.js';
+import {
+  operationResSchema,
+  type OperationRes,
+} from './schemas/operation.res.schema.js';
 
 @Injectable()
 export class OperationsService {
@@ -58,7 +63,7 @@ export class OperationsService {
 
   async getOperations(
     query: GetOperationsReq,
-  ): Promise<OffsetPaginatedDto<OperationResDto>> {
+  ): Promise<OffsetPaginatedDto<OperationRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof operations) =>
       and(
@@ -84,9 +89,7 @@ export class OperationsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(OperationResDto, listedOperations, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(operationResSchema).parse(listedOperations),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -94,7 +97,7 @@ export class OperationsService {
   /** Unpaginated picker source (BOM step / outsourcing combobox) — capped, alphabetical. */
   async getOperationOptions(
     query: GetOperationOptionsReq,
-  ): Promise<OperationRefResDto[]> {
+  ): Promise<OperationRefRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const matchedOperations = await this.db.query.operations.findMany({
@@ -109,12 +112,10 @@ export class OperationsService {
       limit: OperationsService.OPTIONS_LIMIT,
     });
 
-    return plainToInstance(OperationRefResDto, matchedOperations, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(operationRefResSchema).parse(matchedOperations);
   }
 
-  async getOperation(operationId: string): Promise<OperationResDto> {
+  async getOperation(operationId: string): Promise<OperationRes> {
     const operation = await this.db.query.operations.findFirst({
       where: { id: operationId, deletedAt: { isNull: true } },
       with: { creatorBy: true },
@@ -124,9 +125,7 @@ export class OperationsService {
       throw new AppException(ErrorCode.E046, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(OperationResDto, operation, {
-      excludeExtraneousValues: true,
-    });
+    return operationResSchema.parse(operation);
   }
 
   async getOperationAssignments(

@@ -285,7 +285,7 @@ export class ProductionJobsService {
   }
 
   /** Bản ghi thô của chi tiết Job, chưa qua DTO. Lớp nào mở rộng `ProductionJobDetailResDto` phải
-   * build từ bản ghi này: `plainToInstance` lần hai trên `FileResDto` đã build làm `url` thành null
+   * build từ bản ghi này: `plainToInstance` lần hai trên `FileRes` đã build làm `url` thành null
    * (`FileUrlField` chỉ đọc `storageKey`). */
   async getProductionJobRecord(jobId: string) {
     const [job] = await this.db

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { eq, inArray, or, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database.type.js';
@@ -18,7 +17,10 @@ import {
   purchaseRequestItems,
   purchaseRequests,
 } from '../../database/schemas/index.js';
-import { PurchaseChainNotesResDto } from './dto/purchase-chain-notes.res.dto.js';
+import {
+  purchaseChainNotesResSchema,
+  type PurchaseChainNotesRes,
+} from './schemas/purchase-chain-notes.res.schema.js';
 
 type ChainIds = {
   requestIds: string[];
@@ -38,7 +40,7 @@ export class PurchaseNotesService {
 
   async getChainNotesFromRequest(
     requestId: string,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     const { itemIds } = await this.linkRequestItemsAndRequests([requestId], []);
     const { quotationIds } = await this.linkRequestItemsAndQuotations(
       itemIds,
@@ -61,7 +63,7 @@ export class PurchaseNotesService {
 
   async getChainNotesFromQuotation(
     quotationId: string,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     const { itemIds } = await this.linkRequestItemsAndQuotations(
       [],
       [quotationId],
@@ -84,7 +86,7 @@ export class PurchaseNotesService {
 
   async getChainNotesFromOrder(
     orderId: string,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     const { itemIds } = await this.linkRequestItemsAndOrders([], [orderId]);
     const { requestIds } = await this.linkRequestItemsAndRequests([], itemIds);
     const { quotationIds } = await this.linkOrdersAndQuotations([orderId], []);
@@ -104,7 +106,7 @@ export class PurchaseNotesService {
 
   async getChainNotesFromReceipt(
     receiptId: string,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     const { requestIds: seedRequestIds, orderIds: seedOrderIds } =
       await this.linkReceiptsAndRequestsOrOrders([receiptId], [], []);
     const { itemIds } = await this.linkRequestItemsAndOrders([], seedOrderIds);
@@ -394,7 +396,7 @@ export class PurchaseNotesService {
 
   private async selectNotesByIds(
     ids: ChainIds,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     const [
       purchaseRequestNotes,
       quotationNotes,
@@ -451,15 +453,11 @@ export class PurchaseNotesService {
         : [],
     ]);
 
-    return plainToInstance(
-      PurchaseChainNotesResDto,
-      {
-        purchaseRequests: purchaseRequestNotes,
-        quotations: quotationNotes,
-        purchaseOrders: purchaseOrderNotes,
-        inventoryReceipts: inventoryReceiptNotes,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return purchaseChainNotesResSchema.parse({
+      purchaseRequests: purchaseRequestNotes,
+      quotations: quotationNotes,
+      purchaseOrders: purchaseOrderNotes,
+      inventoryReceipts: inventoryReceiptNotes,
+    });
   }
 }

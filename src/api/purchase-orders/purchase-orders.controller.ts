@@ -15,7 +15,6 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
 import {
   cancelPurchaseOrderReqSchema,
@@ -56,6 +55,7 @@ import {
 import { PurchaseOrderPdfService } from './purchase-order-pdf.service.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
+import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
 
 @Controller('purchase-orders')
 export class PurchaseOrdersController {
@@ -241,7 +241,7 @@ export class PurchaseOrdersController {
   })
   getRelatedNotes(
     @UUIDParam('purchaseOrderId') purchaseOrderId: string,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     return this.purchaseNotesService.getChainNotesFromOrder(purchaseOrderId);
   }
 }

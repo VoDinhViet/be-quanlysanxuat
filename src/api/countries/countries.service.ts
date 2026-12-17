@@ -1,19 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import type { Database } from '../../database/database.type.js';
-import { CountryResDto } from './dto/country.res.dto.js';
 import type { GetCountriesReq } from './schemas/get-countries.req.schema.js';
+import { z } from 'zod';
+import {
+  countryResSchema,
+  type CountryRes,
+} from './schemas/country.res.schema.js';
 
 @Injectable()
 export class CountriesService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async getCountries(query: GetCountriesReq): Promise<CountryResDto[]> {
+  async getCountries(query: GetCountriesReq): Promise<CountryRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const entities = await this.db.query.countries.findMany({
@@ -30,8 +33,6 @@ export class CountriesService {
       orderBy: { name: 'asc' },
     });
 
-    return plainToInstance(CountryResDto, entities, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(countryResSchema).parse(entities);
   }
 }

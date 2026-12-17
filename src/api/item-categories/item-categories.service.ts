@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { eq, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -13,8 +12,12 @@ import { itemCategories, items } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { CreateItemCategoryReq } from './schemas/create-item-category.req.schema.js';
 import type { GetItemCategoriesReq } from './schemas/get-item-categories.req.schema.js';
-import { ItemCategoryResDto } from './dto/item-category.res.dto.js';
 import type { UpdateItemCategoryReq } from './schemas/update-item-category.req.schema.js';
+import { z } from 'zod';
+import {
+  itemCategoryResSchema,
+  type ItemCategoryRes,
+} from './schemas/item-category.res.schema.js';
 
 @Injectable()
 export class ItemCategoriesService {
@@ -22,7 +25,7 @@ export class ItemCategoriesService {
 
   async getItemCategories(
     query: GetItemCategoriesReq,
-  ): Promise<ItemCategoryResDto[]> {
+  ): Promise<ItemCategoryRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const foundItemCategories = await this.db.query.itemCategories.findMany({
@@ -39,12 +42,10 @@ export class ItemCategoriesService {
       orderBy: { name: 'asc' },
     });
 
-    return plainToInstance(ItemCategoryResDto, foundItemCategories, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(itemCategoryResSchema).parse(foundItemCategories);
   }
 
-  async getItemCategory(itemCategoryId: string): Promise<ItemCategoryResDto> {
+  async getItemCategory(itemCategoryId: string): Promise<ItemCategoryRes> {
     const itemCategory = await this.db.query.itemCategories.findFirst({
       where: { id: itemCategoryId },
     });
@@ -53,9 +54,7 @@ export class ItemCategoriesService {
       throw new AppException(ErrorCode.E323, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(ItemCategoryResDto, itemCategory, {
-      excludeExtraneousValues: true,
-    });
+    return itemCategoryResSchema.parse(itemCategory);
   }
 
   async createItemCategory(body: CreateItemCategoryReq): Promise<void> {

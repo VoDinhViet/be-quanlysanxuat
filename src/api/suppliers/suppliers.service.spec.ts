@@ -50,7 +50,16 @@ const storedSupplier = {
   creatorBy: null,
   files: [],
   representatives: [],
-  payment: { bankName: 'VCB' },
+  payment: {
+    bankName: 'VCB',
+    bankAccountNumber: null,
+    bankAccountHolder: null,
+    bankBranch: null,
+    defaultPaymentMethod: null,
+    defaultPaymentTerm: null,
+    creditLimit: null,
+    creditLimitStartDate: null,
+  },
   createdAt: new Date('2026-01-01'),
   updatedAt: new Date('2026-01-01'),
 };

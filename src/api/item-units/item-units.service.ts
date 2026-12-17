@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, eq } from 'drizzle-orm';
 
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
@@ -9,8 +8,11 @@ import type { Database } from '../../database/database.type.js';
 import { itemUnits } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { CreateItemUnitReq } from './schemas/create-item-unit.req.schema.js';
-import { ItemUnitResDto } from './dto/item-unit.res.dto.js';
 import type { UpdateItemUnitReq } from './schemas/update-item-unit.req.schema.js';
+import {
+  itemUnitResSchema,
+  type ItemUnitRes,
+} from './schemas/item-unit.res.schema.js';
 
 /** Đơn vị phụ khai báo riêng theo từng item — thuần thông tin tham khảo, không module nào đọc lại để
  * tính toán. */
@@ -18,7 +20,7 @@ import type { UpdateItemUnitReq } from './schemas/update-item-unit.req.schema.js
 export class ItemUnitsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async getItemUnits(itemId: string): Promise<ItemUnitResDto[]> {
+  async getItemUnits(itemId: string): Promise<ItemUnitRes[]> {
     await this.ensureItemExists(itemId);
 
     const foundItemUnits = await this.db.query.itemUnits.findMany({
@@ -27,11 +29,7 @@ export class ItemUnitsService {
       orderBy: { createdAt: 'asc' },
     });
 
-    return foundItemUnits.map((itemUnit) =>
-      plainToInstance(ItemUnitResDto, itemUnit, {
-        excludeExtraneousValues: true,
-      }),
-    );
+    return foundItemUnits.map((itemUnit) => itemUnitResSchema.parse(itemUnit));
   }
 
   async createItemUnit(itemId: string, body: CreateItemUnitReq): Promise<void> {

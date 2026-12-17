@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -69,13 +68,35 @@ import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
 import type { GetReportStatsReq } from './schemas/get-report-stats.req.schema.js';
-import { JobDueDateResDto } from './dto/job-due-date.res.dto.js';
-import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto.js';
-import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto.js';
-import { ProductionProgressResDto } from './dto/production-progress.res.dto.js';
-import { QcPassRateResDto } from './dto/qc-pass-rate.res.dto.js';
-import { ReportAlertsResDto } from './dto/report-alerts.res.dto.js';
-import { ReportStatsResDto } from './dto/report-stats.res.dto.js';
+import { z } from 'zod';
+import {
+  jobDueDateResSchema,
+  type JobDueDateRes,
+} from './schemas/job-due-date.res.schema.js';
+import {
+  outsourcingOrderDueDateResSchema,
+  type OutsourcingOrderDueDateRes,
+} from './schemas/outsourcing-order-due-date.res.schema.js';
+import {
+  pendingApprovalsResSchema,
+  type PendingApprovalsRes,
+} from './schemas/pending-approvals.res.schema.js';
+import {
+  productionProgressResSchema,
+  type ProductionProgressRes,
+} from './schemas/production-progress.res.schema.js';
+import {
+  qcPassRateResSchema,
+  type QcPassRateRes,
+} from './schemas/qc-pass-rate.res.schema.js';
+import {
+  reportAlertsResSchema,
+  type ReportAlertsRes,
+} from './schemas/report-alerts.res.schema.js';
+import {
+  reportStatsResSchema,
+  type ReportStatsRes,
+} from './schemas/report-stats.res.schema.js';
 
 type ReportDateRange = { startDate?: Date; endDate?: Date };
 
@@ -152,21 +173,21 @@ export class ReportsService {
     private readonly productionExecutionService: ProductionExecutionService,
   ) {}
 
-  async getStats(query: GetReportStatsReq): Promise<ReportStatsResDto> {
+  async getStats(query: GetReportStatsReq): Promise<ReportStatsRes> {
     const [ordersStats, jobsStats, qcStats] = await Promise.all([
       this.getOrdersStats(query),
       this.getJobsStats(query),
       this.getQcStats(query),
     ]);
 
-    return plainToInstance(
-      ReportStatsResDto,
-      { ...ordersStats, ...jobsStats, ...qcStats },
-      { excludeExtraneousValues: true },
-    );
+    return reportStatsResSchema.parse({
+      ...ordersStats,
+      ...jobsStats,
+      ...qcStats,
+    });
   }
 
-  async getAlerts(): Promise<ReportAlertsResDto> {
+  async getAlerts(): Promise<ReportAlertsRes> {
     const [jobDueDate, outsourcingOrderDueDate, upcomingDeliveries] =
       await Promise.all([
         this.getJobDueDateCount(),
@@ -174,20 +195,16 @@ export class ReportsService {
         this.getUpcomingDeliveriesCount(),
       ]);
 
-    return plainToInstance(
-      ReportAlertsResDto,
-      {
-        jobDueDate,
-        outsourcingOrderDueDate,
-        upcomingDeliveries,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return reportAlertsResSchema.parse({
+      jobDueDate,
+      outsourcingOrderDueDate,
+      upcomingDeliveries,
+    });
   }
 
   // Top JOB_DUE_DATE_LIMIT Job trễ hạn nhất (jobDueDate xa hôm nay nhất trước), cho widget "Job trễ
   // hạn" ở Bảng điều khiển — không phân trang, cùng khuôn `getProductionProgress`/`getAlerts`.
-  async getJobDueDate(): Promise<JobDueDateResDto[]> {
+  async getJobDueDate(): Promise<JobDueDateRes[]> {
     const rows = await this.db
       .select({
         id: productionJobs.id,
@@ -206,14 +223,12 @@ export class ReportsService {
       .orderBy(asc(orders.dueDate))
       .limit(ReportsService.JOB_DUE_DATE_LIMIT);
 
-    return plainToInstance(JobDueDateResDto, rows, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(jobDueDateResSchema).parse(rows);
   }
 
   // Top OUTSOURCING_ORDER_DUE_DATE_LIMIT OS-OUT trễ hạn nhất, cho widget "Gia công ngoài trễ hạn"
   // ở Bảng điều khiển — không phân trang, cùng khuôn `getJobDueDate`.
-  async getOutsourcingOrderDueDate(): Promise<OutsourcingOrderDueDateResDto[]> {
+  async getOutsourcingOrderDueDate(): Promise<OutsourcingOrderDueDateRes[]> {
     const rows = await this.db
       .select({
         id: outsourcingOrders.id,
@@ -227,9 +242,7 @@ export class ReportsService {
       .orderBy(asc(outsourcingOrders.expectedReturnDate))
       .limit(ReportsService.OUTSOURCING_ORDER_DUE_DATE_LIMIT);
 
-    return plainToInstance(OutsourcingOrderDueDateResDto, rows, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(outsourcingOrderDueDateResSchema).parse(rows);
   }
 
   // Duy nhất trong module đọc `qc_inspections` (append-only, mỗi lần kiểm 1 dòng) thay vì
@@ -238,7 +251,7 @@ export class ReportsService {
   // `generate_series` đảm bảo đủ
   // QC_PASS_RATE_WINDOW_DAYS điểm kể cả ngày không có lần kiểm nào (LEFT JOIN, null khi ngày đó
   // không có lần kiểm nào của kind tương ứng).
-  async getQcPassRate(): Promise<QcPassRateResDto[]> {
+  async getQcPassRate(): Promise<QcPassRateRes[]> {
     const inspectionDay = sql`${vnTimestamp(qualityInspectionResults.createdAt)}::date`;
     const windowStart = sql`${VN_TODAY} - ${ReportsService.QC_PASS_RATE_WINDOW_DAYS - 1}::int`;
 
@@ -265,9 +278,7 @@ export class ReportsService {
       .groupBy(sql`d.day`)
       .orderBy(sql`d.day`);
 
-    return plainToInstance(QcPassRateResDto, rows, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(qcPassRateResSchema).parse(rows);
   }
 
   // Lọc theo `orders.deletedAt` dù `ProductionJobsService.getProductionJobs` không lọc (đơn đã xoá
@@ -279,7 +290,7 @@ export class ReportsService {
   // nào, không cần `Map`/`reduce` dựng `total` phía TS.
   async getProductionProgress(
     query: GetProductionProgressReq,
-  ): Promise<ProductionProgressResDto> {
+  ): Promise<ProductionProgressRes> {
     const [row] = await this.db
       .select({
         total: sql<number>`count(*)`.mapWith(Number),
@@ -326,11 +337,7 @@ export class ReportsService {
       };
     });
 
-    return plainToInstance(
-      ProductionProgressResDto,
-      { total: row.total, breakdown },
-      { excludeExtraneousValues: true },
-    );
+    return productionProgressResSchema.parse({ total: row.total, breakdown });
   }
 
   private async getOrdersStats(query: GetReportStatsReq) {
@@ -535,7 +542,7 @@ export class ReportsService {
   // (`GET /reports/pending-approvals`).
   async getPendingApprovals(
     payload: JwtPayloadType,
-  ): Promise<PendingApprovalsResDto> {
+  ): Promise<PendingApprovalsRes> {
     const { sub: credentialId, userId } = payload;
     const granted =
       await this.permissionsService.getPermissionCodes(credentialId);
@@ -617,35 +624,31 @@ export class ReportsService {
       this.getProductionOperationsWaitingCount(payload),
     ]);
 
-    return plainToInstance(
-      PendingApprovalsResDto,
-      {
-        purchaseRequests: purchaseRequestsCount,
-        purchaseRequestsToSubmit: purchaseRequestsToSubmitCount,
-        purchaseQuotations: purchaseQuotationsCount,
-        purchaseQuotationsToQuote: purchaseQuotationsToQuoteCount,
-        purchaseOrders: purchaseOrdersCount,
-        orders: ordersCount,
-        productionOrders: productionOrdersCount,
-        inventoryRequisitions: inventoryRequisitionsCount,
-        outboundOrders: outboundOrdersCount,
-        inventoryReceiptsToPost: inventoryReceiptsToPostCount,
-        finishedGoodsReceiptsToPost: finishedGoodsReceiptsToPostCount,
-        paymentRequestsToSubmit: paymentRequestsToSubmitCount,
-        paymentRequestsPending: paymentRequestsPendingCount,
-        ncrsPending: ncrsPendingCount,
-        ncrsToProcess: ncrsToProcessCount,
-        outsourcingOrdersPending: outsourcingOrdersPendingCount,
-        outsourcingOrdersToProcess: outsourcingOrdersToProcessCount,
-        supplierReturnsToPost: supplierReturnsToPostCount,
-        inventoryIssuesToPost: inventoryIssuesToPostCount,
-        salesIssuesToPost: salesIssuesToPostCount,
-        iqcToInspect: iqcToInspectCount,
-        oqcToInspect: oqcToInspectCount,
-        productionOperationsWaiting: productionOperationsWaitingCount,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return pendingApprovalsResSchema.parse({
+      purchaseRequests: purchaseRequestsCount,
+      purchaseRequestsToSubmit: purchaseRequestsToSubmitCount,
+      purchaseQuotations: purchaseQuotationsCount,
+      purchaseQuotationsToQuote: purchaseQuotationsToQuoteCount,
+      purchaseOrders: purchaseOrdersCount,
+      orders: ordersCount,
+      productionOrders: productionOrdersCount,
+      inventoryRequisitions: inventoryRequisitionsCount,
+      outboundOrders: outboundOrdersCount,
+      inventoryReceiptsToPost: inventoryReceiptsToPostCount,
+      finishedGoodsReceiptsToPost: finishedGoodsReceiptsToPostCount,
+      paymentRequestsToSubmit: paymentRequestsToSubmitCount,
+      paymentRequestsPending: paymentRequestsPendingCount,
+      ncrsPending: ncrsPendingCount,
+      ncrsToProcess: ncrsToProcessCount,
+      outsourcingOrdersPending: outsourcingOrdersPendingCount,
+      outsourcingOrdersToProcess: outsourcingOrdersToProcessCount,
+      supplierReturnsToPost: supplierReturnsToPostCount,
+      inventoryIssuesToPost: inventoryIssuesToPostCount,
+      salesIssuesToPost: salesIssuesToPostCount,
+      iqcToInspect: iqcToInspectCount,
+      oqcToInspect: oqcToInspectCount,
+      productionOperationsWaiting: productionOperationsWaitingCount,
+    });
   }
 
   // Phạm vi công đoạn theo phân công (`OperationAccessService`): ai cũng gọi được, người chưa được

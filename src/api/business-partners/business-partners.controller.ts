@@ -17,11 +17,6 @@ import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import { BusinessPartnersSummaryService } from './business-partners-summary.service.js';
 import { BusinessPartnersService } from './business-partners.service.js';
-import { PartnerPersonResDto } from './dto/partner-person.res.dto.js';
-import { BusinessPartnerOptionResDto } from './dto/business-partner-option.res.dto.js';
-import { BusinessPartnerStatusStatResDto } from './dto/business-partner-status-stat.res.dto.js';
-import { BusinessPartnerResDto } from './dto/business-partner.res.dto.js';
-import { PageBusinessPartnerResDto } from './dto/page-business-partner.res.dto.js';
 import {
   type CreateBusinessPartnerReq,
   createBusinessPartnerReqSchema,
@@ -42,6 +37,11 @@ import {
   type UpdateBusinessPartnerReq,
   updateBusinessPartnerReqSchema,
 } from './schemas/update-business-partner.req.schema.js';
+import type { BusinessPartnerOptionRes } from './schemas/business-partner-option.res.schema.js';
+import type { BusinessPartnerStatusStatRes } from './schemas/business-partner-status-stat.res.schema.js';
+import type { BusinessPartnerRes } from './schemas/business-partner.res.schema.js';
+import type { PageBusinessPartnerRes } from './schemas/page-business-partner.res.schema.js';
+import type { PartnerPersonRes } from './schemas/partner-person.res.schema.js';
 
 @Controller('business-partners')
 export class BusinessPartnersController {
@@ -56,7 +56,7 @@ export class BusinessPartnersController {
   getBusinessPartners(
     @Query({ schema: getBusinessPartnersReqSchema })
     query: GetBusinessPartnersReq,
-  ): Promise<OffsetPaginatedDto<PageBusinessPartnerResDto>> {
+  ): Promise<OffsetPaginatedDto<PageBusinessPartnerRes>> {
     return this.businessPartnersService.getBusinessPartners(query);
   }
 
@@ -66,7 +66,7 @@ export class BusinessPartnersController {
   getBusinessPartnerOptions(
     @Query({ schema: getBusinessPartnerOptionsReqSchema })
     query: GetBusinessPartnerOptionsReq,
-  ): Promise<BusinessPartnerOptionResDto[]> {
+  ): Promise<BusinessPartnerOptionRes[]> {
     return this.businessPartnersService.getBusinessPartnerOptions(query);
   }
 
@@ -77,7 +77,7 @@ export class BusinessPartnersController {
   getBusinessPartnerStatusStats(
     @Query({ schema: getBusinessPartnerStatusStatsReqSchema })
     query: GetBusinessPartnerStatusStatsReq,
-  ): Promise<BusinessPartnerStatusStatResDto[]> {
+  ): Promise<BusinessPartnerStatusStatRes[]> {
     return this.businessPartnersSummaryService.getBusinessPartnerStatusStats(
       query,
     );
@@ -88,7 +88,7 @@ export class BusinessPartnersController {
   @ApiAuth({ summary: 'Get business partner detail' })
   getBusinessPartner(
     @UUIDParam('partnerId') partnerId: string,
-  ): Promise<BusinessPartnerResDto> {
+  ): Promise<BusinessPartnerRes> {
     return this.businessPartnersService.getBusinessPartner(partnerId);
   }
 
@@ -97,7 +97,7 @@ export class BusinessPartnersController {
   @ApiAuth({ summary: 'List contact people of a business partner' })
   getPartnerPeople(
     @UUIDParam('partnerId') partnerId: string,
-  ): Promise<PartnerPersonResDto[]> {
+  ): Promise<PartnerPersonRes[]> {
     return this.businessPartnersService.getPartnerPeople(partnerId);
   }
 

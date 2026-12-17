@@ -14,8 +14,6 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { RoleResDto } from './dto/role.res.dto.js';
-import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto.js';
 import { RolesService } from './roles.service.js';
 import {
   type CreateRoleReq,
@@ -29,6 +27,8 @@ import {
   type UpdateRoleReq,
   updateRoleReqSchema,
 } from './schemas/update-role.req.schema.js';
+import type { PermissionResourceRes } from './schemas/permission-catalogue.res.schema.js';
+import type { RoleRes } from './schemas/role.res.schema.js';
 
 @Controller('roles')
 export class RolesController {
@@ -39,7 +39,7 @@ export class RolesController {
   @ApiAuth({ summary: 'List roles' })
   getRoles(
     @Query({ schema: getRolesReqSchema }) query: GetRolesReq,
-  ): Promise<RoleResDto[]> {
+  ): Promise<RoleRes[]> {
     return this.rolesService.getRoles(query);
   }
 
@@ -48,14 +48,14 @@ export class RolesController {
   @ApiAuth({
     summary: 'Get permission catalogue for role configuration matrix',
   })
-  getPermissionCatalogue(): PermissionResourceResDto[] {
+  getPermissionCatalogue(): PermissionResourceRes[] {
     return this.rolesService.getPermissionCatalogue();
   }
 
   @Get(':roleId')
   @Permissions('roles:read')
   @ApiAuth({ summary: 'Get role detail' })
-  getRole(@UUIDParam('roleId') roleId: string): Promise<RoleResDto> {
+  getRole(@UUIDParam('roleId') roleId: string): Promise<RoleRes> {
     return this.rolesService.getRole(roleId);
   }
 

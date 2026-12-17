@@ -26,7 +26,19 @@ const storedPartner = {
   partnerGroupId: 'group-id',
   taxCode: '0101',
   status: PartnerStatus.ACTIVE,
+  phoneNumber: null,
+  email: null,
+  address: null,
+  note: null,
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
   deletedAt: null,
+};
+const storedPerson = {
+  position: null,
+  phoneNumber: null,
+  email: null,
+  note: null,
 };
 const newPartner = {
   code: 'KH002',
@@ -173,7 +185,15 @@ describe('BusinessPartnersService', () => {
         ...storedPartner,
         group: { id: 'group-id', code: 'G', name: 'Nhóm', extra: 1 },
         creatorBy: null,
-        people: [{ id: 'person-id', name: 'Lan', isPrimary: true, partnerId }],
+        people: [
+          {
+            ...storedPerson,
+            id: 'person-id',
+            name: 'Lan',
+            isPrimary: true,
+            partnerId,
+          },
+        ],
       });
 
       const partner = await service.getBusinessPartner(partnerId);
@@ -199,7 +219,7 @@ describe('BusinessPartnersService', () => {
     it('lists the primary person first, then the oldest', async () => {
       mockDb.query.businessPartners.findFirst.mockResolvedValue(storedPartner);
       mockDb.query.partnerPeople.findMany.mockResolvedValue([
-        { id: 'person-1', name: 'Lan', isPrimary: true },
+        { ...storedPerson, id: 'person-1', name: 'Lan', isPrimary: true },
       ]);
 
       const people = await service.getPartnerPeople(partnerId);

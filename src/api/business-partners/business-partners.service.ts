@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -20,14 +19,27 @@ import {
   outboundOrders,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { PartnerPersonResDto } from './dto/partner-person.res.dto.js';
-import { BusinessPartnerOptionResDto } from './dto/business-partner-option.res.dto.js';
-import { BusinessPartnerResDto } from './dto/business-partner.res.dto.js';
 import type { CreateBusinessPartnerReq } from './schemas/create-business-partner.req.schema.js';
 import type { GetBusinessPartnerOptionsReq } from './schemas/get-business-partner-options.req.schema.js';
 import type { GetBusinessPartnersReq } from './schemas/get-business-partners.req.schema.js';
-import { PageBusinessPartnerResDto } from './dto/page-business-partner.res.dto.js';
 import type { UpdateBusinessPartnerReq } from './schemas/update-business-partner.req.schema.js';
+import { z } from 'zod';
+import {
+  businessPartnerOptionResSchema,
+  type BusinessPartnerOptionRes,
+} from './schemas/business-partner-option.res.schema.js';
+import {
+  businessPartnerResSchema,
+  type BusinessPartnerRes,
+} from './schemas/business-partner.res.schema.js';
+import {
+  pageBusinessPartnerResSchema,
+  type PageBusinessPartnerRes,
+} from './schemas/page-business-partner.res.schema.js';
+import {
+  partnerPersonResSchema,
+  type PartnerPersonRes,
+} from './schemas/partner-person.res.schema.js';
 
 @Injectable()
 export class BusinessPartnersService {
@@ -39,7 +51,7 @@ export class BusinessPartnersService {
 
   async getBusinessPartners(
     query: GetBusinessPartnersReq,
-  ): Promise<OffsetPaginatedDto<PageBusinessPartnerResDto>> {
+  ): Promise<OffsetPaginatedDto<PageBusinessPartnerRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof businessPartners) =>
       and(
@@ -85,16 +97,14 @@ export class BusinessPartnersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageBusinessPartnerResDto, listedPartners, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageBusinessPartnerResSchema).parse(listedPartners),
       new OffsetPaginationDto(total, query),
     );
   }
 
   async getBusinessPartnerOptions(
     query: GetBusinessPartnerOptionsReq,
-  ): Promise<BusinessPartnerOptionResDto[]> {
+  ): Promise<BusinessPartnerOptionRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const matchedPartners = await this.db.query.businessPartners.findMany({
@@ -115,12 +125,10 @@ export class BusinessPartnersService {
       limit: BusinessPartnersService.OPTIONS_LIMIT,
     });
 
-    return plainToInstance(BusinessPartnerOptionResDto, matchedPartners, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(businessPartnerOptionResSchema).parse(matchedPartners);
   }
 
-  async getBusinessPartner(partnerId: string): Promise<BusinessPartnerResDto> {
+  async getBusinessPartner(partnerId: string): Promise<BusinessPartnerRes> {
     const partner = await this.db.query.businessPartners.findFirst({
       where: { id: partnerId, deletedAt: { isNull: true } },
       with: {
@@ -134,12 +142,10 @@ export class BusinessPartnersService {
       throw new AppException(ErrorCode.E009, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(BusinessPartnerResDto, partner, {
-      excludeExtraneousValues: true,
-    });
+    return businessPartnerResSchema.parse(partner);
   }
 
-  async getPartnerPeople(partnerId: string): Promise<PartnerPersonResDto[]> {
+  async getPartnerPeople(partnerId: string): Promise<PartnerPersonRes[]> {
     await this.ensureBusinessPartnerExists(partnerId);
 
     const people = await this.db.query.partnerPeople.findMany({
@@ -148,9 +154,7 @@ export class BusinessPartnersService {
       orderBy: { isPrimary: 'desc', createdAt: 'asc' },
     });
 
-    return plainToInstance(PartnerPersonResDto, people, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(partnerPersonResSchema).parse(people);
   }
 
   async createBusinessPartner(

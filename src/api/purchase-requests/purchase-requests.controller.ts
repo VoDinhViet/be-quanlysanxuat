@@ -16,7 +16,6 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
 import {
   createPurchaseRequestItemsReqSchema,
@@ -64,6 +63,7 @@ import {
 import { PurchaseRequestsArchiveService } from './purchase-requests.archive.service.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
+import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
 
 @Controller('purchase-requests')
 export class PurchaseRequestsController {
@@ -358,7 +358,7 @@ export class PurchaseRequestsController {
   })
   getRelatedNotes(
     @UUIDParam('purchaseRequestId') purchaseRequestId: string,
-  ): Promise<PurchaseChainNotesResDto> {
+  ): Promise<PurchaseChainNotesRes> {
     return this.purchaseNotesService.getChainNotesFromRequest(
       purchaseRequestId,
     );

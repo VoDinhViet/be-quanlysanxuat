@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, eq, isNull, notExists, or, sql } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -17,11 +16,15 @@ import { credentials, roles } from '../../database/schemas/index.js';
 import type { RoleSelect } from '../../database/schemas/identity-access/roles.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
-import { RoleResDto } from './dto/role.res.dto.js';
-import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto.js';
 import type { CreateRoleReq } from './schemas/create-role.req.schema.js';
 import type { GetRolesReq } from './schemas/get-roles.req.schema.js';
 import type { UpdateRoleReq } from './schemas/update-role.req.schema.js';
+import { z } from 'zod';
+import {
+  permissionResourceResSchema,
+  type PermissionResourceRes,
+} from './schemas/permission-catalogue.res.schema.js';
+import { roleResSchema, type RoleRes } from './schemas/role.res.schema.js';
 
 @Injectable()
 export class RolesService implements OnModuleInit {
@@ -55,14 +58,13 @@ export class RolesService implements OnModuleInit {
     }
   }
 
-  getPermissionCatalogue(): PermissionResourceResDto[] {
-    return plainToInstance(
-      PermissionResourceResDto,
-      PERMISSION_CATALOGUE_RESOURCES,
-    );
+  getPermissionCatalogue(): PermissionResourceRes[] {
+    return z
+      .array(permissionResourceResSchema)
+      .parse(PERMISSION_CATALOGUE_RESOURCES);
   }
 
-  async getRoles(query: GetRolesReq): Promise<RoleResDto[]> {
+  async getRoles(query: GetRolesReq): Promise<RoleRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const visibleRoles = await this.db.query.roles.findMany({
@@ -80,17 +82,13 @@ export class RolesService implements OnModuleInit {
       orderBy: { createdAt: 'desc' },
     });
 
-    return plainToInstance(RoleResDto, visibleRoles, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(roleResSchema).parse(visibleRoles);
   }
 
-  async getRole(roleId: string): Promise<RoleResDto> {
+  async getRole(roleId: string): Promise<RoleRes> {
     const role = await this.ensureRoleExists(roleId);
 
-    return plainToInstance(RoleResDto, role, {
-      excludeExtraneousValues: true,
-    });
+    return roleResSchema.parse(role);
   }
 
   async createRole(

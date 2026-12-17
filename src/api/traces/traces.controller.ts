@@ -18,8 +18,8 @@ import {
   getSupplierTraceReqSchema,
   type GetSupplierTraceReq,
 } from './schemas/get-supplier-trace.req.schema.js';
-import { TraceStepResDto } from './dto/trace-step.res.dto.js';
 import { TracesService } from './traces.service.js';
+import type { TraceStepRes } from './schemas/trace-step.res.schema.js';
 
 // Truy vết đi qua nhiều miền nên mỗi route đòi đủ quyền đọc của mọi miền nó chạm tới
 @Controller('traces')
@@ -44,7 +44,7 @@ export class TracesController {
   getOrderTrace(
     @Query({ schema: getOrderTraceReqSchema })
     query: GetOrderTraceReq,
-  ): Promise<TraceStepResDto[]> {
+  ): Promise<TraceStepRes[]> {
     return this.tracesService.traceOrder(query.orderCode);
   }
 
@@ -62,7 +62,7 @@ export class TracesController {
   getPurchaseTrace(
     @Query({ schema: getPurchaseTraceReqSchema })
     query: GetPurchaseTraceReq,
-  ): Promise<TraceStepResDto[]> {
+  ): Promise<TraceStepRes[]> {
     return this.tracesService.tracePurchase(query.code);
   }
 
@@ -84,7 +84,7 @@ export class TracesController {
   getSupplierTrace(
     @Query({ schema: getSupplierTraceReqSchema })
     query: GetSupplierTraceReq,
-  ): Promise<TraceStepResDto[]> {
+  ): Promise<TraceStepRes[]> {
     return this.tracesService.traceSupplier(query.supplier);
   }
 
@@ -103,7 +103,7 @@ export class TracesController {
   getItemSupplyTrace(
     @Query({ schema: getItemTraceReqSchema })
     query: GetItemTraceReq,
-  ): Promise<TraceStepResDto[]> {
+  ): Promise<TraceStepRes[]> {
     return this.tracesService.traceItemSupply(query.itemCode);
   }
 
@@ -113,7 +113,7 @@ export class TracesController {
   getItemStructureTrace(
     @Query({ schema: getItemTraceReqSchema })
     query: GetItemTraceReq,
-  ): Promise<TraceStepResDto[]> {
+  ): Promise<TraceStepRes[]> {
     return this.tracesService.traceItemStructure(query.itemCode);
   }
 }
