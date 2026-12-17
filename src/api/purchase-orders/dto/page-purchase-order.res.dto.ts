@@ -1,21 +1,10 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   Currency,
   PaymentTerm,
   PurchaseOrderStatus,
 } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  EnumFieldOptional,
-  NumberField,
-  StringField,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { PurchaseRequestRefResDto } from '../../purchase-requests/dto/purchase-request-ref.res.dto.js';
 import { QuotationRefResDto } from '../../purchase-quotations/dto/quotation-ref.res.dto.js';
 import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
@@ -25,102 +14,88 @@ import { PurchaseOrderProgress } from '../purchase-orders.constant.js';
 @Exclude()
 export class PagePurchaseOrderResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã đơn mua' })
   code!: string;
 
   @Expose()
-  @ClassField(() => SupplierRefResDto)
+  @Type(() => SupplierRefResDto)
   supplier!: SupplierRefResDto;
 
   @Expose()
-  @EnumField(() => PurchaseOrderStatus)
   status!: PurchaseOrderStatus;
 
   @Expose()
-  @DateField({ description: 'Ngày đặt mua' })
+  @Type(() => Date)
   orderDate!: Date;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   expectedDate!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   assignedUser!: UserRefResDto | null;
 
   @Expose()
-  @EnumFieldOptional(() => PaymentTerm, { nullable: true })
   paymentTerm!: PaymentTerm | null;
 
   @Expose()
-  @NumberField({ description: 'Số dòng vật tư' })
+  @Type(() => Number)
   itemCount!: number;
 
   @Expose()
-  @EnumField(() => Currency, { description: 'Tiền tệ của đơn mua' })
   currency!: Currency;
 
   @Expose()
-  @NumberField({ description: 'Tỷ giá quy VND của đơn mua; VND = 1' })
+  @Type(() => Number)
   exchangeRate!: number;
 
   @Expose()
-  @NumberField({
-    description: 'Tổng tiền = tiền hàng + VAT + chi phí khác, theo tiền tệ đơn',
-  })
+  @Type(() => Number)
   totalAmount!: number;
 
   @Expose()
-  @EnumField(() => PurchaseOrderProgress, {
-    description:
-      'Tiến độ nhận hàng, suy từ status + receivedQuantity/orderedQuantity — không phải cột DB',
-  })
   progress!: PurchaseOrderProgress;
 
   @Expose()
-  @ClassField(() => PurchaseRequestRefResDto, { each: true })
+  @Type(() => PurchaseRequestRefResDto)
   purchaseRequests!: PurchaseRequestRefResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => QuotationRefResDto, { nullable: true })
+  @Type(() => QuotationRefResDto)
   quotation!: QuotationRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({
-    nullable: true,
-    description: 'Có giá trị = PO đã đóng sớm',
-  })
+  @Type(() => Date)
   closedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   ordererBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   orderedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   cancellerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   cancelledAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

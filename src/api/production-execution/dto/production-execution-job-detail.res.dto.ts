@@ -9,6 +9,6 @@ import { ProductionJobDetailResDto } from '../../production-jobs/dto/production-
 @Exclude()
 export class ProductionExecutionJobDetailResDto extends ProductionJobDetailResDto {
   @Expose()
-  @FileField('imageFile', 'Ảnh sản phẩm')
+  @FileField('imageFile')
   image!: FileResDto | null;
 }

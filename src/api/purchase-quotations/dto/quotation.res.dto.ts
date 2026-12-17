@@ -1,85 +1,67 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { PurchaseQuotationStatus } from '../../../database/schemas/index.js';
-import {
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  NumberFieldOptional,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 import { QuotationItemResDto } from './quotation-item.res.dto.js';
 
 @Exclude()
 export class QuotationResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã báo giá' })
   code!: string;
 
   @Expose()
-  @EnumField(() => PurchaseQuotationStatus)
   status!: PurchaseQuotationStatus;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description: 'VND cho 1 USD; null khi phiếu không có giá USD',
-  })
+  @Type(() => Number)
   exchangeRate!: number | null;
 
   @Expose()
-  @ClassFieldOptional(() => QuotationItemResDto, { each: true })
+  @Type(() => QuotationItemResDto)
   items?: QuotationItemResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   senderBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   sentAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   approverBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   approvedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   cancellerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   cancelledAt!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   cancellationReason!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

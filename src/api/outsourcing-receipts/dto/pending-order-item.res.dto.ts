@@ -1,14 +1,5 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
-import {
-  ClassField,
-  ClassFieldOptional,
-  NumberField,
-  NumberFieldOptional,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
@@ -22,75 +13,56 @@ import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 @Exclude()
 export class PendingOrderItemResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @ClassField(() => OutsourcingOrderRefResDto)
+  @Type(() => OutsourcingOrderRefResDto)
   outsourcingOrder!: OutsourcingOrderRefResDto;
 
   @Expose()
-  @ClassField(() => SupplierRefResDto)
+  @Type(() => SupplierRefResDto)
   supplier!: SupplierRefResDto;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Mã Job' })
   jobCode!: string | null;
 
   @Expose()
-  @StringField({ description: 'Mã part (snapshot từ dòng OS-OUT)' })
   itemCode!: string;
 
   @Expose()
-  @StringField({ description: 'Tên part (snapshot từ dòng OS-OUT)' })
   itemName!: string;
 
   @Expose()
-  @ClassFieldOptional(() => ItemRefResDto, {
-    nullable: true,
-    description:
-      'Vật tư tham khảo — chỉ khi node là SUPPLY; null với node COMPONENT',
-  })
+  @Type(() => ItemRefResDto)
   item!: ItemRefResDto | null;
 
   @Expose()
-  @FileField('imageFile', 'Ảnh hình minh họa (node BOM của Job)')
+  @FileField('imageFile')
   image!: FileResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UnitRefResDto, {
-    nullable: true,
-    description: 'ĐVT vật tư — chỉ khi node là SUPPLY',
-  })
+  @Type(() => UnitRefResDto)
   unit!: UnitRefResDto | null;
 
   @Expose()
-  @StringField({ description: 'Mã công đoạn' })
   operationCode!: string;
 
   @Expose()
-  @StringField({ description: 'Tên công đoạn' })
   operationName!: string;
 
   @Expose()
-  @NumberField({ description: 'SL đã gửi (dòng OS-OUT)' })
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @NumberField({ description: 'SL đã nhận (OS-IN POSTED trỏ tới dòng này)' })
+  @Type(() => Number)
   receivedQuantity!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description: 'Trọng lượng (kg) của dòng OS-OUT gốc',
-  })
+  @Type(() => Number)
   weight!: number | null;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description: 'Diện tích (m²) của dòng OS-OUT gốc',
-  })
+  @Type(() => Number)
   area!: number | null;
 }

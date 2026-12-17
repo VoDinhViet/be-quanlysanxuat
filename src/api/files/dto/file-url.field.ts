@@ -2,10 +2,6 @@ import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 
 import { FileSelect } from '../../../database/schemas/index.js';
-import {
-  StringField,
-  StringFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
 /** Đặt ở đây, không phải `file.field.ts` (nơi đó import `FileResDto`) — `FileResDto` sẽ import
  * `FileUrlField` từ đây, import ngược lại sẽ tạo vòng lặp. `toClassOnly` bắt buộc: cùng lý do
@@ -19,11 +15,6 @@ export function FileUrlField(): PropertyDecorator {
         obj.storageKey ? `/${obj.storageKey}` : null,
       { toClassOnly: true },
     ),
-    StringField({
-      description:
-        'Public, permanent static file URL, e.g. /2026/07/20/<uuid>.png — usable directly as an ' +
-        '<img src>. Served by ServeStaticModule, not the API.',
-    }),
   );
 }
 
@@ -35,10 +26,5 @@ export function ThumbnailUrlField(): PropertyDecorator {
         obj.thumbnailStorageKey ? `/${obj.thumbnailStorageKey}` : null,
       { toClassOnly: true },
     ),
-    StringFieldOptional({
-      nullable: true,
-      description:
-        'Static URL of a small WebP preview, images only; fall back to `url` when null',
-    }),
   );
 }

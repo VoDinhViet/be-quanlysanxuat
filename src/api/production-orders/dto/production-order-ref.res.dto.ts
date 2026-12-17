@@ -1,7 +1,6 @@
-import { PickType } from '@nestjs/swagger';
+import { PickType } from '@nestjs/mapped-types';
 import { Exclude, Expose } from 'class-transformer';
 
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
 import { ProductionOrderResDto } from './production-order.res.dto.js';
 
 /** Ref nhẹ cho DTO của domain khác. `buyerPoNo` không nằm trên `production_orders`: service nhúng
@@ -12,6 +11,5 @@ export class ProductionOrderRefResDto extends PickType(ProductionOrderResDto, [
   'code',
 ] as const) {
   @Expose()
-  @StringFieldOptional({ nullable: true })
   buyerPoNo!: string | null;
 }

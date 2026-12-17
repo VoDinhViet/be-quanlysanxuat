@@ -1,10 +1,6 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { OffsetPaginationDto } from '../../../common/dto/offset-pagination/offset-pagination.dto.js';
-import {
-  ClassField,
-  NumberField,
-} from '../../../decorators/field.decorators.js';
 import { HeldRequisitionResDto } from './held-requisition.res.dto.js';
 
 /** Trang `OffsetPaginatedDto` kèm tổng số lượng giữ của toàn bộ kết quả lọc, để dòng TỔNG CỘNG
@@ -12,15 +8,15 @@ import { HeldRequisitionResDto } from './held-requisition.res.dto.js';
 @Exclude()
 export class HeldRequisitionsResDto {
   @Expose()
-  @ClassField(() => HeldRequisitionResDto, { each: true, isArray: true })
+  @Type(() => HeldRequisitionResDto)
   readonly data: HeldRequisitionResDto[];
 
   @Expose()
-  @ClassField(() => OffsetPaginationDto)
+  @Type(() => OffsetPaginationDto)
   readonly pagination: OffsetPaginationDto;
 
   @Expose()
-  @NumberField({ description: 'Σ số lượng giữ của mọi dòng khớp bộ lọc' })
+  @Type(() => Number)
   readonly totalQuantity: number;
 
   constructor(

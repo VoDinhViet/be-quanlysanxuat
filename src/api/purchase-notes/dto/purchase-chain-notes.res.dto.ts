@@ -1,54 +1,32 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import {
-  ClassField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class PurchaseChainNoteItemResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã chứng từ' })
   code!: string;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 }
 
 @Exclude()
 export class PurchaseChainNotesResDto {
   @Expose()
-  @ClassField(() => PurchaseChainNoteItemResDto, {
-    each: true,
-    description: 'Đề xuất mua hàng liên quan trong chuỗi',
-  })
+  @Type(() => PurchaseChainNoteItemResDto)
   purchaseRequests!: PurchaseChainNoteItemResDto[];
 
   @Expose()
-  @ClassField(() => PurchaseChainNoteItemResDto, {
-    each: true,
-    description: 'Báo giá liên quan trong chuỗi',
-  })
+  @Type(() => PurchaseChainNoteItemResDto)
   quotations!: PurchaseChainNoteItemResDto[];
 
   @Expose()
-  @ClassField(() => PurchaseChainNoteItemResDto, {
-    each: true,
-    description: 'Đơn mua hàng liên quan trong chuỗi',
-  })
+  @Type(() => PurchaseChainNoteItemResDto)
   purchaseOrders!: PurchaseChainNoteItemResDto[];
 
   @Expose()
-  @ClassField(() => PurchaseChainNoteItemResDto, {
-    each: true,
-    description: 'Phiếu nhập kho liên quan trong chuỗi',
-  })
+  @Type(() => PurchaseChainNoteItemResDto)
   inventoryReceipts!: PurchaseChainNoteItemResDto[];
 }

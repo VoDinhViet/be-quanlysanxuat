@@ -1,18 +1,9 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   InventoryRequisitionStatus,
   InventoryRequisitionType,
 } from '../../../database/schemas/index.js';
-import {
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
 import { InventoryIssueRefResDto } from '../../inventory-issues/dto/inventory-issue-ref.res.dto.js';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
@@ -23,107 +14,91 @@ import { RequisitionProductionOrderResDto } from './requisition-production-order
 @Exclude()
 export class InventoryRequisitionResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã phiếu' })
   code!: string;
 
   @Expose()
-  @DateField({ description: 'Ngày lập phiếu' })
+  @Type(() => Date)
   requisitionDate!: Date;
 
   @Expose()
-  @EnumField(() => InventoryRequisitionType)
   type!: InventoryRequisitionType;
 
   @Expose()
-  @EnumField(() => InventoryRequisitionStatus)
   status!: InventoryRequisitionStatus;
 
   @Expose()
-  @ClassFieldOptional(() => DepartmentResDto, { nullable: true })
+  @Type(() => DepartmentResDto)
   department!: DepartmentResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => RequisitionProductionOrderResDto, {
-    nullable: true,
-    description: 'LSX liên quan — productionOrder.order.code là mã PO',
-  })
+  @Type(() => RequisitionProductionOrderResDto)
   productionOrder!: RequisitionProductionOrderResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionJobRefResDto, { nullable: true })
+  @Type(() => ProductionJobRefResDto)
   productionJob!: ProductionJobRefResDto | null;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'Lý do lãnh — chỉ có ý nghĩa khi type = OTHER',
-  })
   reason!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => InventoryIssueRefResDto, {
-    nullable: true,
-    description: 'Phiếu xuất kho tự sinh lúc issue',
-  })
+  @Type(() => InventoryIssueRefResDto)
   inventoryIssue!: InventoryIssueRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   senderBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   sentAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   approverBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   approvedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   rejecterBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   rejectedAt!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   rejectionReason!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   issuerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   issuedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => InventoryRequisitionItemResDto, { each: true })
+  @Type(() => InventoryRequisitionItemResDto)
   items!: InventoryRequisitionItemResDto[];
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

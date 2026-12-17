@@ -1,16 +1,6 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { UserGender, UserStatus } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
@@ -20,70 +10,61 @@ import { CredentialResDto } from './credential.res.dto.js';
 @Exclude()
 export class UserResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'User code' })
   code!: string;
 
   @Expose()
-  @StringField({ description: 'Full name' })
   fullName!: string;
 
   @Expose()
-  @EnumField(() => UserGender)
   gender!: UserGender;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   dateOfBirth!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   idNumber!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   phoneNumber!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   address!: string | null;
 
   @Expose()
-  @FileField('avatarFile', 'Avatar file')
+  @FileField('avatarFile')
   avatar!: FileResDto | null;
 
   @Expose()
-  @ClassField(() => DepartmentResDto)
+  @Type(() => DepartmentResDto)
   department!: DepartmentResDto;
 
   @Expose()
-  @ClassField(() => PositionRefResDto)
+  @Type(() => PositionRefResDto)
   position!: PositionRefResDto;
 
   @Expose()
-  @DateField({ description: 'Hire date' })
+  @Type(() => Date)
   hireDate!: Date;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @EnumField(() => UserStatus)
   status!: UserStatus;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 
   @Expose()
-  @ClassFieldOptional(() => CredentialResDto, { nullable: true })
+  @Type(() => CredentialResDto)
   credential!: CredentialResDto | null;
 }

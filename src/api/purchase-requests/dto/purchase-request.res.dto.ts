@@ -1,17 +1,6 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { PurchaseRequestStatus } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  BooleanField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { DepartmentResDto } from '../../departments/dto/department.res.dto.js';
 import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
@@ -23,114 +12,91 @@ import { PurchaseRequestItemResDto } from './purchase-request-item.res.dto.js';
 @Exclude()
 export class PurchaseRequestResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã phiếu đề xuất' })
   code!: string;
 
   @Expose()
-  @DateField({ description: 'Ngày cần' })
+  @Type(() => Date)
   neededDate!: Date;
 
   @Expose()
-  @EnumField(() => PurchaseRequestStatus)
   status!: PurchaseRequestStatus;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'Ghi chú chung của phiếu',
-  })
   note!: string | null;
 
   @Expose()
-  @DateField({ description: 'Ngày tạo phiếu' })
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @ClassField(() => DepartmentResDto)
+  @Type(() => DepartmentResDto)
   department!: DepartmentResDto;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   requesterBy!: UserRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   senderBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   sentAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   approverBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   approvedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   rejecterBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   rejectedAt!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   rejectionReason!: string | null;
 
   @Expose()
-  @DateFieldOptional({
-    nullable: true,
-    description: 'Lúc lưu trữ; null = đang dùng',
-  })
+  @Type(() => Date)
   archivedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   archiverBy!: UserRefResDto | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   archiveReason!: string | null;
 
   @Expose()
-  @BooleanField({
-    description:
-      'Lưu trữ được ngay: chưa lưu trữ, không Chờ duyệt, và không còn dòng trong báo giá/đơn đặt hàng mở',
-  })
   canArchive!: boolean;
 
   @Expose()
-  @ClassFieldOptional(() => PurchaseRequestBlockingDocumentResDto, {
-    each: true,
-    description:
-      'Báo giá / đơn đặt hàng NCC đang giữ dòng của đề xuất đã duyệt, làm chưa lưu trữ được',
-  })
+  @Type(() => PurchaseRequestBlockingDocumentResDto)
   archiveBlockedBy!: PurchaseRequestBlockingDocumentResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => ProductionOrderRefResDto, { nullable: true })
+  @Type(() => ProductionOrderRefResDto)
   productionOrder!: ProductionOrderRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionJobRefResDto, { nullable: true })
+  @Type(() => ProductionJobRefResDto)
   productionJob!: ProductionJobRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => PurchaseRequestItemResDto, { each: true })
+  @Type(() => PurchaseRequestItemResDto)
   items!: PurchaseRequestItemResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => InventoryReceiptRefResDto, {
-    each: true,
-    description: 'Phiếu nhập kho đã trỏ vào đề xuất này',
-  })
+  @Type(() => InventoryReceiptRefResDto)
   receipts!: InventoryReceiptRefResDto[];
 }

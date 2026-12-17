@@ -1,4 +1,4 @@
-import { PickType } from '@nestjs/swagger';
+import { PickType } from '@nestjs/mapped-types';
 import { Exclude } from 'class-transformer';
 
 import { ProductionJobResDto } from './production-job.res.dto.js';

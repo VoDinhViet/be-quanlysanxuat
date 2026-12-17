@@ -1,30 +1,22 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import {
-  NumberField,
-  StringField,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class IqcSupplierFailRateResDto {
   @Expose()
-  @UUIDField({ description: 'Id nhà cung cấp' })
   supplierId!: string;
 
   @Expose()
-  @StringField({ description: 'Tên nhà cung cấp' })
   supplierName!: string;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số lần kiểm đầu vào đã xong' })
+  @Type(() => Number)
   inspectionCount!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số lần không đạt' })
+  @Type(() => Number)
   failCount!: number;
 
   @Expose()
-  @NumberField({ description: 'Tỉ lệ không đạt (%), làm tròn 1 chữ số' })
+  @Type(() => Number)
   failRate!: number;
 }

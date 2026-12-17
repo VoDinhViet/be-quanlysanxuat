@@ -1,20 +1,11 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import { DateField, UUIDField } from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class HoldDraftFilesResDto {
   @Expose()
-  @DateField({
-    description: 'Hạn giữ các file của bản nháp, tính từ lần lưu này',
-  })
+  @Type(() => Date)
   expiresAt!: Date;
 
   @Expose()
-  @UUIDField({
-    each: true,
-    description:
-      'File không còn trong hệ thống (đã bị dọn), form cần gỡ khỏi bản nháp',
-  })
   missingFileIds!: string[];
 }

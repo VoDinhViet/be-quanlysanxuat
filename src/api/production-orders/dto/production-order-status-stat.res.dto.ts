@@ -1,17 +1,11 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import {
-  NumberField,
-  StringField,
-} from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class ProductionOrderStatusStatResDto {
   @Expose()
-  @StringField({ description: 'Trạng thái LSX: PENDING, APPROVED, COMPLETED' })
   status!: string;
 
   @Expose()
-  @NumberField({ description: 'Số lệnh sản xuất (LSX)', int: true })
+  @Type(() => Number)
   productionOrderCount!: number;
 }

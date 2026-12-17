@@ -1,37 +1,24 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { PaymentRequestLogAction } from '../../../database/schemas/index.js';
-import {
-  ClassFieldOptional,
-  DateField,
-  EnumField,
-  StringField,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class PaymentRequestLogResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @EnumField(() => PaymentRequestLogAction, { description: 'Hành động' })
   action!: PaymentRequestLogAction;
 
   @Expose()
-  @StringField({ description: 'Nội dung log — mô tả hành động' })
   content!: string;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, {
-    nullable: true,
-    description: 'Người thực hiện',
-  })
+  @Type(() => UserRefResDto)
   performerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField({ description: 'Thời điểm thực hiện' })
+  @Type(() => Date)
   createdAt!: Date;
 }

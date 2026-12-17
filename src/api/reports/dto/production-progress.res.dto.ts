@@ -1,22 +1,14 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
-import {
-  ClassField,
-  NumberField,
-} from '../../../decorators/field.decorators.js';
 import { ProductionProgressStatusResDto } from './production-progress-status.res.dto.js';
 
 @Exclude()
 export class ProductionProgressResDto {
   @Expose()
-  @NumberField({ int: true, description: 'Tổng số Job' })
+  @Type(() => Number)
   total!: number;
 
   @Expose()
-  @ClassField(() => ProductionProgressStatusResDto, {
-    each: true,
-    description:
-      'Luôn đủ 5 phần tử theo thứ tự ProductionJobStatus, kể cả count = 0',
-  })
+  @Type(() => ProductionProgressStatusResDto)
   breakdown!: ProductionProgressStatusResDto[];
 }

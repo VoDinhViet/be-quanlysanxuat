@@ -1,75 +1,52 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import {
-  NumberField,
-  NumberFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class OrderStatsResDto {
   @Expose()
-  @NumberField({ description: 'Total number of orders', int: true })
+  @Type(() => Number)
   totalOrders!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      '% change vs last calendar month (by createdAt); null when last month had 0 orders',
-  })
+  @Type(() => Number)
   totalOrdersTrendPercent!: number | null;
 
   @Expose()
-  @NumberField({ description: 'Sum of total across all orders' })
+  @Type(() => Number)
   totalValue!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      '% change vs last calendar month (by createdAt); null when last month had 0 value',
-  })
+  @Type(() => Number)
   totalValueTrendPercent!: number | null;
 
   @Expose()
-  @NumberField({
-    description:
-      'Đã giao (proxy — no delivery/DO tracking yet): sum(total) of COMPLETED orders',
-  })
+  @Type(() => Number)
   completedValue!: number;
 
   @Expose()
-  @NumberField({ description: '% of totalValue' })
+  @Type(() => Number)
   completedValuePercentOfTotal!: number;
 
   @Expose()
-  @NumberField({ description: 'Orders with status = IN_PROGRESS', int: true })
+  @Type(() => Number)
   inProgress!: number;
 
   @Expose()
-  @NumberField({ description: '% of totalOrders' })
+  @Type(() => Number)
   inProgressPercentOfTotal!: number;
 
   @Expose()
-  @NumberField({
-    description: 'Orders past dueDate, not COMPLETED/CANCELLED',
-    int: true,
-  })
+  @Type(() => Number)
   expired!: number;
 
   @Expose()
-  @NumberField({
-    int: true,
-    description:
-      "expired now minus expired as of 7 days ago (approximated against today's status — see service doc comment)",
-  })
+  @Type(() => Number)
   expiredTrendCount!: number;
 
   @Expose()
-  @NumberField({ description: 'Orders with status = COMPLETED', int: true })
+  @Type(() => Number)
   completed!: number;
 
   @Expose()
-  @NumberField({ description: '% of totalOrders' })
+  @Type(() => Number)
   completedPercentOfTotal!: number;
 }

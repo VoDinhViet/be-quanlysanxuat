@@ -1,87 +1,44 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import {
-  NumberField,
-  NumberFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class ReportStatsResDto {
   @Expose()
-  @NumberField({
-    int: true,
-    description: 'Orders with status AWAITING_PRODUCTION or IN_PROGRESS',
-  })
+  @Type(() => Number)
   runningOrders!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      '% change of runningOrders vs 7 days ago (by approvedAt); null when there were 0 running 7 days ago, or when a startDate/endDate filter is applied',
-  })
+  @Type(() => Number)
   runningOrdersTrendPercent!: number | null;
 
   @Expose()
-  @NumberField({
-    int: true,
-    description:
-      'Running orders (AWAITING_PRODUCTION/IN_PROGRESS) with dueDate before today (Asia/Ho_Chi_Minh)',
-  })
+  @Type(() => Number)
   orderDueDate!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      'orderDueDate minus orderDueDate as of yesterday; null when a startDate/endDate filter is applied',
-  })
+  @Type(() => Number)
   orderDueDateTrendCount!: number | null;
 
   @Expose()
-  @NumberField({
-    int: true,
-    description:
-      'Running orders due within upcomingDueWindowDays from today, inclusive of today — or, with a startDate/endDate filter, dueDate within that range',
-  })
+  @Type(() => Number)
   upcomingDueOrders!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      'Window size backing upcomingDueOrders, in days; null when a startDate/endDate filter is applied (the filter itself is the window)',
-  })
+  @Type(() => Number)
   upcomingDueWindowDays!: number | null;
 
   @Expose()
-  @NumberField({
-    int: true,
-    description: 'Production jobs with status IN_PROGRESS',
-  })
+  @Type(() => Number)
   runningJobs!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      'Jobs started (startedAt) within the last 24 hours; null when a startDate/endDate filter is applied',
-  })
+  @Type(() => Number)
   runningJobsTrendCount!: number | null;
 
   @Expose()
-  @NumberField({
-    int: true,
-    description:
-      'Distinct production jobs with an OQC request still NOT_INSPECTED',
-  })
+  @Type(() => Number)
   jobsWaitingQc!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      'jobsWaitingQc minus jobsWaitingQc as of yesterday; null when a startDate/endDate filter is applied',
-  })
+  @Type(() => Number)
   jobsWaitingQcTrendCount!: number | null;
 }

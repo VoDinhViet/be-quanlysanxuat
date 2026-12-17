@@ -1,14 +1,6 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { OrderItemStatus } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  EnumField,
-  NumberField,
-  NumberFieldOptional,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
@@ -17,70 +9,55 @@ import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 @Exclude()
 export class OrderItemResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @NumberField({ description: 'Số lượng' })
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @NumberField({
-    description: 'SL đã xuất/giao thật (từ inventory_transactions.orderItemId)',
-  })
+  @Type(() => Number)
   issuedQty!: number;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description:
-      'SL đã chốt ở LSX (production_order_items.quantity, có thể khác quantity nếu đã sửa tay) — null nếu đơn chưa duyệt/chưa lên LSX',
-  })
+  @Type(() => Number)
   productionQuantity!: number | null;
 
   @Expose()
-  @NumberField({
-    description:
-      '(productionQuantity ?? quantity) - issuedQty; có thể âm nếu bị xuất vượt SL còn lại',
-  })
+  @Type(() => Number)
   remainingQty!: number;
 
   @Expose()
-  @NumberField({ description: 'Đơn giá' })
+  @Type(() => Number)
   unitPrice!: number;
 
   @Expose()
-  @NumberField({ description: 'Chiết khấu (%) trên dòng' })
+  @Type(() => Number)
   discountPercent!: number;
 
   @Expose()
-  @NumberField({
-    description:
-      'Thành tiền — server-computed: quantity * unitPrice * (1 - discountPercent/100)',
-  })
+  @Type(() => Number)
   lineTotal!: number;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @EnumField(() => OrderItemStatus)
   status!: OrderItemStatus;
 
   @Expose()
-  @NumberField({ int: true, description: 'STT — sibling order' })
+  @Type(() => Number)
   sortOrder!: number;
 
   @Expose()
-  @ClassField(() => ItemRefResDto)
+  @Type(() => ItemRefResDto)
   item!: ItemRefResDto;
 
   @Expose()
-  @ClassField(() => UnitRefResDto)
+  @Type(() => UnitRefResDto)
   unit!: UnitRefResDto;
 
   @Expose()
-  @FileField('imageFile', 'Item image')
+  @FileField('imageFile')
   image!: FileResDto | null;
 }

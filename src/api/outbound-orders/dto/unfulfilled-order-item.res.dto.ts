@@ -1,13 +1,6 @@
-import { PickType } from '@nestjs/swagger';
-import { Exclude, Expose } from 'class-transformer';
+import { PickType } from '@nestjs/mapped-types';
+import { Exclude, Expose, Type } from 'class-transformer';
 
-import {
-  ClassField,
-  ClassFieldOptional,
-  NumberField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { BusinessPartnerRefResDto } from '../../business-partners/dto/business-partner-ref.res.dto.js';
@@ -26,59 +19,52 @@ class UnfulfilledOrderRefResDto extends PickType(OrderResDto, [
 @Exclude()
 export class UnfulfilledOrderItemResDto {
   @Expose()
-  @UUIDField({
-    description: 'Dòng PO nguồn — gửi lại chính id này khi lập phiếu DO',
-  })
   orderItemId!: string;
 
   @Expose()
-  @ClassField(() => BusinessPartnerRefResDto)
+  @Type(() => BusinessPartnerRefResDto)
   partner!: BusinessPartnerRefResDto;
 
   @Expose()
-  @ClassField(() => UnfulfilledOrderRefResDto)
+  @Type(() => UnfulfilledOrderRefResDto)
   order!: UnfulfilledOrderRefResDto;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionJobRefResDto, { nullable: true })
+  @Type(() => ProductionJobRefResDto)
   job!: ProductionJobRefResDto | null;
 
   @Expose()
-  @ClassField(() => ItemRefResDto)
+  @Type(() => ItemRefResDto)
   item!: ItemRefResDto;
 
   @Expose()
-  @FileField('imageFile', 'Ảnh thành phẩm')
+  @FileField('imageFile')
   image!: FileResDto | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Phiên bản (revision)' })
   revision?: string;
 
   @Expose()
-  @ClassField(() => UnitRefResDto)
+  @Type(() => UnitRefResDto)
   unit!: UnitRefResDto;
 
   @Expose()
-  @NumberField({ description: 'SL đặt của dòng PO' })
+  @Type(() => Number)
   orderedQuantity!: number;
 
   @Expose()
-  @NumberField({ description: 'SL đã xuất kho luỹ kế của dòng PO' })
+  @Type(() => Number)
   issuedQuantity!: number;
 
   @Expose()
-  @NumberField({ description: 'Tồn kho hiện tại của thành phẩm (mọi kho)' })
+  @Type(() => Number)
   onHandQuantity!: number;
 
   @Expose()
-  @NumberField({
-    description:
-      'Đã giữ chỗ bởi DO khác đang DRAFT/PENDING_APPROVAL/PENDING_DELIVERY',
-  })
+  @Type(() => Number)
   heldQuantity!: number;
 
   @Expose()
-  @NumberField({ description: 'Có thể giao = Tồn TP − Đã giữ' })
+  @Type(() => Number)
   availableQuantity!: number;
 }

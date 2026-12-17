@@ -1,4 +1,4 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   Currency,
@@ -6,167 +6,124 @@ import {
   OrderStatus,
   PaymentTerm,
 } from '../../../database/schemas/index.js';
-import {
-  BooleanField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  EnumFieldOptional,
-  NumberField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { BusinessPartnerBaseResDto } from '../../business-partners/dto/business-partner-base.res.dto.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class PageOrderResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Order code' })
   code!: string;
 
   @Expose()
-  @ClassFieldOptional(() => BusinessPartnerBaseResDto, { nullable: true })
+  @Type(() => BusinessPartnerBaseResDto)
   partner!: BusinessPartnerBaseResDto | null;
 
   @Expose()
-  @DateField({ description: 'Ngày đặt hàng' })
+  @Type(() => Date)
   orderDate!: Date;
 
   @Expose()
-  @DateFieldOptional({ nullable: true, description: 'Ngày giao hàng yêu cầu' })
+  @Type(() => Date)
   dueDate!: Date | null;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description:
-      'Số PO của khách hàng (user tự nhập) — khác mã đơn nội bộ do hệ thống sinh',
-  })
   buyerPoNo!: string | null;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description:
-      'Địa chỉ người nhận hàng — có thể khác khách hàng đặt đơn (đại lý/đối tác)',
-  })
   consigneeAddress!: string | null;
 
   @Expose()
-  @EnumFieldOptional(() => PaymentTerm, { nullable: true })
   paymentTerm!: PaymentTerm | null;
 
   @Expose()
-  @EnumField(() => Currency)
   currency!: Currency;
 
   @Expose()
-  @NumberField()
+  @Type(() => Number)
   exchangeRate!: number;
 
   @Expose()
-  @EnumField(() => OrderStatus)
   status!: OrderStatus;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   approvedAt!: Date | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   rejectedAt!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   rejectionReason!: string | null;
 
   @Expose()
-  @NumberField({ description: 'Tổng tiền hàng — server-computed' })
+  @Type(() => Number)
   subtotal!: number;
 
   @Expose()
-  @EnumField(() => OrderDiscountType)
   discountType!: OrderDiscountType;
 
   @Expose()
-  @NumberField({ description: 'Chiết khấu đơn (input)' })
+  @Type(() => Number)
   discountValue!: number;
 
   @Expose()
-  @NumberField({
-    description: 'Chiết khấu đơn quy đổi ra tiền — server-computed',
-  })
+  @Type(() => Number)
   discountAmount!: number;
 
   @Expose()
-  @NumberField({ description: 'Thuế VAT (%)' })
+  @Type(() => Number)
   vatPercent!: number;
 
   @Expose()
-  @NumberField({ description: 'Tiền thuế VAT — server-computed' })
+  @Type(() => Number)
   vatAmount!: number;
 
   @Expose()
-  @NumberField({ description: 'Phí vận chuyển' })
+  @Type(() => Number)
   shippingFee!: number;
 
   @Expose()
-  @NumberField({
-    description:
-      'TỔNG THANH TOÁN — server-computed: subtotal - discountAmount + vatAmount + shippingFee',
-  })
+  @Type(() => Number)
   total!: number;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   internalNote!: string | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   assignedUser!: UserRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   approverBy!: UserRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   rejecterBy!: UserRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @NumberField({
-    description:
-      'TỔNG THANH TOÁN quy đổi VND — server-computed: total * exchangeRate',
-  })
+  @Type(() => Number)
   totalVnd!: number;
 
   @Expose()
-  @BooleanField({
-    description:
-      'Derived, not stored: dueDate < now && status not in (COMPLETED, CANCELLED)',
-  })
   expired!: boolean;
 }

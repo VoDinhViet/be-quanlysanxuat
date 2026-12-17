@@ -1,4 +1,4 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   NcrCostKind,
@@ -6,17 +6,6 @@ import {
   ProductionOrderNcrAction,
   ProductionOrderStatus,
 } from '../../../database/schemas/index.js';
-import {
-  BooleanField,
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  EnumField,
-  NumberField,
-  StringField,
-  UUIDField,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
@@ -26,136 +15,110 @@ import { NcrOqcRefResDto, NcrRefResDto } from './ncr-trace.res.dto.js';
 @Exclude()
 export class NcrCostLineResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @EnumField(() => NcrCostKind)
   kind!: NcrCostKind;
 
   @Expose()
-  @StringField()
   description!: string;
 
   @Expose()
-  @UUIDFieldOptional({ nullable: true })
   itemId!: string | null;
 
   @Expose()
-  @NumberField()
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @NumberField()
+  @Type(() => Number)
   unitPrice!: number;
 
   @Expose()
-  @NumberField()
+  @Type(() => Number)
   amount!: number;
 
   @Expose()
-  @BooleanField()
   isSuggested!: boolean;
 }
 
 @Exclude()
 export class NcrProductionOrderResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField()
   code!: string;
 
   @Expose()
-  @EnumField(() => ProductionOrderNcrAction)
   ncrAction!: ProductionOrderNcrAction;
 
   @Expose()
-  @EnumField(() => ProductionOrderStatus)
   status!: ProductionOrderStatus;
 }
 
 @Exclude()
 export class NcrLogResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @EnumField(() => NcrLogAction)
   action!: NcrLogAction;
 
   @Expose()
-  @StringField()
   content!: string;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   performerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 }
 
 @Exclude()
 export class NcrDetailResDto extends NcrResDto {
   @Expose()
-  @ClassField(() => ItemImageRefResDto)
+  @Type(() => ItemImageRefResDto)
   declare item: ItemImageRefResDto;
 
   @Expose()
-  @UUIDField({ each: true })
   reworkOperationIds!: string[];
 
   @Expose()
-  @ClassField(() => NcrCostLineResDto, { each: true })
+  @Type(() => NcrCostLineResDto)
   costLines!: NcrCostLineResDto[];
 
   @Expose()
-  @NumberField({ description: 'Tổng dự toán chi phí' })
+  @Type(() => Number)
   totalCost!: number;
 
   @Expose()
-  @ClassField(() => NcrProductionOrderResDto, { each: true })
+  @Type(() => NcrProductionOrderResDto)
   productionOrders!: NcrProductionOrderResDto[];
 
   @Expose()
-  @ClassField(() => NcrLogResDto, { each: true })
+  @Type(() => NcrLogResDto)
   logs!: NcrLogResDto[];
 
   @Expose()
-  @ClassField(() => FileResDto, {
-    each: true,
-    description: 'Ảnh/tài liệu bằng chứng đính kèm',
-  })
+  @Type(() => FileResDto)
   files!: FileResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => NcrOqcRefResDto, {
-    nullable: true,
-    description: 'Phiếu OQC sàng lọc sinh ra NCR này (null = NCR thủ công)',
-  })
+  @Type(() => NcrOqcRefResDto)
   qualityInspection!: NcrOqcRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => NcrRefResDto, {
-    nullable: true,
-    description:
-      'NCR cha — NCR này sinh từ phiếu OQC lại của NCR cha (null = NCR gốc)',
-  })
+  @Type(() => NcrRefResDto)
   parentNcr!: NcrRefResDto | null;
 
   @Expose()
-  @ClassField(() => NcrRefResDto, { each: true })
+  @Type(() => NcrRefResDto)
   childNcrs!: NcrRefResDto[];
 
   @Expose()
-  @ClassField(() => NcrOqcRefResDto, {
-    each: true,
-    description: 'Các phiếu OQC lại được yêu cầu từ NCR này',
-  })
+  @Type(() => NcrOqcRefResDto)
   reinspections!: NcrOqcRefResDto[];
 }

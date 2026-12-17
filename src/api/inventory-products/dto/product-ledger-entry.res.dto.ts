@@ -1,12 +1,5 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
-import {
-  ClassFieldOptional,
-  DateField,
-  NumberField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { InventoryIssueRefResDto } from '../../inventory-issues/dto/inventory-issue-ref.res.dto.js';
 import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
 import { OrderRefResDto } from '../../orders/dto/order-ref.res.dto.js';
@@ -20,53 +13,48 @@ import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 @Exclude()
 export class ProductLedgerEntryResDto {
   @Expose()
-  @UUIDField({ description: 'Id bút toán (inventory_transactions.id)' })
   id!: string;
 
   @Expose()
-  @DateField({ description: 'Ngày chứng từ' })
+  @Type(() => Date)
   transactionDate!: Date;
 
   @Expose()
-  @DateField({ description: 'Thời điểm ghi bút toán' })
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @NumberField({ description: 'Số lượng có dấu — dương là nhập, âm là xuất' })
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @NumberField({ description: 'Tồn luỹ kế sau giao dịch này' })
+  @Type(() => Number)
   balanceAfter!: number;
 
   @Expose()
-  @ClassFieldOptional(() => InventoryReceiptRefResDto, { nullable: true })
+  @Type(() => InventoryReceiptRefResDto)
   inventoryReceipt!: InventoryReceiptRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => InventoryIssueRefResDto, { nullable: true })
+  @Type(() => InventoryIssueRefResDto)
   inventoryIssue!: InventoryIssueRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionJobRefResDto, { nullable: true })
+  @Type(() => ProductionJobRefResDto)
   productionJob!: ProductionJobRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => OrderRefResDto, { nullable: true })
+  @Type(() => OrderRefResDto)
   order!: OrderRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => OutboundOrderRefResDto, { nullable: true })
+  @Type(() => OutboundOrderRefResDto)
   outboundOrder!: OutboundOrderRefResDto | null;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'Ghi chú của chứng từ nguồn',
-  })
   note!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 }

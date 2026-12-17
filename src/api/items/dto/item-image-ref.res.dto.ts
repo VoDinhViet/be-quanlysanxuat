@@ -8,6 +8,6 @@ import { ItemRefResDto } from './item-ref.res.dto.js';
 @Exclude()
 export class ItemImageRefResDto extends ItemRefResDto {
   @Expose()
-  @FileField('imageFile', 'Ảnh vật tư')
+  @FileField('imageFile')
   image!: FileResDto | null;
 }

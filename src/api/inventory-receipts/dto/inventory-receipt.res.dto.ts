@@ -1,4 +1,4 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   InventoryDocumentStatus,
@@ -6,17 +6,6 @@ import {
   InventoryReceiptType,
   ReceiptStockKind,
 } from '../../../database/schemas/index.js';
-import {
-  BooleanField,
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { BusinessPartnerRefResDto } from '../../business-partners/dto/business-partner-ref.res.dto.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
@@ -30,116 +19,93 @@ import { InventoryReceiptItemResDto } from './inventory-receipt-item.res.dto.js'
 @Exclude()
 export class InventoryReceiptResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã phiếu' })
   code!: string;
 
   @Expose()
-  @EnumField(() => InventoryReceiptType)
   receiptType!: InventoryReceiptType;
 
   @Expose()
-  @EnumField(() => ReceiptStockKind)
   stockKind!: ReceiptStockKind;
 
   @Expose()
-  @EnumField(() => InventoryReceiptAssetType)
   assetType!: InventoryReceiptAssetType;
 
   @Expose()
-  @EnumField(() => InventoryDocumentStatus)
   status!: InventoryDocumentStatus;
 
   @Expose()
-  @BooleanField()
   requiresIqc!: boolean;
 
   @Expose()
-  @DateField({ description: 'Ngày chứng từ' })
+  @Type(() => Date)
   receiptDate!: Date;
 
   @Expose()
-  @ClassFieldOptional(() => SupplierRefResDto, { nullable: true })
+  @Type(() => SupplierRefResDto)
   supplier!: SupplierRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => BusinessPartnerRefResDto, {
-    nullable: true,
-    description:
-      'Khách hàng gửi trả — chỉ có khi receiptType=RETURN gắn khách hàng',
-  })
+  @Type(() => BusinessPartnerRefResDto)
   partner!: BusinessPartnerRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => PurchaseRequestRefResDto, { nullable: true })
+  @Type(() => PurchaseRequestRefResDto)
   purchaseRequest!: PurchaseRequestRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionOrderRefResDto, { nullable: true })
+  @Type(() => ProductionOrderRefResDto)
   productionOrder!: ProductionOrderRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionJobRefResDto, { nullable: true })
+  @Type(() => ProductionJobRefResDto)
   productionJob!: ProductionJobRefResDto | null;
 
   @Expose()
-  @ClassField(() => PurchaseOrderRefResDto, {
-    each: true,
-    description:
-      'PO của các dòng phiếu (một phiếu có thể gộp nhiều PO cùng NCC)',
-  })
+  @Type(() => PurchaseOrderRefResDto)
   purchaseOrders!: PurchaseOrderRefResDto[];
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @ClassField(() => FileResDto, {
-    each: true,
-    description: 'Ảnh/file đính kèm của phiếu, không gồm ảnh IQC',
-  })
+  @Type(() => FileResDto)
   files!: FileResDto[];
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'PO / Lý do nhập — chỉ có khi receiptType=OTHER hoặc RETURN',
-  })
   reason!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => InventoryReceiptItemResDto, { each: true })
+  @Type(() => InventoryReceiptItemResDto)
   items!: InventoryReceiptItemResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   confirmerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   confirmedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   posterBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   postedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

@@ -1,4 +1,4 @@
-import { PickType } from '@nestjs/swagger';
+import { PickType } from '@nestjs/mapped-types';
 import { Exclude } from 'class-transformer';
 
 import { UnitResDto } from './unit.res.dto.js';

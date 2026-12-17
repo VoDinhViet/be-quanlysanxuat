@@ -1,20 +1,10 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   FulfillmentType,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
 } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { BusinessPartnerRefResDto } from '../../business-partners/dto/business-partner-ref.res.dto.js';
 import { OutboundOrderIssueRefResDto } from './outbound-order-issue-ref.res.dto.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
@@ -22,110 +12,98 @@ import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 @Exclude()
 export class OutboundOrderResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã phiếu giao hàng' })
   code!: string;
 
   @Expose()
-  @ClassField(() => BusinessPartnerRefResDto)
+  @Type(() => BusinessPartnerRefResDto)
   partner!: BusinessPartnerRefResDto;
 
   @Expose()
-  @DateField({ description: 'Ngày giao' })
+  @Type(() => Date)
   fulfillmentDate!: Date;
 
   @Expose()
-  @EnumField(() => FulfillmentType)
   fulfillmentType!: FulfillmentType;
 
   @Expose()
-  @EnumField(() => OutboundOrderStatus)
   status!: OutboundOrderStatus;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Ghi chú' })
   note!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Địa chỉ giao hàng' })
   deliveryAddress!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Người nhận' })
   receiverName!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Điện thoại người nhận' })
   receiverPhone!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Phương tiện' })
   vehicle!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   senderBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   sentAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   approverBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   approvedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   rejecterBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   rejectedAt!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Lý do từ chối' })
   rejectionReason!: string | null;
 
   @Expose()
-  @EnumField(() => OutboundOrderInvoiceStatus)
   invoiceStatus!: OutboundOrderInvoiceStatus;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Số hóa đơn' })
   invoiceNo!: string | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true, description: 'Ngày xuất hóa đơn' })
+  @Type(() => Date)
   invoiceDate!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   invoicerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   invoicedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => OutboundOrderIssueRefResDto, { nullable: true })
+  @Type(() => OutboundOrderIssueRefResDto)
   inventoryIssue!: OutboundOrderIssueRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

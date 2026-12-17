@@ -1,16 +1,6 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { InventoryDocumentStatus } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  EnumField,
-  NumberField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
 import { IqcRefResDto } from '../../iqc/dto/iqc-ref.res.dto.js';
 import { ItemUnitRefResDto } from '../../items/dto/item-unit-ref.res.dto.js';
@@ -22,77 +12,64 @@ import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 @Exclude()
 export class SupplierReturnBaseResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã trả NCC' })
   code!: string;
 
   @Expose()
-  @StringField({
-    description:
-      'Mã vật tư/part — từ item nếu có, không thì snapshot lúc tạo (node COMPONENT từ OS-IN)',
-  })
   itemCode!: string;
 
   @Expose()
-  @StringField({ description: 'Tên vật tư/part — cùng quy tắc itemCode' })
   itemName!: string;
 
   @Expose()
-  @ClassFieldOptional(() => ItemUnitRefResDto, {
-    nullable: true,
-    description:
-      'null khi trả node COMPONENT nhận về từ OS-IN (không phải một item)',
-  })
+  @Type(() => ItemUnitRefResDto)
   item!: ItemUnitRefResDto | null;
 
   @Expose()
-  @NumberField({ description: 'SL trả' })
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @ClassField(() => SupplierRefResDto)
+  @Type(() => SupplierRefResDto)
   supplier!: SupplierRefResDto;
 
   @Expose()
-  @ClassFieldOptional(() => PurchaseOrderRefResDto, { nullable: true })
+  @Type(() => PurchaseOrderRefResDto)
   purchaseOrder!: PurchaseOrderRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => InventoryReceiptRefResDto, { nullable: true })
+  @Type(() => InventoryReceiptRefResDto)
   inventoryReceipt!: InventoryReceiptRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => OutsourcingReceiptRefResDto, { nullable: true })
+  @Type(() => OutsourcingReceiptRefResDto)
   outsourcingReceipt!: OutsourcingReceiptRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => IqcRefResDto, { nullable: true })
+  @Type(() => IqcRefResDto)
   iqc!: IqcRefResDto | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Ghi chú' })
   note!: string | null;
 
   @Expose()
-  @EnumField(() => InventoryDocumentStatus)
   status!: InventoryDocumentStatus;
 
   @Expose()
-  @DateField({ description: 'Ngày trả' })
+  @Type(() => Date)
   returnDate!: Date;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

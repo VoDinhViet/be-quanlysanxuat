@@ -1,14 +1,12 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import { NumberField } from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class NcrSummaryResDto {
-  @NumberField({ int: true, description: 'Số phiếu NCR khớp bộ lọc' })
+  @Type(() => Number)
   @Expose()
   count!: number;
 
-  @NumberField({ description: 'Tổng SL hàng lỗi của các phiếu đó' })
+  @Type(() => Number)
   @Expose()
   totalNgQty!: number;
 }

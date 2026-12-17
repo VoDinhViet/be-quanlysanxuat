@@ -1,12 +1,5 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
-import {
-  ClassField,
-  ClassFieldOptional,
-  NumberField,
-  StringField,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
@@ -16,51 +9,38 @@ import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 @Exclude()
 export class InventoryProductResDto {
   @Expose()
-  @UUIDField({ description: 'Item id' })
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã thành phẩm' })
   code!: string;
 
   @Expose()
-  @StringField({ description: 'Phiên bản' })
   revision!: string;
 
   @Expose()
-  @StringField({ description: 'Tên thành phẩm' })
   name!: string;
 
   @Expose()
-  @ClassField(() => UnitRefResDto)
+  @Type(() => UnitRefResDto)
   unit!: UnitRefResDto;
 
   @Expose()
-  @ClassFieldOptional(() => FileResDto, { nullable: true })
+  @Type(() => FileResDto)
   image!: FileResDto | null;
 
   @Expose()
-  @NumberField({
-    description: 'Tồn thực tế — Σ IN − Σ OUT trên các phiếu chưa xoá',
-  })
+  @Type(() => Number)
   onHand!: number;
 
   @Expose()
-  @NumberField({
-    description:
-      'Đã giữ — Σ SL lệnh giao hàng (DO) đang PENDING_APPROVAL/PENDING_DELIVERY',
-  })
+  @Type(() => Number)
   reserved!: number;
 
   @Expose()
-  @NumberField({
-    description: 'Nhu cầu đơn hàng mở chưa có DO nào giữ',
-  })
+  @Type(() => Number)
   bomDemand!: number;
 
   @Expose()
-  @NumberField({
-    description: 'Tồn khả dụng = onHand − reserved − bomDemand',
-  })
+  @Type(() => Number)
   available!: number;
 }

@@ -1,23 +1,10 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   IqcDisposition,
   IqcResult,
   QualityInspectionStatus,
 } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  EnumFieldOptional,
-  NumberField,
-  NumberFieldOptional,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { BusinessPartnerRefResDto } from '../../business-partners/dto/business-partner-ref.res.dto.js';
 import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventory-receipt-ref.res.dto.js';
 import { ItemUnitRefResDto } from '../../items/dto/item-unit-ref.res.dto.js';
@@ -33,166 +20,123 @@ import { QcFileResDto } from './qc-file.res.dto.js';
 @Exclude()
 export class IqcResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã IQC' })
   code!: string;
 
   @Expose()
-  @ClassFieldOptional(() => InventoryReceiptRefResDto, { nullable: true })
+  @Type(() => InventoryReceiptRefResDto)
   inventoryReceipt!: InventoryReceiptRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => OutsourcingReceiptRefResDto, { nullable: true })
+  @Type(() => OutsourcingReceiptRefResDto)
   outsourcingReceipt!: OutsourcingReceiptRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionJobRefResDto, {
-    nullable: true,
-    description:
-      'LSX liên quan — chỉ có khi phiếu sinh từ OS-IN của một công đoạn gia công ngoài',
-  })
+  @Type(() => ProductionJobRefResDto)
   productionJob!: ProductionJobRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => ProductionJobOperationRefResDto, {
-    nullable: true,
-    description:
-      'Công đoạn gia công ngoài liên quan — cùng điều kiện productionJob',
-  })
+  @Type(() => ProductionJobOperationRefResDto)
   productionJobOperation!: ProductionJobOperationRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => PurchaseOrderRefResDto, { nullable: true })
+  @Type(() => PurchaseOrderRefResDto)
   purchaseOrder!: PurchaseOrderRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => SupplierRefResDto, {
-    nullable: true,
-    description:
-      'null khi dòng sinh từ phiếu nhập RETURN gắn khách hàng — xem partner',
-  })
+  @Type(() => SupplierRefResDto)
   supplier!: SupplierRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => BusinessPartnerRefResDto, {
-    nullable: true,
-    description: 'Khách hàng gửi trả — loại trừ lẫn nhau với supplier',
-  })
+  @Type(() => BusinessPartnerRefResDto)
   partner!: BusinessPartnerRefResDto | null;
 
   @Expose()
-  @StringField({
-    description:
-      'Mã vật tư/part — từ item nếu có, không thì snapshot lúc tạo (node COMPONENT từ OS-IN)',
-  })
   itemCode!: string;
 
   @Expose()
-  @StringField({ description: 'Tên vật tư/part — cùng quy tắc itemCode' })
   itemName!: string;
 
   @Expose()
-  @ClassFieldOptional(() => ItemUnitRefResDto, {
-    nullable: true,
-    description:
-      'null khi lô kiểm là node COMPONENT nhận về từ OS-IN (không phải một item)',
-  })
+  @Type(() => ItemUnitRefResDto)
   item!: ItemUnitRefResDto | null;
 
   @Expose()
-  @NumberField({ description: 'Số lượng kiểm (Lot size)' })
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @DateField({ description: 'Ngày kiểm' })
+  @Type(() => Date)
   inspectionDate!: Date;
 
   @Expose()
-  @EnumFieldOptional(() => IqcResult, { nullable: true })
   result!: IqcResult | null;
 
   @Expose()
-  @EnumFieldOptional(() => IqcDisposition, { nullable: true })
   disposition!: IqcDisposition | null;
 
   @Expose()
-  @EnumField(() => QualityInspectionStatus)
   status!: QualityInspectionStatus;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Lý do kiểm' })
   reason!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Ghi chú' })
   note!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Ghi chú kết quả' })
   resultNote!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Ghi chú quyết định' })
   dispositionNote!: string | null;
 
   @Expose()
-  @NumberFieldOptional({ nullable: true, description: 'SL OK khi Phân loại' })
+  @Type(() => Number)
   sortOkQty!: number | null;
 
   @Expose()
-  @NumberFieldOptional({
-    nullable: true,
-    description: 'SL NG (trả NCC) khi Phân loại',
-  })
+  @Type(() => Number)
   sortNgQty!: number | null;
 
   @Expose()
-  @ClassField(() => QcFileResDto, { each: true })
+  @Type(() => QcFileResDto)
   qcEvidence!: QcFileResDto[];
 
   @Expose()
-  @ClassField(() => QcFileResDto, { each: true })
+  @Type(() => QcFileResDto)
   dispositionEvidence!: QcFileResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => SupplierReturnRefResDto, {
-    nullable: true,
-    description:
-      'Phiếu trả NCC tự sinh khi disposition SORT/RETURN — null nếu chưa/không có',
-  })
+  @Type(() => SupplierReturnRefResDto)
   supplierReturn!: SupplierReturnRefResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   confirmerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true, description: 'Thời điểm xác nhận QC' })
+  @Type(() => Date)
   confirmedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   resolverBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({
-    nullable: true,
-    description: 'Thời điểm chọn phương án xử lý (disposition)',
-  })
+  @Type(() => Date)
   resolvedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

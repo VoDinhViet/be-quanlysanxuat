@@ -1,41 +1,36 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import { NumberField } from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class IqcStatsResDto {
   @Expose()
-  @NumberField({
-    int: true,
-    description: 'Tổng số phiếu IQC (không tính phiếu đã huỷ)',
-  })
+  @Type(() => Number)
   total!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Chưa kiểm' })
+  @Type(() => Number)
   notInspected!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số phiếu PASS' })
+  @Type(() => Number)
   pass!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số phiếu FAIL' })
+  @Type(() => Number)
   fail!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Chờ xử lý' })
+  @Type(() => Number)
   pending!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Chờ trả NCC' })
+  @Type(() => Number)
   waitingReturn!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Hoàn thành' })
+  @Type(() => Number)
   completed!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Đã huỷ (phiếu nhập nguồn bị huỷ)' })
+  @Type(() => Number)
   cancelled!: number;
 }

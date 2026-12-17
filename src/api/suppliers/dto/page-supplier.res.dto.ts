@@ -1,19 +1,9 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   SupplierStatus,
   SupplierType,
 } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  EnumField,
-  NumberFieldOptional,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { CountryRefResDto } from './country-ref.res.dto.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
@@ -26,86 +16,75 @@ import { SupplierRepresentativeResDto } from './supplier-representative.res.dto.
 @Exclude()
 export class PageSupplierResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Supplier code' })
   code!: string;
 
   @Expose()
-  @StringField({ description: 'Supplier name' })
   name!: string;
 
   @Expose()
-  @ClassFieldOptional(() => SupplierGroupRefResDto, { nullable: true })
+  @Type(() => SupplierGroupRefResDto)
   group!: SupplierGroupRefResDto | null;
 
   @Expose()
-  @EnumField(() => SupplierType)
   type!: SupplierType;
 
   @Expose()
-  @StringFieldOptional({ description: 'Tax code', nullable: true })
   taxCode!: string | null;
 
   @Expose()
-  @StringFieldOptional({ description: 'Phone number', nullable: true })
   phoneNumber!: string | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   email!: string | null;
 
   @Expose()
-  @StringField({ description: 'Address' })
   address!: string;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @FileField('logoFile', 'Logo file')
+  @FileField('logoFile')
   logo!: FileResDto | null;
 
   @Expose()
-  @ClassFieldOptional(() => CountryRefResDto, { nullable: true })
+  @Type(() => CountryRefResDto)
   country!: CountryRefResDto | null;
 
   @Expose()
-  @ClassField(() => SupplierPaymentResDto)
+  @Type(() => SupplierPaymentResDto)
   payment!: SupplierPaymentResDto;
 
   @Expose()
-  @NumberFieldOptional({ nullable: true })
+  @Type(() => Number)
   rating!: number | null;
 
   @Expose()
-  @EnumField(() => SupplierStatus)
   status!: SupplierStatus;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   internalNote!: string | null;
 
   @Expose()
-  @ClassField(() => SupplierFileResDto, { each: true })
+  @Type(() => SupplierFileResDto)
   files!: SupplierFileResDto[];
 
   @Expose()
-  @ClassField(() => SupplierRepresentativeResDto, { each: true })
+  @Type(() => SupplierRepresentativeResDto)
   representatives!: SupplierRepresentativeResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

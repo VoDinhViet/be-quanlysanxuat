@@ -1,34 +1,25 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
-import {
-  ClassField,
-  DateField,
-  NumberField,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 
 @Exclude()
 export class ItemUnitResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @ClassField(() => UnitRefResDto)
+  @Type(() => UnitRefResDto)
   unit!: UnitRefResDto;
 
   @Expose()
-  @NumberField({
-    description: '1 đơn vị này = bao nhiêu đơn vị gốc của item',
-  })
+  @Type(() => Number)
   conversionFactor!: number;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

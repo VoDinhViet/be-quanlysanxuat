@@ -1,54 +1,40 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   OperationStatus,
   OperationType,
 } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  DateField,
-  EnumField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 
 @Exclude()
 export class OperationResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Operation code' })
   code!: string;
 
   @Expose()
-  @StringField({ description: 'Operation name' })
   name!: string;
 
   @Expose()
-  @EnumField(() => OperationType)
   type!: OperationType;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   @Expose()
-  @EnumField(() => OperationStatus)
   status!: OperationStatus;
 
   @Expose()
-  @ClassField(() => UserRefResDto)
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   updatedAt!: Date;
 }

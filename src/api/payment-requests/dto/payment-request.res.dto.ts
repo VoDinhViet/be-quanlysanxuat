@@ -1,18 +1,6 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import { PaymentRequestStatus } from '../../../database/schemas/index.js';
-import {
-  BooleanField,
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  NumberField,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { PurchaseOrderAmountsResDto } from '../../purchase-orders/dto/purchase-order-amounts.res.dto.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
@@ -23,131 +11,107 @@ import { PaymentRequestSupplierRefResDto } from './payment-request-supplier-ref.
 @Exclude()
 export class PaymentRequestResDto extends PurchaseOrderAmountsResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @StringField({ description: 'Mã yêu cầu thanh toán' })
   code!: string;
 
   @Expose()
-  @ClassField(() => PaymentRequestPurchaseOrderRefResDto)
+  @Type(() => PaymentRequestPurchaseOrderRefResDto)
   purchaseOrder!: PaymentRequestPurchaseOrderRefResDto;
 
   @Expose()
-  @ClassField(() => PaymentRequestSupplierRefResDto)
+  @Type(() => PaymentRequestSupplierRefResDto)
   supplier!: PaymentRequestSupplierRefResDto;
 
   @Expose()
-  @NumberField({
-    description:
-      'Giá trị PO = số đề nghị chi + tiền đã tạm ứng cho NCC (tổng tiền PO lúc chốt)',
-  })
+  @Type(() => Number)
   purchaseOrderTotalAmount!: number;
 
   @Expose()
-  @NumberField({
-    description:
-      'Số đề nghị chi = tổng tiền PO (tiền hàng + VAT + chi phí khác) − tạm ứng + phát sinh',
-  })
+  @Type(() => Number)
   requestedAmount!: number;
 
   @Expose()
-  @NumberField({
-    description: 'Chi phí phát sinh thêm sau khi đặt hàng',
-  })
+  @Type(() => Number)
   extraCost!: number;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'Diễn giải / lý do chi phí phát sinh sau đặt hàng',
-  })
   extraCostNote?: string | null;
 
   @Expose()
-  @DateField({ description: 'Hạn thanh toán = orderDate của PO + paymentTerm' })
+  @Type(() => Date)
   dueDate!: Date;
 
   @Expose()
-  @EnumField(() => PaymentRequestStatus)
   status!: PaymentRequestStatus;
 
   @Expose()
-  @ClassField(() => PaymentRequestItemResDto, { each: true })
+  @Type(() => PaymentRequestItemResDto)
   items!: PaymentRequestItemResDto[];
 
   @Expose()
-  @ClassField(() => FileResDto, {
-    each: true,
-    description: 'Ảnh/file đính kèm của yêu cầu thanh toán',
-  })
+  @Type(() => FileResDto)
   files!: FileResDto[];
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 
   /** Số hóa đơn của NCC do người dùng nhập. */
   @Expose()
-  @StringFieldOptional({ nullable: true })
   supplierInvoiceNo!: string | null;
 
   /** Đánh dấu yêu cầu thanh toán gấp (PH-133). */
   @Expose()
-  @BooleanField()
   isUrgent!: boolean;
 
   /** Ghi chú chung của đơn mua, đọc trực tiếp từ PO nên đổi theo khi PO sửa ghi chú. */
   @Expose()
-  @StringFieldOptional({ nullable: true })
   purchaseOrderNote!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   createdBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   sentBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   sentAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   rejectedBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   rejectedAt!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   rejectionReason!: string | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   paidBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   paidAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   cancelledBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true })
+  @Type(() => Date)
   cancelledAt!: Date | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   cancellationReason!: string | null;
 }

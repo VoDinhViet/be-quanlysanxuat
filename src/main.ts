@@ -14,9 +14,7 @@ import type { Server } from 'http';
 import { FILE_CONTENT_ROUTES } from './api/files/file-content.controller.js';
 import { UPLOAD_TICKET_HEADER } from './api/files/upload-ticket.guard.js';
 import { AppModule } from './app.module.js';
-import { Environment } from './constants/app.constant.js';
 import type { Env } from './config/env.schema.js';
-import { setupSwagger } from './utils/swagger.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -66,13 +64,6 @@ async function bootstrap(): Promise<void> {
       errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
     }),
   );
-
-  if (
-    configService.getOrThrow('NODE_ENV', { infer: true }) !==
-    Environment.PRODUCTION
-  ) {
-    setupSwagger(app);
-  }
 
   const port = configService.getOrThrow('PORT', { infer: true });
   await app.listen(port);

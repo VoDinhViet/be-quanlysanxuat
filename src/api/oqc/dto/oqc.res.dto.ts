@@ -1,23 +1,10 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 import {
   IqcResult,
   OqcDisposition,
   QualityInspectionStatus,
 } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  ClassFieldOptional,
-  DateField,
-  DateFieldOptional,
-  EnumField,
-  EnumFieldOptional,
-  NumberField,
-  NumberFieldOptional,
-  StringField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import { ItemRefResDto } from '../../items/dto/item-ref.res.dto.js';
@@ -31,150 +18,117 @@ import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 @Exclude()
 export class OqcBomItemResDto {
   @Expose()
-  @StringField({ description: 'Mã part (snapshot BOM của Job)' })
   code!: string;
 
   @Expose()
-  @StringField({ description: 'Tên chi tiết (snapshot BOM của Job)' })
   name!: string;
 }
 
 @Exclude()
 export class OqcResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @ClassFieldOptional(() => NcrRefResDto, {
-    nullable: true,
-    description: 'NCR mà phiếu này là OQC lại (null = lô kiểm thường)',
-  })
+  @Type(() => NcrRefResDto)
   ncr!: NcrRefResDto | null;
 
   @Expose()
-  @ClassField(() => NcrRefResDto, {
-    each: true,
-    description: 'NCR sinh ra từ phiếu này khi sàng lọc có SL NG',
-  })
+  @Type(() => NcrRefResDto)
   spawnedNcrs!: NcrRefResDto[];
 
   @Expose()
-  @StringField({ description: 'Mã OQC' })
   code!: string;
 
   @Expose()
-  @ClassField(() => ProductionJobRefResDto)
+  @Type(() => ProductionJobRefResDto)
   productionJob!: ProductionJobRefResDto;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Mã đơn hàng (SO)' })
   orderCode!: string | null;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'Số PO của khách hàng (orders.buyerPoNo)',
-  })
   buyerPoNo!: string | null;
 
   @Expose()
-  @ClassField(() => ProductionJobOperationRefResDto)
+  @Type(() => ProductionJobOperationRefResDto)
   operation!: ProductionJobOperationRefResDto;
 
   @Expose()
-  @ClassField(() => OqcBomItemResDto)
+  @Type(() => OqcBomItemResDto)
   bomItem!: OqcBomItemResDto;
 
   @Expose()
-  @ClassField(() => ItemRefResDto)
+  @Type(() => ItemRefResDto)
   item!: ItemRefResDto;
 
   @Expose()
-  @FileField('imageFile', 'Ảnh sản phẩm / chi tiết')
+  @FileField('imageFile')
   image!: FileResDto | null;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'Phiên bản thành phẩm (revision)',
-  })
   revision?: string;
 
   @Expose()
-  @ClassField(() => UnitRefResDto)
+  @Type(() => UnitRefResDto)
   unit!: UnitRefResDto;
 
   @Expose()
-  @NumberField({ description: 'Lot size (SL sản xuất thực tế)' })
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @DateField({ description: 'Ngày kiểm' })
+  @Type(() => Date)
   inspectionDate!: Date;
 
   @Expose()
-  @EnumFieldOptional(() => IqcResult, { nullable: true })
   result!: IqcResult | null;
 
   @Expose()
-  @EnumField(() => QualityInspectionStatus)
   status!: QualityInspectionStatus;
 
   @Expose()
-  @StringFieldOptional({
-    nullable: true,
-    description: 'Ghi chú kết quả',
-  })
   resultNote!: string | null;
 
   @Expose()
-  @EnumFieldOptional(() => OqcDisposition, {
-    nullable: true,
-    description: 'Cách xử lý khi FAIL',
-  })
   disposition!: OqcDisposition | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true, description: 'Ghi chú xử lý' })
   dispositionNote!: string | null;
 
   @Expose()
-  @NumberFieldOptional({ nullable: true, description: 'SL OK khi sàng lọc' })
+  @Type(() => Number)
   sortOkQty!: number | null;
 
   @Expose()
-  @NumberFieldOptional({ nullable: true, description: 'SL NG khi sàng lọc' })
+  @Type(() => Number)
   sortNgQty!: number | null;
 
   @Expose()
-  @ClassField(() => QcFileResDto, { each: true })
+  @Type(() => QcFileResDto)
   files!: QcFileResDto[];
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   confirmerBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({ nullable: true, description: 'Thời điểm xác nhận QC' })
+  @Type(() => Date)
   confirmedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   resolverBy!: UserRefResDto | null;
 
   @Expose()
-  @DateFieldOptional({
-    nullable: true,
-    description: 'Thời điểm chọn phương án xử lý (disposition)',
-  })
+  @Type(() => Date)
   resolvedAt!: Date | null;
 
   @Expose()
-  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  @Type(() => UserRefResDto)
   creatorBy!: UserRefResDto | null;
 
   @Expose()
-  @DateField()
+  @Type(() => Date)
   createdAt!: Date;
 }

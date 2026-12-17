@@ -1,28 +1,21 @@
-import { ApiProperty } from '@nestjs/swagger';
 import { Expose } from 'class-transformer';
 
 export class OffsetPaginationDto {
-  @ApiProperty()
   @Expose()
   readonly limit: number;
 
-  @ApiProperty()
   @Expose()
   readonly currentPage: number;
 
-  @ApiProperty()
   @Expose()
   readonly nextPage?: number;
 
-  @ApiProperty()
   @Expose()
   readonly previousPage?: number;
 
-  @ApiProperty()
   @Expose()
   readonly totalRecords: number;
 
-  @ApiProperty()
   @Expose()
   readonly totalPages: number;
 

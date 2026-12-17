@@ -1,30 +1,28 @@
-import { Exclude, Expose } from 'class-transformer';
-
-import { NumberField } from '../../../decorators/field.decorators.js';
+import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
 export class ProductionJobStatsResDto {
   @Expose()
-  @NumberField({ int: true, description: 'Tổng số Job khớp bộ lọc' })
+  @Type(() => Number)
   total!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số Job PENDING' })
+  @Type(() => Number)
   pending!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số Job IN_PROGRESS' })
+  @Type(() => Number)
   inProgress!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số Job WAITING_QC' })
+  @Type(() => Number)
   waitingQc!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số Job WAITING_DELIVERY' })
+  @Type(() => Number)
   waitingDelivery!: number;
 
   @Expose()
-  @NumberField({ int: true, description: 'Số Job COMPLETED' })
+  @Type(() => Number)
   completed!: number;
 }

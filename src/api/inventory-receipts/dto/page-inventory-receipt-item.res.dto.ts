@@ -1,38 +1,29 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 
-import {
-  ClassField,
-  NumberField,
-  NumberFieldOptional,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
 import { ItemImageRefResDto } from '../../items/dto/item-image-ref.res.dto.js';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 @Exclude()
 export class PageInventoryReceiptItemResDto {
   @Expose()
-  @UUIDField()
   id!: string;
 
   @Expose()
-  @ClassField(() => ItemImageRefResDto)
+  @Type(() => ItemImageRefResDto)
   item!: ItemImageRefResDto;
 
   @Expose()
-  @ClassField(() => UnitRefResDto)
+  @Type(() => UnitRefResDto)
   unit!: UnitRefResDto;
 
   @Expose()
-  @NumberField({ description: 'Số lượng' })
+  @Type(() => Number)
   quantity!: number;
 
   @Expose()
-  @NumberFieldOptional({ nullable: true, description: 'Đơn giá' })
+  @Type(() => Number)
   unitPrice!: number | null;
 
   @Expose()
-  @StringFieldOptional({ nullable: true })
   note!: string | null;
 }
