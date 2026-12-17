@@ -23,7 +23,7 @@ paths:
 
 ## DTOs
 
-- Request DTOs use the field decorators in `src/decorators/field.decorators.ts` (`StringField`, `UUIDFieldOptional`, `EnumField`, ...).
+- Request validation is migrating from class-validator DTOs to zod. A migrated domain keeps request schemas in `schemas/<name>.req.schema.ts` (export `<name>ReqSchema` and `type <Name>Req = z.infer<...>`) and binds them with `@Body({ schema })`, `@Query({ schema })` or `@Param('id', { schema })`; the global `StandardSchemaValidationPipe` answers 422. Domains not migrated yet still use the field decorators in `src/decorators/field.decorators.ts`.
 - Response DTOs are `@Exclude()` classes with `@Expose()` fields, built by `plainToInstance(..., { excludeExtraneousValues: true })`. Narrow variants come from `PickType` (`BusinessPartnerRefResDto`), which is also how sensitive columns stay out of the output.
 - Name a response DTO after what it holds, not the route: `DepartmentWithCountsResDto`, not `DepartmentDetailResDto`.
-- Lists extend `PageOptionsDto` (`limit`, `page`, `q`, `order`) and return `OffsetPaginatedDto` (`data`, `pagination.totalRecords`). `limit` has no maximum, so a non-HTTP caller caps it.
+- Lists take `pageOptionsSchema` (`limit`, `page`, `q`, `order`; `.extend({...})` for filters, `getOffset` for the SQL offset; the class `PageOptionsDto` for domains not migrated) and return `OffsetPaginatedDto` (`data`, `pagination.totalRecords`). `limit` has no maximum, so a non-HTTP caller caps it.

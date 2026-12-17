@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Expose } from 'class-transformer';
-import { PageOptionsDto } from './page-options.dto.js';
 
 export class OffsetPaginationDto {
   @ApiProperty()
@@ -27,7 +26,10 @@ export class OffsetPaginationDto {
   @Expose()
   readonly totalPages: number;
 
-  constructor(totalRecords: number, pageOptions: PageOptionsDto) {
+  constructor(
+    totalRecords: number,
+    pageOptions: { limit: number; page: number },
+  ) {
     this.limit = pageOptions.limit;
     this.currentPage = pageOptions.page;
     this.totalRecords = totalRecords;

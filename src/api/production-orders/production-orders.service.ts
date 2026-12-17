@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
@@ -44,16 +45,16 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
-import { ExportProductionOrdersReqDto } from './dto/export-production-orders.req.dto.js';
-import { GetProductionOrderLogsReqDto } from './dto/get-production-order-logs.req.dto.js';
-import { GetProductionOrdersReqDto } from './dto/get-production-orders.req.dto.js';
+import type { ExportProductionOrdersReq } from './schemas/export-production-orders.req.schema.js';
+import type { GetProductionOrderLogsReq } from './schemas/get-production-order-logs.req.schema.js';
+import type { GetProductionOrdersReq } from './schemas/get-production-orders.req.schema.js';
 import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto.js';
 import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
 import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
-import { UpdateProductionOrderNgAllowanceReqDto } from './dto/update-production-order-ng-allowance.req.dto.js';
-import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto.js';
-import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto.js';
-import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto.js';
+import type { UpdateProductionOrderNgAllowanceReq } from './schemas/update-production-order-ng-allowance.req.schema.js';
+import type { UpdateProductionOrderNoteReq } from './schemas/update-production-order-note.req.schema.js';
+import type { UpdateProductionOrderReq } from './schemas/update-production-order.req.schema.js';
+import type { UpdateProductionOrderSignedFileReq } from './schemas/update-production-order-signed-file.req.schema.js';
 import { FilesService } from '../files/files.service.js';
 import { PRODUCTION_ORDER_EXPORT_COLUMNS } from './production-orders.export.js';
 
@@ -83,9 +84,9 @@ export class ProductionOrdersService {
   ) {}
 
   async getProductionOrders(
-    reqDto: GetProductionOrdersReqDto,
+    query: GetProductionOrdersReq,
   ): Promise<OffsetPaginatedDto<ProductionOrderResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     // Base table là `production_orders`: mọi LSX đều có `orderId`, nên inner join `orders` không bỏ
     // sót dòng nào. Một đơn có thể hiện nhiều dòng (LSX thường + LSX phụ NCR).
     const where = and(
@@ -96,10 +97,10 @@ export class ProductionOrdersService {
             unaccentILike(productionOrders.code, keyword),
           )
         : undefined,
-      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-      reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
-      reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
-      reqDto.status ? eq(productionOrders.status, reqDto.status) : undefined,
+      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
+      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
+      query.status ? eq(productionOrders.status, query.status) : undefined,
     );
 
     const [entities, [{ total }]] = await Promise.all([
@@ -120,8 +121,8 @@ export class ProductionOrdersService {
         .leftJoin(ncrs, eq(ncrs.id, productionOrders.ncrId))
         .where(where)
         .orderBy(desc(productionOrders.createdAt), desc(orders.createdAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(productionOrders)
@@ -138,16 +139,16 @@ export class ProductionOrdersService {
         })),
         { excludeExtraneousValues: true },
       ),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc viết riêng, không dùng
    * chung với `getProductionOrders`, để sửa filter route nào chỉ route đó đổi. */
   async exportProductionOrders(
-    reqDto: ExportProductionOrdersReqDto,
+    query: ExportProductionOrdersReq,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       isNull(orders.deletedAt),
       keyword
@@ -156,10 +157,10 @@ export class ProductionOrdersService {
             unaccentILike(productionOrders.code, keyword),
           )
         : undefined,
-      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-      reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
-      reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
-      reqDto.status ? eq(productionOrders.status, reqDto.status) : undefined,
+      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
+      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
+      query.status ? eq(productionOrders.status, query.status) : undefined,
     );
 
     const rows = await this.db
@@ -247,7 +248,7 @@ export class ProductionOrdersService {
    */
   async updateProductionOrder(
     productionOrdersId: string,
-    reqDto: UpdateProductionOrderReqDto,
+    body: UpdateProductionOrderReq,
     userId: string,
   ): Promise<ProductionOrderDetailResDto> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
@@ -283,7 +284,7 @@ export class ProductionOrdersService {
     const rowByOrderItemId = new Map(
       productionOrder.items.map((row) => [row.orderItemId, row]),
     );
-    const updates = reqDto.items.map((item) => {
+    const updates = body.items.map((item) => {
       const row = rowByOrderItemId.get(item.orderItemId);
       if (!row) {
         throw new AppException(ErrorCode.E078, HttpStatus.BAD_REQUEST);
@@ -578,7 +579,7 @@ export class ProductionOrdersService {
   /** `performedBy` null nếu user đã bị xoá (FK `ON DELETE SET NULL`); `E081` nếu không có LSX. */
   async getProductionOrderLogs(
     productionOrdersId: string,
-    reqDto: GetProductionOrderLogsReqDto,
+    query: GetProductionOrderLogsReq,
   ): Promise<OffsetPaginatedDto<ProductionOrderLogResDto>> {
     const exists = await this.db.query.productionOrders.findFirst({
       columns: { id: true },
@@ -593,8 +594,8 @@ export class ProductionOrdersService {
         where: { productionOrderId: productionOrdersId },
         with: { performerBy: true },
         orderBy: { createdAt: 'desc' },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
       }),
       this.db
         .select({ total: count() })
@@ -606,14 +607,14 @@ export class ProductionOrdersService {
       plainToInstance(ProductionOrderLogResDto, logs, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Cập nhật hoặc xoá file LSX đã ký (scan/PDF); cho phép ở mọi trạng thái LSX. */
   async updateProductionOrderSignedFile(
     productionOrdersId: string,
-    reqDto: UpdateProductionOrderSignedFileReqDto,
+    body: UpdateProductionOrderSignedFileReq,
     userId: string,
   ): Promise<ProductionOrderDetailResDto> {
     const productionOrder = await this.db.query.productionOrders.findFirst({
@@ -624,17 +625,17 @@ export class ProductionOrdersService {
       throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);
     }
 
-    if (reqDto.signedFileId) {
-      await this.filesService.linkFiles([reqDto.signedFileId]);
+    if (body.signedFileId) {
+      await this.filesService.linkFiles([body.signedFileId]);
     }
 
     await this.db.transaction(async (tx) => {
       await tx
         .update(productionOrders)
-        .set({ signedFileId: reqDto.signedFileId ?? null })
+        .set({ signedFileId: body.signedFileId ?? null })
         .where(eq(productionOrders.id, productionOrdersId));
 
-      const logContent = reqDto.signedFileId
+      const logContent = body.signedFileId
         ? 'Đã tải lên và lưu file LSX đã ký'
         : 'Đã xóa file LSX đã ký';
 
@@ -654,7 +655,7 @@ export class ProductionOrdersService {
    * không đụng số liệu sản xuất. */
   async updateProductionOrderNote(
     productionOrdersId: string,
-    reqDto: UpdateProductionOrderNoteReqDto,
+    body: UpdateProductionOrderNoteReq,
     userId: string,
   ): Promise<void> {
     const exists = await this.db.query.productionOrders.findFirst({
@@ -668,7 +669,7 @@ export class ProductionOrdersService {
     await this.db.transaction(async (tx) => {
       await tx
         .update(productionOrders)
-        .set({ note: reqDto.note })
+        .set({ note: body.note })
         .where(eq(productionOrders.id, productionOrdersId));
 
       await this.logAction(
@@ -683,10 +684,10 @@ export class ProductionOrdersService {
 
   async updateProductionOrderNgAllowance(
     productionOrdersId: string,
-    reqDto: UpdateProductionOrderNgAllowanceReqDto,
+    body: UpdateProductionOrderNgAllowanceReq,
     userId: string,
   ): Promise<void> {
-    if (reqDto.percent !== null && reqDto.quantity !== null) {
+    if (body.percent !== null && body.quantity !== null) {
       throw new AppException(ErrorCode.E369, HttpStatus.BAD_REQUEST);
     }
 
@@ -705,8 +706,8 @@ export class ProductionOrdersService {
       await tx
         .update(productionOrders)
         .set({
-          allowedNgPercent: reqDto.percent,
-          allowedNgQuantity: reqDto.quantity,
+          allowedNgPercent: body.percent,
+          allowedNgQuantity: body.quantity,
         })
         .where(eq(productionOrders.id, productionOrdersId));
 
@@ -714,7 +715,7 @@ export class ProductionOrdersService {
         tx,
         productionOrdersId,
         ProductionOrderLogAction.NG_ALLOWANCE_UPDATED,
-        describeNgAllowance(reqDto),
+        describeNgAllowance(body),
         userId,
       );
     });
@@ -762,7 +763,7 @@ export class ProductionOrdersService {
 function describeNgAllowance({
   percent,
   quantity,
-}: UpdateProductionOrderNgAllowanceReqDto): string {
+}: UpdateProductionOrderNgAllowanceReq): string {
   if (percent !== null) {
     return `Đặt mức NG cho phép ${percent}% SL kế hoạch mỗi công đoạn`;
   }

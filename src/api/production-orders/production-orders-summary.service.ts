@@ -15,8 +15,8 @@ import {
   productionOrders,
   ProductionOrderStatus,
 } from '../../database/schemas/index.js';
-import { GetOpenProductionOrdersReqDto } from './dto/get-open-production-orders.req.dto.js';
-import { GetProductionOrderStatusStatsReqDto } from './dto/get-production-order-status-stats.req.dto.js';
+import type { GetOpenProductionOrdersReq } from './schemas/get-open-production-orders.req.schema.js';
+import type { GetProductionOrderStatusStatsReq } from './schemas/get-production-order-status-stats.req.schema.js';
 import { OpenProductionOrderResDto } from './dto/open-production-order.res.dto.js';
 import { ProductionOrderStatusStatResDto } from './dto/production-order-status-stat.res.dto.js';
 
@@ -25,7 +25,7 @@ export class ProductionOrdersSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOpenProductionOrders(
-    reqDto: GetOpenProductionOrdersReqDto,
+    query: GetOpenProductionOrdersReq,
   ): Promise<OpenProductionOrderResDto[]> {
     const openProductionOrders = await this.db
       .select({
@@ -43,7 +43,7 @@ export class ProductionOrdersSummaryService {
         ),
       )
       .orderBy(asc(productionOrders.code))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
 
     return plainToInstance(OpenProductionOrderResDto, openProductionOrders, {
       excludeExtraneousValues: true,
@@ -51,7 +51,7 @@ export class ProductionOrdersSummaryService {
   }
 
   async getProductionOrderStatusStats(
-    reqDto: GetProductionOrderStatusStatsReqDto,
+    query: GetProductionOrderStatusStatsReq,
   ): Promise<ProductionOrderStatusStatResDto[]> {
     const statusCounts = await this.db
       .select({
@@ -63,7 +63,7 @@ export class ProductionOrdersSummaryService {
         and(
           ...dateRangeConditions(
             vnTimestamp(productionOrders.createdAt),
-            reqDto,
+            query,
           ),
         ),
       )

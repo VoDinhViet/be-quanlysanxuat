@@ -3,6 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import { EXPORT_ROW_LIMIT, XLSX_MIME } from '../../common/utils/excel.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
@@ -94,7 +95,7 @@ describe('ProductionOrdersService read flows', () => {
       const page = await service.getProductionOrders({
         limit: 20,
         page: 2,
-        offset: 20,
+        order: OrderBy.ASC,
       });
 
       expect(page.data).toHaveLength(1);
@@ -125,7 +126,7 @@ describe('ProductionOrdersService read flows', () => {
       const page = await service.getProductionOrders({
         limit: 20,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
       });
 
       expect(page.data).toEqual([]);
@@ -258,7 +259,7 @@ describe('ProductionOrdersService read flows', () => {
       const page = await service.getProductionOrderLogs(productionOrderId, {
         limit: 10,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
       });
 
       expect(page.data.map((log) => log.id)).toEqual(['log-1', 'log-2']);
@@ -277,7 +278,7 @@ describe('ProductionOrdersService read flows', () => {
       await service.getProductionOrderLogs(productionOrderId, {
         limit: 5,
         page: 3,
-        offset: 10,
+        order: OrderBy.ASC,
       });
 
       const queryArgs = (

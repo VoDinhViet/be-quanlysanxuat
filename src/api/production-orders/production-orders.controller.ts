@@ -17,20 +17,47 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { ExportProductionOrdersReqDto } from './dto/export-production-orders.req.dto.js';
-import { GetOpenProductionOrdersReqDto } from './dto/get-open-production-orders.req.dto.js';
-import { GetProductionOrderLogsReqDto } from './dto/get-production-order-logs.req.dto.js';
-import { GetProductionOrderStatusStatsReqDto } from './dto/get-production-order-status-stats.req.dto.js';
-import { GetProductionOrdersReqDto } from './dto/get-production-orders.req.dto.js';
+import {
+  exportProductionOrdersReqSchema,
+  type ExportProductionOrdersReq,
+} from './schemas/export-production-orders.req.schema.js';
+import {
+  getOpenProductionOrdersReqSchema,
+  type GetOpenProductionOrdersReq,
+} from './schemas/get-open-production-orders.req.schema.js';
+import {
+  getProductionOrderLogsReqSchema,
+  type GetProductionOrderLogsReq,
+} from './schemas/get-production-order-logs.req.schema.js';
+import {
+  getProductionOrderStatusStatsReqSchema,
+  type GetProductionOrderStatusStatsReq,
+} from './schemas/get-production-order-status-stats.req.schema.js';
+import {
+  getProductionOrdersReqSchema,
+  type GetProductionOrdersReq,
+} from './schemas/get-production-orders.req.schema.js';
 import { OpenProductionOrderResDto } from './dto/open-production-order.res.dto.js';
 import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto.js';
 import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
 import { ProductionOrderStatusStatResDto } from './dto/production-order-status-stat.res.dto.js';
 import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
-import { UpdateProductionOrderNgAllowanceReqDto } from './dto/update-production-order-ng-allowance.req.dto.js';
-import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto.js';
-import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto.js';
-import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto.js';
+import {
+  updateProductionOrderNgAllowanceReqSchema,
+  type UpdateProductionOrderNgAllowanceReq,
+} from './schemas/update-production-order-ng-allowance.req.schema.js';
+import {
+  updateProductionOrderNoteReqSchema,
+  type UpdateProductionOrderNoteReq,
+} from './schemas/update-production-order-note.req.schema.js';
+import {
+  updateProductionOrderSignedFileReqSchema,
+  type UpdateProductionOrderSignedFileReq,
+} from './schemas/update-production-order-signed-file.req.schema.js';
+import {
+  updateProductionOrderReqSchema,
+  type UpdateProductionOrderReq,
+} from './schemas/update-production-order.req.schema.js';
 import { ProductionOrdersSummaryService } from './production-orders-summary.service.js';
 import { ProductionOrdersService } from './production-orders.service.js';
 
@@ -50,9 +77,10 @@ export class ProductionOrdersController {
     isPaginated: true,
   })
   getProductionOrders(
-    @Query() reqDto: GetProductionOrdersReqDto,
+    @Query({ schema: getProductionOrdersReqSchema })
+    query: GetProductionOrdersReq,
   ): Promise<OffsetPaginatedDto<ProductionOrderResDto>> {
-    return this.productionOrdersService.getProductionOrders(reqDto);
+    return this.productionOrdersService.getProductionOrders(query);
   }
 
   // Khai trước ':productionOrdersId' để 'export' không bị bắt nhầm thành id.
@@ -64,9 +92,10 @@ export class ProductionOrdersController {
     fileType: XLSX_MIME,
   })
   exportProductionOrders(
-    @Query() reqDto: ExportProductionOrdersReqDto,
+    @Query({ schema: exportProductionOrdersReqSchema })
+    query: ExportProductionOrdersReq,
   ): Promise<StreamableFile> {
-    return this.productionOrdersService.exportProductionOrders(reqDto);
+    return this.productionOrdersService.exportProductionOrders(query);
   }
 
   // Khai trước ':productionOrdersId' để 'open' và 'status-stats' không bị bắt nhầm thành id.
@@ -79,9 +108,10 @@ export class ProductionOrdersController {
       'Production orders (LSX) not yet COMPLETED, with their sales order code',
   })
   getOpenProductionOrders(
-    @Query() reqDto: GetOpenProductionOrdersReqDto,
+    @Query({ schema: getOpenProductionOrdersReqSchema })
+    query: GetOpenProductionOrdersReq,
   ): Promise<OpenProductionOrderResDto[]> {
-    return this.productionOrdersSummaryService.getOpenProductionOrders(reqDto);
+    return this.productionOrdersSummaryService.getOpenProductionOrders(query);
   }
 
   @Get('status-stats')
@@ -93,10 +123,11 @@ export class ProductionOrdersController {
       'Production order (LSX) counts by status over a creation date range',
   })
   getProductionOrderStatusStats(
-    @Query() reqDto: GetProductionOrderStatusStatsReqDto,
+    @Query({ schema: getProductionOrderStatusStatsReqSchema })
+    query: GetProductionOrderStatusStatsReq,
   ): Promise<ProductionOrderStatusStatResDto[]> {
     return this.productionOrdersSummaryService.getProductionOrderStatusStats(
-      reqDto,
+      query,
     );
   }
 
@@ -123,12 +154,13 @@ export class ProductionOrdersController {
   })
   updateProductionOrder(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
-    @Body() reqDto: UpdateProductionOrderReqDto,
+    @Body({ schema: updateProductionOrderReqSchema })
+    body: UpdateProductionOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<ProductionOrderDetailResDto> {
     return this.productionOrdersService.updateProductionOrder(
       productionOrdersId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -141,12 +173,13 @@ export class ProductionOrdersController {
   })
   updateProductionOrderNote(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
-    @Body() reqDto: UpdateProductionOrderNoteReqDto,
+    @Body({ schema: updateProductionOrderNoteReqSchema })
+    body: UpdateProductionOrderNoteReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.productionOrdersService.updateProductionOrderNote(
       productionOrdersId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -160,12 +193,13 @@ export class ProductionOrdersController {
   })
   updateProductionOrderNgAllowance(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
-    @Body() reqDto: UpdateProductionOrderNgAllowanceReqDto,
+    @Body({ schema: updateProductionOrderNgAllowanceReqSchema })
+    body: UpdateProductionOrderNgAllowanceReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.productionOrdersService.updateProductionOrderNgAllowance(
       productionOrdersId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -178,12 +212,13 @@ export class ProductionOrdersController {
   })
   updateProductionOrderSignedFile(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
-    @Body() reqDto: UpdateProductionOrderSignedFileReqDto,
+    @Body({ schema: updateProductionOrderSignedFileReqSchema })
+    body: UpdateProductionOrderSignedFileReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<ProductionOrderDetailResDto> {
     return this.productionOrdersService.updateProductionOrderSignedFile(
       productionOrdersId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -197,11 +232,12 @@ export class ProductionOrdersController {
   })
   getProductionOrderLogs(
     @UUIDParam('productionOrdersId') productionOrdersId: string,
-    @Query() reqDto: GetProductionOrderLogsReqDto,
+    @Query({ schema: getProductionOrderLogsReqSchema })
+    query: GetProductionOrderLogsReq,
   ): Promise<OffsetPaginatedDto<ProductionOrderLogResDto>> {
     return this.productionOrdersService.getProductionOrderLogs(
       productionOrdersId,
-      reqDto,
+      query,
     );
   }
 

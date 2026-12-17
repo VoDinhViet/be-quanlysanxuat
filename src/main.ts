@@ -2,6 +2,7 @@ import {
   HttpStatus,
   Logger,
   RequestMethod,
+  StandardSchemaValidationPipe,
   UnprocessableEntityException,
   ValidationPipe,
   VersioningType,
@@ -62,7 +63,12 @@ async function bootstrap(): Promise<void> {
   });
   app.enableVersioning({ type: VersioningType.URI });
 
+  // Hai pipe chạy chung trong lúc chuyển dần: `ValidationPipe` lo DTO class-validator còn lại, pipe
+  // schema chỉ chạm tham số khai `{ schema }`. Gỡ `ValidationPipe` khi domain cuối chuyển xong.
   app.useGlobalPipes(
+    new StandardSchemaValidationPipe({
+      errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+    }),
     new ValidationPipe({
       transform: true,
       whitelist: true,
