@@ -55,7 +55,6 @@
     "bwip-js": "^4.11.4",
     "cache-manager": "^7.2.9",
     "class-transformer": "^0.5.1",
-    "class-validator": "^0.15.1",
     "compression": "^1.8.2",
     "date-fns": "^4.4.0",
     "dotenv": "^17.4.2",

@@ -1,12 +1,10 @@
 import { type Type, applyDecorators } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
-import { CursorPaginatedDto } from '../common/dto/cursor-pagination/paginated.dto.js';
 import { OffsetPaginatedDto } from '../common/dto/offset-pagination/paginated.dto.js';
 
 export const ApiPaginatedResponse = <T extends Type<any>>(options: {
   type: T;
   description?: string;
-  paginationType?: 'offset' | 'cursor';
 }): MethodDecorator => {
   if (!options.type) {
     throw new Error(
@@ -14,12 +12,7 @@ export const ApiPaginatedResponse = <T extends Type<any>>(options: {
     );
   }
   return applyDecorators(
-    ApiExtraModels(
-      options.paginationType === 'offset'
-        ? OffsetPaginatedDto
-        : CursorPaginatedDto,
-      options.type,
-    ),
+    ApiExtraModels(OffsetPaginatedDto, options.type),
     ApiOkResponse({
       description:
         options.description || `Paginated list of ${options.type.name}`,
@@ -27,11 +20,7 @@ export const ApiPaginatedResponse = <T extends Type<any>>(options: {
         title: `PaginatedResponseOf${options.type.name}`,
         allOf: [
           {
-            $ref: getSchemaPath(
-              options.paginationType === 'offset'
-                ? OffsetPaginatedDto
-                : CursorPaginatedDto,
-            ),
+            $ref: getSchemaPath(OffsetPaginatedDto),
           },
           {
             properties: {

@@ -20,7 +20,6 @@ import { Public } from './public.decorator.js';
 
 type ApiResponseType = number;
 type ApiAuthType = 'basic' | 'jwt';
-type PaginationType = 'offset' | 'cursor';
 
 interface IApiOptions<T extends Type<any>> {
   type?: T;
@@ -30,7 +29,6 @@ interface IApiOptions<T extends Type<any>> {
   statusCode?: HttpStatus;
   isPaginated?: boolean;
   isArray?: boolean;
-  paginationType?: PaginationType;
   /** Route trả file nhị phân (vd. Excel) thay vì JSON — mime type đăng ký ở Swagger, response
    * schema chuyển thành `string($binary)` thay vì `type`. */
   fileType?: string;
@@ -50,7 +48,6 @@ function buildResponseDecorators(options: IApiOptions<Type<any>>) {
     type: options.type as Type<any>,
     description: options?.description ?? 'OK',
     isArray: options.isArray || false,
-    paginationType: options.paginationType || 'offset',
   };
 
   if (options.fileType) {
