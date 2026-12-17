@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -49,10 +48,14 @@ import {
 import type { ExportInventorySuppliesReq } from './schemas/export-inventory-supplies.req.schema.js';
 import type { GetInventorySuppliesReq } from './schemas/get-inventory-supplies.req.schema.js';
 import type { GetHeldRequisitionsReq } from './schemas/get-held-requisitions.req.schema.js';
-import { HeldRequisitionResDto } from './dto/held-requisition.res.dto.js';
-import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto.js';
-import { InventorySupplyResDto } from './dto/inventory-supply.res.dto.js';
 import { INVENTORY_SUPPLY_EXPORT_COLUMNS } from './inventory-supplies.export.js';
+import { z } from 'zod';
+import { heldRequisitionResSchema } from './schemas/held-requisition.res.schema.js';
+import type { HeldRequisitionsRes } from './schemas/held-requisitions.res.schema.js';
+import {
+  inventorySupplyResSchema,
+  type InventorySupplyRes,
+} from './schemas/inventory-supply.res.schema.js';
 
 /** Tồn kho vật tư (SUPPLY). Thành phẩm FG nằm ở `inventory-products`, hai nhánh không đọc chéo
  * nhau (`docs/CODEMAPS/inventory.md`). Chưa có sổ cái/thẻ kho riêng cho SUPPLY. */
@@ -64,7 +67,7 @@ export class InventorySuppliesService {
    * toàn bộ join + tính toán phải nằm trong một `.select()` duy nhất. */
   async getInventorySupplies(
     query: GetInventorySuppliesReq,
-  ): Promise<OffsetPaginatedDto<InventorySupplyResDto>> {
+  ): Promise<OffsetPaginatedDto<InventorySupplyRes>> {
     const stock = balanceByItemSubquery(this.db, query.asOfDate);
     const requisitionHeld = requisitionHeldQuantityByItemSubquery(this.db);
     const bomRemaining = remainingBomDemandByItemSubquery(this.db);
@@ -130,9 +133,7 @@ export class InventorySuppliesService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(InventorySupplyResDto, rows, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(inventorySupplyResSchema).parse(rows),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -206,7 +207,7 @@ export class InventorySuppliesService {
   async getHeldRequisitions(
     itemId: string,
     query: GetHeldRequisitionsReq,
-  ): Promise<HeldRequisitionsResDto> {
+  ): Promise<HeldRequisitionsRes> {
     await this.ensureSupplyItemExists(itemId);
 
     const heldLines = heldRequisitionLinesSubquery(this.db, {
@@ -234,13 +235,11 @@ export class InventorySuppliesService {
         .from(heldLines),
     ]);
 
-    return new HeldRequisitionsResDto(
-      plainToInstance(HeldRequisitionResDto, heldRequisitions, {
-        excludeExtraneousValues: true,
-      }),
-      new OffsetPaginationDto(heldTotals.total, query),
-      heldTotals.totalQuantity,
-    );
+    return {
+      data: z.array(heldRequisitionResSchema).parse(heldRequisitions),
+      pagination: new OffsetPaginationDto(heldTotals.total, query),
+      totalQuantity: heldTotals.totalQuantity,
+    };
   }
 
   private async ensureSupplyItemExists(itemId: string): Promise<void> {

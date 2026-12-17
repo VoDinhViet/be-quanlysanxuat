@@ -44,16 +44,16 @@ import {
   type GetItemsReq,
   getItemsReqSchema,
 } from './schemas/get-items.req.schema.js';
-import { ItemIssueResDto } from './dto/item-issue.res.dto.js';
-import { ItemOptionResDto } from './dto/item-option.res.dto.js';
-import { ItemResDto } from './dto/item.res.dto.js';
-import { PageItemResDto } from './dto/page-item.res.dto.js';
 import {
   type UpdateItemReq,
   updateItemReqSchema,
 } from './schemas/update-item.req.schema.js';
 import { ITEM_IMPORT_MAX_FILE_SIZE } from './items.import.js';
 import { ItemsService } from './items.service.js';
+import type { ItemIssueRes } from './schemas/item-issue.res.schema.js';
+import type { ItemOptionRes } from './schemas/item-option.res.schema.js';
+import type { ItemRes } from './schemas/item.res.schema.js';
+import type { PageItemRes } from './schemas/page-item.res.schema.js';
 
 @Controller('items')
 export class ItemsController {
@@ -65,7 +65,7 @@ export class ItemsController {
   getItems(
     @Query({ schema: getItemsReqSchema })
     query: GetItemsReq,
-  ): Promise<OffsetPaginatedDto<PageItemResDto>> {
+  ): Promise<OffsetPaginatedDto<PageItemRes>> {
     return this.itemsService.getItems(query);
   }
 
@@ -75,7 +75,7 @@ export class ItemsController {
   getItemOptions(
     @Query({ schema: getItemOptionsReqSchema })
     query: GetItemOptionsReq,
-  ): Promise<ItemOptionResDto[]> {
+  ): Promise<ItemOptionRes[]> {
     return this.itemsService.getItemOptions(query);
   }
 
@@ -122,7 +122,7 @@ export class ItemsController {
   @Get(':itemId')
   @Permissions('items:read')
   @ApiAuth({ summary: 'Get item detail' })
-  getItem(@UUIDParam('itemId') itemId: string): Promise<ItemResDto> {
+  getItem(@UUIDParam('itemId') itemId: string): Promise<ItemRes> {
     return this.itemsService.getItem(itemId);
   }
 
@@ -158,7 +158,7 @@ export class ItemsController {
     @UUIDParam('itemId') itemId: string,
     @Query({ schema: getItemIssuesReqSchema })
     query: GetItemIssuesReq,
-  ): Promise<OffsetPaginatedDto<ItemIssueResDto>> {
+  ): Promise<OffsetPaginatedDto<ItemIssueRes>> {
     return this.itemsService.getItemIssues(itemId, query);
   }
 

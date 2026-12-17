@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -27,8 +26,12 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import type { CreateRoutingOperationReq } from './schemas/create-routing-operation.req.schema.js';
 import type { GetRoutingOperationsReq } from './schemas/get-routing-operations.req.schema.js';
-import { RoutingOperationResDto } from './dto/routing-operation.res.dto.js';
 import type { UpdateRoutingOperationReq } from './schemas/update-routing-operation.req.schema.js';
+import { z } from 'zod';
+import {
+  routingOperationResSchema,
+  type RoutingOperationRes,
+} from './schemas/routing-operation.res.schema.js';
 
 /**
  * Công đoạn Cấp 0 (as-used của chính item FG gốc, không phải một node `bom_items`) — bảng riêng
@@ -44,7 +47,7 @@ export class RoutingsService {
   async getRoutingOperations(
     itemId: string,
     query: GetRoutingOperationsReq,
-  ): Promise<OffsetPaginatedDto<RoutingOperationResDto>> {
+  ): Promise<OffsetPaginatedDto<RoutingOperationRes>> {
     await this.bomsService.ensureItemExists(itemId);
 
     const bom = await this.db.query.boms.findFirst({
@@ -94,9 +97,7 @@ export class RoutingsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(RoutingOperationResDto, routingSteps, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(routingOperationResSchema).parse(routingSteps),
       new OffsetPaginationDto(total, query),
     );
   }

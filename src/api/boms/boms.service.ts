@@ -31,7 +31,6 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
 import { UnitsService } from '../units/units.service.js';
-import { BomOperationResDto } from '../bom-operations/dto/bom-operation.res.dto.js';
 import {
   buildBomItemPaths,
   collectBomSubtreeIds,
@@ -41,6 +40,8 @@ import { buildItemOperationLog } from './item-operation-log.js';
 import { BomItemResDto } from './dto/bom-item.res.dto.js';
 import type { CreateBomItemReq } from './schemas/create-bom-item.req.schema.js';
 import type { UpdateBomItemReq } from './schemas/update-bom-item.req.schema.js';
+import { z } from 'zod';
+import { bomOperationResSchema } from '../bom-operations/schemas/bom-operation.res.schema.js';
 
 /**
  * Cây BOM một item FG — `bom_items` chứa node COMPONENT (cấu trúc con, `code`/`name` riêng,
@@ -179,11 +180,9 @@ export class BomsService {
           {
             ...bomItem,
             path,
-            operations: plainToInstance(
-              BomOperationResDto,
-              stepsByBomItemId.get(bomItem.id) ?? [],
-              { excludeExtraneousValues: true },
-            ),
+            operations: z
+              .array(bomOperationResSchema)
+              .parse(stepsByBomItemId.get(bomItem.id) ?? []),
           },
           ...toOffStructureBomItems(bomItem.id, path),
         ];

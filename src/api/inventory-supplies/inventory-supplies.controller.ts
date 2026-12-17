@@ -25,15 +25,15 @@ import {
   getInventorySuppliesReqSchema,
   type GetInventorySuppliesReq,
 } from './schemas/get-inventory-supplies.req.schema.js';
-import { HeldRequisitionsResDto } from './dto/held-requisitions.res.dto.js';
 import {
   importInventorySupplyReqSchema,
   type ImportInventorySupplyReq,
 } from './schemas/import-inventory-supply.req.schema.js';
-import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto.js';
-import { InventorySupplyResDto } from './dto/inventory-supply.res.dto.js';
 import { InventorySupplyImportService } from './inventory-supply-import.service.js';
 import { InventorySuppliesService } from './inventory-supplies.service.js';
+import type { HeldRequisitionsRes } from './schemas/held-requisitions.res.schema.js';
+import type { InventorySupplyImportRes } from './schemas/inventory-supply-import.res.schema.js';
+import type { InventorySupplyRes } from './schemas/inventory-supply.res.schema.js';
 
 @Controller('inventory-supplies')
 export class InventorySuppliesController {
@@ -50,7 +50,7 @@ export class InventorySuppliesController {
   getInventorySupplies(
     @Query({ schema: getInventorySuppliesReqSchema })
     query: GetInventorySuppliesReq,
-  ): Promise<OffsetPaginatedDto<InventorySupplyResDto>> {
+  ): Promise<OffsetPaginatedDto<InventorySupplyRes>> {
     return this.inventorySuppliesService.getInventorySupplies(query);
   }
 
@@ -77,7 +77,7 @@ export class InventorySuppliesController {
     @UUIDParam('itemId') itemId: string,
     @Query({ schema: getHeldRequisitionsReqSchema })
     query: GetHeldRequisitionsReq,
-  ): Promise<HeldRequisitionsResDto> {
+  ): Promise<HeldRequisitionsRes> {
     return this.inventorySuppliesService.getHeldRequisitions(itemId, query);
   }
 
@@ -100,7 +100,7 @@ export class InventorySuppliesController {
     @Body({ schema: importInventorySupplyReqSchema })
     body: ImportInventorySupplyReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<InventorySupplyImportResDto> {
+  ): Promise<InventorySupplyImportRes> {
     return this.inventorySupplyImportService.importStock(body, payload.userId);
   }
 }

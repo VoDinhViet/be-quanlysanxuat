@@ -24,11 +24,11 @@ import {
   getRoutingOperationsReqSchema,
   type GetRoutingOperationsReq,
 } from './schemas/get-routing-operations.req.schema.js';
-import { RoutingOperationResDto } from './dto/routing-operation.res.dto.js';
 import {
   updateRoutingOperationReqSchema,
   type UpdateRoutingOperationReq,
 } from './schemas/update-routing-operation.req.schema.js';
+import type { RoutingOperationRes } from './schemas/routing-operation.res.schema.js';
 
 @Controller('items/:itemId/operations')
 export class RoutingsController {
@@ -44,7 +44,7 @@ export class RoutingsController {
     @UUIDParam('itemId') itemId: string,
     @Query({ schema: getRoutingOperationsReqSchema })
     query: GetRoutingOperationsReq,
-  ): Promise<OffsetPaginatedDto<RoutingOperationResDto>> {
+  ): Promise<OffsetPaginatedDto<RoutingOperationRes>> {
     return this.routingsService.getRoutingOperations(itemId, query);
   }
 

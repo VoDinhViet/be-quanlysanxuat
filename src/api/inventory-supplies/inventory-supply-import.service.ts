@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
@@ -21,13 +20,16 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service.js';
 import type { ImportInventorySupplyRowReq } from './schemas/import-inventory-supply-row.req.schema.js';
 import type { ImportInventorySupplyReq } from './schemas/import-inventory-supply.req.schema.js';
-import { InventorySupplyImportResDto } from './dto/inventory-supply-import.res.dto.js';
 import {
   INVENTORY_IMPORT_MAX_ROWS,
   INVENTORY_IMPORT_TEMPLATE_COLUMNS,
   INVENTORY_IMPORT_TEMPLATE_NAME,
   parseActualQuantity,
 } from './inventory-supply.import.js';
+import {
+  inventorySupplyImportResSchema,
+  type InventorySupplyImportRes,
+} from './schemas/inventory-supply-import.res.schema.js';
 
 type ImportCandidateItem = {
   id: string;
@@ -102,7 +104,7 @@ export class InventorySupplyImportService {
   async importStock(
     body: ImportInventorySupplyReq,
     userId: string,
-  ): Promise<InventorySupplyImportResDto> {
+  ): Promise<InventorySupplyImportRes> {
     const resolvedRows = await this.resolveRows(body.rows);
     this.ensureNoRowErrors(resolvedRows);
 
@@ -163,7 +165,7 @@ export class InventorySupplyImportService {
         },
       ].filter(({ lines }) => lines.length > 0);
 
-      const documents: InventorySupplyImportResDto['documents'] = [];
+      const documents: InventorySupplyImportRes['documents'] = [];
       for (const { adjustmentType, lines } of adjustmentGroups) {
         const adjustment =
           await this.inventoryAdjustmentsService.createPostedAdjustment(
@@ -196,9 +198,7 @@ export class InventorySupplyImportService {
       };
     });
 
-    return plainToInstance(InventorySupplyImportResDto, importResult, {
-      excludeExtraneousValues: true,
-    });
+    return inventorySupplyImportResSchema.parse(importResult);
   }
 
   /** Tra item theo mã cho mọi dòng rồi kiểm từng dòng, gom lỗi thay vì dừng ở lỗi đầu tiên. */

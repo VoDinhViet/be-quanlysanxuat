@@ -3,7 +3,6 @@ import { join } from 'node:path';
 
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -75,10 +74,6 @@ import type { ExportItemsReq } from './schemas/export-items.req.schema.js';
 import type { GetItemIssuesReq } from './schemas/get-item-issues.req.schema.js';
 import type { GetItemOptionsReq } from './schemas/get-item-options.req.schema.js';
 import type { GetItemsReq } from './schemas/get-items.req.schema.js';
-import { ItemIssueResDto } from './dto/item-issue.res.dto.js';
-import { ItemOptionResDto } from './dto/item-option.res.dto.js';
-import { ItemResDto } from './dto/item.res.dto.js';
-import { PageItemResDto } from './dto/page-item.res.dto.js';
 import type { UpdateItemReq } from './schemas/update-item.req.schema.js';
 import type { ItemCopyIdentity } from './types/item-copy-identity.type.js';
 import type { ItemBomStructure } from './types/item-bom-structure.type.js';
@@ -91,6 +86,20 @@ import {
   ITEM_IMPORT_TEMPLATE_FILE,
   parseImportRows,
 } from './items.import.js';
+import { z } from 'zod';
+import {
+  itemIssueResSchema,
+  type ItemIssueRes,
+} from './schemas/item-issue.res.schema.js';
+import {
+  itemOptionResSchema,
+  type ItemOptionRes,
+} from './schemas/item-option.res.schema.js';
+import { itemResSchema, type ItemRes } from './schemas/item.res.schema.js';
+import {
+  pageItemResSchema,
+  type PageItemRes,
+} from './schemas/page-item.res.schema.js';
 
 @Injectable()
 export class ItemsService {
@@ -102,9 +111,7 @@ export class ItemsService {
     private readonly filesService: FilesService,
   ) {}
 
-  async getItems(
-    query: GetItemsReq,
-  ): Promise<OffsetPaginatedDto<PageItemResDto>> {
+  async getItems(query: GetItemsReq): Promise<OffsetPaginatedDto<PageItemRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof items) =>
       and(
@@ -157,9 +164,7 @@ export class ItemsService {
       : entities;
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageItemResDto, pageItems, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageItemResSchema).parse(pageItems),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -230,7 +235,7 @@ export class ItemsService {
     });
   }
 
-  async getItemOptions(query: GetItemOptionsReq): Promise<ItemOptionResDto[]> {
+  async getItemOptions(query: GetItemOptionsReq): Promise<ItemOptionRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const entities = await this.db.query.items.findMany({
@@ -254,12 +259,10 @@ export class ItemsService {
       limit: 100,
     });
 
-    return plainToInstance(ItemOptionResDto, entities, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(itemOptionResSchema).parse(entities);
   }
 
-  async getItem(itemId: string): Promise<ItemResDto> {
+  async getItem(itemId: string): Promise<ItemRes> {
     const item = await this.db.query.items.findFirst({
       where: { id: itemId, deletedAt: { isNull: true } },
       with: {
@@ -278,9 +281,7 @@ export class ItemsService {
       throw new AppException(ErrorCode.E007, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(ItemResDto, item, {
-      excludeExtraneousValues: true,
-    });
+    return itemResSchema.parse(item);
   }
 
   async createItem(body: CreateItemReq, userId: string): Promise<void> {
@@ -745,7 +746,7 @@ export class ItemsService {
   async getItemIssues(
     itemId: string,
     query: GetItemIssuesReq,
-  ): Promise<OffsetPaginatedDto<ItemIssueResDto>> {
+  ): Promise<OffsetPaginatedDto<ItemIssueRes>> {
     await this.ensureItemExists(itemId);
 
     const [bom] = await this.db
@@ -839,9 +840,7 @@ export class ItemsService {
     );
 
     return new OffsetPaginatedDto(
-      plainToInstance(ItemIssueResDto, paged, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(itemIssueResSchema).parse(paged),
       new OffsetPaginationDto(issues.length, query),
     );
   }

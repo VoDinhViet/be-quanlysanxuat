@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
@@ -25,10 +24,14 @@ import {
   OperationType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { BomOperationResDto } from './dto/bom-operation.res.dto.js';
 import type { CreateBomOperationReq } from './schemas/create-bom-operation.req.schema.js';
 import type { GetBomOperationsReq } from './schemas/get-bom-operations.req.schema.js';
 import type { UpdateBomOperationReq } from './schemas/update-bom-operation.req.schema.js';
+import { z } from 'zod';
+import {
+  bomOperationResSchema,
+  type BomOperationRes,
+} from './schemas/bom-operation.res.schema.js';
 
 @Injectable()
 export class BomOperationsService {
@@ -41,7 +44,7 @@ export class BomOperationsService {
     itemId: string,
     bomItemId: string,
     query: GetBomOperationsReq,
-  ): Promise<OffsetPaginatedDto<BomOperationResDto>> {
+  ): Promise<OffsetPaginatedDto<BomOperationRes>> {
     await this.bomsService.ensureItemExists(itemId);
     await this.bomsService.ensureParentBomItemExists(itemId, bomItemId);
 
@@ -82,9 +85,7 @@ export class BomOperationsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(BomOperationResDto, bomSteps, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(bomOperationResSchema).parse(bomSteps),
       new OffsetPaginationDto(total, query),
     );
   }

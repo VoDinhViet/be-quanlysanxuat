@@ -16,7 +16,6 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import { BomOperationsService } from './bom-operations.service.js';
-import { BomOperationResDto } from './dto/bom-operation.res.dto.js';
 import {
   createBomOperationReqSchema,
   type CreateBomOperationReq,
@@ -29,6 +28,7 @@ import {
   updateBomOperationReqSchema,
   type UpdateBomOperationReq,
 } from './schemas/update-bom-operation.req.schema.js';
+import type { BomOperationRes } from './schemas/bom-operation.res.schema.js';
 
 @Controller('items/:itemId/bom/items/:bomItemId/operations')
 export class BomOperationsController {
@@ -44,7 +44,7 @@ export class BomOperationsController {
     @UUIDParam('itemId') itemId: string,
     @UUIDParam('bomItemId') bomItemId: string,
     @Query({ schema: getBomOperationsReqSchema }) query: GetBomOperationsReq,
-  ): Promise<OffsetPaginatedDto<BomOperationResDto>> {
+  ): Promise<OffsetPaginatedDto<BomOperationRes>> {
     return this.bomOperationsService.getBomOperations(itemId, bomItemId, query);
   }
 

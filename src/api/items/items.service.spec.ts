@@ -56,6 +56,7 @@ const storedItem = {
   supplier: null,
   itemCategory: null,
   minStock: 0,
+  vatPercent: 0,
   supplyGrade: null,
   technicalStandard: null,
   dimensions: null,
