@@ -6,6 +6,7 @@ import { vi, type Mock } from 'vitest';
 import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
+import { OutsourcingOrderStatus } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import {
@@ -149,10 +150,24 @@ describe('OutsourcingReceiptsService read', () => {
           chainable([
             {
               id: 'line-1',
+              outsourcingOrder: {
+                id: 'order-1',
+                code: 'GC-1',
+                status: OutsourcingOrderStatus.SENT,
+                sendDate: new Date('2026-12-01'),
+              },
+              supplier: { id: 'supplier-1', code: 'NCC01', name: 'NCC A' },
+              jobCode: null,
               itemCode: 'PART-1',
               itemName: 'Part 1',
               item: nullItem,
               unit: null,
+              operationCode: 'CUT',
+              operationName: 'Cắt',
+              quantity: 10,
+              receivedQuantity: 0,
+              weight: null,
+              area: null,
             },
           ]),
         )

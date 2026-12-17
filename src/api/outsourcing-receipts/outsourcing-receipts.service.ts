@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -55,10 +54,6 @@ import type { CreateOutsourcingReceiptReq } from './schemas/create-outsourcing-r
 import type { GetOutsourcingReceiptsReq } from './schemas/get-outsourcing-receipts.req.schema.js';
 import type { GetPendingOrderItemsReq } from './schemas/get-pending-order-items.req.schema.js';
 import type { OutsourcingReceiptItemReq } from './schemas/outsourcing-receipt-item.req.schema.js';
-import { OutsourcingReceiptItemResDto } from './dto/outsourcing-receipt-item.res.dto.js';
-import { OutsourcingReceiptResDto } from './dto/outsourcing-receipt.res.dto.js';
-import { PageOutsourcingReceiptResDto } from './dto/page-outsourcing-receipt.res.dto.js';
-import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto.js';
 import {
   getReceivedQuantityByOrderItemIds,
   receivedQuantityByOrderItemIdSubquery,
@@ -66,6 +61,23 @@ import {
   returnedQuantityByReceiptItemIdSubquery,
   totalQuantityByReceiptIdSubquery,
 } from './outsourcing-receipts.query.js';
+import { z } from 'zod';
+import {
+  outsourcingReceiptItemResSchema,
+  type OutsourcingReceiptItemRes,
+} from './schemas/outsourcing-receipt-item.res.schema.js';
+import {
+  outsourcingReceiptResSchema,
+  type OutsourcingReceiptRes,
+} from './schemas/outsourcing-receipt.res.schema.js';
+import {
+  pageOutsourcingReceiptResSchema,
+  type PageOutsourcingReceiptRes,
+} from './schemas/page-outsourcing-receipt.res.schema.js';
+import {
+  pendingOrderItemResSchema,
+  type PendingOrderItemRes,
+} from './schemas/pending-order-item.res.schema.js';
 
 type ResolvedReceiptItem = {
   outsourcingOrderItemId: string;
@@ -94,7 +106,7 @@ export class OutsourcingReceiptsService {
 
   async getOutsourcingReceipts(
     query: GetOutsourcingReceiptsReq,
-  ): Promise<OffsetPaginatedDto<PageOutsourcingReceiptResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOutsourcingReceiptRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
@@ -188,16 +200,14 @@ export class OutsourcingReceiptsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageOutsourcingReceiptResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageOutsourcingReceiptResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }
 
   async getOutsourcingReceipt(
     outsourcingReceiptId: string,
-  ): Promise<OutsourcingReceiptResDto> {
+  ): Promise<OutsourcingReceiptRes> {
     const outsourcingReceipt =
       await this.db.query.outsourcingReceipts.findFirst({
         where: { id: outsourcingReceiptId },
@@ -208,9 +218,7 @@ export class OutsourcingReceiptsService {
       throw new AppException(ErrorCode.E170, HttpStatus.NOT_FOUND);
     }
 
-    return plainToInstance(OutsourcingReceiptResDto, outsourcingReceipt, {
-      excludeExtraneousValues: true,
-    });
+    return outsourcingReceiptResSchema.parse(outsourcingReceipt);
   }
 
   /** Dùng `.select()` + join tường minh thay vì relational `with:` để DTO nhận `item`/`unit` cùng
@@ -218,7 +226,7 @@ export class OutsourcingReceiptsService {
    * dòng OS-OUT nguồn, không có trên `outsourcing_receipt_items`. */
   async getReceiptItems(
     outsourcingReceiptId: string,
-  ): Promise<OutsourcingReceiptItemResDto[]> {
+  ): Promise<OutsourcingReceiptItemRes[]> {
     await this.ensureOutsourcingReceiptExists(outsourcingReceiptId);
 
     const returnedQuantityByReceiptItem =
@@ -286,14 +294,12 @@ export class OutsourcingReceiptsService {
       item: receiptItem.item?.id ? receiptItem.item : null,
     }));
 
-    return plainToInstance(OutsourcingReceiptItemResDto, receiptItems, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(outsourcingReceiptItemResSchema).parse(receiptItems);
   }
 
   async getPendingOrderItems(
     query: GetPendingOrderItemsReq,
-  ): Promise<OffsetPaginatedDto<PendingOrderItemResDto>> {
+  ): Promise<OffsetPaginatedDto<PendingOrderItemRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
@@ -395,9 +401,7 @@ export class OutsourcingReceiptsService {
     }));
 
     return new OffsetPaginatedDto(
-      plainToInstance(PendingOrderItemResDto, pendingOrderItems, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pendingOrderItemResSchema).parse(pendingOrderItems),
       new OffsetPaginationDto(total, query),
     );
   }

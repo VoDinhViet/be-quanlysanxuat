@@ -26,12 +26,12 @@ import {
   getPendingOrderItemsReqSchema,
   type GetPendingOrderItemsReq,
 } from './schemas/get-pending-order-items.req.schema.js';
-import { OutsourcingReceiptItemResDto } from './dto/outsourcing-receipt-item.res.dto.js';
-import { OutsourcingReceiptResDto } from './dto/outsourcing-receipt.res.dto.js';
-import { PageOutsourcingReceiptResDto } from './dto/page-outsourcing-receipt.res.dto.js';
-import { PendingOrderItemResDto } from './dto/pending-order-item.res.dto.js';
 import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
+import type { OutsourcingReceiptItemRes } from './schemas/outsourcing-receipt-item.res.schema.js';
+import type { OutsourcingReceiptRes } from './schemas/outsourcing-receipt.res.schema.js';
+import type { PageOutsourcingReceiptRes } from './schemas/page-outsourcing-receipt.res.schema.js';
+import type { PendingOrderItemRes } from './schemas/pending-order-item.res.schema.js';
 
 @Controller('outsourcing-receipts')
 export class OutsourcingReceiptsController {
@@ -46,7 +46,7 @@ export class OutsourcingReceiptsController {
   getOutsourcingReceipts(
     @Query({ schema: getOutsourcingReceiptsReqSchema })
     query: GetOutsourcingReceiptsReq,
-  ): Promise<OffsetPaginatedDto<PageOutsourcingReceiptResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOutsourcingReceiptRes>> {
     return this.outsourcingReceiptsService.getOutsourcingReceipts(query);
   }
 
@@ -59,7 +59,7 @@ export class OutsourcingReceiptsController {
   getPendingOrderItems(
     @Query({ schema: getPendingOrderItemsReqSchema })
     query: GetPendingOrderItemsReq,
-  ): Promise<OffsetPaginatedDto<PendingOrderItemResDto>> {
+  ): Promise<OffsetPaginatedDto<PendingOrderItemRes>> {
     return this.outsourcingReceiptsService.getPendingOrderItems(query);
   }
 
@@ -68,7 +68,7 @@ export class OutsourcingReceiptsController {
   @ApiAuth({ summary: 'Chi tiết phiếu nhận gia công ngoài (OS-IN)' })
   getOutsourcingReceipt(
     @UUIDParam('outsourcingReceiptId') outsourcingReceiptId: string,
-  ): Promise<OutsourcingReceiptResDto> {
+  ): Promise<OutsourcingReceiptRes> {
     return this.outsourcingReceiptsService.getOutsourcingReceipt(
       outsourcingReceiptId,
     );
@@ -81,7 +81,7 @@ export class OutsourcingReceiptsController {
   })
   getReceiptItems(
     @UUIDParam('outsourcingReceiptId') outsourcingReceiptId: string,
-  ): Promise<OutsourcingReceiptItemResDto[]> {
+  ): Promise<OutsourcingReceiptItemRes[]> {
     return this.outsourcingReceiptsService.getReceiptItems(
       outsourcingReceiptId,
     );
