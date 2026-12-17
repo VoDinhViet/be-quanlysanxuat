@@ -1,27 +1,18 @@
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import {
   IqcDisposition,
   IqcResult,
   QualityInspectionStatus,
 } from '../../../database/schemas/index.js';
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import {
-  EnumFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class GetIqcsReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Filter theo NCC' })
-  readonly supplierId?: string;
+export const getIqcsReqSchema = pageOptionsSchema.extend({
+  supplierId: z.uuid().optional().describe('Filter theo NCC'),
+  partnerId: z.uuid().optional().describe('Filter theo khách hàng gửi trả'),
+  result: z.enum(IqcResult).optional(),
+  disposition: z.enum(IqcDisposition).optional(),
+  status: z.enum(QualityInspectionStatus).optional(),
+});
 
-  @UUIDFieldOptional({ description: 'Filter theo khách hàng gửi trả' })
-  readonly partnerId?: string;
-
-  @EnumFieldOptional(() => IqcResult)
-  readonly result?: IqcResult;
-
-  @EnumFieldOptional(() => IqcDisposition)
-  readonly disposition?: IqcDisposition;
-
-  @EnumFieldOptional(() => QualityInspectionStatus)
-  readonly status?: QualityInspectionStatus;
-}
+export type GetIqcsReq = z.infer<typeof getIqcsReqSchema>;

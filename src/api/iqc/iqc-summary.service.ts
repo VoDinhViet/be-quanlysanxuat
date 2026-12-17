@@ -20,12 +20,9 @@ import {
   QualityInspectionType,
   suppliers,
 } from '../../database/schemas/index.js';
-import {
-  GetIqcInspectionRateReqDto,
-  IqcInspectionRateGroupBy,
-} from './dto/get-iqc-inspection-rate.req.dto.js';
-import { GetIqcSupplierFailRateReqDto } from './dto/get-iqc-supplier-fail-rate.req.dto.js';
-import { GetOpenIqcFailuresReqDto } from './dto/get-open-iqc-failures.req.dto.js';
+import type { GetIqcInspectionRateReq } from './schemas/get-iqc-inspection-rate.req.schema.js';
+import type { GetIqcSupplierFailRateReq } from './schemas/get-iqc-supplier-fail-rate.req.schema.js';
+import type { GetOpenIqcFailuresReq } from './schemas/get-open-iqc-failures.req.schema.js';
 import { IqcInspectionRateResDto } from './dto/iqc-inspection-rate.res.dto.js';
 import { IqcSupplierFailRateResDto } from './dto/iqc-supplier-fail-rate.res.dto.js';
 import { OpenIqcFailureResDto } from './dto/open-iqc-failure.res.dto.js';
@@ -33,6 +30,7 @@ import {
   DEFAULT_FAIL_RATE_SINCE_DAYS,
   DEFAULT_MIN_INSPECTIONS,
   INSPECTION_RATE_MAX_ROWS,
+  IqcInspectionRateGroupBy,
 } from './iqc-summary.constant.js';
 import { isActiveFailedInspection } from './iqc.predicate.js';
 
@@ -85,12 +83,12 @@ export class IqcSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getInspectionRate(
-    reqDto: GetIqcInspectionRateReqDto,
+    query: GetIqcInspectionRateReq,
   ): Promise<IqcInspectionRateResDto[]> {
-    const groupBy = reqDto.groupBy ?? IqcInspectionRateGroupBy.DECISION;
+    const groupBy = query.groupBy ?? IqcInspectionRateGroupBy.DECISION;
     const dimension = INSPECTION_RATE_DIMENSIONS[groupBy];
     const inspectionRates = await this.db.execute<InspectionRateRecord>(
-      this.buildInspectionRateQuery(dimension, reqDto.sinceDays),
+      this.buildInspectionRateQuery(dimension, query.sinceDays),
     );
 
     return inspectionRates.map((inspectionRate) => ({
@@ -101,12 +99,12 @@ export class IqcSummaryService {
   }
 
   getSupplierFailRate(
-    reqDto: GetIqcSupplierFailRateReqDto,
+    query: GetIqcSupplierFailRateReq,
   ): Promise<IqcSupplierFailRateResDto[]> {
     const failCount = sql<number>`count(*) FILTER (WHERE ${eq(qualityInspections.decision, QualityInspectionDecision.FAIL)})`;
     const failRate = sql<number>`round(100.0 * ${failCount} / count(*), 1)`;
-    const sinceDays = reqDto.sinceDays ?? DEFAULT_FAIL_RATE_SINCE_DAYS;
-    const minInspections = reqDto.minInspections ?? DEFAULT_MIN_INSPECTIONS;
+    const sinceDays = query.sinceDays ?? DEFAULT_FAIL_RATE_SINCE_DAYS;
+    const minInspections = query.minInspections ?? DEFAULT_MIN_INSPECTIONS;
 
     return this.db
       .select({
@@ -129,7 +127,7 @@ export class IqcSummaryService {
         and(sql`count(*) >= ${minInspections}::int`, sql`${failCount} > 0`),
       )
       .orderBy(desc(failRate), desc(sql`count(*)`), asc(suppliers.name))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
   }
 
   /**
@@ -137,7 +135,7 @@ export class IqcSummaryService {
    * `quality_inspections`, khác bảng `ncrs` của `GET /ncrs`.
    */
   getOpenIqcFailures(
-    reqDto: GetOpenIqcFailuresReqDto,
+    query: GetOpenIqcFailuresReq,
   ): Promise<OpenIqcFailureResDto[]> {
     const ageDays = daysSince(INSPECTION_CREATED_DAY);
 
@@ -160,11 +158,11 @@ export class IqcSummaryService {
             ne(qualityInspections.status, QualityInspectionStatus.COMPLETED),
             isNull(qualityInspections.disposition),
           ),
-          sql`${ageDays} >= ${reqDto.minAgeDays ?? 0}::int`,
+          sql`${ageDays} >= ${query.minAgeDays ?? 0}::int`,
         ),
       )
       .orderBy(desc(ageDays), asc(qualityInspections.inspectionNo))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
   }
 
   private completedIqcConditions(sinceDays?: number): SQL[] {

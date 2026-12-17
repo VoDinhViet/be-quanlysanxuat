@@ -20,17 +20,38 @@ import {
   updateDocumentFilesReqSchema,
   type UpdateDocumentFilesReq,
 } from '../files/schemas/update-document-files.req.schema.js';
-import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto.js';
-import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
-import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
+import {
+  createNcrProductionOrderReqSchema,
+  type CreateNcrProductionOrderReq,
+} from './schemas/create-ncr-production-order.req.schema.js';
+import {
+  createNcrReqSchema,
+  type CreateNcrReq,
+} from './schemas/create-ncr.req.schema.js';
+import {
+  getNcrsReqSchema,
+  type GetNcrsReq,
+} from './schemas/get-ncrs.req.schema.js';
 import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
 import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
 import { NcrSummaryResDto } from './dto/ncr-summary.res.dto.js';
 import { NcrResDto } from './dto/ncr.res.dto.js';
-import { RejectNcrReqDto } from './dto/reject-ncr.req.dto.js';
-import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto.js';
-import { SaveNcrCostLinesReqDto } from './dto/save-ncr-cost-lines.req.dto.js';
-import { UpdateNcrReqDto } from './dto/update-ncr.req.dto.js';
+import {
+  rejectNcrReqSchema,
+  type RejectNcrReq,
+} from './schemas/reject-ncr.req.schema.js';
+import {
+  requestNcrOqcReqSchema,
+  type RequestNcrOqcReq,
+} from './schemas/request-ncr-oqc.req.schema.js';
+import {
+  saveNcrCostLinesReqSchema,
+  type SaveNcrCostLinesReq,
+} from './schemas/save-ncr-cost-lines.req.schema.js';
+import {
+  updateNcrReqSchema,
+  type UpdateNcrReq,
+} from './schemas/update-ncr.req.schema.js';
 import { NcrsService } from './ncrs.service.js';
 
 @ApiTags('NCRs')
@@ -42,9 +63,9 @@ export class NcrsController {
   @Permissions('ncr:read')
   @ApiAuth({ type: NcrResDto, summary: 'List NCR', isPaginated: true })
   getNcrs(
-    @Query() reqDto: GetNcrsReqDto,
+    @Query({ schema: getNcrsReqSchema }) query: GetNcrsReq,
   ): Promise<OffsetPaginatedDto<NcrResDto>> {
-    return this.ncrsService.getNcrs(reqDto);
+    return this.ncrsService.getNcrs(query);
   }
 
   @Post()
@@ -54,10 +75,10 @@ export class NcrsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createNcr(
-    @Body() reqDto: CreateNcrReqDto,
+    @Body({ schema: createNcrReqSchema }) body: CreateNcrReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.ncrsService.createNcr(reqDto, payload.userId);
+    return this.ncrsService.createNcr(body, payload.userId);
   }
 
   @Get('summary')
@@ -66,8 +87,10 @@ export class NcrsController {
     type: NcrSummaryResDto,
     summary: 'Số phiếu và tổng SL lỗi của NCR khớp bộ lọc',
   })
-  getNcrSummary(@Query() reqDto: GetNcrsReqDto): Promise<NcrSummaryResDto> {
-    return this.ncrsService.getNcrSummary(reqDto);
+  getNcrSummary(
+    @Query({ schema: getNcrsReqSchema }) query: GetNcrsReq,
+  ): Promise<NcrSummaryResDto> {
+    return this.ncrsService.getNcrSummary(query);
   }
 
   @Get(':ncrId')
@@ -97,10 +120,10 @@ export class NcrsController {
   })
   updateNcr(
     @UUIDParam('ncrId') ncrId: string,
-    @Body() reqDto: UpdateNcrReqDto,
+    @Body({ schema: updateNcrReqSchema }) body: UpdateNcrReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.ncrsService.updateNcr(ncrId, reqDto, payload.userId);
+    return this.ncrsService.updateNcr(ncrId, body, payload.userId);
   }
 
   @Patch(':ncrId/files')
@@ -148,10 +171,10 @@ export class NcrsController {
   })
   rejectNcr(
     @UUIDParam('ncrId') ncrId: string,
-    @Body() reqDto: RejectNcrReqDto,
+    @Body({ schema: rejectNcrReqSchema }) body: RejectNcrReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.ncrsService.rejectNcr(ncrId, reqDto, payload.userId);
+    return this.ncrsService.rejectNcr(ncrId, body, payload.userId);
   }
 
   @Post(':ncrId/close')
@@ -175,14 +198,11 @@ export class NcrsController {
   })
   createProductionOrder(
     @UUIDParam('ncrId') ncrId: string,
-    @Body() reqDto: CreateNcrProductionOrderReqDto,
+    @Body({ schema: createNcrProductionOrderReqSchema })
+    body: CreateNcrProductionOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.ncrsService.createProductionOrder(
-      ncrId,
-      reqDto,
-      payload.userId,
-    );
+    return this.ncrsService.createProductionOrder(ncrId, body, payload.userId);
   }
 
   @Post(':ncrId/skip-production-order')
@@ -209,10 +229,10 @@ export class NcrsController {
   })
   requestOqc(
     @UUIDParam('ncrId') ncrId: string,
-    @Body() reqDto: RequestNcrOqcReqDto,
+    @Body({ schema: requestNcrOqcReqSchema }) body: RequestNcrOqcReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.ncrsService.requestOqc(ncrId, reqDto, payload.userId);
+    return this.ncrsService.requestOqc(ncrId, body, payload.userId);
   }
 
   @Put(':ncrId/cost-lines')
@@ -223,8 +243,8 @@ export class NcrsController {
   })
   saveCostLines(
     @UUIDParam('ncrId') ncrId: string,
-    @Body() reqDto: SaveNcrCostLinesReqDto,
+    @Body({ schema: saveNcrCostLinesReqSchema }) body: SaveNcrCostLinesReq,
   ): Promise<void> {
-    return this.ncrsService.saveCostLines(ncrId, reqDto);
+    return this.ncrsService.saveCostLines(ncrId, body);
   }
 }

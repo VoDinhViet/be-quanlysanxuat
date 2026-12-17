@@ -19,6 +19,7 @@ import lodash from 'lodash';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -48,10 +49,10 @@ import {
   closeJobIfFinalAssemblyDone,
   countPendingOperations,
 } from '../production-jobs/production-jobs.query.js';
-import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto.js';
-import { GetProductionExecutionJobsReqDto } from './dto/get-production-execution-jobs.req.dto.js';
-import { GetProductionExecutionOperationsReqDto } from './dto/get-production-execution-operations.req.dto.js';
-import { GetJobOperationReportsReqDto } from './dto/get-job-operation-reports.req.dto.js';
+import type { CreateJobOperationReportReq } from './schemas/create-job-operation-report.req.schema.js';
+import type { GetProductionExecutionJobsReq } from './schemas/get-production-execution-jobs.req.schema.js';
+import type { GetProductionExecutionOperationsReq } from './schemas/get-production-execution-operations.req.schema.js';
+import type { GetJobOperationReportsReq } from './schemas/get-job-operation-reports.req.schema.js';
 import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto.js';
 import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto.js';
 import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
@@ -88,7 +89,7 @@ export class ProductionExecutionService {
    * `type` thật của từng dòng `production_job_operations` đã chọn lúc gắn vào BOM/routing.
    */
   async getOperations(
-    reqDto: GetProductionExecutionOperationsReqDto,
+    query: GetProductionExecutionOperationsReq,
     payload: JwtPayloadType,
   ): Promise<ProductionExecutionOperationResDto[]> {
     const allowedOperationIds =
@@ -97,7 +98,7 @@ export class ProductionExecutionService {
       return [];
     }
 
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const today = vnToday().toISOString().slice(0, 10);
 
     // Trạng thái công đoạn tính theo từng cặp Job × công đoạn (gộp qua mọi Part), cùng luật với
@@ -131,9 +132,9 @@ export class ProductionExecutionService {
           allowedOperationIds
             ? inArray(productionJobOperations.operationId, allowedOperationIds)
             : undefined,
-          reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-          reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
-          reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
+          query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+          query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
+          query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
           keyword
             ? or(
                 unaccentILike(productionJobs.code, keyword),
@@ -179,9 +180,9 @@ export class ProductionExecutionService {
       )
       .groupBy(operations.id)
       .orderBy(
-        ...(reqDto.sort === ProductionExecutionOperationSort.NAME
+        ...(query.sort === ProductionExecutionOperationSort.NAME
           ? [asc(operations.name), asc(operations.code)]
-          : reqDto.sort === ProductionExecutionOperationSort.REMAINING_JOB_COUNT
+          : query.sort === ProductionExecutionOperationSort.REMAINING_JOB_COUNT
             ? [desc(remainingJobCountExpr), asc(operations.code)]
             : [asc(operations.code)]),
       );
@@ -254,33 +255,33 @@ export class ProductionExecutionService {
    * `MAX(due_date)` qua mọi Part, từ đó suy ra `operationStatus` và `operationEvaluation`.
    */
   async getJobs(
-    reqDto: GetProductionExecutionJobsReqDto,
+    query: GetProductionExecutionJobsReq,
     payload: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<PageProductionExecutionJobResDto>> {
     // Một công đoạn cụ thể: kiểm quyền vào đúng công đoạn đó. Không truyền = "Tất cả công đoạn" —
     // giới hạn trong các công đoạn người dùng được phép (null = không giới hạn, [] = không
     // được vào công đoạn nào), mỗi dòng là một cặp Job × công đoạn.
     let allowedOperationIds: string[] | null = null;
-    if (reqDto.operationId) {
-      await this.operationAccess.assertCanAccess(payload, reqDto.operationId);
+    if (query.operationId) {
+      await this.operationAccess.assertCanAccess(payload, query.operationId);
     } else {
       allowedOperationIds =
         await this.operationAccess.getAllowedOperationIds(payload);
       if (allowedOperationIds?.length === 0) {
-        return new OffsetPaginatedDto([], new OffsetPaginationDto(0, reqDto));
+        return new OffsetPaginatedDto([], new OffsetPaginationDto(0, query));
       }
     }
 
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
-      reqDto.operationId
-        ? eq(productionJobOperations.operationId, reqDto.operationId)
+      query.operationId
+        ? eq(productionJobOperations.operationId, query.operationId)
         : allowedOperationIds
           ? inArray(productionJobOperations.operationId, allowedOperationIds)
           : undefined,
-      reqDto.partnerId ? eq(orders.partnerId, reqDto.partnerId) : undefined,
-      reqDto.startDate ? gte(orders.dueDate, reqDto.startDate) : undefined,
-      reqDto.endDate ? lte(orders.dueDate, reqDto.endDate) : undefined,
+      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
+      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
+      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
       keyword
         ? or(
             unaccentILike(productionJobs.code, keyword),
@@ -318,10 +319,10 @@ export class ProductionExecutionService {
     // `operationStatus` và số Part sẵn sàng là giá trị gộp nên chỉ lọc được bằng HAVING, không đặt
     // trong `where`.
     const groupFilter = and(
-      reqDto.operationStatus
-        ? sql`${operationStatusExpr} = ${reqDto.operationStatus}`
+      query.operationStatus
+        ? sql`${operationStatusExpr} = ${query.operationStatus}`
         : undefined,
-      reqDto.ready ? sql`${waitingPartCountExpr} > 0` : undefined,
+      query.ready ? sql`${waitingPartCountExpr} > 0` : undefined,
     );
     // Đếm trên subquery vì tổng phải tính sau HAVING; `count(distinct ...)` không làm được.
     const matchingJobOperations = this.db
@@ -405,8 +406,8 @@ export class ProductionExecutionService {
           sql`${operationDueDateExpr} asc nulls last`,
           asc(operations.code),
         )
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db.select({ total: count() }).from(matchingJobOperations),
     ]);
 
@@ -414,7 +415,7 @@ export class ProductionExecutionService {
       plainToInstance(PageProductionExecutionJobResDto, jobOperations, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -480,15 +481,15 @@ export class ProductionExecutionService {
 
   async getJobOperationReports(
     productionJobId: string,
-    reqDto: GetJobOperationReportsReqDto,
+    query: GetJobOperationReportsReq,
     payload: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<ProductionExecutionReportResDto>> {
     const allowedOperationIds =
       await this.operationAccess.getAllowedOperationIds(payload);
-    if (reqDto.operationId) {
+    if (query.operationId) {
       this.operationAccess.assertOperationAllowed(
         allowedOperationIds,
-        reqDto.operationId,
+        query.operationId,
       );
     }
 
@@ -497,14 +498,14 @@ export class ProductionExecutionService {
       allowedOperationIds
         ? inArray(productionJobOperations.operationId, allowedOperationIds)
         : undefined,
-      reqDto.jobOperationId
-        ? eq(productionJobOperations.id, reqDto.jobOperationId)
+      query.jobOperationId
+        ? eq(productionJobOperations.id, query.jobOperationId)
         : undefined,
-      reqDto.operationId
-        ? eq(productionJobOperations.operationId, reqDto.operationId)
+      query.operationId
+        ? eq(productionJobOperations.operationId, query.operationId)
         : undefined,
-      reqDto.bomItemId
-        ? eq(productionJobOperations.productionJobBomItemId, reqDto.bomItemId)
+      query.bomItemId
+        ? eq(productionJobOperations.productionJobBomItemId, query.bomItemId)
         : undefined,
     );
 
@@ -526,8 +527,8 @@ export class ProductionExecutionService {
           productionJobOperation: { with: { bomItem: true } },
         },
         orderBy: { createdAt: 'desc' },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
       }),
       this.db
         .select({ total: count() })
@@ -551,14 +552,14 @@ export class ProductionExecutionService {
 
     return new OffsetPaginatedDto(
       reportDtos,
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Báo cáo sản lượng cộng dồn (không ghi đè). Xem `docs/CODEMAPS/production.md`. */
   async createJobOperationReport(
     jobOperationId: string,
-    reqDto: CreateJobOperationReportReqDto,
+    body: CreateJobOperationReportReq,
     payload: JwtPayloadType,
   ): Promise<void> {
     const operation = await this.db.query.productionJobOperations.findFirst({
@@ -586,9 +587,9 @@ export class ProductionExecutionService {
       throw new AppException(ErrorCode.E364, HttpStatus.CONFLICT);
     }
 
-    const rejectedQuantityDelta = reqDto.rejectedQuantityDelta ?? 0;
+    const rejectedQuantityDelta = body.rejectedQuantityDelta ?? 0;
 
-    if (reqDto.completedQuantityDelta === 0 && rejectedQuantityDelta === 0) {
+    if (body.completedQuantityDelta === 0 && rejectedQuantityDelta === 0) {
       throw new AppException(ErrorCode.E346, HttpStatus.BAD_REQUEST);
     }
 
@@ -606,8 +607,8 @@ export class ProductionExecutionService {
       }
     }
 
-    if (reqDto.imageFileIds?.length) {
-      await this.filesService.linkFiles(reqDto.imageFileIds);
+    if (body.imageFileIds?.length) {
+      await this.filesService.linkFiles(body.imageFileIds);
     }
 
     const plannedQuantity = operation.bomItem.plannedQuantity;
@@ -624,7 +625,7 @@ export class ProductionExecutionService {
       }
 
       const newCompletedQuantity =
-        lockedOperation.completedQuantity + reqDto.completedQuantityDelta;
+        lockedOperation.completedQuantity + body.completedQuantityDelta;
       const newRejectedQuantity =
         lockedOperation.rejectedQuantity + rejectedQuantityDelta;
 
@@ -645,17 +646,17 @@ export class ProductionExecutionService {
         .insert(productionJobOperationReports)
         .values({
           productionJobOperationId: jobOperationId,
-          completedQuantityDelta: reqDto.completedQuantityDelta,
+          completedQuantityDelta: body.completedQuantityDelta,
           rejectedQuantityDelta,
           completedDate: vnToday(),
-          note: reqDto.note,
+          note: body.note,
           createdBy: payload.userId,
         })
         .returning({ id: productionJobOperationReports.id });
 
-      if (reqDto.imageFileIds?.length) {
+      if (body.imageFileIds?.length) {
         await tx.insert(productionJobOperationReportFiles).values(
-          reqDto.imageFileIds.map((fileId) => ({
+          body.imageFileIds.map((fileId) => ({
             reportId: report.id,
             fileId,
           })),

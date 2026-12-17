@@ -10,7 +10,7 @@ import {
 import { FilesService } from '../files/files.service.js';
 import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
 import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write.js';
-import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto.js';
+import type { ConfirmOqcReq } from './schemas/confirm-oqc.req.schema.js';
 import { OqcService } from './oqc.service.js';
 import {
   closeJobIfQcCovered,
@@ -48,7 +48,7 @@ const lockedRow = (overrides: Partial<LockedRow> = {}): LockedRow => ({
   ...overrides,
 });
 
-const confirmBody = (overrides: Partial<ConfirmOqcReqDto> = {}) => ({
+const confirmBody = (overrides: Partial<ConfirmOqcReq> = {}) => ({
   result: IqcResult.PASS,
   ...overrides,
 });

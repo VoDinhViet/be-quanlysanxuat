@@ -21,7 +21,7 @@ import {
   closeJobIfFinalAssemblyDone,
   countPendingOperations,
 } from '../production-jobs/production-jobs.query.js';
-import { CloseJobOperationReqDto } from './dto/close-job-operation.req.dto.js';
+import type { CloseJobOperationReq } from './schemas/close-job-operation.req.schema.js';
 
 /**
  * Đóng / mở lại công đoạn bằng tay khi SL đạt không bao giờ đủ kế hoạch (hụt do NG, hết vật tư…).
@@ -42,7 +42,7 @@ export class ProductionExecutionCloseService {
 
   async closeOperation(
     jobOperationId: string,
-    reqDto: CloseJobOperationReqDto,
+    body: CloseJobOperationReq,
     payload: JwtPayloadType,
   ): Promise<void> {
     const operation = await this.getOperationWithContext(jobOperationId);
@@ -73,7 +73,7 @@ export class ProductionExecutionCloseService {
           completedDate: vnToday(),
           manualClosedAt: new Date(),
           manualClosedBy: payload.userId,
-          manualCloseReason: reqDto.reason,
+          manualCloseReason: body.reason,
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 
@@ -86,7 +86,7 @@ export class ProductionExecutionCloseService {
         tx,
         operation.productionJobId,
         ProductionJobLogAction.OPERATION_CLOSED,
-        `Đóng tay công đoạn "${operation.name}": kế hoạch ${plannedQuantity}, đạt ${lockedOperation.completedQuantity}, NG ${lockedOperation.rejectedQuantity}, thiếu ${shortfall}. Lý do: ${reqDto.reason}`,
+        `Đóng tay công đoạn "${operation.name}": kế hoạch ${plannedQuantity}, đạt ${lockedOperation.completedQuantity}, NG ${lockedOperation.rejectedQuantity}, thiếu ${shortfall}. Lý do: ${body.reason}`,
         payload.userId,
       );
 

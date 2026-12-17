@@ -7,6 +7,7 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { FilesService } from '../files/files.service.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
@@ -24,7 +25,7 @@ const payload = {
 } as JwtPayloadType;
 const productionJobId = 'production-job-id';
 const operationId = 'operation-id';
-const pageOptions = { limit: 10, page: 1, offset: 0 };
+const pageOptions = { limit: 10, page: 1, order: OrderBy.ASC };
 
 describe('ProductionExecutionService reads', () => {
   let service: ProductionExecutionService;
@@ -517,7 +518,7 @@ describe('ProductionExecutionService reads', () => {
 
       await service.getJobOperationReports(
         productionJobId,
-        { limit: 5, page: 3, offset: 10 },
+        { limit: 5, page: 3, order: OrderBy.ASC },
         payload,
       );
 

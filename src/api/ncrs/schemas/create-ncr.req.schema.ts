@@ -1,40 +1,28 @@
+import { z } from 'zod';
+
 import { NcrType } from '../../../database/schemas/index.js';
-import {
-  EnumField,
-  NumberFieldOptional,
-  StringFieldOptional,
-  UUIDField,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class CreateNcrReqDto {
-  @EnumField(() => NcrType, {
-    description: 'INTERNAL = NCR-NB, PARTNER = NCR-KH',
-  })
-  readonly type!: NcrType;
+export const createNcrReqSchema = z.object({
+  type: z.enum(NcrType).describe('INTERNAL = NCR-NB, PARTNER = NCR-KH'),
+  itemId: z.uuid().describe('Sản phẩm — 1 NCR = 1 sản phẩm'),
+  partnerId: z.uuid().optional().describe('Khách hàng — bắt buộc với NCR-KH'),
+  orderId: z
+    .uuid()
+    .optional()
+    .describe('Đơn hàng liên quan — cần có mới tạo được LSX phụ'),
+  productionJobId: z.uuid().optional().describe('Job liên quan (tuỳ chọn)'),
+  departmentId: z
+    .uuid()
+    .optional()
+    .describe('Bộ phận phát sinh NCR — bắt buộc với NCR-KH'),
+  ngQty: z.number().min(0).optional().describe('SL hàng lỗi (mặc định 0)'),
+  defectDescription: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .optional()
+    .describe('Mô tả lỗi'),
+});
 
-  @UUIDField({ description: 'Sản phẩm — 1 NCR = 1 sản phẩm' })
-  readonly itemId!: string;
-
-  @UUIDFieldOptional({ description: 'Khách hàng — bắt buộc với NCR-KH' })
-  readonly partnerId?: string;
-
-  @UUIDFieldOptional({
-    description: 'Đơn hàng liên quan — cần có mới tạo được LSX phụ',
-  })
-  readonly orderId?: string;
-
-  @UUIDFieldOptional({ description: 'Job liên quan (tuỳ chọn)' })
-  readonly productionJobId?: string;
-
-  @UUIDFieldOptional({
-    description: 'Bộ phận phát sinh NCR — bắt buộc với NCR-KH',
-  })
-  readonly departmentId?: string;
-
-  @NumberFieldOptional({ min: 0, description: 'SL hàng lỗi (mặc định 0)' })
-  readonly ngQty?: number;
-
-  @StringFieldOptional({ maxLength: 1000, description: 'Mô tả lỗi' })
-  readonly defectDescription?: string;
-}
+export type CreateNcrReq = z.infer<typeof createNcrReqSchema>;

@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   IqcResult,
@@ -234,7 +235,7 @@ describe('IqcService read', () => {
       const page = await service.getIqcs({
         limit: 2,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
       });
 
       expect(mockDb.select).toHaveBeenCalledTimes(2);

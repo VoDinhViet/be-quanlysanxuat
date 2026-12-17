@@ -17,7 +17,8 @@ import {
   getNcrRefById,
   getNcrRefsByQualityInspectionId,
 } from '../ncrs/ncrs.query.js';
-import { GetOqcsReqDto } from './dto/get-oqcs.req.dto.js';
+import { OrderBy } from '../../constants/app.constant.js';
+import type { GetOqcsReq } from './schemas/get-oqcs.req.schema.js';
 import { OQC_EXPORT_COLUMNS } from './oqc.export.js';
 import { OqcService } from './oqc.service.js';
 
@@ -41,8 +42,8 @@ import { buildXlsxBuffer } from '../../common/utils/excel.js';
 const oqcId = 'oqc-id';
 const ncrId = 'ncr-id';
 
-const pageRequest = (overrides: Partial<GetOqcsReqDto> = {}) =>
-  ({ limit: 10, page: 1, offset: 0, ...overrides }) as GetOqcsReqDto;
+const pageRequest = (overrides: Partial<GetOqcsReq> = {}) =>
+  ({ limit: 10, page: 1, order: OrderBy.ASC, ...overrides }) as GetOqcsReq;
 
 const detailRow = (overrides: Record<string, unknown> = {}) => ({
   id: oqcId,

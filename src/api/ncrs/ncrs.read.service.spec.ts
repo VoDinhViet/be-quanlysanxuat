@@ -14,7 +14,8 @@ import type { QueryMockArgs } from '../../test-utils/chainable-mock.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
 import { FilesService } from '../files/files.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
-import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
+import { OrderBy } from '../../constants/app.constant.js';
+import type { GetNcrsReq } from './schemas/get-ncrs.req.schema.js';
 import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
 import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
 import { NcrResDto } from './dto/ncr.res.dto.js';
@@ -37,6 +38,7 @@ vi.mock('../oqc/oqc.query.js', () => ({
   getJobFinalOperation: vi.fn(),
 }));
 
+const emptyQuery: GetNcrsReq = { limit: 10, page: 1, order: OrderBy.ASC };
 const ncrId = 'ncr-id';
 const itemId = 'item-id';
 
@@ -95,7 +97,7 @@ describe('NcrsService reads', () => {
     it('pages the list with the limit and offset of the query and reports the total', async () => {
       findNcrs.mockResolvedValue([listedNcr()]);
       mockDb.select = chainableMock([{ total: 45 }]);
-      const query = Object.assign(new GetNcrsReqDto(), { limit: 20, page: 3 });
+      const query: GetNcrsReq = { limit: 20, page: 3, order: OrderBy.ASC };
 
       const page = await service.getNcrs(query);
 
@@ -110,7 +112,7 @@ describe('NcrsService reads', () => {
     });
 
     it('loads every relation the list shows and orders by newest first', async () => {
-      await service.getNcrs(new GetNcrsReqDto());
+      await service.getNcrs(emptyQuery);
 
       const findArgs = (
         findNcrs.mock.calls[0] as unknown[]
@@ -129,7 +131,7 @@ describe('NcrsService reads', () => {
     it('serialises NCRs through the response DTO and drops fields it does not expose', async () => {
       findNcrs.mockResolvedValue([listedNcr()]);
 
-      const page = await service.getNcrs(new GetNcrsReqDto());
+      const page = await service.getNcrs(emptyQuery);
 
       expect(page.data).toHaveLength(1);
       expect(page.data[0]).toBeInstanceOf(NcrResDto);
@@ -138,10 +140,8 @@ describe('NcrsService reads', () => {
     });
 
     it('applies no filter when the query has none and one when it has any', async () => {
-      await service.getNcrs(new GetNcrsReqDto());
-      await service.getNcrs(
-        Object.assign(new GetNcrsReqDto(), { status: NcrStatus.OPEN }),
-      );
+      await service.getNcrs(emptyQuery);
+      await service.getNcrs({ ...emptyQuery, status: NcrStatus.OPEN });
 
       const unfiltered = (
         findNcrs.mock.calls[0] as unknown[]

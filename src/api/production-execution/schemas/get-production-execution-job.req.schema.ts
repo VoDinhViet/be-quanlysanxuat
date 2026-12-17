@@ -1,9 +1,13 @@
-import { UUIDField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetProductionExecutionJobReqDto {
-  @UUIDField({
-    description:
+export const getProductionExecutionJobReqSchema = z.object({
+  operationId: z
+    .uuid()
+    .describe(
       'Công đoạn đang làm việc (operations.id) — bắt buộc, phải nằm trong phạm vi được phân công',
-  })
-  readonly operationId!: string;
-}
+    ),
+});
+
+export type GetProductionExecutionJobReq = z.infer<
+  typeof getProductionExecutionJobReqSchema
+>;

@@ -1,36 +1,38 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import {
-  BooleanFieldOptional,
-  DateFieldOptional,
-  EnumFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import { JobOperationProgress } from '../production-execution.constant.js';
 
-export class GetProductionExecutionJobsReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({
-    description:
+export const getProductionExecutionJobsReqSchema = pageOptionsSchema.extend({
+  operationId: z
+    .uuid()
+    .optional()
+    .describe(
       'Công đoạn đang chọn (operations.id). Bỏ trống = "Tất cả công đoạn" người dùng được phép: mỗi dòng là một cặp Job × công đoạn',
-  })
-  readonly operationId?: string;
-
-  @EnumFieldOptional(() => JobOperationProgress, {
-    description: 'Lọc theo trạng thái công đoạn (cột operationStatus của dòng)',
-  })
-  readonly operationStatus?: JobOperationProgress;
-
-  @BooleanFieldOptional({
-    description:
+    ),
+  operationStatus: z
+    .enum(JobOperationProgress)
+    .optional()
+    .describe('Lọc theo trạng thái công đoạn (cột operationStatus của dòng)'),
+  ready: z
+    .stringbool()
+    .optional()
+    .describe(
       'true = chỉ Job có ít nhất một Part sẵn sàng làm ở công đoạn của dòng (cột waitingPartCount > 0)',
-  })
-  readonly ready?: boolean;
+    ),
+  partnerId: z.uuid().optional().describe('Lọc theo khách hàng'),
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: order.dueDate >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: order.dueDate <= endDate'),
+});
 
-  @UUIDFieldOptional({ description: 'Lọc theo khách hàng' })
-  readonly partnerId?: string;
-
-  @DateFieldOptional({ description: 'Filter: order.dueDate >= startDate' })
-  readonly startDate?: Date;
-
-  @DateFieldOptional({ description: 'Filter: order.dueDate <= endDate' })
-  readonly endDate?: Date;
-}
+export type GetProductionExecutionJobsReq = z.infer<
+  typeof getProductionExecutionJobsReqSchema
+>;

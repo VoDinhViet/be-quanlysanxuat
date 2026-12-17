@@ -1,26 +1,26 @@
-import {
-  DateFieldOptional,
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
+
 import { ProductionExecutionOperationSort } from '../production-execution.constant.js';
 
-export class GetProductionExecutionOperationsReqDto {
-  @StringFieldOptional()
-  readonly q?: string;
+export const getProductionExecutionOperationsReqSchema = z.object({
+  q: z.string().trim().min(1).optional(),
+  partnerId: z.uuid().optional().describe('Lọc theo khách hàng'),
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: order.dueDate >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: order.dueDate <= endDate'),
+  sort: z
+    .enum(ProductionExecutionOperationSort)
+    .optional()
+    .describe('Sắp xếp công đoạn'),
+});
 
-  @UUIDFieldOptional({ description: 'Lọc theo khách hàng' })
-  readonly partnerId?: string;
-
-  @DateFieldOptional({ description: 'Filter: order.dueDate >= startDate' })
-  readonly startDate?: Date;
-
-  @DateFieldOptional({ description: 'Filter: order.dueDate <= endDate' })
-  readonly endDate?: Date;
-
-  @EnumFieldOptional(() => ProductionExecutionOperationSort, {
-    description: 'Sắp xếp công đoạn',
-  })
-  readonly sort?: ProductionExecutionOperationSort;
-}
+export type GetProductionExecutionOperationsReq = z.infer<
+  typeof getProductionExecutionOperationsReqSchema
+>;

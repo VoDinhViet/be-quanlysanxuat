@@ -18,20 +18,44 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { ConfirmIqcReqDto } from './dto/confirm-iqc.req.dto.js';
-import { CreateIqcReqDto } from './dto/create-iqc.req.dto.js';
-import { ExportIqcReqDto } from './dto/export-iqc.req.dto.js';
-import { GetIqcInspectionRateReqDto } from './dto/get-iqc-inspection-rate.req.dto.js';
-import { GetIqcSupplierFailRateReqDto } from './dto/get-iqc-supplier-fail-rate.req.dto.js';
-import { GetIqcsReqDto } from './dto/get-iqcs.req.dto.js';
-import { GetOpenIqcFailuresReqDto } from './dto/get-open-iqc-failures.req.dto.js';
+import {
+  confirmIqcReqSchema,
+  type ConfirmIqcReq,
+} from './schemas/confirm-iqc.req.schema.js';
+import {
+  createIqcReqSchema,
+  type CreateIqcReq,
+} from './schemas/create-iqc.req.schema.js';
+import {
+  exportIqcReqSchema,
+  type ExportIqcReq,
+} from './schemas/export-iqc.req.schema.js';
+import {
+  getIqcInspectionRateReqSchema,
+  type GetIqcInspectionRateReq,
+} from './schemas/get-iqc-inspection-rate.req.schema.js';
+import {
+  getIqcSupplierFailRateReqSchema,
+  type GetIqcSupplierFailRateReq,
+} from './schemas/get-iqc-supplier-fail-rate.req.schema.js';
+import {
+  getIqcsReqSchema,
+  type GetIqcsReq,
+} from './schemas/get-iqcs.req.schema.js';
+import {
+  getOpenIqcFailuresReqSchema,
+  type GetOpenIqcFailuresReq,
+} from './schemas/get-open-iqc-failures.req.schema.js';
 import { IqcResDto } from './dto/iqc.res.dto.js';
 import { IqcInspectionRateResDto } from './dto/iqc-inspection-rate.res.dto.js';
 import { IqcStatsResDto } from './dto/iqc-stats.res.dto.js';
 import { IqcSupplierFailRateResDto } from './dto/iqc-supplier-fail-rate.res.dto.js';
 import { OpenIqcFailureResDto } from './dto/open-iqc-failure.res.dto.js';
 import { PageIqcResDto } from './dto/page-iqc.res.dto.js';
-import { UpdateIqcReqDto } from './dto/update-iqc.req.dto.js';
+import {
+  updateIqcReqSchema,
+  type UpdateIqcReq,
+} from './schemas/update-iqc.req.schema.js';
 import { IqcService } from './iqc.service.js';
 import { IqcSummaryService } from './iqc-summary.service.js';
 
@@ -51,9 +75,9 @@ export class IqcController {
     isPaginated: true,
   })
   getIqcs(
-    @Query() reqDto: GetIqcsReqDto,
+    @Query({ schema: getIqcsReqSchema }) query: GetIqcsReq,
   ): Promise<OffsetPaginatedDto<PageIqcResDto>> {
-    return this.iqcService.getIqcs(reqDto);
+    return this.iqcService.getIqcs(query);
   }
 
   // Khai trước ':iqcId' để 'stats' không bị bắt nhầm thành id — cùng khuôn `orders.controller.ts`.
@@ -78,9 +102,10 @@ export class IqcController {
       'Completed IQC inspections by result (pass, fail), grouped by result, day or supplier',
   })
   getIqcInspectionRate(
-    @Query() reqDto: GetIqcInspectionRateReqDto,
+    @Query({ schema: getIqcInspectionRateReqSchema })
+    query: GetIqcInspectionRateReq,
   ): Promise<IqcInspectionRateResDto[]> {
-    return this.iqcSummaryService.getInspectionRate(reqDto);
+    return this.iqcSummaryService.getInspectionRate(query);
   }
 
   @Get('supplier-fail-rate')
@@ -92,9 +117,10 @@ export class IqcController {
       'IQC fail rate per supplier, only suppliers with at least one failure, highest rate first',
   })
   getIqcSupplierFailRate(
-    @Query() reqDto: GetIqcSupplierFailRateReqDto,
+    @Query({ schema: getIqcSupplierFailRateReqSchema })
+    query: GetIqcSupplierFailRateReq,
   ): Promise<IqcSupplierFailRateResDto[]> {
-    return this.iqcSummaryService.getSupplierFailRate(reqDto);
+    return this.iqcSummaryService.getSupplierFailRate(query);
   }
 
   @Get('open-failures')
@@ -106,9 +132,10 @@ export class IqcController {
       'Failed IQC inspections still open (not completed, or completed without a disposition), oldest first',
   })
   getOpenIqcFailures(
-    @Query() reqDto: GetOpenIqcFailuresReqDto,
+    @Query({ schema: getOpenIqcFailuresReqSchema })
+    query: GetOpenIqcFailuresReq,
   ): Promise<OpenIqcFailureResDto[]> {
-    return this.iqcSummaryService.getOpenIqcFailures(reqDto);
+    return this.iqcSummaryService.getOpenIqcFailures(query);
   }
 
   // Khai trước ':iqcId' để 'export' không bị bắt nhầm thành id — cùng lý do 'stats' ở trên.
@@ -119,8 +146,10 @@ export class IqcController {
       'Xuất Excel danh sách IQC — cùng bộ lọc GET /iqc, không phân trang',
     fileType: XLSX_MIME,
   })
-  exportIqc(@Query() reqDto: ExportIqcReqDto): Promise<StreamableFile> {
-    return this.iqcService.exportIqc(reqDto);
+  exportIqc(
+    @Query({ schema: exportIqcReqSchema }) query: ExportIqcReq,
+  ): Promise<StreamableFile> {
+    return this.iqcService.exportIqc(query);
   }
 
   @Get(':iqcId')
@@ -140,10 +169,10 @@ export class IqcController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createIqc(
-    @Body() reqDto: CreateIqcReqDto,
+    @Body({ schema: createIqcReqSchema }) body: CreateIqcReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.iqcService.createIqc(reqDto, payload.userId);
+    return this.iqcService.createIqc(body, payload.userId);
   }
 
   @Post(':iqcId/confirm')
@@ -156,10 +185,10 @@ export class IqcController {
   })
   confirmIqc(
     @UUIDParam('iqcId') iqcId: string,
-    @Body() reqDto: ConfirmIqcReqDto,
+    @Body({ schema: confirmIqcReqSchema }) body: ConfirmIqcReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.iqcService.confirmIqc(iqcId, reqDto, payload.userId);
+    return this.iqcService.confirmIqc(iqcId, body, payload.userId);
   }
 
   @Patch(':iqcId')
@@ -171,9 +200,9 @@ export class IqcController {
   })
   updateIqc(
     @UUIDParam('iqcId') iqcId: string,
-    @Body() reqDto: UpdateIqcReqDto,
+    @Body({ schema: updateIqcReqSchema }) body: UpdateIqcReq,
   ): Promise<void> {
-    return this.iqcService.updateIqc(iqcId, reqDto);
+    return this.iqcService.updateIqc(iqcId, body);
   }
 
   @Delete(':iqcId')

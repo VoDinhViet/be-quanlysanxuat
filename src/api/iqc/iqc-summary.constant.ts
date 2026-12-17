@@ -7,3 +7,9 @@ export const DEFAULT_FAIL_RATE_SINCE_DAYS = 90;
 
 // Trần cứng cho thống kê theo ngày/nhà cung cấp, vốn không có `limit`
 export const INSPECTION_RATE_MAX_ROWS = 500;
+
+export enum IqcInspectionRateGroupBy {
+  DECISION = 'decision',
+  DAY = 'day',
+  SUPPLIER = 'supplier',
+}

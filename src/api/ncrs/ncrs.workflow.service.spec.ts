@@ -25,8 +25,8 @@ import { chainable } from '../../test-utils/chainable-mock.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
 import { FilesService } from '../files/files.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
-import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
-import { UpdateNcrReqDto } from './dto/update-ncr.req.dto.js';
+import type { CreateNcrReq } from './schemas/create-ncr.req.schema.js';
+import type { UpdateNcrReq } from './schemas/update-ncr.req.schema.js';
 import { NcrsService } from './ncrs.service.js';
 
 // `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
@@ -146,12 +146,12 @@ describe('NcrsService workflow', () => {
   });
 
   describe('createNcr', () => {
-    const create = (reqDto: Partial<CreateNcrReqDto>) =>
+    const create = (body: Partial<CreateNcrReq>) =>
       service.createNcr(
         {
           type: NcrType.INTERNAL,
           itemId: 'item-id',
-          ...reqDto,
+          ...body,
         },
         userId,
       );
@@ -246,8 +246,8 @@ describe('NcrsService workflow', () => {
   });
 
   describe('updateNcr', () => {
-    const update = (reqDto: Partial<UpdateNcrReqDto>) =>
-      service.updateNcr(ncrId, reqDto, userId);
+    const update = (body: Partial<UpdateNcrReq>) =>
+      service.updateNcr(ncrId, body, userId);
 
     it('rejects an unknown NCR with 404 E300 and writes nothing', async () => {
       findNcr.mockResolvedValue(undefined);

@@ -15,6 +15,7 @@ import {
 import { alias } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -56,12 +57,12 @@ import {
 } from '../ncrs/ncrs.query.js';
 import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write.js';
 import { mapToQualityInspectionStatus } from '../iqc/quality-inspection-status.js';
-import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto.js';
-import { ExportOqcReqDto } from './dto/export-oqc.req.dto.js';
-import { GetOqcsReqDto } from './dto/get-oqcs.req.dto.js';
+import type { ConfirmOqcReq } from './schemas/confirm-oqc.req.schema.js';
+import type { ExportOqcReq } from './schemas/export-oqc.req.schema.js';
+import type { GetOqcsReq } from './schemas/get-oqcs.req.schema.js';
 import { OqcResDto } from './dto/oqc.res.dto.js';
 import { PageOqcResDto } from './dto/page-oqc.res.dto.js';
-import { RequestJobOqcReqDto } from './dto/request-job-oqc.req.dto.js';
+import type { RequestJobOqcReq } from './schemas/request-job-oqc.req.schema.js';
 import { OQC_EXPORT_COLUMNS, type OqcExport } from './oqc.export.js';
 import {
   closeJobIfQcCovered,
@@ -86,10 +87,8 @@ export class OqcService {
     private readonly filesService: FilesService,
   ) {}
 
-  async getOqcs(
-    reqDto: GetOqcsReqDto,
-  ): Promise<OffsetPaginatedDto<PageOqcResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async getOqcs(query: GetOqcsReq): Promise<OffsetPaginatedDto<PageOqcResDto>> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
       eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
@@ -103,31 +102,31 @@ export class OqcService {
             unaccentILike(orders.buyerPoNo, keyword),
           )
         : undefined,
-      reqDto.productionJobId
-        ? eq(qualityInspections.productionJobId, reqDto.productionJobId)
+      query.productionJobId
+        ? eq(qualityInspections.productionJobId, query.productionJobId)
         : undefined,
-      reqDto.productionJobOperationId
+      query.productionJobOperationId
         ? eq(
             qualityInspections.productionJobOperationId,
-            reqDto.productionJobOperationId,
+            query.productionJobOperationId,
           )
         : undefined,
-      reqDto.itemId ? eq(qualityInspections.itemId, reqDto.itemId) : undefined,
-      reqDto.result
+      query.itemId ? eq(qualityInspections.itemId, query.itemId) : undefined,
+      query.result
         ? eq(
             qualityInspections.decision,
-            reqDto.result as string as QualityInspectionDecision,
+            query.result as string as QualityInspectionDecision,
           )
         : undefined,
-      reqDto.status ? eq(qualityInspections.status, reqDto.status) : undefined,
-      reqDto.disposition
-        ? eq(qualityInspections.disposition, reqDto.disposition)
+      query.status ? eq(qualityInspections.status, query.status) : undefined,
+      query.disposition
+        ? eq(qualityInspections.disposition, query.disposition)
         : undefined,
-      reqDto.startDate
-        ? gte(qualityInspections.requestedAt, startOfVnDay(reqDto.startDate))
+      query.startDate
+        ? gte(qualityInspections.requestedAt, startOfVnDay(query.startDate))
         : undefined,
-      reqDto.endDate
-        ? lt(qualityInspections.requestedAt, exclusiveEndOfDay(reqDto.endDate))
+      query.endDate
+        ? lt(qualityInspections.requestedAt, exclusiveEndOfDay(query.endDate))
         : undefined,
     );
 
@@ -193,8 +192,8 @@ export class OqcService {
         )
         .where(where)
         .orderBy(desc(qualityInspections.createdAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(qualityInspections)
@@ -213,14 +212,14 @@ export class OqcService {
 
     return new OffsetPaginatedDto(
       plainToInstance(PageOqcResDto, rows, { excludeExtraneousValues: true }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
    * `getOqcs` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route đó đổi. */
-  async exportOqc(reqDto: ExportOqcReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async exportOqc(query: ExportOqcReq): Promise<StreamableFile> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
       eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
@@ -234,31 +233,31 @@ export class OqcService {
             unaccentILike(orders.buyerPoNo, keyword),
           )
         : undefined,
-      reqDto.productionJobId
-        ? eq(qualityInspections.productionJobId, reqDto.productionJobId)
+      query.productionJobId
+        ? eq(qualityInspections.productionJobId, query.productionJobId)
         : undefined,
-      reqDto.productionJobOperationId
+      query.productionJobOperationId
         ? eq(
             qualityInspections.productionJobOperationId,
-            reqDto.productionJobOperationId,
+            query.productionJobOperationId,
           )
         : undefined,
-      reqDto.itemId ? eq(qualityInspections.itemId, reqDto.itemId) : undefined,
-      reqDto.result
+      query.itemId ? eq(qualityInspections.itemId, query.itemId) : undefined,
+      query.result
         ? eq(
             qualityInspections.decision,
-            reqDto.result as string as QualityInspectionDecision,
+            query.result as string as QualityInspectionDecision,
           )
         : undefined,
-      reqDto.status ? eq(qualityInspections.status, reqDto.status) : undefined,
-      reqDto.disposition
-        ? eq(qualityInspections.disposition, reqDto.disposition)
+      query.status ? eq(qualityInspections.status, query.status) : undefined,
+      query.disposition
+        ? eq(qualityInspections.disposition, query.disposition)
         : undefined,
-      reqDto.startDate
-        ? gte(qualityInspections.requestedAt, startOfVnDay(reqDto.startDate))
+      query.startDate
+        ? gte(qualityInspections.requestedAt, startOfVnDay(query.startDate))
         : undefined,
-      reqDto.endDate
-        ? lt(qualityInspections.requestedAt, exclusiveEndOfDay(reqDto.endDate))
+      query.endDate
+        ? lt(qualityInspections.requestedAt, exclusiveEndOfDay(query.endDate))
         : undefined,
     );
 
@@ -471,7 +470,7 @@ export class OqcService {
    * Phiếu nhập kho TP của lô sinh lúc `confirmOqc`. */
   async createOqcForJob(
     jobId: string,
-    reqDto: RequestJobOqcReqDto,
+    body: RequestJobOqcReq,
     userId: string,
   ): Promise<void> {
     const finalOperation = await getJobFinalOperation(this.db, jobId);
@@ -510,7 +509,7 @@ export class OqcService {
 
     const requestableQuantity =
       finalOperation.completedQuantity! - inspectedByOperation;
-    const quantity = reqDto.quantity ?? requestableQuantity;
+    const quantity = body.quantity ?? requestableQuantity;
     if (quantity <= 0 || quantity > requestableQuantity) {
       throw new AppException(ErrorCode.E198, HttpStatus.BAD_REQUEST);
     }
@@ -546,25 +545,25 @@ export class OqcService {
    * Xem `docs/CODEMAPS/quality.md`. */
   async confirmOqc(
     oqcId: string,
-    reqDto: ConfirmOqcReqDto,
+    body: ConfirmOqcReq,
     userId: string,
   ): Promise<void> {
     const oqcInspection = await this.ensureOqcConfirmable(oqcId);
 
-    const isPass = reqDto.result === IqcResult.PASS;
-    const inspectionDate = reqDto.inspectionDate ?? oqcInspection.requestedAt;
-    this.validateSortSplit(reqDto, oqcInspection.quantity);
-    const disposition = isPass ? null : (reqDto.disposition ?? null);
+    const isPass = body.result === IqcResult.PASS;
+    const inspectionDate = body.inspectionDate ?? oqcInspection.requestedAt;
+    this.validateSortSplit(body, oqcInspection.quantity);
+    const disposition = isPass ? null : (body.disposition ?? null);
     const isSort = disposition === OqcDisposition.SORT;
     const decision = {
-      decision: reqDto.result,
-      decisionNote: reqDto.resultNote ?? null,
+      decision: body.result,
+      decisionNote: body.resultNote ?? null,
       disposition,
-      dispositionNote: isPass ? null : (reqDto.dispositionNote ?? null),
-      sortOkQty: isSort ? (reqDto.sortOkQty ?? null) : null,
-      sortNgQty: isSort ? (reqDto.sortNgQty ?? null) : null,
+      dispositionNote: isPass ? null : (body.dispositionNote ?? null),
+      sortOkQty: isSort ? (body.sortOkQty ?? null) : null,
+      sortNgQty: isSort ? (body.sortNgQty ?? null) : null,
     };
-    const status = this.resolveOqcStatus(decision.decision, reqDto.disposition);
+    const status = this.resolveOqcStatus(decision.decision, body.disposition);
     const dbStatus = mapToQualityInspectionStatus(status);
     // `IqcResult` (PASS/FAIL) hẹp hơn enum cột `decision` (`quality_inspection_decision`) — ép kiểu
     // tại 2 điểm ghi dưới, giữ `decision.decision` kiểu `IqcResult` cho `resolveOqcStatus`/
@@ -572,8 +571,8 @@ export class OqcService {
     const dbDecision = decision.decision as string as QualityInspectionDecision;
 
     await this.filesService.linkFiles([
-      ...(reqDto.qcEvidenceFileIds ?? []),
-      ...(reqDto.dispositionEvidenceFileIds ?? []),
+      ...(body.qcEvidenceFileIds ?? []),
+      ...(body.dispositionEvidenceFileIds ?? []),
     ]);
 
     await this.db.transaction(async (tx) => {
@@ -615,7 +614,7 @@ export class OqcService {
         })
         .where(eq(qualityInspections.id, oqcId));
 
-      await this.linkOqcEvidence(tx, attempt.id, reqDto, decision.decision);
+      await this.linkOqcEvidence(tx, attempt.id, body, decision.decision);
 
       // Job đứng yên ở `WAITING_QC` cho tới khi QC xử lý xong hết (không chỉ lần confirm này):
       // `closeJobIfQcCovered` đếm lại toàn bộ dòng QC của Job. Ghi thẳng bằng drizzle, không qua
@@ -737,22 +736,20 @@ export class OqcService {
   private async linkOqcEvidence(
     tx: DbTransaction,
     qualityInspectionResultId: string,
-    reqDto: ConfirmOqcReqDto,
+    body: ConfirmOqcReq,
     result: IqcResult,
   ): Promise<void> {
     await linkQcFiles(
       tx,
       qualityInspectionResultId,
       QualityEvidenceKind.QC_EVIDENCE,
-      reqDto.qcEvidenceFileIds ?? [],
+      body.qcEvidenceFileIds ?? [],
     );
     await linkQcFiles(
       tx,
       qualityInspectionResultId,
       QualityEvidenceKind.DISPOSITION_EVIDENCE,
-      result === IqcResult.PASS
-        ? []
-        : (reqDto.dispositionEvidenceFileIds ?? []),
+      result === IqcResult.PASS ? [] : (body.dispositionEvidenceFileIds ?? []),
     );
   }
 
@@ -778,24 +775,24 @@ export class OqcService {
    * Cùng luật với IQC (`E160`/`E161`/`E162`, ở OQC là `E347`/`E353`/`E348`): SL OK/NG chỉ đi kèm
    * `SORT`, bắt buộc cả hai khi `SORT`, và cộng đúng SL lô.
    */
-  private validateSortSplit(reqDto: ConfirmOqcReqDto, quantity: number): void {
-    const hasSplit = reqDto.sortOkQty != null || reqDto.sortNgQty != null;
+  private validateSortSplit(body: ConfirmOqcReq, quantity: number): void {
+    const hasSplit = body.sortOkQty != null || body.sortNgQty != null;
     const isSort =
-      reqDto.result === IqcResult.FAIL &&
-      reqDto.disposition === OqcDisposition.SORT;
+      body.result === IqcResult.FAIL &&
+      body.disposition === OqcDisposition.SORT;
 
     if (!isSort) {
-      if (hasSplit && reqDto.result === IqcResult.FAIL) {
+      if (hasSplit && body.result === IqcResult.FAIL) {
         throw new AppException(ErrorCode.E353, HttpStatus.BAD_REQUEST);
       }
       return;
     }
 
-    if (reqDto.sortOkQty == null || reqDto.sortNgQty == null) {
+    if (body.sortOkQty == null || body.sortNgQty == null) {
       throw new AppException(ErrorCode.E348, HttpStatus.BAD_REQUEST);
     }
 
-    const sortedQuantity = reqDto.sortOkQty + reqDto.sortNgQty;
+    const sortedQuantity = body.sortOkQty + body.sortNgQty;
     if (roundDecimal(sortedQuantity) !== roundDecimal(quantity)) {
       throw new AppException(ErrorCode.E347, HttpStatus.BAD_REQUEST);
     }

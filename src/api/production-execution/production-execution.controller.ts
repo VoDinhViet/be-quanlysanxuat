@@ -8,12 +8,30 @@ import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto.js';
-import { CloseJobOperationReqDto } from './dto/close-job-operation.req.dto.js';
-import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto.js';
-import { GetJobOperationReportsReqDto } from './dto/get-job-operation-reports.req.dto.js';
-import { GetProductionExecutionJobReqDto } from './dto/get-production-execution-job.req.dto.js';
-import { GetProductionExecutionJobsReqDto } from './dto/get-production-execution-jobs.req.dto.js';
-import { GetProductionExecutionOperationsReqDto } from './dto/get-production-execution-operations.req.dto.js';
+import {
+  closeJobOperationReqSchema,
+  type CloseJobOperationReq,
+} from './schemas/close-job-operation.req.schema.js';
+import {
+  createJobOperationReportReqSchema,
+  type CreateJobOperationReportReq,
+} from './schemas/create-job-operation-report.req.schema.js';
+import {
+  getJobOperationReportsReqSchema,
+  type GetJobOperationReportsReq,
+} from './schemas/get-job-operation-reports.req.schema.js';
+import {
+  getProductionExecutionJobReqSchema,
+  type GetProductionExecutionJobReq,
+} from './schemas/get-production-execution-job.req.schema.js';
+import {
+  getProductionExecutionJobsReqSchema,
+  type GetProductionExecutionJobsReq,
+} from './schemas/get-production-execution-jobs.req.schema.js';
+import {
+  getProductionExecutionOperationsReqSchema,
+  type GetProductionExecutionOperationsReq,
+} from './schemas/get-production-execution-operations.req.schema.js';
 import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto.js';
 import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto.js';
 import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
@@ -38,10 +56,11 @@ export class ProductionExecutionController {
       '"Thực hiện sản xuất" bước 1 — thẻ chọn công đoạn, một thẻ / công đoạn có ít nhất 1 Job khớp bộ lọc; người dùng chỉ thấy công đoạn được phân công (trừ khi có production-execution:read-all)',
   })
   getOperations(
-    @Query() reqDto: GetProductionExecutionOperationsReqDto,
+    @Query({ schema: getProductionExecutionOperationsReqSchema })
+    query: GetProductionExecutionOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<ProductionExecutionOperationResDto[]> {
-    return this.productionExecutionService.getOperations(reqDto, payload);
+    return this.productionExecutionService.getOperations(query, payload);
   }
 
   @Get('jobs')
@@ -53,10 +72,11 @@ export class ProductionExecutionController {
       '"Thực hiện sản xuất" bước 2 — danh sách công việc của một công đoạn đang chọn',
   })
   getJobs(
-    @Query() reqDto: GetProductionExecutionJobsReqDto,
+    @Query({ schema: getProductionExecutionJobsReqSchema })
+    query: GetProductionExecutionJobsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<PageProductionExecutionJobResDto>> {
-    return this.productionExecutionService.getJobs(reqDto, payload);
+    return this.productionExecutionService.getJobs(query, payload);
   }
 
   @Get('jobs/:productionJobId')
@@ -68,12 +88,13 @@ export class ProductionExecutionController {
   })
   getJob(
     @UUIDParam('productionJobId') productionJobId: string,
-    @Query() reqDto: GetProductionExecutionJobReqDto,
+    @Query({ schema: getProductionExecutionJobReqSchema })
+    query: GetProductionExecutionJobReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<ProductionExecutionJobDetailResDto> {
     return this.productionExecutionService.getJob(
       productionJobId,
-      reqDto.operationId,
+      query.operationId,
       payload,
     );
   }
@@ -88,12 +109,13 @@ export class ProductionExecutionController {
   })
   getJobOperations(
     @UUIDParam('productionJobId') productionJobId: string,
-    @Query() reqDto: GetProductionExecutionJobReqDto,
+    @Query({ schema: getProductionExecutionJobReqSchema })
+    query: GetProductionExecutionJobReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<ProductionJobBomItemResDto[]> {
     return this.productionExecutionService.getJobOperations(
       productionJobId,
-      reqDto.operationId,
+      query.operationId,
       payload,
     );
   }
@@ -108,12 +130,13 @@ export class ProductionExecutionController {
   })
   getJobOperationReports(
     @UUIDParam('productionJobId') productionJobId: string,
-    @Query() reqDto: GetJobOperationReportsReqDto,
+    @Query({ schema: getJobOperationReportsReqSchema })
+    query: GetJobOperationReportsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<ProductionExecutionReportResDto>> {
     return this.productionExecutionService.getJobOperationReports(
       productionJobId,
-      reqDto,
+      query,
       payload,
     );
   }
@@ -127,12 +150,13 @@ export class ProductionExecutionController {
   })
   createJobOperationReport(
     @UUIDParam('jobOperationId') jobOperationId: string,
-    @Body() reqDto: CreateJobOperationReportReqDto,
+    @Body({ schema: createJobOperationReportReqSchema })
+    body: CreateJobOperationReportReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.productionExecutionService.createJobOperationReport(
       jobOperationId,
-      reqDto,
+      body,
       payload,
     );
   }
@@ -146,12 +170,12 @@ export class ProductionExecutionController {
   })
   closeJobOperation(
     @UUIDParam('jobOperationId') jobOperationId: string,
-    @Body() reqDto: CloseJobOperationReqDto,
+    @Body({ schema: closeJobOperationReqSchema }) body: CloseJobOperationReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.productionExecutionCloseService.closeOperation(
       jobOperationId,
-      reqDto,
+      body,
       payload,
     );
   }

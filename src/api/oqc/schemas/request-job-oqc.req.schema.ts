@@ -1,10 +1,13 @@
-import { NumberFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class RequestJobOqcReqDto {
-  @NumberFieldOptional({
-    isPositive: true,
-    description:
+export const requestJobOqcReqSchema = z.object({
+  quantity: z
+    .number()
+    .positive()
+    .optional()
+    .describe(
       'SL của lô OQC — bỏ trống = toàn bộ SL đã hoàn thành ở công đoạn cuối mà chưa xin kiểm; tối đa bằng SL đó',
-  })
-  readonly quantity?: number;
-}
+    ),
+});
+
+export type RequestJobOqcReq = z.infer<typeof requestJobOqcReqSchema>;

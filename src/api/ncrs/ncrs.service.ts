@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import {
   DocumentType,
@@ -43,17 +44,17 @@ import { FilesService } from '../files/files.service.js';
 import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
-import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto.js';
-import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
-import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
+import type { CreateNcrProductionOrderReq } from './schemas/create-ncr-production-order.req.schema.js';
+import type { CreateNcrReq } from './schemas/create-ncr.req.schema.js';
+import type { GetNcrsReq } from './schemas/get-ncrs.req.schema.js';
 import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
 import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
 import { NcrSummaryResDto } from './dto/ncr-summary.res.dto.js';
 import { NcrResDto } from './dto/ncr.res.dto.js';
-import { RejectNcrReqDto } from './dto/reject-ncr.req.dto.js';
-import { RequestNcrOqcReqDto } from './dto/request-ncr-oqc.req.dto.js';
-import { SaveNcrCostLinesReqDto } from './dto/save-ncr-cost-lines.req.dto.js';
-import { UpdateNcrReqDto } from './dto/update-ncr.req.dto.js';
+import type { RejectNcrReq } from './schemas/reject-ncr.req.schema.js';
+import type { RequestNcrOqcReq } from './schemas/request-ncr-oqc.req.schema.js';
+import type { SaveNcrCostLinesReq } from './schemas/save-ncr-cost-lines.req.schema.js';
+import type { UpdateNcrReq } from './schemas/update-ncr.req.schema.js';
 import { getNcrRequestedReinspectionQty, getNcrTrace } from './ncrs.query.js';
 import { generateNcrCode } from './ncrs.write.js';
 
@@ -79,37 +80,37 @@ export class NcrsService {
     private readonly filesService: FilesService,
   ) {}
 
-  async getNcrs(reqDto: GetNcrsReqDto): Promise<OffsetPaginatedDto<NcrResDto>> {
+  async getNcrs(query: GetNcrsReq): Promise<OffsetPaginatedDto<NcrResDto>> {
     const [pagedNcrs, [{ total }]] = await Promise.all([
       this.db.query.ncrs.findMany({
         where: {
-          RAW: (table) => this.buildNcrFilters(reqDto, table) ?? EmptyFilter,
+          RAW: (table) => this.buildNcrFilters(query, table) ?? EmptyFilter,
         },
         with: ncrListRelations,
         orderBy: { createdAt: 'desc' },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
       }),
       this.db
         .select({ total: count() })
         .from(ncrs)
-        .where(this.buildNcrFilters(reqDto, ncrs)),
+        .where(this.buildNcrFilters(query, ncrs)),
     ]);
 
     return new OffsetPaginatedDto(
       plainToInstance(NcrResDto, pagedNcrs, { excludeExtraneousValues: true }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
-  async getNcrSummary(reqDto: GetNcrsReqDto): Promise<NcrSummaryResDto> {
+  async getNcrSummary(query: GetNcrsReq): Promise<NcrSummaryResDto> {
     const [summary] = await this.db
       .select({
         count: count(),
         totalNgQty: sum(ncrs.ngQty).mapWith(Number),
       })
       .from(ncrs)
-      .where(this.buildNcrFilters(reqDto, ncrs));
+      .where(this.buildNcrFilters(query, ncrs));
 
     return plainToInstance(
       NcrSummaryResDto,
@@ -121,37 +122,35 @@ export class NcrsService {
 
   /** Bộ lọc chung của danh sách và dòng tổng, để hai nơi không lệch nhau. `table` là bảng `ncrs`
    * hoặc alias của nó trong RQB. */
-  private buildNcrFilters(reqDto: GetNcrsReqDto, table: typeof ncrs) {
+  private buildNcrFilters(query: GetNcrsReq, table: typeof ncrs) {
     return and(
-      reqDto.q
-        ? unaccentILike(table.code, containsPattern(reqDto.q))
+      query.q ? unaccentILike(table.code, containsPattern(query.q)) : undefined,
+      query.status ? eq(table.status, query.status) : undefined,
+      query.type ? eq(table.type, query.type) : undefined,
+      query.departmentId
+        ? eq(table.departmentId, query.departmentId)
         : undefined,
-      reqDto.status ? eq(table.status, reqDto.status) : undefined,
-      reqDto.type ? eq(table.type, reqDto.type) : undefined,
-      reqDto.departmentId
-        ? eq(table.departmentId, reqDto.departmentId)
-        : undefined,
-      reqDto.partnerId ? eq(table.partnerId, reqDto.partnerId) : undefined,
-      reqDto.productionJobId
-        ? eq(table.productionJobId, reqDto.productionJobId)
+      query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
+      query.productionJobId
+        ? eq(table.productionJobId, query.productionJobId)
         : undefined,
       // NCR không lưu LSX: đi qua Job.
-      reqDto.productionOrderId
+      query.productionOrderId
         ? inArray(
             table.productionJobId,
             this.db
               .select({ id: productionJobs.id })
               .from(productionJobs)
               .where(
-                eq(productionJobs.productionOrderId, reqDto.productionOrderId),
+                eq(productionJobs.productionOrderId, query.productionOrderId),
               ),
           )
         : undefined,
-      reqDto.createdStartDate
-        ? gte(table.createdAt, startOfVnDay(reqDto.createdStartDate))
+      query.createdStartDate
+        ? gte(table.createdAt, startOfVnDay(query.createdStartDate))
         : undefined,
-      reqDto.createdEndDate
-        ? lt(table.createdAt, exclusiveEndOfDay(reqDto.createdEndDate))
+      query.createdEndDate
+        ? lt(table.createdAt, exclusiveEndOfDay(query.createdEndDate))
         : undefined,
     );
   }
@@ -236,17 +235,17 @@ export class NcrsService {
     }
   }
 
-  async createNcr(reqDto: CreateNcrReqDto, userId: string): Promise<void> {
-    if (reqDto.type === NcrType.PARTNER) {
-      if (!reqDto.partnerId) {
+  async createNcr(body: CreateNcrReq, userId: string): Promise<void> {
+    if (body.type === NcrType.PARTNER) {
+      if (!body.partnerId) {
         throw new AppException(ErrorCode.E304, HttpStatus.BAD_REQUEST);
       }
-      if (!reqDto.departmentId) {
+      if (!body.departmentId) {
         throw new AppException(ErrorCode.E302, HttpStatus.BAD_REQUEST);
       }
     }
 
-    await this.ensureItemExists(reqDto.itemId);
+    await this.ensureItemExists(body.itemId);
 
     await this.db.transaction(async (tx) => {
       const code = await generateNcrCode(tx, new Date());
@@ -254,15 +253,15 @@ export class NcrsService {
         .insert(ncrs)
         .values({
           code,
-          type: reqDto.type,
+          type: body.type,
           originType: NcrOriginType.MANUAL,
-          itemId: reqDto.itemId,
-          partnerId: reqDto.partnerId,
-          orderId: reqDto.orderId,
-          productionJobId: reqDto.productionJobId,
-          departmentId: reqDto.departmentId,
-          ngQty: reqDto.ngQty ?? 0,
-          defectDescription: reqDto.defectDescription,
+          itemId: body.itemId,
+          partnerId: body.partnerId,
+          orderId: body.orderId,
+          productionJobId: body.productionJobId,
+          departmentId: body.departmentId,
+          ngQty: body.ngQty ?? 0,
+          defectDescription: body.defectDescription,
           createdBy: userId,
         })
         .returning({ id: ncrs.id });
@@ -273,7 +272,7 @@ export class NcrsService {
 
   async updateNcr(
     ncrId: string,
-    reqDto: UpdateNcrReqDto,
+    body: UpdateNcrReq,
     userId: string,
   ): Promise<void> {
     const ncr = await this.ensureNcrExists(ncrId);
@@ -282,20 +281,20 @@ export class NcrsService {
     // `ngQty` của NCR sinh từ OQC là SL NG đã sàng lọc — không sửa tay. Form gửi lại giá trị cũ thì
     // bỏ qua, chỉ chặn khi đổi.
     const isManual = ncr.originType === NcrOriginType.MANUAL;
-    if (!isManual && reqDto.ngQty !== undefined && reqDto.ngQty !== ncr.ngQty) {
+    if (!isManual && body.ngQty !== undefined && body.ngQty !== ncr.ngQty) {
       throw new AppException(ErrorCode.E349, HttpStatus.UNPROCESSABLE_ENTITY);
     }
-    const ngQty = isManual ? (reqDto.ngQty ?? ncr.ngQty) : ncr.ngQty;
-    const reworkQty = reqDto.reworkQty ?? ncr.reworkQty;
-    const remakeQty = reqDto.remakeQty ?? ncr.remakeQty;
+    const ngQty = isManual ? (body.ngQty ?? ncr.ngQty) : ncr.ngQty;
+    const reworkQty = body.reworkQty ?? ncr.reworkQty;
+    const remakeQty = body.remakeQty ?? ncr.remakeQty;
     if (reworkQty + remakeQty > ngQty) {
       throw new AppException(ErrorCode.E303, HttpStatus.BAD_REQUEST);
     }
 
-    if (reqDto.reworkOperationIds?.length) {
+    if (body.reworkOperationIds?.length) {
       await this.ensureReworkOperationsBelongToItem(
         ncrId,
-        reqDto.reworkOperationIds,
+        body.reworkOperationIds,
       );
     }
 
@@ -306,12 +305,12 @@ export class NcrsService {
           ngQty,
           reworkQty,
           remakeQty,
-          defectDescription: reqDto.defectDescription,
-          rootCause: reqDto.rootCause,
-          correctiveAction: reqDto.correctiveAction,
-          preventiveAction: reqDto.preventiveAction,
-          departmentId: reqDto.departmentId,
-          reworkOperationIds: reqDto.reworkOperationIds,
+          defectDescription: body.defectDescription,
+          rootCause: body.rootCause,
+          correctiveAction: body.correctiveAction,
+          preventiveAction: body.preventiveAction,
+          departmentId: body.departmentId,
+          reworkOperationIds: body.reworkOperationIds,
         })
         .where(
           and(
@@ -415,7 +414,7 @@ export class NcrsService {
 
   async rejectNcr(
     ncrId: string,
-    reqDto: RejectNcrReqDto,
+    body: RejectNcrReq,
     userId: string,
   ): Promise<void> {
     const ncr = await this.ensureNcrExists(ncrId);
@@ -427,14 +426,14 @@ export class NcrsService {
         ncrId,
         [NcrStatus.PENDING_APPROVAL],
         NcrStatus.REJECTED,
-        { rejectionReason: reqDto.reason },
+        { rejectionReason: body.reason },
       );
 
       await this.log(
         tx,
         ncrId,
         NcrLogAction.REJECTED,
-        `Không duyệt: ${reqDto.reason}`,
+        `Không duyệt: ${body.reason}`,
         userId,
       );
     });
@@ -490,7 +489,7 @@ export class NcrsService {
    * chữa → Job không cấp vật tư, chỉ chạy công đoạn đã chọn; làm mới → Job như LSX thường. */
   async createProductionOrder(
     ncrId: string,
-    reqDto: CreateNcrProductionOrderReqDto,
+    body: CreateNcrProductionOrderReq,
     userId: string,
   ): Promise<void> {
     const ncr = await this.ensureProcessableNcr(ncrId, [
@@ -502,7 +501,7 @@ export class NcrsService {
       throw new AppException(ErrorCode.E305, HttpStatus.BAD_REQUEST);
     }
 
-    const isRework = reqDto.action === ProductionOrderNcrAction.REWORK;
+    const isRework = body.action === ProductionOrderNcrAction.REWORK;
     const quantity = isRework ? ncr.reworkQty : ncr.remakeQty;
     if (quantity <= 0) {
       throw new AppException(ErrorCode.E307, HttpStatus.BAD_REQUEST);
@@ -523,7 +522,7 @@ export class NcrsService {
         .where(
           and(
             eq(productionOrders.ncrId, ncrId),
-            eq(productionOrders.ncrAction, reqDto.action),
+            eq(productionOrders.ncrAction, body.action),
           ),
         )
         .limit(1);
@@ -542,7 +541,7 @@ export class NcrsService {
           orderId,
           sourceType: ProductionOrderSourceType.NCR,
           ncrId,
-          ncrAction: reqDto.action,
+          ncrAction: body.action,
           status: ProductionOrderStatus.APPROVED,
           approvedBy: userId,
           approvedAt: new Date(),
@@ -585,7 +584,7 @@ export class NcrsService {
    * chiếm hết quota, trần ở đây là SL xử lý của NCR trừ SL đã xin OQC lại (`E308`). */
   async requestOqc(
     ncrId: string,
-    reqDto: RequestNcrOqcReqDto,
+    body: RequestNcrOqcReq,
     userId: string,
   ): Promise<void> {
     const ncr = await this.ensureProcessableNcr(ncrId, [
@@ -617,7 +616,7 @@ export class NcrsService {
       const remainingQty =
         getProcessingQty(ncr) -
         (await getNcrRequestedReinspectionQty(tx, ncrId));
-      const quantity = reqDto.quantity ?? remainingQty;
+      const quantity = body.quantity ?? remainingQty;
       if (quantity <= 0 || quantity > remainingQty) {
         throw new AppException(ErrorCode.E308, HttpStatus.BAD_REQUEST);
       }
@@ -652,20 +651,17 @@ export class NcrsService {
   }
 
   /** Thay toàn bộ dòng dự toán — nhập tay, `amount = quantity × unitPrice`. */
-  async saveCostLines(
-    ncrId: string,
-    reqDto: SaveNcrCostLinesReqDto,
-  ): Promise<void> {
+  async saveCostLines(ncrId: string, body: SaveNcrCostLinesReq): Promise<void> {
     await this.ensureNcrExists(ncrId);
 
     await this.db.transaction(async (tx) => {
       await tx.delete(ncrCostLines).where(eq(ncrCostLines.ncrId, ncrId));
 
-      if (!reqDto.lines.length) {
+      if (!body.lines.length) {
         return;
       }
       await tx.insert(ncrCostLines).values(
-        reqDto.lines.map((line, index) => ({
+        body.lines.map((line, index) => ({
           ncrId,
           kind: line.kind,
           description: line.description,

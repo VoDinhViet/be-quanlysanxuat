@@ -1,33 +1,19 @@
+import { z } from 'zod';
+
 import { NcrCostKind } from '../../../database/schemas/index.js';
-import {
-  ClassField,
-  EnumField,
-  NumberField,
-  StringField,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class NcrCostLineReqDto {
-  @EnumField(() => NcrCostKind)
-  readonly kind!: NcrCostKind;
+const ncrCostLineReqSchema = z.object({
+  kind: z.enum(NcrCostKind),
+  description: z.string().trim().min(1).max(500),
+  itemId: z.uuid().optional().describe('Vật tư (khi kind = MATERIAL)'),
+  quantity: z.number().min(0),
+  unitPrice: z.number().min(0),
+});
 
-  @StringField({ maxLength: 500 })
-  readonly description!: string;
+export const saveNcrCostLinesReqSchema = z.object({
+  lines: z
+    .array(ncrCostLineReqSchema)
+    .describe('Thay toàn bộ dòng dự toán của NCR'),
+});
 
-  @UUIDFieldOptional({ description: 'Vật tư (khi kind = MATERIAL)' })
-  readonly itemId?: string;
-
-  @NumberField({ min: 0 })
-  readonly quantity!: number;
-
-  @NumberField({ min: 0 })
-  readonly unitPrice!: number;
-}
-
-export class SaveNcrCostLinesReqDto {
-  @ClassField(() => NcrCostLineReqDto, {
-    each: true,
-    description: 'Thay toàn bộ dòng dự toán của NCR',
-  })
-  readonly lines!: NcrCostLineReqDto[];
-}
+export type SaveNcrCostLinesReq = z.infer<typeof saveNcrCostLinesReqSchema>;

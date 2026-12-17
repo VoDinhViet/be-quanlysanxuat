@@ -17,9 +17,18 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { ConfirmOqcReqDto } from './dto/confirm-oqc.req.dto.js';
-import { ExportOqcReqDto } from './dto/export-oqc.req.dto.js';
-import { GetOqcsReqDto } from './dto/get-oqcs.req.dto.js';
+import {
+  confirmOqcReqSchema,
+  type ConfirmOqcReq,
+} from './schemas/confirm-oqc.req.schema.js';
+import {
+  exportOqcReqSchema,
+  type ExportOqcReq,
+} from './schemas/export-oqc.req.schema.js';
+import {
+  getOqcsReqSchema,
+  type GetOqcsReq,
+} from './schemas/get-oqcs.req.schema.js';
 import { OqcResDto } from './dto/oqc.res.dto.js';
 import { PageOqcResDto } from './dto/page-oqc.res.dto.js';
 import { OqcService } from './oqc.service.js';
@@ -37,9 +46,9 @@ export class OqcController {
     isPaginated: true,
   })
   getOqcs(
-    @Query() reqDto: GetOqcsReqDto,
+    @Query({ schema: getOqcsReqSchema }) query: GetOqcsReq,
   ): Promise<OffsetPaginatedDto<PageOqcResDto>> {
-    return this.oqcService.getOqcs(reqDto);
+    return this.oqcService.getOqcs(query);
   }
 
   // Khai trước ':oqcId' để 'export' không bị bắt nhầm thành id — cùng khuôn `iqc.controller.ts`.
@@ -50,8 +59,10 @@ export class OqcController {
       'Xuất Excel danh sách OQC — cùng bộ lọc GET /oqc, không phân trang',
     fileType: XLSX_MIME,
   })
-  exportOqc(@Query() reqDto: ExportOqcReqDto): Promise<StreamableFile> {
-    return this.oqcService.exportOqc(reqDto);
+  exportOqc(
+    @Query({ schema: exportOqcReqSchema }) query: ExportOqcReq,
+  ): Promise<StreamableFile> {
+    return this.oqcService.exportOqc(query);
   }
 
   @Get(':oqcId')
@@ -73,10 +84,10 @@ export class OqcController {
   })
   confirmOqc(
     @UUIDParam('oqcId') oqcId: string,
-    @Body() reqDto: ConfirmOqcReqDto,
+    @Body({ schema: confirmOqcReqSchema }) body: ConfirmOqcReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.oqcService.confirmOqc(oqcId, reqDto, payload.userId);
+    return this.oqcService.confirmOqc(oqcId, body, payload.userId);
   }
 
   @Delete(':oqcId')

@@ -1,30 +1,18 @@
+import { z } from 'zod';
+
 import {
   IqcDisposition,
   IqcResult,
   QualityInspectionStatus,
 } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class ExportIqcReqDto {
-  @StringFieldOptional()
-  readonly q?: string;
+export const exportIqcReqSchema = z.object({
+  q: z.string().trim().min(1).optional(),
+  supplierId: z.uuid().optional().describe('Filter theo NCC'),
+  partnerId: z.uuid().optional().describe('Filter theo khách hàng gửi trả'),
+  result: z.enum(IqcResult).optional(),
+  disposition: z.enum(IqcDisposition).optional(),
+  status: z.enum(QualityInspectionStatus).optional(),
+});
 
-  @UUIDFieldOptional({ description: 'Filter theo NCC' })
-  readonly supplierId?: string;
-
-  @UUIDFieldOptional({ description: 'Filter theo khách hàng gửi trả' })
-  readonly partnerId?: string;
-
-  @EnumFieldOptional(() => IqcResult)
-  readonly result?: IqcResult;
-
-  @EnumFieldOptional(() => IqcDisposition)
-  readonly disposition?: IqcDisposition;
-
-  @EnumFieldOptional(() => QualityInspectionStatus)
-  readonly status?: QualityInspectionStatus;
-}
+export type ExportIqcReq = z.infer<typeof exportIqcReqSchema>;

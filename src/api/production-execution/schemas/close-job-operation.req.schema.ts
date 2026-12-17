@@ -1,10 +1,12 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CloseJobOperationReqDto {
-  @StringField({
-    minLength: 1,
-    maxLength: 500,
-    description: 'Lý do đóng công đoạn khi SL đạt chưa đủ kế hoạch',
-  })
-  readonly reason!: string;
-}
+export const closeJobOperationReqSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .describe('Lý do đóng công đoạn khi SL đạt chưa đủ kế hoạch'),
+});
+
+export type CloseJobOperationReq = z.infer<typeof closeJobOperationReqSchema>;

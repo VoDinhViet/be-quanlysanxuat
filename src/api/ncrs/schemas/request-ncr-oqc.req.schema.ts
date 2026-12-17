@@ -1,9 +1,11 @@
-import { NumberFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class RequestNcrOqcReqDto {
-  @NumberFieldOptional({
-    isPositive: true,
-    description: 'SL kiểm lại — mặc định = SL sửa chữa + làm mới',
-  })
-  readonly quantity?: number;
-}
+export const requestNcrOqcReqSchema = z.object({
+  quantity: z
+    .number()
+    .positive()
+    .optional()
+    .describe('SL kiểm lại — mặc định = SL sửa chữa + làm mới'),
+});
+
+export type RequestNcrOqcReq = z.infer<typeof requestNcrOqcReqSchema>;

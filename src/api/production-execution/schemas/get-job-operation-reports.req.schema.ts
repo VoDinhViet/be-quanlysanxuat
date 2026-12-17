@@ -1,17 +1,19 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { UUIDFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetJobOperationReportsReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({
-    description: 'Lọc theo ID danh mục công đoạn (operationId)',
-  })
-  readonly operationId?: string;
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 
-  @UUIDFieldOptional({
-    description: 'Lọc theo ID công đoạn của Job (jobOperationId)',
-  })
-  readonly jobOperationId?: string;
+export const getJobOperationReportsReqSchema = pageOptionsSchema.extend({
+  operationId: z
+    .uuid()
+    .optional()
+    .describe('Lọc theo ID danh mục công đoạn (operationId)'),
+  jobOperationId: z
+    .uuid()
+    .optional()
+    .describe('Lọc theo ID công đoạn của Job (jobOperationId)'),
+  bomItemId: z.uuid().optional().describe('Lọc theo Part (bomItemId)'),
+});
 
-  @UUIDFieldOptional({ description: 'Lọc theo Part (bomItemId)' })
-  readonly bomItemId?: string;
-}
+export type GetJobOperationReportsReq = z.infer<
+  typeof getJobOperationReportsReqSchema
+>;

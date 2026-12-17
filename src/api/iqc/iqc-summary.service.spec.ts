@@ -9,7 +9,7 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
 } from '../../database/schemas/index.js';
-import { IqcInspectionRateGroupBy } from './dto/get-iqc-inspection-rate.req.dto.js';
+import { IqcInspectionRateGroupBy } from './iqc-summary.constant.js';
 import {
   DEFAULT_FAIL_RATE_SINCE_DAYS,
   DEFAULT_MIN_INSPECTIONS,
