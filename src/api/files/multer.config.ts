@@ -50,7 +50,7 @@ export const multerOptions: MulterOptions = {
       return detected.mime;
     },
     key: (file, req: Request) => {
-      // Interceptor multer chạy trước `ValidationPipe` của `@Query()`: `?type=` sai mà không chặn ở
+      // Interceptor multer chạy trước pipe validate của `@Query()`: `?type=` sai mà không chặn ở
       // đây thì byte đã nằm trên đĩa, không có dòng `files` nào để bộ dọn orphan xoá.
       if (
         typeof req.query.type !== 'string' ||

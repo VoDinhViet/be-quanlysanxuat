@@ -74,7 +74,7 @@ import {
   buildFormPdfFileName,
 } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import type { UpdateDocumentFilesReq } from '../files/schemas/update-document-files.req.schema.js';
 import { FilesService } from '../files/files.service.js';
 import {
   onHandQuantityByItemSubquery,
@@ -934,10 +934,10 @@ export class InventoryReceiptsService {
    */
   async updateInventoryReceiptFiles(
     receiptId: string,
-    reqDto: UpdateDocumentFilesReqDto,
+    body: UpdateDocumentFilesReq,
     stockKind: ReceiptStockKind,
   ): Promise<void> {
-    const fileIds = [...new Set(reqDto.fileIds)];
+    const fileIds = [...new Set(body.fileIds)];
     await this.filesService.linkFiles(fileIds);
 
     await this.db.transaction(async (tx) => {

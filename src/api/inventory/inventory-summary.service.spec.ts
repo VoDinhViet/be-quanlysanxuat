@@ -4,7 +4,7 @@ import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
-import { StockRankingOrder } from './dto/get-stock-ranking.req.dto.js';
+import { StockRankingOrder } from './schemas/get-stock-ranking.req.schema.js';
 import { InventorySummaryService } from './inventory-summary.service.js';
 
 describe('InventorySummaryService', () => {

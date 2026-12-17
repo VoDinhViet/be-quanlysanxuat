@@ -17,7 +17,10 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import {
+  updateDocumentFilesReqSchema,
+  type UpdateDocumentFilesReq,
+} from '../files/schemas/update-document-files.req.schema.js';
 import { CancelPaymentRequestReqDto } from './dto/cancel-payment-request.req.dto.js';
 import { ExportPaymentRequestsReqDto } from './dto/export-payment-requests.req.dto.js';
 import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-requests.req.dto.js';
@@ -223,11 +226,12 @@ export class PaymentRequestsController {
   })
   updatePaymentRequestFiles(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Body() reqDto: UpdateDocumentFilesReqDto,
+    @Body({ schema: updateDocumentFilesReqSchema })
+    body: UpdateDocumentFilesReq,
   ): Promise<void> {
     return this.paymentRequestsService.updatePaymentRequestFiles(
       paymentRequestId,
-      reqDto,
+      body,
     );
   }
 

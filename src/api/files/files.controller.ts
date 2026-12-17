@@ -20,12 +20,18 @@ import { ApiAuth, ApiPublic } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Public } from '../../decorators/public.decorator.js';
 import { multerOptions } from './multer.config.js';
-import { DraftFilesReqDto } from './dto/draft-files.req.dto.js';
 import { FileResDto } from './dto/file.res.dto.js';
 import { HoldDraftFilesResDto } from './dto/hold-draft-files.res.dto.js';
-import { UploadFileReqDto } from './dto/upload-file.req.dto.js';
 import { UploadTicketResDto } from './dto/upload-ticket.res.dto.js';
 import { FilesService } from './files.service.js';
+import {
+  draftFilesReqSchema,
+  type DraftFilesReq,
+} from './schemas/draft-files.req.schema.js';
+import {
+  uploadFileReqSchema,
+  type UploadFileReq,
+} from './schemas/upload-file.req.schema.js';
 import {
   UPLOAD_TICKET_HEADER,
   UploadTicketGuard,
@@ -44,10 +50,10 @@ export class FilesController {
     statusCode: HttpStatus.CREATED,
   })
   createUploadTicket(
-    @Body() reqDto: UploadFileReqDto,
+    @Body({ schema: uploadFileReqSchema }) body: UploadFileReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<UploadTicketResDto> {
-    return this.filesService.createUploadTicket(reqDto.type, payload);
+    return this.filesService.createUploadTicket(body.type, payload);
   }
 
   // `@Public()` chỉ bỏ qua JWT: `UploadTicketGuard` xác thực route này.
@@ -73,11 +79,11 @@ export class FilesController {
   })
   uploadFile(
     @UploadedFile() file: StoredUpload | undefined,
-    @Query() reqDto: UploadFileReqDto,
+    @Query({ schema: uploadFileReqSchema }) query: UploadFileReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<FileResDto> {
     return this.filesService.upload(file, {
-      type: reqDto.type,
+      type: query.type,
       uploadedBy: payload.userId,
     });
   }
@@ -90,10 +96,10 @@ export class FilesController {
     statusCode: HttpStatus.OK,
   })
   holdDraftFiles(
-    @Body() reqDto: DraftFilesReqDto,
+    @Body({ schema: draftFilesReqSchema }) body: DraftFilesReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<HoldDraftFilesResDto> {
-    return this.filesService.holdDraftFiles(reqDto.fileIds, payload.userId);
+    return this.filesService.holdDraftFiles(body.fileIds, payload.userId);
   }
 
   @Post('drafts/release')
@@ -103,10 +109,10 @@ export class FilesController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   releaseDraftFiles(
-    @Body() reqDto: DraftFilesReqDto,
+    @Body({ schema: draftFilesReqSchema }) body: DraftFilesReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.filesService.releaseDraftFiles(reqDto.fileIds, payload.userId);
+    return this.filesService.releaseDraftFiles(body.fileIds, payload.userId);
   }
 
   @Get(':fileId')

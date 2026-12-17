@@ -19,7 +19,10 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import {
+  updateDocumentFilesReqSchema,
+  type UpdateDocumentFilesReq,
+} from '../files/schemas/update-document-files.req.schema.js';
 import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-notes.res.dto.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
 import { CreateInventoryReceiptReqDto } from './dto/create-inventory-receipt.req.dto.js';
@@ -151,11 +154,12 @@ export class InventoryReceiptsController {
   })
   updateInventoryReceiptFiles(
     @UUIDParam('receiptId') receiptId: string,
-    @Body() reqDto: UpdateDocumentFilesReqDto,
+    @Body({ schema: updateDocumentFilesReqSchema })
+    body: UpdateDocumentFilesReq,
   ): Promise<void> {
     return this.inventoryReceiptsService.updateInventoryReceiptFiles(
       receiptId,
-      reqDto,
+      body,
       ReceiptStockKind.MATERIAL,
     );
   }

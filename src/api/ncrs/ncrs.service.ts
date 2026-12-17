@@ -38,7 +38,7 @@ import {
   qualityInspections,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import type { UpdateDocumentFilesReq } from '../files/schemas/update-document-files.req.schema.js';
 import { FilesService } from '../files/files.service.js';
 import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
@@ -331,9 +331,9 @@ export class NcrsService {
   /** Khoá dòng NCR để việc đóng phiếu không chen được vào giữa lúc kiểm trạng thái và lúc ghi. */
   async updateNcrFiles(
     ncrId: string,
-    reqDto: UpdateDocumentFilesReqDto,
+    body: UpdateDocumentFilesReq,
   ): Promise<void> {
-    const fileIds = [...new Set(reqDto.fileIds)];
+    const fileIds = [...new Set(body.fileIds)];
     await this.filesService.linkFiles(fileIds);
 
     await this.db.transaction(async (tx) => {

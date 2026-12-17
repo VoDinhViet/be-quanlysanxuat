@@ -5,6 +5,7 @@ import type { SQL } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import {
   InventoryReferenceType,
   InventoryTransactionType,
@@ -65,7 +66,7 @@ describe('InventoryService', () => {
   const pageOf = (overrides: Record<string, unknown> = {}) => ({
     limit: 10,
     page: 2,
-    offset: 10,
+    order: OrderBy.ASC,
     ...overrides,
   });
 
@@ -123,9 +124,7 @@ describe('InventoryService', () => {
         .mockReturnValueOnce(chainableMock([])())
         .mockReturnValueOnce(chainableMock([{ total: 0 }])());
 
-      const page = await service.getInventoryBalances(
-        pageOf({ page: 1, offset: 0 }),
-      );
+      const page = await service.getInventoryBalances(pageOf({ page: 1 }));
 
       expect(page.data).toEqual([]);
       expect(page.pagination.totalRecords).toBe(0);

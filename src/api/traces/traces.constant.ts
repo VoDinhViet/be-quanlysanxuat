@@ -1,8 +1,3 @@
-import {
-  DOCUMENT_CODE_MAX_LENGTH,
-  DOCUMENT_CODE_PATTERN,
-} from '../../common/summary/summary.constant.js';
-
 /** Loại chứng từ ở mỗi bước truy vết, giá trị của trường `step`. */
 export enum TraceStep {
   ORDER = 'order',
@@ -30,10 +25,3 @@ export const TRACE_STEP_LIMIT = 50;
 export const BOM_TREE_LIMIT = 200;
 
 export const TRACE_SUPPLIER_KEYWORD_MAX_LENGTH = 80;
-
-// Cấu hình chung cho các tham số mã chứng từ/vật tư của route truy vết
-export const TRACE_CODE_FIELD_OPTIONS = {
-  pattern: DOCUMENT_CODE_PATTERN,
-  patternMessage: 'Mã chỉ gồm chữ, số, . _ / -',
-  maxLength: DOCUMENT_CODE_MAX_LENGTH,
-};

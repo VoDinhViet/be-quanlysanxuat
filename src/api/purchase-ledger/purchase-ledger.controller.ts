@@ -5,10 +5,16 @@ import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated
 import { XLSX_MIME } from '../../common/utils/excel.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto.js';
-import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto.js';
 import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto.js';
 import { PurchaseLedgerService } from './purchase-ledger.service.js';
+import {
+  exportPurchaseLedgerReqSchema,
+  type ExportPurchaseLedgerReq,
+} from './schemas/export-purchase-ledger.req.schema.js';
+import {
+  getPurchaseLedgerReqSchema,
+  type GetPurchaseLedgerReq,
+} from './schemas/get-purchase-ledger.req.schema.js';
 
 @ApiTags('Purchase Ledger')
 @Controller('purchase-ledger')
@@ -24,9 +30,10 @@ export class PurchaseLedgerController {
     isPaginated: true,
   })
   getPurchaseLedgers(
-    @Query() reqDto: GetPurchaseLedgerReqDto,
+    @Query({ schema: getPurchaseLedgerReqSchema })
+    query: GetPurchaseLedgerReq,
   ): Promise<OffsetPaginatedDto<PurchaseLedgerItemResDto>> {
-    return this.purchaseLedgerService.getPurchaseLedgers(reqDto);
+    return this.purchaseLedgerService.getPurchaseLedgers(query);
   }
 
   @Get('export')
@@ -37,8 +44,9 @@ export class PurchaseLedgerController {
     fileType: XLSX_MIME,
   })
   exportPurchaseLedgers(
-    @Query() reqDto: ExportPurchaseLedgerReqDto,
+    @Query({ schema: exportPurchaseLedgerReqSchema })
+    query: ExportPurchaseLedgerReq,
   ): Promise<StreamableFile> {
-    return this.purchaseLedgerService.exportPurchaseLedgers(reqDto);
+    return this.purchaseLedgerService.exportPurchaseLedgers(query);
   }
 }

@@ -64,11 +64,11 @@ import {
 } from '../../database/schemas/index.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import { quotedQuantitySubquery } from '../purchase-ledger/purchase-ledger.query.js';
-import { GetProductionProgressReqDto } from './dto/get-production-progress.req.dto.js';
+import type { GetProductionProgressReq } from './schemas/get-production-progress.req.schema.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
-import { GetReportStatsReqDto } from './dto/get-report-stats.req.dto.js';
+import type { GetReportStatsReq } from './schemas/get-report-stats.req.schema.js';
 import { JobDueDateResDto } from './dto/job-due-date.res.dto.js';
 import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto.js';
 import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto.js';
@@ -152,11 +152,11 @@ export class ReportsService {
     private readonly productionExecutionService: ProductionExecutionService,
   ) {}
 
-  async getStats(reqDto: GetReportStatsReqDto): Promise<ReportStatsResDto> {
+  async getStats(query: GetReportStatsReq): Promise<ReportStatsResDto> {
     const [ordersStats, jobsStats, qcStats] = await Promise.all([
-      this.getOrdersStats(reqDto),
-      this.getJobsStats(reqDto),
-      this.getQcStats(reqDto),
+      this.getOrdersStats(query),
+      this.getJobsStats(query),
+      this.getQcStats(query),
     ]);
 
     return plainToInstance(
@@ -278,7 +278,7 @@ export class ReportsService {
   // `GROUP BY` + gộp lại 5 status ở tầng JS — Postgres trả đủ 5 cột luôn, kể cả status không có Job
   // nào, không cần `Map`/`reduce` dựng `total` phía TS.
   async getProductionProgress(
-    reqDto: GetProductionProgressReqDto,
+    query: GetProductionProgressReq,
   ): Promise<ProductionProgressResDto> {
     const [row] = await this.db
       .select({
@@ -306,7 +306,7 @@ export class ReportsService {
       )
       .innerJoin(orders, eq(orders.id, productionOrders.orderId))
       .where(
-        and(isNull(orders.deletedAt), dateRangeFilter(orders.dueDate, reqDto)),
+        and(isNull(orders.deletedAt), dateRangeFilter(orders.dueDate, query)),
       );
 
     const countByStatus: Record<ProductionJobStatus, number> = {
@@ -333,8 +333,8 @@ export class ReportsService {
     );
   }
 
-  private async getOrdersStats(reqDto: GetReportStatsReqDto) {
-    const isFiltered = Boolean(reqDto.startDate || reqDto.endDate);
+  private async getOrdersStats(query: GetReportStatsReq) {
+    const isFiltered = Boolean(query.startDate || query.endDate);
 
     // Neo `approvedAt`, không `createdAt` — đơn chỉ thực sự "chạy" từ lúc duyệt
     // (`OrdersService.approveOrder`), đơn tạo lâu mới duyệt không nên tính là đã chạy từ đó.
@@ -343,10 +343,10 @@ export class ReportsService {
         OrderStatus.AWAITING_PRODUCTION,
         OrderStatus.IN_PROGRESS,
       ]),
-      timestampRangeFilter(orders.approvedAt, reqDto),
+      timestampRangeFilter(orders.approvedAt, query),
     )!;
 
-    const dueDateInRange = dateRangeFilter(orders.dueDate, reqDto);
+    const dueDateInRange = dateRangeFilter(orders.dueDate, query);
     // `dueDate` là cột `date` — so bằng `VN_TODAY` (không `now()`) để không tính nhầm đơn đến hạn
     // hôm nay là trễ. `dueDate IS NULL` tự rớt khỏi mọi filter dưới đây (`NULL < x` → NULL).
     //
@@ -414,12 +414,12 @@ export class ReportsService {
     };
   }
 
-  private async getJobsStats(reqDto: GetReportStatsReqDto) {
-    const isFiltered = Boolean(reqDto.startDate || reqDto.endDate);
+  private async getJobsStats(query: GetReportStatsReq) {
+    const isFiltered = Boolean(query.startDate || query.endDate);
 
     const jobRunning = and(
       eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
-      timestampRangeFilter(productionJobs.startedAt, reqDto),
+      timestampRangeFilter(productionJobs.startedAt, query),
     )!;
     // CHECK `chk_production_jobs_status_fields` ràng `IN_PROGRESS ⟺ started_at IS NOT NULL`, nên
     // filter theo `startedAt` không cần lặp lại điều kiện status.
@@ -443,12 +443,12 @@ export class ReportsService {
     return isFiltered ? { ...row, runningJobsTrendCount: null } : row;
   }
 
-  private async getQcStats(reqDto: GetReportStatsReqDto) {
-    const isFiltered = Boolean(reqDto.startDate || reqDto.endDate);
+  private async getQcStats(query: GetReportStatsReq) {
+    const isFiltered = Boolean(query.startDate || query.endDate);
 
     const createdInRange = timestampRangeFilter(
       qualityInspections.createdAt,
-      reqDto,
+      query,
     );
 
     const waitingQc = and(

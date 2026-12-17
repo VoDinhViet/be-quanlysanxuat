@@ -1,14 +1,13 @@
 import { StreamableFile } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
-import { plainToInstance } from 'class-transformer';
 import { sql } from 'drizzle-orm';
 import ExcelJS from 'exceljs';
 import { vi, type Mock } from 'vitest';
 
 import { XLSX_MIME } from '../../common/utils/excel.js';
-import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto.js';
-import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto.js';
+import { exportPurchaseLedgerReqSchema } from './schemas/export-purchase-ledger.req.schema.js';
+import { getPurchaseLedgerReqSchema } from './schemas/get-purchase-ledger.req.schema.js';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 import { PurchaseLedgerService } from './purchase-ledger.service.js';
 
@@ -108,12 +107,12 @@ describe('PurchaseLedgerService', () => {
   describe('getPurchaseLedgers', () => {
     it('reads one page of lines and the total of the whole filter in two queries', async () => {
       queuedResults = [[buildLedgerRow()], [{ total: 45 }]];
-      const reqDto = plainToInstance(GetPurchaseLedgerReqDto, {
+      const query = getPurchaseLedgerReqSchema.parse({
         limit: 20,
         page: 3,
       });
 
-      const ledgerPage = await service.getPurchaseLedgers(reqDto);
+      const ledgerPage = await service.getPurchaseLedgers(query);
 
       expect(mockDb.select).toHaveBeenCalledTimes(2);
       expect(selectQueries[0].limit).toHaveBeenCalledWith(20);
@@ -131,9 +130,7 @@ describe('PurchaseLedgerService', () => {
     it('sorts once by request code then item code', async () => {
       queuedResults = [[], [{ total: 0 }]];
 
-      await service.getPurchaseLedgers(
-        plainToInstance(GetPurchaseLedgerReqDto, {}),
-      );
+      await service.getPurchaseLedgers(getPurchaseLedgerReqSchema.parse({}));
 
       expect(selectQueries[0].orderBy).toHaveBeenCalledTimes(1);
       expect(selectQueries[0].orderBy.mock.calls[0] as unknown[]).toHaveLength(
@@ -145,7 +142,7 @@ describe('PurchaseLedgerService', () => {
       queuedResults = [[buildLedgerRow()], [{ total: 1 }]];
 
       const ledgerPage = await service.getPurchaseLedgers(
-        plainToInstance(GetPurchaseLedgerReqDto, {}),
+        getPurchaseLedgerReqSchema.parse({}),
       );
 
       const [line] = ledgerPage.data as unknown as {
@@ -165,7 +162,7 @@ describe('PurchaseLedgerService', () => {
       queuedResults = [[], [{ total: 0 }]];
 
       const ledgerPage = await service.getPurchaseLedgers(
-        plainToInstance(GetPurchaseLedgerReqDto, { q: 'khong-co' }),
+        getPurchaseLedgerReqSchema.parse({ q: 'khong-co' }),
       );
 
       expect(ledgerPage.data).toEqual([]);
@@ -196,7 +193,7 @@ describe('PurchaseLedgerService', () => {
       queuedResults = [[exportRow()]];
 
       const file = await service.exportPurchaseLedgers(
-        plainToInstance(ExportPurchaseLedgerReqDto, {}),
+        exportPurchaseLedgerReqSchema.parse({}),
       );
 
       expect(file).toBeInstanceOf(StreamableFile);
@@ -210,7 +207,7 @@ describe('PurchaseLedgerService', () => {
       queuedResults = [[]];
 
       await service.exportPurchaseLedgers(
-        plainToInstance(ExportPurchaseLedgerReqDto, {}),
+        exportPurchaseLedgerReqSchema.parse({}),
       );
 
       expect(mockDb.select).toHaveBeenCalledTimes(1);
@@ -223,7 +220,7 @@ describe('PurchaseLedgerService', () => {
 
       const sheet = await readFile(
         await service.exportPurchaseLedgers(
-          plainToInstance(ExportPurchaseLedgerReqDto, {}),
+          exportPurchaseLedgerReqSchema.parse({}),
         ),
       );
 
@@ -245,7 +242,7 @@ describe('PurchaseLedgerService', () => {
 
       const sheet = await readFile(
         await service.exportPurchaseLedgers(
-          plainToInstance(ExportPurchaseLedgerReqDto, {}),
+          exportPurchaseLedgerReqSchema.parse({}),
         ),
       );
 
@@ -263,7 +260,7 @@ describe('PurchaseLedgerService', () => {
 
       const sheet = await readFile(
         await service.exportPurchaseLedgers(
-          plainToInstance(ExportPurchaseLedgerReqDto, {}),
+          exportPurchaseLedgerReqSchema.parse({}),
         ),
       );
 
@@ -275,7 +272,7 @@ describe('PurchaseLedgerService', () => {
 
       const sheet = await readFile(
         await service.exportPurchaseLedgers(
-          plainToInstance(ExportPurchaseLedgerReqDto, {}),
+          exportPurchaseLedgerReqSchema.parse({}),
         ),
       );
 

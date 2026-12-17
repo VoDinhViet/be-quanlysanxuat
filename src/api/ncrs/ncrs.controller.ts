@@ -16,7 +16,10 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import {
+  updateDocumentFilesReqSchema,
+  type UpdateDocumentFilesReq,
+} from '../files/schemas/update-document-files.req.schema.js';
 import { CreateNcrProductionOrderReqDto } from './dto/create-ncr-production-order.req.dto.js';
 import { CreateNcrReqDto } from './dto/create-ncr.req.dto.js';
 import { GetNcrsReqDto } from './dto/get-ncrs.req.dto.js';
@@ -108,9 +111,10 @@ export class NcrsController {
   })
   updateNcrFiles(
     @UUIDParam('ncrId') ncrId: string,
-    @Body() reqDto: UpdateDocumentFilesReqDto,
+    @Body({ schema: updateDocumentFilesReqSchema })
+    body: UpdateDocumentFilesReq,
   ): Promise<void> {
-    return this.ncrsService.updateNcrFiles(ncrId, reqDto);
+    return this.ncrsService.updateNcrFiles(ncrId, body);
   }
 
   @Post(':ncrId/submit')

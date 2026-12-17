@@ -4,14 +4,23 @@ import { ApiTags } from '@nestjs/swagger';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { GetInventoryBalancesReqDto } from './dto/get-inventory-balances.req.dto.js';
-import { GetInventoryTransactionsReqDto } from './dto/get-inventory-transactions.req.dto.js';
-import { GetStockRankingReqDto } from './dto/get-stock-ranking.req.dto.js';
 import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto.js';
 import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto.js';
 import { StockRankingResDto } from './dto/stock-ranking.res.dto.js';
 import { InventorySummaryService } from './inventory-summary.service.js';
 import { InventoryService } from './inventory.service.js';
+import {
+  getInventoryBalancesReqSchema,
+  type GetInventoryBalancesReq,
+} from './schemas/get-inventory-balances.req.schema.js';
+import {
+  getInventoryTransactionsReqSchema,
+  type GetInventoryTransactionsReq,
+} from './schemas/get-inventory-transactions.req.schema.js';
+import {
+  getStockRankingReqSchema,
+  type GetStockRankingReq,
+} from './schemas/get-stock-ranking.req.schema.js';
 
 @ApiTags('Inventory')
 @Controller('inventory')
@@ -30,9 +39,10 @@ export class InventoryController {
     isPaginated: true,
   })
   getInventoryBalances(
-    @Query() reqDto: GetInventoryBalancesReqDto,
+    @Query({ schema: getInventoryBalancesReqSchema })
+    query: GetInventoryBalancesReq,
   ): Promise<OffsetPaginatedDto<InventoryBalanceResDto>> {
-    return this.inventoryService.getInventoryBalances(reqDto);
+    return this.inventoryService.getInventoryBalances(query);
   }
 
   @Get('transactions')
@@ -43,9 +53,10 @@ export class InventoryController {
     isPaginated: true,
   })
   getInventoryTransactions(
-    @Query() reqDto: GetInventoryTransactionsReqDto,
+    @Query({ schema: getInventoryTransactionsReqSchema })
+    query: GetInventoryTransactionsReq,
   ): Promise<OffsetPaginatedDto<InventoryTransactionResDto>> {
-    return this.inventoryService.getInventoryTransactions(reqDto);
+    return this.inventoryService.getInventoryTransactions(query);
   }
 
   @Get('stock-ranking')
@@ -57,8 +68,9 @@ export class InventoryController {
       'Items ranked by stock quantity (highest, lowest, or below minimum stock)',
   })
   getStockRanking(
-    @Query() reqDto: GetStockRankingReqDto,
+    @Query({ schema: getStockRankingReqSchema })
+    query: GetStockRankingReq,
   ): Promise<StockRankingResDto[]> {
-    return this.inventorySummaryService.getStockRanking(reqDto);
+    return this.inventorySummaryService.getStockRanking(query);
   }
 }

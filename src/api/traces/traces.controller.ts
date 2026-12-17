@@ -3,10 +3,22 @@ import { ApiTags } from '@nestjs/swagger';
 
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { GetItemTraceReqDto } from './dto/get-item-trace.req.dto.js';
-import { GetOrderTraceReqDto } from './dto/get-order-trace.req.dto.js';
-import { GetPurchaseTraceReqDto } from './dto/get-purchase-trace.req.dto.js';
-import { GetSupplierTraceReqDto } from './dto/get-supplier-trace.req.dto.js';
+import {
+  getItemTraceReqSchema,
+  type GetItemTraceReq,
+} from './schemas/get-item-trace.req.schema.js';
+import {
+  getOrderTraceReqSchema,
+  type GetOrderTraceReq,
+} from './schemas/get-order-trace.req.schema.js';
+import {
+  getPurchaseTraceReqSchema,
+  type GetPurchaseTraceReq,
+} from './schemas/get-purchase-trace.req.schema.js';
+import {
+  getSupplierTraceReqSchema,
+  type GetSupplierTraceReq,
+} from './schemas/get-supplier-trace.req.schema.js';
 import { TraceStepResDto } from './dto/trace-step.res.dto.js';
 import { TracesService } from './traces.service.js';
 
@@ -34,9 +46,10 @@ export class TracesController {
       'Trace a sales order through production orders, jobs, operations, OQC, purchase requests, purchase orders, receipts, IQC and returns',
   })
   getOrderTrace(
-    @Query() reqDto: GetOrderTraceReqDto,
+    @Query({ schema: getOrderTraceReqSchema })
+    query: GetOrderTraceReq,
   ): Promise<TraceStepResDto[]> {
-    return this.tracesService.traceOrder(reqDto.orderCode);
+    return this.tracesService.traceOrder(query.orderCode);
   }
 
   @Get('purchase')
@@ -53,9 +66,10 @@ export class TracesController {
       'Trace a purchasing document from purchase request to purchase order, receipt, IQC, supplier return and payment',
   })
   getPurchaseTrace(
-    @Query() reqDto: GetPurchaseTraceReqDto,
+    @Query({ schema: getPurchaseTraceReqSchema })
+    query: GetPurchaseTraceReq,
   ): Promise<TraceStepResDto[]> {
-    return this.tracesService.tracePurchase(reqDto.code);
+    return this.tracesService.tracePurchase(query.code);
   }
 
   @Get('supplier')
@@ -76,9 +90,10 @@ export class TracesController {
       'Trace a supplier: open purchase orders, recent IQC failures, pending returns, open outsourcing and the sales orders affected',
   })
   getSupplierTrace(
-    @Query() reqDto: GetSupplierTraceReqDto,
+    @Query({ schema: getSupplierTraceReqSchema })
+    query: GetSupplierTraceReq,
   ): Promise<TraceStepResDto[]> {
-    return this.tracesService.traceSupplier(reqDto.supplier);
+    return this.tracesService.traceSupplier(query.supplier);
   }
 
   @Get('item-supply')
@@ -96,9 +111,10 @@ export class TracesController {
       'Trace the supply of a material or product: products using it, open purchase requests and open purchase orders',
   })
   getItemSupplyTrace(
-    @Query() reqDto: GetItemTraceReqDto,
+    @Query({ schema: getItemTraceReqSchema })
+    query: GetItemTraceReq,
   ): Promise<TraceStepResDto[]> {
-    return this.tracesService.traceItemSupply(reqDto.itemCode);
+    return this.tracesService.traceItemSupply(query.itemCode);
   }
 
   @Get('item-structure')
@@ -109,8 +125,9 @@ export class TracesController {
     summary: 'Trace the BOM tree and operations of a product',
   })
   getItemStructureTrace(
-    @Query() reqDto: GetItemTraceReqDto,
+    @Query({ schema: getItemTraceReqSchema })
+    query: GetItemTraceReq,
   ): Promise<TraceStepResDto[]> {
-    return this.tracesService.traceItemStructure(reqDto.itemCode);
+    return this.tracesService.traceItemStructure(query.itemCode);
   }
 }

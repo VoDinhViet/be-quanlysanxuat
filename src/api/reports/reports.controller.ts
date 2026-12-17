@@ -5,8 +5,14 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { GetProductionProgressReqDto } from './dto/get-production-progress.req.dto.js';
-import { GetReportStatsReqDto } from './dto/get-report-stats.req.dto.js';
+import {
+  getProductionProgressReqSchema,
+  type GetProductionProgressReq,
+} from './schemas/get-production-progress.req.schema.js';
+import {
+  getReportStatsReqSchema,
+  type GetReportStatsReq,
+} from './schemas/get-report-stats.req.schema.js';
 import { JobDueDateResDto } from './dto/job-due-date.res.dto.js';
 import { OutsourcingOrderDueDateResDto } from './dto/outsourcing-order-due-date.res.dto.js';
 import { PendingApprovalsResDto } from './dto/pending-approvals.res.dto.js';
@@ -28,8 +34,10 @@ export class ReportsController {
     summary:
       'KPI tổng quan nhà máy (đơn hàng/sản xuất/QC) cho trang Bảng điều khiển — có thể lọc theo khoảng ngày',
   })
-  getStats(@Query() reqDto: GetReportStatsReqDto): Promise<ReportStatsResDto> {
-    return this.reportsService.getStats(reqDto);
+  getStats(
+    @Query({ schema: getReportStatsReqSchema }) query: GetReportStatsReq,
+  ): Promise<ReportStatsResDto> {
+    return this.reportsService.getStats(query);
   }
 
   @Get('alerts')
@@ -87,9 +95,10 @@ export class ReportsController {
       'Phân bố Job theo status cho donut "Tiến độ sản xuất" — luôn đủ 5 status, có thể lọc theo khoảng dueDate của đơn hàng gốc',
   })
   getProductionProgress(
-    @Query() reqDto: GetProductionProgressReqDto,
+    @Query({ schema: getProductionProgressReqSchema })
+    query: GetProductionProgressReq,
   ): Promise<ProductionProgressResDto> {
-    return this.reportsService.getProductionProgress(reqDto);
+    return this.reportsService.getProductionProgress(query);
   }
 
   @Get('pending-approvals')

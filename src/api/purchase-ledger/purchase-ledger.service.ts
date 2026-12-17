@@ -20,6 +20,7 @@ import {
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
@@ -38,8 +39,8 @@ import {
   PurchaseRequestStatus,
   units,
 } from '../../database/schemas/index.js';
-import { ExportPurchaseLedgerReqDto } from './dto/export-purchase-ledger.req.dto.js';
-import { GetPurchaseLedgerReqDto } from './dto/get-purchase-ledger.req.dto.js';
+import type { ExportPurchaseLedgerReq } from './schemas/export-purchase-ledger.req.schema.js';
+import type { GetPurchaseLedgerReq } from './schemas/get-purchase-ledger.req.schema.js';
 import { PurchaseLedgerItemResDto } from './dto/purchase-ledger-item.res.dto.js';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 import { PURCHASE_LEDGER_EXPORT_COLUMNS } from './purchase-ledger.export.js';
@@ -67,15 +68,15 @@ export class PurchaseLedgerService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getPurchaseLedgers(
-    reqDto: GetPurchaseLedgerReqDto,
+    query: GetPurchaseLedgerReq,
   ): Promise<OffsetPaginatedDto<PurchaseLedgerItemResDto>> {
     const orderedAgg = orderedQuantitySubquery(this.db);
     const receivedAgg = receivedQuantitySubquery(this.db);
     const quotedAgg = quotedQuantitySubquery(this.db);
     const refs = this.buildQuantityRefs(orderedAgg, receivedAgg, quotedAgg);
-    const awardedSupplier = awardedSupplierSubquery(this.db, reqDto.supplierId);
+    const awardedSupplier = awardedSupplierSubquery(this.db, query.supplierId);
 
-    const where = this.buildLedgerFilters(reqDto, refs, awardedSupplier);
+    const where = this.buildLedgerFilters(query, refs, awardedSupplier);
 
     const [ledgerLines, [{ total }]] = await Promise.all([
       this.db
@@ -133,8 +134,8 @@ export class PurchaseLedgerService {
         )
         .where(where)
         .orderBy(desc(purchaseRequests.code), asc(items.code))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(purchaseRequestItems)
@@ -166,21 +167,21 @@ export class PurchaseLedgerService {
       plainToInstance(PurchaseLedgerItemResDto, ledgerLines, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. */
   async exportPurchaseLedgers(
-    reqDto: ExportPurchaseLedgerReqDto,
+    query: ExportPurchaseLedgerReq,
   ): Promise<StreamableFile> {
     const orderedAgg = orderedQuantitySubquery(this.db);
     const receivedAgg = receivedQuantitySubquery(this.db);
     const quotedAgg = quotedQuantitySubquery(this.db);
     const refs = this.buildQuantityRefs(orderedAgg, receivedAgg, quotedAgg);
-    const awardedSupplier = awardedSupplierSubquery(this.db, reqDto.supplierId);
+    const awardedSupplier = awardedSupplierSubquery(this.db, query.supplierId);
 
-    const where = this.buildLedgerFilters(reqDto, refs, awardedSupplier);
+    const where = this.buildLedgerFilters(query, refs, awardedSupplier);
 
     const ledgerLines = await this.db
       .select({
@@ -270,11 +271,11 @@ export class PurchaseLedgerService {
   /** Dùng chung cho danh sách và file Excel (gộp 2026-12-15, trước đó cố ý tách): hai nơi phải lọc
    * ra cùng một tập dòng. Query gọi hàm này phải join `items` và các subquery truyền vào. */
   private buildLedgerFilters(
-    reqDto: ExportPurchaseLedgerReqDto,
+    query: ExportPurchaseLedgerReq,
     refs: LedgerQuantityRefs,
     awardedSupplier: ReturnType<typeof awardedSupplierSubquery>,
   ): SQL | undefined {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     return and(
       eq(purchaseRequests.status, PurchaseRequestStatus.APPROVED),
@@ -286,38 +287,36 @@ export class PurchaseLedgerService {
             unaccentILike(items.name, keyword),
           )
         : undefined,
-      reqDto.purchaseRequestId
-        ? eq(purchaseRequests.id, reqDto.purchaseRequestId)
+      query.purchaseRequestId
+        ? eq(purchaseRequests.id, query.purchaseRequestId)
         : undefined,
-      reqDto.itemId ? eq(items.id, reqDto.itemId) : undefined,
-      reqDto.supplierId
+      query.itemId ? eq(items.id, query.itemId) : undefined,
+      query.supplierId
         ? isNotNull(awardedSupplier.purchaseRequestItemId)
         : undefined,
-      reqDto.requesterId
-        ? eq(purchaseRequests.createdBy, reqDto.requesterId)
+      query.requesterId
+        ? eq(purchaseRequests.createdBy, query.requesterId)
         : undefined,
-      reqDto.productionOrderId
-        ? eq(purchaseRequests.productionOrderId, reqDto.productionOrderId)
+      query.productionOrderId
+        ? eq(purchaseRequests.productionOrderId, query.productionOrderId)
         : undefined,
-      reqDto.status
-        ? this.buildStatusCondition(refs, reqDto.status)
-        : undefined,
-      reqDto.hasRemainingQuotation
+      query.status ? this.buildStatusCondition(refs, query.status) : undefined,
+      query.hasRemainingQuotation
         ? sql`${refs.quotedQuantity} < ${purchaseRequestItems.quantity}`
         : undefined,
-      reqDto.neededStartDate
-        ? gte(purchaseRequests.neededDate, reqDto.neededStartDate)
+      query.neededStartDate
+        ? gte(purchaseRequests.neededDate, query.neededStartDate)
         : undefined,
-      reqDto.neededEndDate
-        ? lte(purchaseRequests.neededDate, reqDto.neededEndDate)
+      query.neededEndDate
+        ? lte(purchaseRequests.neededDate, query.neededEndDate)
         : undefined,
-      reqDto.createdStartDate
-        ? gte(purchaseRequests.createdAt, startOfVnDay(reqDto.createdStartDate))
+      query.createdStartDate
+        ? gte(purchaseRequests.createdAt, startOfVnDay(query.createdStartDate))
         : undefined,
-      reqDto.createdEndDate
+      query.createdEndDate
         ? lt(
             purchaseRequests.createdAt,
-            exclusiveEndOfDay(reqDto.createdEndDate),
+            exclusiveEndOfDay(query.createdEndDate),
           )
         : undefined,
     );

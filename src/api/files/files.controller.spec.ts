@@ -1,15 +1,13 @@
 import type { StoredUpload } from '@nestjs/storage';
 import { GUARDS_METADATA } from '@nestjs/common/constants.js';
 import { Test } from '@nestjs/testing';
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
 import { vi, type Mock } from 'vitest';
 
 import { UploadType } from '../../database/schemas/index.js';
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
-import { DraftFilesReqDto } from './dto/draft-files.req.dto.js';
-import { UploadFileReqDto } from './dto/upload-file.req.dto.js';
+import { draftFilesReqSchema } from './schemas/draft-files.req.schema.js';
+import { uploadFileReqSchema } from './schemas/upload-file.req.schema.js';
 import { FilesController } from './files.controller.js';
 import { FilesService } from './files.service.js';
 import { UploadTicketGuard } from './upload-ticket.guard.js';
@@ -68,10 +66,10 @@ describe('FilesController', () => {
   });
 
   it('holds and releases drafts for the user id of the caller, not the credential id', async () => {
-    const reqDto = { fileIds: [fileId] };
+    const body = { fileIds: [fileId] };
 
-    await controller.holdDraftFiles(reqDto, caller);
-    await controller.releaseDraftFiles(reqDto, caller);
+    await controller.holdDraftFiles(body, caller);
+    await controller.releaseDraftFiles(body, caller);
 
     expect(filesService.holdDraftFiles).toHaveBeenCalledWith(
       [fileId],
@@ -135,52 +133,46 @@ describe('FilesController', () => {
 
   describe('request validation', () => {
     const validateDraftFiles = (body: unknown) =>
-      validate(plainToInstance(DraftFilesReqDto, body));
+      draftFilesReqSchema.safeParse(body).success;
 
     const uuidAt = (index: number) =>
       `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
-    it('accepts a list of file uuids', async () => {
-      expect(await validateDraftFiles({ fileIds: [fileId] })).toHaveLength(0);
+    it('accepts a list of file uuids', () => {
+      expect(validateDraftFiles({ fileIds: [fileId] })).toBe(true);
     });
 
-    it('accepts an empty list', async () => {
-      expect(await validateDraftFiles({ fileIds: [] })).toHaveLength(0);
+    it('accepts an empty list', () => {
+      expect(validateDraftFiles({ fileIds: [] })).toBe(true);
     });
 
-    it('accepts exactly 500 ids and rejects 501', async () => {
+    it('accepts exactly 500 ids and rejects 501', () => {
       const ids = (count: number) =>
         Array.from({ length: count }, (_, index) => uuidAt(index));
 
-      expect(await validateDraftFiles({ fileIds: ids(500) })).toHaveLength(0);
-      expect(await validateDraftFiles({ fileIds: ids(501) })).not.toHaveLength(
-        0,
-      );
+      expect(validateDraftFiles({ fileIds: ids(500) })).toBe(true);
+      expect(validateDraftFiles({ fileIds: ids(501) })).toBe(false);
     });
 
-    it('rejects a single uuid string instead of an array', async () => {
-      expect(await validateDraftFiles({ fileIds: fileId })).not.toHaveLength(0);
+    it('rejects a single uuid string instead of an array', () => {
+      expect(validateDraftFiles({ fileIds: fileId })).toBe(false);
     });
 
-    it('rejects an id that is not a uuid, such as a path', async () => {
-      expect(
-        await validateDraftFiles({ fileIds: ['../../etc/passwd'] }),
-      ).not.toHaveLength(0);
+    it('rejects an id that is not a uuid, such as a path', () => {
+      expect(validateDraftFiles({ fileIds: ['../../etc/passwd'] })).toBe(false);
     });
 
-    it('rejects a missing fileIds field', async () => {
-      expect(await validateDraftFiles({})).not.toHaveLength(0);
+    it('rejects a missing fileIds field', () => {
+      expect(validateDraftFiles({})).toBe(false);
     });
 
-    it('accepts a known upload type and rejects an unknown or missing one', async () => {
+    it('accepts a known upload type and rejects an unknown or missing one', () => {
       const validateUploadType = (body: unknown) =>
-        validate(plainToInstance(UploadFileReqDto, body));
+        uploadFileReqSchema.safeParse(body).success;
 
-      expect(
-        await validateUploadType({ type: UploadType.ITEM_DOCUMENT }),
-      ).toHaveLength(0);
-      expect(await validateUploadType({ type: 'EXE' })).not.toHaveLength(0);
-      expect(await validateUploadType({})).not.toHaveLength(0);
+      expect(validateUploadType({ type: UploadType.ITEM_DOCUMENT })).toBe(true);
+      expect(validateUploadType({ type: 'EXE' })).toBe(false);
+      expect(validateUploadType({})).toBe(false);
     });
   });
 });

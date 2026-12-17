@@ -22,7 +22,10 @@ import {
   ReceiptStockKind,
 } from '../../database/schemas/index.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { UpdateDocumentFilesReqDto } from '../files/dto/update-document-files.req.dto.js';
+import {
+  updateDocumentFilesReqSchema,
+  type UpdateDocumentFilesReq,
+} from '../files/schemas/update-document-files.req.schema.js';
 import { CreateFinishedGoodsReceiptReqDto } from './dto/create-finished-goods-receipt.req.dto.js';
 import { GetInventoryReceiptStatusStatsReqDto } from './dto/get-inventory-receipt-status-stats.req.dto.js';
 import { GetInventoryReceiptsReqDto } from './dto/get-inventory-receipts.req.dto.js';
@@ -156,11 +159,12 @@ export class FinishedGoodsReceiptsController {
   })
   updateFinishedGoodsReceiptFiles(
     @UUIDParam('receiptId') receiptId: string,
-    @Body() reqDto: UpdateDocumentFilesReqDto,
+    @Body({ schema: updateDocumentFilesReqSchema })
+    body: UpdateDocumentFilesReq,
   ): Promise<void> {
     return this.inventoryReceiptsService.updateInventoryReceiptFiles(
       receiptId,
-      reqDto,
+      body,
       ReceiptStockKind.FINISHED_GOODS,
     );
   }

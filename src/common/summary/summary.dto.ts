@@ -26,10 +26,10 @@ export function LimitField(
 }
 
 export function limitOf(
-  reqDto: { limit?: number },
+  query: { limit?: number },
   defaultLimit: number = SUMMARY_DEFAULT_LIMIT,
 ): number {
-  return reqDto.limit ?? defaultLimit;
+  return query.limit ?? defaultLimit;
 }
 
 export class DateRangeReqDto {

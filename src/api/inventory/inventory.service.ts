@@ -16,6 +16,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import type { Database } from '../../database/database.type.js';
 import {
   inventoryBalances,
@@ -24,8 +25,8 @@ import {
 } from '../../database/schemas/index.js';
 import { reservedQuantitySubquery } from '../inventory-requisitions/inventory-requisitions.query.js';
 import { outboundHeldQuantityByItemSubquery } from '../outbound-orders/outbound-orders.query.js';
-import { GetInventoryBalancesReqDto } from './dto/get-inventory-balances.req.dto.js';
-import { GetInventoryTransactionsReqDto } from './dto/get-inventory-transactions.req.dto.js';
+import type { GetInventoryBalancesReq } from './schemas/get-inventory-balances.req.schema.js';
+import type { GetInventoryTransactionsReq } from './schemas/get-inventory-transactions.req.schema.js';
 import { InventoryBalanceResDto } from './dto/inventory-balance.res.dto.js';
 import { InventoryTransactionResDto } from './dto/inventory-transaction.res.dto.js';
 import {
@@ -44,18 +45,18 @@ export class InventoryService {
    * (FG, giữ từ lúc tạo). Hai nguồn loại trừ nhau theo `items.type` nên cộng thẳng. Xem
    * `docs/CODEMAPS/inventory.md`. */
   async getInventoryBalances(
-    reqDto: GetInventoryBalancesReqDto,
+    query: GetInventoryBalancesReq,
   ): Promise<OffsetPaginatedDto<InventoryBalanceResDto>> {
     const requisitionHeld = reservedQuantitySubquery(this.db);
     const outboundHeld = outboundHeldQuantityByItemSubquery(this.db);
 
-    const where = reqDto.itemType
+    const where = query.itemType
       ? inArray(
           inventoryBalances.itemId,
           this.db
             .select({ id: items.id })
             .from(items)
-            .where(eq(items.type, reqDto.itemType)),
+            .where(eq(items.type, query.itemType)),
         )
       : undefined;
 
@@ -82,8 +83,8 @@ export class InventoryService {
         )
         .where(where)
         .orderBy(desc(inventoryBalances.updatedAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db.select({ total: count() }).from(inventoryBalances).where(where),
     ]);
 
@@ -91,38 +92,38 @@ export class InventoryService {
       plainToInstance(InventoryBalanceResDto, rows, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
   /** Sổ cái — đọc thẳng `inventory_transactions`, chỉ ghi được qua `InventoryPostingService`. */
   async getInventoryTransactions(
-    reqDto: GetInventoryTransactionsReqDto,
+    query: GetInventoryTransactionsReq,
   ): Promise<OffsetPaginatedDto<InventoryTransactionResDto>> {
     const filtersOf = (table: typeof inventoryTransactions) =>
       and(
-        reqDto.itemType
+        query.itemType
           ? inArray(
               table.itemId,
               this.db
                 .select({ id: items.id })
                 .from(items)
-                .where(eq(items.type, reqDto.itemType)),
+                .where(eq(items.type, query.itemType)),
             )
           : undefined,
-        reqDto.itemId ? eq(table.itemId, reqDto.itemId) : undefined,
-        reqDto.type ? eq(table.type, reqDto.type) : undefined,
-        reqDto.referenceType
-          ? eq(table.referenceType, reqDto.referenceType)
+        query.itemId ? eq(table.itemId, query.itemId) : undefined,
+        query.type ? eq(table.type, query.type) : undefined,
+        query.referenceType
+          ? eq(table.referenceType, query.referenceType)
           : undefined,
-        reqDto.startDate
-          ? gte(table.transactionDate, reqDto.startDate)
+        query.startDate
+          ? gte(table.transactionDate, query.startDate)
           : undefined,
         // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
-        reqDto.endDate
+        query.endDate
           ? lt(
               table.transactionDate,
-              new Date(reqDto.endDate.getTime() + 24 * 60 * 60 * 1000),
+              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
             )
           : undefined,
       );
@@ -130,8 +131,8 @@ export class InventoryService {
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryTransactions.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { transactionDate: 'desc', createdAt: 'desc' },
         with: { item: true, creatorBy: true },
       }),
@@ -145,7 +146,7 @@ export class InventoryService {
       plainToInstance(InventoryTransactionResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
