@@ -1,0 +1,546 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9d4d7a92-9a1a-4310-8e2a-8ab4f2fb21af",
+  "prevIds": [
+    "602acfee-b0aa-43fb-a4c5-41db40849807"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_order_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_order_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_job_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "completed_at"
+      ],
+      "writes": [
+        "s|col|public.orders.completed_at",
+        "n|col|public.orders.completed_at",
+        "e|col|public.orders.completed_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "completed_by"
+      ],
+      "writes": [
+        "s|col|public.orders.completed_by",
+        "n|col|public.orders.completed_by",
+        "e|col|public.orders.completed_by"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "completion_reason"
+      ],
+      "writes": [
+        "s|col|public.orders.completion_reason",
+        "n|col|public.orders.completion_reason",
+        "e|col|public.orders.completion_reason"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "manual_closed_at"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.manual_closed_at",
+        "n|col|public.production_job_operations.manual_closed_at",
+        "e|col|public.production_job_operations.manual_closed_at"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "manual_closed_by"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.manual_closed_by",
+        "n|col|public.production_job_operations.manual_closed_by",
+        "e|col|public.production_job_operations.manual_closed_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "manual_close_reason"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.manual_close_reason",
+        "n|col|public.production_job_operations.manual_close_reason",
+        "e|col|public.production_job_operations.manual_close_reason"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "allowed_ng_percent"
+      ],
+      "writes": [
+        "s|col|public.production_orders.allowed_ng_percent",
+        "n|col|public.production_orders.allowed_ng_percent",
+        "e|col|public.production_orders.allowed_ng_percent"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "allowed_ng_quantity"
+      ],
+      "writes": [
+        "s|col|public.production_orders.allowed_ng_quantity",
+        "n|col|public.production_orders.allowed_ng_quantity",
+        "e|col|public.production_orders.allowed_ng_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_completed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_completed_by",
+        "n|idx|public.idx_orders_completed_by",
+        "e|idx|public.idx_orders_completed_by",
+        "n|rel|public.idx_orders_completed_by"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.completed_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_operations",
+        "idx_production_job_operations_manual_closed_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_operations_manual_closed_by",
+        "n|idx|public.idx_production_job_operations_manual_closed_by",
+        "e|idx|public.idx_production_job_operations_manual_closed_by",
+        "n|rel|public.idx_production_job_operations_manual_closed_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.manual_closed_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_completed_by_users_id_fkey",
+        "n|fk|public.orders.orders_completed_by_users_id_fkey",
+        "e|fk|public.orders.orders_completed_by_users_id_fkey",
+        "n|con|public.orders.orders_completed_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.orders.completed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operations"
+      ],
+      "writes": [
+        "s|fk|public.production_job_operations.production_job_operations_manual_closed_by_users_id_fkey",
+        "n|fk|public.production_job_operations.production_job_operations_manual_closed_by_users_id_fkey",
+        "e|fk|public.production_job_operations.production_job_operations_manual_closed_by_users_id_fkey",
+        "n|con|public.production_job_operations.production_job_operations_manual_closed_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_job_operations.manual_closed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_orders"
+      ],
+      "writes": [
+        "s|ck|public.production_orders.chk_production_orders_allowed_ng",
+        "n|ck|public.production_orders.chk_production_orders_allowed_ng",
+        "e|ck|public.production_orders.chk_production_orders_allowed_ng",
+        "n|con|public.production_orders.chk_production_orders_allowed_ng"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.allowed_ng_percent",
+        "n|col|public.production_orders.allowed_ng_quantity"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "completed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "completed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "completion_reason",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "manual_closed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "manual_closed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "manual_close_reason",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "allowed_ng_percent",
+        "type": "numeric(7,4)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "allowed_ng_quantity",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "idx_orders_completed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "completed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "idx_production_job_operations_manual_closed_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "manual_closed_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_completed_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "completed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "production_job_operations_manual_closed_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "manual_closed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_orders",
+        "name": "chk_production_orders_allowed_ng",
+        "value": "(allowed_ng_percent IS NULL OR allowed_ng_quantity IS NULL)\n          AND (allowed_ng_percent IS NULL OR (allowed_ng_percent >= 0 AND allowed_ng_percent <= 100))\n          AND (allowed_ng_quantity IS NULL OR allowed_ng_quantity >= 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_order_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "QUANTITY_UPDATED",
+          "APPROVED",
+          "NOTE_UPDATED",
+          "SIGNED_FILE_UPDATED",
+          "COMPLETED",
+          "NG_ALLOWANCE_UPDATED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "STARTED",
+          "WAITING_QC",
+          "WAITING_DELIVERY",
+          "COMPLETED",
+          "ITEMS_EDITED",
+          "OPERATION_CLOSED",
+          "OPERATION_REOPENED"
+        ]
+      }
+    }
+  ]
+}

@@ -38,6 +38,7 @@ const finalOperation = (overrides: Record<string, unknown> = {}) => ({
   jobStatus: ProductionJobStatus.IN_PROGRESS,
   operationId,
   completedQuantity: 100,
+  manualClosedAt: null,
   bomItemId,
   itemId,
   plannedQuantity: 100,

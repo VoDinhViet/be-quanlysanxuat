@@ -4,12 +4,16 @@ import { vi, type Mock } from 'vitest';
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
 import { ProductionExecutionController } from './production-execution.controller.js';
+import { ProductionExecutionCloseService } from './production-execution.close.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
 // `ProductionExecutionService` kéo theo `ProductionJobsService`, `PdfRendererService` và puppeteer
 // (chỉ có bản ESM).
 vi.mock('./production-execution.service.js', () => ({
   ProductionExecutionService: class {},
+}));
+vi.mock('./production-execution.close.service.js', () => ({
+  ProductionExecutionCloseService: class {},
 }));
 
 describe('ProductionExecutionController', () => {
@@ -36,6 +40,7 @@ describe('ProductionExecutionController', () => {
           provide: ProductionExecutionService,
           useValue: productionExecutionService,
         },
+        { provide: ProductionExecutionCloseService, useValue: {} },
       ],
     }).compile();
     controller = moduleRef.get(ProductionExecutionController);

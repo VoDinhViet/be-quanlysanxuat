@@ -90,6 +90,7 @@ describe('ProductionJobsService operations', () => {
     query: {
       productionJobs: { findFirst: Mock };
       productionJobOperations: { findMany: Mock };
+      productionOrders: { findFirst: Mock };
     };
   };
   let setValues: Mock;
@@ -127,6 +128,7 @@ describe('ProductionJobsService operations', () => {
       query: {
         productionJobs: { findFirst: vi.fn() },
         productionJobOperations: { findMany: vi.fn() },
+        productionOrders: { findFirst: vi.fn() },
       },
     };
 

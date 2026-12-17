@@ -140,6 +140,8 @@ export class ProductionJobsSummaryService {
     const conditions: SQL[] = [
       sql`${productionJobOperations.dueDate} < ${TODAY}`,
       lt(productionJobOperations.completedQuantity, productionJobs.quantity),
+      // Công đoạn đã đóng tay không còn trễ dù SL đạt chưa đủ.
+      isNull(productionJobOperations.manualClosedAt),
       ne(productionJobs.status, ProductionJobStatus.COMPLETED),
       isNull(orders.deletedAt),
       notInArray(orders.status, INACTIVE_ORDER_STATUSES),

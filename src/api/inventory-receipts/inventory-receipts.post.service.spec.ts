@@ -60,6 +60,10 @@ vi.mock('../iqc/iqc.query.js', () => ({
   areReceiptIqcInspectionsCompleted: vi.fn(),
 }));
 vi.mock('../iqc/iqc.write.js', () => ({ cancelReceiptInspections: vi.fn() }));
+vi.mock('../oqc/oqc.query.js', async () => ({
+  ...(await vi.importActual<object>('../oqc/oqc.query.js')),
+  getJobFinalOperation: vi.fn(),
+}));
 vi.mock('../ncrs/ncrs.query.js', () => ({
   getReceiptShortageQtyByJobId: vi.fn(),
   getNcrTransferredQtyByJobId: vi.fn(),

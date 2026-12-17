@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { operationTypeEnum, operations } from '../core/operations.js';
+import { users } from '../identity-access/users.js';
 import { productionJobBomItems } from './production-job-bom-items.js';
 import { productionJobs } from './production-jobs.js';
 
@@ -33,6 +34,9 @@ import { productionJobs } from './production-jobs.js';
  *   (`ProductionExecutionService`, cộng dồn và ghi thêm một dòng `production_job_operation_reports`;
  *   chỉ khi Job `IN_PROGRESS`, `E087`). Công đoạn `OUTSOURCE` bị chặn ở đó (`E260`), tự ghi qua
  *   `recomputeOutsourcedOperationProgress` khi OS-IN post/cancel.
+ * - Đóng tay (`manualClosedAt`) đặt `completedDate` mà SL đạt vẫn < kế hoạch; sau đó chặn báo cáo
+ *   thêm (`E364`) và `recomputeOutsourcedOperationProgress` không xoá `completedDate`. Mở lại để
+ *   báo thêm.
  * - `dueDate` là cột kế hoạch điều độ, sửa qua `PATCH .../due-date` và `PATCH .../operations/plan`
  *   (`ProductionJobsService`): ghi đè thẳng, chỉ khi Job `IN_PROGRESS` (`E087`), không phân biệt
  *   `OUTSOURCE` vì không phải số liệu OS-IN tự ghi.
@@ -76,6 +80,13 @@ export const productionJobOperations = pgTable(
     completedDate: date('completed_date', { mode: 'date' }),
     // Thời điểm server ghi lần báo cáo/cập nhật tiến độ gần nhất; null = chưa từng cập nhật.
     lastReportedAt: timestamp('last_reported_at'),
+    // Đóng tay khi SL đạt chưa đủ kế hoạch (`ProductionExecutionCloseService`): ghi kèm
+    // `completedDate`. Cả ba cột null = công đoạn không đóng tay (xong do đủ SL, hoặc chưa xong).
+    manualClosedAt: timestamp('manual_closed_at'),
+    manualClosedBy: uuid('manual_closed_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    manualCloseReason: varchar('manual_close_reason', { length: 500 }),
     dueDate: date('due_date', { mode: 'date' }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
@@ -92,6 +103,9 @@ export const productionJobOperations = pgTable(
     ),
     index('idx_production_job_operations_operation_id').on(table.operationId),
     index('idx_production_job_operations_successor_id').on(table.successorId),
+    index('idx_production_job_operations_manual_closed_by').on(
+      table.manualClosedBy,
+    ),
     check(
       'chk_production_job_operations_completed_quantity_non_negative',
       sql`completed_quantity >= 0`,

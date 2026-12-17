@@ -51,7 +51,9 @@ describe('recomputeOutsourcedOperationProgress', () => {
         );
     }
     if (pendingFinalAssemblyCount !== undefined) {
-      tx.select.mockReturnValueOnce(chainable([{ pendingFinalAssemblyCount }]));
+      tx.select.mockReturnValueOnce(
+        chainable([{ total: pendingFinalAssemblyCount }]),
+      );
     }
   };
   const progressWritten = () =>

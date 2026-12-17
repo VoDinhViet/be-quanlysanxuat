@@ -50,6 +50,7 @@ import { GetProductionOrdersReqDto } from './dto/get-production-orders.req.dto.j
 import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.dto.js';
 import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
 import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
+import { UpdateProductionOrderNgAllowanceReqDto } from './dto/update-production-order-ng-allowance.req.dto.js';
 import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto.js';
 import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto.js';
 import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto.js';
@@ -680,6 +681,45 @@ export class ProductionOrdersService {
     });
   }
 
+  async updateProductionOrderNgAllowance(
+    productionOrdersId: string,
+    reqDto: UpdateProductionOrderNgAllowanceReqDto,
+    userId: string,
+  ): Promise<void> {
+    if (reqDto.percent !== null && reqDto.quantity !== null) {
+      throw new AppException(ErrorCode.E369, HttpStatus.BAD_REQUEST);
+    }
+
+    const productionOrder = await this.db.query.productionOrders.findFirst({
+      columns: { id: true, status: true },
+      where: { id: productionOrdersId },
+    });
+    if (!productionOrder) {
+      throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);
+    }
+    if (productionOrder.status === ProductionOrderStatus.COMPLETED) {
+      throw new AppException(ErrorCode.E370, HttpStatus.CONFLICT);
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(productionOrders)
+        .set({
+          allowedNgPercent: reqDto.percent,
+          allowedNgQuantity: reqDto.quantity,
+        })
+        .where(eq(productionOrders.id, productionOrdersId));
+
+      await this.logAction(
+        tx,
+        productionOrdersId,
+        ProductionOrderLogAction.NG_ALLOWANCE_UPDATED,
+        describeNgAllowance(reqDto),
+        userId,
+      );
+    });
+  }
+
   /** Khoá dòng LSX (`FOR UPDATE`) và đòi còn `PENDING`; trạng thái khác thì ném `notPendingError`. */
   private async lockPendingProductionOrder(
     tx: DbTransaction,
@@ -717,4 +757,18 @@ export class ProductionOrdersService {
       performedBy: userId,
     });
   }
+}
+
+function describeNgAllowance({
+  percent,
+  quantity,
+}: UpdateProductionOrderNgAllowanceReqDto): string {
+  if (percent !== null) {
+    return `Đặt mức NG cho phép ${percent}% SL kế hoạch mỗi công đoạn`;
+  }
+  if (quantity !== null) {
+    return `Đặt mức NG cho phép ${quantity} SL mỗi công đoạn`;
+  }
+
+  return 'Bỏ mức NG cho phép';
 }

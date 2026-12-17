@@ -56,7 +56,7 @@ function buildTx(selectResults: unknown[]) {
 describe('production-jobs.query', () => {
   describe('closeJobIfFinalAssemblyDone', () => {
     it('does nothing while an FG operation is still open', async () => {
-      const { tx, txMock } = buildTx([[{ pendingFinalAssemblyCount: 2 }]]);
+      const { tx, txMock } = buildTx([[{ total: 2 }]]);
 
       await closeJobIfFinalAssemblyDone(tx, jobId);
 
@@ -66,7 +66,7 @@ describe('production-jobs.query', () => {
 
     it('moves the job to WAITING_QC and logs it without an actor once every FG operation is done', async () => {
       const { tx, inserts, updates } = buildTx([
-        [{ pendingFinalAssemblyCount: 0 }],
+        [{ total: 0 }],
         [{ id: jobId }],
       ]);
 
@@ -93,10 +93,7 @@ describe('production-jobs.query', () => {
     });
 
     it('writes no log when the conditional update matches no job (not IN_PROGRESS any more)', async () => {
-      const { tx, txMock, updates } = buildTx([
-        [{ pendingFinalAssemblyCount: 0 }],
-        [],
-      ]);
+      const { tx, txMock, updates } = buildTx([[{ total: 0 }], []]);
 
       await closeJobIfFinalAssemblyDone(tx, jobId);
 
@@ -241,7 +238,7 @@ describe('production-jobs.query', () => {
           0,
         ),
         undefined,
-        [{ pendingFinalAssemblyCount: 0 }],
+        [{ total: 0 }],
         [{ id: jobId }],
       ]);
 
@@ -265,7 +262,7 @@ describe('production-jobs.query', () => {
           0,
         ),
         undefined,
-        [{ pendingFinalAssemblyCount: 1 }],
+        [{ total: 1 }],
       ]);
 
       await recomputeOutsourcedOperationProgress(tx, operationId);

@@ -9,6 +9,7 @@ import {
   ClassFieldOptional,
   DateFieldOptional,
   EnumField,
+  NumberFieldOptional,
   StringFieldOptional,
   UUIDField,
   UUIDFieldOptional,
@@ -78,6 +79,22 @@ export class ProductionOrderDetailResDto {
       'Ghi chú của chính LSX — khác `order.note` (ghi chú đơn hàng gốc)',
   })
   productionOrderNote!: string | null;
+
+  @Expose()
+  @NumberFieldOptional({
+    nullable: true,
+    description:
+      'Mức NG cho phép theo % SL kế hoạch của từng công đoạn — null = không đặt theo %',
+  })
+  allowedNgPercent!: number | null;
+
+  @Expose()
+  @NumberFieldOptional({
+    nullable: true,
+    description:
+      'Mức NG cho phép theo SL cố định cho mỗi công đoạn — null = không đặt theo SL',
+  })
+  allowedNgQuantity!: number | null;
 
   @Expose()
   @ClassField(() => ProductionOrderItemResDto, { each: true })

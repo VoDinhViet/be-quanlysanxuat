@@ -787,6 +787,20 @@ export enum ErrorCode {
   E362 = 'purchase_request.error.in_open_documents',
   // `unarchive` một đề xuất chưa lưu trữ.
   E363 = 'purchase_request.error.not_archived',
+  // Báo cáo sản lượng vào công đoạn đã đóng tay: mở lại công đoạn trước khi báo thêm.
+  E364 = 'production_execution.error.operation_closed_manually',
+  // Đóng tay công đoạn đã có ngày hoàn thành (đủ SL hoặc đã đóng tay).
+  E365 = 'production_execution.error.operation_already_completed',
+  // Mở lại công đoạn chưa đóng tay.
+  E366 = 'production_execution.error.operation_not_closed_manually',
+  // Mở lại công đoạn mà công đoạn sau đã có báo cáo kể từ lúc đóng tay.
+  E367 = 'production_execution.error.successor_already_reported',
+  // Hoàn thành đơn tay khi đơn không ở trạng thái Đang thực hiện.
+  E368 = 'order.error.complete_status_invalid',
+  // Mức NG cho phép của LSX: nhập cả % lẫn SL, hoặc giá trị âm / % ngoài 0–100.
+  E369 = 'production_order.error.invalid_ng_allowance',
+  // Sửa mức NG cho phép của LSX đã Hoàn thành.
+  E370 = 'production_order.error.completed',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

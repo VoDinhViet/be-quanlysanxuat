@@ -94,6 +94,7 @@ describe('outbound-orders.query', () => {
       expect(tx.update).toHaveBeenCalledWith(orders);
       expect(updatedValues).toHaveBeenCalledWith({
         status: OrderStatus.COMPLETED,
+        completedAt: expect.any(Date),
       });
     });
 

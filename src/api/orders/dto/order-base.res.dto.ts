@@ -86,6 +86,21 @@ export class OrderBaseResDto {
   rejectionReason!: string | null;
 
   @Expose()
+  @DateFieldOptional({
+    nullable: true,
+    description: 'Thời điểm đơn sang Hoàn thành (giao đủ hoặc bấm tay)',
+  })
+  completedAt!: Date | null;
+
+  @Expose()
+  @StringFieldOptional({
+    nullable: true,
+    description:
+      'Lý do Hoàn thành đơn bằng tay — null khi đơn hoàn thành do giao đủ',
+  })
+  completionReason!: string | null;
+
+  @Expose()
   @NumberField({ description: 'Tổng tiền hàng — server-computed' })
   subtotal!: number;
 

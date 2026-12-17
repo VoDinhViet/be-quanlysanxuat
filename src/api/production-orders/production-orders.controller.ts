@@ -27,6 +27,7 @@ import { ProductionOrderDetailResDto } from './dto/production-order-detail.res.d
 import { ProductionOrderLogResDto } from './dto/production-order-log.res.dto.js';
 import { ProductionOrderStatusStatResDto } from './dto/production-order-status-stat.res.dto.js';
 import { ProductionOrderResDto } from './dto/production-order.res.dto.js';
+import { UpdateProductionOrderNgAllowanceReqDto } from './dto/update-production-order-ng-allowance.req.dto.js';
 import { UpdateProductionOrderNoteReqDto } from './dto/update-production-order-note.req.dto.js';
 import { UpdateProductionOrderSignedFileReqDto } from './dto/update-production-order-signed-file.req.dto.js';
 import { UpdateProductionOrderReqDto } from './dto/update-production-order.req.dto.js';
@@ -144,6 +145,25 @@ export class ProductionOrdersController {
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.productionOrdersService.updateProductionOrderNote(
+      productionOrdersId,
+      reqDto,
+      payload.userId,
+    );
+  }
+
+  @Patch(':productionOrdersId/ng-allowance')
+  @Permissions('production:update')
+  @ApiAuth({
+    summary:
+      'Đặt mức NG cho phép của LSX (% hoặc SL, áp từng công đoạn của mỗi JOB) — sửa được khi LSX chưa Hoàn thành; vượt mức chỉ cảnh báo',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  updateProductionOrderNgAllowance(
+    @UUIDParam('productionOrdersId') productionOrdersId: string,
+    @Body() reqDto: UpdateProductionOrderNgAllowanceReqDto,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.productionOrdersService.updateProductionOrderNgAllowance(
       productionOrdersId,
       reqDto,
       payload.userId,

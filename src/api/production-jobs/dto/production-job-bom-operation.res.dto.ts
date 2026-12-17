@@ -4,14 +4,17 @@ import {
   OperationType,
   ProductionJobBomItemType,
 } from '../../../database/schemas/index.js';
+import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
 import { FileField } from '../../files/dto/file.field.js';
 import { FileResDto } from '../../files/dto/file.res.dto.js';
 import {
   BooleanField,
   ClassField,
+  ClassFieldOptional,
   DateFieldOptional,
   EnumField,
   NumberField,
+  NumberFieldOptional,
   StringField,
   StringFieldOptional,
   UUIDField,
@@ -100,6 +103,43 @@ export class ProductionJobBomOperationResDto {
       'Ngày hoàn thành — server tự set khi SL hoàn thành chạm đủ SL kế hoạch của node cha',
   })
   completedDate!: Date | null;
+
+  @Expose()
+  @DateFieldOptional({
+    nullable: true,
+    description:
+      'Thời điểm đóng tay công đoạn khi SL đạt chưa đủ kế hoạch — null = không đóng tay',
+  })
+  manualClosedAt!: Date | null;
+
+  @Expose()
+  @ClassFieldOptional(() => UserRefResDto, {
+    nullable: true,
+    description: 'Người đóng tay công đoạn',
+  })
+  manualClosedBy!: UserRefResDto | null;
+
+  @Expose()
+  @StringFieldOptional({
+    nullable: true,
+    description: 'Lý do đóng tay công đoạn',
+  })
+  manualCloseReason!: string | null;
+
+  @Expose()
+  @NumberFieldOptional({
+    nullable: true,
+    description:
+      'SL NG tối đa cho phép của công đoạn theo mức NG của LSX (% × SL kế hoạch hoặc SL cố định) — null = LSX chưa đặt mức',
+  })
+  allowedRejectedQuantity!: number | null;
+
+  @Expose()
+  @BooleanField({
+    description:
+      'SL NG đã vượt mức cho phép — chỉ cảnh báo, không chặn báo cáo',
+  })
+  isRejectedOverAllowance!: boolean;
 
   @Expose()
   @DateFieldOptional({

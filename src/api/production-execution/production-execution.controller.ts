@@ -8,6 +8,7 @@ import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto.js';
+import { CloseJobOperationReqDto } from './dto/close-job-operation.req.dto.js';
 import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto.js';
 import { GetJobOperationReportsReqDto } from './dto/get-job-operation-reports.req.dto.js';
 import { GetProductionExecutionJobReqDto } from './dto/get-production-execution-job.req.dto.js';
@@ -17,6 +18,7 @@ import { PageProductionExecutionJobResDto } from './dto/page-production-executio
 import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto.js';
 import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
 import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto.js';
+import { ProductionExecutionCloseService } from './production-execution.close.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
 @ApiTags('Production Execution')
@@ -24,6 +26,7 @@ import { ProductionExecutionService } from './production-execution.service.js';
 export class ProductionExecutionController {
   constructor(
     private readonly productionExecutionService: ProductionExecutionService,
+    private readonly productionExecutionCloseService: ProductionExecutionCloseService,
   ) {}
 
   @Get('operations')
@@ -130,6 +133,42 @@ export class ProductionExecutionController {
     return this.productionExecutionService.createJobOperationReport(
       jobOperationId,
       reqDto,
+      payload,
+    );
+  }
+
+  @Post('operations/:jobOperationId/close')
+  @Permissions('production-execution:close')
+  @ApiAuth({
+    summary:
+      'Đóng công đoạn bằng tay khi SL đạt chưa đủ kế hoạch (bắt buộc lý do, ghi log JOB)',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  closeJobOperation(
+    @UUIDParam('jobOperationId') jobOperationId: string,
+    @Body() reqDto: CloseJobOperationReqDto,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.productionExecutionCloseService.closeOperation(
+      jobOperationId,
+      reqDto,
+      payload,
+    );
+  }
+
+  @Post('operations/:jobOperationId/reopen')
+  @Permissions('production-execution:close')
+  @ApiAuth({
+    summary:
+      'Mở lại công đoạn đã đóng tay (chỉ khi công đoạn sau chưa báo cáo kể từ lúc đóng)',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  reopenJobOperation(
+    @UUIDParam('jobOperationId') jobOperationId: string,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.productionExecutionCloseService.reopenOperation(
+      jobOperationId,
       payload,
     );
   }

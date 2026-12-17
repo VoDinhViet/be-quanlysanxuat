@@ -1,5 +1,6 @@
-import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { vnToday } from '../../common/utils/time.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -20,16 +21,16 @@ import {
 } from '../../database/schemas/index.js';
 
 /**
- * Đẩy Job `IN_PROGRESS → WAITING_QC` khi không còn công đoạn nào của node FG dở. Dùng chung cho
- * `ProductionExecutionService.createJobOperationReport` và `recomputeOutsourcedOperationProgress`
- * (công đoạn FG gia công ngoài hoàn tất qua OS-IN).
+ * Đếm công đoạn chưa có `completedDate` của Job: node FG (`isFinalAssembly`) hoặc mọi node còn lại.
+ * Công đoạn đóng tay đã có `completedDate` nên không bị đếm.
  */
-export async function closeJobIfFinalAssemblyDone(
-  tx: DbTransaction,
+export async function countPendingOperations(
+  executor: Database | DbTransaction,
   productionJobId: string,
-): Promise<void> {
-  const [{ pendingFinalAssemblyCount }] = await tx
-    .select({ pendingFinalAssemblyCount: count() })
+  isFinalAssembly: boolean,
+): Promise<number> {
+  const [{ total }] = await executor
+    .select({ total: count() })
     .from(productionJobOperations)
     .innerJoin(
       productionJobBomItems,
@@ -41,10 +42,30 @@ export async function closeJobIfFinalAssemblyDone(
     .where(
       and(
         eq(productionJobOperations.productionJobId, productionJobId),
-        eq(productionJobBomItems.itemType, ProductionJobBomItemType.FG),
+        isFinalAssembly
+          ? eq(productionJobBomItems.itemType, ProductionJobBomItemType.FG)
+          : ne(productionJobBomItems.itemType, ProductionJobBomItemType.FG),
         isNull(productionJobOperations.completedDate),
       ),
     );
+
+  return total;
+}
+
+/**
+ * Đẩy Job `IN_PROGRESS → WAITING_QC` khi không còn công đoạn nào của node FG dở. Dùng chung cho
+ * `ProductionExecutionService.createJobOperationReport` và `recomputeOutsourcedOperationProgress`
+ * (công đoạn FG gia công ngoài hoàn tất qua OS-IN).
+ */
+export async function closeJobIfFinalAssemblyDone(
+  tx: DbTransaction,
+  productionJobId: string,
+): Promise<void> {
+  const pendingFinalAssemblyCount = await countPendingOperations(
+    tx,
+    productionJobId,
+    true,
+  );
 
   if (pendingFinalAssemblyCount === 0) {
     const [closedJob] = await tx
@@ -111,6 +132,7 @@ export async function recomputeOutsourcedOperationProgress(
     .select({
       type: productionJobOperations.type,
       productionJobId: productionJobOperations.productionJobId,
+      manualClosedAt: productionJobOperations.manualClosedAt,
       itemType: productionJobBomItems.itemType,
       plannedQuantity: productionJobBomItems.plannedQuantity,
     })
@@ -205,7 +227,12 @@ export async function recomputeOutsourcedOperationProgress(
     .update(productionJobOperations)
     .set({
       completedQuantity: receivedQuantity,
-      completedDate: isCompleted ? vnToday() : null,
+      // Công đoạn đóng tay giữ nguyên ngày hoàn thành dù SL nhận về chưa đủ kế hoạch.
+      completedDate: operation.manualClosedAt
+        ? undefined
+        : isCompleted
+          ? vnToday()
+          : null,
       lastReportedAt: new Date(),
     })
     .where(eq(productionJobOperations.id, productionJobOperationId));
@@ -213,4 +240,25 @@ export async function recomputeOutsourcedOperationProgress(
   if (isCompleted && operation.itemType === ProductionJobBomItemType.FG) {
     await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
   }
+}
+
+/** Mức NG cho phép đặt ở LSX: tối đa một trong hai có giá trị. */
+export interface NgAllowance {
+  allowedNgPercent: number | null;
+  allowedNgQuantity: number | null;
+}
+
+/**
+ * SL NG tối đa cho phép của một công đoạn: `%` tính trên SL kế hoạch của công đoạn đó, `SL` là số
+ * cố định cho mỗi công đoạn. `null` khi LSX chưa đặt mức nào.
+ */
+export function getAllowedRejectedQuantity(
+  allowance: NgAllowance | undefined,
+  plannedQuantity: number,
+): number | null {
+  if (allowance?.allowedNgPercent != null) {
+    return roundDecimal((plannedQuantity * allowance.allowedNgPercent) / 100);
+  }
+
+  return allowance?.allowedNgQuantity ?? null;
 }

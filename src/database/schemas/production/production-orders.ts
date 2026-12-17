@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  numeric,
   pgEnum,
   pgTable,
   timestamp,
@@ -97,6 +98,18 @@ export const productionOrders = pgTable(
     }),
     // Ghi chú của chính LSX — khác `orders.note` (ghi chú đơn hàng gốc), hai cột độc lập.
     note: varchar('note', { length: 1000 }),
+    // Mức NG cho phép của từng công đoạn trong mọi Job của LSX: % SL kế hoạch công đoạn hoặc SL cố
+    // định; chỉ một trong hai. Vượt mức chỉ cảnh báo, không chặn báo cáo.
+    allowedNgPercent: numeric('allowed_ng_percent', {
+      precision: 7,
+      scale: 4,
+      mode: 'number',
+    }),
+    allowedNgQuantity: numeric('allowed_ng_quantity', {
+      precision: 18,
+      scale: 4,
+      mode: 'number',
+    }),
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -117,6 +130,12 @@ export const productionOrders = pgTable(
     uniqueIndex('uq_production_orders_ncr_action')
       .on(table.ncrId, table.ncrAction)
       .where(sql`ncr_id IS NOT NULL`),
+    check(
+      'chk_production_orders_allowed_ng',
+      sql`(allowed_ng_percent IS NULL OR allowed_ng_quantity IS NULL)
+          AND (allowed_ng_percent IS NULL OR (allowed_ng_percent >= 0 AND allowed_ng_percent <= 100))
+          AND (allowed_ng_quantity IS NULL OR allowed_ng_quantity >= 0)`,
+    ),
     check(
       'chk_production_orders_source_ncr',
       sql`(source_type = 'NCR') = (ncr_id IS NOT NULL AND ncr_action IS NOT NULL)`,

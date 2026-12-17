@@ -21,7 +21,7 @@ import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-p
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { groupBy } from '../../common/utils/array.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
-import { formatDecimal } from '../../common/utils/decimal.js';
+import { formatDecimal, roundDecimal } from '../../common/utils/decimal.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -47,6 +47,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { getOqcRequestableQuantity } from '../oqc/oqc.query.js';
+import { getAllowedRejectedQuantity } from './production-jobs.query.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
@@ -459,7 +460,7 @@ export class ProductionJobsService {
   ): Promise<ProductionJobBomItemResDto[]> {
     const job = await this.ensureJobExists(jobId);
 
-    const [bomItems, jobOperations] = await Promise.all([
+    const [bomItems, jobOperations, ngAllowance] = await Promise.all([
       this.db
         .select({
           ...getTableColumns(productionJobBomItems),
@@ -480,7 +481,13 @@ export class ProductionJobsService {
           asc(productionJobOperations.sortOrder),
           asc(productionJobOperations.createdAt),
         ),
+      this.db.query.productionOrders.findFirst({
+        columns: { allowedNgPercent: true, allowedNgQuantity: true },
+        where: { id: job.productionOrderId },
+      }),
     ]);
+
+    const manualClosers = await this.getManualClosers(jobOperations);
 
     const operationsByBomItemId = groupBy(
       jobOperations,
@@ -509,9 +516,13 @@ export class ProductionJobsService {
     };
 
     const groups = bomItems
-      .map((bomItem) => ({
-        ...bomItem,
-        operations: (operationsByBomItemId.get(bomItem.id) ?? [])
+      .map((bomItem) => {
+        const allowedRejectedQuantity = getAllowedRejectedQuantity(
+          ngAllowance,
+          bomItem.plannedQuantity,
+        );
+
+        const operations = (operationsByBomItemId.get(bomItem.id) ?? [])
           .filter(
             (operation) =>
               !operationId || operation.operationId === operationId,
@@ -519,17 +530,50 @@ export class ProductionJobsService {
           .map((operation) => ({
             ...operation,
             plannedQuantity: bomItem.plannedQuantity,
+            manualClosedBy:
+              manualClosers.get(operation.manualClosedBy ?? '') ?? null,
+            allowedRejectedQuantity,
+            isRejectedOverAllowance:
+              allowedRejectedQuantity !== null &&
+              roundDecimal(operation.rejectedQuantity) >
+                allowedRejectedQuantity,
             nextOperationName: operation.successorId
               ? (jobOperationNameById.get(operation.successorId) ?? null)
               : null,
             isReady: isReady(operation),
-          })),
-      }))
+          }));
+
+        return { ...bomItem, operations };
+      })
       .filter((bomItem) => bomItem.operations.length > 0);
 
     return plainToInstance(ProductionJobBomItemResDto, groups, {
       excludeExtraneousValues: true,
     });
+  }
+
+  /** Người đóng tay các công đoạn, tra một lần theo id để gắn vào DTO. */
+  private async getManualClosers(
+    jobOperations: { manualClosedBy: string | null }[],
+  ) {
+    const userIds = [
+      ...new Set(
+        jobOperations.flatMap((operation) =>
+          operation.manualClosedBy ? [operation.manualClosedBy] : [],
+        ),
+      ),
+    ];
+
+    if (userIds.length === 0) {
+      return new Map<string, { id: string; code: string; fullName: string }>();
+    }
+
+    const closers = await this.db.query.users.findMany({
+      columns: { id: true, code: true, fullName: true },
+      where: { id: { in: userIds } },
+    });
+
+    return new Map(closers.map((closer) => [closer.id, closer]));
   }
 
   async createProductionJobNote(

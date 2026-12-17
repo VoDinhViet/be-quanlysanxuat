@@ -69,6 +69,7 @@ export const PERMISSION_CODES = [
   'production-execution:read',
   'production-execution:report',
   'production-execution:read-all',
+  'production-execution:close',
   'purchase-requests:read',
   'purchase-requests:create',
   'purchase-requests:update',
@@ -182,6 +183,7 @@ export const PERMISSION_LABELS: Record<PermissionCode, string> = {
   'production:approve': 'Duyệt lệnh sản xuất',
   'production-execution:read': 'Xem màn Thực hiện sản xuất',
   'production-execution:report': 'Báo cáo sản lượng (Thực hiện sản xuất)',
+  'production-execution:close': 'Đóng / mở lại công đoạn bằng tay',
   'production-execution:read-all':
     'Xem mọi công đoạn (không giới hạn theo phân công)',
   'purchase-requests:read': 'Xem đề xuất mua hàng',
@@ -226,6 +228,8 @@ export const PERMISSION_ITEM_DESCRIPTIONS: Partial<
 > = {
   'production-execution:report':
     'Gửi báo cáo sản lượng hoàn thành / không đạt ở màn Thực hiện sản xuất',
+  'production-execution:close':
+    'Xác nhận hoàn thành công đoạn khi SL đạt chưa đủ kế hoạch (kèm lý do) và mở lại công đoạn đó; dành cho trưởng xưởng / quản lý sản xuất',
   'production-execution:read-all':
     'Xem và báo cáo mọi công đoạn, bỏ giới hạn theo công đoạn được phân công (dành cho quản lý/điều độ)',
   'items:copy':
@@ -480,6 +484,7 @@ const PERMISSION_RESOURCE_DEFS: PermissionResourceDef[] = [
       'production-execution:read',
       'production-execution:report',
       'production-execution:read-all',
+      'production-execution:close',
     ],
   },
   {

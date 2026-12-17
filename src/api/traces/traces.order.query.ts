@@ -163,6 +163,8 @@ export function findUnfinishedOperations(
       and(
         inArray(productionJobOperations.productionJobId, jobIds),
         sql`${productionJobOperations.completedQuantity} < ${productionJobs.quantity}`,
+        // Công đoạn đã đóng tay là xong dù SL đạt chưa đủ.
+        isNull(productionJobOperations.manualClosedAt),
         ne(productionJobs.status, ProductionJobStatus.COMPLETED),
       ),
     )

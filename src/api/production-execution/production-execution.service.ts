@@ -11,9 +11,7 @@ import {
   gte,
   inArray,
   isNotNull,
-  isNull,
   lte,
-  ne,
   or,
   sql,
 } from 'drizzle-orm';
@@ -31,7 +29,6 @@ import {
   operations,
   OperationType,
   orders,
-  productionJobBomItems,
   ProductionJobBomItemType,
   productionJobOperationReportFiles,
   productionJobOperationReports,
@@ -47,7 +44,10 @@ import { FilesService } from '../files/files.service.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionJobBomItemResDto } from '../production-jobs/dto/production-job-bom-operation.res.dto.js';
-import { closeJobIfFinalAssemblyDone } from '../production-jobs/production-jobs.query.js';
+import {
+  closeJobIfFinalAssemblyDone,
+  countPendingOperations,
+} from '../production-jobs/production-jobs.query.js';
 import { CreateJobOperationReportReqDto } from './dto/create-job-operation-report.req.dto.js';
 import { GetProductionExecutionJobsReqDto } from './dto/get-production-execution-jobs.req.dto.js';
 import { GetProductionExecutionOperationsReqDto } from './dto/get-production-execution-operations.req.dto.js';
@@ -582,6 +582,10 @@ export class ProductionExecutionService {
       throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
     }
 
+    if (operation.manualClosedAt) {
+      throw new AppException(ErrorCode.E364, HttpStatus.CONFLICT);
+    }
+
     const rejectedQuantityDelta = reqDto.rejectedQuantityDelta ?? 0;
 
     if (reqDto.completedQuantityDelta === 0 && rejectedQuantityDelta === 0) {
@@ -591,7 +595,7 @@ export class ProductionExecutionService {
     // Bước Lắp ráp (node `itemType = 'FG'`) chỉ mở khi mọi Part khác của Job đã báo hoàn thành đủ
     // (`E210`).
     if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
-      const pendingCount = await this.countPendingOperations(
+      const pendingCount = await countPendingOperations(
         this.db,
         operation.productionJobId,
         false,
@@ -613,6 +617,11 @@ export class ProductionExecutionService {
         tx,
         jobOperationId,
       );
+
+      // Đóng tay có thể xảy ra giữa lúc đọc ngoài transaction và lúc khoá dòng.
+      if (lockedOperation.manualClosedAt) {
+        throw new AppException(ErrorCode.E364, HttpStatus.CONFLICT);
+      }
 
       const newCompletedQuantity =
         lockedOperation.completedQuantity + reqDto.completedQuantityDelta;
@@ -677,34 +686,6 @@ export class ProductionExecutionService {
   }
 
   /** Đếm công đoạn của Job chưa `completedDate`, phía node FG hoặc non-FG; dùng cho gate `E210`. */
-  private async countPendingOperations(
-    executor: Database | DbTransaction,
-    jobId: string,
-    isFinalAssembly: boolean,
-  ): Promise<number> {
-    const [{ total }] = await executor
-      .select({ total: count() })
-      .from(productionJobOperations)
-      .innerJoin(
-        productionJobBomItems,
-        eq(
-          productionJobBomItems.id,
-          productionJobOperations.productionJobBomItemId,
-        ),
-      )
-      .where(
-        and(
-          eq(productionJobOperations.productionJobId, jobId),
-          isFinalAssembly
-            ? eq(productionJobBomItems.itemType, ProductionJobBomItemType.FG)
-            : ne(productionJobBomItems.itemType, ProductionJobBomItemType.FG),
-          isNull(productionJobOperations.completedDate),
-        ),
-      );
-
-    return total;
-  }
-
   private async getProductionJobOperationForUpdate(
     tx: DbTransaction,
     jobOperationId: string,

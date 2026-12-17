@@ -200,7 +200,7 @@ export async function closeOrdersIfFullyDelivered(
     if (fullyDelivered) {
       await tx
         .update(orders)
-        .set({ status: OrderStatus.COMPLETED })
+        .set({ status: OrderStatus.COMPLETED, completedAt: new Date() })
         .where(
           and(
             eq(orders.id, orderId),

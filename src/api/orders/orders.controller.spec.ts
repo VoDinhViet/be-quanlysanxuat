@@ -35,6 +35,7 @@ describe('OrdersController', () => {
       approveOrder: vi.fn(),
       rejectOrder: vi.fn(),
       deleteOrder: vi.fn(),
+      completeOrder: vi.fn(),
     };
     ordersSummaryService = {
       getOrderValueSummary: vi.fn(),

@@ -127,6 +127,13 @@ export const orders = pgTable(
     }),
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
+    // Hoàn thành tay (`OrdersService.completeOrder`) hoặc tự hoàn thành khi giao đủ
+    // (`closeOrdersIfFullyDelivered`, lúc đó `completionReason`/`completedBy` null).
+    completedAt: timestamp('completed_at'),
+    completedBy: uuid('completed_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    completionReason: varchar('completion_reason', { length: 500 }),
     // Tổng tiền hàng — sum of non-CANCELLED order_items.lineTotal.
     subtotal: numeric('subtotal', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
@@ -190,6 +197,7 @@ export const orders = pgTable(
     index('idx_orders_partner_id').on(table.partnerId),
     index('idx_orders_partner_person_id').on(table.partnerPersonId),
     index('idx_orders_assigned_user_id').on(table.assignedUserId),
+    index('idx_orders_completed_by').on(table.completedBy),
     index('idx_orders_created_by').on(table.createdBy),
     index('idx_orders_status')
       .on(table.status)

@@ -34,6 +34,7 @@ import { OrderTopValueResDto } from './dto/order-top-value.res.dto.js';
 import { OrderValueSummaryResDto } from './dto/order-value-summary.res.dto.js';
 import { OverdueOrderResDto } from './dto/overdue-order.res.dto.js';
 import { PageOrderResDto } from './dto/page-order.res.dto.js';
+import { CompleteOrderReqDto } from './dto/complete-order.req.dto.js';
 import { RejectOrderReqDto } from './dto/reject-order.req.dto.js';
 import { UpdateOrderBuyerPoReqDto } from './dto/update-order-buyer-po.req.dto.js';
 import { UpdateOrderReqDto } from './dto/update-order.req.dto.js';
@@ -270,6 +271,21 @@ export class OrdersController {
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.ordersService.rejectOrder(orderId, reqDto, payload.userId);
+  }
+
+  @Post(':orderId/complete')
+  @Permissions('orders:update')
+  @ApiAuth({
+    summary:
+      'Hoàn thành đơn bằng tay khi không giao đủ số lượng — IN_PROGRESS → COMPLETED, bắt buộc lý do',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  completeOrder(
+    @UUIDParam('orderId') orderId: string,
+    @Body() reqDto: CompleteOrderReqDto,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.ordersService.completeOrder(orderId, reqDto, payload.userId);
   }
 
   @Delete(':orderId')

@@ -17,6 +17,7 @@ export enum ProductionOrderLogAction {
   NOTE_UPDATED = 'NOTE_UPDATED',
   SIGNED_FILE_UPDATED = 'SIGNED_FILE_UPDATED',
   COMPLETED = 'COMPLETED',
+  NG_ALLOWANCE_UPDATED = 'NG_ALLOWANCE_UPDATED',
 }
 
 export const productionOrderLogActionEnum = pgEnum(
@@ -28,6 +29,7 @@ export const productionOrderLogActionEnum = pgEnum(
     ProductionOrderLogAction.NOTE_UPDATED,
     ProductionOrderLogAction.SIGNED_FILE_UPDATED,
     ProductionOrderLogAction.COMPLETED,
+    ProductionOrderLogAction.NG_ALLOWANCE_UPDATED,
   ],
 );
 

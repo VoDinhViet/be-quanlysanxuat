@@ -120,6 +120,7 @@ export async function getJobFinalOperation(
       jobStatus: productionJobs.status,
       operationId: productionJobOperations.id,
       completedQuantity: productionJobOperations.completedQuantity,
+      manualClosedAt: productionJobOperations.manualClosedAt,
       bomItemId: productionJobBomItems.id,
       itemId: productionJobBomItems.itemId,
       plannedQuantity: productionJobBomItems.plannedQuantity,

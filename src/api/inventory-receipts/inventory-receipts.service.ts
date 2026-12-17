@@ -1292,7 +1292,13 @@ export class InventoryReceiptsService {
       tx,
       productionJobId,
     );
-    if (receivedTotal + transferredToNcr < job.quantity) {
+    // Công đoạn cuối thành phẩm đã đóng tay (thiếu SL có lý do) thì đích là SL đạt của nó, không
+    // phải SL kế hoạch của Job — nếu không Job kẹt `WAITING_DELIVERY` vì hàng không bao giờ đủ.
+    const finalOperation = await getJobFinalOperation(tx, productionJobId);
+    const completionTarget = finalOperation?.manualClosedAt
+      ? (finalOperation.completedQuantity ?? 0)
+      : job.quantity;
+    if (receivedTotal + transferredToNcr < completionTarget) {
       return;
     }
 
@@ -1321,7 +1327,9 @@ export class InventoryReceiptsService {
     await tx.insert(productionJobLogs).values({
       productionJobId,
       action: ProductionJobLogAction.COMPLETED,
-      content: 'Đã nhập kho đủ SL kế hoạch — hoàn thành Job',
+      content: finalOperation?.manualClosedAt
+        ? 'Đã nhập kho đủ SL đạt của công đoạn cuối đóng tay — hoàn thành Job'
+        : 'Đã nhập kho đủ SL kế hoạch — hoàn thành Job',
       performedBy: userId,
     });
 

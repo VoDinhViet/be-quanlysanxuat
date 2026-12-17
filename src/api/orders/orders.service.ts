@@ -78,6 +78,7 @@ import { OrderItemResDto } from './dto/order-item.res.dto.js';
 import { OrderResDto } from './dto/order.res.dto.js';
 import { OrderStatsResDto } from './dto/order-stats.res.dto.js';
 import { PageOrderResDto } from './dto/page-order.res.dto.js';
+import { CompleteOrderReqDto } from './dto/complete-order.req.dto.js';
 import { RejectOrderReqDto } from './dto/reject-order.req.dto.js';
 import { UpdateOrderBuyerPoReqDto } from './dto/update-order-buyer-po.req.dto.js';
 import { UpdateOrderReqDto } from './dto/update-order.req.dto.js';
@@ -1021,6 +1022,32 @@ export class OrdersService {
 
     if (!rejectedOrder) {
       throw new AppException(ErrorCode.E074, HttpStatus.CONFLICT);
+    }
+  }
+
+  /** Chốt đơn khi phần còn lại sẽ không giao nữa; đơn tự Hoàn thành do giao đủ nằm ở `closeOrdersIfFullyDelivered`. */
+  async completeOrder(
+    orderId: string,
+    reqDto: CompleteOrderReqDto,
+    userId: string,
+  ): Promise<void> {
+    await this.ensureOrderExists(orderId);
+
+    const [completedOrder] = await this.db
+      .update(orders)
+      .set({
+        status: OrderStatus.COMPLETED,
+        completedAt: new Date(),
+        completedBy: userId,
+        completionReason: reqDto.reason,
+      })
+      .where(
+        and(eq(orders.id, orderId), eq(orders.status, OrderStatus.IN_PROGRESS)),
+      )
+      .returning({ id: orders.id });
+
+    if (!completedOrder) {
+      throw new AppException(ErrorCode.E368, HttpStatus.CONFLICT);
     }
   }
 
