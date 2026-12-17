@@ -5,6 +5,7 @@ import postgres from 'postgres';
 
 import { groupBy } from '../../common/utils/array.js';
 import { loadEnvFiles } from '../../config/env-files.js';
+import { SuppliedByParty } from '../schemas/items/bom-lines.js';
 import { ItemStatus, ItemType } from '../schemas/items/items.js';
 
 /**
@@ -17,6 +18,8 @@ import { ItemStatus, ItemType } from '../schemas/items/items.js';
  * Rules:
  * - Một transaction, khoá bảng cũ; đã có dữ liệu ở bảng mới thì bỏ qua.
  * - Dòng và công đoạn giữ nguyên `id`; mọi dòng gắn công đoạn đầu của sản phẩm sở hữu nó.
+ * - Sản phẩm có dòng BOM mang `is_bom_confirmed = false` (Cần rà) vì vật tư đang tạm ở công đoạn
+ *   đầu; dòng vật tư nhận COMPANY.
  * - Part cùng mã và cùng nội dung gộp làm một; xung đột thì dừng và liệt kê.
  * - So cấu trúc cũ và mới của từng sản phẩm trước khi commit; lệch thì rollback.
  */
@@ -90,6 +93,7 @@ type NewLine = {
   item_id: string;
   quantity: number;
   product_operation_id: string | null;
+  supplied_by: SuppliedByParty | null;
   sort_order: number;
   note: string | null;
   created_by: string | null;
@@ -110,6 +114,8 @@ type ConversionReport = {
   mergedLines: MergedLine[];
   conflicts: Conflict[];
   mismatchedRoots: string[];
+  // Mã sản phẩm phải rà lại BOM trước khi duyệt LSX.
+  unconfirmedProducts: string[];
 };
 
 class DryRunRollback extends Error {}
@@ -418,6 +424,8 @@ function buildLines(
           0,
         ),
         product_operation_id: firstStepId,
+        supplied_by:
+          firstNode.type === 'SUPPLY' ? SuppliedByParty.COMPANY : null,
         sort_order: firstNode.sortOrder,
         note: firstNode.note,
         created_by: firstNode.createdBy,
@@ -539,6 +547,7 @@ async function convert(sql: Sql, dryRun: boolean): Promise<ConversionReport> {
     mergedLines: [],
     conflicts: [],
     mismatchedRoots: [],
+    unconfirmedProducts: [],
   };
   await lockLegacyTables(sql);
   if (await isAlreadyConverted(sql)) return { ...emptyReport, skipped: true };
@@ -589,7 +598,23 @@ async function convert(sql: Sql, dryRun: boolean): Promise<ConversionReport> {
     ...plannedReport,
     mergedLines,
     mismatchedRoots: await findMismatchedRoots(sql, legacy, index),
+    unconfirmedProducts: await markBomsUnconfirmed(sql, lines),
   };
+}
+
+async function markBomsUnconfirmed(
+  sql: Sql,
+  lines: NewLine[],
+): Promise<string[]> {
+  if (!lines.length) return [];
+  const productIds = [...new Set(lines.map((line) => line.product_id))];
+  const products = await sql<{ code: string; revision: string }[]>`
+    UPDATE items SET is_bom_confirmed = false WHERE id IN ${sql(productIds)}
+    RETURNING code, revision
+  `;
+  return products
+    .map((product) => `${product.code} ${product.revision}`)
+    .sort();
 }
 
 function printReport(
@@ -611,6 +636,7 @@ function printReport(
       `${report.mergedLines.length} dòng gộp`,
       `${report.conflicts.length} xung đột`,
       `${report.mismatchedRoots.length} sản phẩm lệch cấu trúc`,
+      `${report.unconfirmedProducts.length} sản phẩm cần rà BOM`,
     ].join('\n'),
   );
   for (const conflict of report.conflicts) {

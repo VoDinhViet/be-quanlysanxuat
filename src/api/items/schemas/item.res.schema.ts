@@ -36,6 +36,11 @@ export const itemBaseResSchema = z.object({
   description: z.string().nullable(),
   origin: z.string().nullable(),
   leadTime: z.string().nullable(),
+  isBomConfirmed: z
+    .boolean()
+    .describe(
+      'false: BOM chuyển từ Part chưa được rà, LSX chứa sản phẩm bị chặn duyệt (E373)',
+    ),
   creatorBy: userRefResSchema.nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

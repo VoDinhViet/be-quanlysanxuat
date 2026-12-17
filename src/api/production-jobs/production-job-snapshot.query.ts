@@ -244,6 +244,7 @@ function buildLineBomItem(
     level: owner.level,
     itemId: item.id,
     imageFileId: item.imageFileId,
+    suppliedBy: line.suppliedBy,
     productionJobOperationId:
       (line.productOperationId &&
         owner.jobOperationIdByProductOperationId.get(

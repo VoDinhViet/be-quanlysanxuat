@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   numeric,
@@ -111,6 +112,9 @@ export const items = pgTable(
     description: varchar('description', { length: 2000 }),
     origin: varchar('origin', { length: 255 }),
     leadTime: varchar('lead_time', { length: 100 }),
+    // false: BOM chuyển từ Part, vật tư đang tạm ở công đoạn 1, chưa ai rà; LSX chứa sản phẩm bị
+    // chặn duyệt (`E373`) đến khi bấm Xác nhận BOM.
+    isBomConfirmed: boolean('is_bom_confirmed').notNull().default(true),
 
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',

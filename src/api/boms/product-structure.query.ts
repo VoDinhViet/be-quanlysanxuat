@@ -3,7 +3,12 @@ import { and, asc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
-import { bomLines, items, ItemType } from '../../database/schemas/index.js';
+import {
+  bomLines,
+  items,
+  ItemType,
+  type SuppliedByParty,
+} from '../../database/schemas/index.js';
 
 export type StructureLine = {
   id: string;
@@ -12,6 +17,7 @@ export type StructureLine = {
   itemType: ItemType;
   quantity: number;
   productOperationId: string | null;
+  suppliedBy: SuppliedByParty | null;
   sortOrder: number;
 };
 
@@ -34,6 +40,7 @@ export async function loadBomLinesByProductId(
         itemType: items.type,
         quantity: bomLines.quantity,
         productOperationId: bomLines.productOperationId,
+        suppliedBy: bomLines.suppliedBy,
         sortOrder: bomLines.sortOrder,
       })
       .from(bomLines)

@@ -198,7 +198,8 @@ describe('ProductionOrdersService approveProductionOrder', () => {
 
       await service.approveProductionOrder(productionOrderId, approverId);
 
-      expect(tx.select).toHaveBeenCalledTimes(2);
+      // Khoá LSX, đọc kế hoạch, rồi kiểm BOM đã xác nhận.
+      expect(tx.select).toHaveBeenCalledTimes(3);
     });
 
     it('answers 409 E076 and creates no job when the order is no longer awaiting production', async () => {

@@ -8,6 +8,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { departments } from '../core/departments.js';
+import { productionJobOperations } from '../production/production-job-operations.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { productionOrders } from '../production/production-orders.js';
 import { users } from '../identity-access/users.js';
@@ -71,6 +72,15 @@ export const inventoryRequisitions = pgTable(
       () => productionJobs.id,
       { onDelete: 'set null' },
     ),
+    // Công đoạn của chính Job trên phiếu (kiểm ở service, `E374`); null là lãnh cho cả Job.
+    // Tên FK đặt tay: tên tự sinh vượt 63 ký tự.
+    productionJobOperationId: uuid('production_job_operation_id').references(
+      () => productionJobOperations.id,
+      {
+        name: 'fk_inventory_requisitions_production_job_operation_id',
+        onDelete: 'set null',
+      },
+    ),
     reason: varchar('reason', { length: 500 }),
     status: inventoryRequisitionStatusEnum('status')
       .notNull()
@@ -113,6 +123,9 @@ export const inventoryRequisitions = pgTable(
     ),
     index('idx_inventory_requisitions_production_job_id').on(
       table.productionJobId,
+    ),
+    index('idx_inventory_requisitions_production_job_operation_id').on(
+      table.productionJobOperationId,
     ),
     index('idx_inventory_requisitions_status').on(table.status),
     index('idx_inventory_requisitions_type').on(table.type),

@@ -21,6 +21,7 @@ import {
   items,
   ItemType,
   productOperations,
+  SuppliedByParty,
   units,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -45,6 +46,7 @@ import type { UpdateBomLineReq } from './schemas/update-bom-line.req.schema.js';
  * - Sản phẩm con có định mức nguyên (`E055`).
  * - Một item chỉ một dòng trong cùng một công đoạn (`E245`); công đoạn phải thuộc sản phẩm
  *   (`E109`).
+ * - Chỉ dòng vật tư có bên cấp (`suppliedBy`, mặc định COMPANY); dòng sản phẩm luôn null.
  */
 @Injectable()
 export class BomsService {
@@ -66,6 +68,7 @@ export class BomsService {
         image: getTableColumns(files),
         quantity: bomLines.quantity,
         productOperationId: bomLines.productOperationId,
+        suppliedBy: bomLines.suppliedBy,
         sortOrder: bomLines.sortOrder,
         note: bomLines.note,
         hasBom: exists(
@@ -145,7 +148,15 @@ export class BomsService {
       // Hai index unique từng phần (có và không có công đoạn) là chốt chặn trùng dòng.
       const [createdLine] = await tx
         .insert(bomLines)
-        .values({ ...body, productId, createdBy: userId })
+        .values({
+          ...body,
+          productId,
+          suppliedBy:
+            item.type === ItemType.SUPPLY
+              ? (body.suppliedBy ?? SuppliedByParty.COMPANY)
+              : null,
+          createdBy: userId,
+        })
         .onConflictDoNothing()
         .returning({ id: bomLines.id });
 
@@ -177,7 +188,11 @@ export class BomsService {
         });
       }
 
-      await tx.update(bomLines).set(body).where(eq(bomLines.id, bomLineId));
+      const changes =
+        line.itemType === ItemType.FG
+          ? { ...body, suppliedBy: undefined }
+          : body;
+      await tx.update(bomLines).set(changes).where(eq(bomLines.id, bomLineId));
     });
   }
 
@@ -201,6 +216,15 @@ export class BomsService {
     if (!deletedLine) {
       throw new AppException(ErrorCode.E050, HttpStatus.NOT_FOUND);
     }
+  }
+
+  /** Người dùng đã rà BOM chuyển từ Part, LSX chứa sản phẩm duyệt được từ đây. */
+  async confirmBom(productId: string): Promise<void> {
+    await this.ensureProductExists(productId);
+    await this.db
+      .update(items)
+      .set({ isBomConfirmed: true })
+      .where(eq(items.id, productId));
   }
 
   /** Dùng chung với `ProductOperationsService`. */

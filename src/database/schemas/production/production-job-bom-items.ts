@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
+import { suppliedByPartyEnum } from '../items/bom-lines.js';
 import { items } from '../items/items.js';
 import { productionJobOperations } from './production-job-operations.js';
 import { productionJobs } from './production-jobs.js';
@@ -94,6 +95,8 @@ export const productionJobBomItems = pgTable(
         onDelete: 'set null',
       },
     ),
+    // Bản chụp `bom_lines.supplied_by`, chỉ node SUPPLY có.
+    suppliedBy: suppliedByPartyEnum('supplied_by'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [

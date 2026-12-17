@@ -202,6 +202,10 @@ export const inventoryRelations = defineRelationsPart(schema, (r) => ({
       from: r.inventoryRequisitions.productionJobId,
       to: r.productionJobs.id,
     }),
+    productionJobOperation: r.one.productionJobOperations({
+      from: r.inventoryRequisitions.productionJobOperationId,
+      to: r.productionJobOperations.id,
+    }),
     inventoryIssue: r.one.inventoryIssues({
       from: r.inventoryRequisitions.inventoryIssueId,
       to: r.inventoryIssues.id,

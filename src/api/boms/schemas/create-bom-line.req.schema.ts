@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { SuppliedByParty } from '../../../database/schemas/index.js';
+
 export const createBomLineReqSchema = z.object({
   itemId: z
     .uuid()
@@ -19,6 +21,12 @@ export const createBomLineReqSchema = z.object({
     .describe(
       'Công đoạn của chính sản phẩm nơi vật tư được dùng hoặc sản phẩm con được lắp (E109 nếu ' +
         'không thuộc sản phẩm); bỏ trống là chưa gán công đoạn',
+    ),
+  suppliedBy: z
+    .enum(SuppliedByParty)
+    .optional()
+    .describe(
+      'Chỉ dòng vật tư: COMPANY là vật tư mua (mặc định), PARTNER là khách cấp; dòng sản phẩm bỏ qua',
     ),
   sortOrder: z.number().int().min(0).optional(),
   note: z.string().trim().min(1).max(1000).nullable().optional(),

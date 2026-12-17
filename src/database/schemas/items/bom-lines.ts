@@ -5,6 +5,7 @@ import {
   index,
   integer,
   numeric,
+  pgEnum,
   pgTable,
   timestamp,
   uniqueIndex,
@@ -16,6 +17,17 @@ import { users } from '../identity-access/users.js';
 import { items } from './items.js';
 import { productOperations } from './product-operations.js';
 
+/** Bên cấp vật tư cho dòng BOM: COMPANY là vật tư mua, PARTNER là khách cấp. */
+export enum SuppliedByParty {
+  COMPANY = 'COMPANY',
+  PARTNER = 'PARTNER',
+}
+
+export const suppliedByPartyEnum = pgEnum('supplied_by_party', [
+  SuppliedByParty.COMPANY,
+  SuppliedByParty.PARTNER,
+]);
+
 /**
  * Một dòng BOM phẳng của sản phẩm `productId`: vật tư hoặc sản phẩm con `itemId` với định mức
  * `quantity`; cấu trúc nhiều cấp đến từ BOM của chính sản phẩm con. Loại dòng suy từ `items.type`.
@@ -24,6 +36,7 @@ import { productOperations } from './product-operations.js';
  * - Sản phẩm không chứa chính nó (`chk_bom_lines_not_self`; gián tiếp thì kiểm ở service).
  * - `productOperationId` là công đoạn của chính `productId` nơi dòng được dùng, ép bằng FK kép.
  * - Cùng item không lặp trong cùng một công đoạn: hai partial unique tách theo NULL.
+ * - `suppliedBy` chỉ có ở dòng vật tư; dòng sản phẩm để null.
  */
 export const bomLines = pgTable(
   'bom_lines',
@@ -42,6 +55,7 @@ export const bomLines = pgTable(
       mode: 'number',
     }).notNull(),
     productOperationId: uuid('product_operation_id'),
+    suppliedBy: suppliedByPartyEnum('supplied_by'),
     sortOrder: integer('sort_order').notNull().default(0),
     note: varchar('note', { length: 1000 }),
     createdBy: uuid('created_by').references(() => users.id, {

@@ -61,6 +61,16 @@ export class BomsController {
     return this.bomsService.createBomLine(itemId, body, payload.userId);
   }
 
+  @Post('bom/confirm')
+  @Permissions('items:bom-manage')
+  @ApiAuth({
+    summary: 'Mark a converted BOM as reviewed so its orders can be approved',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  confirmBom(@UUIDParam('itemId') itemId: string): Promise<void> {
+    return this.bomsService.confirmBom(itemId);
+  }
+
   @Patch('bom/lines/:bomLineId')
   @Permissions('items:bom-manage')
   @ApiAuth({

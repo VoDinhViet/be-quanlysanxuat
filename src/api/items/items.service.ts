@@ -944,6 +944,7 @@ export class ItemsService {
         itemId: true,
         quantity: true,
         productOperationId: true,
+        suppliedBy: true,
         sortOrder: true,
         note: true,
       },
