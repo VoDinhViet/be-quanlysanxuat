@@ -12,7 +12,6 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ValidationError } from 'class-validator';
 import { STATUS_CODES } from 'http';
 import postgres from 'postgres';
 import { ErrorDetailDto } from '../common/dto/error-detail.dto.js';
@@ -92,28 +91,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     return errorRes;
   }
 
-  /** Một ValidationError lồng (DTO con) trải thành từng lỗi lá, `property` là đường dẫn đầy đủ. */
-  private flattenValidationError(
-    error: ValidationError,
-    parentPath = '',
-  ): ErrorDetailDto[] {
-    const property = parentPath
-      ? `${parentPath}.${error.property}`
-      : error.property || 'validation';
-    const ownMessage = Object.values(error.constraints ?? {})[0];
-    const ownDetails = ownMessage
-      ? [{ property, code: 'invalid', message: ownMessage }]
-      : [];
-    const childDetails = (error.children ?? []).flatMap((child) =>
-      this.flattenValidationError(child, property),
-    );
-    const details = [...ownDetails, ...childDetails];
-
-    return details.length > 0
-      ? details
-      : [{ property, code: 'invalid', message: 'Error' }];
-  }
-
   private handleValidationException(
     exception: UnprocessableEntityException | BadRequestException,
   ): ErrorDto {
@@ -123,11 +100,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let details: ErrorDetailDto[] = [];
 
     if (Array.isArray(r.message)) {
-      details = r.message.flatMap((msg: unknown) =>
-        typeof msg === 'string'
-          ? [{ property: 'validation', code: 'invalid', message: msg }]
-          : this.flattenValidationError(msg as ValidationError),
-      );
+      details = r.message.map((message: string) => ({
+        property: 'validation',
+        code: 'invalid',
+        message,
+      }));
     }
 
     const errorRes: ErrorDto = {

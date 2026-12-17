@@ -4,7 +4,7 @@ import type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import type { DateRangeReqDto } from './summary.dto.js';
+import type { DateRange } from './summary.dto.js';
 
 // "Hôm nay" theo giờ Việt Nam (máy chủ DB chạy UTC): một định nghĩa cho mọi truy vấn, tránh lệch ngày
 export const TODAY = sql.raw("(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date");
@@ -48,7 +48,7 @@ function assertCalendarDate(value: string, field: string): void {
  */
 export function dateRangeConditions(
   column: SQL | AnyColumn,
-  range: DateRangeReqDto,
+  range: DateRange,
 ): SQL[] {
   if (range.startDate) {
     assertCalendarDate(range.startDate, 'startDate');
@@ -79,14 +79,14 @@ export function dateRangeConditions(
 export function dateRangeAndStatusConditions(
   dateColumn: SQL | AnyColumn,
   statusColumn: AnyColumn,
-  reqDto: DateRangeReqDto & { status?: string },
+  filters: DateRange & { status?: string },
 ): SQL[] {
-  const conditions = dateRangeConditions(dateColumn, reqDto);
-  if (!reqDto.status) {
+  const conditions = dateRangeConditions(dateColumn, filters);
+  if (!filters.status) {
     return conditions;
   }
 
-  return [...conditions, equalsText(statusColumn, reqDto.status)];
+  return [...conditions, equalsText(statusColumn, filters.status)];
 }
 
 /**

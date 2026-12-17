@@ -16,7 +16,7 @@ import {
 import type { SQL } from 'drizzle-orm';
 
 import { limitOf, SummaryMetric } from '../../common/summary/summary.dto.js';
-import type { DateRangeReqDto } from '../../common/summary/summary.dto.js';
+import type { DateRange } from '../../common/summary/summary.dto.js';
 import {
   asText,
   dateRangeConditions,
@@ -49,7 +49,7 @@ import {
 import { toVndSql } from './orders.query.js';
 
 interface OrderFilterInput {
-  range: DateRangeReqDto;
+  range: DateRange;
   status?: OrderStatus;
   excludeRejected: boolean;
 }

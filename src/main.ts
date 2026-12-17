@@ -3,14 +3,11 @@ import {
   Logger,
   RequestMethod,
   StandardSchemaValidationPipe,
-  UnprocessableEntityException,
-  ValidationPipe,
   VersioningType,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationError } from 'class-validator';
 import compression from 'compression';
 import helmet from 'helmet';
 import type { Server } from 'http';
@@ -63,18 +60,10 @@ async function bootstrap(): Promise<void> {
   });
   app.enableVersioning({ type: VersioningType.URI });
 
-  // Hai pipe chạy chung trong lúc chuyển dần: `ValidationPipe` lo DTO class-validator còn lại, pipe
-  // schema chỉ chạm tham số khai `{ schema }`. Gỡ `ValidationPipe` khi domain cuối chuyển xong.
+  // Chỉ validate tham số khai `{ schema }` (zod); lỗi trả 422 như các lỗi validate khác.
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
       errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-    }),
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-      exceptionFactory: (errors: ValidationError[]) =>
-        new UnprocessableEntityException(errors),
     }),
   );
 
