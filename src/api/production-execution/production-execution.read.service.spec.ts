@@ -11,7 +11,6 @@ import { OrderBy } from '../../constants/app.constant.js';
 import { FilesService } from '../files/files.service.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
-import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
 // `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
@@ -140,7 +139,6 @@ describe('ProductionExecutionService reads', () => {
       const tiles = await service.getOperations({}, payload);
 
       expect(tiles).toHaveLength(2);
-      expect(tiles[0]).toBeInstanceOf(ProductionExecutionOperationResDto);
       expect(tiles[0]).toMatchObject({
         operationId: 'cutting',
         remainingJobCount: 3,
@@ -248,6 +246,7 @@ describe('ProductionExecutionService reads', () => {
       operationDueDate: null,
       operationStatus: 'NOT_DONE',
       operationEvaluation: null,
+      waitingPartCount: 0,
       ...overrides,
     });
 
@@ -332,10 +331,38 @@ describe('ProductionExecutionService reads', () => {
   });
 
   describe('getJob', () => {
+    // Bản ghi Job đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
     const detail = {
       id: productionJobId,
       code: '26-00001-001',
+      productionOrderId: 'production-order-1',
+      order: {
+        id: 'order-1',
+        code: 'SO-1',
+        orderDate: new Date('2026-12-01'),
+        dueDate: null,
+        buyerPoNo: null,
+        note: null,
+      },
+      partner: null,
+      ncrAction: null,
+      ncrId: null,
+      ncrCode: null,
       itemId: 'item-1',
+      item: { id: 'item-1', code: 'SP-1', revision: 'A', name: 'Bàn' },
+      unit: null,
+      quantity: 10,
+      status: 'IN_PROGRESS',
+      startedBy: null,
+      startedAt: null,
+      snapshotLoadedAt: null,
+      snapshotEditedAt: null,
+      operationsApprovedBy: null,
+      operationsApprovedAt: null,
+      oqcRequestableQuantity: 0,
+      productFiles: [],
+      createdAt: new Date('2026-12-01'),
+      updatedAt: new Date('2026-12-01'),
     };
 
     it('checks access, then that the job has the operation, then loads the record', async () => {

@@ -5,6 +5,10 @@ import { vi, type Mock } from 'vitest';
 
 import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
+import {
+  OutsourcingOrderOrigin,
+  OutsourcingOrderStatus,
+} from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
@@ -24,6 +28,32 @@ vi.mock('./outsourcing-orders.query.js', async () => ({
 }));
 
 const orderId = 'outsourcing-order-id';
+
+// Dòng chi tiết đơn gia công đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const storedOutsourcingOrder = () => ({
+  id: orderId,
+  code: 'GC-1',
+  supplier: { id: 'supplier-id', code: 'NCC01', name: 'Nhà cung cấp A' },
+  sendDate: new Date('2026-12-01'),
+  expectedReturnDate: null,
+  origin: OutsourcingOrderOrigin.MANUAL,
+  status: OutsourcingOrderStatus.DRAFT,
+  totalQuantity: 0,
+  receivedQuantity: 0,
+  remainingQuantity: 0,
+  note: null,
+  creatorBy: null,
+  createdAt: new Date('2026-12-01'),
+  updatedAt: new Date('2026-12-01'),
+  posterBy: null,
+  postedAt: null,
+  submittedAt: null,
+  approverBy: null,
+  approvedAt: null,
+  rejecterBy: null,
+  rejectedAt: null,
+  rejectionReason: null,
+});
 
 const errorOf = async (promise: Promise<unknown>) => {
   try {
@@ -92,7 +122,7 @@ describe('OutsourcingOrdersService read', () => {
     });
 
     it('reports whether an OS-IN that is not cancelled still points at the order', async () => {
-      queueSelects([{ id: orderId }], [{ one: 1 }]);
+      queueSelects([storedOutsourcingOrder()], [{ one: 1 }]);
 
       const outsourcingOrder = await service.getOutsourcingOrder(orderId);
 
@@ -100,7 +130,7 @@ describe('OutsourcingOrdersService read', () => {
     });
 
     it('reports no active receipt when every OS-IN is cancelled or none exists', async () => {
-      queueSelects([{ id: orderId }], []);
+      queueSelects([storedOutsourcingOrder()], []);
 
       const outsourcingOrder = await service.getOutsourcingOrder(orderId);
 

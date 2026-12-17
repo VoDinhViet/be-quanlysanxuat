@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { format } from 'date-fns';
 import {
   and,
@@ -64,13 +63,8 @@ import type { ExportOutboundOrdersReq } from './schemas/export-outbound-orders.r
 import type { GetOutboundOrderStatsReq } from './schemas/get-outbound-order-stats.req.schema.js';
 import type { GetOutboundOrdersReq } from './schemas/get-outbound-orders.req.schema.js';
 import type { GetUnfulfilledOrderItemsReq } from './schemas/get-unfulfilled-order-items.req.schema.js';
-import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto.js';
-import { OutboundOrderResDto } from './dto/outbound-order.res.dto.js';
-import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto.js';
-import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto.js';
 import type { OutboundOrderItemReq } from './schemas/outbound-order-item.req.schema.js';
 import type { RejectOutboundOrderReq } from './schemas/reject-outbound-order.req.schema.js';
-import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto.js';
 import type { UpdateOutboundOrderInvoiceReq } from './schemas/update-outbound-order-invoice.req.schema.js';
 import type { UpdateOutboundOrderReq } from './schemas/update-outbound-order.req.schema.js';
 import { OUTBOUND_ORDER_EXPORT_COLUMNS } from './outbound-orders.export.js';
@@ -82,6 +76,27 @@ import {
   outboundOrderLineMatchExists,
   outboundOrderSummarySubquery,
 } from './outbound-orders.query.js';
+import { z } from 'zod';
+import {
+  outboundOrderItemResSchema,
+  type OutboundOrderItemRes,
+} from './schemas/outbound-order-item.res.schema.js';
+import {
+  outboundOrderStatsResSchema,
+  type OutboundOrderStatsRes,
+} from './schemas/outbound-order-stats.res.schema.js';
+import {
+  outboundOrderResSchema,
+  type OutboundOrderRes,
+} from './schemas/outbound-order.res.schema.js';
+import {
+  pageOutboundOrderResSchema,
+  type PageOutboundOrderRes,
+} from './schemas/page-outbound-order.res.schema.js';
+import {
+  type UnfulfilledOrderItemRes,
+  unfulfilledOrderItemResSchema,
+} from './schemas/unfulfilled-order-item.res.schema.js';
 
 @Injectable()
 export class OutboundOrdersService {
@@ -98,7 +113,7 @@ export class OutboundOrdersService {
 
   async getOutboundOrders(
     query: GetOutboundOrdersReq,
-  ): Promise<OffsetPaginatedDto<PageOutboundOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOutboundOrderRes>> {
     const where = and(
       query.q
         ? unaccentILike(outboundOrders.code, containsPattern(query.q))
@@ -150,9 +165,7 @@ export class OutboundOrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageOutboundOrderResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageOutboundOrderResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -162,7 +175,7 @@ export class OutboundOrdersService {
    * `exportOutboundOrders`: route độc lập, sửa filter route nào chỉ route đó đổi. */
   async getOutboundOrderStats(
     query: GetOutboundOrderStatsReq,
-  ): Promise<OutboundOrderStatsResDto> {
+  ): Promise<OutboundOrderStatsRes> {
     const where = and(
       query.q
         ? unaccentILike(outboundOrders.code, containsPattern(query.q))
@@ -193,9 +206,7 @@ export class OutboundOrdersService {
       .from(outboundOrders)
       .where(where);
 
-    return plainToInstance(OutboundOrderStatsResDto, stats, {
-      excludeExtraneousValues: true,
-    });
+    return outboundOrderStatsResSchema.parse(stats);
   }
 
   /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
@@ -272,9 +283,7 @@ export class OutboundOrdersService {
     });
   }
 
-  async getOutboundOrder(
-    outboundOrderId: string,
-  ): Promise<OutboundOrderResDto> {
+  async getOutboundOrder(outboundOrderId: string): Promise<OutboundOrderRes> {
     const outboundOrder = await this.db.query.outboundOrders.findFirst({
       where: { id: outboundOrderId },
       with: {
@@ -301,11 +310,10 @@ export class OutboundOrdersService {
       .where(eq(inventoryIssues.outboundOrderId, outboundOrderId))
       .limit(1);
 
-    return plainToInstance(
-      OutboundOrderResDto,
-      { ...outboundOrder, inventoryIssue: inventoryIssue ?? null },
-      { excludeExtraneousValues: true },
-    );
+    return outboundOrderResSchema.parse({
+      ...outboundOrder,
+      inventoryIssue: inventoryIssue ?? null,
+    });
   }
 
   /** `.select()` + join tường minh thay vì `db.query` lồng 2 cấp: DTO nhận `item`/`unit` cùng
@@ -314,7 +322,7 @@ export class OutboundOrdersService {
    * tự trừ mình, cùng lý do `ensureOutboundLinesIssuable` khi kiểm `E194`. */
   async getOutboundOrderItems(
     outboundOrderId: string,
-  ): Promise<OutboundOrderItemResDto[]> {
+  ): Promise<OutboundOrderItemRes[]> {
     await this.ensureOutboundOrderExists(outboundOrderId);
 
     const issuedQty = issuedQuantityByOrderItemIdSubquery(this.db);
@@ -363,9 +371,7 @@ export class OutboundOrdersService {
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId))
       .orderBy(asc(outboundOrderItems.sortOrder));
 
-    return plainToInstance(OutboundOrderItemResDto, lineItems, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(outboundOrderItemResSchema).parse(lineItems);
   }
 
   /** Popup "Chọn PO/Job cần giao" — dòng `order_items` còn `NORMAL` và chưa xuất đủ của đơn
@@ -374,7 +380,7 @@ export class OutboundOrdersService {
    * chính phiếu đang sửa khỏi "Đã giữ". */
   async getUnfulfilledOrderItems(
     query: GetUnfulfilledOrderItemsReq,
-  ): Promise<OffsetPaginatedDto<UnfulfilledOrderItemResDto>> {
+  ): Promise<OffsetPaginatedDto<UnfulfilledOrderItemRes>> {
     const issuedQty = issuedQuantityByOrderItemIdSubquery(this.db);
     const onHand = onHandQuantityByItemSubquery(this.db);
     const held = outboundHeldQuantityByItemSubquery(
@@ -487,9 +493,7 @@ export class OutboundOrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(UnfulfilledOrderItemResDto, unfulfilledItems, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(unfulfilledOrderItemResSchema).parse(unfulfilledItems),
       new OffsetPaginationDto(total, query),
     );
   }

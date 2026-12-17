@@ -30,13 +30,13 @@ import {
   getProductionExecutionOperationsReqSchema,
   type GetProductionExecutionOperationsReq,
 } from './schemas/get-production-execution-operations.req.schema.js';
-import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto.js';
-import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto.js';
-import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
-import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto.js';
 import { ProductionExecutionCloseService } from './production-execution.close.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 import type { ProductionJobBomItemRes } from '../production-jobs/schemas/production-job-bom-operation.res.schema.js';
+import type { PageProductionExecutionJobRes } from './schemas/page-production-execution-job.res.schema.js';
+import type { ProductionExecutionJobDetailRes } from './schemas/production-execution-job-detail.res.schema.js';
+import type { ProductionExecutionOperationRes } from './schemas/production-execution-operation.res.schema.js';
+import type { ProductionExecutionReportRes } from './schemas/production-execution-report.res.schema.js';
 
 @Controller('production-execution')
 export class ProductionExecutionController {
@@ -55,7 +55,7 @@ export class ProductionExecutionController {
     @Query({ schema: getProductionExecutionOperationsReqSchema })
     query: GetProductionExecutionOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<ProductionExecutionOperationResDto[]> {
+  ): Promise<ProductionExecutionOperationRes[]> {
     return this.productionExecutionService.getOperations(query, payload);
   }
 
@@ -69,7 +69,7 @@ export class ProductionExecutionController {
     @Query({ schema: getProductionExecutionJobsReqSchema })
     query: GetProductionExecutionJobsReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<OffsetPaginatedDto<PageProductionExecutionJobResDto>> {
+  ): Promise<OffsetPaginatedDto<PageProductionExecutionJobRes>> {
     return this.productionExecutionService.getJobs(query, payload);
   }
 
@@ -84,7 +84,7 @@ export class ProductionExecutionController {
     @Query({ schema: getProductionExecutionJobReqSchema })
     query: GetProductionExecutionJobReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<ProductionExecutionJobDetailResDto> {
+  ): Promise<ProductionExecutionJobDetailRes> {
     return this.productionExecutionService.getJob(
       productionJobId,
       query.operationId,
@@ -122,7 +122,7 @@ export class ProductionExecutionController {
     @Query({ schema: getJobOperationReportsReqSchema })
     query: GetJobOperationReportsReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<OffsetPaginatedDto<ProductionExecutionReportResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionExecutionReportRes>> {
     return this.productionExecutionService.getJobOperationReports(
       productionJobId,
       query,

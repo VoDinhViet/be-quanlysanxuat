@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -54,11 +53,7 @@ import type {
 import type { CreateOutsourcingOrderReq } from './schemas/create-outsourcing-order.req.schema.js';
 import type { GetOutsourceableOperationsReq } from './schemas/get-outsourceable-operations.req.schema.js';
 import type { GetOutsourcingOrdersReq } from './schemas/get-outsourcing-orders.req.schema.js';
-import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto.js';
 import type { OutsourcingOrderItemReq } from './schemas/outsourcing-order-item.req.schema.js';
-import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto.js';
-import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto.js';
-import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto.js';
 import type { RejectOutsourcingOrderReq } from './schemas/reject-outsourcing-order.req.schema.js';
 import {
   hasActiveReceiptsForOrder,
@@ -67,6 +62,23 @@ import {
   sentQuantityByOrderIdSubquery,
   sentQuantityByOtherOrdersSubquery,
 } from './outsourcing-orders.query.js';
+import { z } from 'zod';
+import {
+  outsourceableOperationResSchema,
+  type OutsourceableOperationRes,
+} from './schemas/outsourceable-operation.res.schema.js';
+import {
+  outsourcingOrderItemResSchema,
+  type OutsourcingOrderItemRes,
+} from './schemas/outsourcing-order-item.res.schema.js';
+import {
+  outsourcingOrderResSchema,
+  type OutsourcingOrderRes,
+} from './schemas/outsourcing-order.res.schema.js';
+import {
+  pageOutsourcingOrderResSchema,
+  type PageOutsourcingOrderRes,
+} from './schemas/page-outsourcing-order.res.schema.js';
 
 /** Trạng thái còn sửa được và gửi duyệt được. */
 const EDITABLE_STATUSES: readonly OutsourcingOrderStatus[] = [
@@ -80,7 +92,7 @@ export class OutsourcingOrdersService {
 
   async getOutsourcingOrders(
     query: GetOutsourcingOrdersReq,
-  ): Promise<OffsetPaginatedDto<PageOutsourcingOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOutsourcingOrderRes>> {
     const filters = and(
       query.q
         ? unaccentILike(outsourcingOrders.code, containsPattern(query.q))
@@ -129,16 +141,14 @@ export class OutsourcingOrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageOutsourcingOrderResDto, entities, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageOutsourcingOrderResSchema).parse(entities),
       new OffsetPaginationDto(total, query),
     );
   }
 
   async getOutsourcingOrder(
     outsourcingOrderId: string,
-  ): Promise<OutsourcingOrderResDto> {
+  ): Promise<OutsourcingOrderRes> {
     // Nhiều JOIN vào cùng bảng `users` (creatorBy/posterBy/approverBy/rejecterBy) cần alias để không đụng tên.
     const creatorUsers = alias(users, 'creator_users');
     const posterUsers = alias(users, 'poster_users');
@@ -201,16 +211,15 @@ export class OutsourcingOrdersService {
       outsourcingOrderId,
     );
 
-    return plainToInstance(
-      OutsourcingOrderResDto,
-      { ...outsourcingOrder, hasActiveReceipts },
-      { excludeExtraneousValues: true },
-    );
+    return outsourcingOrderResSchema.parse({
+      ...outsourcingOrder,
+      hasActiveReceipts,
+    });
   }
 
   async getOrderItems(
     outsourcingOrderId: string,
-  ): Promise<OutsourcingOrderItemResDto[]> {
+  ): Promise<OutsourcingOrderItemRes[]> {
     await this.ensureOutsourcingOrderExists(outsourcingOrderId);
 
     const receivedQuantityByItem = receivedQuantityByOrderItemIdSubquery(
@@ -279,18 +288,14 @@ export class OutsourcingOrdersService {
       .where(eq(outsourcingOrderItems.outsourcingOrderId, outsourcingOrderId))
       .orderBy(asc(outsourcingOrderItems.sortOrder));
 
-    return plainToInstance(
-      OutsourcingOrderItemResDto,
-      outsourcingOrderItemRows,
-      {
-        excludeExtraneousValues: true,
-      },
-    );
+    return z
+      .array(outsourcingOrderItemResSchema)
+      .parse(outsourcingOrderItemRows);
   }
 
   async getOutsourceableOperations(
     query: GetOutsourceableOperationsReq,
-  ): Promise<OffsetPaginatedDto<OutsourceableOperationResDto>> {
+  ): Promise<OffsetPaginatedDto<OutsourceableOperationRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
@@ -405,9 +410,7 @@ export class OutsourcingOrdersService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(OutsourceableOperationResDto, outsourceableOperations, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(outsourceableOperationResSchema).parse(outsourceableOperations),
       new OffsetPaginationDto(total, query),
     );
   }

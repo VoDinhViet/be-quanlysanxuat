@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
@@ -16,12 +15,19 @@ import type { Database } from '../../database/database.type.js';
 import { outsourcingOrders, suppliers } from '../../database/schemas/index.js';
 import type { GetOutsourcingOrderSummaryReq } from './schemas/get-outsourcing-order-summary.req.schema.js';
 import type { GetOverdueOutsourcingOrdersReq } from './schemas/get-overdue-outsourcing-orders.req.schema.js';
-import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto.js';
-import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto.js';
 import {
   OUTSOURCING_AWAITING_RETURN_STATUSES,
   OutsourcingOrderSummaryGroupBy,
 } from './outsourcing-orders.constant.js';
+import { z } from 'zod';
+import {
+  outsourcingOrderSummaryResSchema,
+  type OutsourcingOrderSummaryRes,
+} from './schemas/outsourcing-order-summary.res.schema.js';
+import {
+  overdueOutsourcingOrderResSchema,
+  type OverdueOutsourcingOrderRes,
+} from './schemas/overdue-outsourcing-order.res.schema.js';
 
 @Injectable()
 export class OutsourcingOrdersSummaryService {
@@ -29,7 +35,7 @@ export class OutsourcingOrdersSummaryService {
 
   async getOrderSummary(
     query: GetOutsourcingOrderSummaryReq,
-  ): Promise<OutsourcingOrderSummaryResDto[]> {
+  ): Promise<OutsourcingOrderSummaryRes[]> {
     const conditions = dateRangeAndStatusConditions(
       vnTimestamp(outsourcingOrders.createdAt),
       outsourcingOrders.status,
@@ -41,14 +47,12 @@ export class OutsourcingOrdersSummaryService {
         ? await this.countBySupplier(conditions, limit)
         : await this.countByStatus(conditions, limit);
 
-    return plainToInstance(OutsourcingOrderSummaryResDto, orderCounts, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(outsourcingOrderSummaryResSchema).parse(orderCounts);
   }
 
   async getOverdueOrders(
     query: GetOverdueOutsourcingOrdersReq,
-  ): Promise<OverdueOutsourcingOrderResDto[]> {
+  ): Promise<OverdueOutsourcingOrderRes[]> {
     const overdueOrders = await this.db
       .select({
         id: outsourcingOrders.id,
@@ -72,15 +76,13 @@ export class OutsourcingOrdersSummaryService {
       .orderBy(asc(outsourcingOrders.expectedReturnDate))
       .limit(limitOf(query));
 
-    return plainToInstance(OverdueOutsourcingOrderResDto, overdueOrders, {
-      excludeExtraneousValues: true,
-    });
+    return z.array(overdueOutsourcingOrderResSchema).parse(overdueOrders);
   }
 
   private countByStatus(
     conditions: SQL[],
     limit: number,
-  ): Promise<OutsourcingOrderSummaryResDto[]> {
+  ): Promise<OutsourcingOrderSummaryRes[]> {
     return this.db
       .select({
         status: asText(outsourcingOrders.status),
@@ -96,7 +98,7 @@ export class OutsourcingOrdersSummaryService {
   private countBySupplier(
     conditions: SQL[],
     limit: number,
-  ): Promise<OutsourcingOrderSummaryResDto[]> {
+  ): Promise<OutsourcingOrderSummaryRes[]> {
     return this.db
       .select({
         supplierId: suppliers.id,

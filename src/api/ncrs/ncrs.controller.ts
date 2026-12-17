@@ -31,10 +31,6 @@ import {
   getNcrsReqSchema,
   type GetNcrsReq,
 } from './schemas/get-ncrs.req.schema.js';
-import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
-import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
-import { NcrSummaryResDto } from './dto/ncr-summary.res.dto.js';
-import { NcrResDto } from './dto/ncr.res.dto.js';
 import {
   rejectNcrReqSchema,
   type RejectNcrReq,
@@ -52,6 +48,10 @@ import {
   type UpdateNcrReq,
 } from './schemas/update-ncr.req.schema.js';
 import { NcrsService } from './ncrs.service.js';
+import type { NcrDetailRes } from './schemas/ncr-detail.res.schema.js';
+import type { NcrOperationRes } from './schemas/ncr-operation.res.schema.js';
+import type { NcrSummaryRes } from './schemas/ncr-summary.res.schema.js';
+import type { NcrRes } from './schemas/ncr.res.schema.js';
 
 @Controller('ncrs')
 export class NcrsController {
@@ -62,7 +62,7 @@ export class NcrsController {
   @ApiAuth({ summary: 'List NCR' })
   getNcrs(
     @Query({ schema: getNcrsReqSchema }) query: GetNcrsReq,
-  ): Promise<OffsetPaginatedDto<NcrResDto>> {
+  ): Promise<OffsetPaginatedDto<NcrRes>> {
     return this.ncrsService.getNcrs(query);
   }
 
@@ -84,14 +84,14 @@ export class NcrsController {
   @ApiAuth({ summary: 'Số phiếu và tổng SL lỗi của NCR khớp bộ lọc' })
   getNcrSummary(
     @Query({ schema: getNcrsReqSchema }) query: GetNcrsReq,
-  ): Promise<NcrSummaryResDto> {
+  ): Promise<NcrSummaryRes> {
     return this.ncrsService.getNcrSummary(query);
   }
 
   @Get(':ncrId')
   @Permissions('ncr:read')
   @ApiAuth({ summary: 'Chi tiết NCR' })
-  getNcr(@UUIDParam('ncrId') ncrId: string): Promise<NcrDetailResDto> {
+  getNcr(@UUIDParam('ncrId') ncrId: string): Promise<NcrDetailRes> {
     return this.ncrsService.getNcr(ncrId);
   }
 
@@ -100,7 +100,7 @@ export class NcrsController {
   @ApiAuth({ summary: 'Công đoạn của sản phẩm để chọn công đoạn sửa chữa' })
   getNcrOperations(
     @UUIDParam('ncrId') ncrId: string,
-  ): Promise<NcrOperationResDto[]> {
+  ): Promise<NcrOperationRes[]> {
     return this.ncrsService.getNcrOperations(ncrId);
   }
 

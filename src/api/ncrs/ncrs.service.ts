@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, count, eq, gte, inArray, lt, notInArray, sum } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
@@ -47,16 +46,26 @@ import { ProductionJobsService } from '../production-jobs/production-jobs.servic
 import type { CreateNcrProductionOrderReq } from './schemas/create-ncr-production-order.req.schema.js';
 import type { CreateNcrReq } from './schemas/create-ncr.req.schema.js';
 import type { GetNcrsReq } from './schemas/get-ncrs.req.schema.js';
-import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
-import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
-import { NcrSummaryResDto } from './dto/ncr-summary.res.dto.js';
-import { NcrResDto } from './dto/ncr.res.dto.js';
 import type { RejectNcrReq } from './schemas/reject-ncr.req.schema.js';
 import type { RequestNcrOqcReq } from './schemas/request-ncr-oqc.req.schema.js';
 import type { SaveNcrCostLinesReq } from './schemas/save-ncr-cost-lines.req.schema.js';
 import type { UpdateNcrReq } from './schemas/update-ncr.req.schema.js';
 import { getNcrRequestedReinspectionQty, getNcrTrace } from './ncrs.query.js';
 import { generateNcrCode } from './ncrs.write.js';
+import { z } from 'zod';
+import {
+  ncrDetailResSchema,
+  type NcrDetailRes,
+} from './schemas/ncr-detail.res.schema.js';
+import {
+  ncrOperationResSchema,
+  type NcrOperationRes,
+} from './schemas/ncr-operation.res.schema.js';
+import {
+  ncrSummaryResSchema,
+  type NcrSummaryRes,
+} from './schemas/ncr-summary.res.schema.js';
+import { ncrResSchema, type NcrRes } from './schemas/ncr.res.schema.js';
 
 const ncrListRelations = {
   item: true,
@@ -80,7 +89,7 @@ export class NcrsService {
     private readonly filesService: FilesService,
   ) {}
 
-  async getNcrs(query: GetNcrsReq): Promise<OffsetPaginatedDto<NcrResDto>> {
+  async getNcrs(query: GetNcrsReq): Promise<OffsetPaginatedDto<NcrRes>> {
     const [pagedNcrs, [{ total }]] = await Promise.all([
       this.db.query.ncrs.findMany({
         where: {
@@ -98,12 +107,12 @@ export class NcrsService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(NcrResDto, pagedNcrs, { excludeExtraneousValues: true }),
+      z.array(ncrResSchema).parse(pagedNcrs),
       new OffsetPaginationDto(total, query),
     );
   }
 
-  async getNcrSummary(query: GetNcrsReq): Promise<NcrSummaryResDto> {
+  async getNcrSummary(query: GetNcrsReq): Promise<NcrSummaryRes> {
     const [summary] = await this.db
       .select({
         count: count(),
@@ -112,12 +121,10 @@ export class NcrsService {
       .from(ncrs)
       .where(this.buildNcrFilters(query, ncrs));
 
-    return plainToInstance(
-      NcrSummaryResDto,
-      // `sum()` trên tập rỗng trả `null`.
-      { ...summary, totalNgQty: summary.totalNgQty ?? 0 },
-      { excludeExtraneousValues: true },
-    );
+    return ncrSummaryResSchema.parse({
+      ...summary,
+      totalNgQty: summary.totalNgQty ?? 0,
+    });
   }
 
   /** Bộ lọc chung của danh sách và dòng tổng, để hai nơi không lệch nhau. `table` là bảng `ncrs`
@@ -155,7 +162,7 @@ export class NcrsService {
     );
   }
 
-  async getNcr(ncrId: string): Promise<NcrDetailResDto> {
+  async getNcr(ncrId: string): Promise<NcrDetailRes> {
     const ncr = await this.db.query.ncrs.findFirst({
       where: { id: ncrId },
       with: {
@@ -174,21 +181,17 @@ export class NcrsService {
     const totalCost = ncr.costLines.reduce((sum, line) => sum + line.amount, 0);
     const trace = await getNcrTrace(this.db, ncr);
 
-    return plainToInstance(
-      NcrDetailResDto,
-      {
-        ...ncr,
-        files: ncr.files.map((ncrFile) => ncrFile.file),
-        totalCost,
-        ...trace,
-      },
-      { excludeExtraneousValues: true },
-    );
+    return ncrDetailResSchema.parse({
+      ...ncr,
+      files: ncr.files.map((ncrFile) => ncrFile.file),
+      totalCost,
+      ...trace,
+    });
   }
 
   /** Công đoạn của sản phẩm (routing + BOM) để chọn công đoạn sửa chữa — suy từ kế hoạch Job giả
    * định, không ghi gì. */
-  async getNcrOperations(ncrId: string): Promise<NcrOperationResDto[]> {
+  async getNcrOperations(ncrId: string): Promise<NcrOperationRes[]> {
     const ncr = await this.ensureNcrExists(ncrId);
     const plan = await buildJobPlan(this.db, {
       id: randomUUID(),
@@ -200,9 +203,7 @@ export class NcrsService {
       plan.operations.map((operation) => [operation.operationId, operation]),
     );
 
-    return plainToInstance(NcrOperationResDto, [...operationById.values()], {
-      excludeExtraneousValues: true,
-    });
+    return z.array(ncrOperationResSchema).parse([...operationById.values()]);
   }
 
   /** Công đoạn sửa chữa phải nằm trong danh sách `getNcrOperations` của chính NCR (`E345`). */

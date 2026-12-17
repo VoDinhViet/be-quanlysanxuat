@@ -6,7 +6,9 @@ import { vi, type Mock } from 'vitest';
 import { DocumentType } from '../../common/utils/document-sequence.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
+  FulfillmentType,
   InventoryDocumentStatus,
+  OutboundOrderInvoiceStatus,
   inventoryIssues,
   outboundOrderItems,
   outboundOrders,
@@ -45,6 +47,36 @@ const lineOf = (quantity: number, overrides: Record<string, unknown> = {}) => ({
   itemId,
   quantity,
   ...overrides,
+});
+
+// Dòng chi tiết DO đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+const storedOutboundOrder = () => ({
+  id: outboundOrderId,
+  code: 'DO-1',
+  partner: { id: 'partner-id', code: 'KH01', name: 'Khách A' },
+  fulfillmentDate: new Date('2026-12-01'),
+  fulfillmentType: FulfillmentType.STANDARD,
+  status: OutboundOrderStatus.DRAFT,
+  note: null,
+  deliveryAddress: null,
+  receiverName: null,
+  receiverPhone: null,
+  vehicle: null,
+  creatorBy: null,
+  senderBy: null,
+  sentAt: null,
+  approverBy: null,
+  approvedAt: null,
+  rejecterBy: null,
+  rejectedAt: null,
+  rejectionReason: null,
+  invoiceStatus: OutboundOrderInvoiceStatus.NOT_ISSUED,
+  invoiceNo: null,
+  invoiceDate: null,
+  invoicerBy: null,
+  invoicedAt: null,
+  createdAt: new Date('2026-12-01'),
+  updatedAt: new Date('2026-12-01'),
 });
 
 describe('OutboundOrdersService', () => {
@@ -574,10 +606,9 @@ describe('OutboundOrdersService', () => {
     });
 
     it('returns the linked issue when there is one', async () => {
-      mockDb.query.outboundOrders.findFirst.mockResolvedValue({
-        id: outboundOrderId,
-        code: 'DO-1',
-      });
+      mockDb.query.outboundOrders.findFirst.mockResolvedValue(
+        storedOutboundOrder(),
+      );
       mockDb.select.mockReturnValue(
         chainable([
           { id: 'issue-id', code: 'PXK-2026-00001', status: 'DRAFT' },
@@ -594,10 +625,9 @@ describe('OutboundOrdersService', () => {
     });
 
     it('returns a null issue before the document is approved', async () => {
-      mockDb.query.outboundOrders.findFirst.mockResolvedValue({
-        id: outboundOrderId,
-        code: 'DO-1',
-      });
+      mockDb.query.outboundOrders.findFirst.mockResolvedValue(
+        storedOutboundOrder(),
+      );
       mockDb.select.mockReturnValue(chainable([]));
 
       const detail = await service.getOutboundOrder(outboundOrderId);

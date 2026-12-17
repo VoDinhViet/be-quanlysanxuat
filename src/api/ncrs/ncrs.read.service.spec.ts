@@ -1,5 +1,3 @@
-// Nạp `ItemRefResDto` trước để tránh vòng import giữa các DTO của item.
-import '../items/dto/item-ref.res.dto.js';
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
@@ -7,7 +5,15 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { NcrStatus, ncrs } from '../../database/schemas/index.js';
+import {
+  NcrCostKind,
+  NcrOriginType,
+  NcrStatus,
+  NcrType,
+  QualityInspectionDecision,
+  QualityInspectionStatus,
+  ncrs,
+} from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
 import type { QueryMockArgs } from '../../test-utils/chainable-mock.js';
@@ -16,9 +22,6 @@ import { FilesService } from '../files/files.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { OrderBy } from '../../constants/app.constant.js';
 import type { GetNcrsReq } from './schemas/get-ncrs.req.schema.js';
-import { NcrDetailResDto } from './dto/ncr-detail.res.dto.js';
-import { NcrOperationResDto } from './dto/ncr-operation.res.dto.js';
-import { NcrResDto } from './dto/ncr.res.dto.js';
 import { getNcrTrace } from './ncrs.query.js';
 import { NcrsService } from './ncrs.service.js';
 
@@ -55,13 +58,42 @@ const errorOf = async (promise: Promise<unknown>) => {
   throw new Error('expected the call to throw');
 };
 
+// Dòng NCR đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const listedNcr = (overrides: Record<string, unknown> = {}) => ({
   id: ncrId,
   code: 'NCR-2026-00001',
+  type: NcrType.INTERNAL,
+  originType: NcrOriginType.MANUAL,
   status: NcrStatus.OPEN,
+  item: { id: itemId, code: 'TP-1', revision: 'R01', name: 'Khung máy' },
+  partner: null,
+  order: null,
+  productionJob: null,
+  department: null,
   ngQty: 5,
+  reworkQty: 0,
+  remakeQty: 0,
+  defectDescription: null,
+  rootCause: null,
+  correctiveAction: null,
+  preventiveAction: null,
+  rejectionReason: null,
+  approvedAt: null,
+  approverBy: null,
+  createdAt: new Date('2026-12-01T00:00:00Z'),
   internalNote: 'must not leak',
   ...overrides,
+});
+
+const costLine = (amount: number) => ({
+  id: `cost-line-${amount}`,
+  kind: NcrCostKind.MATERIAL,
+  description: 'Vật tư',
+  itemId: null,
+  quantity: 1,
+  unitPrice: amount,
+  amount,
+  isSuggested: false,
 });
 
 describe('NcrsService reads', () => {
@@ -134,7 +166,6 @@ describe('NcrsService reads', () => {
       const page = await service.getNcrs(emptyQuery);
 
       expect(page.data).toHaveLength(1);
-      expect(page.data[0]).toBeInstanceOf(NcrResDto);
       expect(page.data[0].code).toBe('NCR-2026-00001');
       expect(page.data[0]).not.toHaveProperty('internalNote');
     });
@@ -158,11 +189,8 @@ describe('NcrsService reads', () => {
 
   describe('getNcr', () => {
     const detailRow = (overrides: Record<string, unknown> = {}) => ({
-      id: ncrId,
-      code: 'NCR-2026-00001',
-      status: NcrStatus.APPROVED,
+      ...listedNcr({ status: NcrStatus.APPROVED }),
       itemId,
-      ngQty: 5,
       reworkOperationIds: [] as string[],
       costLines: [] as Record<string, unknown>[],
       productionOrders: [],
@@ -172,11 +200,23 @@ describe('NcrsService reads', () => {
       parentNcrId: 'parent-ncr-id',
       ...overrides,
     });
+    const oqcRef = (id: string, code: string) => ({
+      id,
+      code,
+      status: QualityInspectionStatus.COMPLETED,
+      result: QualityInspectionDecision.PASS,
+      quantity: 5,
+    });
+    const ncrRef = (id: string, code: string) => ({
+      id,
+      code,
+      status: NcrStatus.OPEN,
+    });
     const trace = {
-      qualityInspection: { id: 'oqc-id', code: 'OQC-2026-00001' },
-      parentNcr: { id: 'parent-ncr-id', code: 'NCR-2026-00000' },
-      childNcrs: [{ id: 'child-ncr-id', code: 'NCR-2026-00002' }],
-      reinspections: [{ id: 'reoqc-id', code: 'OQC-2026-00002' }],
+      qualityInspection: oqcRef('oqc-id', 'OQC-2026-00001'),
+      parentNcr: ncrRef('parent-ncr-id', 'NCR-2026-00000'),
+      childNcrs: [ncrRef('child-ncr-id', 'NCR-2026-00002')],
+      reinspections: [oqcRef('reoqc-id', 'OQC-2026-00002')],
     };
 
     beforeEach(() => {
@@ -196,13 +236,12 @@ describe('NcrsService reads', () => {
     it('sums the cost lines into totalCost', async () => {
       findNcr.mockResolvedValue(
         detailRow({
-          costLines: [{ amount: 100.5 }, { amount: 49.5 }, { amount: 10 }],
+          costLines: [costLine(100.5), costLine(49.5), costLine(10)],
         }),
       );
 
       const detail = await service.getNcr(ncrId);
 
-      expect(detail).toBeInstanceOf(NcrDetailResDto);
       expect(detail.totalCost).toBe(160);
     });
 
@@ -286,7 +325,6 @@ describe('NcrsService reads', () => {
         'op-cut',
         'op-weld',
       ]);
-      expect(operations[0]).toBeInstanceOf(NcrOperationResDto);
       expect(operations[0]).toEqual({
         operationId: 'op-cut',
         code: 'CUT',

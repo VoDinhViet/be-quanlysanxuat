@@ -40,12 +40,6 @@ import {
   getOverdueOutsourcingOrdersReqSchema,
   type GetOverdueOutsourcingOrdersReq,
 } from './schemas/get-overdue-outsourcing-orders.req.schema.js';
-import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto.js';
-import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto.js';
-import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto.js';
-import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto.js';
-import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto.js';
-import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto.js';
 import {
   rejectOutsourcingOrderReqSchema,
   type RejectOutsourcingOrderReq,
@@ -53,6 +47,12 @@ import {
 import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service.js';
 import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
 import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
+import type { OutsourceableOperationRes } from './schemas/outsourceable-operation.res.schema.js';
+import type { OutsourcingOrderItemRes } from './schemas/outsourcing-order-item.res.schema.js';
+import type { OutsourcingOrderSummaryRes } from './schemas/outsourcing-order-summary.res.schema.js';
+import type { OutsourcingOrderRes } from './schemas/outsourcing-order.res.schema.js';
+import type { OverdueOutsourcingOrderRes } from './schemas/overdue-outsourcing-order.res.schema.js';
+import type { PageOutsourcingOrderRes } from './schemas/page-outsourcing-order.res.schema.js';
 
 @Controller('outsourcing-orders')
 export class OutsourcingOrdersController {
@@ -69,7 +69,7 @@ export class OutsourcingOrdersController {
   getOutsourcingOrders(
     @Query({ schema: getOutsourcingOrdersReqSchema })
     query: GetOutsourcingOrdersReq,
-  ): Promise<OffsetPaginatedDto<PageOutsourcingOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOutsourcingOrderRes>> {
     return this.outsourcingOrdersService.getOutsourcingOrders(query);
   }
 
@@ -83,7 +83,7 @@ export class OutsourcingOrdersController {
     @Query({ schema: getOutsourceableOperationsReqSchema })
     query: GetOutsourceableOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
-  ): Promise<OffsetPaginatedDto<OutsourceableOperationResDto>> {
+  ): Promise<OffsetPaginatedDto<OutsourceableOperationRes>> {
     // Có `operationId` = đang xem từ màn "Thực hiện sản xuất" → chỉ công đoạn được phân công.
     if (query.operationId) {
       await this.operationAccess.assertCanAccess(payload, query.operationId);
@@ -101,7 +101,7 @@ export class OutsourcingOrdersController {
   getOutsourcingOrderSummary(
     @Query({ schema: getOutsourcingOrderSummaryReqSchema })
     query: GetOutsourcingOrderSummaryReq,
-  ): Promise<OutsourcingOrderSummaryResDto[]> {
+  ): Promise<OutsourcingOrderSummaryRes[]> {
     return this.outsourcingOrdersSummaryService.getOrderSummary(query);
   }
 
@@ -114,7 +114,7 @@ export class OutsourcingOrdersController {
   getOverdueOutsourcingOrders(
     @Query({ schema: getOverdueOutsourcingOrdersReqSchema })
     query: GetOverdueOutsourcingOrdersReq,
-  ): Promise<OverdueOutsourcingOrderResDto[]> {
+  ): Promise<OverdueOutsourcingOrderRes[]> {
     return this.outsourcingOrdersSummaryService.getOverdueOrders(query);
   }
 
@@ -123,7 +123,7 @@ export class OutsourcingOrdersController {
   @ApiAuth({ summary: 'Chi tiết phiếu gửi gia công ngoài (OS-OUT)' })
   getOutsourcingOrder(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
-  ): Promise<OutsourcingOrderResDto> {
+  ): Promise<OutsourcingOrderRes> {
     return this.outsourcingOrdersService.getOutsourcingOrder(
       outsourcingOrderId,
     );
@@ -136,7 +136,7 @@ export class OutsourcingOrdersController {
   })
   getOrderItems(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
-  ): Promise<OutsourcingOrderItemResDto[]> {
+  ): Promise<OutsourcingOrderItemRes[]> {
     return this.outsourcingOrdersService.getOrderItems(outsourcingOrderId);
   }
 

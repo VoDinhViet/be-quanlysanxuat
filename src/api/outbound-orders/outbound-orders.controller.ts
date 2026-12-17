@@ -40,16 +40,10 @@ import {
   getUnfulfilledOrderItemsReqSchema,
   type GetUnfulfilledOrderItemsReq,
 } from './schemas/get-unfulfilled-order-items.req.schema.js';
-import { OutboundOrderItemResDto } from './dto/outbound-order-item.res.dto.js';
-import { OutboundOrderResDto } from './dto/outbound-order.res.dto.js';
-import { PageOutboundOrderResDto } from './dto/page-outbound-order.res.dto.js';
-import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto.js';
 import {
   rejectOutboundOrderReqSchema,
   type RejectOutboundOrderReq,
 } from './schemas/reject-outbound-order.req.schema.js';
-import { UnfulfilledOrderItemResDto } from './dto/unfulfilled-order-item.res.dto.js';
-import { OutboundOrderStatsResDto } from './dto/outbound-order-stats.res.dto.js';
 import {
   updateOutboundOrderInvoiceReqSchema,
   type UpdateOutboundOrderInvoiceReq,
@@ -61,6 +55,12 @@ import {
 import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
 import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
 import { OutboundOrdersService } from './outbound-orders.service.js';
+import type { OutboundOrderItemRes } from './schemas/outbound-order-item.res.schema.js';
+import type { OutboundOrderStatsRes } from './schemas/outbound-order-stats.res.schema.js';
+import type { OutboundOrderRes } from './schemas/outbound-order.res.schema.js';
+import type { PageOutboundOrderRes } from './schemas/page-outbound-order.res.schema.js';
+import type { PendingDeliveryOutboundOrderRes } from './schemas/pending-delivery-outbound-order.res.schema.js';
+import type { UnfulfilledOrderItemRes } from './schemas/unfulfilled-order-item.res.schema.js';
 
 @Controller('outbound-orders')
 export class OutboundOrdersController {
@@ -75,7 +75,7 @@ export class OutboundOrdersController {
   @ApiAuth({ summary: 'List phiếu giao hàng (DO)' })
   getOutboundOrders(
     @Query({ schema: getOutboundOrdersReqSchema }) query: GetOutboundOrdersReq,
-  ): Promise<OffsetPaginatedDto<PageOutboundOrderResDto>> {
+  ): Promise<OffsetPaginatedDto<PageOutboundOrderRes>> {
     return this.outboundOrdersService.getOutboundOrders(query);
   }
 
@@ -89,7 +89,7 @@ export class OutboundOrdersController {
   getOutboundOrderStats(
     @Query({ schema: getOutboundOrderStatsReqSchema })
     query: GetOutboundOrderStatsReq,
-  ): Promise<OutboundOrderStatsResDto> {
+  ): Promise<OutboundOrderStatsRes> {
     return this.outboundOrdersService.getOutboundOrderStats(query);
   }
 
@@ -103,7 +103,7 @@ export class OutboundOrdersController {
   getPendingDeliveryOutboundOrders(
     @Query({ schema: getPendingDeliveryOutboundOrdersReqSchema })
     query: GetPendingDeliveryOutboundOrdersReq,
-  ): Promise<PendingDeliveryOutboundOrderResDto[]> {
+  ): Promise<PendingDeliveryOutboundOrderRes[]> {
     return this.outboundOrdersSummaryService.getPendingDeliveryOutboundOrders(
       query,
     );
@@ -118,7 +118,7 @@ export class OutboundOrdersController {
   getUnfulfilledOrderItems(
     @Query({ schema: getUnfulfilledOrderItemsReqSchema })
     query: GetUnfulfilledOrderItemsReq,
-  ): Promise<OffsetPaginatedDto<UnfulfilledOrderItemResDto>> {
+  ): Promise<OffsetPaginatedDto<UnfulfilledOrderItemRes>> {
     return this.outboundOrdersService.getUnfulfilledOrderItems(query);
   }
 
@@ -142,7 +142,7 @@ export class OutboundOrdersController {
   @ApiAuth({ summary: 'Chi tiết phiếu giao hàng (DO)' })
   getOutboundOrder(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
-  ): Promise<OutboundOrderResDto> {
+  ): Promise<OutboundOrderRes> {
     return this.outboundOrdersService.getOutboundOrder(outboundOrderId);
   }
 
@@ -160,7 +160,7 @@ export class OutboundOrdersController {
   @ApiAuth({ summary: 'Danh sách chi tiết dòng của phiếu giao hàng (DO)' })
   getOutboundOrderItems(
     @UUIDParam('outboundOrderId') outboundOrderId: string,
-  ): Promise<OutboundOrderItemResDto[]> {
+  ): Promise<OutboundOrderItemRes[]> {
     return this.outboundOrdersService.getOutboundOrderItems(outboundOrderId);
   }
 

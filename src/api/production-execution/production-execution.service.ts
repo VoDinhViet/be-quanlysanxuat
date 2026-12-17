@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import {
   and,
   asc,
@@ -52,10 +51,6 @@ import type { CreateJobOperationReportReq } from './schemas/create-job-operation
 import type { GetProductionExecutionJobsReq } from './schemas/get-production-execution-jobs.req.schema.js';
 import type { GetProductionExecutionOperationsReq } from './schemas/get-production-execution-operations.req.schema.js';
 import type { GetJobOperationReportsReq } from './schemas/get-job-operation-reports.req.schema.js';
-import { ProductionExecutionJobDetailResDto } from './dto/production-execution-job-detail.res.dto.js';
-import { PageProductionExecutionJobResDto } from './dto/page-production-execution-job.res.dto.js';
-import { ProductionExecutionOperationResDto } from './dto/production-execution-operation.res.dto.js';
-import { ProductionExecutionReportResDto } from './dto/production-execution-report.res.dto.js';
 import {
   JobOperationEvaluation,
   JobOperationProgress,
@@ -63,6 +58,23 @@ import {
 } from './production-execution.constant.js';
 import { readyPartCondition } from './production-execution.query.js';
 import type { ProductionJobBomItemRes } from '../production-jobs/schemas/production-job-bom-operation.res.schema.js';
+import { z } from 'zod';
+import {
+  pageProductionExecutionJobResSchema,
+  type PageProductionExecutionJobRes,
+} from './schemas/page-production-execution-job.res.schema.js';
+import {
+  productionExecutionJobDetailResSchema,
+  type ProductionExecutionJobDetailRes,
+} from './schemas/production-execution-job-detail.res.schema.js';
+import {
+  productionExecutionOperationResSchema,
+  type ProductionExecutionOperationRes,
+} from './schemas/production-execution-operation.res.schema.js';
+import {
+  productionExecutionReportResSchema,
+  type ProductionExecutionReportRes,
+} from './schemas/production-execution-report.res.schema.js';
 
 /**
  * Màn "Thực hiện sản xuất" (góc nhìn tổ sản xuất, đi từ công đoạn xuống): đọc snapshot của
@@ -91,7 +103,7 @@ export class ProductionExecutionService {
   async getOperations(
     query: GetProductionExecutionOperationsReq,
     payload: JwtPayloadType,
-  ): Promise<ProductionExecutionOperationResDto[]> {
+  ): Promise<ProductionExecutionOperationRes[]> {
     const allowedOperationIds =
       await this.operationAccess.getAllowedOperationIds(payload);
     if (allowedOperationIds?.length === 0) {
@@ -197,14 +209,12 @@ export class ProductionExecutionService {
     }));
     const busiestTile = lodash.maxBy(waitingTiles, 'waitingPartCount');
 
-    return plainToInstance(
-      ProductionExecutionOperationResDto,
+    return z.array(productionExecutionOperationResSchema).parse(
       waitingTiles.map((waitingTile) => ({
         ...waitingTile,
         isBusiest:
           waitingTile === busiestTile && waitingTile.waitingPartCount > 0,
       })),
-      { excludeExtraneousValues: true },
     );
   }
 
@@ -257,7 +267,7 @@ export class ProductionExecutionService {
   async getJobs(
     query: GetProductionExecutionJobsReq,
     payload: JwtPayloadType,
-  ): Promise<OffsetPaginatedDto<PageProductionExecutionJobResDto>> {
+  ): Promise<OffsetPaginatedDto<PageProductionExecutionJobRes>> {
     // Một công đoạn cụ thể: kiểm quyền vào đúng công đoạn đó. Không truyền = "Tất cả công đoạn" —
     // giới hạn trong các công đoạn người dùng được phép (null = không giới hạn, [] = không
     // được vào công đoạn nào), mỗi dòng là một cặp Job × công đoạn.
@@ -412,9 +422,7 @@ export class ProductionExecutionService {
     ]);
 
     return new OffsetPaginatedDto(
-      plainToInstance(PageProductionExecutionJobResDto, jobOperations, {
-        excludeExtraneousValues: true,
-      }),
+      z.array(pageProductionExecutionJobResSchema).parse(jobOperations),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -425,7 +433,7 @@ export class ProductionExecutionService {
     productionJobId: string,
     operationId: string,
     payload: JwtPayloadType,
-  ): Promise<ProductionExecutionJobDetailResDto> {
+  ): Promise<ProductionExecutionJobDetailRes> {
     await this.operationAccess.assertCanAccess(payload, operationId);
     await this.ensureJobHasOperation(productionJobId, operationId);
 
@@ -438,11 +446,10 @@ export class ProductionExecutionService {
       .where(eq(items.id, detail.itemId))
       .limit(1);
 
-    return plainToInstance(
-      ProductionExecutionJobDetailResDto,
-      { ...detail, imageFile: item?.imageFile?.id ? item.imageFile : null },
-      { excludeExtraneousValues: true },
-    );
+    return productionExecutionJobDetailResSchema.parse({
+      ...detail,
+      imageFile: item?.imageFile?.id ? item.imageFile : null,
+    });
   }
 
   async getJobOperations(
@@ -483,7 +490,7 @@ export class ProductionExecutionService {
     productionJobId: string,
     query: GetJobOperationReportsReq,
     payload: JwtPayloadType,
-  ): Promise<OffsetPaginatedDto<ProductionExecutionReportResDto>> {
+  ): Promise<OffsetPaginatedDto<ProductionExecutionReportRes>> {
     const allowedOperationIds =
       await this.operationAccess.getAllowedOperationIds(payload);
     if (query.operationId) {
@@ -537,17 +544,13 @@ export class ProductionExecutionService {
     ]);
 
     const reportDtos = reports.map((report) =>
-      plainToInstance(
-        ProductionExecutionReportResDto,
-        {
-          ...report,
-          operation: report.productionJobOperation,
-          bomItem: report.productionJobOperation.bomItem,
-          creator: report.creatorBy,
-          files: report.files.map(({ file }) => file),
-        },
-        { excludeExtraneousValues: true },
-      ),
+      productionExecutionReportResSchema.parse({
+        ...report,
+        operation: report.productionJobOperation,
+        bomItem: report.productionJobOperation.bomItem,
+        creator: report.creatorBy,
+        files: report.files.map(({ file }) => file),
+      }),
     );
 
     return new OffsetPaginatedDto(

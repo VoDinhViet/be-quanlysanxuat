@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { plainToInstance } from 'class-transformer';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
@@ -12,8 +11,12 @@ import {
   OutboundOrderStatus,
 } from '../../database/schemas/index.js';
 import type { GetPendingDeliveryOutboundOrdersReq } from './schemas/get-pending-delivery-outbound-orders.req.schema.js';
-import { PendingDeliveryOutboundOrderResDto } from './dto/pending-delivery-outbound-order.res.dto.js';
 import { DEFAULT_PENDING_DELIVERY_DAYS_AHEAD } from './outbound-orders-summary.constant.js';
+import { z } from 'zod';
+import {
+  pendingDeliveryOutboundOrderResSchema,
+  type PendingDeliveryOutboundOrderRes,
+} from './schemas/pending-delivery-outbound-order.res.schema.js';
 
 @Injectable()
 export class OutboundOrdersSummaryService {
@@ -21,7 +24,7 @@ export class OutboundOrdersSummaryService {
 
   async getPendingDeliveryOutboundOrders(
     query: GetPendingDeliveryOutboundOrdersReq,
-  ): Promise<PendingDeliveryOutboundOrderResDto[]> {
+  ): Promise<PendingDeliveryOutboundOrderRes[]> {
     const daysAhead = query.daysAhead ?? DEFAULT_PENDING_DELIVERY_DAYS_AHEAD;
 
     const pendingOutboundOrders = await this.db
@@ -46,10 +49,8 @@ export class OutboundOrdersSummaryService {
       .orderBy(asc(outboundOrders.fulfillmentDate), asc(outboundOrders.code))
       .limit(limitOf(query));
 
-    return plainToInstance(
-      PendingDeliveryOutboundOrderResDto,
-      pendingOutboundOrders,
-      { excludeExtraneousValues: true },
-    );
+    return z
+      .array(pendingDeliveryOutboundOrderResSchema)
+      .parse(pendingOutboundOrders);
   }
 }
