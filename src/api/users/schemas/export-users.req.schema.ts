@@ -1,22 +1,17 @@
+import { z } from 'zod';
+
 import { UserStatus } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class ExportUsersReqDto {
-  @StringFieldOptional({
-    description: 'Tìm theo mã nhân viên, họ tên, email hoặc số điện thoại',
-  })
-  readonly q?: string;
+export const exportUsersReqSchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Tìm theo mã nhân viên, họ tên, email hoặc số điện thoại'),
+  status: z.enum(UserStatus).optional().describe('Filter by user status'),
+  departmentId: z.uuid().optional().describe('Filter by department id'),
+  positionId: z.uuid().optional().describe('Filter by position id'),
+});
 
-  @EnumFieldOptional(() => UserStatus, { description: 'Filter by user status' })
-  readonly status?: UserStatus;
-
-  @UUIDFieldOptional({ description: 'Filter by department id' })
-  readonly departmentId?: string;
-
-  @UUIDFieldOptional({ description: 'Filter by position id' })
-  readonly positionId?: string;
-}
+export type ExportUsersReq = z.infer<typeof exportUsersReqSchema>;

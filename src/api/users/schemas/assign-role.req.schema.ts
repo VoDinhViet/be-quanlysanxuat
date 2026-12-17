@@ -1,9 +1,11 @@
-import { UUIDField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class AssignRoleReqDto {
-  @UUIDField({
-    description:
+export const assignRoleReqSchema = z.object({
+  roleId: z
+    .uuid()
+    .describe(
       'Role id to assign to the user (applied to their login credential)',
-  })
-  readonly roleId!: string;
-}
+    ),
+});
+
+export type AssignRoleReq = z.infer<typeof assignRoleReqSchema>;

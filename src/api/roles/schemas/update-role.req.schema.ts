@@ -1,27 +1,28 @@
-import type { PermissionCode } from '../../../constants/permission.constant.js';
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdateRoleReqDto {
-  @StringFieldOptional({
-    description: 'Stable role code, e.g. QC',
-    maxLength: 50,
-  })
-  code?: string;
-
-  @StringFieldOptional({ description: 'Display name', maxLength: 255 })
-  name?: string;
-
-  @StringFieldOptional({
-    description: 'Description',
-    nullable: true,
-    maxLength: 500,
-  })
-  description?: string | null;
-
-  @StringFieldOptional({
-    each: true,
-    description:
+export const updateRoleReqSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe('Stable role code, e.g. QC'),
+  name: z.string().trim().min(1).max(255).optional().describe('Display name'),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullable()
+    .optional()
+    .describe('Description'),
+  permissions: z
+    .array(z.string().trim().min(1))
+    .optional()
+    .describe(
       'Permission codes granted to this role — validated against PERMISSION_CODES',
-  })
-  permissions?: PermissionCode[];
-}
+    ),
+});
+
+export type UpdateRoleReq = z.infer<typeof updateRoleReqSchema>;

@@ -1,23 +1,18 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
+
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 import { UserStatus } from '../../../database/schemas/index.js';
-import {
-  EnumFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class GetUsersReqDto extends PageOptionsDto {
-  @EnumFieldOptional(() => UserStatus, { description: 'Filter by user status' })
-  readonly status?: UserStatus;
-
-  @UUIDFieldOptional({ description: 'Filter by department id' })
-  readonly departmentId?: string;
-
-  @UUIDFieldOptional({ description: 'Filter by position id' })
-  readonly positionId?: string;
-
-  @UUIDFieldOptional({
-    description:
+export const getUsersReqSchema = pageOptionsSchema.extend({
+  status: z.enum(UserStatus).optional().describe('Filter by user status'),
+  departmentId: z.uuid().optional().describe('Filter by department id'),
+  positionId: z.uuid().optional().describe('Filter by position id'),
+  excludeOperationId: z
+    .uuid()
+    .optional()
+    .describe(
       'Bỏ qua nhân sự đã được phân công vào công đoạn này (dùng cho hộp thoại phân công — chỉ liệt kê người chưa thuộc công đoạn)',
-  })
-  readonly excludeOperationId?: string;
-}
+    ),
+});
+
+export type GetUsersReq = z.infer<typeof getUsersReqSchema>;

@@ -1,6 +1,7 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class RefreshTokenReqDto {
-  @StringField({ description: 'Refresh token' })
-  refreshToken!: string;
-}
+export const refreshTokenReqSchema = z.object({
+  refreshToken: z.string().trim().min(1).describe('Refresh token'),
+});
+
+export type RefreshTokenReq = z.infer<typeof refreshTokenReqSchema>;

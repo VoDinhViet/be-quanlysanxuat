@@ -19,6 +19,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -46,17 +47,17 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { AuthService } from '../auth/auth.service.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import { FilesService } from '../files/files.service.js';
-import { AssignRoleReqDto } from './dto/assign-role.req.dto.js';
-import { CreateCredentialReqDto } from './dto/create-credential.req.dto.js';
-import { CreateUserReqDto } from './dto/create-user.req.dto.js';
+import type { AssignRoleReq } from './schemas/assign-role.req.schema.js';
+import type { CreateCredentialReq } from './schemas/create-credential.req.schema.js';
+import type { CreateUserReq } from './schemas/create-user.req.schema.js';
 import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto.js';
 import { CurrentUserResDto } from './dto/current-user.res.dto.js';
-import { ExportUsersReqDto } from './dto/export-users.req.dto.js';
-import { GetUsersReqDto } from './dto/get-users.req.dto.js';
+import type { ExportUsersReq } from './schemas/export-users.req.schema.js';
+import type { GetUsersReq } from './schemas/get-users.req.schema.js';
 import { PageUserResDto } from './dto/page-user.res.dto.js';
-import { GetUserOptionsReqDto } from './dto/get-user-options.req.dto.js';
-import { UpdateCredentialReqDto } from './dto/update-credential.req.dto.js';
-import { UpdateUserReqDto } from './dto/update-user.req.dto.js';
+import type { GetUserOptionsReq } from './schemas/get-user-options.req.schema.js';
+import type { UpdateCredentialReq } from './schemas/update-credential.req.schema.js';
+import type { UpdateUserReq } from './schemas/update-user.req.schema.js';
 import { UserRefResDto } from './dto/user-ref.res.dto.js';
 import { UserResDto } from './dto/user.res.dto.js';
 import { USER_EXPORT_COLUMNS } from './users.export.js';
@@ -75,9 +76,9 @@ export class UsersService {
   ) {}
 
   async getUsers(
-    reqDto: GetUsersReqDto,
+    query: GetUsersReq,
   ): Promise<OffsetPaginatedDto<PageUserResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     // `credentials.isProtected` (hiện chỉ tài khoản admin) ẩn khỏi danh sách — cờ riêng trên
     // credential, không suy từ role, nên đổi role của tài khoản không tự ý làm nó hiện/ẩn lại.
     // `isNull` bắt buộc vì `LEFT JOIN credentials` để NULL khi user chưa có credential nào.
@@ -91,19 +92,19 @@ export class UsersService {
             ilike(users.phoneNumber, keyword),
           )
         : undefined,
-      reqDto.status ? eq(users.status, reqDto.status) : undefined,
-      reqDto.departmentId
-        ? eq(users.departmentId, reqDto.departmentId)
+      query.status ? eq(users.status, query.status) : undefined,
+      query.departmentId
+        ? eq(users.departmentId, query.departmentId)
         : undefined,
-      reqDto.positionId ? eq(users.positionId, reqDto.positionId) : undefined,
-      reqDto.excludeOperationId
+      query.positionId ? eq(users.positionId, query.positionId) : undefined,
+      query.excludeOperationId
         ? notInArray(
             users.id,
             this.db
               .select({ userId: operationAssignments.userId })
               .from(operationAssignments)
               .where(
-                eq(operationAssignments.operationId, reqDto.excludeOperationId),
+                eq(operationAssignments.operationId, query.excludeOperationId),
               ),
           )
         : undefined,
@@ -129,8 +130,8 @@ export class UsersService {
         .leftJoin(roles, eq(roles.id, credentials.roleId))
         .where(baseFilter)
         .orderBy(orderBy)
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(users)
@@ -142,7 +143,7 @@ export class UsersService {
       plainToInstance(PageUserResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -150,8 +151,8 @@ export class UsersService {
    * của `getUsers` (soft delete + `credentials.isProtected`) — export không được là đường vòng
    * nhìn thấy tài khoản bị ẩn. Bộ lọc vẫn tách riêng: hai route độc lập, sửa route nào chỉ route
    * đó đổi. */
-  async exportUsers(reqDto: ExportUsersReqDto): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async exportUsers(query: ExportUsersReq): Promise<StreamableFile> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       isNull(users.deletedAt),
       keyword
@@ -162,11 +163,11 @@ export class UsersService {
             ilike(users.phoneNumber, keyword),
           )
         : undefined,
-      reqDto.status ? eq(users.status, reqDto.status) : undefined,
-      reqDto.departmentId
-        ? eq(users.departmentId, reqDto.departmentId)
+      query.status ? eq(users.status, query.status) : undefined,
+      query.departmentId
+        ? eq(users.departmentId, query.departmentId)
         : undefined,
-      reqDto.positionId ? eq(users.positionId, reqDto.positionId) : undefined,
+      query.positionId ? eq(users.positionId, query.positionId) : undefined,
       or(isNull(credentials.isProtected), eq(credentials.isProtected, false)),
     );
 
@@ -211,8 +212,8 @@ export class UsersService {
 
   // Không đòi permission quản lý nhân sự: để các màn khác (vd. "Người phụ trách" trên PO) chọn
   // được đồng nghiệp đang làm việc. `q` tìm theo code hoặc fullName (không phân biệt dấu).
-  async getUserOptions(reqDto: GetUserOptionsReqDto): Promise<UserRefResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async getUserOptions(query: GetUserOptionsReq): Promise<UserRefResDto[]> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const entities = await this.db.query.users.findMany({
       where: {
@@ -286,24 +287,24 @@ export class UsersService {
    * không có credential là hợp lệ. Mọi kiểm tra read-only (phòng ban/chức vụ, trùng, quyền gán
    * role) chạy trước khi mở transaction. */
   async createUser(
-    reqDto: CreateUserReqDto,
+    body: CreateUserReq,
     actorCredentialId: string,
     actorUserId: string,
   ): Promise<void> {
     // `credential` is a nested object, not a column on `users` — peel it off so the spread below
     // only carries real columns.
-    const { credential, ...userFields } = reqDto;
+    const { credential, ...userFields } = body;
 
     await Promise.all([
-      this.ensureDepartmentExists(reqDto.departmentId),
-      this.ensurePositionInDepartment(reqDto.positionId, reqDto.departmentId),
+      this.ensureDepartmentExists(body.departmentId),
+      this.ensurePositionInDepartment(body.positionId, body.departmentId),
     ]);
 
-    if (reqDto.idNumber) {
-      await this.validateIdNumberUniqueness(reqDto.idNumber);
+    if (body.idNumber) {
+      await this.validateIdNumberUniqueness(body.idNumber);
     }
-    if (reqDto.avatarFileId) {
-      await this.filesService.linkFiles([reqDto.avatarFileId]);
+    if (body.avatarFileId) {
+      await this.filesService.linkFiles([body.avatarFileId]);
     }
     if (credential?.roleId) {
       await this.resolveRoleForAssignment(credential.roleId, actorCredentialId);
@@ -322,7 +323,7 @@ export class UsersService {
         .values({
           ...userFields,
           code,
-          status: reqDto.status ?? UserStatus.WORKING,
+          status: body.status ?? UserStatus.WORKING,
           createdBy: actorUserId,
         })
         .returning({ id: users.id });
@@ -335,7 +336,7 @@ export class UsersService {
 
   async updateUser(
     userId: string,
-    reqDto: UpdateUserReqDto,
+    body: UpdateUserReq,
     actorCredentialId: string,
   ): Promise<void> {
     const existing = await this.ensureUserExists(userId);
@@ -345,28 +346,28 @@ export class UsersService {
     // else the user's current one). A department-only change without a matching new position
     // will always mismatch (E064) by design, since a position belongs to exactly one department.
     // Both are required UUIDs on the DTO, so a truthy check is equivalent to `!== undefined` here.
-    if (reqDto.departmentId || reqDto.positionId) {
-      if (reqDto.departmentId) {
-        await this.ensureDepartmentExists(reqDto.departmentId);
+    if (body.departmentId || body.positionId) {
+      if (body.departmentId) {
+        await this.ensureDepartmentExists(body.departmentId);
       }
       await this.ensurePositionInDepartment(
-        reqDto.positionId ?? existing.positionId,
-        reqDto.departmentId ?? existing.departmentId,
+        body.positionId ?? existing.positionId,
+        body.departmentId ?? existing.departmentId,
       );
     }
-    if (reqDto.idNumber) {
-      await this.validateIdNumberUniqueness(reqDto.idNumber, userId);
+    if (body.idNumber) {
+      await this.validateIdNumberUniqueness(body.idNumber, userId);
     }
-    if (reqDto.avatarFileId) {
-      await this.filesService.linkFiles([reqDto.avatarFileId]);
+    if (body.avatarFileId) {
+      await this.filesService.linkFiles([body.avatarFileId]);
     }
 
     // `credential` không có cột trên `users` — peel ra khỏi spread trước khi ghi hồ sơ. Không
     // gửi `credential` thì không đụng bảng `credentials` chút nào, nên user chưa có tài khoản
     // đăng nhập vẫn sửa được hồ sơ.
-    const { credential, ...userFields } = reqDto;
+    const { credential, ...userFields } = body;
 
-    const isResigning = reqDto.status === UserStatus.RESIGNED;
+    const isResigning = body.status === UserStatus.RESIGNED;
     const linkedCredential =
       credential || isResigning
         ? await this.db.query.credentials.findFirst({
@@ -407,7 +408,7 @@ export class UsersService {
             username: credential.username,
             email: credential.email,
             roleId: credential.roleId,
-            credentialEnabled: credential.credentialEnabled,
+            credentialEnabled: credential.credentialEnabled ?? undefined,
             ...(newPasswordHash ? { password: newPasswordHash } : {}),
           })
           .where(eq(credentials.id, linkedCredential.id));
@@ -451,7 +452,7 @@ export class UsersService {
    * - Username kiểm trước email, tuần tự, để thứ tự báo lỗi xác định khi trùng cả hai.
    */
   private async ensureCredentialChangeAllowed(
-    credential: UpdateCredentialReqDto,
+    credential: UpdateCredentialReq,
     linkedCredentialId: string | undefined,
     actorCredentialId: string,
   ): Promise<void> {
@@ -482,18 +483,18 @@ export class UsersService {
    */
   async assignRole(
     userId: string,
-    reqDto: AssignRoleReqDto,
+    body: AssignRoleReq,
     actorCredentialId: string,
   ): Promise<void> {
     await this.ensureUserExists(userId);
 
     const linkedCredential = await this.ensureCredentialLinked(userId);
 
-    await this.resolveRoleForAssignment(reqDto.roleId, actorCredentialId);
+    await this.resolveRoleForAssignment(body.roleId, actorCredentialId);
 
     await this.db
       .update(credentials)
-      .set({ roleId: reqDto.roleId })
+      .set({ roleId: body.roleId })
       .where(eq(credentials.id, linkedCredential.id));
   }
 
@@ -585,7 +586,7 @@ export class UsersService {
    * credential id còn mới tinh, `PermissionsService` chưa từng resolve nó. */
   private async createCredential(
     tx: DbTransaction,
-    credential: CreateCredentialReqDto,
+    credential: CreateCredentialReq,
     userId: string,
   ): Promise<void> {
     const password = await hash(

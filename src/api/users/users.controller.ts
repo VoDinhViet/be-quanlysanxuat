@@ -17,17 +17,35 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { AssignRoleReqDto } from './dto/assign-role.req.dto.js';
-import { CreateUserReqDto } from './dto/create-user.req.dto.js';
 import { CurrentPermissionsResDto } from './dto/current-permissions.res.dto.js';
 import { CurrentUserResDto } from './dto/current-user.res.dto.js';
-import { ExportUsersReqDto } from './dto/export-users.req.dto.js';
-import { GetUserOptionsReqDto } from './dto/get-user-options.req.dto.js';
-import { GetUsersReqDto } from './dto/get-users.req.dto.js';
 import { PageUserResDto } from './dto/page-user.res.dto.js';
-import { UpdateUserReqDto } from './dto/update-user.req.dto.js';
 import { UserRefResDto } from './dto/user-ref.res.dto.js';
 import { UserResDto } from './dto/user.res.dto.js';
+import {
+  type AssignRoleReq,
+  assignRoleReqSchema,
+} from './schemas/assign-role.req.schema.js';
+import {
+  type CreateUserReq,
+  createUserReqSchema,
+} from './schemas/create-user.req.schema.js';
+import {
+  type ExportUsersReq,
+  exportUsersReqSchema,
+} from './schemas/export-users.req.schema.js';
+import {
+  type GetUserOptionsReq,
+  getUserOptionsReqSchema,
+} from './schemas/get-user-options.req.schema.js';
+import {
+  type GetUsersReq,
+  getUsersReqSchema,
+} from './schemas/get-users.req.schema.js';
+import {
+  type UpdateUserReq,
+  updateUserReqSchema,
+} from './schemas/update-user.req.schema.js';
 import { UsersService } from './users.service.js';
 
 @ApiTags('Users')
@@ -67,9 +85,9 @@ export class UsersController {
     isPaginated: true,
   })
   getUsers(
-    @Query() reqDto: GetUsersReqDto,
+    @Query({ schema: getUsersReqSchema }) query: GetUsersReq,
   ): Promise<OffsetPaginatedDto<PageUserResDto>> {
-    return this.usersService.getUsers(reqDto);
+    return this.usersService.getUsers(query);
   }
 
   @Get('options')
@@ -80,9 +98,9 @@ export class UsersController {
     isArray: true,
   })
   getUserOptions(
-    @Query() reqDto: GetUserOptionsReqDto,
+    @Query({ schema: getUserOptionsReqSchema }) query: GetUserOptionsReq,
   ): Promise<UserRefResDto[]> {
-    return this.usersService.getUserOptions(reqDto);
+    return this.usersService.getUserOptions(query);
   }
 
   @Get('export')
@@ -92,8 +110,10 @@ export class UsersController {
       'Xuất Excel danh sách nhân sự — cùng bộ lọc GET /users, không phân trang',
     fileType: XLSX_MIME,
   })
-  exportUsers(@Query() reqDto: ExportUsersReqDto): Promise<StreamableFile> {
-    return this.usersService.exportUsers(reqDto);
+  exportUsers(
+    @Query({ schema: exportUsersReqSchema }) query: ExportUsersReq,
+  ): Promise<StreamableFile> {
+    return this.usersService.exportUsers(query);
   }
 
   @Get(':userId')
@@ -113,10 +133,10 @@ export class UsersController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createUser(
-    @Body() reqDto: CreateUserReqDto,
+    @Body({ schema: createUserReqSchema }) body: CreateUserReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.usersService.createUser(reqDto, payload.sub, payload.userId);
+    return this.usersService.createUser(body, payload.sub, payload.userId);
   }
 
   @Patch(':userId')
@@ -127,10 +147,10 @@ export class UsersController {
   })
   updateUser(
     @UUIDParam('userId') userId: string,
-    @Body() reqDto: UpdateUserReqDto,
+    @Body({ schema: updateUserReqSchema }) body: UpdateUserReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.usersService.updateUser(userId, reqDto, payload.sub);
+    return this.usersService.updateUser(userId, body, payload.sub);
   }
 
   @Patch(':userId/role')
@@ -141,10 +161,10 @@ export class UsersController {
   })
   assignRole(
     @UUIDParam('userId') userId: string,
-    @Body() reqDto: AssignRoleReqDto,
+    @Body({ schema: assignRoleReqSchema }) body: AssignRoleReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.usersService.assignRole(userId, reqDto, payload.sub);
+    return this.usersService.assignRole(userId, body, payload.sub);
   }
 
   // `POST /users/:userId/avatar` was removed on 2026-07-20: it duplicated `POST /files` and was

@@ -15,12 +15,21 @@ import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
-import { CreateRoleReqDto } from './dto/create-role.req.dto.js';
-import { GetRolesReqDto } from './dto/get-roles.req.dto.js';
 import { RoleResDto } from './dto/role.res.dto.js';
 import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto.js';
-import { UpdateRoleReqDto } from './dto/update-role.req.dto.js';
 import { RolesService } from './roles.service.js';
+import {
+  type CreateRoleReq,
+  createRoleReqSchema,
+} from './schemas/create-role.req.schema.js';
+import {
+  type GetRolesReq,
+  getRolesReqSchema,
+} from './schemas/get-roles.req.schema.js';
+import {
+  type UpdateRoleReq,
+  updateRoleReqSchema,
+} from './schemas/update-role.req.schema.js';
 
 @ApiTags('Roles')
 @Controller('roles')
@@ -34,8 +43,10 @@ export class RolesController {
     summary: 'List roles',
     isArray: true,
   })
-  getRoles(@Query() reqDto: GetRolesReqDto): Promise<RoleResDto[]> {
-    return this.rolesService.getRoles(reqDto);
+  getRoles(
+    @Query({ schema: getRolesReqSchema }) query: GetRolesReq,
+  ): Promise<RoleResDto[]> {
+    return this.rolesService.getRoles(query);
   }
 
   @Get('permissions')
@@ -66,10 +77,10 @@ export class RolesController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createRole(
-    @Body() reqDto: CreateRoleReqDto,
+    @Body({ schema: createRoleReqSchema }) body: CreateRoleReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.rolesService.createRole(reqDto, payload.sub);
+    return this.rolesService.createRole(body, payload.sub);
   }
 
   @Patch(':roleId')
@@ -80,10 +91,10 @@ export class RolesController {
   })
   updateRole(
     @UUIDParam('roleId') roleId: string,
-    @Body() reqDto: UpdateRoleReqDto,
+    @Body({ schema: updateRoleReqSchema }) body: UpdateRoleReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.rolesService.updateRole(roleId, reqDto, payload.sub);
+    return this.rolesService.updateRole(roleId, body, payload.sub);
   }
 
   @Delete(':roleId')

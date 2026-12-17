@@ -15,9 +15,9 @@ import {
   UserStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { LoginReqDto } from './dto/login.req.dto.js';
 import { LoginResDto } from './dto/login.res.dto.js';
-import { RefreshTokenReqDto } from './dto/refresh-token.req.dto.js';
+import type { LoginReq } from './schemas/login.req.schema.js';
+import type { RefreshTokenReq } from './schemas/refresh-token.req.schema.js';
 import { JwtPayloadType } from './types/jwt-payload.type.js';
 
 // Hash bcrypt cost 10 (như mọi credential hiện có) của một mật khẩu bỏ đi, để so sánh khi không có
@@ -32,21 +32,20 @@ export class AuthService {
     private readonly tokenService: TokenService,
   ) {}
 
-  async login(reqDto: LoginReqDto): Promise<LoginResDto> {
+  async login(body: LoginReq): Promise<LoginResDto> {
     const credential = await this.db.query.credentials.findFirst({
       where: {
         OR: [
           {
-            RAW: (table) =>
-              eq(sql`lower(${table.username})`, reqDto.identifier),
+            RAW: (table) => eq(sql`lower(${table.username})`, body.identifier),
           },
-          { email: reqDto.identifier },
+          { email: body.identifier },
         ],
       },
     });
 
     const isPasswordValid = await compare(
-      reqDto.password,
+      body.password,
       credential?.password ?? DUMMY_PASSWORD_HASH,
     );
 
@@ -68,10 +67,10 @@ export class AuthService {
    * `RefreshTokenError`, interceptor của thư viện trả 401). Claims nạp lại từ DB mỗi lần làm mới
    * và việc tắt tài khoản bị chặn ở đây trước khi token cũ bị đánh dấu đã dùng.
    */
-  async refresh(reqDto: RefreshTokenReqDto): Promise<LoginResDto> {
+  async refresh(body: RefreshTokenReq): Promise<LoginResDto> {
     // Thư viện chỉ trả token; `userId` lấy từ credential đã nạp trong mapper bên dưới.
     let userId = '';
-    const refreshed = await this.tokenService.refresh(reqDto.refreshToken, {
+    const refreshed = await this.tokenService.refresh(body.refreshToken, {
       claims: async (currentClaims, credentialId) => {
         const credential = await this.db.query.credentials.findFirst({
           where: { id: credentialId },

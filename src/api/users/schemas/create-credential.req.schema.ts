@@ -1,31 +1,27 @@
-import {
-  BooleanFieldOptional,
-  EmailField,
-  PasswordField,
-  StringField,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CreateCredentialReqDto {
-  @StringField({
-    description: 'Login username',
-    maxLength: 100,
-    toLowerCase: true,
-  })
-  username!: string;
+export const createCredentialReqSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1)
+    .max(100)
+    .describe('Login username'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email())
+    .describe('Login email'),
+  // Mật khẩu giữ nguyên khoảng trắng, không trim.
+  password: z.string().min(6).describe('Password'),
+  roleId: z.uuid().optional().describe('Role id to assign to this credential'),
+  credentialEnabled: z
+    .boolean()
+    .nullable()
+    .optional()
+    .describe('Enable credential for login'),
+});
 
-  @EmailField({ description: 'Login email' })
-  email!: string;
-
-  @PasswordField({ description: 'Password' })
-  password!: string;
-
-  @UUIDFieldOptional({ description: 'Role id to assign to this credential' })
-  roleId?: string;
-
-  @BooleanFieldOptional({
-    description: 'Enable credential for login',
-    nullable: true,
-  })
-  credentialEnabled?: boolean;
-}
+export type CreateCredentialReq = z.infer<typeof createCredentialReqSchema>;

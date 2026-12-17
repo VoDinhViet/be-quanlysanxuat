@@ -17,11 +17,11 @@ import { credentials, roles } from '../../database/schemas/index.js';
 import type { RoleSelect } from '../../database/schemas/identity-access/roles.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
-import { CreateRoleReqDto } from './dto/create-role.req.dto.js';
-import { GetRolesReqDto } from './dto/get-roles.req.dto.js';
 import { RoleResDto } from './dto/role.res.dto.js';
 import { PermissionResourceResDto } from './dto/permission-catalogue.res.dto.js';
-import { UpdateRoleReqDto } from './dto/update-role.req.dto.js';
+import type { CreateRoleReq } from './schemas/create-role.req.schema.js';
+import type { GetRolesReq } from './schemas/get-roles.req.schema.js';
+import type { UpdateRoleReq } from './schemas/update-role.req.schema.js';
 
 @Injectable()
 export class RolesService implements OnModuleInit {
@@ -62,8 +62,8 @@ export class RolesService implements OnModuleInit {
     );
   }
 
-  async getRoles(reqDto: GetRolesReqDto): Promise<RoleResDto[]> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+  async getRoles(query: GetRolesReq): Promise<RoleResDto[]> {
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const visibleRoles = await this.db.query.roles.findMany({
       where: {
@@ -94,39 +94,40 @@ export class RolesService implements OnModuleInit {
   }
 
   async createRole(
-    reqDto: CreateRoleReqDto,
+    body: CreateRoleReq,
     actorCredentialId: string,
   ): Promise<void> {
-    await this.validateRoleCodeUniqueness(reqDto.code);
-    this.validatePermissionCodes(reqDto.permissions);
-    await this.ensureActorMayGrantPermissions(
-      reqDto.permissions,
-      actorCredentialId,
-    );
+    const { permissions } = body;
 
-    await this.db.insert(roles).values(reqDto);
+    await this.validateRoleCodeUniqueness(body.code);
+    this.validatePermissionCodes(permissions);
+    await this.ensureActorMayGrantPermissions(permissions, actorCredentialId);
+
+    await this.db.insert(roles).values({ ...body, permissions });
   }
 
   async updateRole(
     roleId: string,
-    reqDto: UpdateRoleReqDto,
+    body: UpdateRoleReq,
     actorCredentialId: string,
   ): Promise<void> {
     const role = await this.ensureRoleExists(roleId);
     this.ensureRoleNotSystem(role);
 
-    if (reqDto.code) {
-      await this.validateRoleCodeUniqueness(reqDto.code, roleId);
+    if (body.code) {
+      await this.validateRoleCodeUniqueness(body.code, roleId);
     }
-    if (reqDto.permissions) {
-      this.validatePermissionCodes(reqDto.permissions);
-      await this.ensureActorMayGrantPermissions(
-        reqDto.permissions,
-        actorCredentialId,
-      );
+    const { permissions } = body;
+
+    if (permissions) {
+      this.validatePermissionCodes(permissions);
+      await this.ensureActorMayGrantPermissions(permissions, actorCredentialId);
     }
 
-    await this.db.update(roles).set(reqDto).where(eq(roles.id, roleId));
+    await this.db
+      .update(roles)
+      .set({ ...body, permissions })
+      .where(eq(roles.id, roleId));
   }
 
   async deleteRole(roleId: string): Promise<void> {
@@ -206,7 +207,9 @@ export class RolesService implements OnModuleInit {
     }
   }
 
-  private validatePermissionCodes(permissions: PermissionCode[]): void {
+  private validatePermissionCodes(
+    permissions: string[],
+  ): asserts permissions is PermissionCode[] {
     const unknownPermissionCodes = permissions.filter(
       (code) => !isPermissionCode(code),
     );

@@ -1,8 +1,12 @@
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetUserOptionsReqDto {
-  @StringFieldOptional({
-    description: 'Search on code or full name (accent-insensitive)',
-  })
-  readonly q?: string;
-}
+export const getUserOptionsReqSchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Search on code or full name (accent-insensitive)'),
+});
+
+export type GetUserOptionsReq = z.infer<typeof getUserOptionsReqSchema>;

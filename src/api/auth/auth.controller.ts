@@ -5,9 +5,12 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth, ApiPublic } from '../../decorators/http.decorators.js';
 import { AuthService } from './auth.service.js';
-import { LoginReqDto } from './dto/login.req.dto.js';
 import { LoginResDto } from './dto/login.res.dto.js';
-import { RefreshTokenReqDto } from './dto/refresh-token.req.dto.js';
+import { type LoginReq, loginReqSchema } from './schemas/login.req.schema.js';
+import {
+  type RefreshTokenReq,
+  refreshTokenReqSchema,
+} from './schemas/refresh-token.req.schema.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
 @ApiTags('Auth')
@@ -38,8 +41,10 @@ export class AuthController {
     summary: 'Đăng nhập bằng username hoặc email',
     statusCode: HttpStatus.OK,
   })
-  login(@Body() reqDto: LoginReqDto): Promise<LoginResDto> {
-    return this.authService.login(reqDto);
+  login(
+    @Body({ schema: loginReqSchema }) body: LoginReq,
+  ): Promise<LoginResDto> {
+    return this.authService.login(body);
   }
 
   @Post('refresh')
@@ -48,8 +53,10 @@ export class AuthController {
     summary: 'Làm mới access token bằng refresh token',
     statusCode: HttpStatus.OK,
   })
-  refresh(@Body() reqDto: RefreshTokenReqDto): Promise<LoginResDto> {
-    return this.authService.refresh(reqDto);
+  refresh(
+    @Body({ schema: refreshTokenReqSchema }) body: RefreshTokenReq,
+  ): Promise<LoginResDto> {
+    return this.authService.refresh(body);
   }
 
   @Post('logout')
