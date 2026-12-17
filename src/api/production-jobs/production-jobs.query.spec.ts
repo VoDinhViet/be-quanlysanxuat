@@ -85,7 +85,7 @@ describe('production-jobs.query', () => {
             productionJobId: jobId,
             action: ProductionJobLogAction.WAITING_QC,
             content:
-              'Hoàn thành toàn bộ công đoạn Cấp 0 — chuyển sang Yêu cầu QC',
+              'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC',
             performedBy: null,
           },
         },

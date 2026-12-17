@@ -1,0 +1,62 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "56f16f04-2dee-4aa2-b602-6e4dde987cc0",
+  "prevIds": [
+    "486f56d4-5f5e-42ff-8e91-6773ed5ce7d3"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_bom_item_type"
+      ],
+      "writes": [
+        "s|enum|public.production_job_bom_item_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_bom_items"
+      ],
+      "writes": [
+        "s|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type",
+        "n|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type",
+        "e|ck|public.production_job_bom_items.chk_production_job_bom_items_item_type",
+        "n|con|public.production_job_bom_items.chk_production_job_bom_items_item_type"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "e|col|public.production_job_bom_items.item_type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"production_job_bom_items\",\"chk_production_job_bom_items_item_type\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_bom_item_type\"]",
+      "set": {
+        "values": [
+          "FG",
+          "COMPONENT",
+          "SUPPLY",
+          "PRODUCT"
+        ]
+      }
+    }
+  ]
+}

@@ -42,8 +42,8 @@ export const supplierReturns = pgTable(
     supplierId: uuid('supplier_id')
       .notNull()
       .references(() => suppliers.id, { onDelete: 'restrict' }),
-    // NULL khi trả node COMPONENT từ OS-IN (không phải một item): `itemCode`/`itemName` thay thế, cùng
-    // quy ước `quality_inspections.itemId`.
+    // NULL khi trả node `COMPONENT` của Job cũ từ OS-IN (không có item): `itemCode`/`itemName`
+    // thay thế, cùng quy ước `quality_inspections.itemId`.
     itemId: uuid('item_id').references(() => items.id, {
       onDelete: 'restrict',
     }),

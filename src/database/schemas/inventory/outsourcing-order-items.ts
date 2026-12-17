@@ -60,7 +60,7 @@ export const outsourcingOrderItems = pgTable(
     ),
     itemCode: varchar('item_code', { length: 50 }).notNull(),
     itemName: varchar('item_name', { length: 255 }).notNull(),
-    // Chỉ có khi node là SUPPLY (tham khảo) — node COMPONENT không phải một item, NULL.
+    // Item tham khảo của node; NULL với node `COMPONENT` của Job cũ (không có item).
     itemId: uuid('item_id').references(() => items.id, {
       onDelete: 'set null',
     }),

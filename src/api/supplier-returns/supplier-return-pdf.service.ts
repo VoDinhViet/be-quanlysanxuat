@@ -51,7 +51,7 @@ export class SupplierReturnPdfService {
 
     const { item, supplier, qualityInspection } = supplierReturn;
 
-    // Dòng COMPONENT (không có `item`) lấy đơn vị theo dòng gửi gia công ngoài nguồn.
+    // Dòng không có `item` (node `COMPONENT` của Job cũ) lấy đơn vị theo dòng gửi gia công nguồn.
     const componentUnitId =
       supplierReturn.outsourcingReceiptItem?.outsourcingOrderItem.unitId;
     const componentUnit =

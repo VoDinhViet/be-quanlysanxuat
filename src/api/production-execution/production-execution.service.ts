@@ -113,7 +113,7 @@ export class ProductionExecutionService {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const today = vnToday().toISOString().slice(0, 10);
 
-    // Trạng thái công đoạn tính theo từng cặp Job × công đoạn (gộp qua mọi Part), cùng luật với
+    // Trạng thái công đoạn tính theo từng cặp Job × công đoạn (gộp qua mọi node), cùng luật với
     // `operationStatus` ở `getJobs` — để số trên thẻ khớp đúng badge "Trạng thái" của từng dòng.
     const isDoneExpr = sql`count(*) filter (where ${productionJobOperations.completedDate} is not null) = count(*)`;
     const jobOperationStatus = this.db
@@ -219,7 +219,7 @@ export class ProductionExecutionService {
   }
 
   /**
-   * Số công đoạn của Part đã sẵn sàng làm ở từng công đoạn (luật ở `readyPartCondition`).
+   * Số node đã sẵn sàng làm ở từng công đoạn (luật ở `readyPartCondition`).
    *
    * Rules:
    * - Không lọc theo từ khóa, khách hàng hay ngày như `getOperations`: số này là việc đang chờ của
@@ -262,7 +262,7 @@ export class ProductionExecutionService {
   /**
    * `.select()` thủ công vì `q`/`orderBy` chạm bảng join (cùng khuôn `getProductionJobs`). Gộp theo
    * Job trên các dòng `production_job_operations` khớp `operationId`: hạn hoàn thành là
-   * `MAX(due_date)` qua mọi Part, từ đó suy ra `operationStatus` và `operationEvaluation`.
+   * `MAX(due_date)` qua mọi node, từ đó suy ra `operationStatus` và `operationEvaluation`.
    */
   async getJobs(
     query: GetProductionExecutionJobsReq,
@@ -306,7 +306,7 @@ export class ProductionExecutionService {
 
     const today = vnToday().toISOString().slice(0, 10);
     const completedQuantitySumExpr = sql`coalesce(sum(${productionJobOperations.completedQuantity}), 0)`;
-    // Hạn / ngày xong của Job = muộn nhất qua các Part: công đoạn chỉ xong khi Part cuối xong.
+    // Hạn / ngày xong của Job = muộn nhất qua các node: công đoạn chỉ xong khi node cuối xong.
     const operationDueDateExpr = sql<Date | null>`max(${productionJobOperations.dueDate})`;
     const operationCompletedDateExpr = sql`max(${productionJobOperations.completedDate})`;
     const isDoneExpr = sql`count(*) filter (where ${productionJobOperations.completedDate} is not null) = count(*)`;
@@ -326,7 +326,7 @@ export class ProductionExecutionService {
       end
     `;
     const waitingPartCountExpr = sql<number>`(count(*) filter (where ${readyPartCondition()}))::int`;
-    // `operationStatus` và số Part sẵn sàng là giá trị gộp nên chỉ lọc được bằng HAVING, không đặt
+    // `operationStatus` và số node sẵn sàng là giá trị gộp nên chỉ lọc được bằng HAVING, không đặt
     // trong `where`.
     const groupFilter = and(
       query.operationStatus
@@ -596,7 +596,7 @@ export class ProductionExecutionService {
       throw new AppException(ErrorCode.E346, HttpStatus.BAD_REQUEST);
     }
 
-    // Bước Lắp ráp (node `itemType = 'FG'`) chỉ mở khi mọi Part khác của Job đã báo hoàn thành đủ
+    // Bước Lắp ráp (node `itemType = 'FG'`) chỉ mở khi mọi node khác của Job đã báo hoàn thành đủ
     // (`E210`).
     if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
       const pendingCount = await countPendingOperations(
@@ -681,7 +681,7 @@ export class ProductionExecutionService {
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 
-      // Node FG có thể có nhiều công đoạn Cấp 0: chỉ chuyển `WAITING_QC` khi không còn công đoạn
+      // Node FG có thể có nhiều công đoạn: chỉ chuyển `WAITING_QC` khi không còn công đoạn
       // FG nào dở, đếm lại trong `tx` sau khi ghi.
       if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
         await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);

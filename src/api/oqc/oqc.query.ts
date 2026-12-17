@@ -68,7 +68,7 @@ export async function getInspectedQuantityByOperationId(
 }
 
 /** Σ `quantity` mọi OQC (trừ `SCRAP` và OQC lại của NCR) của MỌI công đoạn thuộc cùng một node BOM — dùng
- * để validate `E176`: một node có nhiều công đoạn nhưng là một part vật lý, nên trần SL kế hoạch
+ * để validate `E176`: một node có nhiều công đoạn nhưng là một hàng vật lý, nên trần SL kế hoạch
  * tính gộp theo node (còn trần theo từng công đoạn là `E198`). */
 export async function getInspectedQuantityByBomItemId(
   db: Database | DbTransaction,
@@ -104,13 +104,13 @@ export async function getInspectedQuantityByBomItemId(
   return inspectedTotal?.total ?? 0;
 }
 
-/** Công đoạn cuối (`sortOrder` cao nhất, kể cả `OUTSOURCE`) của node FG Cấp 0 của Job, kèm trạng
+/** Công đoạn cuối (`sortOrder` cao nhất, kể cả `OUTSOURCE`) của node FG của Job, kèm trạng
  * thái Job và SL đã hoàn thành lũy kế của công đoạn đó. Công đoạn gia công ngoài cuối vẫn phải qua
  * OQC thành phẩm vì IQC ở OS-IN là tuỳ chọn (`requiresIqc`); SL hoàn thành của nó là SL nhận trừ SL
  * trả NCC (`recomputeOutsourcedOperationProgress`). Hai `LEFT JOIN`
  * (không phải `INNER`) để phân biệt "Job không tồn tại" (`undefined`) khỏi "Job tồn tại nhưng thiếu
  * node/công đoạn hợp lệ" (các cột công đoạn `null`). `uq_production_job_bom_items_final_assembly`
- * đảm bảo tối đa 1 node Cấp 0/Job; SL hoàn thành của bước cuối là SL thành phẩm. */
+ * đảm bảo tối đa 1 node FG/Job; SL hoàn thành của bước cuối là SL thành phẩm. */
 export async function getJobFinalOperation(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -207,8 +207,8 @@ export async function getPassedOqcQuantityByJobId(
  *   SCRAP luôn đã `COMPLETED`.
  * - Công đoạn `OUTSOURCE` không phải công đoạn cuối mà OS-IN không `requiresIqc` không có dòng
  *   nào, đóng góp `(0, 0)` và tự nó không chặn gate.
- * - `finalCompleted`/`hasFinalAssembly`: dòng OQC `COMPLETED` gắn với công đoạn của node Cấp 0
- *   (`itemType = 'FG'`); IQC của OS-IN không tính, vì nó không thay cho OQC thành phẩm.
+ * - `finalCompleted`/`hasFinalAssembly`: dòng OQC `COMPLETED` gắn với công đoạn của node FG; IQC
+ *   của OS-IN không tính, vì nó không thay cho OQC thành phẩm.
  *
  * See `docs/CODEMAPS/quality.md`. */
 export async function getJobQcCoverage(

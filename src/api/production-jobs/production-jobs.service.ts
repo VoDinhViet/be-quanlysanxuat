@@ -719,8 +719,8 @@ export class ProductionJobsService {
     }
 
     // Hạn tăng dần (chưa có hạn xếp sau). `sortOrder` chỉ có nghĩa trong routing của một node nên
-    // không so sánh được giữa các node: khi hạn bằng nhau thì đi theo cấp BOM, chi tiết sâu nhất
-    // làm trước, thành phẩm (Cấp 0: lắp ráp, đóng gói) làm sau cùng.
+    // không so sánh được giữa các node: khi hạn bằng nhau thì đi theo cấp BOM, sản phẩm con sâu
+    // nhất làm trước, thành phẩm (node FG: lắp ráp, đóng gói) làm sau cùng.
     const result = Array.from(groupedMap.values()).sort(
       (a, b) =>
         (a.dueDate?.getTime() ?? Infinity) -

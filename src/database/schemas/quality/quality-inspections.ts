@@ -79,7 +79,7 @@ export const qualityInspections = pgTable(
       () => productionJobOperations.id,
       { onDelete: 'restrict' },
     ),
-    // NULL khi lô kiểm là node COMPONENT nhận về từ OS-IN (không phải một item); khi đó
+    // NULL khi lô kiểm là node `COMPONENT` của Job cũ nhận về từ OS-IN (không có item); khi đó
     // `itemCode`/`itemName` là nguồn hiển thị. Các nguồn khác (kho, tay, OQC) luôn có `itemId`.
     itemId: uuid('item_id').references(() => items.id, {
       onDelete: 'restrict',

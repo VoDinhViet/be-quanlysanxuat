@@ -19,19 +19,19 @@ export const outsourcingOrderItemReqSchema = z.object({
     .trim()
     .min(1)
     .max(50)
-    .describe('Mã part (snapshot bomItem.code từ popup)'),
+    .describe('Mã hàng gửi (snapshot bomItem.code từ popup)'),
   itemName: z
     .string()
     .trim()
     .min(1)
     .max(255)
-    .describe('Tên part (snapshot bomItem.name từ popup)'),
+    .describe('Tên hàng gửi (snapshot bomItem.name từ popup)'),
   itemId: z
     .uuid()
     .nullable()
     .optional()
     .describe(
-      'Vật tư tham khảo — chỉ khi node là SUPPLY (itemId từ popup); null với node COMPONENT',
+      'Item tham khảo của node (itemId từ popup); null với node COMPONENT của Job cũ',
     ),
   operationId: z
     .uuid()

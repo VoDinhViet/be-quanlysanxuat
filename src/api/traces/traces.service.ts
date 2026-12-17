@@ -245,7 +245,7 @@ export class TracesService {
     ]);
   }
 
-  /** Sản phẩm → cây BOM và công đoạn của từng nút. */
+  /** Sản phẩm → dòng BOM và công đoạn của nó cùng mọi sản phẩm con. */
   private async collectItemStructureTrace(
     tx: DbTransaction,
     itemCode: string,

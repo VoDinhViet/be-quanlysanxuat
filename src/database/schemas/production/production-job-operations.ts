@@ -18,16 +18,14 @@ import { productionJobBomItems } from './production-job-bom-items.js';
 import { productionJobs } from './production-jobs.js';
 
 /**
- * Snapshot công đoạn as-used của từng node BOM trong một Job — copy `bom_operations` (khoá theo
- * `bomItemId`). Dựng lúc tạo Job (`createJobs` → `createJobSnapshot`) hoặc chụp lại khi Job còn
- * `PENDING`; sửa routing/`operations` gốc sau đó không ảnh hưởng Job. Công đoạn Cấp 0 của chính FG
- * copy từ `routing_operations` và gắn vào node `production_job_bom_items.itemType = 'FG'`.
+ * Snapshot công đoạn của từng node trong một Job, chép từ `product_operations` của sản phẩm (node
+ * `FG`) hoặc sản phẩm con (node `PRODUCT`) lúc tạo Job hoặc `reloadSnapshot`.
  *
  * Rules:
  * - `code`/`name`/`type` là **snapshot text**, nguồn hiển thị chính, độc lập `operations` sống.
  *   `operationId` chỉ là liên kết tham khảo (`set null` khi bị xoá).
- * - Không unique `(productionJobBomItemId, operationId)`: một routing được lặp lại cùng công đoạn
- *   (`bom_operations` cũng vậy), ép unique sẽ nuốt mất bước khi copy.
+ * - Không unique `(productionJobBomItemId, operationId)`: một sản phẩm được lặp lại cùng công
+ *   đoạn (`product_operations` cũng vậy), ép unique sẽ nuốt mất bước khi copy.
  * - `successorId` là bước kế tiếp, ghi một lần lúc chụp snapshot (`createJobSnapshot`) và không đổi
  *   sau đó vì thứ tự công đoạn của Job đã cố định; null khi không còn bước nào phía sau.
  * - `completedQuantity`/`rejectedQuantity`/`completedDate` chỉ sửa tay qua `POST .../reports`

@@ -394,7 +394,7 @@ export class OutsourcingReceiptsService {
         .where(where),
     ]);
 
-    // `revision` là cột `sql` nên drizzle không tự đổi `item` của dòng COMPONENT (không nối được `items`) về `null`.
+    // `revision` là cột `sql` nên drizzle không tự đổi `item` không nối được `items` về `null`.
     const pendingOrderItems = pendingOrderLines.map((pendingOrderLine) => ({
       ...pendingOrderLine,
       item: pendingOrderLine.item?.id ? pendingOrderLine.item : null,
@@ -410,7 +410,7 @@ export class OutsourcingReceiptsService {
    *
    * Rules:
    * - Sinh IQC ngay nếu `requiresIqc`, rồi `recomputeOutsourcingOrderStatus` cho từng OS-OUT nguồn.
-   * - Không đụng `inventory_balances`: hàng nhận về là node COMPONENT của Job, không có tồn.
+   * - Không đụng `inventory_balances`: hàng nhận về là bán thành phẩm của Job, không có tồn.
    */
   async createOutsourcingReceipt(
     body: CreateOutsourcingReceiptReq,

@@ -18,7 +18,7 @@ export const getProductionExecutionJobsReqSchema = pageOptionsSchema.extend({
     .stringbool()
     .optional()
     .describe(
-      'true = chỉ Job có ít nhất một Part sẵn sàng làm ở công đoạn của dòng (cột waitingPartCount > 0)',
+      'true = chỉ Job có ít nhất một node sẵn sàng làm ở công đoạn của dòng (cột waitingPartCount > 0)',
     ),
   partnerId: z.uuid().optional().describe('Lọc theo khách hàng'),
   startDate: z

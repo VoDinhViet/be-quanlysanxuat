@@ -421,7 +421,7 @@ export class ProductionJobsController {
   @ApiAuth({
     summary:
       'Yêu cầu OQC thành phẩm theo lô — SL (mặc định toàn bộ phần đã hoàn thành ở công đoạn cuối ' +
-      'mà chưa xin kiểm), không cần chờ cả Job xong; Job phải có node Cấp 0',
+      'mà chưa xin kiểm), không cần chờ cả Job xong; Job phải có node FG',
     statusCode: HttpStatus.NO_CONTENT,
   })
   requestJobQc(

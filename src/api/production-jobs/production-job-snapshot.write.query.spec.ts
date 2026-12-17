@@ -1,6 +1,7 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
 import {
+  ItemType,
   productionJobBomItems,
   productionJobIssues,
   productionJobItems,
@@ -9,6 +10,7 @@ import {
   productionJobUnits,
 } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
+import { loadBomLinesByProductId } from '../boms/product-structure.query.js';
 import {
   clearJobSnapshot,
   createJobSnapshot,
@@ -17,107 +19,97 @@ import {
   getOrCreateJobUnitIds,
 } from './production-job-snapshot.query.js';
 
+vi.mock('../boms/product-structure.query.js', async () => ({
+  ...(await vi.importActual<object>('../boms/product-structure.query.js')),
+  loadBomLinesByProductId: vi.fn(),
+}));
+
 const chain = (result: unknown): object => chainable(result) as object;
 
-// Chỉ phần tính trên bộ nhớ (nổ cấp SL, dựng node FG, gộp nhu cầu vật tư, con trỏ bước kế tiếp,
-// lọc Job sửa chữa). Câu SQL đọc BOM/công đoạn (join, `deletedAt`, thứ tự) và `ON CONFLICT` cần DB.
+// Chỉ phần tính trên bộ nhớ (node, con trỏ bước kế tiếp, liên kết công đoạn, lọc Job sửa chữa).
+// Câu SQL đọc dòng BOM/công đoạn và `ON CONFLICT` cần DB.
 
-const job = { id: 'job-1', itemId: 'item-fg', quantity: 10 };
+const job = { id: 'job-1', itemId: 'p-root', quantity: 10 };
 
-const itemRow = (overrides: Record<string, unknown> = {}) => ({
-  id: 'item-x',
-  code: 'VT-X',
-  name: 'Vật tư X',
-  revision: null,
-  imageFileId: null,
+const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  code: id.toUpperCase(),
+  name: `Tên ${id}`,
+  revision: null as string | null,
+  imageFileId: null as string | null,
   unitId: 'unit-kg',
   ...overrides,
 });
 
-const unitRow = (overrides: Record<string, unknown> = {}) => ({
-  id: 'unit-kg',
-  code: 'KG',
-  name: 'Kilogram',
-  ...overrides,
-});
+const kgUnit = { id: 'unit-kg', code: 'KG', name: 'Kilogram' };
 
-const baseBomItem = (overrides: Record<string, unknown> = {}) => ({
-  id: 'bi-a',
-  parentId: null as string | null,
-  type: 'COMPONENT',
-  code: 'CT-A',
-  name: 'Chi tiết A',
-  quantity: 1,
-  sortOrder: 0,
-  level: 1,
-  itemId: null as string | null,
-  imageFileId: null as string | null,
-  item: null as ReturnType<typeof itemRow> | null,
-  ...overrides,
-});
-
-const nodeStep = (overrides: Record<string, unknown> = {}) => ({
-  bomItemId: 'bi-a',
-  operationId: 'op-cut',
-  type: 'INHOUSE',
-  sortOrder: 0,
-  note: null as string | null,
-  operation: { code: 'CAT', name: 'Cắt' },
-  ...overrides,
-});
-
-const routingStep = (overrides: Record<string, unknown> = {}) => ({
-  operationId: 'op-assemble',
-  type: 'INHOUSE',
-  sortOrder: 0,
-  note: null as string | null,
-  operation: { code: 'LAP', name: 'Lắp ráp' },
-  ...overrides,
-});
-
-type PlanData = {
-  bom?: boolean;
-  baseBomItems?: unknown[];
-  hasRoutingStep?: boolean;
-  nodeSteps?: unknown[];
-  routingSteps?: unknown[];
-  units?: unknown[];
+type BomLine = {
+  productId: string;
+  itemId: string;
+  quantity?: number;
+  productOperationId?: string | null;
+  sortOrder?: number;
 };
 
-// Thứ tự select trùng thứ tự `buildJobPlan` gọi: BOM, node, bước FG, (item FG), công đoạn, đơn vị.
-function planSelectResults({
-  bom = true,
-  baseBomItems = [],
-  hasRoutingStep = false,
-  nodeSteps = [],
-  routingSteps = [],
-  units = [],
-}: PlanData): unknown[][] {
-  if (!bom) return [[]];
-  const results: unknown[][] = [
-    [{ id: 'bom-1' }],
-    baseBomItems,
-    hasRoutingStep ? [{ id: 'route-1' }] : [],
-  ];
-  if (hasRoutingStep) {
-    results.push([
-      itemRow({
-        id: 'item-fg',
-        code: 'TP-1',
-        name: 'Thành phẩm 1',
-        revision: 'B',
-        imageFileId: 'img-fg',
-      }),
+type ProductOperation = {
+  id: string;
+  productId: string;
+  name: string;
+  sortOrder: number;
+};
+
+type PlanData = {
+  lines?: BomLine[];
+  operations?: ProductOperation[];
+};
+
+/**
+ * Select theo thứ tự `createJobSnapshot` gọi: item, công đoạn sản phẩm, (đơn vị, bảng chiều item,
+ * bảng chiều đơn vị khi có vật tư). `extraSelects` nối thêm sau cùng.
+ */
+function buildDb(
+  { lines = [], operations = [] }: PlanData,
+  extraSelects: unknown[][] = [],
+) {
+  const linesByProductId = new Map<string, unknown[]>([[job.itemId, []]]);
+  lines.forEach((bomLine, index) => {
+    linesByProductId.set(bomLine.productId, [
+      ...(linesByProductId.get(bomLine.productId) ?? []),
+      {
+        id: `line-${index}`,
+        itemType: bomLine.itemId.startsWith('p-')
+          ? ItemType.FG
+          : ItemType.SUPPLY,
+        quantity: 1,
+        productOperationId: null,
+        sortOrder: index,
+        ...bomLine,
+      },
     ]);
-  }
-  if (baseBomItems.length) results.push(nodeSteps);
-  results.push(routingSteps);
-  if (units.length) results.push(units);
-  return results;
+  });
+  (loadBomLinesByProductId as Mock).mockResolvedValue(linesByProductId);
+
+  const itemIds = new Set([
+    job.itemId,
+    ...lines.map((bomLine) => bomLine.itemId),
+  ]);
+  return mockDb([
+    [...itemIds].map((id) => catalogItem(id)),
+    operations.map((operation) => ({
+      ...operation,
+      operationId: `op-${operation.id}`,
+      code: operation.id.toUpperCase(),
+      type: 'INHOUSE',
+      note: null,
+    })),
+    ...extraSelects,
+  ]);
 }
 
-function buildDb(selectResults: unknown[][]) {
-  const queue = [...selectResults];
+/** Db giả: `select` trả lần lượt `selects`, ghi lại insert, update, delete. */
+function mockDb(selects: unknown[][]) {
+  const queue = [...selects];
+
   const inserts: { table: unknown; values: unknown }[] = [];
   const updates: { table: unknown; values: unknown }[] = [];
   const deletes: unknown[] = [];
@@ -145,53 +137,33 @@ function buildDb(selectResults: unknown[][]) {
   const insertedInto = (table: unknown) =>
     inserts.find((insert) => insert.table === table)?.values as
       Record<string, unknown>[] | undefined;
+  const updatesOf = (table: unknown) =>
+    updates.filter((update) => update.table === table);
 
   return {
     db: db as never,
     dbMock: db,
     inserts,
-    updates,
     deletes,
+    updatesOf,
     insertedInto,
   };
 }
 
 describe('production-job-snapshot.query', () => {
   describe('createJobSnapshot', () => {
-    // Cây: A (2 bước) có con A1 (1 bước); node FG có 2 bước.
-    const treeData = (): PlanData => ({
-      baseBomItems: [
-        baseBomItem({ id: 'bi-a', quantity: 1 }),
-        baseBomItem({ id: 'bi-a1', parentId: 'bi-a', level: 2 }),
+    // Sản phẩm gốc (Lắp ráp, Đóng gói) dùng sản phẩm con A (Cắt, Hàn), A dùng A1 (Tiện).
+    const treeData = (links: { a?: string; a1?: string } = {}): PlanData => ({
+      lines: [
+        { productId: 'p-root', itemId: 'p-a', productOperationId: links.a },
+        { productId: 'p-a', itemId: 'p-a1', productOperationId: links.a1 },
       ],
-      hasRoutingStep: true,
-      nodeSteps: [
-        nodeStep({
-          bomItemId: 'bi-a',
-          operationId: 'op-cut',
-          sortOrder: 0,
-          operation: { code: 'CAT', name: 'Cắt' },
-        }),
-        nodeStep({
-          bomItemId: 'bi-a',
-          operationId: 'op-weld',
-          sortOrder: 1,
-          operation: { code: 'HAN', name: 'Hàn' },
-        }),
-        nodeStep({
-          bomItemId: 'bi-a1',
-          operationId: 'op-turn',
-          sortOrder: 0,
-          operation: { code: 'TIEN', name: 'Tiện' },
-        }),
-      ],
-      routingSteps: [
-        routingStep({ operationId: 'op-assemble', sortOrder: 0 }),
-        routingStep({
-          operationId: 'op-pack',
-          sortOrder: 1,
-          operation: { code: 'DG', name: 'Đóng gói' },
-        }),
+      operations: [
+        { id: 'lap', productId: 'p-root', name: 'Lắp ráp', sortOrder: 0 },
+        { id: 'dg', productId: 'p-root', name: 'Đóng gói', sortOrder: 1 },
+        { id: 'cat', productId: 'p-a', name: 'Cắt', sortOrder: 0 },
+        { id: 'han', productId: 'p-a', name: 'Hàn', sortOrder: 1 },
+        { id: 'tien', productId: 'p-a1', name: 'Tiện', sortOrder: 0 },
       ],
     });
 
@@ -214,15 +186,13 @@ describe('production-job-snapshot.query', () => {
       );
     };
 
-    it('writes nothing but the stamp for an item without BOM', async () => {
-      const { db, inserts, updates } = buildDb(
-        planSelectResults({ bom: false }),
-      );
+    it('writes nothing but the stamp for a product without BOM', async () => {
+      const { db, inserts, updatesOf } = buildDb({});
 
       await createJobSnapshot(db, job);
 
       expect(inserts).toEqual([]);
-      expect(updates).toEqual([
+      expect(updatesOf(productionJobs)).toEqual([
         {
           table: productionJobs,
           values: {
@@ -234,7 +204,7 @@ describe('production-job-snapshot.query', () => {
     });
 
     it('chains each step to the next in its node, then to the first step of the nearest parent with steps', async () => {
-      const { db, insertedInto } = buildDb(planSelectResults(treeData()));
+      const { db, insertedInto } = buildDb(treeData());
 
       await createJobSnapshot(db, job);
 
@@ -250,15 +220,11 @@ describe('production-job-snapshot.query', () => {
     });
 
     it('skips a parent without steps and goes up to the next ancestor that has some', async () => {
-      const data = treeData();
-      data.nodeSteps = [
-        nodeStep({
-          bomItemId: 'bi-a1',
-          operationId: 'op-turn',
-          operation: { code: 'TIEN', name: 'Tiện' },
-        }),
-      ];
-      const { db, insertedInto } = buildDb(planSelectResults(data));
+      const productTree = treeData();
+      productTree.operations = productTree.operations!.filter(
+        (operation) => operation.productId !== 'p-a',
+      );
+      const { db, insertedInto } = buildDb(productTree);
 
       await createJobSnapshot(db, job);
 
@@ -267,8 +233,52 @@ describe('production-job-snapshot.query', () => {
       ).toMatchObject({ Tiện: 'Lắp ráp' });
     });
 
+    it('sends the last step of a sub-product to the parent step its BOM line names', async () => {
+      const { db, insertedInto } = buildDb(treeData({ a: 'dg', a1: 'han' }));
+
+      await createJobSnapshot(db, job);
+
+      expect(
+        successorNameByName(insertedInto(productionJobOperations)),
+      ).toEqual({
+        Tiện: 'Hàn',
+        Cắt: 'Hàn',
+        Hàn: 'Đóng gói',
+        'Lắp ráp': 'Đóng gói',
+        'Đóng gói': null,
+      });
+    });
+
+    it('inserts the nodes unlinked, then links them once their operations exist', async () => {
+      const { db, insertedInto, updatesOf } = buildDb(
+        treeData({ a: 'dg', a1: 'han' }),
+      );
+
+      await createJobSnapshot(db, job);
+
+      const bomItems = insertedInto(productionJobBomItems)!;
+      const operationIdByName = new Map(
+        insertedInto(productionJobOperations)!.map((operation) => [
+          operation.name,
+          operation.id,
+        ]),
+      );
+      expect(
+        bomItems.every((bomItem) => bomItem.productionJobOperationId === null),
+      ).toBe(true);
+      expect(
+        updatesOf(productionJobBomItems).map(
+          (update) =>
+            (update.values as Record<string, unknown>).productionJobOperationId,
+        ),
+      ).toEqual([
+        operationIdByName.get('Đóng gói'),
+        operationIdByName.get('Hàn'),
+      ]);
+    });
+
     it('writes the job id, node ids and plan fields of every operation', async () => {
-      const { db, insertedInto } = buildDb(planSelectResults(treeData()));
+      const { db, insertedInto } = buildDb(treeData());
 
       await createJobSnapshot(db, job);
 
@@ -284,11 +294,11 @@ describe('production-job-snapshot.query', () => {
     });
 
     it('stamps snapshotLoadedAt and clears snapshotEditedAt after the inserts', async () => {
-      const { db, updates } = buildDb(planSelectResults(treeData()));
+      const { db, updatesOf } = buildDb(treeData());
 
       await createJobSnapshot(db, job);
 
-      expect(updates).toEqual([
+      expect(updatesOf(productionJobs)).toEqual([
         {
           table: productionJobs,
           values: {
@@ -300,46 +310,38 @@ describe('production-job-snapshot.query', () => {
     });
 
     it('writes the material needs with their dimension ids and the per-unit quantity', async () => {
-      const item = itemRow({
-        id: 'item-d',
-        code: 'VT-D',
-        name: 'Vật tư D',
-        imageFileId: 'img-d',
-      });
-      const data: PlanData = {
-        baseBomItems: [
-          baseBomItem({
-            id: 'bi-d',
-            type: 'SUPPLY',
-            quantity: 0.5,
-            itemId: 'item-d',
-            item,
-          }),
-        ],
-        units: [unitRow()],
-      };
-      const { db, insertedInto } = buildDb([
-        ...planSelectResults(data),
+      const { db, insertedInto } = buildDb(
+        { lines: [{ productId: 'p-root', itemId: 'vt-d', quantity: 0.5 }] },
         [
-          {
-            id: 'job-item-1',
-            itemId: 'item-d',
-            code: 'VT-D',
-            name: 'Vật tư D',
-          },
+          [kgUnit],
+          [
+            {
+              id: 'job-item-1',
+              itemId: 'vt-d',
+              code: 'VT-D',
+              name: 'Tên vt-d',
+            },
+          ],
+          [
+            {
+              id: 'job-unit-1',
+              unitId: 'unit-kg',
+              code: 'KG',
+              name: 'Kilogram',
+            },
+          ],
         ],
-        [{ id: 'job-unit-1', unitId: 'unit-kg', code: 'KG', name: 'Kilogram' }],
-      ]);
+      );
 
       await createJobSnapshot(db, job);
 
       expect(insertedInto(productionJobIssues)).toEqual([
         {
           productionJobId: job.id,
-          itemId: 'item-d',
+          itemId: 'vt-d',
           productionJobItemId: 'job-item-1',
           productionJobUnitId: 'job-unit-1',
-          imageFileId: 'img-d',
+          imageFileId: null,
           unitQty: 0.5,
           requiredQty: 5,
         },
@@ -348,21 +350,14 @@ describe('production-job-snapshot.query', () => {
 
     describe('rework job', () => {
       it('keeps the chosen operations plus the last FG operation and writes no material needs', async () => {
-        const data = treeData();
-        data.baseBomItems = [
-          ...(data.baseBomItems ?? []),
-          baseBomItem({
-            id: 'bi-d',
-            type: 'SUPPLY',
-            itemId: 'item-d',
-            item: itemRow({ id: 'item-d', code: 'VT-D' }),
-            sortOrder: 2,
-          }),
+        const productTree = treeData();
+        productTree.lines = [
+          ...productTree.lines!,
+          { productId: 'p-root', itemId: 'vt-d' },
         ];
-        data.units = [unitRow()];
-        const { db, insertedInto, dbMock } = buildDb(planSelectResults(data));
+        const { db, insertedInto, dbMock } = buildDb(productTree, [[kgUnit]]);
 
-        await createJobSnapshot(db, job, { operationIds: ['op-cut'] });
+        await createJobSnapshot(db, job, { operationIds: ['op-cat'] });
 
         const operations = insertedInto(productionJobOperations)!;
         expect(operations.map((operation) => operation.name).sort()).toEqual([
@@ -376,22 +371,31 @@ describe('production-job-snapshot.query', () => {
       });
 
       it('points the successor at the next kept step, never at a dropped one', async () => {
-        const { db, insertedInto } = buildDb(planSelectResults(treeData()));
+        const { db, insertedInto } = buildDb(treeData({ a1: 'han' }));
 
-        await createJobSnapshot(db, job, { operationIds: ['op-cut'] });
+        await createJobSnapshot(db, job, { operationIds: ['op-cat'] });
 
         expect(
           successorNameByName(insertedInto(productionJobOperations)),
         ).toEqual({ Cắt: 'Đóng gói', 'Đóng gói': null });
       });
 
-      it('keeps only the chosen operations when the BOM has no FG node', async () => {
-        const data = treeData();
-        data.hasRoutingStep = false;
-        data.routingSteps = [];
-        const { db, insertedInto } = buildDb(planSelectResults(data));
+      it('leaves a node unlinked when its linked step was dropped', async () => {
+        const { db, updatesOf } = buildDb(treeData({ a1: 'han' }));
 
-        await createJobSnapshot(db, job, { operationIds: ['op-weld'] });
+        await createJobSnapshot(db, job, { operationIds: ['op-cat'] });
+
+        expect(updatesOf(productionJobBomItems)).toEqual([]);
+      });
+
+      it('keeps only the chosen operations when the product has no FG node', async () => {
+        const productTree = treeData();
+        productTree.operations = productTree.operations!.filter(
+          (operation) => operation.productId !== 'p-root',
+        );
+        const { db, insertedInto } = buildDb(productTree);
+
+        await createJobSnapshot(db, job, { operationIds: ['op-han'] });
 
         expect(
           insertedInto(productionJobOperations)!.map(
@@ -401,10 +405,11 @@ describe('production-job-snapshot.query', () => {
       });
 
       it('writes no operation when none is chosen and the FG node does not exist', async () => {
-        const data = treeData();
-        data.hasRoutingStep = false;
-        data.routingSteps = [];
-        const { db, insertedInto } = buildDb(planSelectResults(data));
+        const productTree = treeData();
+        productTree.operations = productTree.operations!.filter(
+          (operation) => operation.productId !== 'p-root',
+        );
+        const { db, insertedInto } = buildDb(productTree);
 
         await createJobSnapshot(db, job, { operationIds: [] });
 
@@ -415,7 +420,7 @@ describe('production-job-snapshot.query', () => {
 
   describe('clearJobSnapshot', () => {
     it('deletes operations first, then issues, then nodes, because operations reference the nodes', async () => {
-      const { db, deletes } = buildDb([]);
+      const { db, deletes } = mockDb([]);
 
       await clearJobSnapshot(db, job.id);
 
@@ -438,7 +443,7 @@ describe('production-job-snapshot.query', () => {
 
   describe('getOrCreateJobItemIds', () => {
     it('inserts each distinct (item, code, name) once ordered by item id, then maps keys to ids', async () => {
-      const { db, inserts } = buildDb([
+      const { db, inserts } = mockDb([
         [
           { id: 'ji-1', itemId: 'item-a', code: 'A', name: 'Hàng A' },
           { id: 'ji-2', itemId: 'item-b', code: 'B', name: 'Hàng B' },
@@ -471,7 +476,7 @@ describe('production-job-snapshot.query', () => {
     });
 
     it('keeps a renamed item as its own dimension row', async () => {
-      const { db, inserts } = buildDb([[]]);
+      const { db, inserts } = mockDb([[]]);
 
       await getOrCreateJobItemIds(db, [
         { item: { id: 'item-a', code: 'A', name: 'Tên cũ' } },
@@ -484,7 +489,7 @@ describe('production-job-snapshot.query', () => {
 
   describe('getOrCreateJobUnitIds', () => {
     it('inserts each distinct (unit, code, name) once ordered by unit id, then maps keys to ids', async () => {
-      const { db, inserts } = buildDb([
+      const { db, inserts } = mockDb([
         [
           { id: 'ju-1', unitId: 'unit-cai', code: 'CAI', name: 'Cái' },
           { id: 'ju-2', unitId: 'unit-kg', code: 'KG', name: 'Kilogram' },

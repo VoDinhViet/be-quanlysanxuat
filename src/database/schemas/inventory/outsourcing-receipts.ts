@@ -25,8 +25,8 @@ export const outsourcingReceiptStatusEnum = pgEnum(
  * Phiếu nhận gia công ngoài (OS-IN) — header, nhiều dòng ở `outsourcing_receipt_items`, mỗi dòng
  * trỏ đúng 1 dòng OS-OUT nguồn; cho gộp dòng từ nhiều OS-OUT khác nhau miễn cùng NCC (`supplierId`
  * ở đây là chốt bất biến đó, service-enforced `E187`). `requiresIqc` sinh N phiếu IQC lúc tạo,
- * không gate `create`. Không gắn kho: hàng gia công ngoài là node COMPONENT của Job, không phải
- * item, không có tồn. Không có nháp, cùng lý do `outsourcing_orders`. Xem
+ * không gate `create`. Không gắn kho: hàng gia công ngoài là bán thành phẩm của Job, không có
+ * tồn. Không có nháp, cùng lý do `outsourcing_orders`. Xem
  * `docs/CODEMAPS/inventory.md`, `docs/CODEMAPS/production.md`.
  */
 export const outsourcingReceipts = pgTable(

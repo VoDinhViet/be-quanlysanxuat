@@ -93,8 +93,8 @@ const creatorUsers = alias(users, 'iqc_creator');
 const confirmerUsers = alias(users, 'iqc_confirmer');
 const resolverUsers = alias(users, 'iqc_resolver');
 
-// `items` là left join: lô kiểm node COMPONENT (từ OS-IN) không trỏ item, đọc snapshot ghi trên
-// chính dòng `quality_inspections` lúc tạo.
+// `items` là left join: lô kiểm từ OS-IN có thể không trỏ item (node `COMPONENT` của Job cũ),
+// khi đó đọc snapshot ghi trên chính dòng `quality_inspections`.
 const inspectedItemCode = sql<string>`coalesce(${items.code}, ${qualityInspections.itemCode})`;
 const inspectedItemName = sql<string>`coalesce(${items.name}, ${qualityInspections.itemName})`;
 

@@ -1809,10 +1809,10 @@ export class InventoryReceiptsService {
    * - Mọi dòng phải cùng `itemId` với Job (`E107`).
    * - Job phải có >= 1 dòng QC (OQC công đoạn cuối + IQC công đoạn `OUTSOURCE`, hợp nhất qua
    *   `getJobQcCoverage`) và không còn IQC chưa `COMPLETED` (`E196`).
-   * - Job có node Cấp 0 phải có >= 1 phiếu OQC `COMPLETED` (`E209`).
+   * - Job có node FG phải có >= 1 phiếu OQC `COMPLETED` (`E209`).
    * - Công đoạn cuối đi qua OQC: SL nhập (cộng dồn các phiếu `PRODUCTION` khác đã `confirm` và phiếu
    *   này) không vượt Σ SL các lô OQC đã đạt (`E196`); lô OQC khác đang dở không chặn phần đã đạt.
-   * - Job không có OQC (item không khai routing Cấp 0 — lỗ hổng đã biết): còn dòng QC nào chưa
+   * - Job không có OQC (sản phẩm không có công đoạn — lỗ hổng đã biết): còn dòng QC nào chưa
    *   `COMPLETED` là chặn (`E196`).
    * - SL nhập không vượt `production_jobs.quantity` (`E197`).
    *

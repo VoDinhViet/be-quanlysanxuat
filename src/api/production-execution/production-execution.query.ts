@@ -8,13 +8,13 @@ import {
 } from '../../database/schemas/index.js';
 
 /**
- * Điều kiện một dòng `production_job_operations` (kèm `production_jobs`) là công đoạn của Part đã
+ * Điều kiện một dòng `production_job_operations` (kèm `production_jobs`) là công đoạn của node đã
  * sẵn sàng làm: Job `IN_PROGRESS`, công đoạn chưa xong và mọi bước đứng trước (nếu có) đã xong.
  *
  * Rules:
- * - Bước đứng trước là dòng có `successorId` trỏ tới công đoạn này, nên công đoạn đầu của Part cha
- *   chỉ sẵn sàng khi mọi Part con đã xong bước cuối.
- * - Công đoạn đầu của Part lá không có bước trước nên sẵn sàng ngay khi Job `IN_PROGRESS`.
+ * - Bước đứng trước là dòng có `successorId` trỏ tới công đoạn này, nên bước mà node con nối vào
+ *   chỉ sẵn sàng khi mọi node con đã xong bước cuối.
+ * - Công đoạn đầu của node lá không có bước trước nên sẵn sàng ngay khi Job `IN_PROGRESS`.
  * - Dùng `QueryBuilder` riêng để chỉ dựng SQL, không chạm kết nối DB.
  * - Luật này cũng được tính bằng JS ở `ProductionJobsService.getProductionJobOperations`
  *   (`isReady`); sửa một nơi phải sửa nơi kia.

@@ -51,10 +51,11 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 const bomItem = (overrides: Record<string, unknown> = {}) => ({
   id: 'bom-item-1',
+  itemId: 'item-1',
   code: 'CT1',
-  revision: null,
-  name: 'Chi tiết 1',
-  itemType: 'COMPONENT',
+  revision: 'R01',
+  name: 'Sản phẩm con 1',
+  itemType: 'PRODUCT',
   level: 1,
   plannedQuantity: 20,
   sortOrder: 1,

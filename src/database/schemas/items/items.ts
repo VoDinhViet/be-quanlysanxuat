@@ -19,11 +19,7 @@ import { units } from '../units/units.js';
 import { users } from '../identity-access/users.js';
 import { itemCategories } from './item-categories.js';
 
-/**
- * FG (thành phẩm, gốc cây BOM của chính nó), SUPPLY (vật tư, chỉ xuất hiện như node lá —
- * không có BOM/công đoạn riêng). Node cấu trúc con không phải một item — sống trên
- * `bom_items.type = COMPONENT`.
- */
+/** FG: sản phẩm, có BOM và công đoạn, dùng được làm sản phẩm con. SUPPLY: vật tư, không có BOM. */
 export enum ItemType {
   FG = 'FG',
   SUPPLY = 'SUPPLY',

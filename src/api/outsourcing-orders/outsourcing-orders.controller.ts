@@ -77,7 +77,7 @@ export class OutsourcingOrdersController {
   @Permissions('outsourcing:read')
   @ApiAuth({
     summary:
-      'Popup "chọn part cần gia công" — công đoạn OUTSOURCE của Job đang IN_PROGRESS, kèm định mức/đã gửi/còn được phép gửi',
+      'Popup "chọn hàng cần gia công" — công đoạn OUTSOURCE của Job đang IN_PROGRESS, kèm định mức/đã gửi/còn được phép gửi',
   })
   async getOutsourceableOperations(
     @Query({ schema: getOutsourceableOperationsReqSchema })
@@ -155,7 +155,7 @@ export class OutsourcingOrdersController {
   @Permissions('outsourcing:create')
   @ApiAuth({
     summary:
-      'Lập phiếu gửi gia công ngoài (OS-OUT) ở trạng thái nháp, nhiều dòng — không đụng tồn kho (mặt hàng gửi là node COMPONENT của Job, không phải item)',
+      'Lập phiếu gửi gia công ngoài (OS-OUT) ở trạng thái nháp, nhiều dòng — không đụng tồn kho (hàng gửi là bán thành phẩm của Job, không có tồn)',
     statusCode: HttpStatus.NO_CONTENT,
   })
   createOutsourcingOrder(

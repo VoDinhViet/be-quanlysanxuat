@@ -30,7 +30,7 @@ import type { CloseJobOperationReq } from './schemas/close-job-operation.req.sch
  * - Đóng tay chỉ ghi `completedDate` + `manual_closed_*`; mọi cổng khác (E210, JOB → Chờ QC, OQC)
  *   đã đọc `completedDate` nên tự đúng.
  * - Công đoạn đã đóng tay không nhận báo cáo (`E364`); phải mở lại trước.
- * - Đóng công đoạn lắp ráp (node FG) cũng cần mọi Part khác đã xong (`E210`), như đường báo cáo.
+ * - Đóng công đoạn lắp ráp (node FG) cũng cần mọi node khác đã xong (`E210`), như đường báo cáo.
  * - Mở lại bị chặn khi công đoạn sau đã báo cáo kể từ lúc đóng, vì số liệu sau đã dựa trên bước này.
  */
 @Injectable()

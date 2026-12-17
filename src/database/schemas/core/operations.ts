@@ -10,10 +10,8 @@ import {
 
 import { users } from '../identity-access/users.js';
 
-/** Which lane a công đoạn (operation) runs in: `INHOUSE` is performed on the factory floor,
- * `OUTSOURCE` is sent to a supplier (gia công ngoài). `operations.type` is the source of truth:
- * adding a step copies it to `bom_operations.type` / `routing_operations.type`, and the "Gia công
- * ngoài" catalog screen filters on it (`GET /operations?type=OUTSOURCE`). */
+/** Công đoạn làm tại xưởng (`INHOUSE`) hay gửi NCC (`OUTSOURCE`). Chép sang
+ * `product_operations.type` lúc thêm vào sản phẩm; màn "Gia công ngoài" lọc theo giá trị này. */
 export enum OperationType {
   INHOUSE = 'INHOUSE',
   OUTSOURCE = 'OUTSOURCE',
@@ -34,12 +32,9 @@ export const operationStatusEnum = pgEnum('operation_status', [
   OperationStatus.INACTIVE,
 ]);
 
-/** Master data for công đoạn (production operations/steps), e.g. Cắt laser, Hàn, Sơn tĩnh điện.
- * Referenced by `bom_operations`, keyed by a specific BOM node (COMPONENT, or the ROOT node
- * representing "Cấp 0"), to sequence the steps a node goes
- * through. Soft-deleted, not hard-deleted — `bom_operations` uses `onDelete: 'restrict'`, and
- * since a restrict FK never fires against a `deletedAt` update, `OperationsService.
- * deleteOperation` checks it itself. */
+/** Danh mục công đoạn (Cắt laser, Hàn, Sơn tĩnh điện...), dùng ở `product_operations`. Chỉ xoá
+ * mềm: FK `restrict` không chặn được việc ghi `deletedAt` nên `OperationsService.deleteOperation`
+ * tự kiểm. */
 export const operations = pgTable(
   'operations',
   {

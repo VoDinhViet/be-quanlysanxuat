@@ -85,7 +85,8 @@ export async function closeJobIfFinalAssemblyDone(
       await tx.insert(productionJobLogs).values({
         productionJobId,
         action: ProductionJobLogAction.WAITING_QC,
-        content: 'Hoàn thành toàn bộ công đoạn Cấp 0 — chuyển sang Yêu cầu QC',
+        content:
+          'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC',
         performedBy: null,
       });
     }

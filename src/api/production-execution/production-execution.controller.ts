@@ -96,7 +96,7 @@ export class ProductionExecutionController {
   @Permissions('production-execution:read')
   @ApiAuth({
     summary:
-      'Part → công đoạn của Job đã lọc theo operationId (bắt buộc, thuộc phạm vi được phân công)',
+      'Node → công đoạn của Job đã lọc theo operationId (bắt buộc, thuộc phạm vi được phân công)',
   })
   getJobOperations(
     @UUIDParam('productionJobId') productionJobId: string,
@@ -134,7 +134,7 @@ export class ProductionExecutionController {
   @Permissions('production-execution:report')
   @ApiAuth({
     summary:
-      '"Thực hiện sản xuất" bước 4 — lưu báo cáo hoàn thành lần này cho một Part, cộng dồn',
+      '"Thực hiện sản xuất" bước 4 — lưu báo cáo hoàn thành lần này cho một node, cộng dồn',
     statusCode: HttpStatus.NO_CONTENT,
   })
   createJobOperationReport(

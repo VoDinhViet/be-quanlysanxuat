@@ -11,7 +11,7 @@ export const getJobOperationReportsReqSchema = pageOptionsSchema.extend({
     .uuid()
     .optional()
     .describe('Lọc theo ID công đoạn của Job (jobOperationId)'),
-  bomItemId: z.uuid().optional().describe('Lọc theo Part (bomItemId)'),
+  bomItemId: z.uuid().optional().describe('Lọc theo node của Job (bomItemId)'),
 });
 
 export type GetJobOperationReportsReq = z.infer<

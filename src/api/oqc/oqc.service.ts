@@ -460,7 +460,7 @@ export class OqcService {
    *
    * Rules:
    * - Job phải tồn tại (`E082`) và `IN_PROGRESS`/`WAITING_QC` (`E175`).
-   * - Cần node Cấp 0 (`itemType = 'FG'`) có ít nhất một công đoạn (kể cả `OUTSOURCE`: IQC ở OS-IN
+   * - Cần node FG có ít nhất một công đoạn (kể cả `OUTSOURCE`: IQC ở OS-IN
    *   là tuỳ chọn, thành phẩm vẫn qua OQC), thiếu thì `E213`; và còn `itemId` để snapshot (`E199`).
    * - `quantity` mặc định là toàn bộ SL chưa kiểm; tối đa là SL hoàn thành lũy kế của công đoạn
    *   cuối trừ Σ các lô đã xin (trừ lô `SCRAP`, trả SL về), quá thì `E198`.
@@ -478,8 +478,8 @@ export class OqcService {
       throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
     }
 
-    // Job tự chuyển `WAITING_QC` khi công đoạn Cấp 0 hoàn thành hết — chấp nhận cả hai trạng thái:
-    // lô một phần được xin khi Job còn `IN_PROGRESS`.
+    // Job tự chuyển `WAITING_QC` khi công đoạn của node FG hoàn thành hết — chấp nhận cả hai
+    // trạng thái: lô một phần được xin khi Job còn `IN_PROGRESS`.
     const allowedJobStatuses: ProductionJobStatus[] = [
       ProductionJobStatus.IN_PROGRESS,
       ProductionJobStatus.WAITING_QC,
@@ -513,7 +513,7 @@ export class OqcService {
       throw new AppException(ErrorCode.E198, HttpStatus.BAD_REQUEST);
     }
 
-    // Σ SL đã xin QC của mọi công đoạn cùng node BOM (cùng một part vật lý) + lô mới không vượt
+    // Σ SL đã xin QC của mọi công đoạn cùng node BOM (cùng một hàng vật lý) + lô mới không vượt
     // `plannedQuantity` đã đóng băng của node.
     if (inspectedByBomItem + quantity > finalOperation.plannedQuantity!) {
       throw new AppException(ErrorCode.E176, HttpStatus.BAD_REQUEST);

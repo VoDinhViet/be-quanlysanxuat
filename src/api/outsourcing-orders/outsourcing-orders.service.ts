@@ -330,7 +330,7 @@ export class OutsourcingOrdersService {
         .select({
           productionJobOperationId: productionJobOperations.id,
           productionJobBomItemId: productionJobBomItems.id,
-          // Nullable (node COMPONENT không phải item) — chỉ tham khảo; `bomItem.code`/`name` mới là
+          // Chỉ tham khảo, NULL với node `COMPONENT` của Job cũ; `bomItem.code`/`name` mới là
           // snapshot client gửi lại.
           itemId: productionJobBomItems.itemId,
           job: getTableColumns(productionJobs),
@@ -419,7 +419,7 @@ export class OutsourcingOrdersService {
    * `SENT`.
    *
    * Rules:
-   * - Không đụng `inventory_balances`: hàng gửi gia công là node COMPONENT của Job, không có tồn.
+   * - Không đụng `inventory_balances`: hàng gửi gia công là bán thành phẩm của Job, không có tồn.
    * - Dòng do client gửi đủ cột, không resolve lại từ `productionJobOperationId`.
    */
   async createOutsourcingOrder(

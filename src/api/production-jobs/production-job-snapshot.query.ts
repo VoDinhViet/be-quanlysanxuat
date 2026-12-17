@@ -1,15 +1,12 @@
-import { and, asc, eq, getTableColumns, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
-import { roundDecimal } from '../../common/utils/decimal.js';
 import { groupBy } from '../../common/utils/array.js';
+import { roundDecimal } from '../../common/utils/decimal.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  bomItems,
-  bomOperations,
-  boms,
-  BomType,
   items,
   ItemSelect,
+  ItemType,
   operations,
   OperationType,
   productionJobBomItems,
@@ -20,10 +17,15 @@ import {
   productionJobs,
   ProductionJobSelect,
   productionJobUnits,
-  routingOperations,
+  productOperations,
   units,
   UnitSelect,
 } from '../../database/schemas/index.js';
+import {
+  ensureNotOnPath,
+  loadBomLinesByProductId,
+  type StructureLine,
+} from '../boms/product-structure.query.js';
 
 type SnapshotJob = Pick<ProductionJobSelect, 'id' | 'itemId' | 'quantity'>;
 
@@ -54,58 +56,235 @@ export type JobPlan = {
   issues: JobPlanIssue[];
 };
 
-type BaseBomItem = typeof bomItems.$inferSelect & { item: ItemSelect | null };
+type ProductOperation = Omit<JobPlanOperation, 'productionJobBomItemId'> & {
+  productId: string;
+};
+
+type ProductStructure = {
+  linesByProductId: Map<string, StructureLine[]>;
+  itemById: Map<string, ItemSelect>;
+  operationsByProductId: Map<string, ProductOperation[]>;
+};
+
+/** Node sở hữu các dòng đang bung: `nodeId` null với dòng của chính sản phẩm Job. */
+type LineOwner = {
+  nodeId: string | null;
+  plannedQuantity: number;
+  level: number;
+  jobOperationIdByProductOperationId: Map<string, string>;
+};
 
 /**
- * Kế hoạch của Job tính từ master data hiện tại × SL Job, chỉ trên bộ nhớ: cây BOM đã nổ cấp,
- * công đoạn as-used, nhu cầu vật tư gộp. Không ghi DB; `createJobSnapshot` ghi đúng kết quả này
- * khi tạo Job hoặc tải lại snapshot, `NcrsService.getNcrOperations` dùng để xem trước.
+ * Kế hoạch của Job từ BOM hiện tại × SL Job, chỉ trên bộ nhớ: node (sản phẩm con bung đệ quy),
+ * công đoạn và nhu cầu vật tư gộp. `createJobSnapshot` ghi đúng kết quả này,
+ * `NcrsService.getNcrOperations` dùng để xem trước.
  */
 export async function buildJobPlan(
   db: Database | DbTransaction,
   job: SnapshotJob,
 ): Promise<JobPlan> {
-  const [bom] = await db
-    .select({ id: boms.id })
-    .from(boms)
-    .where(eq(boms.itemId, job.itemId))
-    .limit(1);
-
-  if (!bom) {
-    return { bomItems: [], operations: [], issues: [] };
-  }
-
-  const baseBomItems: BaseBomItem[] = await db
-    .select({ ...getTableColumns(bomItems), item: getTableColumns(items) })
-    .from(bomItems)
-    .leftJoin(items, eq(items.id, bomItems.itemId))
-    .where(and(eq(bomItems.bomId, bom.id), isNull(bomItems.deletedAt)))
-    .orderBy(asc(bomItems.level), asc(bomItems.sortOrder));
-
-  const { planBomItems, jobBomItemIdByBaseId } = await buildPlanBomItems(
-    db,
+  const structure = await loadProductStructure(db, job.itemId);
+  const { bomItems, operations: planOperations } = buildPlanNodes(
     job,
-    bom.id,
-    baseBomItems,
+    structure,
   );
-  const planOperations = await buildPlanOperations(
-    db,
-    bom.id,
-    jobBomItemIdByBaseId,
-  );
-  const planIssues = await buildPlanIssues(db, baseBomItems, planBomItems);
+  const issues = await buildPlanIssues(db, structure.itemById, bomItems);
+
+  return { bomItems, operations: planOperations, issues };
+}
+
+/** Dòng BOM, item và công đoạn của sản phẩm cùng mọi sản phẩm con lồng trong nó. */
+async function loadProductStructure(
+  db: Database | DbTransaction,
+  productId: string,
+): Promise<ProductStructure> {
+  const linesByProductId = await loadBomLinesByProductId(db, productId);
+  const itemIds = new Set([
+    productId,
+    ...[...linesByProductId.values()].flat().map((line) => line.itemId),
+  ]);
+
+  const structureItems = await db
+    .select()
+    .from(items)
+    .where(inArray(items.id, [...itemIds]));
+  const structureOperations = await db
+    .select({
+      id: productOperations.id,
+      productId: productOperations.productId,
+      operationId: productOperations.operationId,
+      code: operations.code,
+      name: operations.name,
+      type: productOperations.type,
+      sortOrder: productOperations.sortOrder,
+      note: productOperations.note,
+    })
+    .from(productOperations)
+    .innerJoin(operations, eq(operations.id, productOperations.operationId))
+    .where(
+      and(
+        inArray(productOperations.productId, [...linesByProductId.keys()]),
+        isNull(productOperations.deletedAt),
+      ),
+    )
+    .orderBy(
+      asc(productOperations.sortOrder),
+      asc(productOperations.createdAt),
+    );
 
   return {
-    bomItems: planBomItems,
-    operations: planOperations,
-    issues: planIssues,
+    linesByProductId,
+    itemById: new Map(structureItems.map((item) => [item.id, item])),
+    operationsByProductId: groupBy(
+      structureOperations,
+      (operation) => operation.productId,
+    ),
   };
 }
 
-/** Job sửa chữa từ NCR: không cấp vật tư mới, chỉ chạy các công đoạn đã chọn cộng công đoạn cuối
- * của node FG để Job vẫn xin OQC được. */
+/**
+ * Bung cấu trúc thành node Job theo chiều sâu, mỗi lần xuất hiện của một dòng là một node mới.
+ *
+ * Rules:
+ * - Dòng sản phẩm con thành node `PRODUCT` mang công đoạn của sản phẩm con, dòng của nó nằm dưới.
+ * - Node `FG` chỉ có khi sản phẩm có công đoạn; nó và công đoạn của nó đứng cuối.
+ * - `plannedQuantity` nhân dồn, chưa làm tròn: `buildPlanIssues` làm tròn một lần ở tổng.
+ */
+function buildPlanNodes(
+  job: SnapshotJob,
+  structure: ProductStructure,
+): Pick<JobPlan, 'bomItems' | 'operations'> {
+  const bomItems: JobPlanBomItem[] = [];
+  const planOperations: JobPlanOperation[] = [];
+
+  const addLines = (path: string[], owner: LineOwner): void => {
+    for (const line of structure.linesByProductId.get(path.at(-1)!) ?? []) {
+      const item = structure.itemById.get(line.itemId)!;
+      const bomItem = buildLineBomItem(job, line, item, owner);
+      bomItems.push(bomItem);
+      if (bomItem.itemType !== ProductionJobBomItemType.PRODUCT) {
+        continue;
+      }
+
+      ensureNotOnPath(path, line.itemId);
+      const subProduct = toNodeOperations(
+        bomItem.id,
+        structure.operationsByProductId.get(line.itemId),
+      );
+      planOperations.push(...subProduct.nodeOperations);
+      addLines([...path, line.itemId], {
+        nodeId: bomItem.id,
+        plannedQuantity: bomItem.plannedQuantity,
+        level: owner.level + 1,
+        jobOperationIdByProductOperationId:
+          subProduct.jobOperationIdByProductOperationId,
+      });
+    }
+  };
+
+  const fgNodeId = crypto.randomUUID();
+  const finishedProduct = toNodeOperations(
+    fgNodeId,
+    structure.operationsByProductId.get(job.itemId),
+  );
+  addLines([job.itemId], {
+    nodeId: null,
+    plannedQuantity: job.quantity,
+    level: 1,
+    jobOperationIdByProductOperationId:
+      finishedProduct.jobOperationIdByProductOperationId,
+  });
+
+  if (finishedProduct.nodeOperations.length) {
+    const fgItem = structure.itemById.get(job.itemId)!;
+    bomItems.push({
+      id: fgNodeId,
+      productionJobId: job.id,
+      parentId: null,
+      itemType: ProductionJobBomItemType.FG,
+      code: fgItem.code,
+      name: fgItem.name,
+      revision: fgItem.revision,
+      quantity: 1,
+      plannedQuantity: job.quantity,
+      sortOrder:
+        Math.max(-1, ...bomItems.map((bomItem) => bomItem.sortOrder!)) + 1,
+      level: 0,
+      itemId: job.itemId,
+      imageFileId: fgItem.imageFileId,
+    });
+    planOperations.push(...finishedProduct.nodeOperations);
+  }
+
+  return { bomItems, operations: planOperations };
+}
+
+/** Node Job của một dòng BOM. `productionJobOperationId` là công đoạn Job ứng với
+ * `productOperationId` của dòng, trên node sở hữu dòng. */
+function buildLineBomItem(
+  job: SnapshotJob,
+  line: StructureLine,
+  item: ItemSelect,
+  owner: LineOwner,
+): JobPlanBomItem & { plannedQuantity: number } {
+  return {
+    id: crypto.randomUUID(),
+    productionJobId: job.id,
+    parentId: owner.nodeId,
+    itemType:
+      line.itemType === ItemType.FG
+        ? ProductionJobBomItemType.PRODUCT
+        : ProductionJobBomItemType.SUPPLY,
+    code: item.code,
+    name: item.name,
+    revision: item.revision,
+    quantity: line.quantity,
+    plannedQuantity: owner.plannedQuantity * line.quantity,
+    sortOrder: line.sortOrder,
+    level: owner.level,
+    itemId: item.id,
+    imageFileId: item.imageFileId,
+    productionJobOperationId:
+      (line.productOperationId &&
+        owner.jobOperationIdByProductOperationId.get(
+          line.productOperationId,
+        )) ??
+      null,
+  };
+}
+
+/** Công đoạn của sản phẩm chép thành công đoạn Job của node, kèm map id công đoạn sản phẩm → id
+ * công đoạn Job để nối dòng BOM vào. */
+function toNodeOperations(
+  nodeId: string,
+  productOperationsOfNode: ProductOperation[] = [],
+): {
+  nodeOperations: JobPlanOperation[];
+  jobOperationIdByProductOperationId: Map<string, string>;
+} {
+  const nodeOperations = productOperationsOfNode.map(
+    ({ productId: _, ...productOperation }) => ({
+      ...productOperation,
+      id: crypto.randomUUID(),
+      productionJobBomItemId: nodeId,
+    }),
+  );
+
+  return {
+    nodeOperations,
+    jobOperationIdByProductOperationId: new Map(
+      productOperationsOfNode.map((productOperation, index) => [
+        productOperation.id,
+        nodeOperations[index].id,
+      ]),
+    ),
+  };
+}
+
 export type ReworkSnapshotOptions = { operationIds: string[] };
 
+/** Job sửa chữa từ NCR: không cấp vật tư mới, chỉ chạy các công đoạn đã chọn cộng công đoạn cuối
+ * của node FG để Job vẫn xin OQC được. */
 function keepReworkOperations(
   plan: JobPlan,
   operationIds: string[],
@@ -133,7 +312,8 @@ function keepReworkOperations(
  *
  * Rules:
  * - Còn bước sau trong cùng node thì lấy bước đó.
- * - Hết bước thì lấy bước đầu của node cha gần nhất có công đoạn.
+ * - Hết bước thì lấy công đoạn cha mà node được gắn vào (`productionJobOperationId`), nếu bước đó
+ *   còn trong kế hoạch; không thì lấy bước đầu của node cha gần nhất có công đoạn.
  * - Node gốc có `parentId` null nhưng vẫn lắp vào thành phẩm nên cấp trên của nó là node `FG`.
  * - Bước cuối của node `FG` không có bước kế tiếp.
  */
@@ -150,10 +330,16 @@ function buildSuccessorIdByJobOperationId(
     plan.operations,
     (operation) => operation.productionJobBomItemId,
   );
+  const plannedOperationIds = new Set(
+    plan.operations.map((operation) => operation.id),
+  );
 
-  const findFirstAncestorOperationId = (
-    bomItem: JobPlanBomItem,
-  ): string | null => {
+  const findNextAfterNode = (bomItem: JobPlanBomItem): string | null => {
+    const linkedOperationId = bomItem.productionJobOperationId;
+    if (linkedOperationId && plannedOperationIds.has(linkedOperationId)) {
+      return linkedOperationId;
+    }
+
     const parent = bomItem.parentId
       ? bomItemById.get(bomItem.parentId)
       : fgBomItem;
@@ -163,7 +349,7 @@ function buildSuccessorIdByJobOperationId(
 
     return (
       operationsByBomItemId.get(parent.id)?.at(0)?.id ??
-      findFirstAncestorOperationId(parent)
+      findNextAfterNode(parent)
     );
   };
 
@@ -173,8 +359,7 @@ function buildSuccessorIdByJobOperationId(
 
       return ownOperations.map((operation, index) => [
         operation.id,
-        ownOperations.at(index + 1)?.id ??
-          findFirstAncestorOperationId(bomItem),
+        ownOperations.at(index + 1)?.id ?? findNextAfterNode(bomItem),
       ]);
     }),
   );
@@ -199,7 +384,13 @@ export async function createJobSnapshot(
     : fullPlan;
 
   if (plan.bomItems.length) {
-    await tx.insert(productionJobBomItems).values(plan.bomItems);
+    // Liên kết công đoạn ghi sau, khi công đoạn (vốn trỏ về node) đã có.
+    await tx.insert(productionJobBomItems).values(
+      plan.bomItems.map((bomItem) => ({
+        ...bomItem,
+        productionJobOperationId: null,
+      })),
+    );
   }
 
   if (plan.operations.length) {
@@ -220,6 +411,7 @@ export async function createJobSnapshot(
         note: operation.note,
       })),
     );
+    await linkBomItemsToOperations(tx, plan);
   }
 
   await snapshotJobIssues(tx, job, plan.issues);
@@ -230,8 +422,39 @@ export async function createJobSnapshot(
     .where(eq(productionJobs.id, job.id));
 }
 
+/** Ghi `productionJobOperationId` của node; liên kết tới bước mà Job sửa chữa đã bỏ thì để NULL. */
+async function linkBomItemsToOperations(
+  tx: DbTransaction,
+  plan: Pick<JobPlan, 'bomItems' | 'operations'>,
+): Promise<void> {
+  const plannedOperationIds = new Set(
+    plan.operations.map((operation) => operation.id),
+  );
+  const linkedBomItems = plan.bomItems.filter(
+    (bomItem) =>
+      bomItem.productionJobOperationId &&
+      plannedOperationIds.has(bomItem.productionJobOperationId),
+  );
+  const bomItemsByOperationId = groupBy(
+    linkedBomItems,
+    (bomItem) => bomItem.productionJobOperationId!,
+  );
+
+  for (const [operationId, bomItems] of bomItemsByOperationId) {
+    await tx
+      .update(productionJobBomItems)
+      .set({ productionJobOperationId: operationId })
+      .where(
+        inArray(
+          productionJobBomItems.id,
+          bomItems.map((bomItem) => bomItem.id),
+        ),
+      );
+  }
+}
+
 /** Xoá snapshot của Job trước khi chụp lại — chỉ an toàn khi Job còn `PENDING` (chưa có báo cáo,
- * phiếu lãnh nào tham chiếu). Công đoạn xoá trước vì FK sang node BOM của Job. */
+ * phiếu lãnh nào tham chiếu). */
 export async function clearJobSnapshot(
   tx: DbTransaction,
   jobId: string,
@@ -248,197 +471,25 @@ export async function clearJobSnapshot(
 }
 
 /**
- * Nhân bản cây `bom_items` sang node của Job, nổ cấp `plannedQuantity` (cha trước con nhờ
- * `orderBy level`). Cấp 0 không phải một node `bom_items` nên thành một node `FG` riêng đứng cuối
- * cây, chỉ khi Cấp 0 có công đoạn. Map nguồn → id node Job khoá theo `bom_items.id`, riêng node FG
- * khoá theo `bomId` để gắn công đoạn Cấp 0.
- */
-async function buildPlanBomItems(
-  db: Database | DbTransaction,
-  job: SnapshotJob,
-  bomId: string,
-  baseBomItems: BaseBomItem[],
-): Promise<{
-  planBomItems: JobPlanBomItem[];
-  jobBomItemIdByBaseId: Map<string, string>;
-}> {
-  const jobBomItemIdByBaseId = new Map<string, string>();
-  const plannedQtyByBaseId = new Map<string, number>();
-  const planBomItems: JobPlanBomItem[] = [];
-
-  for (const baseBomItem of baseBomItems) {
-    const jobBomItemId = crypto.randomUUID();
-    jobBomItemIdByBaseId.set(baseBomItem.id, jobBomItemId);
-
-    const parentPlannedQty = baseBomItem.parentId
-      ? plannedQtyByBaseId.get(baseBomItem.parentId)
-      : job.quantity;
-    if (parentPlannedQty === undefined) {
-      throw new Error(
-        `BOM item ${baseBomItem.id} đứng trước node cha ${baseBomItem.parentId} khi nổ cấp`,
-      );
-    }
-    const plannedQuantity = parentPlannedQty * baseBomItem.quantity;
-    plannedQtyByBaseId.set(baseBomItem.id, plannedQuantity);
-
-    planBomItems.push({
-      id: jobBomItemId,
-      productionJobId: job.id,
-      parentId:
-        (baseBomItem.parentId &&
-          jobBomItemIdByBaseId.get(baseBomItem.parentId)) ??
-        null,
-      itemType:
-        baseBomItem.type === BomType.SUPPLY
-          ? ProductionJobBomItemType.SUPPLY
-          : ProductionJobBomItemType.COMPONENT,
-      code: (baseBomItem.item?.code ?? baseBomItem.code)!,
-      name: (baseBomItem.item?.name ?? baseBomItem.name)!,
-      revision: baseBomItem.item?.revision ?? null,
-      quantity: baseBomItem.quantity,
-      plannedQuantity,
-      sortOrder: baseBomItem.sortOrder,
-      level: baseBomItem.level,
-      itemId: baseBomItem.itemId,
-      imageFileId:
-        baseBomItem.item?.imageFileId ?? baseBomItem.imageFileId ?? null,
-    });
-  }
-
-  const [fgStep] = await db
-    .select({ id: routingOperations.id })
-    .from(routingOperations)
-    .where(
-      and(
-        eq(routingOperations.bomId, bomId),
-        isNull(routingOperations.deletedAt),
-      ),
-    )
-    .limit(1);
-
-  if (fgStep) {
-    const [fgItem] = await db
-      .select()
-      .from(items)
-      .where(eq(items.id, job.itemId))
-      .limit(1);
-    const fgNodeId = crypto.randomUUID();
-    jobBomItemIdByBaseId.set(bomId, fgNodeId);
-    planBomItems.push({
-      id: fgNodeId,
-      productionJobId: job.id,
-      parentId: null,
-      itemType: ProductionJobBomItemType.FG,
-      code: fgItem.code,
-      name: fgItem.name,
-      revision: fgItem.revision,
-      quantity: 1,
-      plannedQuantity: job.quantity,
-      sortOrder:
-        Math.max(-1, ...baseBomItems.map((node) => node.sortOrder)) + 1,
-      level: 0,
-      itemId: job.itemId,
-      imageFileId: fgItem.imageFileId,
-    });
-  }
-
-  return { planBomItems, jobBomItemIdByBaseId };
-}
-
-/**
- * Công đoạn as-used của mọi node: `bom_operations` (node COMPONENT) và `routing_operations`
- * (Cấp 0). Node SUPPLY không có công đoạn (chặn lúc ghi `bom_operations`, `E063`).
- */
-async function buildPlanOperations(
-  db: Database | DbTransaction,
-  bomId: string,
-  jobBomItemIdByBaseId: Map<string, string>,
-): Promise<JobPlanOperation[]> {
-  const baseBomItemIds = [...jobBomItemIdByBaseId.keys()].filter(
-    (id) => id !== bomId,
-  );
-
-  const nodeSteps = baseBomItemIds.length
-    ? await db
-        .select({
-          ...getTableColumns(bomOperations),
-          operation: getTableColumns(operations),
-        })
-        .from(bomOperations)
-        .innerJoin(operations, eq(operations.id, bomOperations.operationId))
-        .where(
-          and(
-            inArray(bomOperations.bomItemId, baseBomItemIds),
-            isNull(bomOperations.deletedAt),
-          ),
-        )
-        .orderBy(asc(bomOperations.sortOrder), asc(bomOperations.createdAt))
-    : [];
-  const fgSteps = await db
-    .select({
-      ...getTableColumns(routingOperations),
-      operation: getTableColumns(operations),
-    })
-    .from(routingOperations)
-    .innerJoin(operations, eq(operations.id, routingOperations.operationId))
-    .where(
-      and(
-        eq(routingOperations.bomId, bomId),
-        isNull(routingOperations.deletedAt),
-      ),
-    )
-    .orderBy(
-      asc(routingOperations.sortOrder),
-      asc(routingOperations.createdAt),
-    );
-
-  return [
-    ...nodeSteps.map((step) => ({
-      id: crypto.randomUUID(),
-      productionJobBomItemId: jobBomItemIdByBaseId.get(step.bomItemId)!,
-      operationId: step.operationId,
-      code: step.operation.code,
-      name: step.operation.name,
-      type: step.type,
-      sortOrder: step.sortOrder,
-      note: step.note,
-    })),
-    ...fgSteps.map((step) => ({
-      id: crypto.randomUUID(),
-      productionJobBomItemId: jobBomItemIdByBaseId.get(bomId)!,
-      operationId: step.operationId,
-      code: step.operation.code,
-      name: step.operation.name,
-      type: step.type,
-      sortOrder: step.sortOrder,
-      note: step.note,
-    })),
-  ];
-}
-
-/**
- * Nhu cầu vật tư đã nổ cấp: Σ `plannedQuantity` các node SUPPLY theo `itemId` (không làm tròn từng
- * node), chỉ làm tròn scale 6 một lần ở tổng — khớp cột numeric và gọt rác dấu phẩy động; bỏ dòng
- * tròn về 0 (`production_job_issues.required_qty` có CHECK `> 0`).
+ * Nhu cầu vật tư đã bung: Σ `plannedQuantity` các node SUPPLY theo `itemId`, làm tròn scale 6 một
+ * lần ở tổng; bỏ dòng tròn về 0 (`production_job_issues.required_qty` có CHECK `> 0`).
  */
 async function buildPlanIssues(
   db: Database | DbTransaction,
-  baseBomItems: BaseBomItem[],
+  itemById: Map<string, ItemSelect>,
   planBomItems: JobPlanBomItem[],
 ): Promise<JobPlanIssue[]> {
-  const itemById = new Map(
-    baseBomItems.flatMap((node) =>
-      node.item ? [[node.item.id, node.item]] : [],
-    ),
-  );
   const requiredQtyByItemId = new Map<string, number>();
-  for (const node of planBomItems) {
-    if (node.itemType !== ProductionJobBomItemType.SUPPLY || !node.itemId) {
+  for (const bomItem of planBomItems) {
+    if (
+      bomItem.itemType !== ProductionJobBomItemType.SUPPLY ||
+      !bomItem.itemId
+    ) {
       continue;
     }
     requiredQtyByItemId.set(
-      node.itemId,
-      (requiredQtyByItemId.get(node.itemId) ?? 0) + node.plannedQuantity,
+      bomItem.itemId,
+      (requiredQtyByItemId.get(bomItem.itemId) ?? 0) + bomItem.plannedQuantity,
     );
   }
 
@@ -450,11 +501,11 @@ async function buildPlanIssues(
   if (!unitIds.length) {
     return [];
   }
-  const unitRows = await db
+  const issueUnits = await db
     .select()
     .from(units)
     .where(inArray(units.id, unitIds));
-  const unitById = new Map(unitRows.map((unit) => [unit.id, unit]));
+  const unitById = new Map(issueUnits.map((unit) => [unit.id, unit]));
 
   return [...requiredQtyByItemId]
     .map(([itemId, requiredQty]) => {
@@ -499,29 +550,25 @@ async function snapshotJobIssues(
   );
 }
 
-/**
- * Get-or-create `production_job_items`, trả map `dimensionKey → id`. `ON CONFLICT DO NOTHING`
- * không `RETURNING` dòng đã có, nên luôn `SELECT` lại theo `itemId` (cột dẫn đầu của unique) rồi
- * ghép bộ ba trong bộ nhớ — không cần join lại `items` sống, `supplyDemandRows` đã mang đúng
- * code/name tại thời điểm đọc trong cùng `tx`. `SELECT` lại thấy đủ dòng phụ thuộc READ COMMITTED
- * (mặc định Postgres, không đổi isolation).
- */
+/** Get-or-create `production_job_items`, trả map `dimensionKey → id`. `ON CONFLICT DO NOTHING`
+ * không trả dòng đã có nên đọc lại theo `itemId`; đọc lại thấy đủ dòng nhờ READ COMMITTED (mặc định
+ * Postgres, đừng nâng isolation của `tx`). */
 export async function getOrCreateJobItemIds(
   tx: DbTransaction,
-  supplyDemandRows: { item: Pick<ItemSelect, 'id' | 'code' | 'name'> }[],
+  materialNeeds: { item: Pick<ItemSelect, 'id' | 'code' | 'name'> }[],
 ): Promise<Map<string, string>> {
-  const rowsToInsert = [
+  const neededJobItems = [
     ...new Map(
-      supplyDemandRows.map((row) => [
-        dimensionKey(row.item.id, row.item.code, row.item.name),
-        { itemId: row.item.id, code: row.item.code, name: row.item.name },
+      materialNeeds.map((need) => [
+        dimensionKey(need.item.id, need.item.code, need.item.name),
+        { itemId: need.item.id, code: need.item.code, name: need.item.name },
       ]),
     ).values(),
   ].sort((a, b) => (a.itemId < b.itemId ? -1 : 1));
 
   await tx
     .insert(productionJobItems)
-    .values(rowsToInsert)
+    .values(neededJobItems)
     .onConflictDoNothing({
       target: [
         productionJobItems.itemId,
@@ -541,36 +588,35 @@ export async function getOrCreateJobItemIds(
     .where(
       inArray(
         productionJobItems.itemId,
-        rowsToInsert.map((row) => row.itemId),
+        neededJobItems.map((jobItem) => jobItem.itemId),
       ),
     );
 
   return new Map(
-    jobItems.map((row) => [
-      dimensionKey(row.itemId, row.code, row.name),
-      row.id,
+    jobItems.map((jobItem) => [
+      dimensionKey(jobItem.itemId, jobItem.code, jobItem.name),
+      jobItem.id,
     ]),
   );
 }
 
-/** Song sinh của `getOrCreateJobItemIds` cho `production_job_units` — cùng lý lẽ `DO NOTHING` +
- * đọc lại, cùng ràng buộc READ COMMITTED. */
+/** Như `getOrCreateJobItemIds` (cùng ràng buộc READ COMMITTED), cho `production_job_units`. */
 export async function getOrCreateJobUnitIds(
   tx: DbTransaction,
-  supplyDemandRows: { unit: Pick<UnitSelect, 'id' | 'code' | 'name'> }[],
+  materialNeeds: { unit: Pick<UnitSelect, 'id' | 'code' | 'name'> }[],
 ): Promise<Map<string, string>> {
-  const rowsToInsert = [
+  const neededJobUnits = [
     ...new Map(
-      supplyDemandRows.map((row) => [
-        dimensionKey(row.unit.id, row.unit.code, row.unit.name),
-        { unitId: row.unit.id, code: row.unit.code, name: row.unit.name },
+      materialNeeds.map((need) => [
+        dimensionKey(need.unit.id, need.unit.code, need.unit.name),
+        { unitId: need.unit.id, code: need.unit.code, name: need.unit.name },
       ]),
     ).values(),
   ].sort((a, b) => (a.unitId < b.unitId ? -1 : 1));
 
   await tx
     .insert(productionJobUnits)
-    .values(rowsToInsert)
+    .values(neededJobUnits)
     .onConflictDoNothing({
       target: [
         productionJobUnits.unitId,
@@ -590,20 +636,20 @@ export async function getOrCreateJobUnitIds(
     .where(
       inArray(
         productionJobUnits.unitId,
-        rowsToInsert.map((row) => row.unitId),
+        neededJobUnits.map((jobUnit) => jobUnit.unitId),
       ),
     );
 
   return new Map(
-    jobUnits.map((row) => [
-      dimensionKey(row.unitId, row.code, row.name),
-      row.id,
+    jobUnits.map((jobUnit) => [
+      dimensionKey(jobUnit.unitId, jobUnit.code, jobUnit.name),
+      jobUnit.id,
     ]),
   );
 }
 
-/** Khoá bộ ba của hai bảng chiều — `JSON.stringify` một tuple, tránh tự bịa dấu phân cách:
- * `code`/`name` là text tự do, một delimiter tự chọn luôn có rủi ro trùng lặp giả. */
+/** Khoá bộ ba của hai bảng chiều; `JSON.stringify` vì `code`/`name` là text tự do, không có dấu
+ * phân cách an toàn. */
 export function dimensionKey(id: string, code: string, name: string): string {
   return JSON.stringify([id, code, name]);
 }

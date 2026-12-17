@@ -21,7 +21,7 @@ export enum TraceStep {
 // Mỗi bước tối đa ngần này dòng để một đơn lớn không làm tràn kết quả
 export const TRACE_STEP_LIMIT = 50;
 
-// Cây BOM lớn hơn các bước khác vì mỗi tầng là một dòng
+// Cấu trúc sản phẩm lớn hơn các bước khác vì mỗi dòng BOM là một dòng kết quả
 export const BOM_TREE_LIMIT = 200;
 
 export const TRACE_SUPPLIER_KEYWORD_MAX_LENGTH = 80;

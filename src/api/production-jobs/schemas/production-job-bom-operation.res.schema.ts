@@ -40,6 +40,8 @@ export type ProductionJobBomOperationRes = z.infer<
 
 export const productionJobBomItemBaseResSchema = z.object({
   id: z.string(),
+  // Item gốc của node để web mở sản phẩm con; NULL với node `COMPONENT` của Job cũ.
+  itemId: z.string().nullable(),
   code: z.string(),
   revision: z.string().nullable().optional(),
   name: z.string(),
