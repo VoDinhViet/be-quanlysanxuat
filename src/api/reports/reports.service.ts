@@ -860,6 +860,7 @@ export class ReportsService {
             PurchaseRequestStatus.REJECTED,
           ]),
           eq(purchaseRequests.createdBy, userId),
+          isNull(purchaseRequests.archivedAt),
         ),
       );
 

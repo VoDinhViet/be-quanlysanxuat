@@ -5,6 +5,7 @@ import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
 import { PurchaseRequestsController } from './purchase-requests.controller.js';
+import { PurchaseRequestsArchiveService } from './purchase-requests.archive.service.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
@@ -46,6 +47,7 @@ describe('PurchaseRequestsController', () => {
       controllers: [PurchaseRequestsController],
       providers: [
         { provide: PurchaseRequestsService, useValue: purchaseRequestsService },
+        { provide: PurchaseRequestsArchiveService, useValue: {} },
         { provide: PurchaseNotesService, useValue: purchaseNotesService },
         { provide: PurchaseRequestsSummaryService, useValue: summaryService },
       ],

@@ -110,6 +110,7 @@ export function openPurchaseRequestIdsOfItems(
       and(
         inArray(purchaseRequestItems.itemId, itemIds),
         isNull(purchaseRequestItems.cancelledAt),
+        isNull(purchaseRequests.archivedAt),
         inArray(purchaseRequests.status, OPEN_REQUEST_STATUSES),
       ),
     );

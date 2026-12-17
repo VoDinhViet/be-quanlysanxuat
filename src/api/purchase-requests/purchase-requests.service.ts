@@ -10,6 +10,7 @@ import {
   getTableColumns,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   ne,
@@ -73,6 +74,11 @@ import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.d
 import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
 import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
 import { PurchaseRequestResDto } from './dto/purchase-request.res.dto.js';
+import {
+  archivablePurchaseRequestCondition,
+  findBlockingDocuments,
+} from './purchase-requests.archive.query.js';
+import { PurchaseRequestArchiveState } from './types/purchase-request-archive.type.js';
 import { RejectPurchaseRequestReqDto } from './dto/reject-purchase-request.req.dto.js';
 import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-item.req.dto.js';
 import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto.js';
@@ -180,6 +186,7 @@ export class PurchaseRequestsService {
           ? eq(table.departmentId, reqDto.departmentId)
           : undefined,
         reqDto.status ? eq(table.status, reqDto.status) : undefined,
+        this.archiveStateConditionOf(table, reqDto.archiveState),
         reqDto.neededDate ? eq(table.neededDate, reqDto.neededDate) : undefined,
         reqDto.createdStartDate
           ? gte(table.createdAt, startOfVnDay(reqDto.createdStartDate))
@@ -236,6 +243,7 @@ export class PurchaseRequestsService {
         senderBy: true,
         approverBy: true,
         rejecterBy: true,
+        archiverBy: true,
         productionOrder: { with: { order: { columns: { buyerPoNo: true } } } },
         productionJob: true,
       },
@@ -244,6 +252,17 @@ export class PurchaseRequestsService {
     if (!purchaseRequest) {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
     }
+
+    // Chỉ đề xuất đã duyệt mới có thể bị báo giá / đơn đặt hàng giữ dòng.
+    const archiveBlockedBy =
+      purchaseRequest.status === PurchaseRequestStatus.APPROVED &&
+      !purchaseRequest.archivedAt
+        ? await findBlockingDocuments(this.db, purchaseRequestId)
+        : [];
+    const canArchive =
+      !purchaseRequest.archivedAt &&
+      purchaseRequest.status !== PurchaseRequestStatus.PENDING_APPROVAL &&
+      archiveBlockedBy.length === 0;
 
     const [lines, receipts] = await Promise.all([
       this.getPurchaseRequestLines(purchaseRequestId, {
@@ -260,6 +279,8 @@ export class PurchaseRequestsService {
       PurchaseRequestResDto,
       {
         ...flattenBuyerPoNo(purchaseRequest),
+        canArchive,
+        archiveBlockedBy,
         items: lines,
         receipts,
       },
@@ -511,14 +532,21 @@ export class PurchaseRequestsService {
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [pr] = await tx
-        .select({ status: purchaseRequests.status })
+        .select({
+          status: purchaseRequests.status,
+          archivedAt: purchaseRequests.archivedAt,
+        })
         .from(purchaseRequests)
         .where(eq(purchaseRequests.id, purchaseRequestId))
-        .limit(1);
+        .limit(1)
+        // Khoá chung để chờ lưu trữ đang chạy (`for update`): không bỏ "Không mua" của dòng
+        // trên đề xuất vừa được lưu trữ.
+        .for('share');
 
       if (!pr) {
         throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
       }
+      this.ensureNotArchived(pr);
 
       if (pr.status !== PurchaseRequestStatus.APPROVED) {
         throw new AppException(ErrorCode.E298, HttpStatus.CONFLICT);
@@ -634,12 +662,13 @@ export class PurchaseRequestsService {
     reqDto: UpdatePurchaseRequestNoteReqDto,
   ): Promise<void> {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
-      columns: { id: true },
+      columns: { id: true, archivedAt: true },
       where: { id: purchaseRequestId },
     });
     if (!purchaseRequest) {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
     }
+    this.ensureNotArchived(purchaseRequest);
 
     await this.db
       .update(purchaseRequests)
@@ -681,6 +710,7 @@ export class PurchaseRequestsService {
       .where(
         and(
           eq(purchaseRequests.id, purchaseRequestId),
+          isNull(purchaseRequests.archivedAt),
           inArray(purchaseRequests.status, [
             PurchaseRequestStatus.DRAFT,
             PurchaseRequestStatus.REJECTED,
@@ -750,17 +780,40 @@ export class PurchaseRequestsService {
     }
   }
 
+  /** Phiếu đã lưu trữ chỉ đọc: muốn sửa, gửi duyệt hay xoá thì phải bỏ lưu trữ trước (`E360`). */
+  private ensureNotArchived(purchaseRequest: { archivedAt: Date | null }) {
+    if (purchaseRequest.archivedAt) {
+      throw new AppException(ErrorCode.E360, HttpStatus.CONFLICT);
+    }
+  }
+
+  /** Mặc định `ACTIVE` để danh sách không lẫn phiếu đã lưu trữ. */
+  private archiveStateConditionOf(
+    table: typeof purchaseRequests,
+    archiveState = PurchaseRequestArchiveState.ACTIVE,
+  ) {
+    switch (archiveState) {
+      case PurchaseRequestArchiveState.ARCHIVED:
+        return isNotNull(table.archivedAt);
+      case PurchaseRequestArchiveState.ARCHIVABLE:
+        return archivablePurchaseRequestCondition(this.db, table);
+      default:
+        return isNull(table.archivedAt);
+    }
+  }
+
   /** Chỉ dùng cho `sendPurchaseRequest` — `DRAFT` hoặc `REJECTED` (gửi duyệt lại), không đổi trạng
    * trước khi gửi như `ensurePurchaseRequestEditable`. */
   private async ensurePurchaseRequestSendable(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
-      columns: { id: true, status: true },
+      columns: { id: true, status: true, archivedAt: true },
       where: { id: purchaseRequestId },
     });
 
     if (!purchaseRequest) {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
     }
+    this.ensureNotArchived(purchaseRequest);
 
     if (
       purchaseRequest.status !== PurchaseRequestStatus.DRAFT &&
@@ -780,13 +833,14 @@ export class PurchaseRequestsService {
     purchaseRequestId: string,
   ) {
     const purchaseRequest = await tx.query.purchaseRequests.findFirst({
-      columns: { id: true, status: true },
+      columns: { id: true, status: true, archivedAt: true },
       where: { id: purchaseRequestId },
     });
 
     if (!purchaseRequest) {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
     }
+    this.ensureNotArchived(purchaseRequest);
 
     if (
       purchaseRequest.status === PurchaseRequestStatus.PENDING_APPROVAL ||
@@ -810,13 +864,14 @@ export class PurchaseRequestsService {
    * `deletePurchaseRequest` không cần transaction. */
   private async ensurePurchaseRequestDeletable(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
-      columns: { id: true, status: true },
+      columns: { id: true, status: true, archivedAt: true },
       where: { id: purchaseRequestId },
     });
 
     if (!purchaseRequest) {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
     }
+    this.ensureNotArchived(purchaseRequest);
 
     if (
       purchaseRequest.status !== PurchaseRequestStatus.DRAFT &&

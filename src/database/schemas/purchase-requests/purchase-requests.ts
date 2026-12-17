@@ -71,6 +71,13 @@ export const purchaseRequests = pgTable(
     }),
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
+    // Lưu trữ không đổi `status`: phiếu giữ nguyên trạng thái lúc lưu trữ, chỉ ẩn khỏi các màn
+    // đang dùng. Dòng chưa xong được đánh "Không mua" (`cancelled*` của dòng) cùng lúc.
+    archivedAt: timestamp('archived_at'),
+    archivedBy: uuid('archived_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    archiveReason: varchar('archive_reason', { length: 500 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
       .defaultNow()
@@ -89,6 +96,7 @@ export const purchaseRequests = pgTable(
     index('idx_purchase_requests_sent_by').on(table.sentBy),
     index('idx_purchase_requests_approved_by').on(table.approvedBy),
     index('idx_purchase_requests_rejected_by').on(table.rejectedBy),
+    index('idx_purchase_requests_archived_by').on(table.archivedBy),
   ],
 );
 

@@ -16,8 +16,9 @@ import { purchaseRequests } from './purchase-requests.js';
 /**
  * Một dòng vật tư của đề xuất mua hàng — luôn `type = SUPPLY`, sửa/xoá qua
  * `PATCH`/`DELETE /purchase-requests/:purchaseRequestId/items/:id`, xem
- * `docs/CODEMAPS/purchasing.md`. Ba cột `cancelled*` chưa có nơi nào ghi; chỉ
- * `PurchaseQuotationsService.validateAllocations` đọc `cancelled_at`.
+ * `docs/CODEMAPS/purchasing.md`. Ba cột `cancelled*` là "Không mua": ghi bởi
+ * `PATCH .../items/:id/purchasable` và khi lưu trữ đề xuất; sổ mua hàng, báo giá và PR treo đều
+ * bỏ dòng có `cancelled_at`.
  */
 export const purchaseRequestItems = pgTable(
   'purchase_request_items',

@@ -3,6 +3,7 @@ import { Exclude, Expose } from 'class-transformer';
 import { PurchaseRequestStatus } from '../../../database/schemas/index.js';
 import {
   ClassField,
+  BooleanField,
   ClassFieldOptional,
   DateField,
   DateFieldOptional,
@@ -16,6 +17,7 @@ import { InventoryReceiptRefResDto } from '../../inventory-receipts/dto/inventor
 import { ProductionJobRefResDto } from '../../production-jobs/dto/production-job-ref.res.dto.js';
 import { ProductionOrderRefResDto } from '../../production-orders/dto/production-order-ref.res.dto.js';
 import { UserRefResDto } from '../../users/dto/user-ref.res.dto.js';
+import { PurchaseRequestBlockingDocumentResDto } from './purchase-request-blocking-document.res.dto.js';
 import { PurchaseRequestItemResDto } from './purchase-request-item.res.dto.js';
 
 @Exclude()
@@ -82,6 +84,36 @@ export class PurchaseRequestResDto {
   @Expose()
   @StringFieldOptional({ nullable: true })
   rejectionReason!: string | null;
+
+  @Expose()
+  @DateFieldOptional({
+    nullable: true,
+    description: 'Lúc lưu trữ; null = đang dùng',
+  })
+  archivedAt!: Date | null;
+
+  @Expose()
+  @ClassFieldOptional(() => UserRefResDto, { nullable: true })
+  archiverBy!: UserRefResDto | null;
+
+  @Expose()
+  @StringFieldOptional({ nullable: true })
+  archiveReason!: string | null;
+
+  @Expose()
+  @BooleanField({
+    description:
+      'Lưu trữ được ngay: chưa lưu trữ, không Chờ duyệt, và không còn dòng trong báo giá/đơn đặt hàng mở',
+  })
+  canArchive!: boolean;
+
+  @Expose()
+  @ClassFieldOptional(() => PurchaseRequestBlockingDocumentResDto, {
+    each: true,
+    description:
+      'Báo giá / đơn đặt hàng NCC đang giữ dòng của đề xuất đã duyệt, làm chưa lưu trữ được',
+  })
+  archiveBlockedBy!: PurchaseRequestBlockingDocumentResDto[];
 
   @Expose()
   @ClassFieldOptional(() => ProductionOrderRefResDto, { nullable: true })

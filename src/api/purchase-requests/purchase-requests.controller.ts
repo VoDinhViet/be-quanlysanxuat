@@ -21,6 +21,7 @@ import { PurchaseChainNotesResDto } from '../purchase-notes/dto/purchase-chain-n
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
 import { CreatePurchaseRequestItemsReqDto } from './dto/create-purchase-request-items.req.dto.js';
 import { CreatePurchaseRequestReqDto } from './dto/create-purchase-request.req.dto.js';
+import { ArchivePurchaseRequestReqDto } from './dto/archive-purchase-request.req.dto.js';
 import { GetPurchaseRequestsReqDto } from './dto/get-purchase-requests.req.dto.js';
 import { GetStuckPurchaseRequestsReqDto } from './dto/get-stuck-purchase-requests.req.dto.js';
 import { PagePurchaseRequestResDto } from './dto/page-purchase-request.res.dto.js';
@@ -31,6 +32,7 @@ import { UpdatePurchaseRequestItemReqDto } from './dto/update-purchase-request-i
 import { UpdatePurchaseRequestItemPurchasableReqDto } from './dto/update-purchase-request-item-purchasable.req.dto.js';
 import { UpdatePurchaseRequestNeededDateReqDto } from './dto/update-purchase-request-needed-date.req.dto.js';
 import { UpdatePurchaseRequestNoteReqDto } from './dto/update-purchase-request-note.req.dto.js';
+import { PurchaseRequestsArchiveService } from './purchase-requests.archive.service.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
@@ -39,6 +41,7 @@ import { PurchaseRequestsSummaryService } from './purchase-requests-summary.serv
 export class PurchaseRequestsController {
   constructor(
     private readonly purchaseRequestsService: PurchaseRequestsService,
+    private readonly purchaseRequestsArchiveService: PurchaseRequestsArchiveService,
     private readonly purchaseNotesService: PurchaseNotesService,
     private readonly purchaseRequestsSummaryService: PurchaseRequestsSummaryService,
   ) {}
@@ -164,6 +167,39 @@ export class PurchaseRequestsController {
       purchaseRequestId,
       reqDto,
       payload.userId,
+    );
+  }
+
+  @Post(':purchaseRequestId/archive')
+  @Permissions('purchase-requests:approve')
+  @ApiAuth({
+    summary:
+      'Lưu trữ đề xuất (Nháp, Từ chối hoặc Đã duyệt không còn dòng trong báo giá/đơn đặt hàng mở), lý do bắt buộc. Đề xuất Đã duyệt: dòng chưa xong bị đánh "Không mua"',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  archivePurchaseRequest(
+    @UUIDParam('purchaseRequestId') purchaseRequestId: string,
+    @Body() reqDto: ArchivePurchaseRequestReqDto,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.purchaseRequestsArchiveService.archivePurchaseRequest(
+      purchaseRequestId,
+      reqDto,
+      payload.userId,
+    );
+  }
+
+  @Post(':purchaseRequestId/unarchive')
+  @Permissions('purchase-requests:approve')
+  @ApiAuth({
+    summary: 'Bỏ lưu trữ đề xuất; dòng đã "Không mua" giữ nguyên',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  unarchivePurchaseRequest(
+    @UUIDParam('purchaseRequestId') purchaseRequestId: string,
+  ): Promise<void> {
+    return this.purchaseRequestsArchiveService.unarchivePurchaseRequest(
+      purchaseRequestId,
     );
   }
 

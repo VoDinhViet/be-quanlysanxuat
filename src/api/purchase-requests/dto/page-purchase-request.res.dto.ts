@@ -39,6 +39,13 @@ export class PagePurchaseRequestResDto {
   createdAt!: Date;
 
   @Expose()
+  @DateFieldOptional({
+    nullable: true,
+    description: 'Lúc lưu trữ; null = đang dùng',
+  })
+  archivedAt!: Date | null;
+
+  @Expose()
   @ClassField(() => DepartmentResDto)
   department!: DepartmentResDto;
 

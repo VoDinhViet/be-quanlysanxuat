@@ -1133,6 +1133,8 @@ export class PurchaseQuotationsService {
         and(
           inArray(purchaseRequestItems.id, uniqueRequestItemIds),
           eq(purchaseRequests.status, PurchaseRequestStatus.APPROVED),
+          // ĐXMH đã lưu trữ chỉ xem: dòng đã Hoàn thành không bị đánh "Không mua" nên phải chặn ở đây.
+          isNull(purchaseRequests.archivedAt),
           isNull(purchaseRequestItems.cancelledAt),
         ),
       );

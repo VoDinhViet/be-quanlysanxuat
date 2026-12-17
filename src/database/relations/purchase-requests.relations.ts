@@ -57,6 +57,10 @@ export const purchaseRequestsRelations = defineRelationsPart(schema, (r) => ({
       from: r.purchaseRequests.rejectedBy,
       to: r.users.id,
     }),
+    archiverBy: r.one.users({
+      from: r.purchaseRequests.archivedBy,
+      to: r.users.id,
+    }),
     items: r.many.purchaseRequestItems(),
   },
 }));

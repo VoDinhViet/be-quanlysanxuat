@@ -778,6 +778,15 @@ export enum ErrorCode {
   // Đổi đơn đặt hàng NCC sang USD mà không gửi tỷ giá.
   E358 = 'purchase_order.error.exchange_rate_required',
   E359 = 'purchase_order.error.currency_locked_by_advance',
+  // Đề xuất mua hàng đã lưu trữ: không sửa, gửi duyệt, xoá được, phải bỏ lưu trữ trước; cũng là lỗi
+  // khi lưu trữ lại một phiếu đã lưu trữ.
+  E360 = 'purchase_request.error.archived',
+  // Chỉ đề xuất Nháp, Từ chối hoặc Đã duyệt mới lưu trữ được (không phải Chờ duyệt).
+  E361 = 'purchase_request.error.archive_status_invalid',
+  // Đề xuất đã duyệt còn dòng trong báo giá Nháp/Chờ duyệt hoặc đơn đặt hàng NCC chưa huỷ, chưa đóng sớm.
+  E362 = 'purchase_request.error.in_open_documents',
+  // `unarchive` một đề xuất chưa lưu trữ.
+  E363 = 'purchase_request.error.not_archived',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

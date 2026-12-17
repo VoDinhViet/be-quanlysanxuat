@@ -6,6 +6,7 @@ import {
   StringFieldOptional,
   UUIDFieldOptional,
 } from '../../../decorators/field.decorators.js';
+import { PurchaseRequestArchiveState } from '../types/purchase-request-archive.type.js';
 
 export class GetPurchaseRequestsReqDto extends PageOptionsDto {
   @StringFieldOptional({
@@ -29,6 +30,12 @@ export class GetPurchaseRequestsReqDto extends PageOptionsDto {
 
   @EnumFieldOptional(() => PurchaseRequestStatus)
   readonly status?: PurchaseRequestStatus;
+
+  @EnumFieldOptional(() => PurchaseRequestArchiveState, {
+    description:
+      'Lọc theo lưu trữ: ACTIVE (mặc định, bỏ phiếu đã lưu trữ), ARCHIVABLE (đủ điều kiện lưu trữ), ARCHIVED',
+  })
+  readonly archiveState?: PurchaseRequestArchiveState;
 
   @DateFieldOptional({ description: 'Filter: neededDate = ngày này' })
   readonly neededDate?: Date;
