@@ -1,4 +1,5 @@
 export * from './bom-items.js';
+export * from './bom-lines.js';
 export * from './bom-operations.js';
 export * from './boms.js';
 export * from './item-categories.js';
@@ -6,4 +7,5 @@ export * from './item-files.js';
 export * from './item-operation-logs.js';
 export * from './item-units.js';
 export * from './items.js';
+export * from './product-operations.js';
 export * from './routing-operations.js';

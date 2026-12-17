@@ -24,6 +24,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check-drift": "tsx src/database/scripts/check-migration-drift.ts",
+    "db:convert-bom": "tsx src/database/scripts/convert-bom-parts.ts",
     "db:history-orphans": "tsx src/database/scripts/migration-history-orphans.ts",
     "db:reset": "tsx src/database/scripts/reset-data.ts",
     "db:reset:transactions": "tsx src/database/scripts/reset-transactions.ts",

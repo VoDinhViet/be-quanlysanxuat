@@ -26,6 +26,26 @@ export const itemsRelations = defineRelationsPart(schema, (r) => ({
       to: r.users.id,
     }),
   },
+  bomLines: {
+    product: r.one.items({
+      from: r.bomLines.productId,
+      to: r.items.id,
+      optional: false,
+    }),
+    item: r.one.items({
+      from: r.bomLines.itemId,
+      to: r.items.id,
+      optional: false,
+    }),
+    productOperation: r.one.productOperations({
+      from: r.bomLines.productOperationId,
+      to: r.productOperations.id,
+    }),
+    creatorBy: r.one.users({
+      from: r.bomLines.createdBy,
+      to: r.users.id,
+    }),
+  },
   bomOperations: {
     bomItem: r.one.bomItems({
       from: r.bomOperations.bomItemId,
@@ -129,6 +149,22 @@ export const itemsRelations = defineRelationsPart(schema, (r) => ({
       from: r.itemUnits.unitId,
       to: r.units.id,
       optional: false,
+    }),
+  },
+  productOperations: {
+    product: r.one.items({
+      from: r.productOperations.productId,
+      to: r.items.id,
+      optional: false,
+    }),
+    operation: r.one.operations({
+      from: r.productOperations.operationId,
+      to: r.operations.id,
+      optional: false,
+    }),
+    creatorBy: r.one.users({
+      from: r.productOperations.createdBy,
+      to: r.users.id,
     }),
   },
   routingOperations: {

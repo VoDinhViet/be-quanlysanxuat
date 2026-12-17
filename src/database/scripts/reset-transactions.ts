@@ -48,6 +48,8 @@ const KEEP_TABLES = [
   'bom_items',
   'bom_operations',
   'routing_operations',
+  'bom_lines',
+  'product_operations',
   'item_operation_logs',
 ] as const;
 

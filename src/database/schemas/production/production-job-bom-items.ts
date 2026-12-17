@@ -15,6 +15,7 @@ import {
 
 import { files } from '../core/files.js';
 import { items } from '../items/items.js';
+import { productionJobOperations } from './production-job-operations.js';
 import { productionJobs } from './production-jobs.js';
 
 /**
@@ -92,6 +93,17 @@ export const productionJobBomItems = pgTable(
     imageFileId: uuid('image_file_id').references(() => files.id, {
       onDelete: 'restrict',
     }),
+    // Công đoạn của node cha nơi node này được dùng (vật tư) hoặc lắp (sản phẩm con), chụp từ
+    // `bom_lines.product_operation_id`. NULL khi dòng BOM không gắn công đoạn, ở node FG và ở JOB
+    // tạo trước khi có cột này.
+    // Tên đặt tay: tên tự sinh vượt 63 ký tự và bị Postgres cắt.
+    productionJobOperationId: uuid('production_job_operation_id').references(
+      (): AnyPgColumn => productionJobOperations.id,
+      {
+        name: 'fk_production_job_bom_items_production_job_operation_id',
+        onDelete: 'set null',
+      },
+    ),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
@@ -101,6 +113,9 @@ export const productionJobBomItems = pgTable(
     index('idx_production_job_bom_items_parent_id').on(table.parentId),
     index('idx_production_job_bom_items_item_id').on(table.itemId),
     index('idx_production_job_bom_items_image_file_id').on(table.imageFileId),
+    index('idx_production_job_bom_items_production_job_operation_id').on(
+      table.productionJobOperationId,
+    ),
     check(
       'chk_production_job_bom_items_item_type',
       sql`item_type IN ('FG', 'COMPONENT', 'SUPPLY')`,
