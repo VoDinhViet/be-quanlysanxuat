@@ -23,6 +23,8 @@ import {
   inventoryRequisitionItems,
   items,
   ItemType,
+  productionJobBomItems,
+  ProductionJobBomItemType,
   productionJobIssues,
   units,
 } from '../../database/schemas/index.js';
@@ -109,7 +111,9 @@ export class InventoryRequisitionLinesService {
    *   `E230` ở `InventoryRequisitionsService.validateRequisitionLines`; dùng `inArray` để `q` vẫn
    *   lọc được ở cả hai nhánh).
    * - Không Job: mọi vật tư SUPPLY chưa xoá; `bomQuantity`/`issuedQuantity`/`suggestedQuantity`
-   *   luôn `null`. */
+   *   luôn `null`.
+   * - Có `productionJobOperationId`: chỉ còn vật tư có node SUPPLY gắn công đoạn đó;
+   *   `operationQuantity` là Σ định mức đã bung ở đó và gợi ý không vượt số này. */
   async getRequisitionPickerLines(
     query: GetRequisitionLinesReq,
   ): Promise<OffsetPaginatedDto<RequisitionLineRes>> {
@@ -119,7 +123,33 @@ export class InventoryRequisitionLinesService {
     // giữ) là số dùng để chặn thao tác.
     const available = availableQuantityByItemSubquery(this.db);
     const keyword = query.q ? containsPattern(query.q) : undefined;
-    const { productionJobId } = query;
+    const { productionJobId, productionJobOperationId } = query;
+    const operationSupplies = this.db
+      .select({
+        itemId: productionJobBomItems.itemId,
+        operationQuantity:
+          sql<number>`round(sum(${productionJobBomItems.plannedQuantity}), 6)`
+            .mapWith(Number)
+            .as('operation_quantity'),
+      })
+      .from(productionJobBomItems)
+      .where(
+        productionJobId && productionJobOperationId
+          ? and(
+              eq(productionJobBomItems.productionJobId, productionJobId),
+              eq(
+                productionJobBomItems.productionJobOperationId,
+                productionJobOperationId,
+              ),
+              eq(
+                productionJobBomItems.itemType,
+                ProductionJobBomItemType.SUPPLY,
+              ),
+            )
+          : sql`false`,
+      )
+      .groupBy(productionJobBomItems.itemId)
+      .as('operation_supplies');
 
     const where = and(
       eq(items.type, ItemType.SUPPLY),
@@ -139,6 +169,14 @@ export class InventoryRequisitionLinesService {
               .where(eq(productionJobIssues.productionJobId, productionJobId)),
           )
         : undefined,
+      productionJobOperationId
+        ? inArray(
+            items.id,
+            this.db
+              .select({ itemId: operationSupplies.itemId })
+              .from(operationSupplies),
+          )
+        : undefined,
     );
 
     const [rows, [{ total }]] = await Promise.all([
@@ -149,6 +187,7 @@ export class InventoryRequisitionLinesService {
           imageFile: getTableColumns(files),
           bomQuantity: productionJobIssues.requiredQty,
           issuedQuantity: issued.issuedQuantity,
+          operationQuantity: operationSupplies.operationQuantity,
           ...requisitionStockColumns(reserved),
           availableQuantity: available.availableQuantity,
         })
@@ -173,6 +212,7 @@ export class InventoryRequisitionLinesService {
               )
             : sql`false`,
         )
+        .leftJoin(operationSupplies, eq(operationSupplies.itemId, items.id))
         .leftJoin(inventoryBalances, eq(inventoryBalances.itemId, items.id))
         .leftJoin(reserved, eq(reserved.itemId, items.id))
         .innerJoin(available, eq(available.itemId, items.id))
@@ -199,13 +239,16 @@ export class InventoryRequisitionLinesService {
 
       const issuedQuantity = row.issuedQuantity ?? 0;
       const remainingBom = Math.max(row.bomQuantity - issuedQuantity, 0);
-
       return {
         ...row,
         issuedQuantity,
         suggestedQuantity: Math.max(
           0,
-          Math.min(remainingBom, row.issuableQuantity),
+          Math.min(
+            remainingBom,
+            row.issuableQuantity,
+            row.operationQuantity ?? Infinity,
+          ),
         ),
         remainingBom,
         isFullyIssued: issuedQuantity >= row.bomQuantity,

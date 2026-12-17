@@ -13,6 +13,11 @@ export const updateInventoryRequisitionReqSchema = z.object({
   departmentId: z.uuid().optional(),
   productionOrderId: z.uuid().optional(),
   productionJobId: z.uuid().optional(),
+  productionJobOperationId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe('null là lãnh cho cả Job; bỏ key thì giữ nguyên'),
   reason: z.string().trim().min(1).max(500).optional(),
   note: z.string().trim().min(1).max(1000).nullable().optional(),
   items: z

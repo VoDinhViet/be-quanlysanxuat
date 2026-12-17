@@ -125,6 +125,7 @@ export class InventoryRequisitionsService {
           department: true,
           productionOrder: { with: { order: true } },
           productionJob: true,
+          productionJobOperation: true,
           creatorBy: true,
         },
       }),
@@ -150,6 +151,7 @@ export class InventoryRequisitionsService {
           department: true,
           productionOrder: { with: { order: true } },
           productionJob: true,
+          productionJobOperation: true,
           inventoryIssue: true,
           creatorBy: true,
           senderBy: true,
@@ -185,6 +187,11 @@ export class InventoryRequisitionsService {
       body.type === InventoryRequisitionType.PRODUCTION
         ? (body.productionJobId ?? null)
         : null;
+    const productionJobOperationId = body.productionJobOperationId ?? null;
+    await this.ensureOperationInJob(this.db, {
+      productionJobId,
+      productionJobOperationId,
+    });
 
     const baseUnitByItemId = await this.validateRequisitionLines(this.db, {
       type: body.type,
@@ -205,6 +212,7 @@ export class InventoryRequisitionsService {
         .values({
           ...requisitionFields,
           productionJobId,
+          productionJobOperationId,
           code,
           createdBy: userId,
         })
@@ -237,6 +245,17 @@ export class InventoryRequisitionsService {
           ? (body.productionJobId ?? existing.productionJobId)
           : null;
       this.ensureRequisitionTypeValid(type, productionJobId);
+      // Bỏ key thì giữ công đoạn cũ; đổi Job mà giữ công đoạn cũ thì `E374`.
+      const productionJobOperationId =
+        body.productionJobOperationId !== undefined
+          ? body.productionJobOperationId
+          : productionJobId
+            ? existing.productionJobOperationId
+            : null;
+      await this.ensureOperationInJob(tx, {
+        productionJobId,
+        productionJobOperationId,
+      });
 
       const baseUnitByItemId = await this.validateRequisitionLines(tx, {
         type,
@@ -246,7 +265,11 @@ export class InventoryRequisitionsService {
 
       await tx
         .update(inventoryRequisitions)
-        .set({ ...requisitionFields, productionJobId })
+        .set({
+          ...requisitionFields,
+          productionJobId,
+          productionJobOperationId,
+        })
         .where(eq(inventoryRequisitions.id, requisitionId));
 
       await this.replaceRequisitionItems(
@@ -363,6 +386,7 @@ export class InventoryRequisitionsService {
         itemsToApprove.map((item) => item.itemId),
       );
 
+      await this.ensureOperationInJob(tx, inventoryRequisition);
       await this.validateRequisitionLines(tx, {
         type: inventoryRequisition.type,
         productionJobId: inventoryRequisition.productionJobId,
@@ -537,6 +561,30 @@ export class InventoryRequisitionsService {
   ): void {
     if (type === InventoryRequisitionType.PRODUCTION && !productionJobId) {
       throw new AppException(ErrorCode.E233, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  /** Phiếu chỉ gắn công đoạn của chính Job trên phiếu (`E374`); phiếu không lãnh cho Job thì không
+   * gắn công đoạn. Trần lãnh vẫn tính trên cả Job (`validateRequisitionLines`). */
+  private async ensureOperationInJob(
+    db: Database | DbTransaction,
+    requisition: {
+      productionJobId: string | null;
+      productionJobOperationId: string | null;
+    },
+  ): Promise<void> {
+    const { productionJobId, productionJobOperationId } = requisition;
+    if (!productionJobOperationId) return;
+
+    const jobOperation = productionJobId
+      ? await db.query.productionJobOperations.findFirst({
+          columns: { id: true },
+          where: { id: productionJobOperationId, productionJobId },
+        })
+      : undefined;
+
+    if (!jobOperation) {
+      throw new AppException(ErrorCode.E374, HttpStatus.BAD_REQUEST);
     }
   }
 

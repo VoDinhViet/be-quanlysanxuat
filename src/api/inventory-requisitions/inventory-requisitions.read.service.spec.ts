@@ -24,6 +24,7 @@ const storedRequisition = (overrides: Record<string, unknown> = {}) => ({
   department: null,
   productionOrder: null,
   productionJob: null,
+  productionJobOperation: null,
   productionJobId: jobId,
   reason: null,
   note: null,

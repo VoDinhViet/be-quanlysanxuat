@@ -6,6 +6,7 @@ import {
 } from '../../../database/schemas/index.js';
 import { departmentResSchema } from '../../departments/schemas/department.res.schema.js';
 import { inventoryIssueRefResSchema } from '../../inventory-issues/schemas/inventory-issue-ref.res.schema.js';
+import { productionJobOperationResSchema } from '../../production-jobs/schemas/production-job-operation.res.schema.js';
 import { productionJobRefResSchema } from '../../production-jobs/schemas/production-job-ref.res.schema.js';
 import { userRefResSchema } from '../../users/schemas/user-ref.res.schema.js';
 import { inventoryRequisitionItemResSchema } from './inventory-requisition-item.res.schema.js';
@@ -20,6 +21,9 @@ export const inventoryRequisitionResSchema = z.object({
   department: departmentResSchema.nullable(),
   productionOrder: requisitionProductionOrderResSchema.nullable(),
   productionJob: productionJobRefResSchema.nullable(),
+  productionJobOperation: productionJobOperationResSchema
+    .pick({ id: true, code: true, name: true, sortOrder: true })
+    .nullable(),
   reason: z.string().nullable(),
   note: z.string().nullable(),
   inventoryIssue: inventoryIssueRefResSchema.nullable(),

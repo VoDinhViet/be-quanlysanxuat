@@ -231,7 +231,12 @@ describe('InventoryRequisitionsService update, delete, send', () => {
       );
 
       expect(updatesOf(tx, inventoryRequisitions)).toEqual([
-        { reason: 'Thay trục', note: null, productionJobId: null },
+        {
+          reason: 'Thay trục',
+          note: null,
+          productionJobId: null,
+          productionJobOperationId: null,
+        },
       ]);
       expect(tx.delete).toHaveBeenCalledTimes(1);
       expect(tx.delete).toHaveBeenCalledWith(inventoryRequisitionItems);
@@ -276,7 +281,11 @@ describe('InventoryRequisitionsService update, delete, send', () => {
 
       expect(updatesOf(tx, inventoryRequisitions)).toEqual([
         { status: InventoryRequisitionStatus.DRAFT },
-        { reason: 'Sửa lại', productionJobId: null },
+        {
+          reason: 'Sửa lại',
+          productionJobId: null,
+          productionJobOperationId: null,
+        },
       ]);
       expect(mockDb.transaction).toHaveBeenCalledTimes(1);
       expect(mockDb.update).not.toHaveBeenCalled();
@@ -288,7 +297,7 @@ describe('InventoryRequisitionsService update, delete, send', () => {
       await service.updateInventoryRequisition(requisitionId, updateBody());
 
       expect(updatesOf(tx, inventoryRequisitions)).toEqual([
-        { productionJobId: null },
+        { productionJobId: null, productionJobOperationId: null },
       ]);
     });
 
@@ -380,7 +389,11 @@ describe('InventoryRequisitionsService update, delete, send', () => {
       );
 
       expect(updatesOf(tx, inventoryRequisitions)).toEqual([
-        { type: InventoryRequisitionType.OTHER, productionJobId: null },
+        {
+          type: InventoryRequisitionType.OTHER,
+          productionJobId: null,
+          productionJobOperationId: null,
+        },
       ]);
       expect(tx.query.productionJobIssues.findMany).not.toHaveBeenCalled();
       expect(issuedQuantities).not.toHaveBeenCalled();

@@ -184,6 +184,7 @@ describe('InventoryRequisitionsService create', () => {
           type: InventoryRequisitionType.OTHER,
           reason: 'Sửa máy',
           productionJobId: null,
+          productionJobOperationId: null,
           code: 'MR-2026-0001',
           createdBy: userId,
         },

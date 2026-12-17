@@ -15,6 +15,13 @@ export const createInventoryRequisitionReqSchema = z.object({
     .uuid()
     .optional()
     .describe('Job liên quan — bắt buộc khi type = PRODUCTION'),
+  productionJobOperationId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
+      'Công đoạn của Job được lãnh cho (E374 nếu không thuộc Job); bỏ trống là cả Job',
+    ),
   reason: z
     .string()
     .trim()

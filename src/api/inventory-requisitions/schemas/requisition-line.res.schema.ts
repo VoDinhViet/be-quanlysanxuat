@@ -17,6 +17,12 @@ export const requisitionLineBaseResSchema = z.object({
   reservedQuantity: z.coerce.number(),
   issuableQuantity: z.coerce.number(),
   availableQuantity: z.coerce.number(),
+  operationQuantity: z.coerce
+    .number()
+    .nullable()
+    .describe(
+      'Σ định mức đã bung của vật tư ở công đoạn đang lọc; null khi không lọc công đoạn',
+    ),
   suggestedQuantity: z.coerce.number().nullable(),
   remainingBom: z.coerce.number().nullable(),
   isFullyIssued: z.boolean(),
