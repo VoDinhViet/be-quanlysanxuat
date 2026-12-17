@@ -1,8 +1,12 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { OutsourcingOrderStatus } from '../../../database/schemas/index.js';
-import { EnumFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetOutsourcingOrdersReqDto extends PageOptionsDto {
-  @EnumFieldOptional(() => OutsourcingOrderStatus)
-  readonly status?: OutsourcingOrderStatus;
-}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+import { OutsourcingOrderStatus } from '../../../database/schemas/index.js';
+
+export const getOutsourcingOrdersReqSchema = pageOptionsSchema.extend({
+  status: z.enum(OutsourcingOrderStatus).optional(),
+});
+
+export type GetOutsourcingOrdersReq = z.infer<
+  typeof getOutsourcingOrdersReqSchema
+>;

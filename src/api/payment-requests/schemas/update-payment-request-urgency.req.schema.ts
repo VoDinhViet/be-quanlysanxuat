@@ -1,8 +1,11 @@
-import { BooleanField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePaymentRequestUrgencyReqDto {
-  @BooleanField({
-    description: 'true = yêu cầu thanh toán gấp, false = bình thường',
-  })
-  readonly isUrgent!: boolean;
-}
+export const updatePaymentRequestUrgencyReqSchema = z.object({
+  isUrgent: z
+    .boolean()
+    .describe('true = yêu cầu thanh toán gấp, false = bình thường'),
+});
+
+export type UpdatePaymentRequestUrgencyReq = z.infer<
+  typeof updatePaymentRequestUrgencyReqSchema
+>;

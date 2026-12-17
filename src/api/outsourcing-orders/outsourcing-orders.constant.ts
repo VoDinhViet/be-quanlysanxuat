@@ -6,3 +6,8 @@ export const OUTSOURCING_AWAITING_RETURN_STATUSES: OutsourcingOrderStatus[] = [
   OutsourcingOrderStatus.PARTIAL,
   OutsourcingOrderStatus.WAITING_QC,
 ];
+
+export enum OutsourcingOrderSummaryGroupBy {
+  STATUS = 'status',
+  SUPPLIER = 'supplier',
+}

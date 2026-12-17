@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { generateDocumentCode } from '../../common/utils/document-sequence.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   InventoryDocumentStatus,
@@ -131,7 +132,7 @@ describe('SupplierReturnsService', () => {
 
       const page = await service.getSupplierReturns({
         limit: 10,
-        offset: 20,
+        order: OrderBy.ASC,
         page: 3,
       });
 
@@ -152,7 +153,7 @@ describe('SupplierReturnsService', () => {
 
       const page = await service.getSupplierReturns({
         limit: 10,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 
@@ -176,7 +177,7 @@ describe('SupplierReturnsService', () => {
 
       const page = await service.getSupplierReturns({
         limit: 10,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 
@@ -192,7 +193,7 @@ describe('SupplierReturnsService', () => {
 
       const page = await service.getSupplierReturns({
         limit: 10,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 

@@ -1,29 +1,30 @@
-import {
-  ClassField,
-  DateField,
-  DateFieldOptional,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
-import { OutsourcingOrderItemReqDto } from './outsourcing-order-item.req.dto.js';
+import { z } from 'zod';
 
-export class CreateOutsourcingOrderReqDto {
-  @UUIDField({ description: 'NCC gia công' })
-  readonly supplierId!: string;
+import { outsourcingOrderItemReqSchema } from './outsourcing-order-item.req.schema.js';
 
-  @DateField({ description: 'Ngày gửi' })
-  readonly sendDate!: Date;
+export const createOutsourcingOrderReqSchema = z.object({
+  supplierId: z.uuid().describe('NCC gia công'),
+  sendDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .describe('Ngày gửi'),
+  expectedReturnDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .nullable()
+    .optional()
+    .describe('Ngày hẹn về'),
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .optional()
+    .describe('Ghi chú'),
+  items: z.array(outsourcingOrderItemReqSchema),
+});
 
-  @DateFieldOptional({ nullable: true, description: 'Ngày hẹn về' })
-  readonly expectedReturnDate?: Date | null;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 1000,
-    description: 'Ghi chú',
-  })
-  readonly note?: string | null;
-
-  @ClassField(() => OutsourcingOrderItemReqDto, { each: true })
-  readonly items!: OutsourcingOrderItemReqDto[];
-}
+export type CreateOutsourcingOrderReq = z.infer<
+  typeof createOutsourcingOrderReqSchema
+>;

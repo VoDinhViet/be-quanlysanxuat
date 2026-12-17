@@ -6,6 +6,7 @@ import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -36,10 +37,10 @@ import { InventoryPostingService } from '../inventory/inventory-posting.service.
 import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
-import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto.js';
+import type { GetSupplierReturnsReq } from './schemas/get-supplier-returns.req.schema.js';
 import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto.js';
-import { PostSupplierReturnReqDto } from './dto/post-supplier-return.req.dto.js';
-import { UpdateSupplierReturnReqDto } from './dto/update-supplier-return.req.dto.js';
+import type { PostSupplierReturnReq } from './schemas/post-supplier-return.req.schema.js';
+import type { UpdateSupplierReturnReq } from './schemas/update-supplier-return.req.schema.js';
 import { SupplierReturnResDto } from './dto/supplier-return.res.dto.js';
 
 @Injectable()
@@ -51,27 +52,23 @@ export class SupplierReturnsService {
   ) {}
 
   async getSupplierReturns(
-    reqDto: GetSupplierReturnsReqDto,
+    query: GetSupplierReturnsReq,
   ): Promise<OffsetPaginatedDto<PageSupplierReturnResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const supplyKeyword = reqDto.supplyKeyword
-      ? containsPattern(reqDto.supplyKeyword)
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const supplyKeyword = query.supplyKeyword
+      ? containsPattern(query.supplyKeyword)
       : undefined;
-    const poKeyword = reqDto.poCode
-      ? containsPattern(reqDto.poCode)
-      : undefined;
-    const nkKeyword = reqDto.nkCode
-      ? containsPattern(reqDto.nkCode)
-      : undefined;
+    const poKeyword = query.poCode ? containsPattern(query.poCode) : undefined;
+    const nkKeyword = query.nkCode ? containsPattern(query.nkCode) : undefined;
 
     // `findMany` đặt bí danh cho bảng gốc nên các bộ lọc dùng truy vấn con độc lập trả về id,
     // không dùng `exists` tương quan với `supplierReturns`.
     const filtersOf = (table: typeof supplierReturns) =>
       and(
         keyword ? unaccentILike(table.code, keyword) : undefined,
-        reqDto.supplierId ? eq(table.supplierId, reqDto.supplierId) : undefined,
-        reqDto.status ? eq(table.status, reqDto.status) : undefined,
-        reqDto.iqcCode
+        query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
+        query.status ? eq(table.status, query.status) : undefined,
+        query.iqcCode
           ? inArray(
               table.qualityInspectionId,
               this.db
@@ -85,7 +82,7 @@ export class SupplierReturnsService {
                     ),
                     unaccentILike(
                       qualityInspections.inspectionNo,
-                      containsPattern(reqDto.iqcCode),
+                      containsPattern(query.iqcCode),
                     ),
                   ),
                 ),
@@ -132,8 +129,8 @@ export class SupplierReturnsService {
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.supplierReturns.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
         orderBy: { createdAt: 'desc' },
         with: {
           item: { with: { unit: true } },
@@ -161,7 +158,7 @@ export class SupplierReturnsService {
         })),
         { excludeExtraneousValues: true },
       ),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -229,7 +226,7 @@ export class SupplierReturnsService {
 
   async updateSupplierReturn(
     supplierReturnId: string,
-    reqDto: UpdateSupplierReturnReqDto,
+    body: UpdateSupplierReturnReq,
   ): Promise<SupplierReturnResDto> {
     const supplierReturn = await this.db.query.supplierReturns.findFirst({
       where: { id: supplierReturnId },
@@ -244,9 +241,9 @@ export class SupplierReturnsService {
     }
 
     const note =
-      reqDto.returnReason === undefined
+      body.returnReason === undefined
         ? supplierReturn.note
-        : reqDto.returnReason?.trim() || null;
+        : body.returnReason?.trim() || null;
 
     await this.db.transaction(async (tx) => {
       if (supplierReturn.qualityInspectionResultId) {
@@ -334,16 +331,16 @@ export class SupplierReturnsService {
    *  - Phiếu sinh từ OS-IN: recompute `status` OS-OUT + tiến độ công đoạn
    *    (`recomputeAffectedOutsourcing`).
    *  - Hoàn tất dòng IQC liên kết (`completeIqcAfterSupplierReturn`).
-   *  - `reqDto.note`/`fileIds` là bằng chứng xuất trả, không ảnh hưởng transition.
+   *  - `body.note`/`fileIds` là bằng chứng xuất trả, không ảnh hưởng transition.
    *
    *  Xem `docs/CODEMAPS/inventory.md`. */
   async postSupplierReturn(
     supplierReturnId: string,
-    reqDto: PostSupplierReturnReqDto,
+    body: PostSupplierReturnReq,
     userId: string,
   ): Promise<void> {
-    if (reqDto.fileIds?.length) {
-      await this.filesService.linkFiles(reqDto.fileIds);
+    if (body.fileIds?.length) {
+      await this.filesService.linkFiles(body.fileIds);
     }
 
     await this.db.transaction(async (tx) => {
@@ -379,13 +376,13 @@ export class SupplierReturnsService {
           status: InventoryDocumentStatus.POSTED,
           postedBy: userId,
           postedAt: new Date(),
-          postNote: reqDto.note ?? null,
+          postNote: body.note ?? null,
         })
         .where(eq(supplierReturns.id, supplierReturnId));
 
-      if (reqDto.fileIds?.length) {
+      if (body.fileIds?.length) {
         await tx.insert(supplierReturnFiles).values(
-          reqDto.fileIds.map((fileId) => ({
+          body.fileIds.map((fileId) => ({
             supplierReturnId,
             fileId,
           })),

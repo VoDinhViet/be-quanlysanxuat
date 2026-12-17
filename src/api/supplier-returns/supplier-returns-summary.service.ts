@@ -10,7 +10,7 @@ import {
 } from '../../common/summary/summary.sql.js';
 import type { Database } from '../../database/database.type.js';
 import { supplierReturns, suppliers } from '../../database/schemas/index.js';
-import { GetSupplierReturnSummaryReqDto } from './dto/get-supplier-return-summary.req.dto.js';
+import type { GetSupplierReturnSummaryReq } from './schemas/get-supplier-return-summary.req.schema.js';
 import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto.js';
 import { SupplierReturnSummaryGroupBy } from './supplier-returns.constant.js';
 
@@ -19,17 +19,17 @@ export class SupplierReturnsSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   getSummary(
-    reqDto: GetSupplierReturnSummaryReqDto,
+    query: GetSupplierReturnSummaryReq,
   ): Promise<SupplierReturnSummaryResDto[]> {
-    if (reqDto.groupBy === SupplierReturnSummaryGroupBy.SUPPLIER) {
-      return this.summarizeBySupplier(reqDto);
+    if (query.groupBy === SupplierReturnSummaryGroupBy.SUPPLIER) {
+      return this.summarizeBySupplier(query);
     }
 
-    return this.summarizeByStatus(reqDto);
+    return this.summarizeByStatus(query);
   }
 
   private summarizeByStatus(
-    reqDto: GetSupplierReturnSummaryReqDto,
+    query: GetSupplierReturnSummaryReq,
   ): Promise<SupplierReturnSummaryResDto[]> {
     return this.db
       .select({
@@ -38,14 +38,14 @@ export class SupplierReturnsSummaryService {
         totalQuantity: asNumber(sql`sum(${supplierReturns.quantity})`),
       })
       .from(supplierReturns)
-      .where(and(...this.filters(reqDto)))
+      .where(and(...this.filters(query)))
       .groupBy(supplierReturns.status)
       .orderBy(desc(sql`count(*)`), asc(supplierReturns.status));
   }
 
   // `limit` chỉ áp cho nhóm theo nhà cung cấp: số trạng thái thì có trần sẵn
   private summarizeBySupplier(
-    reqDto: GetSupplierReturnSummaryReqDto,
+    query: GetSupplierReturnSummaryReq,
   ): Promise<SupplierReturnSummaryResDto[]> {
     return this.db
       .select({
@@ -56,17 +56,17 @@ export class SupplierReturnsSummaryService {
       })
       .from(supplierReturns)
       .innerJoin(suppliers, eq(suppliers.id, supplierReturns.supplierId))
-      .where(and(...this.filters(reqDto)))
+      .where(and(...this.filters(query)))
       .groupBy(suppliers.id, suppliers.name)
       .orderBy(desc(sql`count(*)`), asc(suppliers.name))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
   }
 
-  private filters(reqDto: GetSupplierReturnSummaryReqDto) {
+  private filters(query: GetSupplierReturnSummaryReq) {
     return dateRangeAndStatusConditions(
       sql`${supplierReturns.returnDate}`,
       supplierReturns.status,
-      reqDto,
+      query,
     );
   }
 }

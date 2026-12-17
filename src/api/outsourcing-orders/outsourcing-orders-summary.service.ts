@@ -14,30 +14,30 @@ import {
 import { vnTimestamp } from '../../common/utils/time.js';
 import type { Database } from '../../database/database.type.js';
 import { outsourcingOrders, suppliers } from '../../database/schemas/index.js';
-import {
-  GetOutsourcingOrderSummaryReqDto,
-  OutsourcingOrderSummaryGroupBy,
-} from './dto/get-outsourcing-order-summary.req.dto.js';
-import { GetOverdueOutsourcingOrdersReqDto } from './dto/get-overdue-outsourcing-orders.req.dto.js';
+import type { GetOutsourcingOrderSummaryReq } from './schemas/get-outsourcing-order-summary.req.schema.js';
+import type { GetOverdueOutsourcingOrdersReq } from './schemas/get-overdue-outsourcing-orders.req.schema.js';
 import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto.js';
 import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto.js';
-import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.constant.js';
+import {
+  OUTSOURCING_AWAITING_RETURN_STATUSES,
+  OutsourcingOrderSummaryGroupBy,
+} from './outsourcing-orders.constant.js';
 
 @Injectable()
 export class OutsourcingOrdersSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOrderSummary(
-    reqDto: GetOutsourcingOrderSummaryReqDto,
+    query: GetOutsourcingOrderSummaryReq,
   ): Promise<OutsourcingOrderSummaryResDto[]> {
     const conditions = dateRangeAndStatusConditions(
       vnTimestamp(outsourcingOrders.createdAt),
       outsourcingOrders.status,
-      reqDto,
+      query,
     );
-    const limit = limitOf(reqDto);
+    const limit = limitOf(query);
     const orderCounts =
-      reqDto.groupBy === OutsourcingOrderSummaryGroupBy.SUPPLIER
+      query.groupBy === OutsourcingOrderSummaryGroupBy.SUPPLIER
         ? await this.countBySupplier(conditions, limit)
         : await this.countByStatus(conditions, limit);
 
@@ -47,7 +47,7 @@ export class OutsourcingOrdersSummaryService {
   }
 
   async getOverdueOrders(
-    reqDto: GetOverdueOutsourcingOrdersReqDto,
+    query: GetOverdueOutsourcingOrdersReq,
   ): Promise<OverdueOutsourcingOrderResDto[]> {
     const overdueOrders = await this.db
       .select({
@@ -70,7 +70,7 @@ export class OutsourcingOrdersSummaryService {
         ),
       )
       .orderBy(asc(outsourcingOrders.expectedReturnDate))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
 
     return plainToInstance(OverdueOutsourcingOrderResDto, overdueOrders, {
       excludeExtraneousValues: true,

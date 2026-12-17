@@ -1,33 +1,30 @@
-import {
-  BooleanFieldOptional,
-  ClassField,
-  DateField,
-  StringFieldOptional,
-  UUIDField,
-} from '../../../decorators/field.decorators.js';
-import { OutsourcingReceiptItemReqDto } from './outsourcing-receipt-item.req.dto.js';
+import { z } from 'zod';
 
-export class CreateOutsourcingReceiptReqDto {
-  @UUIDField({
-    description: 'NCC — mọi dòng OS-OUT được chọn phải cùng NCC này (E187)',
-  })
-  readonly supplierId!: string;
+import { outsourcingReceiptItemReqSchema } from './outsourcing-receipt-item.req.schema.js';
 
-  @DateField({ description: 'Ngày nhận' })
-  readonly receiptDate!: Date;
+export const createOutsourcingReceiptReqSchema = z.object({
+  supplierId: z
+    .uuid()
+    .describe('NCC — mọi dòng OS-OUT được chọn phải cùng NCC này (E187)'),
+  receiptDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .describe('Ngày nhận'),
+  requiresIqc: z
+    .boolean()
+    .optional()
+    .describe('Yêu cầu QC — sinh IQC lúc tạo nếu true (1 phiếu/dòng)'),
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .optional()
+    .describe('Ghi chú'),
+  items: z.array(outsourcingReceiptItemReqSchema),
+});
 
-  @BooleanFieldOptional({
-    description: 'Yêu cầu QC — sinh IQC lúc tạo nếu true (1 phiếu/dòng)',
-  })
-  readonly requiresIqc?: boolean;
-
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 1000,
-    description: 'Ghi chú',
-  })
-  readonly note?: string | null;
-
-  @ClassField(() => OutsourcingReceiptItemReqDto, { each: true })
-  readonly items!: OutsourcingReceiptItemReqDto[];
-}
+export type CreateOutsourcingReceiptReq = z.infer<
+  typeof createOutsourcingReceiptReqSchema
+>;

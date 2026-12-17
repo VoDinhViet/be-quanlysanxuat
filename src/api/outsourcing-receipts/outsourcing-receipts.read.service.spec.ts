@@ -3,6 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -120,7 +121,7 @@ describe('OutsourcingReceiptsService read', () => {
 
       const page = await service.getOutsourcingReceipts({
         limit: 10,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 
@@ -134,7 +135,7 @@ describe('OutsourcingReceiptsService read', () => {
 
       const page = await service.getPendingOrderItems({
         limit: 10,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 
@@ -159,7 +160,7 @@ describe('OutsourcingReceiptsService read', () => {
 
       const page = await service.getPendingOrderItems({
         limit: 10,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 

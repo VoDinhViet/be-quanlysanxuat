@@ -1,16 +1,19 @@
-import {
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class PostSupplierReturnReqDto {
-  @StringFieldOptional({ maxLength: 500, description: 'Ghi chú xuất trả' })
-  readonly note?: string;
-
-  @UUIDFieldOptional({
-    each: true,
-    description:
+export const postSupplierReturnReqSchema = z.object({
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .optional()
+    .describe('Ghi chú xuất trả'),
+  fileIds: z
+    .array(z.uuid())
+    .optional()
+    .describe(
       'File ids đính kèm (from POST /files, type=SUPPLIER_RETURN_EVIDENCE)',
-  })
-  readonly fileIds?: string[];
-}
+    ),
+});
+
+export type PostSupplierReturnReq = z.infer<typeof postSupplierReturnReqSchema>;

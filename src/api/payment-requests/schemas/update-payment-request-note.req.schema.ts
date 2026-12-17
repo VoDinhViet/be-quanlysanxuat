@@ -1,10 +1,16 @@
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdatePaymentRequestNoteReqDto {
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 1000,
-    description: 'Ghi chú của yêu cầu thanh toán; null hoặc rỗng để xoá',
-  })
-  readonly note?: string | null;
-}
+export const updatePaymentRequestNoteReqSchema = z.object({
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .optional()
+    .describe('Ghi chú của yêu cầu thanh toán; null hoặc rỗng để xoá'),
+});
+
+export type UpdatePaymentRequestNoteReq = z.infer<
+  typeof updatePaymentRequestNoteReqSchema
+>;

@@ -7,8 +7,10 @@ import { vi, type Mock } from 'vitest';
 import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { OutsourcingOrderStatus } from '../../database/schemas/index.js';
-import { OutsourcingOrderSummaryGroupBy } from './dto/get-outsourcing-order-summary.req.dto.js';
-import { OUTSOURCING_AWAITING_RETURN_STATUSES } from './outsourcing-orders.constant.js';
+import {
+  OUTSOURCING_AWAITING_RETURN_STATUSES,
+  OutsourcingOrderSummaryGroupBy,
+} from './outsourcing-orders.constant.js';
 import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
 
 describe('OutsourcingOrdersSummaryService', () => {

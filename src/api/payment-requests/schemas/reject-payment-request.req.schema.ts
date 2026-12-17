@@ -1,10 +1,14 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class RejectPaymentRequestReqDto {
-  @StringField({
-    maxLength: 1000,
-    trim: true,
-    description: 'Lý do từ chối thanh toán',
-  })
-  readonly reason!: string;
-}
+export const rejectPaymentRequestReqSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .describe('Lý do từ chối thanh toán'),
+});
+
+export type RejectPaymentRequestReq = z.infer<
+  typeof rejectPaymentRequestReqSchema
+>;

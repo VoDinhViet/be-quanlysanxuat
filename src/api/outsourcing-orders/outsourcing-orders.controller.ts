@@ -17,19 +17,40 @@ import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
-import { CreateOutsourcingOrderReqDto } from './dto/create-outsourcing-order.req.dto.js';
-import { CreateStandaloneOutsourcingOrderReqDto } from './dto/create-standalone-outsourcing-order.req.dto.js';
-import { GetOutsourceableOperationsReqDto } from './dto/get-outsourceable-operations.req.dto.js';
-import { GetOutsourcingOrderSummaryReqDto } from './dto/get-outsourcing-order-summary.req.dto.js';
-import { GetOutsourcingOrdersReqDto } from './dto/get-outsourcing-orders.req.dto.js';
-import { GetOverdueOutsourcingOrdersReqDto } from './dto/get-overdue-outsourcing-orders.req.dto.js';
+import {
+  createOutsourcingOrderReqSchema,
+  type CreateOutsourcingOrderReq,
+} from './schemas/create-outsourcing-order.req.schema.js';
+import {
+  createStandaloneOutsourcingOrderReqSchema,
+  type CreateStandaloneOutsourcingOrderReq,
+} from './schemas/create-standalone-outsourcing-order.req.schema.js';
+import {
+  getOutsourceableOperationsReqSchema,
+  type GetOutsourceableOperationsReq,
+} from './schemas/get-outsourceable-operations.req.schema.js';
+import {
+  getOutsourcingOrderSummaryReqSchema,
+  type GetOutsourcingOrderSummaryReq,
+} from './schemas/get-outsourcing-order-summary.req.schema.js';
+import {
+  getOutsourcingOrdersReqSchema,
+  type GetOutsourcingOrdersReq,
+} from './schemas/get-outsourcing-orders.req.schema.js';
+import {
+  getOverdueOutsourcingOrdersReqSchema,
+  type GetOverdueOutsourcingOrdersReq,
+} from './schemas/get-overdue-outsourcing-orders.req.schema.js';
 import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto.js';
 import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto.js';
 import { OutsourcingOrderSummaryResDto } from './dto/outsourcing-order-summary.res.dto.js';
 import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto.js';
 import { OverdueOutsourcingOrderResDto } from './dto/overdue-outsourcing-order.res.dto.js';
 import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto.js';
-import { RejectOutsourcingOrderReqDto } from './dto/reject-outsourcing-order.req.dto.js';
+import {
+  rejectOutsourcingOrderReqSchema,
+  type RejectOutsourcingOrderReq,
+} from './schemas/reject-outsourcing-order.req.schema.js';
 import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service.js';
 import { OutsourcingOrdersSummaryService } from './outsourcing-orders-summary.service.js';
 import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
@@ -52,9 +73,10 @@ export class OutsourcingOrdersController {
     isPaginated: true,
   })
   getOutsourcingOrders(
-    @Query() reqDto: GetOutsourcingOrdersReqDto,
+    @Query({ schema: getOutsourcingOrdersReqSchema })
+    query: GetOutsourcingOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOutsourcingOrderResDto>> {
-    return this.outsourcingOrdersService.getOutsourcingOrders(reqDto);
+    return this.outsourcingOrdersService.getOutsourcingOrders(query);
   }
 
   @Get('outsourceable-operations')
@@ -66,15 +88,16 @@ export class OutsourcingOrdersController {
     isPaginated: true,
   })
   async getOutsourceableOperations(
-    @Query() reqDto: GetOutsourceableOperationsReqDto,
+    @Query({ schema: getOutsourceableOperationsReqSchema })
+    query: GetOutsourceableOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<OutsourceableOperationResDto>> {
     // Có `operationId` = đang xem từ màn "Thực hiện sản xuất" → chỉ công đoạn được phân công.
-    if (reqDto.operationId) {
-      await this.operationAccess.assertCanAccess(payload, reqDto.operationId);
+    if (query.operationId) {
+      await this.operationAccess.assertCanAccess(payload, query.operationId);
     }
 
-    return this.outsourcingOrdersService.getOutsourceableOperations(reqDto);
+    return this.outsourcingOrdersService.getOutsourceableOperations(query);
   }
 
   // Khai trước ':outsourcingOrderId' để 'summary' và 'overdue' không bị bắt nhầm thành id.
@@ -86,9 +109,10 @@ export class OutsourcingOrdersController {
     summary: 'Outsourcing order (OS-OUT) counts grouped by status or supplier',
   })
   getOutsourcingOrderSummary(
-    @Query() reqDto: GetOutsourcingOrderSummaryReqDto,
+    @Query({ schema: getOutsourcingOrderSummaryReqSchema })
+    query: GetOutsourcingOrderSummaryReq,
   ): Promise<OutsourcingOrderSummaryResDto[]> {
-    return this.outsourcingOrdersSummaryService.getOrderSummary(reqDto);
+    return this.outsourcingOrdersSummaryService.getOrderSummary(query);
   }
 
   @Get('overdue')
@@ -100,9 +124,10 @@ export class OutsourcingOrdersController {
       'Outsourcing orders (OS-OUT) still waiting for goods back past the expected return date',
   })
   getOverdueOutsourcingOrders(
-    @Query() reqDto: GetOverdueOutsourcingOrdersReqDto,
+    @Query({ schema: getOverdueOutsourcingOrdersReqSchema })
+    query: GetOverdueOutsourcingOrdersReq,
   ): Promise<OverdueOutsourcingOrderResDto[]> {
-    return this.outsourcingOrdersSummaryService.getOverdueOrders(reqDto);
+    return this.outsourcingOrdersSummaryService.getOverdueOrders(query);
   }
 
   @Get(':outsourcingOrderId')
@@ -154,11 +179,12 @@ export class OutsourcingOrdersController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createOutsourcingOrder(
-    @Body() reqDto: CreateOutsourcingOrderReqDto,
+    @Body({ schema: createOutsourcingOrderReqSchema })
+    body: CreateOutsourcingOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.outsourcingOrdersService.createOutsourcingOrder(
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -171,11 +197,12 @@ export class OutsourcingOrdersController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createStandaloneOutsourcingOrder(
-    @Body() reqDto: CreateStandaloneOutsourcingOrderReqDto,
+    @Body({ schema: createStandaloneOutsourcingOrderReqSchema })
+    body: CreateStandaloneOutsourcingOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.outsourcingOrdersService.createStandaloneOutsourcingOrder(
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -188,11 +215,12 @@ export class OutsourcingOrdersController {
   })
   updateStandaloneOutsourcingOrder(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
-    @Body() reqDto: CreateStandaloneOutsourcingOrderReqDto,
+    @Body({ schema: createStandaloneOutsourcingOrderReqSchema })
+    body: CreateStandaloneOutsourcingOrderReq,
   ): Promise<void> {
     return this.outsourcingOrdersService.updateStandaloneOutsourcingOrder(
       outsourcingOrderId,
-      reqDto,
+      body,
     );
   }
 
@@ -204,11 +232,12 @@ export class OutsourcingOrdersController {
   })
   updateOutsourcingOrder(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
-    @Body() reqDto: CreateOutsourcingOrderReqDto,
+    @Body({ schema: createOutsourcingOrderReqSchema })
+    body: CreateOutsourcingOrderReq,
   ): Promise<void> {
     return this.outsourcingOrdersService.updateOutsourcingOrder(
       outsourcingOrderId,
-      reqDto,
+      body,
     );
   }
 
@@ -253,12 +282,13 @@ export class OutsourcingOrdersController {
   })
   rejectOutsourcingOrder(
     @UUIDParam('outsourcingOrderId') outsourcingOrderId: string,
-    @Body() reqDto: RejectOutsourcingOrderReqDto,
+    @Body({ schema: rejectOutsourcingOrderReqSchema })
+    body: RejectOutsourcingOrderReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.outsourcingOrdersService.rejectOutsourcingOrder(
       outsourcingOrderId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

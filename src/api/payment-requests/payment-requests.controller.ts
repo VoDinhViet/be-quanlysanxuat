@@ -21,22 +21,55 @@ import {
   updateDocumentFilesReqSchema,
   type UpdateDocumentFilesReq,
 } from '../files/schemas/update-document-files.req.schema.js';
-import { CancelPaymentRequestReqDto } from './dto/cancel-payment-request.req.dto.js';
-import { ExportPaymentRequestsReqDto } from './dto/export-payment-requests.req.dto.js';
-import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-requests.req.dto.js';
-import { GetPaymentRequestLogsReqDto } from './dto/get-payment-request-logs.req.dto.js';
-import { GetPaymentRequestValueSummaryReqDto } from './dto/get-payment-request-value-summary.req.dto.js';
-import { GetPaymentRequestsReqDto } from './dto/get-payment-requests.req.dto.js';
+import {
+  cancelPaymentRequestReqSchema,
+  type CancelPaymentRequestReq,
+} from './schemas/cancel-payment-request.req.schema.js';
+import {
+  exportPaymentRequestsReqSchema,
+  type ExportPaymentRequestsReq,
+} from './schemas/export-payment-requests.req.schema.js';
+import {
+  getOverduePaymentRequestsReqSchema,
+  type GetOverduePaymentRequestsReq,
+} from './schemas/get-overdue-payment-requests.req.schema.js';
+import {
+  getPaymentRequestLogsReqSchema,
+  type GetPaymentRequestLogsReq,
+} from './schemas/get-payment-request-logs.req.schema.js';
+import {
+  getPaymentRequestValueSummaryReqSchema,
+  type GetPaymentRequestValueSummaryReq,
+} from './schemas/get-payment-request-value-summary.req.schema.js';
+import {
+  getPaymentRequestsReqSchema,
+  type GetPaymentRequestsReq,
+} from './schemas/get-payment-requests.req.schema.js';
 import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto.js';
 import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto.js';
 import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto.js';
 import { PaymentRequestResDto } from './dto/payment-request.res.dto.js';
 import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto.js';
-import { RejectPaymentRequestReqDto } from './dto/reject-payment-request.req.dto.js';
-import { UpdatePaymentRequestUrgencyReqDto } from './dto/update-payment-request-urgency.req.dto.js';
-import { UpdatePaymentRequestInvoiceReqDto } from './dto/update-payment-request-invoice.req.dto.js';
-import { UpdatePaymentRequestNoteReqDto } from './dto/update-payment-request-note.req.dto.js';
-import { UpdatePaymentRequestExtraCostReqDto } from './dto/update-payment-request-extra-cost.req.dto.js';
+import {
+  rejectPaymentRequestReqSchema,
+  type RejectPaymentRequestReq,
+} from './schemas/reject-payment-request.req.schema.js';
+import {
+  updatePaymentRequestUrgencyReqSchema,
+  type UpdatePaymentRequestUrgencyReq,
+} from './schemas/update-payment-request-urgency.req.schema.js';
+import {
+  updatePaymentRequestInvoiceReqSchema,
+  type UpdatePaymentRequestInvoiceReq,
+} from './schemas/update-payment-request-invoice.req.schema.js';
+import {
+  updatePaymentRequestNoteReqSchema,
+  type UpdatePaymentRequestNoteReq,
+} from './schemas/update-payment-request-note.req.schema.js';
+import {
+  updatePaymentRequestExtraCostReqSchema,
+  type UpdatePaymentRequestExtraCostReq,
+} from './schemas/update-payment-request-extra-cost.req.schema.js';
 import { PaymentRequestPdfService } from './payment-request-pdf.service.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
@@ -58,9 +91,10 @@ export class PaymentRequestsController {
     isPaginated: true,
   })
   getPaymentRequests(
-    @Query() reqDto: GetPaymentRequestsReqDto,
+    @Query({ schema: getPaymentRequestsReqSchema })
+    query: GetPaymentRequestsReq,
   ): Promise<OffsetPaginatedDto<PagePaymentRequestResDto>> {
-    return this.paymentRequestsService.getPaymentRequests(reqDto);
+    return this.paymentRequestsService.getPaymentRequests(query);
   }
 
   // Khai trước ':paymentRequestId' để 'export', 'overdue' và 'value-summary' không bị bắt nhầm
@@ -73,9 +107,10 @@ export class PaymentRequestsController {
     fileType: XLSX_MIME,
   })
   exportPaymentRequests(
-    @Query() reqDto: ExportPaymentRequestsReqDto,
+    @Query({ schema: exportPaymentRequestsReqSchema })
+    query: ExportPaymentRequestsReq,
   ): Promise<StreamableFile> {
-    return this.paymentRequestsService.exportPaymentRequests(reqDto);
+    return this.paymentRequestsService.exportPaymentRequests(query);
   }
 
   @Get('overdue')
@@ -87,9 +122,10 @@ export class PaymentRequestsController {
       'Draft, pending or rejected payment requests past their due date, most overdue first',
   })
   getOverduePaymentRequests(
-    @Query() reqDto: GetOverduePaymentRequestsReqDto,
+    @Query({ schema: getOverduePaymentRequestsReqSchema })
+    query: GetOverduePaymentRequestsReq,
   ): Promise<OverduePaymentRequestResDto[]> {
-    return this.paymentRequestsSummaryService.getOverduePaymentRequests(reqDto);
+    return this.paymentRequestsSummaryService.getOverduePaymentRequests(query);
   }
 
   @Get('value-summary')
@@ -101,9 +137,10 @@ export class PaymentRequestsController {
       'Payment request count and requested amount per status, optionally for one status or a created date range',
   })
   getPaymentRequestValueSummary(
-    @Query() reqDto: GetPaymentRequestValueSummaryReqDto,
+    @Query({ schema: getPaymentRequestValueSummaryReqSchema })
+    query: GetPaymentRequestValueSummaryReq,
   ): Promise<PaymentRequestValueSummaryResDto[]> {
-    return this.paymentRequestsSummaryService.getValueSummary(reqDto);
+    return this.paymentRequestsSummaryService.getValueSummary(query);
   }
 
   @Get(':paymentRequestId')
@@ -173,12 +210,13 @@ export class PaymentRequestsController {
   })
   rejectPaymentRequest(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Body() reqDto: RejectPaymentRequestReqDto,
+    @Body({ schema: rejectPaymentRequestReqSchema })
+    body: RejectPaymentRequestReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.paymentRequestsService.rejectPaymentRequest(
       paymentRequestId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -192,11 +230,12 @@ export class PaymentRequestsController {
   })
   updatePaymentRequestInvoice(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Body() reqDto: UpdatePaymentRequestInvoiceReqDto,
+    @Body({ schema: updatePaymentRequestInvoiceReqSchema })
+    body: UpdatePaymentRequestInvoiceReq,
   ): Promise<void> {
     return this.paymentRequestsService.updatePaymentRequestInvoice(
       paymentRequestId,
-      reqDto,
+      body,
     );
   }
 
@@ -209,11 +248,12 @@ export class PaymentRequestsController {
   })
   updatePaymentRequestNote(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Body() reqDto: UpdatePaymentRequestNoteReqDto,
+    @Body({ schema: updatePaymentRequestNoteReqSchema })
+    body: UpdatePaymentRequestNoteReq,
   ): Promise<void> {
     return this.paymentRequestsService.updatePaymentRequestNote(
       paymentRequestId,
-      reqDto,
+      body,
     );
   }
 
@@ -244,11 +284,12 @@ export class PaymentRequestsController {
   })
   updatePaymentRequestUrgency(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Body() reqDto: UpdatePaymentRequestUrgencyReqDto,
+    @Body({ schema: updatePaymentRequestUrgencyReqSchema })
+    body: UpdatePaymentRequestUrgencyReq,
   ): Promise<void> {
     return this.paymentRequestsService.updatePaymentRequestUrgency(
       paymentRequestId,
-      reqDto,
+      body,
     );
   }
 
@@ -261,12 +302,13 @@ export class PaymentRequestsController {
   })
   updatePaymentRequestExtraCost(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Body() reqDto: UpdatePaymentRequestExtraCostReqDto,
+    @Body({ schema: updatePaymentRequestExtraCostReqSchema })
+    body: UpdatePaymentRequestExtraCostReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.paymentRequestsService.updatePaymentRequestExtraCost(
       paymentRequestId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -297,12 +339,13 @@ export class PaymentRequestsController {
   })
   cancelPaymentRequest(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Body() reqDto: CancelPaymentRequestReqDto,
+    @Body({ schema: cancelPaymentRequestReqSchema })
+    body: CancelPaymentRequestReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.paymentRequestsService.cancelPaymentRequest(
       paymentRequestId,
-      reqDto,
+      body,
       payload.userId,
     );
   }
@@ -317,11 +360,12 @@ export class PaymentRequestsController {
   })
   getPaymentRequestLogs(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
-    @Query() reqDto: GetPaymentRequestLogsReqDto,
+    @Query({ schema: getPaymentRequestLogsReqSchema })
+    query: GetPaymentRequestLogsReq,
   ): Promise<OffsetPaginatedDto<PaymentRequestLogResDto>> {
     return this.paymentRequestsService.getPaymentRequestLogs(
       paymentRequestId,
-      reqDto,
+      query,
     );
   }
 }

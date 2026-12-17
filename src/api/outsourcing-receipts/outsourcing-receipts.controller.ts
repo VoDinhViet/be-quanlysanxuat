@@ -15,9 +15,18 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { CreateOutsourcingReceiptReqDto } from './dto/create-outsourcing-receipt.req.dto.js';
-import { GetOutsourcingReceiptsReqDto } from './dto/get-outsourcing-receipts.req.dto.js';
-import { GetPendingOrderItemsReqDto } from './dto/get-pending-order-items.req.dto.js';
+import {
+  createOutsourcingReceiptReqSchema,
+  type CreateOutsourcingReceiptReq,
+} from './schemas/create-outsourcing-receipt.req.schema.js';
+import {
+  getOutsourcingReceiptsReqSchema,
+  type GetOutsourcingReceiptsReq,
+} from './schemas/get-outsourcing-receipts.req.schema.js';
+import {
+  getPendingOrderItemsReqSchema,
+  type GetPendingOrderItemsReq,
+} from './schemas/get-pending-order-items.req.schema.js';
 import { OutsourcingReceiptItemResDto } from './dto/outsourcing-receipt-item.res.dto.js';
 import { OutsourcingReceiptResDto } from './dto/outsourcing-receipt.res.dto.js';
 import { PageOutsourcingReceiptResDto } from './dto/page-outsourcing-receipt.res.dto.js';
@@ -41,9 +50,10 @@ export class OutsourcingReceiptsController {
     isPaginated: true,
   })
   getOutsourcingReceipts(
-    @Query() reqDto: GetOutsourcingReceiptsReqDto,
+    @Query({ schema: getOutsourcingReceiptsReqSchema })
+    query: GetOutsourcingReceiptsReq,
   ): Promise<OffsetPaginatedDto<PageOutsourcingReceiptResDto>> {
-    return this.outsourcingReceiptsService.getOutsourcingReceipts(reqDto);
+    return this.outsourcingReceiptsService.getOutsourcingReceipts(query);
   }
 
   @Get('pending-order-items')
@@ -55,9 +65,10 @@ export class OutsourcingReceiptsController {
     isPaginated: true,
   })
   getPendingOrderItems(
-    @Query() reqDto: GetPendingOrderItemsReqDto,
+    @Query({ schema: getPendingOrderItemsReqSchema })
+    query: GetPendingOrderItemsReq,
   ): Promise<OffsetPaginatedDto<PendingOrderItemResDto>> {
-    return this.outsourcingReceiptsService.getPendingOrderItems(reqDto);
+    return this.outsourcingReceiptsService.getPendingOrderItems(query);
   }
 
   @Get(':outsourcingReceiptId')
@@ -111,11 +122,12 @@ export class OutsourcingReceiptsController {
     statusCode: HttpStatus.NO_CONTENT,
   })
   createOutsourcingReceipt(
-    @Body() reqDto: CreateOutsourcingReceiptReqDto,
+    @Body({ schema: createOutsourcingReceiptReqSchema })
+    body: CreateOutsourcingReceiptReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.outsourcingReceiptsService.createOutsourcingReceipt(
-      reqDto,
+      body,
       payload.userId,
     );
   }

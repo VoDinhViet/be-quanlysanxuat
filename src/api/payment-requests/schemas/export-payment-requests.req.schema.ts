@@ -1,33 +1,28 @@
+import { z } from 'zod';
+
 import { PaymentRequestStatus } from '../../../database/schemas/index.js';
-import {
-  BooleanFieldOptional,
-  DateFieldOptional,
-  EnumFieldOptional,
-  StringFieldOptional,
-  UUIDFieldOptional,
-} from '../../../decorators/field.decorators.js';
 
-export class ExportPaymentRequestsReqDto {
-  @StringFieldOptional()
-  readonly q?: string;
+export const exportPaymentRequestsReqSchema = z.object({
+  q: z.string().trim().min(1).optional(),
+  poCode: z.string().trim().min(1).optional().describe('Tìm theo mã PO'),
+  supplierId: z.uuid().optional().describe('Filter theo NCC'),
+  status: z.enum(PaymentRequestStatus).optional(),
+  isUrgent: z
+    .stringbool()
+    .optional()
+    .describe('Filter: true = chỉ YCTT gấp, false = chỉ YCTT bình thường'),
+  startDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: ngày tạo >= startDate'),
+  endDate: z
+    .string()
+    .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))
+    .optional()
+    .describe('Filter: ngày tạo <= endDate'),
+});
 
-  @StringFieldOptional({ description: 'Tìm theo mã PO' })
-  readonly poCode?: string;
-
-  @UUIDFieldOptional({ description: 'Filter theo NCC' })
-  readonly supplierId?: string;
-
-  @EnumFieldOptional(() => PaymentRequestStatus)
-  readonly status?: PaymentRequestStatus;
-
-  @BooleanFieldOptional({
-    description: 'Filter: true = chỉ YCTT gấp, false = chỉ YCTT bình thường',
-  })
-  readonly isUrgent?: boolean;
-
-  @DateFieldOptional({ description: 'Filter: ngày tạo >= startDate' })
-  readonly startDate?: Date;
-
-  @DateFieldOptional({ description: 'Filter: ngày tạo <= endDate' })
-  readonly endDate?: Date;
-}
+export type ExportPaymentRequestsReq = z.infer<
+  typeof exportPaymentRequestsReqSchema
+>;

@@ -1,3 +1,9 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
+import { z } from 'zod';
 
-export class GetPaymentRequestLogsReqDto extends PageOptionsDto {}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+
+export const getPaymentRequestLogsReqSchema = pageOptionsSchema;
+
+export type GetPaymentRequestLogsReq = z.infer<
+  typeof getPaymentRequestLogsReqSchema
+>;

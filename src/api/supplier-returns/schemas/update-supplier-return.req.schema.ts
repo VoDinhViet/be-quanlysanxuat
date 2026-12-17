@@ -1,10 +1,16 @@
-import { StringFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class UpdateSupplierReturnReqDto {
-  @StringFieldOptional({
-    nullable: true,
-    maxLength: 1000,
-    description: 'Lý do trả hàng',
-  })
-  readonly returnReason?: string | null;
-}
+export const updateSupplierReturnReqSchema = z.object({
+  returnReason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .optional()
+    .describe('Lý do trả hàng'),
+});
+
+export type UpdateSupplierReturnReq = z.infer<
+  typeof updateSupplierReturnReqSchema
+>;

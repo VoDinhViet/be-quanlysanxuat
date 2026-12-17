@@ -18,8 +18,8 @@ import {
   purchaseOrders,
   suppliers,
 } from '../../database/schemas/index.js';
-import { GetOverduePaymentRequestsReqDto } from './dto/get-overdue-payment-requests.req.dto.js';
-import { GetPaymentRequestValueSummaryReqDto } from './dto/get-payment-request-value-summary.req.dto.js';
+import type { GetOverduePaymentRequestsReq } from './schemas/get-overdue-payment-requests.req.schema.js';
+import type { GetPaymentRequestValueSummaryReq } from './schemas/get-payment-request-value-summary.req.schema.js';
 import { OverduePaymentRequestResDto } from './dto/overdue-payment-request.res.dto.js';
 import { PaymentRequestValueSummaryResDto } from './dto/payment-request-value-summary.res.dto.js';
 import { toVndSql } from '../orders/orders.query.js';
@@ -36,7 +36,7 @@ export class PaymentRequestsSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   getOverduePaymentRequests(
-    reqDto: GetOverduePaymentRequestsReqDto,
+    query: GetOverduePaymentRequestsReq,
   ): Promise<OverduePaymentRequestResDto[]> {
     return this.db
       .select({
@@ -61,11 +61,11 @@ export class PaymentRequestsSummaryService {
         ),
       )
       .orderBy(asc(paymentRequests.dueDate), asc(paymentRequests.code))
-      .limit(limitOf(reqDto));
+      .limit(limitOf(query));
   }
 
   getValueSummary(
-    reqDto: GetPaymentRequestValueSummaryReqDto,
+    query: GetPaymentRequestValueSummaryReq,
   ): Promise<PaymentRequestValueSummaryResDto[]> {
     // Gộp nhiều phiếu khác tiền tệ nên quy từng phiếu về VND rồi mới cộng.
     const totalValue = sql<number>`sum(${toVndSql(paymentRequests.requestedAmount, purchaseOrders.exchangeRate)})::float8`;
@@ -86,7 +86,7 @@ export class PaymentRequestsSummaryService {
           ...dateRangeAndStatusConditions(
             vnTimestamp(paymentRequests.createdAt),
             paymentRequests.status,
-            reqDto,
+            query,
           ),
         ),
       )

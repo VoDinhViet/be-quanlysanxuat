@@ -5,6 +5,7 @@ import ExcelJS from 'exceljs';
 import { vi, type Mock } from 'vitest';
 
 import { XLSX_MIME } from '../../common/utils/excel.js';
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   Currency,
@@ -147,7 +148,7 @@ describe('PaymentRequestsService reads and files', () => {
       const page = await service.getPaymentRequests({
         limit: 2,
         page: 2,
-        offset: 2,
+        order: OrderBy.ASC,
       });
 
       expect(page.data).toHaveLength(1);
@@ -176,7 +177,7 @@ describe('PaymentRequestsService reads and files', () => {
       const page = await service.getPaymentRequests({
         limit: 20,
         page: 1,
-        offset: 0,
+        order: OrderBy.ASC,
       });
 
       expect(mockDb.select).toHaveBeenCalledTimes(2);
@@ -323,7 +324,7 @@ describe('PaymentRequestsService reads and files', () => {
           service.getPaymentRequestLogs(paymentRequestId, {
             limit: 20,
             page: 1,
-            offset: 0,
+            order: OrderBy.ASC,
           }),
         ),
       ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E157 });
@@ -348,7 +349,7 @@ describe('PaymentRequestsService reads and files', () => {
       const page = await service.getPaymentRequestLogs(paymentRequestId, {
         limit: 5,
         page: 2,
-        offset: 5,
+        order: OrderBy.ASC,
       });
 
       const queryArgs = argOf(mockDb.query.paymentRequestLogs.findMany) as {

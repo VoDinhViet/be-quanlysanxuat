@@ -96,8 +96,8 @@ describe('SupplierReturnsService postSupplierReturn', () => {
       tx.select.mockReturnValueOnce(chainable(selectResult));
     }
   };
-  const post = (reqDto: Record<string, unknown> = {}) =>
-    service.postSupplierReturn(supplierReturnId, reqDto, userId);
+  const post = (body: Record<string, unknown> = {}) =>
+    service.postSupplierReturn(supplierReturnId, body, userId);
 
   beforeEach(async () => {
     vi.clearAllMocks();

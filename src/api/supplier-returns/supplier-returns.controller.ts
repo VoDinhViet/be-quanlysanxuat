@@ -16,13 +16,25 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import { GetSupplierReturnSummaryReqDto } from './dto/get-supplier-return-summary.req.dto.js';
-import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto.js';
+import {
+  getSupplierReturnSummaryReqSchema,
+  type GetSupplierReturnSummaryReq,
+} from './schemas/get-supplier-return-summary.req.schema.js';
+import {
+  getSupplierReturnsReqSchema,
+  type GetSupplierReturnsReq,
+} from './schemas/get-supplier-returns.req.schema.js';
 import { PageSupplierReturnResDto } from './dto/page-supplier-return.res.dto.js';
-import { PostSupplierReturnReqDto } from './dto/post-supplier-return.req.dto.js';
+import {
+  postSupplierReturnReqSchema,
+  type PostSupplierReturnReq,
+} from './schemas/post-supplier-return.req.schema.js';
 import { SupplierReturnResDto } from './dto/supplier-return.res.dto.js';
 import { SupplierReturnSummaryResDto } from './dto/supplier-return-summary.res.dto.js';
-import { UpdateSupplierReturnReqDto } from './dto/update-supplier-return.req.dto.js';
+import {
+  updateSupplierReturnReqSchema,
+  type UpdateSupplierReturnReq,
+} from './schemas/update-supplier-return.req.schema.js';
 import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
@@ -44,9 +56,10 @@ export class SupplierReturnsController {
     isPaginated: true,
   })
   getSupplierReturns(
-    @Query() reqDto: GetSupplierReturnsReqDto,
+    @Query({ schema: getSupplierReturnsReqSchema })
+    query: GetSupplierReturnsReq,
   ): Promise<OffsetPaginatedDto<PageSupplierReturnResDto>> {
-    return this.supplierReturnsService.getSupplierReturns(reqDto);
+    return this.supplierReturnsService.getSupplierReturns(query);
   }
 
   // Khai trước ':supplierReturnId' để 'summary' không bị bắt nhầm thành id.
@@ -59,9 +72,10 @@ export class SupplierReturnsController {
       'Supplier return count and quantity grouped by status or by supplier, optionally within a return date range',
   })
   getSupplierReturnSummary(
-    @Query() reqDto: GetSupplierReturnSummaryReqDto,
+    @Query({ schema: getSupplierReturnSummaryReqSchema })
+    query: GetSupplierReturnSummaryReq,
   ): Promise<SupplierReturnSummaryResDto[]> {
-    return this.supplierReturnsSummaryService.getSummary(reqDto);
+    return this.supplierReturnsSummaryService.getSummary(query);
   }
 
   @Get(':supplierReturnId')
@@ -99,11 +113,12 @@ export class SupplierReturnsController {
   })
   updateSupplierReturn(
     @UUIDParam('supplierReturnId') supplierReturnId: string,
-    @Body() reqDto: UpdateSupplierReturnReqDto,
+    @Body({ schema: updateSupplierReturnReqSchema })
+    body: UpdateSupplierReturnReq,
   ): Promise<SupplierReturnResDto> {
     return this.supplierReturnsService.updateSupplierReturn(
       supplierReturnId,
-      reqDto,
+      body,
     );
   }
 
@@ -117,12 +132,13 @@ export class SupplierReturnsController {
   })
   postSupplierReturn(
     @UUIDParam('supplierReturnId') supplierReturnId: string,
-    @Body() reqDto: PostSupplierReturnReqDto,
+    @Body({ schema: postSupplierReturnReqSchema })
+    body: PostSupplierReturnReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
     return this.supplierReturnsService.postSupplierReturn(
       supplierReturnId,
-      reqDto,
+      body,
       payload.userId,
     );
   }

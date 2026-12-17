@@ -1,6 +1,9 @@
-import { StringField } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class CancelPaymentRequestReqDto {
-  @StringField({ maxLength: 1000, trim: true, description: 'Lý do huỷ' })
-  readonly reason!: string;
-}
+export const cancelPaymentRequestReqSchema = z.object({
+  reason: z.string().trim().min(1).max(1000).describe('Lý do huỷ'),
+});
+
+export type CancelPaymentRequestReq = z.infer<
+  typeof cancelPaymentRequestReqSchema
+>;

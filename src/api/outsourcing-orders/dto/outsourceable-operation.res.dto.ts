@@ -45,7 +45,7 @@ export class OutsourceableOperationSnapshotResDto {
 
 /** Dòng popup "chọn part cần gia công". `productionJobOperationId`, `productionJobBomItemId`,
  * `itemId`, `bomItem.*`, `job.id` và `operation.*` là bộ giá trị client gửi lại khi tạo dòng OS-OUT
- * (`OutsourcingOrderItemReqDto`); `unit` chỉ để hiển thị. */
+ * (`outsourcingOrderItemReqSchema`); `unit` chỉ để hiển thị. */
 @Exclude()
 export class OutsourceableOperationResDto {
   @Expose()

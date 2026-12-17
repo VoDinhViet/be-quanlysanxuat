@@ -1,16 +1,21 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { UUIDFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetOutsourceableOperationsReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Filter theo Job (LSX)' })
-  readonly productionJobId?: string;
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 
-  @UUIDFieldOptional({ description: 'Filter theo công đoạn (danh mục sống)' })
-  readonly operationId?: string;
-
-  @UUIDFieldOptional({
-    description:
+export const getOutsourceableOperationsReqSchema = pageOptionsSchema.extend({
+  productionJobId: z.uuid().optional().describe('Filter theo Job (LSX)'),
+  operationId: z
+    .uuid()
+    .optional()
+    .describe('Filter theo công đoạn (danh mục sống)'),
+  excludeOutsourcingOrderId: z
+    .uuid()
+    .optional()
+    .describe(
       'Phiếu OS-OUT đang sửa: SL của chính phiếu này không bị trừ khỏi số còn được gửi',
-  })
-  readonly excludeOutsourcingOrderId?: string;
-}
+    ),
+});
+
+export type GetOutsourceableOperationsReq = z.infer<
+  typeof getOutsourceableOperationsReqSchema
+>;

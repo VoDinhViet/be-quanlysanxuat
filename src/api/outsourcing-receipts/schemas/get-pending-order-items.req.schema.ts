@@ -1,7 +1,14 @@
-import { PageOptionsDto } from '../../../common/dto/offset-pagination/page-options.dto.js';
-import { UUIDFieldOptional } from '../../../decorators/field.decorators.js';
+import { z } from 'zod';
 
-export class GetPendingOrderItemsReqDto extends PageOptionsDto {
-  @UUIDFieldOptional({ description: 'Filter theo công đoạn (danh mục sống)' })
-  readonly operationId?: string;
-}
+import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
+
+export const getPendingOrderItemsReqSchema = pageOptionsSchema.extend({
+  operationId: z
+    .uuid()
+    .optional()
+    .describe('Filter theo công đoạn (danh mục sống)'),
+});
+
+export type GetPendingOrderItemsReq = z.infer<
+  typeof getPendingOrderItemsReqSchema
+>;

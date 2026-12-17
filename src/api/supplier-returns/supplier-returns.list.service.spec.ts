@@ -8,11 +8,12 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import { supplierReturns } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
-import { GetSupplierReturnsReqDto } from './dto/get-supplier-returns.req.dto.js';
+import type { GetSupplierReturnsReq } from './schemas/get-supplier-returns.req.schema.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 
 const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
@@ -23,17 +24,21 @@ describe('SupplierReturnsService list filters', () => {
   // Query builder thật (không kết nối) để các truy vấn con của bộ lọc ra đúng SQL khi render.
   const queryBuilderDb = drizzle.mock();
 
-  const listQuery = (overrides: Partial<GetSupplierReturnsReqDto>) =>
-    Object.assign(new GetSupplierReturnsReqDto(), overrides);
+  const listQuery = (
+    overrides: Partial<GetSupplierReturnsReq>,
+  ): GetSupplierReturnsReq => ({
+    page: 1,
+    limit: 10,
+    order: OrderBy.ASC,
+    ...overrides,
+  });
   const filterOfFirstCall = () => {
     const { where } = (findMany.mock.calls[0] as unknown[])[0] as {
       where: { RAW: (table: typeof supplierReturns) => unknown };
     };
     return where.RAW(supplierReturns);
   };
-  const renderedFilter = async (
-    overrides: Partial<GetSupplierReturnsReqDto>,
-  ) => {
+  const renderedFilter = async (overrides: Partial<GetSupplierReturnsReq>) => {
     await service.getSupplierReturns(listQuery(overrides));
     return renderSql(filterOfFirstCall());
   };

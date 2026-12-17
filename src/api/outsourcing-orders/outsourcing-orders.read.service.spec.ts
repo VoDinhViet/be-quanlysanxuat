@@ -3,6 +3,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
+import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -136,7 +137,7 @@ describe('OutsourcingOrdersService read', () => {
 
       const page = await service.getOutsourceableOperations({
         limit: 5,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 
@@ -148,7 +149,6 @@ describe('OutsourcingOrdersService read', () => {
 
       await service.getOutsourceableOperations({
         limit: 5,
-        offset: 0,
       } as never);
 
       expect(sentQuantityByJobOperationSubquery).toHaveBeenCalledWith(mockDb);
@@ -160,7 +160,6 @@ describe('OutsourcingOrdersService read', () => {
 
       await service.getOutsourceableOperations({
         limit: 5,
-        offset: 0,
         excludeOutsourcingOrderId: orderId,
       } as never);
 
@@ -178,7 +177,7 @@ describe('OutsourcingOrdersService read', () => {
 
       const page = await service.getOutsourcingOrders({
         limit: 10,
-        offset: 0,
+        order: OrderBy.ASC,
         page: 1,
       });
 

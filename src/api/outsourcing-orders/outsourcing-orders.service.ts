@@ -18,6 +18,7 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -46,19 +47,19 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { receivedQuantityByOrderItemIdSubquery } from '../outsourcing-receipts/outsourcing-receipts.query.js';
-import {
-  CreateStandaloneOutsourcingOrderReqDto,
-  StandaloneOutsourcingOrderItemReqDto,
-} from './dto/create-standalone-outsourcing-order.req.dto.js';
-import { CreateOutsourcingOrderReqDto } from './dto/create-outsourcing-order.req.dto.js';
-import { GetOutsourceableOperationsReqDto } from './dto/get-outsourceable-operations.req.dto.js';
-import { GetOutsourcingOrdersReqDto } from './dto/get-outsourcing-orders.req.dto.js';
+import type {
+  CreateStandaloneOutsourcingOrderReq,
+  StandaloneOutsourcingOrderItemReq,
+} from './schemas/create-standalone-outsourcing-order.req.schema.js';
+import type { CreateOutsourcingOrderReq } from './schemas/create-outsourcing-order.req.schema.js';
+import type { GetOutsourceableOperationsReq } from './schemas/get-outsourceable-operations.req.schema.js';
+import type { GetOutsourcingOrdersReq } from './schemas/get-outsourcing-orders.req.schema.js';
 import { OutsourceableOperationResDto } from './dto/outsourceable-operation.res.dto.js';
-import { OutsourcingOrderItemReqDto } from './dto/outsourcing-order-item.req.dto.js';
+import type { OutsourcingOrderItemReq } from './schemas/outsourcing-order-item.req.schema.js';
 import { OutsourcingOrderItemResDto } from './dto/outsourcing-order-item.res.dto.js';
 import { OutsourcingOrderResDto } from './dto/outsourcing-order.res.dto.js';
 import { PageOutsourcingOrderResDto } from './dto/page-outsourcing-order.res.dto.js';
-import { RejectOutsourcingOrderReqDto } from './dto/reject-outsourcing-order.req.dto.js';
+import type { RejectOutsourcingOrderReq } from './schemas/reject-outsourcing-order.req.schema.js';
 import {
   hasActiveReceiptsForOrder,
   receivedQuantityByOrderIdSubquery,
@@ -78,13 +79,13 @@ export class OutsourcingOrdersService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getOutsourcingOrders(
-    reqDto: GetOutsourcingOrdersReqDto,
+    query: GetOutsourcingOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOutsourcingOrderResDto>> {
     const filters = and(
-      reqDto.q
-        ? unaccentILike(outsourcingOrders.code, containsPattern(reqDto.q))
+      query.q
+        ? unaccentILike(outsourcingOrders.code, containsPattern(query.q))
         : undefined,
-      reqDto.status ? eq(outsourcingOrders.status, reqDto.status) : undefined,
+      query.status ? eq(outsourcingOrders.status, query.status) : undefined,
     );
 
     const sentQuantityByOrder = sentQuantityByOrderIdSubquery(this.db);
@@ -122,8 +123,8 @@ export class OutsourcingOrdersService {
         )
         .where(filters)
         .orderBy(desc(outsourcingOrders.createdAt))
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db.select({ total: count() }).from(outsourcingOrders).where(filters),
     ]);
 
@@ -131,7 +132,7 @@ export class OutsourcingOrdersService {
       plainToInstance(PageOutsourcingOrderResDto, entities, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -288,18 +289,18 @@ export class OutsourcingOrdersService {
   }
 
   async getOutsourceableOperations(
-    reqDto: GetOutsourceableOperationsReqDto,
+    query: GetOutsourceableOperationsReq,
   ): Promise<OffsetPaginatedDto<OutsourceableOperationResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
+    const keyword = query.q ? containsPattern(query.q) : undefined;
 
     const where = and(
       eq(productionJobOperations.type, OperationType.OUTSOURCE),
       eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
-      reqDto.productionJobId
-        ? eq(productionJobs.id, reqDto.productionJobId)
+      query.productionJobId
+        ? eq(productionJobs.id, query.productionJobId)
         : undefined,
-      reqDto.operationId
-        ? eq(productionJobOperations.operationId, reqDto.operationId)
+      query.operationId
+        ? eq(productionJobOperations.operationId, query.operationId)
         : undefined,
       keyword
         ? or(
@@ -312,10 +313,10 @@ export class OutsourcingOrdersService {
         : undefined,
     );
 
-    const sentQuantityByJobOperation = reqDto.excludeOutsourcingOrderId
+    const sentQuantityByJobOperation = query.excludeOutsourcingOrderId
       ? sentQuantityByOtherOrdersSubquery(
           this.db,
-          reqDto.excludeOutsourcingOrderId,
+          query.excludeOutsourcingOrderId,
         )
       : sentQuantityByJobOperationSubquery(this.db);
 
@@ -376,8 +377,8 @@ export class OutsourcingOrdersService {
           asc(productionJobBomItems.sortOrder),
           asc(productionJobOperations.sortOrder),
         )
-        .limit(reqDto.limit)
-        .offset(reqDto.offset),
+        .limit(query.limit)
+        .offset(getOffset(query)),
       this.db
         .select({ total: count() })
         .from(productionJobOperations)
@@ -407,7 +408,7 @@ export class OutsourcingOrdersService {
       plainToInstance(OutsourceableOperationResDto, outsourceableOperations, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -419,14 +420,14 @@ export class OutsourcingOrdersService {
    * - Dòng do client gửi đủ cột, không resolve lại từ `productionJobOperationId`.
    */
   async createOutsourcingOrder(
-    reqDto: CreateOutsourcingOrderReqDto,
+    body: CreateOutsourcingOrderReq,
     userId: string,
   ): Promise<void> {
-    await this.ensureSupplierExists(reqDto.supplierId);
-    this.ensureReturnDateNotBeforeSendDate(reqDto);
-    this.validateOrderItems(reqDto.items);
+    await this.ensureSupplierExists(body.supplierId);
+    this.ensureReturnDateNotBeforeSendDate(body);
+    this.validateOrderItems(body.items);
 
-    const { items: orderItems, ...orderFields } = reqDto;
+    const { items: orderItems, ...orderFields } = body;
 
     await this.db.transaction(async (tx) => {
       await this.assertWithinPlannedQuantity(tx, orderItems);
@@ -448,13 +449,13 @@ export class OutsourcingOrdersService {
    * từ chối cho tới khi gửi duyệt lại. */
   async updateOutsourcingOrder(
     outsourcingOrderId: string,
-    reqDto: CreateOutsourcingOrderReqDto,
+    body: CreateOutsourcingOrderReq,
   ): Promise<void> {
-    await this.ensureSupplierExists(reqDto.supplierId);
-    this.ensureReturnDateNotBeforeSendDate(reqDto);
-    this.validateOrderItems(reqDto.items);
+    await this.ensureSupplierExists(body.supplierId);
+    this.ensureReturnDateNotBeforeSendDate(body);
+    this.validateOrderItems(body.items);
 
-    const { items: orderItems, ...orderFields } = reqDto;
+    const { items: orderItems, ...orderFields } = body;
 
     await this.db.transaction(async (tx) => {
       const outsourcingOrder = await this.getOutsourcingOrderForUpdate(
@@ -498,7 +499,7 @@ export class OutsourcingOrdersService {
       items: standaloneItems,
       operationId,
       ...orderFields
-    }: CreateStandaloneOutsourcingOrderReqDto,
+    }: CreateStandaloneOutsourcingOrderReq,
     userId: string,
   ): Promise<void> {
     await this.ensureSupplierExists(orderFields.supplierId);
@@ -537,7 +538,7 @@ export class OutsourcingOrdersService {
       items: standaloneItems,
       operationId,
       ...orderFields
-    }: CreateStandaloneOutsourcingOrderReqDto,
+    }: CreateStandaloneOutsourcingOrderReq,
   ): Promise<void> {
     await this.ensureSupplierExists(orderFields.supplierId);
     this.ensureReturnDateNotBeforeSendDate(orderFields);
@@ -650,7 +651,7 @@ export class OutsourcingOrdersService {
 
   async rejectOutsourcingOrder(
     outsourcingOrderId: string,
-    reqDto: RejectOutsourcingOrderReqDto,
+    body: RejectOutsourcingOrderReq,
     userId: string,
   ): Promise<void> {
     await this.db.transaction((tx) =>
@@ -662,7 +663,7 @@ export class OutsourcingOrdersService {
         {
           rejectedBy: userId,
           rejectedAt: new Date(),
-          rejectionReason: reqDto.reason,
+          rejectionReason: body.reason,
         },
       ),
     );
@@ -883,7 +884,7 @@ export class OutsourcingOrdersService {
 
   /** Dòng phiếu thủ công mang mã/tên công đoạn do server ghi từ danh mục, không nhận từ client. */
   private toStandaloneOrderItems(
-    standaloneItems: StandaloneOutsourcingOrderItemReqDto[],
+    standaloneItems: StandaloneOutsourcingOrderItemReq[],
     operation: { id: string; code: string; name: string },
   ) {
     return standaloneItems.map((standaloneItem) => ({
@@ -895,7 +896,7 @@ export class OutsourcingOrdersService {
   }
 
   private async ensureUnitsActive(
-    standaloneItems: StandaloneOutsourcingOrderItemReqDto[],
+    standaloneItems: StandaloneOutsourcingOrderItemReq[],
   ): Promise<void> {
     const unitIds = [
       ...new Set(
@@ -915,7 +916,7 @@ export class OutsourcingOrdersService {
   }
 
   private validateStandaloneItems(
-    standaloneItems: StandaloneOutsourcingOrderItemReqDto[],
+    standaloneItems: StandaloneOutsourcingOrderItemReq[],
   ): void {
     if (!standaloneItems.length) {
       throw new AppException(ErrorCode.E182, HttpStatus.BAD_REQUEST);
@@ -960,7 +961,7 @@ export class OutsourcingOrdersService {
     }
   }
 
-  private validateOrderItems(reqItems: OutsourcingOrderItemReqDto[]): void {
+  private validateOrderItems(reqItems: OutsourcingOrderItemReq[]): void {
     if (!reqItems.length) {
       throw new AppException(ErrorCode.E182, HttpStatus.BAD_REQUEST);
     }

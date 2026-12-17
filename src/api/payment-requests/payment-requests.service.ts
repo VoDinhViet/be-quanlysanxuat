@@ -18,6 +18,7 @@ import {
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { getOffset } from '../../common/schemas/page-options.schema.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -62,18 +63,18 @@ import {
   orderAggregateSubquery,
   orderReceivedQuantitySubquery,
 } from '../purchase-orders/purchase-orders.query.js';
-import { CancelPaymentRequestReqDto } from './dto/cancel-payment-request.req.dto.js';
-import { ExportPaymentRequestsReqDto } from './dto/export-payment-requests.req.dto.js';
-import { GetPaymentRequestLogsReqDto } from './dto/get-payment-request-logs.req.dto.js';
-import { GetPaymentRequestsReqDto } from './dto/get-payment-requests.req.dto.js';
+import type { CancelPaymentRequestReq } from './schemas/cancel-payment-request.req.schema.js';
+import type { ExportPaymentRequestsReq } from './schemas/export-payment-requests.req.schema.js';
+import type { GetPaymentRequestLogsReq } from './schemas/get-payment-request-logs.req.schema.js';
+import type { GetPaymentRequestsReq } from './schemas/get-payment-requests.req.schema.js';
 import { PagePaymentRequestResDto } from './dto/page-payment-request.res.dto.js';
 import { PaymentRequestLogResDto } from './dto/payment-request-log.res.dto.js';
 import { PaymentRequestResDto } from './dto/payment-request.res.dto.js';
-import { RejectPaymentRequestReqDto } from './dto/reject-payment-request.req.dto.js';
-import { UpdatePaymentRequestExtraCostReqDto } from './dto/update-payment-request-extra-cost.req.dto.js';
-import { UpdatePaymentRequestInvoiceReqDto } from './dto/update-payment-request-invoice.req.dto.js';
-import { UpdatePaymentRequestNoteReqDto } from './dto/update-payment-request-note.req.dto.js';
-import { UpdatePaymentRequestUrgencyReqDto } from './dto/update-payment-request-urgency.req.dto.js';
+import type { RejectPaymentRequestReq } from './schemas/reject-payment-request.req.schema.js';
+import type { UpdatePaymentRequestExtraCostReq } from './schemas/update-payment-request-extra-cost.req.schema.js';
+import type { UpdatePaymentRequestInvoiceReq } from './schemas/update-payment-request-invoice.req.schema.js';
+import type { UpdatePaymentRequestNoteReq } from './schemas/update-payment-request-note.req.schema.js';
+import type { UpdatePaymentRequestUrgencyReq } from './schemas/update-payment-request-urgency.req.schema.js';
 import { PAYMENT_REQUEST_EXPORT_COLUMNS } from './payment-requests.export.js';
 
 /** Số ngày tính hạn thanh toán từ `orderDate` của PO — `createIfOrderCompleted` là consumer thật
@@ -142,11 +143,11 @@ export class PaymentRequestsService {
   ) {}
 
   async getPaymentRequests(
-    reqDto: GetPaymentRequestsReqDto,
+    query: GetPaymentRequestsReq,
   ): Promise<OffsetPaginatedDto<PagePaymentRequestResDto>> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const poCodeKeyword = reqDto.poCode
-      ? containsPattern(reqDto.poCode)
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const poCodeKeyword = query.poCode
+      ? containsPattern(query.poCode)
       : undefined;
 
     const where = and(
@@ -160,18 +161,18 @@ export class PaymentRequestsService {
       poCodeKeyword
         ? unaccentILike(purchaseOrders.code, poCodeKeyword)
         : undefined,
-      reqDto.supplierId
-        ? eq(purchaseOrders.supplierId, reqDto.supplierId)
+      query.supplierId
+        ? eq(purchaseOrders.supplierId, query.supplierId)
         : undefined,
-      reqDto.status ? eq(paymentRequests.status, reqDto.status) : undefined,
-      reqDto.isUrgent !== undefined
-        ? eq(paymentRequests.isUrgent, reqDto.isUrgent)
+      query.status ? eq(paymentRequests.status, query.status) : undefined,
+      query.isUrgent !== undefined
+        ? eq(paymentRequests.isUrgent, query.isUrgent)
         : undefined,
-      reqDto.startDate
-        ? gte(paymentRequests.createdAt, startOfVnDay(reqDto.startDate))
+      query.startDate
+        ? gte(paymentRequests.createdAt, startOfVnDay(query.startDate))
         : undefined,
-      reqDto.endDate
-        ? lt(paymentRequests.createdAt, exclusiveEndOfDay(reqDto.endDate))
+      query.endDate
+        ? lt(paymentRequests.createdAt, exclusiveEndOfDay(query.endDate))
         : undefined,
     );
 
@@ -206,8 +207,8 @@ export class PaymentRequestsService {
         )
         .innerJoin(suppliers, eq(suppliers.id, purchaseOrders.supplierId))
         .where(where)
-        .limit(reqDto.limit)
-        .offset(reqDto.offset)
+        .limit(query.limit)
+        .offset(getOffset(query))
         .orderBy(desc(paymentRequests.createdAt)),
       // Không join `suppliers`: `where` chỉ tham chiếu `purchaseOrders`.
       this.db
@@ -224,7 +225,7 @@ export class PaymentRequestsService {
       plainToInstance(PagePaymentRequestResDto, pagePaymentRequests, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 
@@ -232,11 +233,11 @@ export class PaymentRequestsService {
    * `getPaymentRequests` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route
    * đó đổi. */
   async exportPaymentRequests(
-    reqDto: ExportPaymentRequestsReqDto,
+    query: ExportPaymentRequestsReq,
   ): Promise<StreamableFile> {
-    const keyword = reqDto.q ? containsPattern(reqDto.q) : undefined;
-    const poCodeKeyword = reqDto.poCode
-      ? containsPattern(reqDto.poCode)
+    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const poCodeKeyword = query.poCode
+      ? containsPattern(query.poCode)
       : undefined;
 
     const where = and(
@@ -250,18 +251,18 @@ export class PaymentRequestsService {
       poCodeKeyword
         ? unaccentILike(purchaseOrders.code, poCodeKeyword)
         : undefined,
-      reqDto.supplierId
-        ? eq(purchaseOrders.supplierId, reqDto.supplierId)
+      query.supplierId
+        ? eq(purchaseOrders.supplierId, query.supplierId)
         : undefined,
-      reqDto.status ? eq(paymentRequests.status, reqDto.status) : undefined,
-      reqDto.isUrgent !== undefined
-        ? eq(paymentRequests.isUrgent, reqDto.isUrgent)
+      query.status ? eq(paymentRequests.status, query.status) : undefined,
+      query.isUrgent !== undefined
+        ? eq(paymentRequests.isUrgent, query.isUrgent)
         : undefined,
-      reqDto.startDate
-        ? gte(paymentRequests.createdAt, startOfVnDay(reqDto.startDate))
+      query.startDate
+        ? gte(paymentRequests.createdAt, startOfVnDay(query.startDate))
         : undefined,
-      reqDto.endDate
-        ? lt(paymentRequests.createdAt, exclusiveEndOfDay(reqDto.endDate))
+      query.endDate
+        ? lt(paymentRequests.createdAt, exclusiveEndOfDay(query.endDate))
         : undefined,
     );
 
@@ -442,7 +443,7 @@ export class PaymentRequestsService {
 
   async cancelPaymentRequest(
     paymentRequestId: string,
-    reqDto: CancelPaymentRequestReqDto,
+    body: CancelPaymentRequestReq,
     userId: string,
   ): Promise<void> {
     await this.ensurePaymentRequestStatus(
@@ -451,7 +452,7 @@ export class PaymentRequestsService {
     );
 
     await this.db.transaction((tx) =>
-      this.markCancelled(tx, paymentRequestId, userId, reqDto.reason),
+      this.markCancelled(tx, paymentRequestId, userId, body.reason),
     );
   }
 
@@ -490,7 +491,7 @@ export class PaymentRequestsService {
    * rồi đề nghị lại. Khác `cancel` — huỷ là kết thúc hẳn. */
   async rejectPaymentRequest(
     paymentRequestId: string,
-    reqDto: RejectPaymentRequestReqDto,
+    body: RejectPaymentRequestReq,
     userId: string,
   ): Promise<void> {
     await this.ensurePaymentRequestStatus(paymentRequestId, [
@@ -506,7 +507,7 @@ export class PaymentRequestsService {
           status: PaymentRequestStatus.REJECTED,
           rejectedBy: userId,
           rejectedAt: new Date(),
-          rejectionReason: reqDto.reason,
+          rejectionReason: body.reason,
         },
       );
 
@@ -514,7 +515,7 @@ export class PaymentRequestsService {
         paymentRequestId,
         action: PaymentRequestLogAction.REJECTED,
         content: truncateLogContent(
-          `Từ chối thanh toán — lý do: ${reqDto.reason}`,
+          `Từ chối thanh toán — lý do: ${body.reason}`,
         ),
         performedBy: userId,
       });
@@ -525,11 +526,11 @@ export class PaymentRequestsService {
    * đang xử lý (`DRAFT`/`REJECTED`) để kế toán duyệt trên số cố định. */
   async updatePaymentRequestExtraCost(
     paymentRequestId: string,
-    reqDto: UpdatePaymentRequestExtraCostReqDto,
+    body: UpdatePaymentRequestExtraCostReq,
     userId: string,
   ): Promise<void> {
-    const nextExtraCost = reqDto.extraCost ?? 0;
-    const nextExtraCostNote = reqDto.extraCostNote?.trim() || null;
+    const nextExtraCost = body.extraCost ?? 0;
+    const nextExtraCostNote = body.extraCostNote?.trim() || null;
 
     await this.db.transaction(async (tx) => {
       // Khóa dòng YCTT để số tiền tạm ứng đọc ở dưới không bị `applyAdvancePayment` đổi xen giữa
@@ -594,7 +595,7 @@ export class PaymentRequestsService {
    * thường về sau khi đã chi). Chuỗi rỗng coi như xoá. */
   async updatePaymentRequestInvoice(
     paymentRequestId: string,
-    reqDto: UpdatePaymentRequestInvoiceReqDto,
+    body: UpdatePaymentRequestInvoiceReq,
   ): Promise<void> {
     await this.ensurePaymentRequestStatus(
       paymentRequestId,
@@ -603,7 +604,7 @@ export class PaymentRequestsService {
 
     await this.db
       .update(paymentRequests)
-      .set({ supplierInvoiceNo: reqDto.supplierInvoiceNo?.trim() || null })
+      .set({ supplierInvoiceNo: body.supplierInvoiceNo?.trim() || null })
       .where(eq(paymentRequests.id, paymentRequestId));
   }
 
@@ -611,7 +612,7 @@ export class PaymentRequestsService {
    * của PO. Sửa được ở mọi trạng thái trừ `CANCELLED`; chuỗi rỗng coi như xoá. */
   async updatePaymentRequestNote(
     paymentRequestId: string,
-    reqDto: UpdatePaymentRequestNoteReqDto,
+    body: UpdatePaymentRequestNoteReq,
   ): Promise<void> {
     await this.ensurePaymentRequestStatus(
       paymentRequestId,
@@ -620,7 +621,7 @@ export class PaymentRequestsService {
 
     await this.db
       .update(paymentRequests)
-      .set({ note: reqDto.note?.trim() || null })
+      .set({ note: body.note?.trim() || null })
       .where(eq(paymentRequests.id, paymentRequestId));
   }
 
@@ -675,7 +676,7 @@ export class PaymentRequestsService {
    * `REJECTED`) vì sau đó mức độ ưu tiên không còn ý nghĩa. */
   async updatePaymentRequestUrgency(
     paymentRequestId: string,
-    reqDto: UpdatePaymentRequestUrgencyReqDto,
+    body: UpdatePaymentRequestUrgencyReq,
   ): Promise<void> {
     await this.ensurePaymentRequestStatus(
       paymentRequestId,
@@ -684,13 +685,13 @@ export class PaymentRequestsService {
 
     await this.db
       .update(paymentRequests)
-      .set({ isUrgent: reqDto.isUrgent })
+      .set({ isUrgent: body.isUrgent })
       .where(eq(paymentRequests.id, paymentRequestId));
   }
 
   async getPaymentRequestLogs(
     paymentRequestId: string,
-    reqDto: GetPaymentRequestLogsReqDto,
+    query: GetPaymentRequestLogsReq,
   ): Promise<OffsetPaginatedDto<PaymentRequestLogResDto>> {
     await this.ensurePaymentRequestExists(paymentRequestId);
 
@@ -699,8 +700,8 @@ export class PaymentRequestsService {
         where: { paymentRequestId },
         with: { performerBy: true },
         orderBy: { createdAt: 'desc' },
-        limit: reqDto.limit,
-        offset: reqDto.offset,
+        limit: query.limit,
+        offset: getOffset(query),
       }),
       this.db
         .select({ total: count() })
@@ -712,7 +713,7 @@ export class PaymentRequestsService {
       plainToInstance(PaymentRequestLogResDto, requestLogs, {
         excludeExtraneousValues: true,
       }),
-      new OffsetPaginationDto(total, reqDto),
+      new OffsetPaginationDto(total, query),
     );
   }
 

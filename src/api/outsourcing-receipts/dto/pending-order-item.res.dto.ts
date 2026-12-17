@@ -17,7 +17,7 @@ import { SupplierRefResDto } from '../../suppliers/dto/supplier-ref.res.dto.js';
 import { UnitRefResDto } from '../../units/dto/unit-ref.res.dto.js';
 
 /** Dòng popup "chọn hàng cần nhận". `id` là giá trị client gửi lại làm
- * `OutsourcingReceiptItemReqDto.outsourcingOrderItemId`; `weight`/`area` chỉ là mặc định gợi ý từ
+ * `outsourcingReceiptItemReqSchema.outsourcingOrderItemId`; `weight`/`area` chỉ là mặc định gợi ý từ
  * dòng OS-OUT gốc, client có thể sửa. */
 @Exclude()
 export class PendingOrderItemResDto {
