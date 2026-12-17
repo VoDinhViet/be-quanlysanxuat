@@ -1,22 +1,14 @@
-import { Expose } from 'class-transformer';
-
 export class OffsetPaginationDto {
-  @Expose()
   readonly limit: number;
 
-  @Expose()
   readonly currentPage: number;
 
-  @Expose()
   readonly nextPage?: number;
 
-  @Expose()
   readonly previousPage?: number;
 
-  @Expose()
   readonly totalRecords: number;
 
-  @Expose()
   readonly totalPages: number;
 
   constructor(
