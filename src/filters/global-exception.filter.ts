@@ -18,7 +18,7 @@ import postgres from 'postgres';
 import { ErrorDetailDto } from '../common/dto/error-detail.dto.js';
 import { ErrorDto } from '../common/dto/error.dto.js';
 import { extractPostgresError } from '../common/utils/postgres-error.js';
-import { AllConfigType } from '../config/config.type.js';
+import type { Env } from '../config/env.schema.js';
 import { ErrorCode } from '../constants/error-code.constant.js';
 import { AppException } from '../exceptions/app.exception.js';
 import { Environment } from '../constants/app.constant.js';
@@ -29,9 +29,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   // Chỉ bật ngoài production; đọc một lần vì môi trường không đổi khi đang chạy.
   private readonly debug: boolean;
 
-  constructor(configService: ConfigService<AllConfigType>) {
+  constructor(configService: ConfigService<Env, true>) {
     this.debug =
-      configService.getOrThrow('app.nodeEnv', { infer: true }) !==
+      configService.getOrThrow('NODE_ENV', { infer: true }) !==
       Environment.PRODUCTION;
   }
 

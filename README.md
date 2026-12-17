@@ -118,8 +118,8 @@ là cổng 80/443 duy nhất: cấp và gia hạn chứng chỉ Let's Encrypt t�
 Tên miền nằm trong `/opt/qlsx-proxy/.env` (`WEB_DOMAIN`, `API_DOMAIN`), không ghi cứng trong repo. Caddy không
 nằm trong pipeline CI vì hiếm khi đổi; cập nhật bằng cách copy `deploy/proxy/*` lên VPS rồi `docker compose up -d`.
 
-- Biến `BACKEND_DOMAIN` (URL công khai của BE, dùng để dựng link file), `FRONTEND_DOMAIN` và `APP_CORS_ORIGIN` (chỉ
-  cho phép origin của FE, nhiều origin thì ngăn cách bằng dấu phẩy) đặt trong `.env.production`.
+- Biến `APP_CORS_ORIGIN` (chỉ cho phép origin của FE, nhiều origin thì ngăn cách bằng dấu phẩy) đặt trong
+  `.env.production`. `BACKEND_DOMAIN` và `FRONTEND_DOMAIN` không còn được app đọc.
 - Hai tên miền đang đi qua Cloudflare (proxy bật). Chế độ **SSL/TLS phải là `Full (strict)`**. Ở chế độ `Flexible`,
   Cloudflare nối tới VPS bằng HTTP rồi Caddy chuyển sang HTTPS, gây vòng lặp chuyển hướng 308.
 - Workflow kiểm tra `/health` ngay trong VPS (`127.0.0.1:8003`) và, nếu biến repo `API_DOMAIN` được đặt, cả địa chỉ

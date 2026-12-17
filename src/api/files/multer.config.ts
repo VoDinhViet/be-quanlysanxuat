@@ -4,8 +4,7 @@ import { uploadToDisk } from '@nestjs/storage';
 import type { Request } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 
-import uploadConfig from '../../config/upload.config.js';
-import type { UploadConfig } from '../../config/upload-config.type.js';
+import { envSchema } from '../../config/env.schema.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { FileKind } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -24,11 +23,11 @@ import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
  * - Trần dung lượng ở đây chỉ là trần thô (Multer trả `PayloadTooLargeException`, filter map thành
  *   `ErrorCode.E017`); cap thật theo kind kiểm ở `FilesService.upload`.
  */
-// `uploadConfig` is `registerAs`'s underlying factory, which runs synchronously — calling it
-// directly (bypassing DI) is safe here since Multer options are built once at module-load time,
-// before any request/injector context exists. Cast past `ConfigFactoryReturnValue`'s `T | Promise<T>`
-// since this factory never actually returns a promise.
-const { maxImageSize, maxDocumentSize } = uploadConfig() as UploadConfig;
+// Multer dựng option một lần lúc nạp module, trước khi có injector nên không dùng `ConfigService`;
+// đọc thẳng `process.env` qua cùng schema để giữ một nguồn mặc định.
+const { UPLOAD_MAX_IMAGE_SIZE, UPLOAD_MAX_DOCUMENT_SIZE } = envSchema
+  .pick({ UPLOAD_MAX_IMAGE_SIZE: true, UPLOAD_MAX_DOCUMENT_SIZE: true })
+  .parse(process.env);
 
 const acceptedFileTypes = FILE_TYPES_BY_KIND[FileKind.EVIDENCE];
 
@@ -67,7 +66,7 @@ export const multerOptions: MulterOptions = {
   // Multer giải mã tên file theo `latin1` mặc định, làm tên tiếng Việt vỡ dấu.
   defParamCharset: 'utf8',
   limits: {
-    fileSize: Math.max(maxImageSize, maxDocumentSize),
+    fileSize: Math.max(UPLOAD_MAX_IMAGE_SIZE, UPLOAD_MAX_DOCUMENT_SIZE),
     files: 1,
   },
 };

@@ -10,7 +10,7 @@ import { resolve, sep } from 'path';
 import { groupBy } from '../../common/utils/array.js';
 import { vnZone } from '../../common/utils/time.js';
 import { formatDecimal } from '../../common/utils/decimal.js';
-import { AllConfigType } from '../../config/config.type.js';
+import type { Env } from '../../config/env.schema.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database } from '../../database/database.type.js';
 import {
@@ -194,7 +194,7 @@ export class ProductionJobPdfService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly pdfRendererService: PdfRendererService,
-    private readonly configService: ConfigService<AllConfigType>,
+    private readonly configService: ConfigService<Env, true>,
   ) {}
 
   /**
@@ -360,7 +360,7 @@ export class ProductionJobPdfService {
     if (!storageKey || !mimetype) return '';
 
     const uploadDir = resolve(
-      this.configService.getOrThrow('upload.dir', { infer: true }),
+      this.configService.getOrThrow('UPLOAD_DIR', { infer: true }),
     );
     const imagePath = resolve(uploadDir, storageKey);
     if (!imagePath.startsWith(uploadDir + sep)) return '';

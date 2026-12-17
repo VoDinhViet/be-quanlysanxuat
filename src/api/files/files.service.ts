@@ -9,7 +9,7 @@ import { StorageDisk, type StoredUpload } from '@nestjs/storage';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
-import { AllConfigType } from '../../config/config.type.js';
+import type { Env } from '../../config/env.schema.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import { SUPER_PERMISSION } from '../../constants/permission.constant.js';
 import type { Database } from '../../database/database.type.js';
@@ -40,7 +40,7 @@ export class FilesService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly disk: StorageDisk,
-    private readonly configService: ConfigService<AllConfigType>,
+    private readonly configService: ConfigService<Env, true>,
     private readonly permissionsService: PermissionsService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
@@ -92,8 +92,8 @@ export class FilesService {
       // Ảnh cap theo `maxImageSize` kể cả khi là bằng chứng, file còn lại theo `maxDocumentSize`.
       const maxSize = this.configService.getOrThrow(
         hasThumbnail(file.contentType)
-          ? 'upload.maxImageSize'
-          : 'upload.maxDocumentSize',
+          ? 'UPLOAD_MAX_IMAGE_SIZE'
+          : 'UPLOAD_MAX_DOCUMENT_SIZE',
         { infer: true },
       );
 
@@ -124,7 +124,7 @@ export class FilesService {
           checksum,
           type: options.type,
           kind,
-          storageDriver: this.configService.getOrThrow('upload.driver', {
+          storageDriver: this.configService.getOrThrow('UPLOAD_DRIVER', {
             infer: true,
           }),
           uploadedBy: options.uploadedBy,
@@ -229,7 +229,7 @@ export class FilesService {
     fileIds: string[],
     actorUserId: string,
   ): Promise<HoldDraftFilesResDto> {
-    const draftTtl = this.configService.getOrThrow('upload.draftTtl', {
+    const draftTtl = this.configService.getOrThrow('UPLOAD_DRAFT_TTL', {
       infer: true,
     });
     const expiresAt = new Date(Date.now() + draftTtl * 1000);

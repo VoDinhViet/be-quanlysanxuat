@@ -1,21 +1,18 @@
 import { Global, Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { BullModule } from '@nestjs/bullmq';
 import KeyvRedis from '@keyv/redis';
-import { AllConfigType } from '../config/config.type.js';
-import redisConfig from './redis.config.js';
+import type { Env } from '../config/env.schema.js';
 
 @Global()
 @Module({
   imports: [
-    ConfigModule.forFeature(redisConfig),
-
     CacheModule.registerAsync({
       isGlobal: true,
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<AllConfigType>) => {
-        const redisUrl = configService.getOrThrow('redis.url', { infer: true });
+      useFactory: (configService: ConfigService<Env, true>) => {
+        const redisUrl = configService.getOrThrow('REDIS_URL', { infer: true });
         return {
           stores: [new KeyvRedis(redisUrl)],
           ttl: 60 * 60 * 24 * 7, // 1 week
@@ -26,8 +23,8 @@ import redisConfig from './redis.config.js';
 
     BullModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<AllConfigType>) => {
-        const redisUrl = configService.getOrThrow('redis.url', { infer: true });
+      useFactory: (configService: ConfigService<Env, true>) => {
+        const redisUrl = configService.getOrThrow('REDIS_URL', { infer: true });
         return {
           connection: {
             url: redisUrl,

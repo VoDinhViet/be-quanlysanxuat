@@ -12,7 +12,6 @@ import {
   ApiOperation,
   ApiProduces,
   ApiResponse,
-  ApiSecurity,
 } from '@nestjs/swagger';
 import { STATUS_CODES } from 'http';
 import { ErrorDto } from '../common/dto/error.dto.js';
@@ -20,7 +19,7 @@ import { ApiPaginatedResponse } from './swagger.decorators.js';
 import { Public } from './public.decorator.js';
 
 type ApiResponseType = number;
-type ApiAuthType = 'basic' | 'api-key' | 'jwt';
+type ApiAuthType = 'basic' | 'jwt';
 type PaginationType = 'offset' | 'cursor';
 
 interface IApiOptions<T extends Type<any>> {
@@ -125,8 +124,6 @@ export const ApiAuth = (options: IApiAuthOptions = {}): MethodDecorator => {
     switch (auth) {
       case 'basic':
         return ApiBasicAuth();
-      case 'api-key':
-        return ApiSecurity('Api-Key');
       case 'jwt':
         return ApiBearerAuth();
     }

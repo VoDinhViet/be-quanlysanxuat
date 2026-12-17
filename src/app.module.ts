@@ -6,7 +6,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { LocalDisk, StorageModule } from '@nestjs/storage';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { AllConfigType } from './config/config.type.js';
+import type { Env } from './config/env.schema.js';
 import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
 import { getEnvFilePaths } from './config/env-files.js';
 import { BomSuppliesModule } from './api/bom-supplies/bom-supplies.module.js';
@@ -16,13 +16,7 @@ import { PermissionsGuard } from './api/auth/guards/permissions.guard.js';
 import { RolesModule } from './api/roles/roles.module.js';
 import { SupplierGroupsModule } from './api/supplier-groups/supplier-groups.module.js';
 import { SuppliersModule } from './api/suppliers/suppliers.module.js';
-import appConfig from './config/app.config.js';
-import mcpConfig from './config/mcp.config.js';
-import uploadConfig from './config/upload.config.js';
-import { McpModule } from './api/mcp/mcp.module.js';
-import authConfig from './api/auth/config/auth.config.js';
-import databaseConfig from './database/config/database.config.js';
-import redisConfig from './redis/redis.config.js';
+import { envSchema } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { AuthModule } from './api/auth/auth.module.js';
@@ -72,14 +66,7 @@ import { UsersModule } from './api/users/users.module.js';
   imports: [
     ConfigModule.forRoot({
       envFilePath: getEnvFilePaths(),
-      load: [
-        appConfig,
-        authConfig,
-        databaseConfig,
-        redisConfig,
-        uploadConfig,
-        mcpConfig,
-      ],
+      validationSchema: envSchema,
       isGlobal: true,
     }),
 
@@ -92,11 +79,11 @@ import { UsersModule } from './api/users/users.module.js';
     // ra qua `serveFile`. `LocalDisk` tạo thư mục gốc khi khởi động.
     StorageModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<AllConfigType>) => ({
+      useFactory: (configService: ConfigService<Env, true>) => ({
         default: 'files',
         disks: {
           files: new LocalDisk({
-            root: configService.getOrThrow('upload.dir', { infer: true }),
+            root: configService.getOrThrow('UPLOAD_DIR', { infer: true }),
           }),
         },
       }),
@@ -148,7 +135,6 @@ import { UsersModule } from './api/users/users.module.js';
     PaymentRequestsModule,
     ReportsModule,
     TracesModule,
-    McpModule,
     FileContentModule,
   ],
 

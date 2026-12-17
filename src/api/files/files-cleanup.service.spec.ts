@@ -51,7 +51,7 @@ describe('FilesCleanupService', () => {
   it('reads the orphan ttl from the upload config', async () => {
     await service.sweepOrphans();
 
-    expect(getOrThrow).toHaveBeenCalledWith('upload.orphanTtl', {
+    expect(getOrThrow).toHaveBeenCalledWith('UPLOAD_ORPHAN_TTL', {
       infer: true,
     });
   });

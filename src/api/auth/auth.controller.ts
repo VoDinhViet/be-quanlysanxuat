@@ -10,9 +10,6 @@ import { LoginResDto } from './dto/login.res.dto.js';
 import { RefreshTokenReqDto } from './dto/refresh-token.req.dto.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
-const LOGIN_ATTEMPT_LIMIT = 10;
-const LOGIN_ATTEMPT_WINDOW_MS = 5 * 60_000;
-
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
@@ -20,15 +17,13 @@ export class AuthController {
 
   /**
    * Giới hạn theo tài khoản đang bị thử, không theo IP: FE gọi từ server SSR nên BE thấy mọi người
-   * dùng cùng một IP. `ThrottlerModule` toàn cục được đăng ký ở `McpModule`.
+   * dùng cùng một IP. Hạn mức (số lần, cửa sổ) đặt ở `ThrottlerModule` trong `AuthModule`.
    * `refresh` không giới hạn vì refresh token là chuỗi ngẫu nhiên, dùng một lần, không đoán được.
    */
   @Post('login')
   @UseGuards(ThrottlerGuard)
   @Throttle({
     default: {
-      limit: LOGIN_ATTEMPT_LIMIT,
-      ttl: LOGIN_ATTEMPT_WINDOW_MS,
       getTracker: (req: { body?: { identifier?: unknown }; ip?: string }) => {
         const identifier = req.body?.identifier;
         const account =

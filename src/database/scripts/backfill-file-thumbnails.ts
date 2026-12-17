@@ -6,7 +6,7 @@ import {
   writeThumbnail,
 } from '../../api/files/file-thumbnail.js';
 import { loadEnvFiles } from '../../config/env-files.js';
-import uploadConfig from '../../config/upload.config.js';
+import { envSchema } from '../../config/env.schema.js';
 
 /**
  * Tạo ảnh thu nhỏ cho ảnh tải lên trước khi có ảnh thu nhỏ. Chỉ thêm file mới và điền
@@ -22,8 +22,10 @@ async function main(): Promise<void> {
   if (!DATABASE_URL) throw new Error('Thiếu DATABASE_URL');
 
   const sql = postgres(DATABASE_URL);
-  const { dir } = await uploadConfig();
-  const disk = new LocalDisk({ root: dir });
+  const { UPLOAD_DIR } = envSchema
+    .pick({ UPLOAD_DIR: true })
+    .parse(process.env);
+  const disk = new LocalDisk({ root: UPLOAD_DIR });
 
   try {
     const rows = await sql<

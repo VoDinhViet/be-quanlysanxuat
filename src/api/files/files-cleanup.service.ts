@@ -5,7 +5,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { StorageDisk } from '@nestjs/storage';
 import { and, eq, isNull, lt, or } from 'drizzle-orm';
 
-import { AllConfigType } from '../../config/config.type.js';
+import type { Env } from '../../config/env.schema.js';
 import type { Database } from '../../database/database.type.js';
 import { files } from '../../database/schemas/index.js';
 
@@ -32,12 +32,12 @@ export class FilesCleanupService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly disk: StorageDisk,
-    private readonly configService: ConfigService<AllConfigType>,
+    private readonly configService: ConfigService<Env, true>,
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR)
   async sweepOrphans(): Promise<void> {
-    const orphanTtl = this.configService.getOrThrow('upload.orphanTtl', {
+    const orphanTtl = this.configService.getOrThrow('UPLOAD_ORPHAN_TTL', {
       infer: true,
     });
     const now = new Date();

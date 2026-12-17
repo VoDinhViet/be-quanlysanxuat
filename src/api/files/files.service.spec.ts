@@ -129,10 +129,10 @@ describe('FilesService', () => {
     };
 
     const configValues: Record<string, unknown> = {
-      'upload.maxImageSize': MAX_IMAGE_SIZE,
-      'upload.maxDocumentSize': MAX_DOCUMENT_SIZE,
-      'upload.driver': 'local',
-      'upload.draftTtl': DRAFT_TTL_SECONDS,
+      UPLOAD_MAX_IMAGE_SIZE: MAX_IMAGE_SIZE,
+      UPLOAD_MAX_DOCUMENT_SIZE: MAX_DOCUMENT_SIZE,
+      UPLOAD_DRIVER: 'local',
+      UPLOAD_DRAFT_TTL: DRAFT_TTL_SECONDS,
     };
 
     const moduleRef = await Test.createTestingModule({

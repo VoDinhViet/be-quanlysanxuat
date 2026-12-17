@@ -17,7 +17,7 @@ import { FILE_CONTENT_ROUTES } from './api/files/file-content.controller.js';
 import { UPLOAD_TICKET_HEADER } from './api/files/upload-ticket.guard.js';
 import { AppModule } from './app.module.js';
 import { Environment } from './constants/app.constant.js';
-import { AllConfigType } from './config/config.type.js';
+import type { Env } from './config/env.schema.js';
 import { setupSwagger } from './utils/swagger.js';
 
 async function bootstrap(): Promise<void> {
@@ -36,9 +36,9 @@ async function bootstrap(): Promise<void> {
   );
   app.use(compression());
 
-  const configService = app.get(ConfigService<AllConfigType>);
+  const configService = app.get(ConfigService<Env, true>);
   app.enableCors({
-    origin: configService.getOrThrow('app.corsOrigin', { infer: true }),
+    origin: configService.getOrThrow('APP_CORS_ORIGIN', { infer: true }),
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     allowedHeaders: [
       'Content-Type',
@@ -73,13 +73,13 @@ async function bootstrap(): Promise<void> {
   );
 
   if (
-    configService.getOrThrow('app.nodeEnv', { infer: true }) !==
+    configService.getOrThrow('NODE_ENV', { infer: true }) !==
     Environment.PRODUCTION
   ) {
     setupSwagger(app);
   }
 
-  const port = configService.getOrThrow('app.port', { infer: true });
+  const port = configService.getOrThrow('PORT', { infer: true });
   await app.listen(port);
   // Caddy giữ kết nối upstream rảnh tới 2 phút (mặc định `keepalive_idle_conns_timeout`), còn Node
   // đóng sau 5 giây: request đầu tiên trên kết nối vừa bị đóng ra 502. `headersTimeout` phải lớn hơn.
