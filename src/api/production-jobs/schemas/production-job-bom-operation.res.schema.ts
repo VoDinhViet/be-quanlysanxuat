@@ -21,6 +21,8 @@ export const productionJobBomOperationResSchema = z.object({
   nextOperationName: z.string().nullable(),
   isReady: z.boolean(),
   plannedQuantity: z.coerce.number(),
+  // Mức đầu vào theo luật ngưỡng NG; null ở Job cũ.
+  inputQuantity: z.coerce.number().nullable(),
   completedQuantity: z.coerce.number(),
   rejectedQuantity: z.coerce.number(),
   completedDate: z.coerce.date().nullable(),

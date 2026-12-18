@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eec9e4f0-e398-4ff9-abeb-35975b986940",
+  "prevIds": [
+    "1663001b-f4ea-4f9f-adda-e97bc3bba30a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "uses_ng_threshold"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.uses_ng_threshold",
+        "n|col|public.production_jobs.uses_ng_threshold",
+        "e|col|public.production_jobs.uses_ng_threshold"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "uses_ng_threshold",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -90,6 +90,7 @@ const storedDetail = {
   approvedAt: null,
   signedFile: null,
   allowedNgPercent: null,
+  jobs: [],
   allowedNgQuantity: null,
   items: [],
 };

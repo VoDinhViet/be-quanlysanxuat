@@ -783,6 +783,11 @@ export enum ErrorCode {
   // Xác nhận kế hoạch Job khi bản chụp có sản phẩm chưa có công đoạn hoặc dòng BOM chưa gán công
   // đoạn; `details` nêu các mã.
   E375 = 'production_job.error.product_without_operations',
+  // Job theo luật ngưỡng NG: báo cáo làm OK + NG của công đoạn vượt mức đầu vào (SL đạt của bước
+  // đứng trước, hoặc SL kế hoạch cộng NG% với công đoạn đầu).
+  E376 = 'production_execution.error.report_exceeds_input',
+  // Job theo luật ngưỡng NG: đóng tay khi SL đạt chưa chạm mức yêu cầu (đủ SL trừ NG cho phép).
+  E377 = 'production_execution.error.manual_close_not_allowed',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

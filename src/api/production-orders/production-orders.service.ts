@@ -216,6 +216,7 @@ export class ProductionOrdersService {
       with: {
         order: { with: { partner: true } },
         ncr: { columns: { code: true } },
+        jobs: { columns: { usesNgThreshold: true } },
         items: {
           with: {
             item: {
@@ -236,6 +237,10 @@ export class ProductionOrdersService {
 
     return productionOrderDetailResSchema.parse({
       ...productionOrder,
+      // LSX chưa duyệt sẽ sinh Job theo luật ngưỡng NG; LSX phụ của NCR sinh Job làm lại, luật cũ.
+      usesNgThreshold:
+        productionOrder.sourceType !== ProductionOrderSourceType.NCR &&
+        productionOrder.jobs.every((job) => job.usesNgThreshold),
       ncrCode: productionOrder.ncr?.code ?? null,
       productionOrderNote: productionOrder.note,
       items: productionOrder.items.map((item) => ({

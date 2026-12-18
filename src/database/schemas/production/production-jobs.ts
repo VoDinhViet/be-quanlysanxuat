@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   numeric,
@@ -81,6 +82,9 @@ export const productionJobs = pgTable(
     })
       .notNull()
       .default(0),
+    // Job tạo từ khi có luật ngưỡng NG: công đoạn xong theo mức đầu vào, không đóng tay. Job cũ và
+    // Job làm lại của NCR giữ luật cũ (xong khi SL đạt đủ kế hoạch).
+    usesNgThreshold: boolean('uses_ng_threshold').notNull().default(false),
     status: productionJobStatusEnum('status')
       .notNull()
       .default(ProductionJobStatus.PENDING),

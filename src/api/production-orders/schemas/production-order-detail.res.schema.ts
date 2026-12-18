@@ -19,6 +19,8 @@ export const productionOrderDetailResSchema = z.object({
   order: orderSummaryResSchema,
   signedFile: fileResSchema.nullable(),
   productionOrderNote: z.string().nullable(),
+  // Job của LSX theo luật ngưỡng NG: mức NG cho phép lấy từ NG chấp nhận, không đặt tay ở LSX.
+  usesNgThreshold: z.boolean(),
   allowedNgPercent: z.coerce.number().nullable(),
   allowedNgQuantity: z.coerce.number().nullable(),
   items: z.array(productionOrderItemResSchema),

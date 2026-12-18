@@ -20,6 +20,7 @@ import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
 import {
   closeJobIfFinalAssemblyDone,
   countPendingOperations,
+  getOperationInputQuantities,
 } from '../production-jobs/production-jobs.query.js';
 import type { CloseJobOperationReq } from './schemas/close-job-operation.req.schema.js';
 
@@ -27,6 +28,9 @@ import type { CloseJobOperationReq } from './schemas/close-job-operation.req.sch
  * Đóng / mở lại công đoạn bằng tay khi SL đạt không bao giờ đủ kế hoạch (hụt do NG, hết vật tư…).
  *
  * Rules:
+ * - Job theo luật ngưỡng NG (`usesNgThreshold`) không tự hoàn thành và không cần lý do: chỉ đóng
+ *   được khi SL đạt chạm mức yêu cầu (`min(plannedQuantity, đầu vào)`, tức đủ SL trừ NG cho
+ *   phép), chưa chạm thì `E377`.
  * - Đóng tay chỉ ghi `completedDate` + `manual_closed_*`; mọi cổng khác (E210, JOB → Chờ QC, OQC)
  *   đã đọc `completedDate` nên tự đúng.
  * - Công đoạn đã đóng tay không nhận báo cáo (`E364`); phải mở lại trước.
@@ -57,11 +61,25 @@ export class ProductionExecutionCloseService {
         throw new AppException(ErrorCode.E365, HttpStatus.CONFLICT);
       }
 
+      const { usesNgThreshold } = operation.productionJob;
+
+      if (usesNgThreshold) {
+        await this.assertThresholdReached(tx, operation, lockedOperation);
+      } else if (!body.reason) {
+        throw new AppException(
+          ErrorCode.V000,
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          'Cần nhập lý do đóng công đoạn.',
+        );
+      }
+
       const isFinalAssembly =
         operation.bomItem.itemType === ProductionJobBomItemType.FG;
 
+      // Job theo ngưỡng NG: SL đạt > 0 đã chứng tỏ công đoạn đứng trước xong, không cần cổng cả Job.
       if (
         isFinalAssembly &&
+        !usesNgThreshold &&
         (await countPendingOperations(tx, operation.productionJobId, false)) > 0
       ) {
         throw new AppException(ErrorCode.E210, HttpStatus.BAD_REQUEST);
@@ -73,7 +91,7 @@ export class ProductionExecutionCloseService {
           completedDate: vnToday(),
           manualClosedAt: new Date(),
           manualClosedBy: payload.userId,
-          manualCloseReason: body.reason,
+          manualCloseReason: body.reason ?? null,
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 
@@ -86,7 +104,7 @@ export class ProductionExecutionCloseService {
         tx,
         operation.productionJobId,
         ProductionJobLogAction.OPERATION_CLOSED,
-        `Đóng tay công đoạn "${operation.name}": kế hoạch ${plannedQuantity}, đạt ${lockedOperation.completedQuantity}, NG ${lockedOperation.rejectedQuantity}, thiếu ${shortfall}. Lý do: ${body.reason}`,
+        `Đóng tay công đoạn "${operation.name}": kế hoạch ${plannedQuantity}, đạt ${lockedOperation.completedQuantity}, NG ${lockedOperation.rejectedQuantity}, thiếu ${shortfall}.${body.reason ? ` Lý do: ${body.reason}` : ''}`,
         payload.userId,
       );
 
@@ -125,9 +143,13 @@ export class ProductionExecutionCloseService {
       );
 
       const plannedQuantity = operation.bomItem.plannedQuantity;
-      const isFullyReported =
-        roundDecimal(lockedOperation.completedQuantity) >=
-        roundDecimal(plannedQuantity);
+      const isFullyReported = operation.productionJob.usesNgThreshold
+        ? roundDecimal(
+            lockedOperation.completedQuantity +
+              lockedOperation.rejectedQuantity,
+          ) >= (await this.getInputQuantity(tx, operation))
+        : roundDecimal(lockedOperation.completedQuantity) >=
+          roundDecimal(plannedQuantity);
 
       await tx
         .update(productionJobOperations)
@@ -160,6 +182,46 @@ export class ProductionExecutionCloseService {
     }
 
     return operation;
+  }
+
+  private async getInputQuantity(
+    tx: DbTransaction,
+    operation: {
+      id: string;
+      productionJob: { id: string; ngPercent: number };
+    },
+  ): Promise<number> {
+    const inputQuantities = await getOperationInputQuantities(
+      tx,
+      operation.productionJob,
+    );
+
+    return roundDecimal(inputQuantities.get(operation.id) ?? 0);
+  }
+
+  /** Job theo ngưỡng NG: chỉ đóng khi SL đạt > 0 và chạm `min(plannedQuantity, đầu vào)` (`E377`). */
+  private async assertThresholdReached(
+    tx: DbTransaction,
+    operation: {
+      id: string;
+      bomItem: { plannedQuantity: number };
+      productionJob: { id: string; ngPercent: number };
+    },
+    lockedOperation: { completedQuantity: number },
+  ): Promise<void> {
+    const requiredQuantity = Math.min(
+      roundDecimal(operation.bomItem.plannedQuantity),
+      await this.getInputQuantity(tx, operation),
+    );
+    const completedQuantity = roundDecimal(lockedOperation.completedQuantity);
+
+    if (completedQuantity <= 0 || completedQuantity < requiredQuantity) {
+      throw new AppException(
+        ErrorCode.E377,
+        HttpStatus.CONFLICT,
+        `SL đạt chưa chạm mức yêu cầu ${requiredQuantity} để đóng công đoạn.`,
+      );
+    }
   }
 
   private assertJobInProgress(status: ProductionJobStatus): void {

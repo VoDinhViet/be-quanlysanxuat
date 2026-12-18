@@ -10,6 +10,7 @@ import {
   gte,
   inArray,
   isNotNull,
+  isNull,
   lte,
   or,
   sql,
@@ -46,6 +47,7 @@ import { ProductionJobsService } from '../production-jobs/production-jobs.servic
 import {
   closeJobIfFinalAssemblyDone,
   countPendingOperations,
+  getOperationInputQuantities,
 } from '../production-jobs/production-jobs.query.js';
 import type { CreateJobOperationReportReq } from './schemas/create-job-operation-report.req.schema.js';
 import type { GetProductionExecutionJobsReq } from './schemas/get-production-execution-jobs.req.schema.js';
@@ -597,8 +599,11 @@ export class ProductionExecutionService {
     }
 
     // Bước Lắp ráp (node `itemType = 'FG'`) chỉ mở khi mọi node khác của Job đã báo hoàn thành đủ
-    // (`E210`).
-    if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
+    // (`E210`). Job theo luật ngưỡng NG không dùng cổng này: mức đầu vào chặn thay (xem bên dưới).
+    if (
+      !operation.productionJob.usesNgThreshold &&
+      operation.bomItem.itemType === ProductionJobBomItemType.FG
+    ) {
       const pendingCount = await countPendingOperations(
         this.db,
         operation.productionJobId,
@@ -632,17 +637,39 @@ export class ProductionExecutionService {
       const newRejectedQuantity =
         lockedOperation.rejectedQuantity + rejectedQuantityDelta;
 
-      // Chỉ trần SL đạt: SL NG cộng dồn không bị giới hạn bởi `plannedQuantity`, để công đoạn đã có
-      // NG vẫn báo bù được cho đến khi SL đạt chạm đủ kế hoạch.
       const roundedNewCompleted = roundDecimal(newCompletedQuantity);
-      const roundedPlanned = roundDecimal(plannedQuantity);
+      let isCompleted: boolean;
 
-      if (roundedNewCompleted > roundedPlanned) {
-        throw new AppException(
-          ErrorCode.E256,
-          HttpStatus.BAD_REQUEST,
-          'SL hoàn thành không được vượt quá SL kế hoạch.',
-        );
+      if (operation.productionJob.usesNgThreshold) {
+        const inputQuantity = await this.getInputQuantity(tx, operation);
+
+        if (
+          roundedNewCompleted + roundDecimal(newRejectedQuantity) >
+          inputQuantity
+        ) {
+          throw new AppException(
+            ErrorCode.E376,
+            HttpStatus.BAD_REQUEST,
+            `SL đạt + NG không được vượt mức đầu vào ${inputQuantity}.`,
+          );
+        }
+
+        // Không tự hoàn thành: người báo xác nhận đóng công đoạn khi SL đạt chạm mức yêu cầu.
+        isCompleted = false;
+      } else {
+        // Chỉ trần SL đạt: SL NG cộng dồn không bị giới hạn bởi `plannedQuantity`, để công đoạn
+        // đã có NG vẫn báo bù được cho đến khi SL đạt chạm đủ kế hoạch.
+        const roundedPlanned = roundDecimal(plannedQuantity);
+
+        if (roundedNewCompleted > roundedPlanned) {
+          throw new AppException(
+            ErrorCode.E256,
+            HttpStatus.BAD_REQUEST,
+            'SL hoàn thành không được vượt quá SL kế hoạch.',
+          );
+        }
+
+        isCompleted = roundedNewCompleted >= roundedPlanned;
       }
 
       const [report] = await tx
@@ -674,10 +701,9 @@ export class ProductionExecutionService {
           lastReportedAt: new Date(),
           // Giữ ngày hoàn thành đầu tiên: báo thêm NG sau khi đã đủ SL đạt không được dời ngày, vì
           // `operationEvaluation` (đúng/trễ hạn) tính theo ngày này.
-          completedDate:
-            roundedNewCompleted >= roundedPlanned
-              ? (lockedOperation.completedDate ?? vnToday())
-              : null,
+          completedDate: isCompleted
+            ? (lockedOperation.completedDate ?? vnToday())
+            : null,
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 
@@ -687,6 +713,36 @@ export class ProductionExecutionService {
         await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
       }
     });
+  }
+
+  /**
+   * Mức đầu vào còn dùng được của công đoạn (Job theo luật ngưỡng NG). Chỉ báo được khi mọi bước
+   * đứng trước đã xong (`E210`), nên mức đầu vào không còn tăng sau lần báo này.
+   */
+  private async getInputQuantity(
+    tx: DbTransaction,
+    operation: { id: string; productionJob: { id: string; ngPercent: number } },
+  ): Promise<number> {
+    const [{ pendingPredecessors }] = await tx
+      .select({ pendingPredecessors: count() })
+      .from(productionJobOperations)
+      .where(
+        and(
+          eq(productionJobOperations.successorId, operation.id),
+          isNull(productionJobOperations.completedDate),
+        ),
+      );
+
+    if (pendingPredecessors > 0) {
+      throw new AppException(ErrorCode.E210, HttpStatus.BAD_REQUEST);
+    }
+
+    const inputQuantities = await getOperationInputQuantities(
+      tx,
+      operation.productionJob,
+    );
+
+    return roundDecimal(inputQuantities.get(operation.id) ?? 0);
   }
 
   /** Đếm công đoạn của Job chưa `completedDate`, phía node FG hoặc non-FG; dùng cho gate `E210`. */

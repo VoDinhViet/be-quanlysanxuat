@@ -1,10 +1,13 @@
 import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 
+import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
+import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
 import { vnToday } from '../../common/utils/time.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
+  items,
   OperationType,
   OutsourcingReceiptStatus,
   outsourcingOrderItems,
@@ -18,6 +21,8 @@ import {
   productionJobs,
   ProductionJobStatus,
   supplierReturns,
+  units,
+  UnitType,
 } from '../../database/schemas/index.js';
 
 /**
@@ -262,4 +267,83 @@ export function getAllowedRejectedQuantity(
   }
 
   return allowance?.allowedNgQuantity ?? null;
+}
+
+/**
+ * Mức đầu vào của từng công đoạn trong Job theo luật ngưỡng NG: số tối đa công đoạn nhận được
+ * (SL đạt + NG). Không lưu, tính lại từ tiến độ các bước đứng trước mỗi lần đọc.
+ *
+ * Rules:
+ * - Công đoạn không có bước đứng trước nhận SL kế hoạch của node cộng NG% của Job, làm tròn xuống
+ *   theo ĐVT (`plannedSupplyQuantity`), cùng số vật tư đã cộng NG.
+ * - Bước đứng trước là công đoạn có `successorId` trỏ tới nó, gồm bước cuối của node con. Công
+ *   đoạn nhận SL đạt ít nhất trong các bước đó, không vượt mức trên.
+ * - SL đạt của node con chia cho `quantity` (số con trên một cụm cha) rồi làm tròn xuống.
+ */
+export async function getOperationInputQuantities(
+  executor: Database | DbTransaction,
+  job: { id: string; ngPercent: number },
+): Promise<Map<string, number>> {
+  const [nodes, operations] = await Promise.all([
+    executor
+      .select({
+        id: productionJobBomItems.id,
+        quantity: productionJobBomItems.quantity,
+        plannedQuantity: productionJobBomItems.plannedQuantity,
+        unitType: units.type,
+      })
+      .from(productionJobBomItems)
+      .leftJoin(items, eq(items.id, productionJobBomItems.itemId))
+      .leftJoin(units, eq(units.id, items.unitId))
+      .where(eq(productionJobBomItems.productionJobId, job.id)),
+    executor
+      .select({
+        id: productionJobOperations.id,
+        productionJobBomItemId: productionJobOperations.productionJobBomItemId,
+        successorId: productionJobOperations.successorId,
+        completedQuantity: productionJobOperations.completedQuantity,
+      })
+      .from(productionJobOperations)
+      .where(eq(productionJobOperations.productionJobId, job.id)),
+  ]);
+
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const predecessorsBySuccessorId = groupBy(
+    operations.filter((operation) => operation.successorId),
+    (operation) => operation.successorId,
+  );
+
+  return new Map(
+    operations.map((operation) => {
+      const node = nodeById.get(operation.productionJobBomItemId)!;
+      const startQuantity = plannedSupplyQuantity(
+        node.plannedQuantity,
+        job.ngPercent,
+        null,
+        node.unitType ?? UnitType.QUANTITY,
+      );
+      const predecessorQuantities = (
+        predecessorsBySuccessorId.get(operation.id) ?? []
+      ).map((predecessor) => {
+        const predecessorNode = nodeById.get(
+          predecessor.productionJobBomItemId,
+        )!;
+
+        // Cùng node: SL đạt chuyển nguyên sang bước sau (kể cả số lẻ). Node con: chia theo số cụm con
+        // trên một cụm cha, làm tròn xuống vì không lắp được nửa cụm.
+        if (predecessorNode.id === node.id) {
+          return predecessor.completedQuantity;
+        }
+
+        return Math.floor(
+          roundDecimal(
+            predecessor.completedQuantity / predecessorNode.quantity,
+            6,
+          ),
+        );
+      });
+
+      return [operation.id, Math.min(startQuantity, ...predecessorQuantities)];
+    }),
+  );
 }

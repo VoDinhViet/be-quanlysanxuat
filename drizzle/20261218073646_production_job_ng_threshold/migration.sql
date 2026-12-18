@@ -1,0 +1,1 @@
+ALTER TABLE "production_jobs" ADD COLUMN "uses_ng_threshold" boolean DEFAULT false NOT NULL;

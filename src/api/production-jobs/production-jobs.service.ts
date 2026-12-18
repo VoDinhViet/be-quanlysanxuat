@@ -52,7 +52,10 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { getOqcRequestableQuantity } from '../oqc/oqc.query.js';
-import { getAllowedRejectedQuantity } from './production-jobs.query.js';
+import {
+  getAllowedRejectedQuantity,
+  getOperationInputQuantities,
+} from './production-jobs.query.js';
 import {
   FormTemplateType,
   buildFormPdfFileName,
@@ -571,14 +574,29 @@ export class ProductionJobsService {
       );
     };
 
+    // Job theo luật ngưỡng NG: mức đầu vào từng công đoạn; mức NG cho phép tính theo NG% của Job.
+    const inputQuantities = job.usesNgThreshold
+      ? await getOperationInputQuantities(this.db, job)
+      : null;
+
     const groups = bomItems
       .map((bomItem) => {
+        const nodeOperations = operationsByBomItemId.get(bomItem.id) ?? [];
         const allowedRejectedQuantity = getAllowedRejectedQuantity(
-          ngAllowance,
+          job.usesNgThreshold
+            ? { allowedNgPercent: job.ngPercent, allowedNgQuantity: null }
+            : ngAllowance,
           bomItem.plannedQuantity,
         );
+        // NG cộng dồn theo node ở Job theo luật ngưỡng, từng công đoạn ở Job cũ.
+        const nodeRejectedQuantity = roundDecimal(
+          nodeOperations.reduce(
+            (total, operation) => total + operation.rejectedQuantity,
+            0,
+          ),
+        );
 
-        const operations = (operationsByBomItemId.get(bomItem.id) ?? [])
+        const operations = nodeOperations
           .filter(
             (operation) =>
               !operationId || operation.operationId === operationId,
@@ -588,11 +606,16 @@ export class ProductionJobsService {
             plannedQuantity: bomItem.plannedQuantity,
             manualClosedBy:
               manualClosers.get(operation.manualClosedBy ?? '') ?? null,
+            inputQuantity: inputQuantities?.get(operation.id) ?? null,
             allowedRejectedQuantity,
+            // Job theo ngưỡng NG: NG cộng dồn cả node, chỉ gắn cờ ở công đoạn đã có NG.
             isRejectedOverAllowance:
               allowedRejectedQuantity !== null &&
-              roundDecimal(operation.rejectedQuantity) >
-                allowedRejectedQuantity,
+              (job.usesNgThreshold
+                ? operation.rejectedQuantity > 0 &&
+                  nodeRejectedQuantity > allowedRejectedQuantity
+                : roundDecimal(operation.rejectedQuantity) >
+                  allowedRejectedQuantity),
             nextOperationName: operation.successorId
               ? (jobOperationNameById.get(operation.successorId) ?? null)
               : null,
@@ -929,6 +952,8 @@ export class ProductionJobsService {
           itemRevision: sql`(select ${items.revision} from ${items} where ${items.id} = ${itemId})`,
           quantity: quantityByItem.get(itemId)!,
           ngPercent: effectiveNgPercentByItem.get(itemId) ?? 0,
+          // Job làm lại của NCR giữ luật cũ: không có vật tư và NG đã tính ở Job gốc.
+          usesNgThreshold: !rework,
         })),
       )
       .returning({
@@ -1271,6 +1296,8 @@ export class ProductionJobsService {
     id: string;
     status: ProductionJobStatus;
     quantity: number;
+    ngPercent: number;
+    usesNgThreshold: boolean;
     itemId: string;
     productionOrderId: string;
   }> {
@@ -1279,6 +1306,8 @@ export class ProductionJobsService {
         id: true,
         status: true,
         quantity: true,
+        ngPercent: true,
+        usesNgThreshold: true,
         itemId: true,
         productionOrderId: true,
       },
