@@ -259,7 +259,11 @@ describe('ProductionJobsService reads', () => {
   });
 
   describe('getProductionJobBom', () => {
-    const bomRow = (requiredQty: number, issuedQuantity: number) => ({
+    const bomRow = (
+      requiredQty: number,
+      issuedQuantity: number,
+      usages: unknown[] = [],
+    ) => ({
       id: 'issue-id',
       item: { code: 'M-1', name: 'Gỗ' },
       unit: { code: 'm', name: 'Mét' },
@@ -268,6 +272,7 @@ describe('ProductionJobsService reads', () => {
       availableQuantity: -2,
       requiredQty,
       issuedQuantity,
+      usages,
     });
     const queueBom = (
       bomRows: unknown[],
@@ -316,6 +321,26 @@ describe('ProductionJobsService reads', () => {
         );
       },
     );
+
+    it('lists where each supply is used, and nothing for a supply added on the job', async () => {
+      existingJob();
+      const usage = {
+        id: 'node-id',
+        productCode: 'TC-1',
+        productRevision: 'R01',
+        operationName: 'GCN',
+        plannedQuantity: '100.000000',
+        suppliedBy: 'PARTNER',
+      };
+      queueBom([bomRow(100, 0, [usage]), bomRow(5, 0)], 2);
+
+      const page = await service.getProductionJobBom(jobId, pageOptions);
+
+      expect(page.data.map((line) => line.usages)).toEqual([
+        [{ ...usage, plannedQuantity: 100 }],
+        [],
+      ]);
+    });
 
     it('pages the lines and reports the total of the filtered lines', async () => {
       existingJob();

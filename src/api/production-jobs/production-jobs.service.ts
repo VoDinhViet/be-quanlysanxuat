@@ -15,6 +15,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
@@ -374,6 +375,9 @@ export class ProductionJobsService {
    *   (`@Expose()`) lọc chỉ còn `code`/`name`.
    * - `.select()` thủ công vì `q` và `orderBy` chạm bảng join.
    * - Hai `innerJoin` không rơi dòng nào vì cả hai FK đều `NOT NULL`, nên `count()` khớp trang.
+   * - `usages` gom các node `SUPPLY` cùng vật tư trong bản chụp bằng subquery `json_agg`, để trang
+   *   vẫn một câu SQL. Sản phẩm lấy theo chủ công đoạn, không có thì node cha (Job cũ), cuối cùng
+   *   là sản phẩm của Job. Vật tư thêm tay ở Job không có node nên ra `[]`.
    */
   async getProductionJobBom(
     jobId: string,
@@ -399,6 +403,33 @@ export class ProductionJobsService {
     const onHandByItem = balanceByItemSubquery(this.db);
     const availableByItem = availableQuantityByItemSubquery(this.db);
 
+    const node = productionJobBomItems;
+    const stepOwner = alias(productionJobBomItems, 'step_owner');
+    const parentNode = alias(productionJobBomItems, 'parent_node');
+    const usages = sql<unknown[]>`coalesce((
+      select json_agg(json_build_object(
+        'id', ${node.id},
+        'productCode', coalesce(${stepOwner.code}, ${parentNode.code}, ${items.code}),
+        'productRevision', case
+          when ${stepOwner.id} is not null then ${stepOwner.revision}
+          when ${parentNode.id} is not null then ${parentNode.revision}
+          else coalesce(${productionJobs.itemRevision}, ${items.revision})
+        end,
+        'operationName', ${productionJobOperations.name},
+        'plannedQuantity', ${node.plannedQuantity},
+        'suppliedBy', ${node.suppliedBy}
+      ) order by ${node.level}, ${node.sortOrder}, ${node.id})
+      from ${node}
+      left join ${productionJobOperations} on ${productionJobOperations.id} = ${node.productionJobOperationId}
+      left join ${productionJobBomItems} ${stepOwner} on ${stepOwner.id} = ${productionJobOperations.productionJobBomItemId}
+      left join ${productionJobBomItems} ${parentNode} on ${parentNode.id} = ${node.parentId}
+      left join ${productionJobs} on ${productionJobs.id} = ${node.productionJobId}
+      left join ${items} on ${items.id} = ${productionJobs.itemId}
+      where ${node.productionJobId} = ${jobId}
+        and ${node.itemType} = ${ProductionJobBomItemType.SUPPLY}
+        and ${node.itemId} = ${productionJobIssues.itemId}
+    ), '[]'::json)`;
+
     const [rows, [{ total }]] = await Promise.all([
       this.db
         .select({
@@ -416,6 +447,7 @@ export class ProductionJobsService {
           requiredQty: productionJobIssues.requiredQty,
           issuedQuantity:
             sql<number>`coalesce(${issued.issuedQuantity}, 0)`.mapWith(Number),
+          usages,
         })
         .from(productionJobIssues)
         .innerJoin(

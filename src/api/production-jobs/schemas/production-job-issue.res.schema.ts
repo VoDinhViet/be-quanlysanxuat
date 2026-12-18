@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { SuppliedByParty } from '../../../database/schemas/index.js';
 import {
   optionalFileResSchema,
   renameFileRelation,
@@ -19,6 +20,20 @@ export const productionJobUnitResSchema = z.object({
 
 export type ProductionJobUnitRes = z.infer<typeof productionJobUnitResSchema>;
 
+// Một chỗ dùng vật tư trong bản chụp BOM của Job: sản phẩm, công đoạn, SL kế hoạch và bên cấp.
+export const productionJobIssueUsageResSchema = z.object({
+  id: z.string(),
+  productCode: z.string(),
+  productRevision: z.string().nullable(),
+  operationName: z.string().nullable(),
+  plannedQuantity: z.coerce.number(),
+  suppliedBy: z.enum(SuppliedByParty).nullable(),
+});
+
+export type ProductionJobIssueUsageRes = z.infer<
+  typeof productionJobIssueUsageResSchema
+>;
+
 export const productionJobIssueBaseResSchema = z.object({
   id: z.string(),
   item: productionJobItemResSchema,
@@ -29,6 +44,7 @@ export const productionJobIssueBaseResSchema = z.object({
   requiredQty: z.coerce.number(),
   issuedQuantity: z.coerce.number(),
   remainingQuantity: z.coerce.number(),
+  usages: z.array(productionJobIssueUsageResSchema),
 });
 
 export const productionJobIssueResSchema =
