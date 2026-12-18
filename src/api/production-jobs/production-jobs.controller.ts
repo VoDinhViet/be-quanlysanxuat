@@ -35,6 +35,10 @@ import {
   type UpdateProductionJobIssueReq,
 } from './schemas/update-production-job-issue.req.schema.js';
 import {
+  updateProductionJobSuppliedByReqSchema,
+  type UpdateProductionJobSuppliedByReq,
+} from './schemas/update-production-job-supplied-by.req.schema.js';
+import {
   createProductionJobNoteReqSchema,
   type CreateProductionJobNoteReq,
 } from './schemas/create-production-job-note.req.schema.js';
@@ -337,6 +341,28 @@ export class ProductionJobsController {
     return this.productionJobsService.removeIssue(
       jobId,
       issueId,
+      payload.userId,
+    );
+  }
+
+  @Patch(':jobId/bom-nodes/:nodeId/supplied-by')
+  @Permissions('production:update')
+  @ApiAuth({
+    summary:
+      'Đổi nguồn mua / khách cấp của một vật tư trong Job — chỉ Job PENDING, tính lại SL theo NG%',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  updateBomNodeSuppliedBy(
+    @UUIDParam('jobId') jobId: string,
+    @UUIDParam('nodeId') nodeId: string,
+    @Body({ schema: updateProductionJobSuppliedByReqSchema })
+    body: UpdateProductionJobSuppliedByReq,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.productionJobsService.updateBomNodeSuppliedBy(
+      jobId,
+      nodeId,
+      body,
       payload.userId,
     );
   }

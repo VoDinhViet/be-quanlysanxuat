@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { HttpStatus } from '@nestjs/common';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -6,10 +6,13 @@ import type { DbTransaction } from '../../database/database.type.js';
 import {
   items,
   ItemType,
+  productionJobBomItems,
+  ProductionJobBomItemType,
   productionJobIssues,
   ProductionJobLogAction,
   productionJobLogs,
   productionJobs,
+  SuppliedByParty,
   units,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -18,6 +21,7 @@ import {
   getOrCreateJobItemIds,
   getOrCreateJobUnitIds,
 } from './production-job-snapshot.query.js';
+import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
 
 /** Ghi vật tư riêng của Job `PENDING` (`production_job_issues`) — chạy trong transaction của
  * `ProductionJobsService`, sau `getProductionJobForUpdate` + `ensureStatus(PENDING)`. Mỗi lần ghi
@@ -148,6 +152,92 @@ export async function removeJobIssue(
     params.jobId,
     params.userId,
     `Xoá vật tư ${issue.code} (SL ${issue.requiredQty})`,
+  );
+}
+
+const suppliedByLabels: Record<SuppliedByParty, string> = {
+  [SuppliedByParty.PURCHASED]: 'Hàng công ty',
+  [SuppliedByParty.PARTNER]: 'Khách cấp',
+};
+
+/**
+ * Đổi nguồn cấp của một node vật tư: tính lại SL kế hoạch của node theo NG% của Job rồi cộng phần
+ * chênh vào `requiredQty` của vật tư đó. Cộng chênh thay vì ghi đè vì dòng vật tư có thể đã bị sửa
+ * tay hoặc gộp nhiều node cùng mã.
+ */
+export async function updateJobNodeSuppliedBy(
+  tx: DbTransaction,
+  params: {
+    job: { id: string; quantity: number; ngPercent: number };
+    nodeId: string;
+    suppliedBy: SuppliedByParty;
+    userId: string;
+  },
+): Promise<void> {
+  const [node] = await tx
+    .select({
+      parentId: productionJobBomItems.parentId,
+      itemId: productionJobBomItems.itemId,
+      code: productionJobBomItems.code,
+      quantity: productionJobBomItems.quantity,
+      plannedQuantity: productionJobBomItems.plannedQuantity,
+      suppliedBy: productionJobBomItems.suppliedBy,
+      unitType: units.type,
+    })
+    .from(productionJobBomItems)
+    .innerJoin(items, eq(items.id, productionJobBomItems.itemId))
+    .innerJoin(units, eq(units.id, items.unitId))
+    .where(
+      and(
+        eq(productionJobBomItems.id, params.nodeId),
+        eq(productionJobBomItems.productionJobId, params.job.id),
+        eq(productionJobBomItems.itemType, ProductionJobBomItemType.SUPPLY),
+      ),
+    );
+  if (!node) {
+    throw new AppException(ErrorCode.E283, HttpStatus.BAD_REQUEST);
+  }
+  const currentSuppliedBy = node.suppliedBy ?? SuppliedByParty.PURCHASED;
+  if (currentSuppliedBy === params.suppliedBy) {
+    return;
+  }
+
+  // Node cha là sản phẩm con thì SL của nó chưa cộng NG%; không có cha thì dùng SL Job.
+  const [parent] = node.parentId
+    ? await tx
+        .select({ plannedQuantity: productionJobBomItems.plannedQuantity })
+        .from(productionJobBomItems)
+        .where(eq(productionJobBomItems.id, node.parentId))
+    : [];
+  const plannedQuantity = plannedSupplyQuantity(
+    (parent?.plannedQuantity ?? params.job.quantity) * node.quantity,
+    params.job.ngPercent,
+    params.suppliedBy,
+    node.unitType,
+  );
+
+  await tx
+    .update(productionJobBomItems)
+    .set({ suppliedBy: params.suppliedBy, plannedQuantity })
+    .where(eq(productionJobBomItems.id, params.nodeId));
+  await tx
+    .update(productionJobIssues)
+    .set({
+      // `greatest`: dòng đã bị sửa tay thấp hơn phần chênh thì giữ trên 0 (CHECK `required_qty > 0`).
+      requiredQty: sql`greatest(round(${productionJobIssues.requiredQty} + ${plannedQuantity - node.plannedQuantity}, 6), 0.000001)`,
+    })
+    .where(
+      and(
+        eq(productionJobIssues.productionJobId, params.job.id),
+        eq(productionJobIssues.itemId, node.itemId!),
+      ),
+    );
+
+  await markEdited(
+    tx,
+    params.job.id,
+    params.userId,
+    `Đổi nguồn vật tư ${node.code}: ${suppliedByLabels[currentSuppliedBy]} → ${suppliedByLabels[params.suppliedBy]} (SL ${node.plannedQuantity} → ${plannedQuantity})`,
   );
 }
 

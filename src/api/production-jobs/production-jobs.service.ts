@@ -8,6 +8,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  gt,
   gte,
   inArray,
   lte,
@@ -40,6 +41,7 @@ import {
   productionJobLogs,
   productionJobNotes,
   productionJobOperations,
+  productionOrderItems,
   productionJobs,
   ProductionJobStatus,
   productionJobUnits,
@@ -68,6 +70,7 @@ import { UsersService } from '../users/users.service.js';
 import type { ExportProductionJobsPlanReq } from './schemas/export-production-jobs-plan.req.schema.js';
 import type { CreateProductionJobIssuesReq } from './schemas/create-production-job-issues.req.schema.js';
 import type { UpdateProductionJobIssueReq } from './schemas/update-production-job-issue.req.schema.js';
+import type { UpdateProductionJobSuppliedByReq } from './schemas/update-production-job-supplied-by.req.schema.js';
 import type { CreateProductionJobNoteReq } from './schemas/create-production-job-note.req.schema.js';
 import type { GetProductionJobBomReq } from './schemas/get-production-job-bom.req.schema.js';
 import type { GetProductionJobLogsReq } from './schemas/get-production-job-logs.req.schema.js';
@@ -80,6 +83,7 @@ import {
   addJobIssues,
   removeJobIssue,
   updateJobIssue,
+  updateJobNodeSuppliedBy,
 } from './production-job-issues.query.js';
 import {
   clearJobSnapshot,
@@ -894,6 +898,27 @@ export class ProductionJobsService {
     }
 
     const itemIds = [...quantityByItem.keys()];
+    // Job gộp nhiều dòng LSX cùng sản phẩm nên NG% hiệu lực = Σ NG / Σ SL (NG theo SL cố định
+    // đổi ra số cái, theo % thì SL × %); LSX phụ của NCR không có dòng nên về 0.
+    const ngPercents = await tx
+      .select({
+        itemId: productionOrderItems.itemId,
+        ngPercent:
+          sql`least(100, round(sum(coalesce(${productionOrderItems.ngQuantity}, ${productionOrderItems.quantity} * ${productionOrderItems.ngPercent} / 100)) * 100 / sum(${productionOrderItems.quantity}), 4))`.mapWith(
+            Number,
+          ),
+      })
+      .from(productionOrderItems)
+      .where(
+        and(
+          eq(productionOrderItems.productionOrderId, productionOrder.id),
+          gt(productionOrderItems.quantity, 0),
+        ),
+      )
+      .groupBy(productionOrderItems.itemId);
+    const effectiveNgPercentByItem = new Map(
+      ngPercents.map(({ itemId, ngPercent }) => [itemId, ngPercent]),
+    );
     const jobRows = await tx
       .insert(productionJobs)
       .values(
@@ -903,12 +928,14 @@ export class ProductionJobsService {
           itemId,
           itemRevision: sql`(select ${items.revision} from ${items} where ${items.id} = ${itemId})`,
           quantity: quantityByItem.get(itemId)!,
+          ngPercent: effectiveNgPercentByItem.get(itemId) ?? 0,
         })),
       )
       .returning({
         id: productionJobs.id,
         itemId: productionJobs.itemId,
         quantity: productionJobs.quantity,
+        ngPercent: productionJobs.ngPercent,
       });
 
     for (const job of jobRows) {
@@ -982,12 +1009,29 @@ export class ProductionJobsService {
     });
   }
 
-  private async lockPendingJob(
-    tx: DbTransaction,
+  /** Đổi nguồn mua / khách cấp của một node vật tư — chỉ Job `PENDING`. */
+  async updateBomNodeSuppliedBy(
     jobId: string,
+    nodeId: string,
+    body: UpdateProductionJobSuppliedByReq,
+    userId: string,
   ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const job = await this.lockPendingJob(tx, jobId);
+      await updateJobNodeSuppliedBy(tx, {
+        job,
+        nodeId,
+        suppliedBy: body.suppliedBy,
+        userId,
+      });
+    });
+  }
+
+  private async lockPendingJob(tx: DbTransaction, jobId: string) {
     const job = await this.getProductionJobForUpdate(tx, jobId);
     this.ensureStatus(job.status, [ProductionJobStatus.PENDING]);
+
+    return job;
   }
 
   /**
@@ -1198,6 +1242,7 @@ export class ProductionJobsService {
     status: ProductionJobStatus;
     quantity: number;
     itemId: string;
+    ngPercent: number;
     productionOrderId: string;
     snapshotLoadedAt: Date | null;
   }> {
@@ -1208,6 +1253,7 @@ export class ProductionJobsService {
         status: productionJobs.status,
         quantity: productionJobs.quantity,
         itemId: productionJobs.itemId,
+        ngPercent: productionJobs.ngPercent,
         productionOrderId: productionJobs.productionOrderId,
       })
       .from(productionJobs)

@@ -29,7 +29,7 @@ const chain = (result: unknown): object => chainable(result) as object;
 // Chỉ phần tính trên bộ nhớ (node, con trỏ bước kế tiếp, liên kết công đoạn, lọc Job sửa chữa).
 // Câu SQL đọc dòng BOM/công đoạn và `ON CONFLICT` cần DB.
 
-const job = { id: 'job-1', itemId: 'p-root', quantity: 10 };
+const job = { id: 'job-1', itemId: 'p-root', quantity: 10, ngPercent: 0 };
 
 const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -41,7 +41,12 @@ const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const kgUnit = { id: 'unit-kg', code: 'KG', name: 'Kilogram' };
+const kgUnit = {
+  id: 'unit-kg',
+  code: 'KG',
+  name: 'Kilogram',
+  type: 'WEIGHT',
+};
 
 type BomLine = {
   productId: string;
@@ -64,7 +69,7 @@ type PlanData = {
 };
 
 /**
- * Select theo thứ tự `createJobSnapshot` gọi: item, công đoạn sản phẩm, (đơn vị, bảng chiều item,
+ * Select theo thứ tự `createJobSnapshot` gọi: item, công đoạn sản phẩm, đơn vị, (bảng chiều item,
  * bảng chiều đơn vị khi có vật tư). `extraSelects` nối thêm sau cùng.
  */
 function buildDb(
@@ -102,6 +107,7 @@ function buildDb(
       type: 'INHOUSE',
       note: null,
     })),
+    [kgUnit],
     ...extraSelects,
   ]);
 }
@@ -313,7 +319,6 @@ describe('production-job-snapshot.query', () => {
       const { db, insertedInto } = buildDb(
         { lines: [{ productId: 'p-root', itemId: 'vt-d', quantity: 0.5 }] },
         [
-          [kgUnit],
           [
             {
               id: 'job-item-1',
@@ -355,7 +360,7 @@ describe('production-job-snapshot.query', () => {
           ...productTree.lines!,
           { productId: 'p-root', itemId: 'vt-d' },
         ];
-        const { db, insertedInto, dbMock } = buildDb(productTree, [[kgUnit]]);
+        const { db, insertedInto, dbMock } = buildDb(productTree);
 
         await createJobSnapshot(db, job, { operationIds: ['op-cat'] });
 

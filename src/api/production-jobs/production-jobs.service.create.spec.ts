@@ -7,6 +7,7 @@ import {
   productionJobLogs,
   productionJobs,
 } from '../../database/schemas/index.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -42,7 +43,7 @@ type InsertedJob = {
 
 describe('ProductionJobsService createJobs', () => {
   let service: ProductionJobsService;
-  let tx: { insert: Mock };
+  let tx: { insert: Mock; select: Mock };
   let jobValues: Mock;
   let logValues: Mock;
   let returningJobs: Mock;
@@ -56,6 +57,8 @@ describe('ProductionJobsService createJobs', () => {
     jobValues = vi.fn(() => ({ returning: returningJobs }));
     logValues = vi.fn();
     tx = {
+      // NG% của dòng LSX: không có dòng nào thì mọi Job về 0.
+      select: vi.fn(() => chainable([]) as object),
       insert: vi.fn((table: unknown) => ({
         values: table === productionJobs ? jobValues : logValues,
       })),

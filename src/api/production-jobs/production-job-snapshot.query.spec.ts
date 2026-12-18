@@ -18,7 +18,7 @@ const chain = (result: unknown): object => chainable(result) as object;
 // Chỉ phần tính trên bộ nhớ (bung sản phẩm con, SL nhân dồn, node FG, liên kết công đoạn, gộp nhu
 // cầu vật tư). Câu SQL đọc dòng BOM/công đoạn (join, `deletedAt`, thứ tự) cần DB.
 
-const job = { id: 'job-1', itemId: 'p-root', quantity: 10 };
+const job = { id: 'job-1', itemId: 'p-root', quantity: 10, ngPercent: 0 };
 
 const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -30,7 +30,12 @@ const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const kgUnit = { id: 'unit-kg', code: 'KG', name: 'Kilogram' };
+const kgUnit = {
+  id: 'unit-kg',
+  code: 'KG',
+  name: 'Kilogram',
+  type: 'WEIGHT',
+};
 
 const line = (
   productId: string,
@@ -69,12 +74,12 @@ type PlanData = {
   units?: unknown[];
 };
 
-/** Select theo thứ tự `buildJobPlan` gọi: item, công đoạn sản phẩm, (đơn vị khi có vật tư). */
+/** Select theo thứ tự `buildJobPlan` gọi: item, công đoạn sản phẩm, đơn vị. */
 function buildDb({
   lines = [],
   items = [],
   operations = [],
-  units = [],
+  units = [kgUnit],
 }: PlanData) {
   const linesByProductId = new Map<string, ReturnType<typeof line>[]>([
     [job.itemId, []],
@@ -93,8 +98,8 @@ function buildDb({
       ...items,
     ],
     operations,
+    units,
   ];
-  if (units.length) queue.push(units);
   const select = vi.fn(() => chain(queue.shift()));
 
   return { db: { select } as never, select };
@@ -361,7 +366,7 @@ describe('production-job-snapshot.query', () => {
         expect(plan.issues[0].unit).toMatchObject({ id: 'unit-kg' });
       });
 
-      it('leaves sub-products out of the needs and skips the units read', async () => {
+      it('leaves sub-products out of the needs', async () => {
         const { db, select } = buildDb({
           lines: [line('p-root', 'p-a')],
           items: [catalogItem('p-a')],
@@ -370,7 +375,7 @@ describe('production-job-snapshot.query', () => {
         const plan = await buildJobPlan(db, job);
 
         expect(plan.issues).toEqual([]);
-        expect(select).toHaveBeenCalledTimes(2);
+        expect(select).toHaveBeenCalledTimes(3);
       });
 
       it('rounds only the total to 6 decimals so floating-point noise is trimmed', async () => {

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
+import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   items,
@@ -27,10 +28,15 @@ import {
   type StructureLine,
 } from '../boms/product-structure.query.js';
 
-type SnapshotJob = Pick<ProductionJobSelect, 'id' | 'itemId' | 'quantity'>;
+type SnapshotJob = Pick<
+  ProductionJobSelect,
+  'id' | 'itemId' | 'quantity' | 'ngPercent'
+>;
 
+/** `normQuantity` là SL theo định mức, chưa cộng NG%; `plannedQuantity` là SL kế hoạch. */
 type JobPlanBomItem = typeof productionJobBomItems.$inferInsert & {
   id: string;
+  normQuantity: number;
 };
 
 export type JobPlanOperation = {
@@ -48,6 +54,7 @@ export type JobPlanIssue = {
   item: ItemSelect;
   unit: UnitSelect;
   requiredQty: number;
+  unitQty: number;
 };
 
 export type JobPlan = {
@@ -63,6 +70,7 @@ type ProductOperation = Omit<JobPlanOperation, 'productionJobBomItemId'> & {
 type ProductStructure = {
   linesByProductId: Map<string, StructureLine[]>;
   itemById: Map<string, ItemSelect>;
+  unitById: Map<string, UnitSelect>;
   operationsByProductId: Map<string, ProductOperation[]>;
 };
 
@@ -88,7 +96,7 @@ export async function buildJobPlan(
     job,
     structure,
   );
-  const issues = await buildPlanIssues(db, structure.itemById, bomItems);
+  const issues = buildPlanIssues(job, structure, bomItems);
 
   return { bomItems, operations: planOperations, issues };
 }
@@ -131,10 +139,19 @@ async function loadProductStructure(
       asc(productOperations.sortOrder),
       asc(productOperations.createdAt),
     );
+  const structureUnits = await db
+    .select()
+    .from(units)
+    .where(
+      inArray(units.id, [
+        ...new Set(structureItems.map((item) => item.unitId)),
+      ]),
+    );
 
   return {
     linesByProductId,
     itemById: new Map(structureItems.map((item) => [item.id, item])),
+    unitById: new Map(structureUnits.map((unit) => [unit.id, unit])),
     operationsByProductId: groupBy(
       structureOperations,
       (operation) => operation.productId,
@@ -150,7 +167,8 @@ async function loadProductStructure(
  * - Node `FG` chỉ có khi sản phẩm có công đoạn; nó và công đoạn của nó đứng cuối.
  * - `sortOrder` là thứ tự lắp: node con trước node cha, `FG` cuối; anh em theo công đoạn mà dòng
  *   lắp vào rồi theo mã. Các màn công đoạn, thực hiện sản xuất và PDF đọc theo nó.
- * - `plannedQuantity` nhân dồn, chưa làm tròn: `buildPlanIssues` làm tròn một lần ở tổng.
+ * - `plannedQuantity` nhân dồn từ node cha, chưa làm tròn; riêng vật tư mua đã cộng NG% và làm tròn
+ *   xuống theo từng node (`buildLineBomItem`), `buildPlanIssues` chỉ cộng lại.
  */
 function buildPlanNodes(
   job: SnapshotJob,
@@ -188,7 +206,13 @@ function buildPlanNodes(
       );
 
     for (const { line, item } of linesInAssemblyOrder) {
-      const bomItem = buildLineBomItem(job, line, item, owner);
+      const bomItem = buildLineBomItem(
+        job,
+        line,
+        item,
+        structure.unitById.get(item.unitId)!,
+        owner,
+      );
       bomItems.push(bomItem);
       if (bomItem.itemType === ProductionJobBomItemType.PRODUCT) {
         ensureNotOnPath(path, line.itemId);
@@ -233,6 +257,7 @@ function buildPlanNodes(
       name: fgItem.name,
       revision: fgItem.revision,
       quantity: 1,
+      normQuantity: job.quantity,
       plannedQuantity: job.quantity,
       level: 0,
       itemId: job.itemId,
@@ -252,26 +277,40 @@ function buildPlanNodes(
 }
 
 /** Node Job của một dòng BOM. `productionJobOperationId` là công đoạn Job ứng với
- * `productOperationId` của dòng, trên node sở hữu dòng. */
+ * `productOperationId` của dòng, trên node sở hữu dòng. Chỉ vật tư (`SUPPLY`) cộng NG%; node sản
+ * phẩm giữ SL gốc vì nó là trần báo sản lượng. */
 function buildLineBomItem(
   job: SnapshotJob,
   line: StructureLine,
   item: ItemSelect,
+  unit: UnitSelect,
   owner: LineOwner,
 ): JobPlanBomItem & { plannedQuantity: number } {
+  const itemType =
+    line.itemType === ItemType.FG
+      ? ProductionJobBomItemType.PRODUCT
+      : ProductionJobBomItemType.SUPPLY;
+  const normQuantity = owner.plannedQuantity * line.quantity;
+
   return {
     id: crypto.randomUUID(),
     productionJobId: job.id,
     parentId: owner.nodeId,
-    itemType:
-      line.itemType === ItemType.FG
-        ? ProductionJobBomItemType.PRODUCT
-        : ProductionJobBomItemType.SUPPLY,
+    itemType,
     code: item.code,
     name: item.name,
     revision: item.revision,
     quantity: line.quantity,
-    plannedQuantity: owner.plannedQuantity * line.quantity,
+    normQuantity,
+    plannedQuantity:
+      itemType === ProductionJobBomItemType.SUPPLY
+        ? plannedSupplyQuantity(
+            normQuantity,
+            job.ngPercent,
+            line.suppliedBy,
+            unit.type,
+          )
+        : normQuantity,
     level: owner.level,
     itemId: item.id,
     imageFileId: item.imageFileId,
@@ -418,7 +457,7 @@ export async function createJobSnapshot(
   if (plan.bomItems.length) {
     // Liên kết công đoạn ghi sau, khi công đoạn (vốn trỏ về node) đã có.
     await tx.insert(productionJobBomItems).values(
-      plan.bomItems.map((bomItem) => ({
+      plan.bomItems.map(({ normQuantity: _, ...bomItem }) => ({
         ...bomItem,
         productionJobOperationId: null,
       })),
@@ -504,14 +543,18 @@ export async function clearJobSnapshot(
 
 /**
  * Nhu cầu vật tư đã bung: Σ `plannedQuantity` các node SUPPLY theo `itemId`, làm tròn scale 6 một
- * lần ở tổng; bỏ dòng tròn về 0 (`production_job_issues.required_qty` có CHECK `> 0`).
+ * lần ở tổng; bỏ dòng tròn về 0 (`production_job_issues.required_qty` có CHECK `> 0`). `unitQty` là
+ * định mức, tính từ SL gốc chưa cộng NG%.
  */
-async function buildPlanIssues(
-  db: Database | DbTransaction,
-  itemById: Map<string, ItemSelect>,
+function buildPlanIssues(
+  job: SnapshotJob,
+  structure: ProductStructure,
   planBomItems: JobPlanBomItem[],
-): Promise<JobPlanIssue[]> {
-  const requiredQtyByItemId = new Map<string, number>();
+): JobPlanIssue[] {
+  const quantitiesByItemId = new Map<
+    string,
+    { requiredQty: number; normQty: number }
+  >();
   for (const bomItem of planBomItems) {
     if (
       bomItem.itemType !== ProductionJobBomItemType.SUPPLY ||
@@ -519,33 +562,23 @@ async function buildPlanIssues(
     ) {
       continue;
     }
-    requiredQtyByItemId.set(
-      bomItem.itemId,
-      (requiredQtyByItemId.get(bomItem.itemId) ?? 0) + bomItem.plannedQuantity,
-    );
+    const quantities = quantitiesByItemId.get(bomItem.itemId) ?? {
+      requiredQty: 0,
+      normQty: 0,
+    };
+    quantities.requiredQty += bomItem.plannedQuantity;
+    quantities.normQty += bomItem.normQuantity;
+    quantitiesByItemId.set(bomItem.itemId, quantities);
   }
 
-  const unitIds = [
-    ...new Set(
-      [...requiredQtyByItemId.keys()].map((id) => itemById.get(id)!.unitId),
-    ),
-  ];
-  if (!unitIds.length) {
-    return [];
-  }
-  const issueUnits = await db
-    .select()
-    .from(units)
-    .where(inArray(units.id, unitIds));
-  const unitById = new Map(issueUnits.map((unit) => [unit.id, unit]));
-
-  return [...requiredQtyByItemId]
-    .map(([itemId, requiredQty]) => {
-      const item = itemById.get(itemId)!;
+  return [...quantitiesByItemId]
+    .map(([itemId, { requiredQty, normQty }]) => {
+      const item = structure.itemById.get(itemId)!;
       return {
         item,
-        unit: unitById.get(item.unitId)!,
+        unit: structure.unitById.get(item.unitId)!,
         requiredQty: roundDecimal(requiredQty, 6),
+        unitQty: normQty / job.quantity,
       };
     })
     .filter((issue) => issue.requiredQty > 0)
@@ -576,7 +609,7 @@ async function snapshotJobIssues(
         dimensionKey(issue.unit.id, issue.unit.code, issue.unit.name),
       )!,
       imageFileId: issue.item.imageFileId,
-      unitQty: issue.requiredQty / job.quantity,
+      unitQty: issue.unitQty,
       requiredQty: issue.requiredQty,
     })),
   );

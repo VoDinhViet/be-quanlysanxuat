@@ -197,6 +197,7 @@ export class NcrsService {
       id: randomUUID(),
       itemId: ncr.itemId,
       quantity: 1,
+      ngPercent: 0,
     });
 
     const operationById = new Map(
