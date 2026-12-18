@@ -45,9 +45,11 @@ import { FilesService } from '../files/files.service.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import {
+  assertJobInProgress,
   closeJobIfFinalAssemblyDone,
   countPendingOperations,
   getOperationInputQuantities,
+  syncJobSuspension,
 } from '../production-jobs/production-jobs.query.js';
 import type { CreateJobOperationReportReq } from './schemas/create-job-operation-report.req.schema.js';
 import type { GetProductionExecutionJobsReq } from './schemas/get-production-execution-jobs.req.schema.js';
@@ -125,7 +127,7 @@ export class ProductionExecutionService {
           case
             when ${isDoneExpr} then ${JobOperationProgress.DONE}
             when max(${productionJobOperations.dueDate}) < ${today}::date then ${JobOperationProgress.OVERDUE}
-            when coalesce(sum(${productionJobOperations.completedQuantity}), 0) > 0 or ${productionJobs.status} = ${ProductionJobStatus.IN_PROGRESS} then ${JobOperationProgress.NOT_DONE}
+            when coalesce(sum(${productionJobOperations.completedQuantity}), 0) > 0 or ${productionJobs.status} in (${ProductionJobStatus.IN_PROGRESS}, ${ProductionJobStatus.SUSPENDED}) then ${JobOperationProgress.NOT_DONE}
             else ${JobOperationProgress.NOT_STARTED}
           end
         `.as('progress'),
@@ -316,7 +318,7 @@ export class ProductionExecutionService {
       case
         when ${isDoneExpr} then ${JobOperationProgress.DONE}
         when ${operationDueDateExpr} < ${today}::date then ${JobOperationProgress.OVERDUE}
-        when ${completedQuantitySumExpr} > 0 or ${productionJobs.status} = ${ProductionJobStatus.IN_PROGRESS} then ${JobOperationProgress.NOT_DONE}
+        when ${completedQuantitySumExpr} > 0 or ${productionJobs.status} in (${ProductionJobStatus.IN_PROGRESS}, ${ProductionJobStatus.SUSPENDED}) then ${JobOperationProgress.NOT_DONE}
         else ${JobOperationProgress.NOT_STARTED}
       end
     `;
@@ -584,9 +586,7 @@ export class ProductionExecutionService {
       throw new AppException(ErrorCode.E260, HttpStatus.CONFLICT);
     }
 
-    if (operation.productionJob.status !== ProductionJobStatus.IN_PROGRESS) {
-      throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
-    }
+    assertJobInProgress(operation.productionJob.status);
 
     if (operation.manualClosedAt) {
       throw new AppException(ErrorCode.E364, HttpStatus.CONFLICT);
@@ -711,6 +711,11 @@ export class ProductionExecutionService {
       // FG nào dở, đếm lại trong `tx` sau khi ghi.
       if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
         await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
+      }
+
+      // NG vừa báo có thể làm node vượt mức: Job theo ngưỡng NG sang `SUSPENDED` chờ NCR.
+      if (operation.productionJob.usesNgThreshold) {
+        await syncJobSuspension(tx, operation.productionJobId, payload.userId);
       }
     });
   }

@@ -300,6 +300,9 @@ export class ReportsService {
         inProgress: sql<number>`
           count(*) filter (where ${productionJobs.status} = ${ProductionJobStatus.IN_PROGRESS})
         `.mapWith(Number),
+        suspended: sql<number>`
+          count(*) filter (where ${productionJobs.status} = ${ProductionJobStatus.SUSPENDED})
+        `.mapWith(Number),
         waitingQc: sql<number>`
           count(*) filter (where ${productionJobs.status} = ${ProductionJobStatus.WAITING_QC})
         `.mapWith(Number),
@@ -323,6 +326,7 @@ export class ReportsService {
     const countByStatus: Record<ProductionJobStatus, number> = {
       [ProductionJobStatus.PENDING]: row.pending,
       [ProductionJobStatus.IN_PROGRESS]: row.inProgress,
+      [ProductionJobStatus.SUSPENDED]: row.suspended,
       [ProductionJobStatus.WAITING_QC]: row.waitingQc,
       [ProductionJobStatus.WAITING_DELIVERY]: row.waitingDelivery,
       [ProductionJobStatus.COMPLETED]: row.completed,
@@ -425,7 +429,10 @@ export class ReportsService {
     const isFiltered = Boolean(query.startDate || query.endDate);
 
     const jobRunning = and(
-      eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
+      inArray(productionJobs.status, [
+        ProductionJobStatus.IN_PROGRESS,
+        ProductionJobStatus.SUSPENDED,
+      ]),
       timestampRangeFilter(productionJobs.startedAt, query),
     )!;
     // CHECK `chk_production_jobs_status_fields` ràng `IN_PROGRESS ⟺ started_at IS NOT NULL`, nên

@@ -18,11 +18,14 @@ import { users } from '../identity-access/users.js';
 
 /**
  * Vòng đời Job. `WAITING_QC`/`WAITING_DELIVERY`/`COMPLETED` chuyển tự động theo tiến độ QC và nhập
- * kho thành phẩm, không có route tay. Xem `docs/CODEMAPS/production.md`.
+ * kho thành phẩm, không có route tay. `SUSPENDED` (treo) chỉ có ở Job theo ngưỡng NG: NG vượt mức
+ * mà NCR của công đoạn chưa quyết, tự về `IN_PROGRESS` khi hết NCR chờ. Xem
+ * `docs/CODEMAPS/production.md`.
  */
 export enum ProductionJobStatus {
   PENDING = 'PENDING',
   IN_PROGRESS = 'IN_PROGRESS',
+  SUSPENDED = 'SUSPENDED',
   WAITING_QC = 'WAITING_QC',
   WAITING_DELIVERY = 'WAITING_DELIVERY',
   COMPLETED = 'COMPLETED',
@@ -31,6 +34,7 @@ export enum ProductionJobStatus {
 export const productionJobStatusEnum = pgEnum('production_job_status', [
   ProductionJobStatus.PENDING,
   ProductionJobStatus.IN_PROGRESS,
+  ProductionJobStatus.SUSPENDED,
   ProductionJobStatus.WAITING_QC,
   ProductionJobStatus.WAITING_DELIVERY,
   ProductionJobStatus.COMPLETED,
@@ -125,11 +129,11 @@ export const productionJobs = pgTable(
     check('chk_production_jobs_ng_percent', sql`ng_percent BETWEEN 0 AND 100`),
     check(
       'chk_production_jobs_status_fields',
+      // Không nêu 'SUSPENDED': `ADD VALUE` và giá trị mới không dùng được trong cùng transaction
+      // migrate. Mọi trạng thái đang chạy (kể cả SUSPENDED) cần started_at và chưa completed_at.
       sql`(status = 'PENDING' AND started_at IS NULL AND completed_at IS NULL)
-          OR (status = 'IN_PROGRESS' AND started_at IS NOT NULL AND completed_at IS NULL)
-          OR (status = 'WAITING_QC' AND started_at IS NOT NULL AND completed_at IS NULL)
-          OR (status = 'WAITING_DELIVERY' AND started_at IS NOT NULL AND completed_at IS NULL)
-          OR (status = 'COMPLETED' AND started_at IS NOT NULL AND completed_at IS NOT NULL)`,
+          OR (status = 'COMPLETED' AND started_at IS NOT NULL AND completed_at IS NOT NULL)
+          OR (status NOT IN ('PENDING', 'COMPLETED') AND started_at IS NOT NULL AND completed_at IS NULL)`,
     ),
   ],
 );

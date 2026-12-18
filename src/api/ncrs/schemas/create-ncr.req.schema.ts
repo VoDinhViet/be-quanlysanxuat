@@ -11,6 +11,12 @@ export const createNcrReqSchema = z.object({
     .optional()
     .describe('Đơn hàng liên quan — cần có mới tạo được LSX phụ'),
   productionJobId: z.uuid().optional().describe('Job liên quan (tuỳ chọn)'),
+  productionJobOperationId: z
+    .uuid()
+    .optional()
+    .describe(
+      'Công đoạn của Job gây NCR: Job, đơn hàng và sản phẩm lấy theo công đoạn, SL NG mặc định là NG chưa được NCR nào phủ',
+    ),
   departmentId: z
     .uuid()
     .optional()

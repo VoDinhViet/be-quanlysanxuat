@@ -11,13 +11,13 @@ import {
   ProductionJobLogAction,
   productionJobOperations,
   ProductionJobBomItemType,
-  ProductionJobStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
 import {
+  assertJobInProgress,
   closeJobIfFinalAssemblyDone,
   countPendingOperations,
   getOperationInputQuantities,
@@ -52,7 +52,7 @@ export class ProductionExecutionCloseService {
     const operation = await this.getOperationWithContext(jobOperationId);
 
     await this.operationAccess.assertCanAccess(payload, operation.operationId);
-    this.assertJobInProgress(operation.productionJob.status);
+    assertJobInProgress(operation.productionJob.status);
 
     await this.db.transaction(async (tx) => {
       const lockedOperation = await this.lockOperation(tx, jobOperationId);
@@ -127,7 +127,7 @@ export class ProductionExecutionCloseService {
     const operation = await this.getOperationWithContext(jobOperationId);
 
     await this.operationAccess.assertCanAccess(payload, operation.operationId);
-    this.assertJobInProgress(operation.productionJob.status);
+    assertJobInProgress(operation.productionJob.status);
 
     await this.db.transaction(async (tx) => {
       const lockedOperation = await this.lockOperation(tx, jobOperationId);
@@ -221,12 +221,6 @@ export class ProductionExecutionCloseService {
         HttpStatus.CONFLICT,
         `SL đạt chưa chạm mức yêu cầu ${requiredQuantity} để đóng công đoạn.`,
       );
-    }
-  }
-
-  private assertJobInProgress(status: ProductionJobStatus): void {
-    if (status !== ProductionJobStatus.IN_PROGRESS) {
-      throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
     }
   }
 

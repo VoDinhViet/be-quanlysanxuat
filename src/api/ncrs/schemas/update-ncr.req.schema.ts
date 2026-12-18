@@ -28,9 +28,16 @@ export const updateNcrReqSchema = z.object({
     .number()
     .min(0)
     .optional()
-    .describe('SL hàng lỗi — chỉ sửa được với NCR tạo tay'),
+    .describe('SL hàng lỗi — chỉ sửa được với NCR tạo tay hoặc từ công đoạn'),
   reworkQty: z.number().min(0).optional().describe('SL sửa chữa'),
   remakeQty: z.number().min(0).optional().describe('SL làm mới'),
+  specialAcceptQty: z
+    .number()
+    .min(0)
+    .optional()
+    .describe(
+      'SL chấp nhận đặc biệt — chuyển từ NG sang đạt khi duyệt NCR công đoạn',
+    ),
   reworkOperationIds: z
     .array(z.uuid())
     .optional()

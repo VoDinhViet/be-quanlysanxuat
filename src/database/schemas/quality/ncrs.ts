@@ -18,6 +18,7 @@ import { users } from '../identity-access/users.js';
 import { inventoryReceipts } from '../inventory/inventory-receipts.js';
 import { items } from '../items/items.js';
 import { orders } from '../orders/orders.js';
+import { productionJobOperations } from '../production/production-job-operations.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { qualityInspections } from './quality-inspections.js';
 
@@ -34,17 +35,20 @@ export const ncrTypeEnum = pgEnum('ncr_type', [
 ]);
 
 /** `OQC` = lô OQC sàng lọc có hàng NG; `RECEIPT` = phiếu nhập thành phẩm kho đếm thiếu so với số
- * OQC đạt (`inventory_receipt_id`); `MANUAL` = tạo tay. */
+ * OQC đạt (`inventory_receipt_id`); `MANUAL` = tạo tay; `OPERATION` = NG vượt mức của một công
+ * đoạn Job (`production_job_operation_id`). */
 export enum NcrOriginType {
   OQC = 'OQC',
   RECEIPT = 'RECEIPT',
   MANUAL = 'MANUAL',
+  OPERATION = 'OPERATION',
 }
 
 export const ncrOriginTypeEnum = pgEnum('ncr_origin_type', [
   NcrOriginType.OQC,
   NcrOriginType.RECEIPT,
   NcrOriginType.MANUAL,
+  NcrOriginType.OPERATION,
 ]);
 
 /**
@@ -97,6 +101,10 @@ export const ncrs = pgTable(
       () => productionJobs.id,
       { onDelete: 'restrict' },
     ),
+    productionJobOperationId: uuid('production_job_operation_id').references(
+      () => productionJobOperations.id,
+      { onDelete: 'restrict' },
+    ),
     parentNcrId: uuid('parent_ncr_id').references((): AnyPgColumn => ncrs.id, {
       onDelete: 'set null',
     }),
@@ -123,6 +131,14 @@ export const ncrs = pgTable(
       .notNull()
       .default(0),
     remakeQty: numeric('remake_qty', {
+      precision: 18,
+      scale: 4,
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    // Chấp nhận đặc biệt (NCR công đoạn): SL chuyển từ NG sang đạt khi duyệt.
+    specialAcceptQty: numeric('special_accept_qty', {
       precision: 18,
       scale: 4,
       mode: 'number',
@@ -167,10 +183,13 @@ export const ncrs = pgTable(
     index('idx_ncrs_order_id').on(table.orderId),
     index('idx_ncrs_department_id').on(table.departmentId),
     index('idx_ncrs_parent_ncr_id').on(table.parentNcrId),
+    index('idx_ncrs_production_job_operation_id').on(
+      table.productionJobOperationId,
+    ),
     index('idx_ncrs_created_at').on(table.createdAt),
     check(
       'chk_ncrs_quantities',
-      sql`ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND rework_qty + remake_qty <= ng_qty`,
+      sql`ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND special_accept_qty >= 0 AND rework_qty + remake_qty + special_accept_qty <= ng_qty`,
     ),
     check(
       'chk_ncrs_partner_requires_partner',

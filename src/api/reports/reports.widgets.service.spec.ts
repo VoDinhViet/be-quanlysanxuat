@@ -294,6 +294,7 @@ describe('ReportsService dashboard widgets', () => {
       total: 0,
       pending: 0,
       inProgress: 0,
+      suspended: 0,
       waitingQc: 0,
       waitingDelivery: 0,
       completed: 0,
@@ -319,6 +320,7 @@ describe('ReportsService dashboard widgets', () => {
         breakdown: [
           { status: ProductionJobStatus.PENDING, count: 1, percent: 10 },
           { status: ProductionJobStatus.IN_PROGRESS, count: 2, percent: 20 },
+          { status: ProductionJobStatus.SUSPENDED, count: 0, percent: 0 },
           { status: ProductionJobStatus.WAITING_QC, count: 3, percent: 30 },
           {
             status: ProductionJobStatus.WAITING_DELIVERY,
@@ -338,7 +340,7 @@ describe('ReportsService dashboard widgets', () => {
       const progress = await service.getProductionProgress({});
 
       expect(progress.breakdown.map((entry) => entry.percent)).toEqual([
-        33.3, 66.7, 0, 0, 0,
+        33.3, 66.7, 0, 0, 0, 0,
       ]);
     });
 
@@ -348,7 +350,7 @@ describe('ReportsService dashboard widgets', () => {
       const progress = await service.getProductionProgress({});
 
       expect(progress.total).toBe(0);
-      expect(progress.breakdown).toHaveLength(5);
+      expect(progress.breakdown).toHaveLength(6);
       expect(progress.breakdown.every((entry) => entry.percent === 0)).toBe(
         true,
       );

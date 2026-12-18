@@ -21,6 +21,8 @@ export enum ProductionJobLogAction {
   ITEMS_EDITED = 'ITEMS_EDITED',
   OPERATION_CLOSED = 'OPERATION_CLOSED',
   OPERATION_REOPENED = 'OPERATION_REOPENED',
+  SUSPENDED = 'SUSPENDED',
+  RESUMED = 'RESUMED',
 }
 
 export const productionJobLogActionEnum = pgEnum('production_job_log_action', [
@@ -32,6 +34,8 @@ export const productionJobLogActionEnum = pgEnum('production_job_log_action', [
   ProductionJobLogAction.ITEMS_EDITED,
   ProductionJobLogAction.OPERATION_CLOSED,
   ProductionJobLogAction.OPERATION_REOPENED,
+  ProductionJobLogAction.SUSPENDED,
+  ProductionJobLogAction.RESUMED,
 ]);
 
 /**

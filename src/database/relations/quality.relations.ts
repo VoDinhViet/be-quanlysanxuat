@@ -53,6 +53,10 @@ export const qualityRelations = defineRelationsPart(schema, (r) => ({
       from: r.ncrs.productionJobId,
       to: r.productionJobs.id,
     }),
+    productionJobOperation: r.one.productionJobOperations({
+      from: r.ncrs.productionJobOperationId,
+      to: r.productionJobOperations.id,
+    }),
     item: r.one.items({
       from: r.ncrs.itemId,
       to: r.items.id,

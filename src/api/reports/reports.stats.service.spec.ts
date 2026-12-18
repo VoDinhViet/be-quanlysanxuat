@@ -170,13 +170,14 @@ describe('ReportsService stats', () => {
       );
     });
 
-    it('counts running jobs as IN_PROGRESS and OQC waiting jobs as DRAFT OQC inspections', async () => {
+    it('counts running jobs as IN_PROGRESS or SUSPENDED and OQC waiting jobs as DRAFT OQC inspections', async () => {
       stubStatsQueries({});
 
       await service.getStats({});
 
       expect(selectedField(1, 'runningJobs').params).toEqual([
         ProductionJobStatus.IN_PROGRESS,
+        ProductionJobStatus.SUSPENDED,
       ]);
       expect(selectedField(2, 'jobsWaitingQc').params).toEqual([
         QualityInspectionType.OQC,
@@ -249,6 +250,7 @@ describe('ReportsService stats', () => {
 
       expect(selectedField(1, 'runningJobs').params).toEqual([
         ProductionJobStatus.IN_PROGRESS,
+        ProductionJobStatus.SUSPENDED,
         startOfVnDay(startDate).toISOString(),
         exclusiveEndOfDay(endDate).toISOString(),
       ]);

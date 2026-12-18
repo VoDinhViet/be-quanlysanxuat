@@ -1,6 +1,16 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, count, eq, gte, inArray, lt, notInArray, sum } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  lt,
+  notInArray,
+  sql,
+  sum,
+} from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
@@ -26,7 +36,9 @@ import {
   type NcrSelect,
   NcrStatus,
   NcrType,
+  productionJobOperations,
   productionJobs,
+  ProductionJobStatus,
   ProductionOrderLogAction,
   productionOrderLogs,
   ProductionOrderNcrAction,
@@ -42,6 +54,10 @@ import type { UpdateDocumentFilesReq } from '../files/schemas/update-document-fi
 import { FilesService } from '../files/files.service.js';
 import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
 import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
+import {
+  ncrCoveredRejectedQuantity,
+  syncJobSuspension,
+} from '../production-jobs/production-jobs.query.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import type { CreateNcrProductionOrderReq } from './schemas/create-ncr-production-order.req.schema.js';
 import type { CreateNcrReq } from './schemas/create-ncr.req.schema.js';
@@ -72,6 +88,7 @@ const ncrListRelations = {
   partner: true,
   order: true,
   productionJob: true,
+  productionJobOperation: true,
   department: true,
   approverBy: true,
 } as const;
@@ -250,26 +267,79 @@ export class NcrsService {
     await this.ensureItemExists(body.itemId);
 
     await this.db.transaction(async (tx) => {
+      const operationOrigin = body.productionJobOperationId
+        ? await this.getOperationOrigin(tx, body)
+        : undefined;
+      const origin = operationOrigin ?? {
+        originType: NcrOriginType.MANUAL,
+        ngQty: body.ngQty ?? 0,
+      };
       const code = await generateNcrCode(tx, new Date());
       const [ncr] = await tx
         .insert(ncrs)
         .values({
+          ...body,
+          ...origin,
           code,
-          type: body.type,
-          originType: NcrOriginType.MANUAL,
-          itemId: body.itemId,
-          partnerId: body.partnerId,
-          orderId: body.orderId,
-          productionJobId: body.productionJobId,
-          departmentId: body.departmentId,
-          ngQty: body.ngQty ?? 0,
-          defectDescription: body.defectDescription,
           createdBy: userId,
         })
         .returning({ id: ncrs.id });
 
       await this.log(tx, ncr.id, NcrLogAction.CREATED, 'Tạo NCR', userId);
+
+      if (operationOrigin) {
+        await syncJobSuspension(tx, operationOrigin.productionJobId, userId);
+      }
     });
+  }
+
+  /**
+   * NCR lập từ một công đoạn của Job đang chạy (có NG hay chưa đều được): Job, sản phẩm và đơn hàng
+   * lấy theo công đoạn. `ngQty` không vượt phần NG của công đoạn chưa được NCR nào phủ (`E379`).
+   */
+  private async getOperationOrigin(tx: DbTransaction, body: CreateNcrReq) {
+    const operation = await tx.query.productionJobOperations.findFirst({
+      where: { id: body.productionJobOperationId },
+      with: {
+        bomItem: true,
+        productionJob: { with: { productionOrder: true } },
+      },
+    });
+    const { productionJob } = operation ?? {};
+
+    if (!operation || !productionJob?.productionOrder) {
+      throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);
+    }
+    // Job làm lại của NCR (LSX phụ) không lập NCR công đoạn.
+    if (
+      productionJob.productionOrder.ncrAction !== null ||
+      (productionJob.status !== ProductionJobStatus.IN_PROGRESS &&
+        productionJob.status !== ProductionJobStatus.SUSPENDED)
+    ) {
+      throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
+    }
+
+    const [{ coveredQty }] = await tx
+      .select({ coveredQty: sum(ncrCoveredRejectedQuantity).mapWith(Number) })
+      .from(ncrs)
+      .where(eq(ncrs.productionJobOperationId, operation.id));
+    const uncoveredQty = roundDecimal(
+      Math.max(operation.rejectedQuantity - (coveredQty ?? 0), 0),
+    );
+    const ngQty = body.ngQty ?? uncoveredQty;
+
+    if (ngQty > uncoveredQty) {
+      throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
+    }
+
+    return {
+      originType: NcrOriginType.OPERATION,
+      type: NcrType.INTERNAL,
+      itemId: operation.bomItem.itemId ?? body.itemId,
+      productionJobId: productionJob.id,
+      orderId: productionJob.productionOrder.orderId,
+      ngQty,
+    };
   }
 
   async updateNcr(
@@ -280,17 +350,27 @@ export class NcrsService {
     const ncr = await this.ensureNcrExists(ncrId);
     this.ensureStatus(ncr, [NcrStatus.OPEN, NcrStatus.REJECTED]);
 
-    // `ngQty` của NCR sinh từ OQC là SL NG đã sàng lọc — không sửa tay. Form gửi lại giá trị cũ thì
-    // bỏ qua, chỉ chặn khi đổi.
-    const isManual = ncr.originType === NcrOriginType.MANUAL;
-    if (!isManual && body.ngQty !== undefined && body.ngQty !== ncr.ngQty) {
+    // Chỉ NCR tạo tay hoặc từ công đoạn sửa tay `ngQty`; NCR sinh từ OQC giữ SL NG đã sàng lọc.
+    // Form gửi lại giá trị cũ thì bỏ qua, chỉ chặn khi đổi.
+    const isNgEditable =
+      ncr.originType === NcrOriginType.MANUAL ||
+      ncr.originType === NcrOriginType.OPERATION;
+    if (!isNgEditable && body.ngQty !== undefined && body.ngQty !== ncr.ngQty) {
       throw new AppException(ErrorCode.E349, HttpStatus.UNPROCESSABLE_ENTITY);
     }
-    const ngQty = isManual ? (body.ngQty ?? ncr.ngQty) : ncr.ngQty;
+    const ngQty = isNgEditable ? (body.ngQty ?? ncr.ngQty) : ncr.ngQty;
     const reworkQty = body.reworkQty ?? ncr.reworkQty;
     const remakeQty = body.remakeQty ?? ncr.remakeQty;
-    if (reworkQty + remakeQty > ngQty) {
+    const specialAcceptQty = body.specialAcceptQty ?? ncr.specialAcceptQty;
+    if (reworkQty + remakeQty + specialAcceptQty > ngQty) {
       throw new AppException(ErrorCode.E303, HttpStatus.BAD_REQUEST);
+    }
+    // Công đoạn chỉ xử lý được bằng chấp nhận đặc biệt hoặc ghi nhận; LSX phụ làm cụm để đợt sau.
+    if (
+      ncr.originType === NcrOriginType.OPERATION &&
+      reworkQty + remakeQty > 0
+    ) {
+      throw new AppException(ErrorCode.E380, HttpStatus.BAD_REQUEST);
     }
 
     if (body.reworkOperationIds?.length) {
@@ -307,6 +387,7 @@ export class NcrsService {
           ngQty,
           reworkQty,
           remakeQty,
+          specialAcceptQty,
           defectDescription: body.defectDescription,
           rootCause: body.rootCause,
           correctiveAction: body.correctiveAction,
@@ -326,6 +407,7 @@ export class NcrsService {
       }
 
       await this.log(tx, ncrId, NcrLogAction.UPDATED, 'Cập nhật NCR', userId);
+      await this.syncOperationJob(tx, ncr, userId);
     });
   }
 
@@ -402,16 +484,77 @@ export class NcrsService {
     this.ensureStatus(ncr, [NcrStatus.PENDING_APPROVAL]);
 
     await this.db.transaction(async (tx) => {
+      const isOperationNcr = ncr.originType === NcrOriginType.OPERATION;
+      const now = new Date();
+
+      // NCR công đoạn không có LSX phụ nên duyệt xong là đóng, kèm chấp nhận đặc biệt.
       await this.transitionStatus(
         tx,
         ncrId,
         [NcrStatus.PENDING_APPROVAL],
-        NcrStatus.APPROVED,
-        { approvedBy: userId, approvedAt: new Date() },
+        isOperationNcr ? NcrStatus.CLOSED : NcrStatus.APPROVED,
+        {
+          approvedBy: userId,
+          approvedAt: now,
+          ...(isOperationNcr && { closedAt: now }),
+        },
       );
 
-      await this.log(tx, ncrId, NcrLogAction.APPROVED, 'Duyệt NCR', userId);
+      await this.log(
+        tx,
+        ncrId,
+        NcrLogAction.APPROVED,
+        isOperationNcr && ncr.specialAcceptQty > 0
+          ? `Duyệt NCR, chấp nhận đặc biệt ${ncr.specialAcceptQty}`
+          : 'Duyệt NCR',
+        userId,
+      );
+
+      if (isOperationNcr) {
+        await this.acceptSpecially(tx, ncr);
+        await this.syncOperationJob(tx, ncr, userId);
+      }
     });
+  }
+
+  /** Chấp nhận đặc biệt: `specialAcceptQty` chuyển từ NG sang đạt của công đoạn (OK + NG giữ nguyên). */
+  private async acceptSpecially(
+    tx: DbTransaction,
+    ncr: NcrSelect,
+  ): Promise<void> {
+    if (ncr.specialAcceptQty <= 0) {
+      return;
+    }
+
+    // NG của công đoạn có thể đã nhỏ hơn SL chấp nhận (NCR sửa `ngQty` sau khi tạo).
+    const updated = await tx
+      .update(productionJobOperations)
+      .set({
+        completedQuantity: sql`${productionJobOperations.completedQuantity} + ${ncr.specialAcceptQty}`,
+        rejectedQuantity: sql`${productionJobOperations.rejectedQuantity} - ${ncr.specialAcceptQty}`,
+      })
+      .where(
+        and(
+          eq(productionJobOperations.id, ncr.productionJobOperationId!),
+          gte(productionJobOperations.rejectedQuantity, ncr.specialAcceptQty),
+        ),
+      )
+      .returning({ id: productionJobOperations.id });
+
+    if (updated.length === 0) {
+      throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  /** NCR công đoạn đổi trạng thái hoặc số liệu thì Job có thể phải treo hoặc chạy tiếp. */
+  private async syncOperationJob(
+    tx: DbTransaction,
+    ncr: NcrSelect,
+    userId: string,
+  ): Promise<void> {
+    if (ncr.productionJobOperationId) {
+      await syncJobSuspension(tx, ncr.productionJobId!, userId);
+    }
   }
 
   async rejectNcr(
@@ -438,6 +581,7 @@ export class NcrsService {
         `Không duyệt: ${body.reason}`,
         userId,
       );
+      await this.syncOperationJob(tx, ncr, userId);
     });
   }
 

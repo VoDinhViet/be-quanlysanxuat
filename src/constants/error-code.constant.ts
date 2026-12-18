@@ -788,6 +788,13 @@ export enum ErrorCode {
   E376 = 'production_execution.error.report_exceeds_input',
   // Job theo luật ngưỡng NG: đóng tay khi SL đạt chưa chạm mức yêu cầu (đủ SL trừ NG cho phép).
   E377 = 'production_execution.error.manual_close_not_allowed',
+  // Job theo luật ngưỡng NG đang treo: NG vượt mức hoặc NCR công đoạn chưa quyết, chặn báo cáo và
+  // đóng / mở lại công đoạn.
+  E378 = 'production_execution.error.job_suspended',
+  // NCR công đoạn: SL NG của phiếu vượt phần NG của công đoạn chưa được NCR nào phủ.
+  E379 = 'ncr.error.rejected_quantity_exceeds_uncovered',
+  // NCR công đoạn chưa cho sửa chữa / làm mới (LSX phụ chỉ làm cụm sẽ có ở đợt sau).
+  E380 = 'ncr.error.operation_ncr_rework_not_supported',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

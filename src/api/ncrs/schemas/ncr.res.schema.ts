@@ -18,6 +18,12 @@ export const ncrDepartmentResSchema = z.object({
 
 export type NcrDepartmentRes = z.infer<typeof ncrDepartmentResSchema>;
 
+const ncrJobOperationResSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+});
+
 export const ncrOrderResSchema = z.object({
   id: z.string(),
   code: z.string(),
@@ -35,10 +41,12 @@ export const ncrResSchema = z.object({
   partner: businessPartnerRefResSchema.nullable(),
   order: ncrOrderResSchema.nullable(),
   productionJob: productionJobRefResSchema.nullable(),
+  productionJobOperation: ncrJobOperationResSchema.nullable(),
   department: ncrDepartmentResSchema.nullable(),
   ngQty: z.coerce.number(),
   reworkQty: z.coerce.number(),
   remakeQty: z.coerce.number(),
+  specialAcceptQty: z.coerce.number(),
   defectDescription: z.string().nullable(),
   rootCause: z.string().nullable(),
   correctiveAction: z.string().nullable(),

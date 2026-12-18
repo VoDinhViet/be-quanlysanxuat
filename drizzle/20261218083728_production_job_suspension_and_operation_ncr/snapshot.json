@@ -1,0 +1,312 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a067a80a-185f-4196-9f58-924baab71d04",
+  "prevIds": [
+    "eec9e4f0-e398-4ff9-abeb-35975b986940"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_status"
+      ],
+      "writes": [
+        "s|enum|public.production_job_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_log_action"
+      ],
+      "writes": [
+        "s|enum|public.production_job_log_action"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ncr_origin_type"
+      ],
+      "writes": [
+        "s|enum|public.ncr_origin_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "production_job_operation_id"
+      ],
+      "writes": [
+        "s|col|public.ncrs.production_job_operation_id",
+        "n|col|public.ncrs.production_job_operation_id",
+        "e|col|public.ncrs.production_job_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "special_accept_qty"
+      ],
+      "writes": [
+        "s|col|public.ncrs.special_accept_qty",
+        "n|col|public.ncrs.special_accept_qty",
+        "e|col|public.ncrs.special_accept_qty"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ncrs",
+        "idx_ncrs_production_job_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_ncrs_production_job_operation_id",
+        "n|idx|public.idx_ncrs_production_job_operation_id",
+        "e|idx|public.idx_ncrs_production_job_operation_id",
+        "n|rel|public.idx_ncrs_production_job_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.production_job_operation_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|fk|public.ncrs.ncrs_py2RMHHlSv0P_fkey",
+        "n|fk|public.ncrs.ncrs_py2RMHHlSv0P_fkey",
+        "e|fk|public.ncrs.ncrs_py2RMHHlSv0P_fkey",
+        "n|con|public.ncrs.ncrs_py2RMHHlSv0P_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.ncrs.production_job_operation_id",
+        "n|col|public.production_job_operations.id",
+        "e|uniqueness|public.production_job_operations.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_status_fields"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.status",
+        "n|col|public.production_jobs.started_at",
+        "n|col|public.production_jobs.completed_at",
+        "e|col|public.production_jobs.status",
+        "e|col|public.production_jobs.started_at",
+        "e|col|public.production_jobs.completed_at"
+      ],
+      "sqlHash": "b32a792cc7e6e00f"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|ck|public.ncrs.chk_ncrs_quantities"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.ng_qty",
+        "n|col|public.ncrs.rework_qty",
+        "n|col|public.ncrs.remake_qty",
+        "n|col|public.ncrs.special_accept_qty",
+        "e|col|public.ncrs.ng_qty",
+        "e|col|public.ncrs.rework_qty",
+        "e|col|public.ncrs.remake_qty"
+      ],
+      "sqlHash": "7e8d5eddc1535179"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "production_job_operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "special_accept_qty",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "idx_ncrs_production_job_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "ncrs_py2RMHHlSv0P_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_status\"]",
+      "set": {
+        "values": [
+          "PENDING",
+          "IN_PROGRESS",
+          "SUSPENDED",
+          "WAITING_QC",
+          "WAITING_DELIVERY",
+          "COMPLETED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"production_job_log_action\"]",
+      "set": {
+        "values": [
+          "CREATED",
+          "STARTED",
+          "WAITING_QC",
+          "WAITING_DELIVERY",
+          "COMPLETED",
+          "ITEMS_EDITED",
+          "OPERATION_CLOSED",
+          "OPERATION_REOPENED",
+          "SUSPENDED",
+          "RESUMED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"ncr_origin_type\"]",
+      "set": {
+        "values": [
+          "OQC",
+          "RECEIPT",
+          "MANUAL",
+          "OPERATION"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"production_jobs\",\"chk_production_jobs_status_fields\"]",
+      "set": {
+        "value": "(status = 'PENDING' AND started_at IS NULL AND completed_at IS NULL)\n          OR (status = 'COMPLETED' AND started_at IS NOT NULL AND completed_at IS NOT NULL)\n          OR (status NOT IN ('PENDING', 'COMPLETED') AND started_at IS NOT NULL AND completed_at IS NULL)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ncrs\",\"chk_ncrs_quantities\"]",
+      "set": {
+        "value": "ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND special_accept_qty >= 0 AND rework_qty + remake_qty + special_accept_qty <= ng_qty"
+      }
+    }
+  ]
+}

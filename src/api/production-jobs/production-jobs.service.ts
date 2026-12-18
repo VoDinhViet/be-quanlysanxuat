@@ -290,6 +290,7 @@ export class ProductionJobsService {
         total: count(),
         pending: countByStatus(ProductionJobStatus.PENDING),
         inProgress: countByStatus(ProductionJobStatus.IN_PROGRESS),
+        suspended: countByStatus(ProductionJobStatus.SUSPENDED),
         waitingQc: countByStatus(ProductionJobStatus.WAITING_QC),
         waitingDelivery: countByStatus(ProductionJobStatus.WAITING_DELIVERY),
         completed: countByStatus(ProductionJobStatus.COMPLETED),
