@@ -204,12 +204,50 @@ describe('production-job-snapshot.query', () => {
           revision: 'B',
           quantity: 1,
           plannedQuantity: 10,
-          sortOrder: 5,
+          sortOrder: 2,
           level: 0,
           itemId: 'p-root',
           imageFileId: 'img-root',
         });
         expect(plan.bomItems).toHaveLength(3);
+      });
+
+      it('numbers nodes in assembly order: children first, siblings by step then code, FG last', async () => {
+        const { db } = buildDb({
+          lines: [
+            line('p-root', 'vt-z', { productOperationId: 'han' }),
+            line('p-root', 'p-a', { productOperationId: 'han' }),
+            line('p-root', 'vt-b', { productOperationId: 'lap' }),
+            line('p-a', 'vt-x'),
+          ],
+          items: [
+            catalogItem('vt-z'),
+            catalogItem('p-a'),
+            catalogItem('vt-b'),
+            catalogItem('vt-x'),
+          ],
+          operations: [
+            productOperation('lap', 'p-root'),
+            productOperation('han', 'p-root', { sortOrder: 1 }),
+          ],
+          units: [kgUnit],
+        });
+
+        const plan = await buildJobPlan(db, job);
+
+        const codesInAssemblyOrder = plan.bomItems
+          .toSorted((left, right) => left.sortOrder! - right.sortOrder!)
+          .map((node) => node.code);
+        expect(codesInAssemblyOrder).toEqual([
+          'VT-B',
+          'VT-X',
+          'P-A',
+          'VT-Z',
+          'P-ROOT',
+        ]);
+        expect(
+          plan.bomItems.findIndex((node) => node.code === 'P-A'),
+        ).toBeLessThan(plan.bomItems.findIndex((node) => node.code === 'VT-X'));
       });
 
       it('adds no FG node when the product has no operation', async () => {

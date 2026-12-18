@@ -503,7 +503,8 @@ export class ProductionJobsService {
    * Công đoạn của Job (cả `INHOUSE` lẫn `OUTSOURCE`) nhóm theo BOM item chứa nó; nguồn duy nhất để
    * lấy `production_job_operations.id` cho báo cáo sản lượng. `plannedQuantity` lấy từ BOM item
    * snapshot. `operationId` lọc chỉ giữ BOM item có đúng công đoạn đó (màn "Thực hiện sản xuất").
-   * Không phân trang vì số BOM item của một Job nhỏ.
+   * Không phân trang vì số BOM item của một Job nhỏ. Nhóm xếp theo `sortOrder` của bản chụp, tức
+   * thứ tự lắp: sản phẩm con trước sản phẩm nó lắp vào.
    */
   async getProductionJobOperations(
     jobId: string,

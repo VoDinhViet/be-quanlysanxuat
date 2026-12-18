@@ -148,6 +148,8 @@ async function loadProductStructure(
  * Rules:
  * - Dòng sản phẩm con thành node `PRODUCT` mang công đoạn của sản phẩm con, dòng của nó nằm dưới.
  * - Node `FG` chỉ có khi sản phẩm có công đoạn; nó và công đoạn của nó đứng cuối.
+ * - `sortOrder` là thứ tự lắp: node con trước node cha, `FG` cuối; anh em theo công đoạn mà dòng
+ *   lắp vào rồi theo mã. Các màn công đoạn, thực hiện sản xuất và PDF đọc theo nó.
  * - `plannedQuantity` nhân dồn, chưa làm tròn: `buildPlanIssues` làm tròn một lần ở tổng.
  */
 function buildPlanNodes(
@@ -156,29 +158,54 @@ function buildPlanNodes(
 ): Pick<JobPlan, 'bomItems' | 'operations'> {
   const bomItems: JobPlanBomItem[] = [];
   const planOperations: JobPlanOperation[] = [];
+  // `bomItems` giữ cha trước con cho khoá ngoại `parent_id`, nên thứ tự lắp ghi riêng ở đây.
+  const assemblyOrderById = new Map<string, number>();
+  const markAssembled = (nodeId: string) =>
+    assemblyOrderById.set(nodeId, assemblyOrderById.size);
+  const operationSortOrderById = new Map(
+    [...structure.operationsByProductId.values()]
+      .flat()
+      .map((operation) => [operation.id, operation.sortOrder]),
+  );
+  // Dòng cũ chưa gán công đoạn đứng sau cùng trong nhóm anh em.
+  const assemblyOperationSortOrder = ({
+    productOperationId,
+  }: StructureLine): number =>
+    (productOperationId
+      ? operationSortOrderById.get(productOperationId)
+      : undefined) ?? Number.MAX_SAFE_INTEGER;
 
   const addLines = (path: string[], owner: LineOwner): void => {
-    for (const line of structure.linesByProductId.get(path.at(-1)!) ?? []) {
-      const item = structure.itemById.get(line.itemId)!;
+    const linesInAssemblyOrder = (
+      structure.linesByProductId.get(path.at(-1)!) ?? []
+    )
+      .map((line) => ({ line, item: structure.itemById.get(line.itemId)! }))
+      .toSorted(
+        (left, right) =>
+          assemblyOperationSortOrder(left.line) -
+            assemblyOperationSortOrder(right.line) ||
+          left.item.code.localeCompare(right.item.code),
+      );
+
+    for (const { line, item } of linesInAssemblyOrder) {
       const bomItem = buildLineBomItem(job, line, item, owner);
       bomItems.push(bomItem);
-      if (bomItem.itemType !== ProductionJobBomItemType.PRODUCT) {
-        continue;
+      if (bomItem.itemType === ProductionJobBomItemType.PRODUCT) {
+        ensureNotOnPath(path, line.itemId);
+        const subProduct = toNodeOperations(
+          bomItem.id,
+          structure.operationsByProductId.get(line.itemId),
+        );
+        planOperations.push(...subProduct.nodeOperations);
+        addLines([...path, line.itemId], {
+          nodeId: bomItem.id,
+          plannedQuantity: bomItem.plannedQuantity,
+          level: owner.level + 1,
+          jobOperationIdByProductOperationId:
+            subProduct.jobOperationIdByProductOperationId,
+        });
       }
-
-      ensureNotOnPath(path, line.itemId);
-      const subProduct = toNodeOperations(
-        bomItem.id,
-        structure.operationsByProductId.get(line.itemId),
-      );
-      planOperations.push(...subProduct.nodeOperations);
-      addLines([...path, line.itemId], {
-        nodeId: bomItem.id,
-        plannedQuantity: bomItem.plannedQuantity,
-        level: owner.level + 1,
-        jobOperationIdByProductOperationId:
-          subProduct.jobOperationIdByProductOperationId,
-      });
+      markAssembled(bomItem.id);
     }
   };
 
@@ -207,16 +234,21 @@ function buildPlanNodes(
       revision: fgItem.revision,
       quantity: 1,
       plannedQuantity: job.quantity,
-      sortOrder:
-        Math.max(-1, ...bomItems.map((bomItem) => bomItem.sortOrder!)) + 1,
       level: 0,
       itemId: job.itemId,
       imageFileId: fgItem.imageFileId,
     });
+    markAssembled(fgNodeId);
     planOperations.push(...finishedProduct.nodeOperations);
   }
 
-  return { bomItems, operations: planOperations };
+  return {
+    bomItems: bomItems.map((bomItem) => ({
+      ...bomItem,
+      sortOrder: assemblyOrderById.get(bomItem.id)!,
+    })),
+    operations: planOperations,
+  };
 }
 
 /** Node Job của một dòng BOM. `productionJobOperationId` là công đoạn Job ứng với
@@ -240,7 +272,6 @@ function buildLineBomItem(
     revision: item.revision,
     quantity: line.quantity,
     plannedQuantity: owner.plannedQuantity * line.quantity,
-    sortOrder: line.sortOrder,
     level: owner.level,
     itemId: item.id,
     imageFileId: item.imageFileId,
