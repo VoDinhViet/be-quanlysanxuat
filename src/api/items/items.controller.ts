@@ -50,6 +50,7 @@ import {
 } from './schemas/update-item.req.schema.js';
 import { ITEM_IMPORT_MAX_FILE_SIZE } from './items.import.js';
 import { ItemsService } from './items.service.js';
+import type { ItemDeleteBlockersRes } from './schemas/item-delete-blockers.res.schema.js';
 import type { ItemIssueRes } from './schemas/item-issue.res.schema.js';
 import type { ItemOptionRes } from './schemas/item-option.res.schema.js';
 import type { ItemRes } from './schemas/item.res.schema.js';
@@ -160,6 +161,18 @@ export class ItemsController {
     query: GetItemIssuesReq,
   ): Promise<OffsetPaginatedDto<ItemIssueRes>> {
     return this.itemsService.getItemIssues(itemId, query);
+  }
+
+  @Get(':itemId/delete-blockers')
+  @Permissions('items:delete')
+  @ApiAuth({
+    summary:
+      'Get the documents that block deleting an item (BOM, SO, LSX, Job)',
+  })
+  getDeleteBlockers(
+    @UUIDParam('itemId') itemId: string,
+  ): Promise<ItemDeleteBlockersRes> {
+    return this.itemsService.getDeleteBlockers(itemId);
   }
 
   @Delete(':itemId')

@@ -817,7 +817,10 @@ describe('ItemsService', () => {
         .mockReturnValueOnce(chainable([]))
         .mockReturnValueOnce(chainable([]))
         .mockReturnValueOnce(
-          chainable([{ code: 'SP0009 R01' }, { code: 'SP0009 R02' }]),
+          chainable([
+            { code: 'SP0009', revision: 'R01' },
+            { code: 'SP0009', revision: 'R02' },
+          ]),
         );
 
       await expect(service.deleteItem(itemId)).rejects.toMatchObject({

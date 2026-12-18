@@ -23,6 +23,7 @@ describe('ItemsController', () => {
       updateItem: vi.fn(),
       deleteItem: vi.fn(),
       getItemIssues: vi.fn(),
+      getDeleteBlockers: vi.fn(),
       copyItem: vi.fn(),
     };
     const moduleRef = await Test.createTestingModule({
@@ -99,6 +100,7 @@ describe('ItemsController', () => {
     ['createItem', ['items:create']],
     ['updateItem', ['items:update']],
     ['getItemIssues', ['items:read']],
+    ['getDeleteBlockers', ['items:delete']],
     ['deleteItem', ['items:delete']],
     ['copyItem', ['items:copy']],
   ] as const)('guards %s with %j', (handler, permissions) => {

@@ -53,6 +53,7 @@ import {
   operations,
   orderItems,
   orders,
+  productionJobBomItems,
   productionJobs,
   productionOrderItems,
   productionOrders,
@@ -96,11 +97,18 @@ import {
   itemOptionResSchema,
   type ItemOptionRes,
 } from './schemas/item-option.res.schema.js';
+import {
+  itemDeleteBlockersResSchema,
+  type ItemDeleteBlockersRes,
+} from './schemas/item-delete-blockers.res.schema.js';
 import { itemResSchema, type ItemRes } from './schemas/item.res.schema.js';
 import {
   pageItemResSchema,
   type PageItemRes,
 } from './schemas/page-item.res.schema.js';
+
+/** Thao tác bị chứng từ đang giữ item chặn lại. */
+type BlockedAction = 'delete' | 'update';
 
 /** Một lần chép BOM và công đoạn từ sản phẩm nguồn sang sản phẩm vừa tạo. */
 type ProductStructureCopy = {
@@ -114,6 +122,7 @@ type ProductStructureCopy = {
 export class ItemsService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
   private static readonly DEFAULT_REVISION = 'R01';
+  private static readonly MAX_BLOCKERS_PER_KIND = 20;
 
   constructor(
     @InjectDrizzle() private readonly db: Database,
@@ -594,7 +603,7 @@ export class ItemsService {
       (body.code !== undefined && body.code !== existing.code) ||
       (body.unitId !== undefined && body.unitId !== existing.unitId);
     if (changesCodeOrUnit) {
-      await this.ensureItemNotInUse(itemId);
+      await this.ensureItemNotInUse(itemId, 'update');
       await this.ensureItemHasNoStockDocuments(itemId);
     }
     await this.linkSuppliedFiles(body);
@@ -623,9 +632,19 @@ export class ItemsService {
     }
   }
 
+  async getDeleteBlockers(itemId: string): Promise<ItemDeleteBlockersRes> {
+    await this.ensureItemExists(itemId);
+    const [documents, products] = await Promise.all([
+      this.findBlockingDocuments(itemId, 'delete'),
+      this.findParentProducts(itemId),
+    ]);
+
+    return itemDeleteBlockersResSchema.parse({ ...documents, products });
+  }
+
   async deleteItem(itemId: string): Promise<void> {
     await this.ensureItemExists(itemId);
-    await this.ensureItemNotInUse(itemId);
+    await this.ensureItemNotInUse(itemId, 'delete');
     await this.ensureItemNotInOtherBoms(itemId);
 
     await this.db
@@ -660,52 +679,20 @@ export class ItemsService {
     }
   }
 
-  /**
-   * Chặn xoá khi item còn nằm trong Đơn hàng, Lệnh sản xuất hoặc Job, và trả mã các chứng từ đang
-   * chặn để người dùng biết phải gỡ chứng từ nào.
-   *
-   * Rules:
-   * - Đơn hàng đã xoá mềm không chặn; đơn đã huỷ vẫn chặn. LSX và Job không có xoá mềm nên luôn chặn.
-   * - Không xét BOM: `deleteItem` kiểm riêng ở `ensureItemNotInOtherBoms`, vì đổi mã hay ĐVT (cũng
-   *   gọi hàm này) không làm hỏng BOM của sản phẩm cha.
-   * - Mỗi loại chỉ lấy `maxCodesPerKind` mã để thông báo lỗi không quá dài.
-   */
-  private async ensureItemNotInUse(itemId: string): Promise<void> {
-    const maxCodesPerKind = 5;
-    const [blockingOrders, blockingProductionOrders, blockingProductionJobs] =
-      await Promise.all([
-        this.db
-          .selectDistinct({ code: orders.code })
-          .from(orderItems)
-          .innerJoin(orders, eq(orders.id, orderItems.orderId))
-          .where(and(eq(orderItems.itemId, itemId), isNull(orders.deletedAt)))
-          .limit(maxCodesPerKind),
-        this.db
-          .selectDistinct({ code: productionOrders.code })
-          .from(productionOrderItems)
-          .innerJoin(
-            productionOrders,
-            eq(productionOrders.id, productionOrderItems.productionOrderId),
-          )
-          .where(eq(productionOrderItems.itemId, itemId))
-          .limit(maxCodesPerKind),
-        this.db
-          .select({ code: productionJobs.code })
-          .from(productionJobs)
-          .where(eq(productionJobs.itemId, itemId))
-          .limit(maxCodesPerKind),
-      ]);
+  /** Chặn xoá hoặc đổi mã/ĐVT khi item còn nằm trong Đơn hàng, Lệnh sản xuất hoặc Job (`E255`,
+   * `details` liệt kê mã chứng từ). Không xét BOM: đổi mã hay ĐVT không làm hỏng BOM sản phẩm cha. */
+  private async ensureItemNotInUse(
+    itemId: string,
+    purpose: BlockedAction,
+  ): Promise<void> {
+    const documents = await this.findBlockingDocuments(itemId, purpose);
 
-    const details: ErrorDetailDto[] = [
-      { property: 'orders', documents: blockingOrders },
-      { property: 'productionOrders', documents: blockingProductionOrders },
-      { property: 'productionJobs', documents: blockingProductionJobs },
-    ]
-      .filter(({ documents }) => documents.length > 0)
-      .map(({ property, documents }) => ({
+    const details: ErrorDetailDto[] = Object.entries(documents)
+      .filter(([, blocking]) => blocking.length > 0)
+      .map(([property, blocking]) => ({
         property,
         code: ErrorCode.E255,
-        message: documents.map((document) => document.code).join(', '),
+        message: blocking.map((document) => document.code).join(', '),
       }));
 
     if (details.length > 0) {
@@ -719,13 +706,83 @@ export class ItemsService {
   }
 
   /** Sản phẩm con và vật tư là item thật trong BOM của sản phẩm cha, nên xoá chúng làm hỏng BOM đó
-   * (`E255`, liệt kê tối đa 5 mã sản phẩm cha kèm revision). Chặn từ 17/12/2026 (VĐ05). */
+   * (`E255`, liệt kê mã sản phẩm cha kèm revision). Chặn từ 17/12/2026 (VĐ05). */
   private async ensureItemNotInOtherBoms(itemId: string): Promise<void> {
-    const maxParentCodes = 5;
+    const parentProducts = await this.findParentProducts(itemId);
+
+    if (parentProducts.length > 0) {
+      throw new AppException(ErrorCode.E255, HttpStatus.CONFLICT, undefined, [
+        {
+          property: 'products',
+          code: ErrorCode.E255,
+          message: parentProducts
+            .map((product) => `${product.code} ${product.revision}`)
+            .join(', '),
+        },
+      ]);
+    }
+  }
+
+  /**
+   * Đơn hàng, LSX và Job đang giữ item, mỗi loại tối đa `MAX_BLOCKERS_PER_KIND` mã.
+   *
+   * Rules:
+   * - Đơn hàng đã xoá mềm không chặn; đơn đã huỷ vẫn chặn. LSX và Job không có xoá mềm nên luôn chặn.
+   * - Job chặn khi làm chính item. Khi xoá, Job có item trong bản chụp BOM
+   *   (`production_job_bom_items`) cũng chặn: gỡ item khỏi BOM không gỡ khỏi Job đã chụp. Đổi mã
+   *   hay ĐVT thì không, vì bản chụp đã chép mã, tên và ĐVT.
+   */
+  private async findBlockingDocuments(itemId: string, purpose: BlockedAction) {
+    const inJobSnapshot = sql`exists (select 1 from ${productionJobBomItems} where ${productionJobBomItems.productionJobId} = ${productionJobs.id} and ${productionJobBomItems.itemId} = ${itemId})`;
+    const [blockingOrders, blockingProductionOrders, blockingProductionJobs] =
+      await Promise.all([
+        this.db
+          .selectDistinct({ id: orders.id, code: orders.code })
+          .from(orderItems)
+          .innerJoin(orders, eq(orders.id, orderItems.orderId))
+          .where(and(eq(orderItems.itemId, itemId), isNull(orders.deletedAt)))
+          .orderBy(orders.code)
+          .limit(ItemsService.MAX_BLOCKERS_PER_KIND),
+        this.db
+          .selectDistinct({
+            id: productionOrders.id,
+            code: productionOrders.code,
+          })
+          .from(productionOrderItems)
+          .innerJoin(
+            productionOrders,
+            eq(productionOrders.id, productionOrderItems.productionOrderId),
+          )
+          .where(eq(productionOrderItems.itemId, itemId))
+          .orderBy(productionOrders.code)
+          .limit(ItemsService.MAX_BLOCKERS_PER_KIND),
+        this.db
+          .select({ id: productionJobs.id, code: productionJobs.code })
+          .from(productionJobs)
+          .where(
+            purpose === 'delete'
+              ? or(eq(productionJobs.itemId, itemId), inJobSnapshot)
+              : eq(productionJobs.itemId, itemId),
+          )
+          .orderBy(productionJobs.code)
+          .limit(ItemsService.MAX_BLOCKERS_PER_KIND),
+      ]);
+
+    return {
+      orders: blockingOrders,
+      productionOrders: blockingProductionOrders,
+      productionJobs: blockingProductionJobs,
+    };
+  }
+
+  private async findParentProducts(itemId: string) {
     const parentProduct = alias(items, 'parent_product');
-    const parentProducts = await this.db
+    return this.db
       .selectDistinct({
-        code: sql<string>`${parentProduct.code} || ' ' || ${parentProduct.revision}`,
+        id: parentProduct.id,
+        code: parentProduct.code,
+        revision: parentProduct.revision,
+        name: parentProduct.name,
       })
       .from(bomLines)
       .innerJoin(parentProduct, eq(parentProduct.id, bomLines.productId))
@@ -736,17 +793,8 @@ export class ItemsService {
           isNull(parentProduct.deletedAt),
         ),
       )
-      .limit(maxParentCodes);
-
-    if (parentProducts.length > 0) {
-      throw new AppException(ErrorCode.E255, HttpStatus.CONFLICT, undefined, [
-        {
-          property: 'products',
-          code: ErrorCode.E255,
-          message: parentProducts.map((product) => product.code).join(', '),
-        },
-      ]);
-    }
+      .orderBy(parentProduct.code, parentProduct.revision)
+      .limit(ItemsService.MAX_BLOCKERS_PER_KIND);
   }
 
   /**
