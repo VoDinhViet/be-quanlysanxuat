@@ -6,6 +6,7 @@ describe('BOM line quantity limit', () => {
   const createErrors = (quantity: number) =>
     createBomLineReqSchema.safeParse({
       itemId: '0b0e2d4e-6d0e-4b7e-9d3a-2f6a7c1d9e11',
+      productOperationId: '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b',
       quantity,
     });
   const updateErrors = (quantity: number) =>

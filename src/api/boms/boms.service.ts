@@ -44,8 +44,9 @@ import type { UpdateBomLineReq } from './schemas/update-bom-line.req.schema.js';
  * Rules:
  * - Sản phẩm không chứa chính nó, trực tiếp hay gián tiếp (`E371`).
  * - Sản phẩm con có định mức nguyên (`E055`).
- * - Một item chỉ một dòng trong cùng một công đoạn (`E245`); công đoạn phải thuộc sản phẩm
- *   (`E109`).
+ * - Dòng mới hoặc đổi công đoạn phải chỉ một công đoạn của chính sản phẩm (`E109`); dòng cũ
+ *   chưa gán công đoạn (trước 18/12/2026) chỉ còn đọc và chuyển sang công đoạn.
+ * - Một item chỉ một dòng trong cùng một công đoạn (`E245`).
  * - Chỉ dòng vật tư có bên cấp (`suppliedBy`, mặc định COMPANY); dòng sản phẩm luôn null.
  */
 @Injectable()
@@ -138,9 +139,7 @@ export class BomsService {
     }
 
     await this.db.transaction(async (tx) => {
-      if (body.productOperationId) {
-        await this.lockProductOperation(tx, productId, body.productOperationId);
-      }
+      await this.lockProductOperation(tx, productId, body.productOperationId);
       if (item.type === ItemType.FG) {
         await this.ensureNoProductCycle(tx, productId, item.id);
       }
@@ -176,10 +175,8 @@ export class BomsService {
       if (body.quantity !== undefined && line.itemType === ItemType.FG) {
         this.ensureSubProductQuantityValid(body.quantity);
       }
-      if (body.productOperationId) {
-        await this.lockProductOperation(tx, productId, body.productOperationId);
-      }
       if (body.productOperationId !== undefined) {
+        await this.lockProductOperation(tx, productId, body.productOperationId);
         await this.validateBomLineUniqueness(tx, {
           productId,
           itemId: line.itemId,
@@ -335,7 +332,7 @@ export class BomsService {
     params: {
       productId: string;
       itemId: string;
-      productOperationId: string | null;
+      productOperationId: string;
       ignoredBomLineId: string;
     },
   ): Promise<void> {
@@ -344,7 +341,7 @@ export class BomsService {
       where: {
         productId: params.productId,
         itemId: params.itemId,
-        productOperationId: params.productOperationId ?? { isNull: true },
+        productOperationId: params.productOperationId,
         id: { ne: params.ignoredBomLineId },
         deletedAt: { isNull: true },
       },

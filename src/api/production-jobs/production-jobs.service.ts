@@ -979,6 +979,7 @@ export class ProductionJobsService {
       if (!job.snapshotLoadedAt) {
         await createJobSnapshot(tx, job);
       }
+      await this.ensureSnapshotHasOperations(tx, jobId);
 
       const shortageItems = await this.getShortageItems(tx, jobId);
 
@@ -1012,6 +1013,64 @@ export class ProductionJobsService {
         items: shortageItems,
       });
     });
+  }
+
+  /**
+   * Mỗi dòng BOM phải thuộc một công đoạn (Chuyển đổi BOM #7), nếu không thì không có nơi lãnh vật
+   * tư hay báo sản lượng. Xét trên bản chụp của Job: sửa sản phẩm rồi `reloadSnapshot`.
+   *
+   * Rules:
+   * - Sản phẩm của Job chặn khi không có node `FG` (sản phẩm không có công đoạn) hoặc còn dòng gốc
+   *   chưa gán công đoạn; sản phẩm lồng chặn khi node `PRODUCT` không có công đoạn hoặc còn dòng con
+   *   chưa gán.
+   * - Job chụp trước VĐ05 (còn node `COMPONENT`) chạy luật cũ, không xét (D13).
+   * - Job làm lại từ NCR (`REWORK`) cố ý chỉ giữ vài công đoạn, không xét.
+   * - `E375`, `details` liệt kê mã kèm revision như `E373`.
+   */
+  private async ensureSnapshotHasOperations(
+    tx: DbTransaction,
+    jobId: string,
+  ): Promise<void> {
+    const node = productionJobBomItems;
+    const productsWithoutOperations = await tx
+      .select({ label: sql<string>`${items.code} || ' ' || ${items.revision}` })
+      .from(items)
+      .where(
+        sql`${items.id} in (
+          select ${productionJobs.itemId} from ${productionJobs}
+          where ${productionJobs.id} = ${jobId}
+            and (
+              not exists (select 1 from ${node} where ${node.productionJobId} = ${jobId} and ${node.itemType} = ${ProductionJobBomItemType.FG})
+              or exists (select 1 from ${node} where ${node.productionJobId} = ${jobId} and ${node.parentId} is null and ${node.itemType} <> ${ProductionJobBomItemType.FG} and ${node.productionJobOperationId} is null)
+            )
+          union
+          select parent_node.item_id from ${node} parent_node
+          where parent_node.production_job_id = ${jobId}
+            and parent_node.item_type = ${ProductionJobBomItemType.PRODUCT}
+            and (
+              not exists (select 1 from ${productionJobOperations} where ${productionJobOperations.productionJobBomItemId} = parent_node.id)
+              or exists (select 1 from ${node} where ${node.parentId} = parent_node.id and ${node.productionJobOperationId} is null)
+            )
+        ) and not exists (select 1 from ${node} where ${node.productionJobId} = ${jobId} and ${node.itemType} = ${ProductionJobBomItemType.COMPONENT})
+          and not exists (
+            select 1 from ${productionJobs}
+            join ${productionOrders} on ${productionOrders.id} = ${productionJobs.productionOrderId}
+            where ${productionJobs.id} = ${jobId} and ${productionOrders.ncrAction} = ${ProductionOrderNcrAction.REWORK}
+          )`,
+      )
+      .orderBy(items.code, items.revision);
+
+    if (productsWithoutOperations.length) {
+      throw new AppException(ErrorCode.E375, HttpStatus.CONFLICT, undefined, [
+        {
+          property: 'products',
+          code: ErrorCode.E375,
+          message: productsWithoutOperations
+            .map((product) => product.label)
+            .join(', '),
+        },
+      ]);
+    }
   }
 
   /**

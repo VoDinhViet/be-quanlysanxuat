@@ -47,7 +47,11 @@ describe('BomsController', () => {
   });
 
   it('passes the body and the caller user id when creating a line', async () => {
-    const body = { itemId: 'supply-id', quantity: 1 };
+    const body = {
+      itemId: 'supply-id',
+      quantity: 1,
+      productOperationId: 'product-operation-id',
+    };
 
     await controller.createBomLine('item-id', body, caller);
 

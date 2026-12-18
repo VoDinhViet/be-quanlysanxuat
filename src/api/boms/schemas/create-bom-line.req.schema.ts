@@ -16,11 +16,9 @@ export const createBomLineReqSchema = z.object({
     .describe('Định mức trên một sản phẩm; sản phẩm con phải nguyên (E055)'),
   productOperationId: z
     .uuid()
-    .nullable()
-    .optional()
     .describe(
       'Công đoạn của chính sản phẩm nơi vật tư được dùng hoặc sản phẩm con được lắp (E109 nếu ' +
-        'không thuộc sản phẩm); bỏ trống là chưa gán công đoạn',
+        'không thuộc sản phẩm). Bắt buộc từ 18/12/2026; dòng cũ chưa gán chỉ còn đọc và chuyển đi',
     ),
   suppliedBy: z
     .enum(SuppliedByParty)

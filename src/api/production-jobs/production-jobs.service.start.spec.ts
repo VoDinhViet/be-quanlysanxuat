@@ -84,13 +84,23 @@ describe('ProductionJobsService startJob', () => {
       where: () => ({ groupBy: () => Promise.resolve(selected) }),
     }),
   });
-  // Ba lần `tx.select` theo thứ tự service gọi: khoá Job, nhu cầu vật tư, rồi phần khách cấp.
+  const missingOperationSelect = (selected: unknown[]) => ({
+    from: () => ({
+      where: () => ({ orderBy: () => Promise.resolve(selected) }),
+    }),
+  });
+  // Bốn lần `tx.select` theo thứ tự service gọi: khoá Job, sản phẩm thiếu công đoạn, nhu cầu vật
+  // tư, rồi phần khách cấp.
   const queueSelects = (
     job: Record<string, unknown> | undefined,
     jobIssues: { itemId: string | null; requiredQty: number }[] = [],
     partnerSupplies: { itemId: string; quantity: number }[] = [],
+    productsWithoutOperations: { label: string }[] = [],
   ) => {
     tx.select.mockReturnValueOnce(jobSelect(job ? [job] : []));
+    tx.select.mockReturnValueOnce(
+      missingOperationSelect(productsWithoutOperations),
+    );
     tx.select.mockReturnValueOnce(issueSelect(jobIssues));
     tx.select.mockReturnValueOnce(partnerSupplySelect(partnerSupplies));
   };
@@ -176,6 +186,19 @@ describe('ProductionJobsService startJob', () => {
       nothingWritten();
       expect(getAvailableQuantities).not.toHaveBeenCalled();
     });
+  });
+
+  it('answers 409 E375 naming the products without operations and writes nothing', async () => {
+    queueSelects(storedJob(), [], [], [{ label: 'SP-01 R01' }]);
+
+    await expect(service.startJob(jobId, userId)).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      response: {
+        errorCode: ErrorCode.E375,
+        details: [{ property: 'products', message: 'SP-01 R01' }],
+      },
+    });
+    nothingWritten();
   });
 
   describe('locking', () => {

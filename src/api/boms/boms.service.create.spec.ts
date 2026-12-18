@@ -83,7 +83,7 @@ describe('BomsService.createBomLine', () => {
       await expect(
         service.createBomLine(
           productId,
-          { itemId: supplyId, quantity: 1 },
+          { itemId: supplyId, quantity: 1, productOperationId },
           userId,
         ),
       ).rejects.toMatchObject({
@@ -102,7 +102,7 @@ describe('BomsService.createBomLine', () => {
       await expect(
         service.createBomLine(
           productId,
-          { itemId: supplyId, quantity: 1 },
+          { itemId: supplyId, quantity: 1, productOperationId },
           userId,
         ),
       ).rejects.toMatchObject({
@@ -118,7 +118,7 @@ describe('BomsService.createBomLine', () => {
       await expect(
         service.createBomLine(
           productId,
-          { itemId: supplyId, quantity: 1 },
+          { itemId: supplyId, quantity: 1, productOperationId },
           userId,
         ),
       ).rejects.toMatchObject({ response: { errorCode: ErrorCode.E007 } });
@@ -131,7 +131,7 @@ describe('BomsService.createBomLine', () => {
       await expect(
         service.createBomLine(
           productId,
-          { itemId: subProductId, quantity: 1.5 },
+          { itemId: subProductId, quantity: 1.5, productOperationId },
           userId,
         ),
       ).rejects.toMatchObject({
@@ -148,7 +148,7 @@ describe('BomsService.createBomLine', () => {
 
       await service.createBomLine(
         productId,
-        { itemId: supplyId, quantity: 1.5 },
+        { itemId: supplyId, quantity: 1.5, productOperationId },
         userId,
       );
 
@@ -159,6 +159,7 @@ describe('BomsService.createBomLine', () => {
           values: {
             itemId: supplyId,
             quantity: 1.5,
+            productOperationId,
             productId,
             suppliedBy: SuppliedByParty.COMPANY,
             createdBy: userId,
@@ -211,7 +212,7 @@ describe('BomsService.createBomLine', () => {
       await expect(
         service.createBomLine(
           productId,
-          { itemId: subProductId, quantity: 2 },
+          { itemId: subProductId, quantity: 2, productOperationId },
           userId,
         ),
       ).rejects.toMatchObject({

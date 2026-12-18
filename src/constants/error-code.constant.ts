@@ -780,6 +780,9 @@ export enum ErrorCode {
   E373 = 'production_order.error.bom_not_confirmed',
   // Phiếu lãnh gắn công đoạn không thuộc Job của phiếu, hoặc phiếu không lãnh cho Job.
   E374 = 'inventory_requisition.error.operation_not_in_job',
+  // Xác nhận kế hoạch Job khi bản chụp có sản phẩm chưa có công đoạn hoặc dòng BOM chưa gán công
+  // đoạn; `details` nêu các mã.
+  E375 = 'production_job.error.product_without_operations',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây
