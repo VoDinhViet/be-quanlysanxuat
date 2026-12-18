@@ -32,6 +32,7 @@ import {
   ncrs,
   orders,
   productionJobBomItems,
+  ProductionJobBomItemType,
   productionJobIssues,
   productionJobItems,
   ProductionJobLogAction,
@@ -43,6 +44,7 @@ import {
   productionJobUnits,
   ProductionOrderNcrAction,
   productionOrders,
+  SuppliedByParty,
   units,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -1013,10 +1015,15 @@ export class ProductionJobsService {
   }
 
   /**
-   * Vật tư thiếu của Job lúc start: `requiredQty` trừ tồn **khả dụng** (tồn thực tế − phiếu lãnh
-   * đã duyệt giữ chỗ − nhu cầu các Job khác, không tính chính Job này), chỉ giữ phần dương; trừ
-   * tồn thực tế sẽ bỏ sót vật tư đã bị giữ chỗ. Dòng `itemId = NULL` (vật tư bị xoá sau khi
-   * snapshot) bị bỏ qua vì `purchase_request_items.itemId` là `NOT NULL`.
+   * Vật tư thiếu của Job lúc start: phần công ty lo (`requiredQty` trừ phần khách cấp) trừ tồn
+   * **khả dụng**, chỉ giữ phần dương.
+   *
+   * Rules:
+   * - Tồn khả dụng = tồn thực tế − phiếu lãnh đã duyệt giữ chỗ − nhu cầu các Job khác (không tính
+   *   chính Job này); trừ tồn thực tế sẽ bỏ sót vật tư đã bị giữ chỗ.
+   * - Node `suppliedBy = PARTNER` không mua (khách cấp), nhưng vẫn nằm trong nhu cầu lãnh.
+   * - Dòng `itemId = NULL` (vật tư bị xoá sau khi snapshot) bị bỏ qua vì
+   *   `purchase_request_items.itemId` là `NOT NULL`.
    */
   private async getShortageItems(
     tx: DbTransaction,
@@ -1046,18 +1053,44 @@ export class ProductionJobsService {
       excludeJobId: jobId,
     });
 
+    // Phần khách cấp không mua. Một vật tư có thể vừa mua vừa khách cấp ở các node khác nhau.
+    const partnerSupplies = await tx
+      .select({
+        itemId: productionJobBomItems.itemId,
+        quantity:
+          sql<number>`sum(${productionJobBomItems.plannedQuantity})`.mapWith(
+            Number,
+          ),
+      })
+      .from(productionJobBomItems)
+      .where(
+        and(
+          eq(productionJobBomItems.productionJobId, jobId),
+          eq(productionJobBomItems.itemType, ProductionJobBomItemType.SUPPLY),
+          eq(productionJobBomItems.suppliedBy, SuppliedByParty.PARTNER),
+        ),
+      )
+      .groupBy(productionJobBomItems.itemId);
+    const partnerQtyByItem = new Map(
+      partnerSupplies.map((supply) => [supply.itemId, supply.quantity]),
+    );
+
     return jobIssues.flatMap((row) => {
       if (!row.itemId) {
         return [];
       }
+      const companyQty = roundDecimal(
+        row.requiredQty - (partnerQtyByItem.get(row.itemId) ?? 0),
+        6,
+      );
       const available = Math.max(availableByItem.get(row.itemId) ?? 0, 0);
-      const shortage = row.requiredQty - available;
+      const shortage = companyQty - available;
       return shortage > 0
         ? [
             {
               itemId: row.itemId,
               quantity: shortage,
-              fromStockQty: row.requiredQty - shortage,
+              fromStockQty: companyQty - shortage,
             },
           ]
         : [];

@@ -79,13 +79,20 @@ describe('ProductionJobsService startJob', () => {
   const issueSelect = (selected: unknown[]) => ({
     from: () => ({ where: () => Promise.resolve(selected) }),
   });
-  // Hai lần `tx.select` theo thứ tự service gọi: khoá Job, rồi nhu cầu vật tư của Job.
+  const partnerSupplySelect = (selected: unknown[]) => ({
+    from: () => ({
+      where: () => ({ groupBy: () => Promise.resolve(selected) }),
+    }),
+  });
+  // Ba lần `tx.select` theo thứ tự service gọi: khoá Job, nhu cầu vật tư, rồi phần khách cấp.
   const queueSelects = (
     job: Record<string, unknown> | undefined,
     jobIssues: { itemId: string | null; requiredQty: number }[] = [],
+    partnerSupplies: { itemId: string; quantity: number }[] = [],
   ) => {
     tx.select.mockReturnValueOnce(jobSelect(job ? [job] : []));
     tx.select.mockReturnValueOnce(issueSelect(jobIssues));
+    tx.select.mockReturnValueOnce(partnerSupplySelect(partnerSupplies));
   };
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -354,6 +361,32 @@ describe('ProductionJobsService startJob', () => {
       )[1] as { items: unknown[] };
       expect(request.items).toEqual([
         { itemId: 'short', quantity: 5, fromStockQty: 1 },
+      ]);
+    });
+
+    it('buys only the company share of a material the customer partly supplies', async () => {
+      queueSelects(
+        storedJob(),
+        [
+          { itemId: 'customer-only', requiredQty: 4 },
+          { itemId: 'mixed', requiredQty: 10 },
+        ],
+        [
+          { itemId: 'customer-only', quantity: 4 },
+          { itemId: 'mixed', quantity: 6 },
+        ],
+      );
+      (getAvailableQuantities as Mock).mockResolvedValue(
+        new Map([['mixed', 1]]),
+      );
+
+      await service.startJob(jobId, userId);
+
+      const request = (
+        purchaseRequestsService.createShortageRequest.mock.calls[0] as unknown[]
+      )[1] as { items: unknown[] };
+      expect(request.items).toEqual([
+        { itemId: 'mixed', quantity: 3, fromStockQty: 1 },
       ]);
     });
 
