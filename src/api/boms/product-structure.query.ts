@@ -7,7 +7,7 @@ import {
   bomLines,
   items,
   ItemType,
-  type SuppliedByParty,
+  SuppliedByParty,
 } from '../../database/schemas/index.js';
 
 export type StructureLine = {
@@ -78,12 +78,12 @@ export function ensureNotOnPath(path: string[], productId: string): void {
 }
 
 /** Định mức vật tư đã bung cho một đơn vị `rootProductId`: định mức nhân dồn qua các cấp sản phẩm
- * con, gộp theo vật tư. Làm tròn scale 6 ở mỗi bước nhân như cột `numeric(18, 6)`. */
+ * con, gộp theo vật tư, tách theo nguồn cấp. Làm tròn scale 6 ở mỗi bước nhân như cột `numeric(18, 6)`. */
 export function sumSupplyQuantities(
   linesByProductId: Map<string, StructureLine[]>,
   rootProductId: string,
-): Map<string, number> {
-  const totalByItemId = new Map<string, number>();
+): Map<string, Record<SuppliedByParty, number>> {
+  const totalsByItemId = new Map<string, Record<SuppliedByParty, number>>();
 
   const addLinesOf = (
     productId: string,
@@ -96,14 +96,19 @@ export function sumSupplyQuantities(
       if (line.itemType === ItemType.FG) {
         addLinesOf(line.itemId, quantity, [...path, productId]);
       } else {
-        const total = (totalByItemId.get(line.itemId) ?? 0) + quantity;
-        totalByItemId.set(line.itemId, roundDecimal(total, 6));
+        const suppliedBy = line.suppliedBy ?? SuppliedByParty.COMPANY;
+        const totals = totalsByItemId.get(line.itemId) ?? {
+          [SuppliedByParty.COMPANY]: 0,
+          [SuppliedByParty.PARTNER]: 0,
+        };
+        totals[suppliedBy] = roundDecimal(totals[suppliedBy] + quantity, 6);
+        totalsByItemId.set(line.itemId, totals);
       }
     }
   };
   addLinesOf(rootProductId, 1, []);
 
-  return totalByItemId;
+  return totalsByItemId;
 }
 
 /**

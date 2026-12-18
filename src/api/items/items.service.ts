@@ -25,6 +25,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
+import { roundDecimal } from '../../common/utils/decimal.js';
 import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
 import {
   buildXlsxBuffer,
@@ -827,24 +828,25 @@ export class ItemsService {
   }
 
   /** "Thành phần vật tư": định mức vật tư đã bung qua mọi cấp sản phẩm con cho một sản phẩm, gộp
-   * theo vật tư (`sumSupplyQuantities`). Phân trang trên mảng đã gộp vì BOM nhỏ. */
+   * theo vật tư (`sumSupplyQuantities`): mỗi vật tư một dòng, định mức tách phần mua và phần khách
+   * cấp. Phân trang trên mảng đã gộp vì BOM nhỏ. */
   async getItemIssues(
     itemId: string,
     query: GetItemIssuesReq,
   ): Promise<OffsetPaginatedDto<ItemIssueRes>> {
     await this.ensureItemExists(itemId);
 
-    const totalByItemId = sumSupplyQuantities(
+    const totalsByItemId = sumSupplyQuantities(
       await loadBomLinesByProductId(this.db, itemId),
       itemId,
     );
 
-    if (!totalByItemId.size) {
+    if (!totalsByItemId.size) {
       return new OffsetPaginatedDto([], new OffsetPaginationDto(0, query));
     }
 
     const keyword = query.q ? containsPattern(query.q) : undefined;
-    const itemRows = await this.db
+    const supplies = await this.db
       .select({
         itemId: items.id,
         code: items.code,
@@ -858,7 +860,7 @@ export class ItemsService {
       .leftJoin(files, eq(items.imageFileId, files.id))
       .where(
         and(
-          inArray(items.id, [...totalByItemId.keys()]),
+          inArray(items.id, [...totalsByItemId.keys()]),
           keyword
             ? or(
                 unaccentILike(items.code, keyword),
@@ -870,10 +872,15 @@ export class ItemsService {
       )
       .orderBy(asc(items.code));
 
-    const issues = itemRows.map((row) => ({
-      ...row,
-      requiredQty: totalByItemId.get(row.itemId)!,
-    }));
+    const issues = supplies.map((supply) => {
+      const totals = totalsByItemId.get(supply.itemId)!;
+      return {
+        ...supply,
+        purchasedQty: totals.COMPANY,
+        partnerSuppliedQty: totals.PARTNER,
+        requiredQty: roundDecimal(totals.COMPANY + totals.PARTNER, 6),
+      };
+    });
 
     const paged = issues.slice(
       getOffset(query),

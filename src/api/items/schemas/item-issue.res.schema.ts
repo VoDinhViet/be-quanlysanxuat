@@ -10,7 +10,11 @@ export const itemIssueResSchema = z.object({
   name: z.string(),
   unit: unitRefResSchema,
   image: fileResSchema.nullable(),
-  requiredQty: z.coerce.number(),
+  purchasedQty: z.coerce.number(),
+  partnerSuppliedQty: z.coerce.number(),
+  requiredQty: z.coerce
+    .number()
+    .describe('Tổng = purchasedQty + partnerSuppliedQty'),
 });
 
 export type ItemIssueRes = z.infer<typeof itemIssueResSchema>;
