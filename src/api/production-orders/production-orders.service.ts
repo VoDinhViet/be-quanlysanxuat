@@ -250,6 +250,8 @@ export class ProductionOrdersService {
    * Rules:
    * - Partial: chỉ dòng gửi lên bị ghi.
    * - Chỉ tính lại `fromStockQty`, không refresh tồn kho (`docs/CODEMAPS/production.md`).
+   * - NG (`ngPercent` hoặc `ngQuantity`, chỉ một) chỉ ảnh hưởng Job tạo sau khi duyệt, nên khoá
+   *   cùng SL khi LSX hết `PENDING`; không gửi thì giữ giá trị cũ.
    */
   async updateProductionOrder(
     productionOrdersId: string,
@@ -267,6 +269,8 @@ export class ProductionOrdersService {
             orderItemId: true,
             orderQty: true,
             quantity: true,
+            ngPercent: true,
+            ngQuantity: true,
             itemId: true,
           },
         },
@@ -299,6 +303,8 @@ export class ProductionOrdersService {
         itemId: row.itemId,
         oldQuantity: row.quantity,
         quantity: item.quantity,
+        oldNgText: formatAcceptedNg(row),
+        ng: resolveAcceptedNg(item, row),
         fromStockQty: Math.max(0, row.orderQty - item.quantity),
       };
     });
@@ -314,10 +320,14 @@ export class ProductionOrdersService {
         itemRows.map((item) => [item.id, item.name]),
       );
       const content = `Cập nhật SL sản xuất: ${updates
-        .map(
-          (update) =>
-            `${nameByItemId.get(update.itemId) ?? update.itemId} ${update.oldQuantity} → ${update.quantity}`,
-        )
+        .map((update) => {
+          const line = `${nameByItemId.get(update.itemId) ?? update.itemId} ${update.oldQuantity} → ${update.quantity}`;
+          const ngText = formatAcceptedNg(update.ng);
+
+          return ngText === update.oldNgText
+            ? line
+            : `${line} (NG ${update.oldNgText} → ${ngText})`;
+        })
         .join('; ')}`;
 
       await this.db.transaction(async (tx) => {
@@ -331,6 +341,7 @@ export class ProductionOrdersService {
             .update(productionOrderItems)
             .set({
               quantity: update.quantity,
+              ...update.ng,
               fromStockQty: update.fromStockQty,
             })
             .where(eq(productionOrderItems.id, update.id));
@@ -812,4 +823,26 @@ function describeNgAllowance({
   }
 
   return 'Bỏ mức NG cho phép';
+}
+
+type AcceptedNg = { ngPercent: number; ngQuantity: number | null };
+
+/** NG mới của dòng: gửi `ngPercent` hoặc `ngQuantity` thì ghi cái đó và xoá cái kia; không gửi thì
+ * giữ nguyên. */
+function resolveAcceptedNg(
+  item: UpdateProductionOrderReq['items'][number],
+  current: AcceptedNg,
+): AcceptedNg {
+  if (item.ngQuantity !== undefined) {
+    return { ngPercent: 0, ngQuantity: item.ngQuantity };
+  }
+  if (item.ngPercent !== undefined) {
+    return { ngPercent: item.ngPercent, ngQuantity: null };
+  }
+
+  return { ngPercent: current.ngPercent, ngQuantity: current.ngQuantity };
+}
+
+function formatAcceptedNg({ ngPercent, ngQuantity }: AcceptedNg): string {
+  return ngQuantity === null ? `${ngPercent}%` : `${ngQuantity} SL`;
 }

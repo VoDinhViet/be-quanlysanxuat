@@ -73,6 +73,14 @@ export const productionJobs = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
+    // % hao hụt hiệu lực của Job: bình quân gia quyền theo SL các dòng LSX cùng sản phẩm.
+    ngPercent: numeric('ng_percent', {
+      precision: 7,
+      scale: 4,
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
     status: productionJobStatusEnum('status')
       .notNull()
       .default(ProductionJobStatus.PENDING),
@@ -110,6 +118,7 @@ export const productionJobs = pgTable(
     ),
     index('idx_production_jobs_completed_by').on(table.completedBy),
     check('chk_production_jobs_quantity', sql`quantity > 0`),
+    check('chk_production_jobs_ng_percent', sql`ng_percent BETWEEN 0 AND 100`),
     check(
       'chk_production_jobs_status_fields',
       sql`(status = 'PENDING' AND started_at IS NULL AND completed_at IS NULL)

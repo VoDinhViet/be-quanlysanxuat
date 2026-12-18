@@ -10,6 +10,8 @@ export const productionOrderItemResSchema = z.object({
   onHandQty: z.coerce.number(),
   availableQty: z.coerce.number(),
   quantity: z.coerce.number(),
+  ngPercent: z.coerce.number(),
+  ngQuantity: z.coerce.number().nullable(),
   fromStockQty: z.coerce.number(),
 });
 

@@ -1,0 +1,203 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1663001b-f4ea-4f9f-adda-e97bc3bba30a",
+  "prevIds": [
+    "a9dc8949-3d3c-47be-9b62-39c81daaa13a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "ng_percent"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.ng_percent",
+        "n|col|public.production_jobs.ng_percent",
+        "e|col|public.production_jobs.ng_percent"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_order_items",
+        "ng_percent"
+      ],
+      "writes": [
+        "s|col|public.production_order_items.ng_percent",
+        "n|col|public.production_order_items.ng_percent",
+        "e|col|public.production_order_items.ng_percent"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_order_items",
+        "ng_quantity"
+      ],
+      "writes": [
+        "s|col|public.production_order_items.ng_quantity",
+        "n|col|public.production_order_items.ng_quantity",
+        "e|col|public.production_order_items.ng_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_jobs"
+      ],
+      "writes": [
+        "s|ck|public.production_jobs.chk_production_jobs_ng_percent",
+        "n|ck|public.production_jobs.chk_production_jobs_ng_percent",
+        "e|ck|public.production_jobs.chk_production_jobs_ng_percent",
+        "n|con|public.production_jobs.chk_production_jobs_ng_percent"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.ng_percent"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_order_items"
+      ],
+      "writes": [
+        "s|ck|public.production_order_items.chk_production_order_items_ng_percent",
+        "n|ck|public.production_order_items.chk_production_order_items_ng_percent",
+        "e|ck|public.production_order_items.chk_production_order_items_ng_percent",
+        "n|con|public.production_order_items.chk_production_order_items_ng_percent"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public",
+        "n|col|public.production_order_items.ng_percent"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_order_items"
+      ],
+      "writes": [
+        "s|ck|public.production_order_items.chk_production_order_items_ng_quantity",
+        "n|ck|public.production_order_items.chk_production_order_items_ng_quantity",
+        "e|ck|public.production_order_items.chk_production_order_items_ng_quantity",
+        "n|con|public.production_order_items.chk_production_order_items_ng_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public",
+        "n|col|public.production_order_items.ng_quantity",
+        "n|col|public.production_order_items.ng_percent"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "ng_percent",
+        "type": "numeric(7,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_items",
+        "name": "ng_percent",
+        "type": "numeric(7,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_items",
+        "name": "ng_quantity",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "chk_production_jobs_ng_percent",
+        "value": "ng_percent BETWEEN 0 AND 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_items",
+        "name": "chk_production_order_items_ng_percent",
+        "value": "ng_percent BETWEEN 0 AND 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_order_items",
+        "name": "chk_production_order_items_ng_quantity",
+        "value": "ng_quantity IS NULL OR (ng_quantity >= 0 AND ng_percent = 0)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

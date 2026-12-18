@@ -250,6 +250,8 @@ describe('ProductionOrdersService read flows', () => {
             onHandQty: 0,
             availableQty: 0,
             fromStockQty: 6,
+            ngPercent: 0,
+            ngQuantity: null,
             item: {
               id: 'item-1',
               code: 'TP-1',

@@ -42,6 +42,20 @@ export const productionOrderItems = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
+    // NG chấp nhận của dòng, nhập khi LSX còn `PENDING` và cộng vào vật tư mua của Job: theo %
+    // (`ngPercent`) hoặc theo SL cố định (`ngQuantity`, khi khác NULL thì `ngPercent` phải là 0).
+    ngPercent: numeric('ng_percent', {
+      precision: 7,
+      scale: 4,
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
+    ngQuantity: numeric('ng_quantity', {
+      precision: 18,
+      scale: 4,
+      mode: 'number',
+    }),
     // Snapshot số liệu người dùng nhìn thấy tại lần ghi gần nhất của dòng này.
     orderQty: numeric('order_qty', {
       precision: 18,
@@ -76,6 +90,14 @@ export const productionOrderItems = pgTable(
     ),
     index('idx_production_order_items_item_id').on(table.itemId),
     check('chk_production_order_items_quantity', sql`quantity >= 0`),
+    check(
+      'chk_production_order_items_ng_percent',
+      sql`ng_percent BETWEEN 0 AND 100`,
+    ),
+    check(
+      'chk_production_order_items_ng_quantity',
+      sql`ng_quantity IS NULL OR (ng_quantity >= 0 AND ng_percent = 0)`,
+    ),
   ],
 );
 
