@@ -18,7 +18,6 @@ export type StructureLine = {
   quantity: number;
   productOperationId: string | null;
   suppliedBy: SuppliedByParty | null;
-  sortOrder: number;
 };
 
 /** Dòng BOM còn hiệu lực của `rootProductId` và mọi sản phẩm con lồng trong nó, gom theo sản phẩm
@@ -41,7 +40,6 @@ export async function loadBomLinesByProductId(
         quantity: bomLines.quantity,
         productOperationId: bomLines.productOperationId,
         suppliedBy: bomLines.suppliedBy,
-        sortOrder: bomLines.sortOrder,
       })
       .from(bomLines)
       .innerJoin(items, eq(items.id, bomLines.itemId))
@@ -51,7 +49,7 @@ export async function loadBomLinesByProductId(
           isNull(bomLines.deletedAt),
         ),
       )
-      .orderBy(asc(bomLines.sortOrder), asc(bomLines.createdAt));
+      .orderBy(asc(bomLines.createdAt));
 
     const linesOfLevel = groupBy(lines, (line) => line.productId);
     for (const productId of productIds) {
@@ -96,9 +94,9 @@ export function sumSupplyQuantities(
       if (line.itemType === ItemType.FG) {
         addLinesOf(line.itemId, quantity, [...path, productId]);
       } else {
-        const suppliedBy = line.suppliedBy ?? SuppliedByParty.COMPANY;
+        const suppliedBy = line.suppliedBy ?? SuppliedByParty.PURCHASED;
         const totals = totalsByItemId.get(line.itemId) ?? {
-          [SuppliedByParty.COMPANY]: 0,
+          [SuppliedByParty.PURCHASED]: 0,
           [SuppliedByParty.PARTNER]: 0,
         };
         totals[suppliedBy] = roundDecimal(totals[suppliedBy] + quantity, 6);

@@ -161,7 +161,7 @@ describe('BomsService.createBomLine', () => {
             quantity: 1.5,
             productOperationId,
             productId,
-            suppliedBy: SuppliedByParty.COMPANY,
+            suppliedBy: SuppliedByParty.PURCHASED,
             createdBy: userId,
           },
         },

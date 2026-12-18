@@ -1,0 +1,126 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eb6c6b0c-dbe2-4a67-a017-6d929adee0e7",
+  "prevIds": [
+    "97e1bdb2-80e1-47d2-8a5e-c0ae41a7f83e"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "asset_type"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipts.asset_type",
+        "n|col|public.inventory_receipts.asset_type",
+        "s|col|public.inventory_receipts.supplied_by",
+        "n|col|public.inventory_receipts.supplied_by"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "supplied_by_party"
+      ],
+      "writes": [
+        "s|enum|public.supplied_by_party",
+        "n|enum|public.supplied_by_party",
+        "e|enum|public.supplied_by_party",
+        "n|type|public.supplied_by_party",
+        "s|colprop|public.bom_lines.supplied_by.type",
+        "s|colprop|public.bom_lines.supplied_by.default",
+        "s|colprop|public.production_job_bom_items.supplied_by.type",
+        "s|colprop|public.production_job_bom_items.supplied_by.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.bom_lines",
+        "n|sch|public",
+        "n|col|public.bom_lines.supplied_by",
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.supplied_by"
+      ],
+      "sqlHash": "575af79a86c1f6d8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "supplied_by"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_receipts.supplied_by.default",
+        "s|colprop|public.inventory_receipts.supplied_by.type"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.supplied_by",
+        "n|enum|public.supplied_by_party"
+      ],
+      "sqlHash": "13871ec6ca0b35e1"
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inventory_receipt_asset_type"
+      ],
+      "writes": [
+        "s|enum|public.inventory_receipt_asset_type",
+        "n|enum|public.inventory_receipt_asset_type",
+        "e|enum|public.inventory_receipt_asset_type",
+        "n|type|public.inventory_receipt_asset_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"inventory_receipts\",\"asset_type\"]",
+      "set": {
+        "name": "supplied_by"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"inventory_receipt_asset_type\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"supplied_by_party\"]",
+      "set": {
+        "values": [
+          "PURCHASED",
+          "PARTNER"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_receipts\",\"supplied_by\"]",
+      "set": {
+        "type": "supplied_by_party",
+        "default": "'PURCHASED'"
+      }
+    }
+  ]
+}

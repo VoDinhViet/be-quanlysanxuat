@@ -24,9 +24,8 @@ export const createBomLineReqSchema = z.object({
     .enum(SuppliedByParty)
     .optional()
     .describe(
-      'Chỉ dòng vật tư: COMPANY là vật tư mua (mặc định), PARTNER là khách cấp; dòng sản phẩm bỏ qua',
+      'Chỉ dòng vật tư: PURCHASED là hàng công ty (mặc định), PARTNER là khách cấp; dòng sản phẩm bỏ qua',
     ),
-  sortOrder: z.number().int().min(0).optional(),
   note: z.string().trim().min(1).max(1000).nullable().optional(),
 });
 

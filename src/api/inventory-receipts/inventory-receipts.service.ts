@@ -67,6 +67,7 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   ReceiptStockKind,
+  SuppliedByParty,
   suppliers,
   units,
 } from '../../database/schemas/index.js';
@@ -820,6 +821,10 @@ export class InventoryReceiptsService {
         .values({
           ...receiptFields,
           reason: this.effectiveReason(body.receiptType, body.reason),
+          suppliedBy:
+            body.receiptType === InventoryReceiptType.RETURN
+              ? SuppliedByParty.PARTNER
+              : SuppliedByParty.PURCHASED,
           stockKind,
           code,
           createdBy: userId,
@@ -899,6 +904,10 @@ export class InventoryReceiptsService {
         .set({
           ...receiptFields,
           reason: this.effectiveReason(effective.receiptType, effective.reason),
+          suppliedBy:
+            effective.receiptType === InventoryReceiptType.RETURN
+              ? SuppliedByParty.PARTNER
+              : SuppliedByParty.PURCHASED,
         })
         .where(eq(inventoryReceipts.id, receiptId));
 

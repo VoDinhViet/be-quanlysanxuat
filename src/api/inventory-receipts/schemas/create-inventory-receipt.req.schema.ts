@@ -1,17 +1,10 @@
 import { z } from 'zod';
 
-import {
-  InventoryReceiptAssetType,
-  InventoryReceiptType,
-} from '../../../database/schemas/index.js';
+import { InventoryReceiptType } from '../../../database/schemas/index.js';
 import { inventoryReceiptItemReqSchema } from './inventory-receipt-item.req.schema.js';
 
 export const createInventoryReceiptReqSchema = z.object({
   receiptType: z.enum(InventoryReceiptType),
-  assetType: z
-    .enum(InventoryReceiptAssetType)
-    .optional()
-    .describe('Phân loại tài sản — mặc định COMPANY nếu bỏ trống'),
   receiptDate: z
     .string()
     .pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))

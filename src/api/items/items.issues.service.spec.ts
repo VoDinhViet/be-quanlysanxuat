@@ -124,7 +124,6 @@ describe('ItemsService.getItemIssues', () => {
     expect(issues.data[0]).toMatchObject({
       itemId: 'bolt-id',
       code: 'BL-01',
-      revision: 'R01',
       requiredQty: 24,
       unit: { id: 'unit-id', code: 'CAI', name: 'Cái' },
       image: null,

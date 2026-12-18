@@ -1171,18 +1171,18 @@ export class ProductionJobsService {
       if (!row.itemId) {
         return [];
       }
-      const companyQty = roundDecimal(
+      const purchasedQty = roundDecimal(
         row.requiredQty - (partnerQtyByItem.get(row.itemId) ?? 0),
         6,
       );
       const available = Math.max(availableByItem.get(row.itemId) ?? 0, 0);
-      const shortage = companyQty - available;
+      const shortage = purchasedQty - available;
       return shortage > 0
         ? [
             {
               itemId: row.itemId,
               quantity: shortage,
-              fromStockQty: companyQty - shortage,
+              fromStockQty: purchasedQty - shortage,
             },
           ]
         : [];

@@ -850,7 +850,6 @@ export class ItemsService {
       .select({
         itemId: items.id,
         code: items.code,
-        revision: items.revision,
         name: items.name,
         unit: getTableColumns(units),
         image: getTableColumns(files),
@@ -876,9 +875,9 @@ export class ItemsService {
       const totals = totalsByItemId.get(supply.itemId)!;
       return {
         ...supply,
-        purchasedQty: totals.COMPANY,
+        purchasedQty: totals.PURCHASED,
         partnerSuppliedQty: totals.PARTNER,
-        requiredQty: roundDecimal(totals.COMPANY + totals.PARTNER, 6),
+        requiredQty: roundDecimal(totals.PURCHASED + totals.PARTNER, 6),
       };
     });
 
@@ -1000,7 +999,6 @@ export class ItemsService {
         quantity: true,
         productOperationId: true,
         suppliedBy: true,
-        sortOrder: true,
         note: true,
       },
       where: { productId: sourceProductId, deletedAt: { isNull: true } },

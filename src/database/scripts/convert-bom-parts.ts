@@ -19,7 +19,7 @@ import { ItemStatus, ItemType } from '../schemas/items/items.js';
  * - Một transaction, khoá bảng cũ; đã có dữ liệu ở bảng mới thì bỏ qua.
  * - Dòng và công đoạn giữ nguyên `id`; mọi dòng gắn công đoạn đầu của sản phẩm sở hữu nó.
  * - Sản phẩm có dòng BOM mang `is_bom_confirmed = false` (Cần rà) vì vật tư đang tạm ở công đoạn
- *   đầu; dòng vật tư nhận COMPANY.
+ *   đầu; dòng vật tư nhận PURCHASED.
  * - Part cùng mã và cùng nội dung gộp làm một; xung đột thì dừng và liệt kê.
  * - So cấu trúc cũ và mới của từng sản phẩm trước khi commit; lệch thì rollback.
  */
@@ -38,7 +38,6 @@ type LegacyNode = {
   unitId: string | null;
   imageFileId: string | null;
   quantity: number;
-  sortOrder: number;
   note: string | null;
   createdBy: string | null;
   createdAt: Date;
@@ -94,7 +93,6 @@ type NewLine = {
   quantity: number;
   product_operation_id: string | null;
   supplied_by: SuppliedByParty | null;
-  sort_order: number;
   note: string | null;
   created_by: string | null;
   created_at: Date;
@@ -150,8 +148,7 @@ async function loadLegacyBoms(sql: Sql): Promise<LegacyBoms> {
   const activeNodes = await sql<LegacyNode[]>`
     SELECT id, bom_id AS "bomId", parent_id AS "parentId", type, item_id AS "itemId", code, name,
            unit_id AS "unitId", image_file_id AS "imageFileId", quantity::float8 AS quantity,
-           sort_order AS "sortOrder", note, created_by AS "createdBy",
-           created_at AS "createdAt", updated_at AS "updatedAt"
+           note, created_by AS "createdBy", created_at AS "createdAt", updated_at AS "updatedAt"
     FROM bom_items WHERE deleted_at IS NULL
     ORDER BY level, sort_order, created_at
   `;
@@ -425,8 +422,7 @@ function buildLines(
         ),
         product_operation_id: firstStepId,
         supplied_by:
-          firstNode.type === 'SUPPLY' ? SuppliedByParty.COMPANY : null,
-        sort_order: firstNode.sortOrder,
+          firstNode.type === 'SUPPLY' ? SuppliedByParty.PURCHASED : null,
         note: firstNode.note,
         created_by: firstNode.createdBy,
         created_at: firstNode.createdAt,

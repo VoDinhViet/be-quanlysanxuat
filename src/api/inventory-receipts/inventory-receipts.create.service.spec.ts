@@ -12,6 +12,7 @@ import {
   ItemType,
   PurchaseOrderStatus,
   ReceiptStockKind,
+  SuppliedByParty,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -204,6 +205,7 @@ describe('InventoryReceiptsService create', () => {
             supplierId,
             note: 'Giao sáng',
             reason: null,
+            suppliedBy: SuppliedByParty.PURCHASED,
             stockKind: ReceiptStockKind.MATERIAL,
             code: 'PNK-2026-0001',
             createdBy: userId,

@@ -43,7 +43,6 @@ const line = (
   itemType: itemId.startsWith('p-') ? ItemType.FG : ItemType.SUPPLY,
   quantity: 1,
   productOperationId: null as string | null,
-  sortOrder: 0,
   ...overrides,
 });
 
@@ -116,7 +115,7 @@ describe('production-job-snapshot.query', () => {
         lines: [
           line('p-root', 'p-a', { quantity: 2 }),
           line('p-a', 'vt-x', { quantity: 3 }),
-          line('p-root', 'vt-y', { quantity: 0.5, sortOrder: 1 }),
+          line('p-root', 'vt-y', { quantity: 0.5 }),
         ],
         items: [
           catalogItem('p-a', { revision: 'R01' }),
@@ -155,7 +154,7 @@ describe('production-job-snapshot.query', () => {
       const { db } = buildDb({
         lines: [
           line('p-root', 'p-a', { id: 'line-1' }),
-          line('p-root', 'p-a', { id: 'line-2', sortOrder: 1 }),
+          line('p-root', 'p-a', { id: 'line-2' }),
           line('p-a', 'vt-x'),
         ],
         items: [catalogItem('p-a'), catalogItem('vt-x')],
@@ -187,7 +186,7 @@ describe('production-job-snapshot.query', () => {
       it('adds one last FG node when the product has operations, planned at the job quantity', async () => {
         const { db } = buildDb({
           lines: [
-            line('p-root', 'vt-x', { sortOrder: 0 }),
+            line('p-root', 'vt-x'),
             line('p-root', 'vt-y', { sortOrder: 4 }),
           ],
           items: [catalogItem('vt-x'), catalogItem('vt-y')],

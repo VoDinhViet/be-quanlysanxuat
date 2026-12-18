@@ -6,7 +6,6 @@ import { unitRefResSchema } from '../../units/schemas/unit-ref.res.schema.js';
 export const itemIssueResSchema = z.object({
   itemId: z.string(),
   code: z.string(),
-  revision: z.string(),
   name: z.string(),
   unit: unitRefResSchema,
   image: fileResSchema.nullable(),

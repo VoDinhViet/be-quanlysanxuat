@@ -13,6 +13,7 @@ import {
   ItemType,
   PurchaseOrderStatus,
   ReceiptStockKind,
+  SuppliedByParty,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -240,6 +241,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
         note: 'Đổi ghi chú',
         requiresIqc: true,
         reason: null,
+        suppliedBy: SuppliedByParty.PURCHASED,
       });
       expect(tx.update).toHaveBeenCalledWith(inventoryReceipts);
       expect(tx.delete).toHaveBeenCalledWith(inventoryReceiptItems);
@@ -336,7 +338,10 @@ describe('InventoryReceiptsService update, delete and files', () => {
 
         await update(updateBody());
 
-        expect(setValues).toHaveBeenCalledWith({ reason: 'Kiểm kê thừa' });
+        expect(setValues).toHaveBeenCalledWith({
+          reason: 'Kiểm kê thừa',
+          suppliedBy: SuppliedByParty.PURCHASED,
+        });
       });
 
       it('rejects clearing the reason with 400 E293', async () => {
@@ -383,6 +388,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
         expect(setValues).toHaveBeenCalledWith({
           receiptType: InventoryReceiptType.PURCHASE,
           reason: null,
+          suppliedBy: SuppliedByParty.PURCHASED,
         });
       });
     });

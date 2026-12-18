@@ -3,7 +3,6 @@ import {
   check,
   foreignKey,
   index,
-  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -17,14 +16,15 @@ import { users } from '../identity-access/users.js';
 import { items } from './items.js';
 import { productOperations } from './product-operations.js';
 
-/** Bên cấp vật tư cho dòng BOM: COMPANY là vật tư mua, PARTNER là khách cấp. */
+/** Nguồn hàng: PURCHASED là hàng công ty (mua), PARTNER là khách cấp. Dùng chung cho dòng BOM,
+ * nút Job và phiếu nhập kho. */
 export enum SuppliedByParty {
-  COMPANY = 'COMPANY',
+  PURCHASED = 'PURCHASED',
   PARTNER = 'PARTNER',
 }
 
 export const suppliedByPartyEnum = pgEnum('supplied_by_party', [
-  SuppliedByParty.COMPANY,
+  SuppliedByParty.PURCHASED,
   SuppliedByParty.PARTNER,
 ]);
 
@@ -56,7 +56,6 @@ export const bomLines = pgTable(
     }).notNull(),
     productOperationId: uuid('product_operation_id'),
     suppliedBy: suppliedByPartyEnum('supplied_by'),
-    sortOrder: integer('sort_order').notNull().default(0),
     note: varchar('note', { length: 1000 }),
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',

@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a9dc8949-3d3c-47be-9b62-39c81daaa13a",
+  "prevIds": [
+    "eb6c6b0c-dbe2-4a67-a017-6d929adee0e7"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_lines",
+        "sort_order"
+      ],
+      "writes": [
+        "s|col|public.bom_lines.sort_order",
+        "n|col|public.bom_lines.sort_order",
+        "e|col|public.bom_lines.sort_order"
+      ],
+      "reads": [
+        "n|tbl|public.bom_lines",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bom_lines\",\"sort_order\"]"
+    }
+  ]
+}

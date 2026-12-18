@@ -47,7 +47,7 @@ import type { UpdateBomLineReq } from './schemas/update-bom-line.req.schema.js';
  * - Dòng mới hoặc đổi công đoạn phải chỉ một công đoạn của chính sản phẩm (`E109`); dòng cũ
  *   chưa gán công đoạn (trước 18/12/2026) chỉ còn đọc và chuyển sang công đoạn.
  * - Một item chỉ một dòng trong cùng một công đoạn (`E245`).
- * - Chỉ dòng vật tư có bên cấp (`suppliedBy`, mặc định COMPANY); dòng sản phẩm luôn null.
+ * - Chỉ dòng vật tư có bên cấp (`suppliedBy`, mặc định PURCHASED); dòng sản phẩm luôn null.
  */
 @Injectable()
 export class BomsService {
@@ -70,7 +70,6 @@ export class BomsService {
         quantity: bomLines.quantity,
         productOperationId: bomLines.productOperationId,
         suppliedBy: bomLines.suppliedBy,
-        sortOrder: bomLines.sortOrder,
         note: bomLines.note,
         hasBom: exists(
           this.db
@@ -89,7 +88,7 @@ export class BomsService {
       .innerJoin(units, eq(units.id, items.unitId))
       .leftJoin(files, eq(files.id, items.imageFileId))
       .where(and(eq(bomLines.productId, productId), isNull(bomLines.deletedAt)))
-      .orderBy(asc(bomLines.sortOrder), asc(bomLines.createdAt));
+      .orderBy(asc(bomLines.createdAt));
 
     return z.array(bomLineResSchema).parse(lines);
   }
@@ -152,7 +151,7 @@ export class BomsService {
           productId,
           suppliedBy:
             item.type === ItemType.SUPPLY
-              ? (body.suppliedBy ?? SuppliedByParty.COMPANY)
+              ? (body.suppliedBy ?? SuppliedByParty.PURCHASED)
               : null,
           createdBy: userId,
         })

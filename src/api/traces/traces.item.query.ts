@@ -169,7 +169,6 @@ export function findBomTree(
       .orderBy(
         desc(inArray(bomLines.productId, productIds)),
         asc(productItems.code),
-        asc(bomLines.sortOrder),
         asc(bomLines.createdAt),
       )
       .limit(BOM_TREE_LIMIT)

@@ -16,6 +16,7 @@ import {
   inventoryDocumentStatusEnum,
 } from './inventory-documents.js';
 import { businessPartners } from '../business-partners/business-partners.js';
+import { SuppliedByParty, suppliedByPartyEnum } from '../items/bom-lines.js';
 import { productionJobs } from '../production/production-jobs.js';
 import { productionOrders } from '../production/production-orders.js';
 import { purchaseRequests } from '../purchase-requests/purchase-requests.js';
@@ -56,16 +57,6 @@ export const receiptStockKindEnum = pgEnum('receipt_stock_kind', [
   ReceiptStockKind.FINISHED_GOODS,
 ]);
 
-export enum InventoryReceiptAssetType {
-  COMPANY = 'COMPANY',
-  PARTNER = 'PARTNER',
-}
-
-export const inventoryReceiptAssetTypeEnum = pgEnum(
-  'inventory_receipt_asset_type',
-  [InventoryReceiptAssetType.COMPANY, InventoryReceiptAssetType.PARTNER],
-);
-
 /**
  * Phiếu nhập kho — header. `DRAFT` sửa/xoá tự do, không đụng tồn; chỉ `post` mới sinh
  * `inventory_transactions`/cập nhật `inventory_balances`, sau đó phiếu bất biến. `post` chạy từ
@@ -95,10 +86,11 @@ export const inventoryReceipts = pgTable(
     partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'set null',
     }),
-    // Nhãn phân loại tài sản, chọn tay độc lập với `partnerId`; không tách tồn kho theo chủ sở hữu.
-    assetType: inventoryReceiptAssetTypeEnum('asset_type')
+    // Phiếu tạo hoặc sửa từ 2026-12-18 suy từ `receiptType` (RETURN là khách cấp); phiếu cũ giữ
+    // giá trị đã chọn. Chỉ để hiển thị, không tách tồn kho theo chủ sở hữu.
+    suppliedBy: suppliedByPartyEnum('supplied_by')
       .notNull()
-      .default(InventoryReceiptAssetType.COMPANY),
+      .default(SuppliedByParty.PURCHASED),
     purchaseRequestId: uuid('purchase_request_id').references(
       () => purchaseRequests.id,
       { onDelete: 'set null' },

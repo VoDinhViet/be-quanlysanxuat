@@ -2,9 +2,9 @@ import { z } from 'zod';
 
 import {
   InventoryDocumentStatus,
-  InventoryReceiptAssetType,
   InventoryReceiptType,
   ReceiptStockKind,
+  SuppliedByParty,
 } from '../../../database/schemas/index.js';
 import { businessPartnerRefResSchema } from '../../business-partners/schemas/business-partner-ref.res.schema.js';
 import { fileResSchema } from '../../files/schemas/file.res.schema.js';
@@ -21,7 +21,7 @@ export const inventoryReceiptResSchema = z.object({
   code: z.string(),
   receiptType: z.enum(InventoryReceiptType),
   stockKind: z.enum(ReceiptStockKind),
-  assetType: z.enum(InventoryReceiptAssetType),
+  suppliedBy: z.enum(SuppliedByParty),
   status: z.enum(InventoryDocumentStatus),
   requiresIqc: z.boolean(),
   receiptDate: z.coerce.date(),

@@ -13,9 +13,9 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   FileKind,
   InventoryDocumentStatus,
-  InventoryReceiptAssetType,
   InventoryReceiptType,
   ReceiptStockKind,
+  SuppliedByParty,
   UploadType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -125,7 +125,7 @@ const receiptEntity = (overrides: Record<string, unknown> = {}) => ({
   code: 'PNK-2026-0001',
   receiptType: InventoryReceiptType.PURCHASE,
   stockKind: ReceiptStockKind.MATERIAL,
-  assetType: InventoryReceiptAssetType.COMPANY,
+  suppliedBy: SuppliedByParty.PURCHASED,
   status: InventoryDocumentStatus.POSTED,
   requiresIqc: false,
   receiptDate: new Date('2026-11-28T00:00:00Z'),

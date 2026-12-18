@@ -19,7 +19,6 @@ export const bomLineResSchema = z.object({
     .enum(SuppliedByParty)
     .nullable()
     .describe('Null ở dòng sản phẩm'),
-  sortOrder: z.coerce.number(),
   note: z.string().nullable(),
   hasBom: z.boolean().describe('Sản phẩm con đã có dòng BOM, để bung tiếp'),
 });
