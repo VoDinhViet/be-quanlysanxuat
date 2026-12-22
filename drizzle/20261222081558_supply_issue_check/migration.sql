@@ -1,0 +1,1 @@
+ALTER TABLE "production_jobs" ADD COLUMN "requires_supply_issue" boolean DEFAULT false NOT NULL;

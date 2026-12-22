@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a03b09bc-0222-47af-982c-db01e8be6dd5",
+  "prevIds": [
+    "5563770d-1bef-4f0d-9d51-e6e094a605c2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "requires_supply_issue"
+      ],
+      "writes": [
+        "s|col|public.production_jobs.requires_supply_issue",
+        "n|col|public.production_jobs.requires_supply_issue",
+        "e|col|public.production_jobs.requires_supply_issue"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_jobs",
+        "name": "requires_supply_issue",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

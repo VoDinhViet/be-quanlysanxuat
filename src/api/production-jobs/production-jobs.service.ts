@@ -912,7 +912,7 @@ export class ProductionJobsService {
    */
   async createJobs(
     tx: DbTransaction,
-    productionOrder: { id: string; code: string },
+    productionOrder: { id: string; code: string; ncrId?: string },
     quantityByItem: Map<string, number>,
     userId: string,
     snapshotOptions?: SnapshotOptions,
@@ -955,6 +955,8 @@ export class ProductionJobsService {
           ngPercent: effectiveNgPercentByItem.get(itemId) ?? 0,
           // Job sửa chữa / làm mới cụm của NCR giữ luật cũ: NG đã tính ở Job gốc.
           usesNgThreshold: !snapshotOptions,
+          // JOB làm lại từ NCR không bị chặn theo vật tư đã lãnh.
+          requiresSupplyIssue: !productionOrder.ncrId,
         })),
       )
       .returning({

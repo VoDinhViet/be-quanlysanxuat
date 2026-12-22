@@ -556,6 +556,10 @@ export class InventoryIssuesService {
     if (draftIssue.outboundOrderId) {
       throw new AppException(ErrorCode.E319, HttpStatus.CONFLICT);
     }
+    // Phiếu sinh từ phiếu lãnh: sửa dòng thì "đã lãnh" lệch với hàng thực xuất.
+    if (draftIssue.issueType === InventoryIssueType.PRODUCTION) {
+      throw new AppException(ErrorCode.E235, HttpStatus.CONFLICT);
+    }
 
     this.ensureNotDirectProductionIssue(body.issueType);
     const baseUnitByItemId = await this.ensureItemsValid(body.items);

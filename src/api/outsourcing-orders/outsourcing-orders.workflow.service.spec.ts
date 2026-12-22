@@ -38,6 +38,12 @@ const errorOf = async (promise: Promise<unknown>) => {
 
 const ALL_STATUSES = Object.values(OutsourcingOrderStatus);
 
+vi.mock(
+  '../production-execution/production-execution.supply-check.query.js',
+  () => ({
+    assertSupplyIssuedForOrder: vi.fn(),
+  }),
+);
 describe('OutsourcingOrdersService workflow', () => {
   let service: OutsourcingOrdersService;
   let mockDb: { transaction: Mock };

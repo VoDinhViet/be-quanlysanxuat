@@ -89,6 +89,10 @@ export const productionJobs = pgTable(
     // Job tạo từ khi có luật ngưỡng NG: công đoạn xong theo mức đầu vào, không đóng tay. Job cũ và
     // Job làm lại của NCR giữ luật cũ (xong khi SL đạt đủ kế hoạch).
     usesNgThreshold: boolean('uses_ng_threshold').notNull().default(false),
+    // Chặn báo cáo / gửi gia công khi chưa lãnh đủ vật tư. JOB tạo trước khi có luật giữ `false`.
+    requiresSupplyIssue: boolean('requires_supply_issue')
+      .notNull()
+      .default(false),
     status: productionJobStatusEnum('status')
       .notNull()
       .default(ProductionJobStatus.PENDING),

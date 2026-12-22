@@ -760,7 +760,7 @@ export class NcrsService {
 
       await this.productionJobsService.createJobs(
         tx,
-        { id: productionOrder.id, code },
+        { id: productionOrder.id, code, ncrId },
         new Map([[ncr.itemId, quantity]]),
         userId,
         isRework ? { operationIds: ncr.reworkOperationIds } : remakeOptions,

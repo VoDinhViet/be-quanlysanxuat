@@ -55,6 +55,7 @@ import type { GetOutsourceableOperationsReq } from './schemas/get-outsourceable-
 import type { GetOutsourcingOrdersReq } from './schemas/get-outsourcing-orders.req.schema.js';
 import type { OutsourcingOrderItemReq } from './schemas/outsourcing-order-item.req.schema.js';
 import type { RejectOutsourcingOrderReq } from './schemas/reject-outsourcing-order.req.schema.js';
+import { assertSupplyIssuedForOrder } from '../production-execution/production-execution.supply-check.query.js';
 import {
   hasActiveReceiptsForOrder,
   receivedQuantityByOrderIdSubquery,
@@ -677,15 +678,17 @@ export class OutsourcingOrdersService {
     outsourcingOrderId: string,
     userId: string,
   ): Promise<void> {
-    await this.db.transaction((tx) =>
-      this.transitionStatus(
+    await this.db.transaction(async (tx) => {
+      await this.transitionStatus(
         tx,
         outsourcingOrderId,
         [OutsourcingOrderStatus.APPROVED],
         OutsourcingOrderStatus.SENT,
         { postedBy: userId, postedAt: new Date() },
-      ),
-    );
+      );
+      // Sau khi đổi trạng thái: SL của phiếu đã nằm trong "SL đã gửi"; thiếu vật tư thì rollback.
+      await assertSupplyIssuedForOrder(tx, outsourcingOrderId);
+    });
   }
 
   async cancelOutsourcingOrder(outsourcingOrderId: string): Promise<void> {

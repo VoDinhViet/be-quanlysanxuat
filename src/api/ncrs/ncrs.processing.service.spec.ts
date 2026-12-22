@@ -287,7 +287,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
       ]);
       expect(createJobs).toHaveBeenCalledWith(
         tx,
-        { id: 'new-production-order-id', code: 'LSX-2026-00042' },
+        { id: 'new-production-order-id', code: 'LSX-2026-00042', ncrId },
         new Map([[itemId, 6]]),
         userId,
         { operationIds: ['op-weld'] },
@@ -304,7 +304,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
       });
       expect(createJobs).toHaveBeenCalledWith(
         tx,
-        { id: 'new-production-order-id', code: 'LSX-2026-00042' },
+        { id: 'new-production-order-id', code: 'LSX-2026-00042', ncrId },
         new Map([[itemId, 4]]),
         userId,
         undefined,

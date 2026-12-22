@@ -23,6 +23,9 @@ import { ProductionJobsService } from '../production-jobs/production-jobs.servic
 import { ProductionExecutionService } from './production-execution.service.js';
 
 // `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
+vi.mock('./production-execution.supply-check.query.js', () => ({
+  assertSupplyIssued: vi.fn(),
+}));
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));

@@ -52,6 +52,10 @@ import {
   getOperationInputQuantities,
   syncJobSuspension,
 } from '../production-jobs/production-jobs.query.js';
+import {
+  assertSupplyIssued,
+  getSupplyShortages,
+} from './production-execution.supply-check.query.js';
 import type { CreateJobOperationReportReq } from './schemas/create-job-operation-report.req.schema.js';
 import type { GetProductionExecutionJobsReq } from './schemas/get-production-execution-jobs.req.schema.js';
 import type { GetProductionExecutionOperationsReq } from './schemas/get-production-execution-operations.req.schema.js';
@@ -80,6 +84,10 @@ import {
   productionExecutionReportResSchema,
   type ProductionExecutionReportRes,
 } from './schemas/production-execution-report.res.schema.js';
+import {
+  supplyStatusResSchema,
+  type SupplyStatusRes,
+} from './schemas/supply-status.res.schema.js';
 
 /**
  * Màn "Thực hiện sản xuất" (góc nhìn tổ sản xuất, đi từ công đoạn xuống): đọc snapshot của
@@ -564,6 +572,31 @@ export class ProductionExecutionService {
     );
   }
 
+  async getSupplyStatus(
+    jobOperationId: string,
+    quantity: number,
+    payload: JwtPayloadType,
+  ): Promise<SupplyStatusRes> {
+    const operation = await this.db.query.productionJobOperations.findFirst({
+      columns: { operationId: true, productionJobId: true },
+      where: { id: jobOperationId },
+    });
+
+    if (!operation) {
+      throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);
+    }
+
+    await this.operationAccess.assertCanAccess(payload, operation.operationId);
+
+    const shortages = await getSupplyShortages(
+      this.db,
+      operation.productionJobId,
+      new Map([[jobOperationId, quantity]]),
+    );
+
+    return supplyStatusResSchema.parse({ shortages });
+  }
+
   /** Báo cáo sản lượng cộng dồn (không ghi đè). Xem `docs/CODEMAPS/production.md`. */
   async createJobOperationReport(
     jobOperationId: string,
@@ -623,6 +656,15 @@ export class ProductionExecutionService {
     const plannedQuantity = operation.bomItem.plannedQuantity;
 
     await this.db.transaction(async (tx) => {
+      // Trước khi khoá dòng công đoạn: khoá theo JOB của phép kiểm vật tư.
+      await assertSupplyIssued(
+        tx,
+        operation.productionJobId,
+        new Map([
+          [jobOperationId, body.completedQuantityDelta + rejectedQuantityDelta],
+        ]),
+      );
+
       const lockedOperation = await this.getProductionJobOperationForUpdate(
         tx,
         jobOperationId,
