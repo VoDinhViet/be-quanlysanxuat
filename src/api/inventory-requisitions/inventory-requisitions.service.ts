@@ -17,6 +17,7 @@ import {
   vnDateOf,
   vnZone,
 } from '../../common/utils/time.js';
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -682,9 +683,12 @@ export class InventoryRequisitionsService {
       }
 
       if (productionJobId) {
-        const requiredQty = jobDemandByItemId.get(item.itemId) ?? 0;
+        // Định mức BOM giữ 6 số lẻ, phiếu lãnh 4 số: so ở 4 số để lãnh đủ được định mức.
+        const requiredQty = roundDecimal(
+          jobDemandByItemId.get(item.itemId) ?? 0,
+        );
         const issuedQty = issuedByItemId.get(item.itemId) ?? 0;
-        const remainingQty = requiredQty - issuedQty;
+        const remainingQty = roundDecimal(requiredQty - issuedQty);
 
         if (item.quantity > remainingQty) {
           throw new AppException(ErrorCode.E232, HttpStatus.CONFLICT);

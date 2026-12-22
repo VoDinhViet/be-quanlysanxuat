@@ -12,6 +12,7 @@ import {
   sql,
 } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
@@ -238,20 +239,27 @@ export class InventoryRequisitionLinesService {
       }
 
       const issuedQuantity = row.issuedQuantity ?? 0;
-      const remainingBom = Math.max(row.bomQuantity - issuedQuantity, 0);
+      const bomQuantity = roundDecimal(row.bomQuantity);
+      const remainingBom = Math.max(
+        roundDecimal(bomQuantity - issuedQuantity),
+        0,
+      );
       return {
         ...row,
+        bomQuantity,
         issuedQuantity,
-        suggestedQuantity: Math.max(
-          0,
-          Math.min(
-            remainingBom,
-            row.issuableQuantity,
-            row.operationQuantity ?? Infinity,
+        suggestedQuantity: roundDecimal(
+          Math.max(
+            0,
+            Math.min(
+              remainingBom,
+              row.issuableQuantity,
+              row.operationQuantity ?? Infinity,
+            ),
           ),
         ),
         remainingBom,
-        isFullyIssued: issuedQuantity >= row.bomQuantity,
+        isFullyIssued: remainingBom <= 0,
       };
     });
 

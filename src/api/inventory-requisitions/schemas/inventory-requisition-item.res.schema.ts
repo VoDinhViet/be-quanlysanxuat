@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { roundDecimal } from '../../../common/utils/decimal.js';
 import {
   optionalFileResSchema,
   renameFileRelation,
@@ -13,7 +14,11 @@ export const inventoryRequisitionItemBaseResSchema = z.object({
   unit: unitRefResSchema,
   imageFile: optionalFileResSchema,
   quantity: z.coerce.number(),
-  bomQuantity: z.coerce.number().nullable(),
+  // Định mức BOM giữ 6 số lẻ, trả 4 số như số lãnh.
+  bomQuantity: z.coerce
+    .number()
+    .transform((quantity) => roundDecimal(quantity))
+    .nullable(),
   issuedQuantity: z.coerce.number().nullable(),
   onHand: z.coerce.number(),
   reservedQuantity: z.coerce.number(),
