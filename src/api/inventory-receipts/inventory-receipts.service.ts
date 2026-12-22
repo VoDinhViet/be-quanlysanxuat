@@ -127,7 +127,10 @@ import {
 } from './inventory-receipts.export.js';
 import type { PostFinishedGoodsReceiptLineReq } from './schemas/post-finished-goods-receipt.req.schema.js';
 import type { UpdateInventoryReceiptReq } from './schemas/update-inventory-receipt.req.schema.js';
-import { getCorrectionRangeByReceiptItemId } from './inventory-receipt-corrections.query.js';
+import {
+  getCorrectionRangeByReceiptItemId,
+  getPaymentLockedReceiptItemIds,
+} from './inventory-receipt-corrections.query.js';
 import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
@@ -867,6 +870,11 @@ export class InventoryReceiptsService {
         }),
       );
 
+    const paymentLockedReceiptItemIds = await getPaymentLockedReceiptItemIds(
+      this.db,
+      scope.isCorrectable ? rows.map((row) => row.id) : [],
+    );
+
     return rows.map(({ imageFile, ...row }) => {
       const returnedQuantity = returnedByReceiptItemId.get(row.id) ?? 0;
       const actualQuantity = Math.max(row.quantity - returnedQuantity, 0);
@@ -880,6 +888,7 @@ export class InventoryReceiptsService {
         actualQuantity,
         unbilledQuantity: unbilledByReceiptItemId.get(row.id) ?? null,
         correctionRange: correctionRangeByReceiptItemId.get(row.id),
+        isPaymentLocked: paymentLockedReceiptItemIds.has(row.id),
         corrections: corrections.filter(
           (correction) => correction.receiptItemId === row.id,
         ),

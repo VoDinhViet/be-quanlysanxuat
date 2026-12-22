@@ -14,9 +14,6 @@ import {
   InventoryReceiptType,
   InventoryReferenceType,
   InventoryTransactionType,
-  paymentRequestItems,
-  paymentRequests,
-  PaymentRequestStatus,
   purchaseOrderItems,
   purchaseOrders,
   PurchaseOrderStatus,
@@ -29,7 +26,10 @@ import {
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
 } from '../purchase-orders/purchase-orders.query.js';
-import { getCorrectionRangeByReceiptItemId } from './inventory-receipt-corrections.query.js';
+import {
+  getCorrectionRangeByReceiptItemId,
+  getPaymentLockedReceiptItemIds,
+} from './inventory-receipt-corrections.query.js';
 import type { CorrectReceiptItemReq } from './schemas/correct-receipt-item.req.schema.js';
 
 /** Kho sửa SL gõ sai trên dòng phiếu nhập mua đã ghi sổ: dòng mang SL đúng, sổ kho ghi phần chênh,
@@ -46,8 +46,8 @@ export class InventoryReceiptCorrectionsService {
    * Rules:
    * - Chỉ phiếu mua `POSTED`, dòng gắn PO còn `ORDERED` (`E389`).
    * - SL đúng không nhỏ hơn SL trả NCC (kể cả phiếu trả còn nháp), và cộng các phiếu khác không vượt SL đặt (`E390`).
-   * - Dòng đang trong YCTT chờ duyệt thì chặn (`E391`); phần giảm trừ vào các YCTT, phần tăng tự
-   *   thành SL chưa đề nghị.
+   * - Dòng đã vào YCTT chờ duyệt hoặc đã thanh toán thì chặn (`E391`); ở YCTT nháp / bị từ chối
+   *   phần giảm trừ vào dòng YCTT, phần tăng thành SL chưa đề nghị.
    */
   async correctReceiptItem(
     receiptId: string,
@@ -64,7 +64,7 @@ export class InventoryReceiptCorrectionsService {
       // Khoá PO trước rồi mới đọc lại dòng: cùng thứ tự khoá với các lệnh ghi YCTT.
       await this.paymentRequestItemsService.lockOrder(tx, purchaseOrderId);
       const line = await this.findCorrectableLine(tx, receiptId, receiptItemId);
-      await this.ensureNoPendingRequest(tx, receiptItemId);
+      await this.ensurePaymentNotLocked(tx, receiptItemId);
 
       if (line.quotationUnit && body.quotationQuantity === undefined) {
         throw new AppException(ErrorCode.E315, HttpStatus.UNPROCESSABLE_ENTITY);
@@ -197,25 +197,14 @@ export class InventoryReceiptCorrectionsService {
     return { ...line, purchaseOrderId, purchaseOrderItemId, orderedQuantity };
   }
 
-  private async ensureNoPendingRequest(
+  private async ensurePaymentNotLocked(
     tx: DbTransaction,
     receiptItemId: string,
   ): Promise<void> {
-    const [pendingLine] = await tx
-      .select({ id: paymentRequestItems.id })
-      .from(paymentRequestItems)
-      .innerJoin(
-        paymentRequests,
-        eq(paymentRequests.id, paymentRequestItems.paymentRequestId),
-      )
-      .where(
-        and(
-          eq(paymentRequestItems.inventoryReceiptItemId, receiptItemId),
-          eq(paymentRequests.status, PaymentRequestStatus.PENDING),
-        ),
-      )
-      .limit(1);
-    if (pendingLine) {
+    const lockedReceiptItemIds = await getPaymentLockedReceiptItemIds(tx, [
+      receiptItemId,
+    ]);
+    if (lockedReceiptItemIds.has(receiptItemId)) {
       throw new AppException(ErrorCode.E391, HttpStatus.CONFLICT);
     }
   }

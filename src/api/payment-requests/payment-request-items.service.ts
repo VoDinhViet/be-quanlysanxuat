@@ -900,10 +900,7 @@ export class PaymentRequestItemsService {
     await tx.insert(paymentRequestItems).values(
       creditLines.map((line) => ({
         ...this.toGoodsLine(paymentRequest.id, line, line.unbilledQuantity),
-        itemType:
-          line.isCorrected && !line.lastSupplierReturnId
-            ? PaymentRequestItemType.RECEIPT_CORRECTION
-            : PaymentRequestItemType.SUPPLIER_RETURN,
+        itemType: PaymentRequestItemType.SUPPLIER_RETURN,
         supplierReturnId: line.lastSupplierReturnId,
       })),
     );

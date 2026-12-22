@@ -33,6 +33,8 @@ export const inventoryReceiptItemResSchema = z.object({
   unbilledQuantity: z.coerce.number().nullable().optional(),
   // Khoảng SL đúng được nhập khi điều chỉnh; chỉ có ở dòng phiếu mua đã ghi sổ.
   correctionRange: z.object({ min: z.number(), max: z.number() }).optional(),
+  // Đã vào YCTT chờ duyệt hoặc đã thanh toán: không điều chỉnh được nữa.
+  isPaymentLocked: z.boolean().optional(),
   // Lịch sử điều chỉnh SL nhập, cũ nhất trước.
   corrections: z
     .array(

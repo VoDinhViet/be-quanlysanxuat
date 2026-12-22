@@ -815,8 +815,8 @@ export enum ErrorCode {
   E389 = 'inventory_receipt.error.correction_not_allowed',
   // SL điều chỉnh nhỏ hơn SL đã trả NCC hoặc làm PO nhận vượt SL đặt.
   E390 = 'inventory_receipt.error.corrected_quantity_out_of_range',
-  // Dòng đang trong YCTT chờ duyệt.
-  E391 = 'inventory_receipt.error.receipt_line_pending_payment',
+  // Dòng đã vào YCTT chờ duyệt hoặc đã thanh toán.
+  E391 = 'inventory_receipt.error.receipt_line_payment_locked',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

@@ -1,9 +1,12 @@
-import { and, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
+  paymentRequestItems,
+  paymentRequests,
+  PaymentRequestStatus,
   supplierReturns,
 } from '../../database/schemas/index.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
@@ -72,4 +75,33 @@ export async function getCorrectionRangeByReceiptItemId(
       ];
     }),
   );
+}
+
+/** Dòng phiếu nhập đã nằm trong YCTT chờ duyệt hoặc đã thanh toán thì không điều chỉnh được nữa. */
+export async function getPaymentLockedReceiptItemIds(
+  db: Database | DbTransaction,
+  receiptItemIds: string[],
+): Promise<Set<string | null>> {
+  if (!receiptItemIds.length) {
+    return new Set();
+  }
+
+  const lockedLines = await db
+    .select({ receiptItemId: paymentRequestItems.inventoryReceiptItemId })
+    .from(paymentRequestItems)
+    .innerJoin(
+      paymentRequests,
+      eq(paymentRequests.id, paymentRequestItems.paymentRequestId),
+    )
+    .where(
+      and(
+        inArray(paymentRequestItems.inventoryReceiptItemId, receiptItemIds),
+        inArray(paymentRequests.status, [
+          PaymentRequestStatus.PENDING,
+          PaymentRequestStatus.PAID,
+        ]),
+      ),
+    );
+
+  return new Set(lockedLines.map((line) => line.receiptItemId));
 }
