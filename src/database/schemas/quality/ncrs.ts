@@ -145,6 +145,15 @@ export const ncrs = pgTable(
     })
       .notNull()
       .default(0),
+    // Làm mới cụm (NCR công đoạn): SL Job phụ đã trả về, chuyển từ NG sang đạt ở công đoạn NG của
+    // Job gốc (`returnRemadeQuantity`); không vượt `remakeQty`.
+    returnedQty: numeric('returned_qty', {
+      precision: 18,
+      scale: 4,
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
     reworkOperationIds: uuid('rework_operation_ids')
       .array()
       .notNull()
@@ -189,7 +198,7 @@ export const ncrs = pgTable(
     index('idx_ncrs_created_at').on(table.createdAt),
     check(
       'chk_ncrs_quantities',
-      sql`ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND special_accept_qty >= 0 AND rework_qty + remake_qty + special_accept_qty <= ng_qty`,
+      sql`ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND special_accept_qty >= 0 AND rework_qty + remake_qty + special_accept_qty <= ng_qty AND returned_qty >= 0 AND returned_qty <= remake_qty`,
     ),
     check(
       'chk_ncrs_partner_requires_partner',

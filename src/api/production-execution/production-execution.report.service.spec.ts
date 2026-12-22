@@ -32,6 +32,9 @@ vi.mock('../production-jobs/production-jobs.query.js', async () => ({
   )),
   closeJobIfFinalAssemblyDone: vi.fn(),
 }));
+vi.mock('../ncrs/ncrs.write.js', () => ({
+  returnRemadeQuantity: vi.fn(),
+}));
 
 const jobOperationId = 'job-operation-id';
 const operationId = 'operation-id';

@@ -67,6 +67,13 @@ describe('production-jobs.query', () => {
     it('moves the job to WAITING_QC and logs it without an actor once every FG operation is done', async () => {
       const { tx, inserts, updates } = buildTx([
         [{ total: 0 }],
+        [
+          {
+            productionOrderId: 'production-order-1',
+            ncrAction: null,
+            ncrOriginType: null,
+          },
+        ],
         [{ id: jobId }],
       ]);
 
@@ -93,7 +100,17 @@ describe('production-jobs.query', () => {
     });
 
     it('writes no log when the conditional update matches no job (not IN_PROGRESS any more)', async () => {
-      const { tx, txMock, updates } = buildTx([[{ total: 0 }], []]);
+      const { tx, txMock, updates } = buildTx([
+        [{ total: 0 }],
+        [
+          {
+            productionOrderId: 'production-order-1',
+            ncrAction: null,
+            ncrOriginType: null,
+          },
+        ],
+        [],
+      ]);
 
       await closeJobIfFinalAssemblyDone(tx, jobId);
 
@@ -239,6 +256,13 @@ describe('production-jobs.query', () => {
         ),
         undefined,
         [{ total: 0 }],
+        [
+          {
+            productionOrderId: 'production-order-1',
+            ncrAction: null,
+            ncrOriginType: null,
+          },
+        ],
         [{ id: jobId }],
       ]);
 

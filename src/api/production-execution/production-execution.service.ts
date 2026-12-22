@@ -42,6 +42,7 @@ import { vnToday } from '../../common/utils/time.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { FilesService } from '../files/files.service.js';
+import { returnRemadeQuantity } from '../ncrs/ncrs.write.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import {
@@ -707,9 +708,18 @@ export class ProductionExecutionService {
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 
-      // Node FG có thể có nhiều công đoạn: chỉ chuyển `WAITING_QC` khi không còn công đoạn
-      // FG nào dở, đếm lại trong `tx` sau khi ghi.
       if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
+        // Bước cuối của Job làm mới cụm: cụm đạt trả về công đoạn NG của Job gốc.
+        if (!operation.successorId && body.completedQuantityDelta > 0) {
+          await returnRemadeQuantity(
+            tx,
+            operation,
+            body.completedQuantityDelta,
+            payload.userId,
+          );
+        }
+        // Node FG có thể có nhiều công đoạn: chỉ chuyển `WAITING_QC` khi không còn công đoạn
+        // FG nào dở, đếm lại trong `tx` sau khi ghi.
         await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
       }
 

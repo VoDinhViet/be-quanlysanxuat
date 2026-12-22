@@ -91,7 +91,7 @@ import {
 import {
   clearJobSnapshot,
   createJobSnapshot,
-  type ReworkSnapshotOptions,
+  type SnapshotOptions,
 } from './production-job-snapshot.query.js';
 import { z } from 'zod';
 import {
@@ -915,7 +915,7 @@ export class ProductionJobsService {
     productionOrder: { id: string; code: string },
     quantityByItem: Map<string, number>,
     userId: string,
-    rework?: ReworkSnapshotOptions,
+    snapshotOptions?: SnapshotOptions,
   ): Promise<void> {
     if (!quantityByItem.size) {
       return;
@@ -953,8 +953,8 @@ export class ProductionJobsService {
           itemRevision: sql`(select ${items.revision} from ${items} where ${items.id} = ${itemId})`,
           quantity: quantityByItem.get(itemId)!,
           ngPercent: effectiveNgPercentByItem.get(itemId) ?? 0,
-          // Job làm lại của NCR giữ luật cũ: không có vật tư và NG đã tính ở Job gốc.
-          usesNgThreshold: !rework,
+          // Job sửa chữa / làm mới cụm của NCR giữ luật cũ: NG đã tính ở Job gốc.
+          usesNgThreshold: !snapshotOptions,
         })),
       )
       .returning({
@@ -965,7 +965,7 @@ export class ProductionJobsService {
       });
 
     for (const job of jobRows) {
-      await createJobSnapshot(tx, job, rework);
+      await createJobSnapshot(tx, job, snapshotOptions);
     }
 
     await tx.insert(productionJobLogs).values(
@@ -983,6 +983,15 @@ export class ProductionJobsService {
     await this.db.transaction(async (tx) => {
       const job = await this.getProductionJobForUpdate(tx, jobId);
       this.ensureStatus(job.status, [ProductionJobStatus.PENDING]);
+
+      // Job của LSX phụ NCR chỉ làm một phần quy trình; tải lại sẽ dựng lại cả quy trình.
+      const [productionOrder] = await tx
+        .select({ ncrAction: productionOrders.ncrAction })
+        .from(productionOrders)
+        .where(eq(productionOrders.id, job.productionOrderId));
+      if (productionOrder?.ncrAction) {
+        throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
+      }
 
       await clearJobSnapshot(tx, jobId);
       await createJobSnapshot(tx, job);

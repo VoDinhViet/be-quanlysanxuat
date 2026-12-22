@@ -653,7 +653,9 @@ describe('InventoryReceiptsService post and cancel', () => {
       receivedTotal?: number;
       siblingStatuses?: ProductionJobStatus[];
       ncrId?: string | null;
-    }) =>
+    }) => {
+      // Cùng một kết quả cho UPDATE đóng Job và UPDATE đóng LSX (trả `ncrId`).
+      updateResult = [{ id: jobId, ncrId: options.ncrId ?? null }];
       queueTxSelects(
         [productionReceipt()],
         options.job === null ? [] : [waitingJob(options.job)],
@@ -661,8 +663,8 @@ describe('InventoryReceiptsService post and cancel', () => {
         (options.siblingStatuses ?? [ProductionJobStatus.COMPLETED]).map(
           (status) => ({ status }),
         ),
-        [{ ncrId: options.ncrId ?? null }],
       );
+    };
 
     it('does nothing for a receipt that is not PRODUCTION', async () => {
       await post();
@@ -722,8 +724,8 @@ describe('InventoryReceiptsService post and cancel', () => {
     });
 
     it('writes no log and does not touch the order when another receipt closed the job first', async () => {
-      updateResult = [];
       arrangeClosing({});
+      updateResult = [];
 
       await post();
 

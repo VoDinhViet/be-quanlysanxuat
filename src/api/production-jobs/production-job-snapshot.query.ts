@@ -1,8 +1,10 @@
+import { HttpStatus } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   items,
@@ -22,6 +24,7 @@ import {
   units,
   UnitSelect,
 } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 import {
   ensureNotOnPath,
   loadBomLinesByProductId,
@@ -42,6 +45,7 @@ type JobPlanBomItem = typeof productionJobBomItems.$inferInsert & {
 export type JobPlanOperation = {
   id: string;
   productionJobBomItemId: string;
+  productOperationId: string;
   operationId: string;
   code: string;
   name: string;
@@ -63,7 +67,10 @@ export type JobPlan = {
   issues: JobPlanIssue[];
 };
 
-type ProductOperation = Omit<JobPlanOperation, 'productionJobBomItemId'> & {
+type ProductOperation = Omit<
+  JobPlanOperation,
+  'productionJobBomItemId' | 'productOperationId'
+> & {
   productId: string;
 };
 
@@ -82,23 +89,40 @@ type LineOwner = {
   jobOperationIdByProductOperationId: Map<string, string>;
 };
 
+/** Job sửa chữa từ NCR: chỉ chạy lại các công đoạn đã chọn, không cấp vật tư mới. */
+export type ReworkSnapshotOptions = { operationIds: string[] };
+
+/** Job làm mới cụm từ NCR công đoạn: chạy các bước của cụm tới bước BOM bị NG. */
+export type RemakeSnapshotOptions = { ngProductOperationId: string };
+
+export type SnapshotOptions = ReworkSnapshotOptions | RemakeSnapshotOptions;
+
 /**
  * Kế hoạch của Job từ BOM hiện tại × SL Job, chỉ trên bộ nhớ: node (sản phẩm con bung đệ quy),
- * công đoạn và nhu cầu vật tư gộp. `createJobSnapshot` ghi đúng kết quả này,
- * `NcrsService.getNcrOperations` dùng để xem trước.
+ * công đoạn và nhu cầu vật tư gộp. `options` cắt bớt kế hoạch cho Job sửa chữa hoặc làm mới cụm.
+ * `createJobSnapshot` ghi đúng kết quả này, `NcrsService.getNcrOperations` dùng để xem trước.
  */
 export async function buildJobPlan(
   db: Database | DbTransaction,
   job: SnapshotJob,
+  options?: SnapshotOptions,
 ): Promise<JobPlan> {
   const structure = await loadProductStructure(db, job.itemId);
-  const { bomItems, operations: planOperations } = buildPlanNodes(
-    job,
-    structure,
-  );
-  const issues = buildPlanIssues(job, structure, bomItems);
+  const fullNodes = buildPlanNodes(job, structure);
 
-  return { bomItems, operations: planOperations, issues };
+  if (options && 'operationIds' in options) {
+    return {
+      bomItems: fullNodes.bomItems,
+      operations: keepReworkOperations(fullNodes, options.operationIds),
+      issues: [],
+    };
+  }
+
+  const nodes = options
+    ? keepRemakeOperations(fullNodes, options.ngProductOperationId)
+    : fullNodes;
+
+  return { ...nodes, issues: buildPlanIssues(job, structure, nodes.bomItems) };
 }
 
 /** Dòng BOM, item và công đoạn của sản phẩm cùng mọi sản phẩm con lồng trong nó. */
@@ -338,6 +362,7 @@ function toNodeOperations(
       ...productOperation,
       id: crypto.randomUUID(),
       productionJobBomItemId: nodeId,
+      productOperationId: productOperation.id,
     }),
   );
 
@@ -352,12 +377,64 @@ function toNodeOperations(
   };
 }
 
-export type ReworkSnapshotOptions = { operationIds: string[] };
+/**
+ * Job làm mới cụm: sản phẩm của Job là cụm, chỉ chạy các bước của node `FG` tới bước NG.
+ *
+ * Rules:
+ * - Node (vật tư, cụm con) gắn vào bước sau bước NG bị bỏ; cụm con còn giữ thì giữ cả cây, vì dùng
+ *   cụm dư của Job trước chưa có.
+ * - Dòng của cụm chưa gán công đoạn được lắp sau cùng, nên chỉ giữ khi bước NG là bước cuối.
+ * - BOM cụm không còn bước NG thì `E382`: NCR chỉ chấp nhận đặc biệt được.
+ */
+function keepRemakeOperations(
+  plan: Pick<JobPlan, 'bomItems' | 'operations'>,
+  ngProductOperationId: string,
+): Pick<JobPlan, 'bomItems' | 'operations'> {
+  const finalNode = plan.bomItems.find(
+    (bomItem) => bomItem.itemType === ProductionJobBomItemType.FG,
+  );
+  const finalOperations = plan.operations.filter(
+    (operation) => operation.productionJobBomItemId === finalNode?.id,
+  );
+  const ngIndex = finalOperations.findIndex(
+    (operation) => operation.productOperationId === ngProductOperationId,
+  );
+  if (ngIndex < 0) {
+    throw new AppException(ErrorCode.E382, HttpStatus.BAD_REQUEST);
+  }
 
-/** Job sửa chữa từ NCR: không cấp vật tư mới, chỉ chạy các công đoạn đã chọn cộng công đoạn cuối
- * của node FG để Job vẫn xin OQC được. */
+  const droppedOperationIds = new Set(
+    finalOperations.slice(ngIndex + 1).map(({ id }) => id),
+  );
+  // `bomItems` giữ cha trước con nên một lượt là đủ để biết cha còn hay đã bỏ.
+  const keptNodeIds = new Set<string>();
+  for (const bomItem of plan.bomItems) {
+    const isParentKept = !bomItem.parentId || keptNodeIds.has(bomItem.parentId);
+    const isAssembledLast =
+      bomItem.id !== finalNode?.id &&
+      !bomItem.parentId &&
+      !bomItem.productionJobOperationId;
+    const isStepDropped = bomItem.productionJobOperationId
+      ? droppedOperationIds.has(bomItem.productionJobOperationId)
+      : isAssembledLast && droppedOperationIds.size > 0;
+    if (isParentKept && !isStepDropped) {
+      keptNodeIds.add(bomItem.id);
+    }
+  }
+
+  return {
+    bomItems: plan.bomItems.filter((bomItem) => keptNodeIds.has(bomItem.id)),
+    operations: plan.operations.filter(
+      (operation) =>
+        keptNodeIds.has(operation.productionJobBomItemId) &&
+        !droppedOperationIds.has(operation.id),
+    ),
+  };
+}
+
+/** Job sửa chữa: các công đoạn đã chọn cộng công đoạn cuối của node FG để Job vẫn xin OQC được. */
 function keepReworkOperations(
-  plan: JobPlan,
+  plan: Pick<JobPlan, 'bomItems' | 'operations'>,
   operationIds: string[],
 ): JobPlanOperation[] {
   const finalBomItemIds = new Set(
@@ -443,16 +520,9 @@ function buildSuccessorIdByJobOperationId(
 export async function createJobSnapshot(
   tx: DbTransaction,
   job: SnapshotJob,
-  rework?: ReworkSnapshotOptions,
+  options?: SnapshotOptions,
 ): Promise<void> {
-  const fullPlan = await buildJobPlan(tx, job);
-  const plan: JobPlan = rework
-    ? {
-        ...fullPlan,
-        operations: keepReworkOperations(fullPlan, rework.operationIds),
-        issues: [],
-      }
-    : fullPlan;
+  const plan = await buildJobPlan(tx, job, options);
 
   if (plan.bomItems.length) {
     // Liên kết công đoạn ghi sau, khi công đoạn (vốn trỏ về node) đã có.
@@ -465,7 +535,7 @@ export async function createJobSnapshot(
   }
 
   if (plan.operations.length) {
-    // Tính trên danh sách đã lọc của Job sửa chữa để con trỏ không trỏ vào bước đã bị bỏ.
+    // Tính trên danh sách đã lọc của Job sửa chữa / làm mới để con trỏ không trỏ vào bước đã bỏ.
     const successorIdByJobOperationId = buildSuccessorIdByJobOperationId(plan);
 
     await tx.insert(productionJobOperations).values(
@@ -474,6 +544,7 @@ export async function createJobSnapshot(
         productionJobId: job.id,
         productionJobBomItemId: operation.productionJobBomItemId,
         operationId: operation.operationId,
+        productOperationId: operation.productOperationId,
         code: operation.code,
         name: operation.name,
         type: operation.type,

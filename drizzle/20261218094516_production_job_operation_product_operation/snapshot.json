@@ -1,0 +1,199 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "45b8583c-0f48-4b99-8418-8ff63d9335e6",
+  "prevIds": [
+    "a067a80a-185f-4196-9f58-924baab71d04"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "product_operation_id"
+      ],
+      "writes": [
+        "s|col|public.production_job_operations.product_operation_id",
+        "n|col|public.production_job_operations.product_operation_id",
+        "e|col|public.production_job_operations.product_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "returned_qty"
+      ],
+      "writes": [
+        "s|col|public.ncrs.returned_qty",
+        "n|col|public.ncrs.returned_qty",
+        "e|col|public.ncrs.returned_qty"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_operations",
+        "idx_production_job_operations_product_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_operations_product_operation_id",
+        "n|idx|public.idx_production_job_operations_product_operation_id",
+        "e|idx|public.idx_production_job_operations_product_operation_id",
+        "n|rel|public.idx_production_job_operations_product_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.product_operation_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operations"
+      ],
+      "writes": [
+        "s|fk|public.production_job_operations.production_job_operations_1ZElJwRfB8jn_fkey",
+        "n|fk|public.production_job_operations.production_job_operations_1ZElJwRfB8jn_fkey",
+        "e|fk|public.production_job_operations.production_job_operations_1ZElJwRfB8jn_fkey",
+        "n|con|public.production_job_operations.production_job_operations_1ZElJwRfB8jn_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.product_operation_id",
+        "n|col|public.product_operations.id",
+        "e|uniqueness|public.product_operations.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ncrs"
+      ],
+      "writes": [
+        "s|ck|public.ncrs.chk_ncrs_quantities"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.ng_qty",
+        "n|col|public.ncrs.rework_qty",
+        "n|col|public.ncrs.remake_qty",
+        "n|col|public.ncrs.special_accept_qty",
+        "n|col|public.ncrs.returned_qty",
+        "e|col|public.ncrs.ng_qty",
+        "e|col|public.ncrs.rework_qty",
+        "e|col|public.ncrs.remake_qty",
+        "e|col|public.ncrs.special_accept_qty"
+      ],
+      "sqlHash": "d70470913f7ae702"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "product_operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ncrs",
+        "name": "returned_qty",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "idx_production_job_operations_product_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operations",
+        "name": "production_job_operations_1ZElJwRfB8jn_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ncrs\",\"chk_ncrs_quantities\"]",
+      "set": {
+        "value": "ng_qty >= 0 AND rework_qty >= 0 AND remake_qty >= 0 AND special_accept_qty >= 0 AND rework_qty + remake_qty + special_accept_qty <= ng_qty AND returned_qty >= 0 AND returned_qty <= remake_qty"
+      }
+    }
+  ]
+}

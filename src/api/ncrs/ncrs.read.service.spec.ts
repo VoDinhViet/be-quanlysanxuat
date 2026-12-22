@@ -75,6 +75,7 @@ const listedNcr = (overrides: Record<string, unknown> = {}) => ({
   reworkQty: 0,
   remakeQty: 0,
   specialAcceptQty: 0,
+  returnedQty: 0,
   defectDescription: null,
   rootCause: null,
   correctiveAction: null,

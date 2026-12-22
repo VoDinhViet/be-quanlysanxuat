@@ -793,8 +793,14 @@ export enum ErrorCode {
   E378 = 'production_execution.error.job_suspended',
   // NCR công đoạn: SL NG của phiếu vượt phần NG của công đoạn chưa được NCR nào phủ.
   E379 = 'ncr.error.rejected_quantity_exceeds_uncovered',
-  // NCR công đoạn chưa cho sửa chữa / làm mới (LSX phụ chỉ làm cụm sẽ có ở đợt sau).
+  // NCR công đoạn chưa cho sửa chữa (SL sửa chữa phải bằng 0); làm mới cụm đã có.
   E380 = 'ncr.error.operation_ncr_rework_not_supported',
+  // NCR công đoạn: cụm có vật tư khách cấp (kể cả trộn hai nguồn) không làm mới, chỉ chấp nhận đặc
+  // biệt hoặc ghi nhận.
+  E381 = 'ncr.error.remake_partner_supplied',
+  // NCR công đoạn không làm mới được: Job gốc không biết bước BOM của công đoạn NG (Job cũ), BOM cụm
+  // không còn bước đó, hoặc bước cuối của cụm là gia công ngoài.
+  E382 = 'ncr.error.remake_step_not_found',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

@@ -54,10 +54,7 @@ import {
   ProductionJobLogAction,
   productionJobLogs,
   ProductionJobStatus,
-  productionOrderLogs,
-  ProductionOrderLogAction,
   productionOrders,
-  ProductionOrderStatus,
   purchaseOrderItems,
   purchaseOrders,
   purchaseRequestItems,
@@ -99,10 +96,8 @@ import {
   getNcrTransferredQtyByJobId,
   getReceiptShortageQtyByJobId,
 } from '../ncrs/ncrs.query.js';
-import {
-  closeNcrIfProductionOrdersDone,
-  createNcrFromReceiptShortage,
-} from '../ncrs/ncrs.write.js';
+import { createNcrFromReceiptShortage } from '../ncrs/ncrs.write.js';
+import { completeProductionOrderIfJobsDone } from '../production-jobs/production-jobs.query.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
@@ -1341,44 +1336,8 @@ export class InventoryReceiptsService {
       performedBy: userId,
     });
 
-    // Job vừa đóng ở trên đã UPDATE trong cùng transaction nên đọc lại đây đã thấy `COMPLETED`,
-    // không cần loại trừ riêng.
-    const siblingJobs = await tx
-      .select({ status: productionJobs.status })
-      .from(productionJobs)
-      .where(eq(productionJobs.productionOrderId, job.productionOrderId));
-
-    if (
-      siblingJobs.some(
-        (siblingJob) => siblingJob.status !== ProductionJobStatus.COMPLETED,
-      )
-    ) {
-      return;
-    }
-
-    await tx
-      .update(productionOrders)
-      .set({ status: ProductionOrderStatus.COMPLETED })
-      .where(eq(productionOrders.id, job.productionOrderId));
-
-    await tx.insert(productionOrderLogs).values({
-      productionOrderId: job.productionOrderId,
-      action: ProductionOrderLogAction.COMPLETED,
-      content: 'Tất cả Job đã hoàn thành — tự động đóng LSX.',
-      performedBy: userId,
-    });
-
-    const [closedProductionOrder] = await tx
-      .select({ ncrId: productionOrders.ncrId })
-      .from(productionOrders)
-      .where(eq(productionOrders.id, job.productionOrderId));
-    if (closedProductionOrder?.ncrId) {
-      await closeNcrIfProductionOrdersDone(
-        tx,
-        closedProductionOrder.ncrId,
-        userId,
-      );
-    }
+    // Job vừa đóng ở trên đã UPDATE trong cùng transaction nên đọc lại đã thấy `COMPLETED`.
+    await completeProductionOrderIfJobsDone(tx, job.productionOrderId, userId);
   }
 
   /** Trừ SL đã trả NCC (`supplier_returns` `POSTED`) khỏi từng dòng trước khi ghi bút toán, vì hàng

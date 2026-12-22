@@ -10,6 +10,7 @@ import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   InventoryDocumentStatus,
   items,
+  NcrOriginType,
   ncrs,
   NcrStatus,
   OperationType,
@@ -24,11 +25,17 @@ import {
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
+  ProductionOrderLogAction,
+  productionOrderLogs,
+  ProductionOrderNcrAction,
+  productionOrders,
+  ProductionOrderStatus,
   supplierReturns,
   units,
   UnitType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
+import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
 
 /**
  * Đếm công đoạn chưa có `completedDate` của Job: node FG (`isFinalAssembly`) hoặc mọi node còn lại.
@@ -66,6 +73,9 @@ export async function countPendingOperations(
  * Đẩy Job `IN_PROGRESS → WAITING_QC` khi không còn công đoạn nào của node FG dở. Dùng chung cho
  * `ProductionExecutionService.createJobOperationReport` và `recomputeOutsourcedOperationProgress`
  * (công đoạn FG gia công ngoài hoàn tất qua OS-IN).
+ *
+ * Job làm mới cụm của NCR công đoạn thì `COMPLETED` luôn: cụm không qua OQC hay nhập kho, đã trả về
+ * Job gốc ở bước cuối (`returnRemadeQuantity`).
  */
 export async function closeJobIfFinalAssemblyDone(
   tx: DbTransaction,
@@ -76,30 +86,103 @@ export async function closeJobIfFinalAssemblyDone(
     productionJobId,
     true,
   );
+  if (pendingFinalAssemblyCount > 0) {
+    return;
+  }
 
-  if (pendingFinalAssemblyCount === 0) {
-    const [closedJob] = await tx
-      .update(productionJobs)
-      .set({ status: ProductionJobStatus.WAITING_QC })
-      .where(
-        and(
-          eq(productionJobs.id, productionJobId),
-          eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
-        ),
-      )
-      .returning({ id: productionJobs.id });
+  const [job] = await tx
+    .select({
+      productionOrderId: productionJobs.productionOrderId,
+      ncrAction: productionOrders.ncrAction,
+      ncrOriginType: ncrs.originType,
+    })
+    .from(productionJobs)
+    .innerJoin(
+      productionOrders,
+      eq(productionOrders.id, productionJobs.productionOrderId),
+    )
+    .leftJoin(ncrs, eq(ncrs.id, productionOrders.ncrId))
+    .where(eq(productionJobs.id, productionJobId));
+  const isOperationRemake =
+    job?.ncrAction === ProductionOrderNcrAction.REMAKE &&
+    job.ncrOriginType === NcrOriginType.OPERATION;
 
-    // `performedBy` NULL: mốc này có 3 đường trigger, một trong đó (post OS-IN) không có actor
-    // người thật — lý lẽ đầy đủ ở doc bảng `production_job_logs`.
-    if (closedJob) {
-      await tx.insert(productionJobLogs).values({
-        productionJobId,
-        action: ProductionJobLogAction.WAITING_QC,
-        content:
-          'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC',
-        performedBy: null,
-      });
-    }
+  const [closedJob] = await tx
+    .update(productionJobs)
+    .set(
+      isOperationRemake
+        ? { status: ProductionJobStatus.COMPLETED, completedAt: new Date() }
+        : { status: ProductionJobStatus.WAITING_QC },
+    )
+    .where(
+      and(
+        eq(productionJobs.id, productionJobId),
+        eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
+      ),
+    )
+    .returning({ id: productionJobs.id });
+  if (!closedJob) {
+    return;
+  }
+
+  // `performedBy` NULL: mốc này có 3 đường trigger, một trong đó (post OS-IN) không có actor
+  // người thật — lý lẽ đầy đủ ở doc bảng `production_job_logs`.
+  await tx.insert(productionJobLogs).values({
+    productionJobId,
+    action: isOperationRemake
+      ? ProductionJobLogAction.COMPLETED
+      : ProductionJobLogAction.WAITING_QC,
+    content: isOperationRemake
+      ? 'Hoàn thành Job làm mới cụm — cụm đã trả về Job gốc'
+      : 'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC',
+    performedBy: null,
+  });
+
+  if (isOperationRemake) {
+    await completeProductionOrderIfJobsDone(tx, job.productionOrderId, null);
+  }
+}
+
+/**
+ * LSX `COMPLETED` khi mọi Job của nó đã `COMPLETED`, rồi đóng NCR gốc nếu đó là LSX phụ. Gọi ngay sau
+ * khi một Job vừa hoàn thành trong cùng `tx`; `userId` null khi Job tự hoàn thành.
+ */
+export async function completeProductionOrderIfJobsDone(
+  tx: DbTransaction,
+  productionOrderId: string,
+  userId: string | null,
+): Promise<void> {
+  const siblingJobs = await tx
+    .select({ status: productionJobs.status })
+    .from(productionJobs)
+    .where(eq(productionJobs.productionOrderId, productionOrderId));
+  if (
+    siblingJobs.some(
+      (siblingJob) => siblingJob.status !== ProductionJobStatus.COMPLETED,
+    )
+  ) {
+    return;
+  }
+
+  const [completedProductionOrder] = await tx
+    .update(productionOrders)
+    .set({ status: ProductionOrderStatus.COMPLETED })
+    .where(eq(productionOrders.id, productionOrderId))
+    .returning({ ncrId: productionOrders.ncrId });
+
+  await tx.insert(productionOrderLogs).values({
+    productionOrderId,
+    action: ProductionOrderLogAction.COMPLETED,
+    content: 'Tất cả Job đã hoàn thành — tự động đóng LSX.',
+    performedBy: userId,
+  });
+
+  if (completedProductionOrder?.ncrId) {
+    await closeNcrIfProductionOrdersDone(
+      tx,
+      completedProductionOrder.ncrId,
+      userId,
+    );
   }
 }
 
@@ -354,11 +437,11 @@ export async function getOperationInputQuantities(
 }
 
 /**
- * NG của công đoạn mà NCR đã phủ: NCR đã đóng thì phần chấp nhận đặc biệt đã rời khỏi NG của
- * công đoạn nên không tính nữa.
+ * NG của công đoạn mà NCR còn phủ: phần chấp nhận đặc biệt (từ lúc duyệt) và phần làm mới đã trả về
+ * đã rời khỏi NG của công đoạn nên không tính nữa.
  */
 export const ncrCoveredRejectedQuantity =
-  sql<number>`${ncrs.ngQty} - CASE WHEN ${ncrs.status} = ${NcrStatus.CLOSED} THEN ${ncrs.specialAcceptQty} ELSE 0 END`.mapWith(
+  sql<number>`${ncrs.ngQty} - CASE WHEN ${ncrs.approvedAt} IS NOT NULL THEN ${ncrs.specialAcceptQty} ELSE 0 END - ${ncrs.returnedQty}`.mapWith(
     Number,
   );
 

@@ -55,6 +55,12 @@ describe('recomputeOutsourcedOperationProgress', () => {
         chainable([{ total: pendingFinalAssemblyCount }]),
       );
     }
+    if (pendingFinalAssemblyCount === 0) {
+      // Job của LSX thường, không phải Job làm mới cụm.
+      tx.select.mockReturnValueOnce(
+        chainable([{ ncrAction: null, ncrOriginType: null }]),
+      );
+    }
   };
   const progressWritten = () =>
     (setValues.mock.calls[0] as Record<string, unknown>[])[0];

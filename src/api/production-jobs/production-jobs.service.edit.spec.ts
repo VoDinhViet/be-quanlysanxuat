@@ -128,6 +128,11 @@ describe('ProductionJobsService snapshot and material edits', () => {
     it('clears and rebuilds the snapshot, then restamps the revision, on a PENDING job', async () => {
       const job = storedJob(ProductionJobStatus.PENDING);
       lockJob(job);
+      tx.select.mockReturnValueOnce({
+        from: () => ({
+          where: () => Promise.resolve([{ ncrAction: null }]),
+        }),
+      });
 
       await service.reloadSnapshot(jobId);
 

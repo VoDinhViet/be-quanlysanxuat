@@ -36,6 +36,8 @@ import {
   type NcrSelect,
   NcrStatus,
   NcrType,
+  OperationType,
+  ProductionJobBomItemType,
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
@@ -48,12 +50,16 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
+  SuppliedByParty,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { UpdateDocumentFilesReq } from '../files/schemas/update-document-files.req.schema.js';
 import { FilesService } from '../files/files.service.js';
 import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
-import { buildJobPlan } from '../production-jobs/production-job-snapshot.query.js';
+import {
+  buildJobPlan,
+  type RemakeSnapshotOptions,
+} from '../production-jobs/production-job-snapshot.query.js';
 import {
   ncrCoveredRejectedQuantity,
   syncJobSuspension,
@@ -243,6 +249,51 @@ export class NcrsService {
     }
   }
 
+  /**
+   * Job làm mới cụm của NCR công đoạn: chạy các bước của cụm tới bước NG.
+   *
+   * Rules:
+   * - Công đoạn NG chưa biết bước BOM (Job cũ), BOM cụm không còn bước đó, hoặc bước cuối của Job
+   *   làm mới là gia công ngoài (SL đạt do OS-IN ghi nên không cộng lại được) thì `E382`.
+   * - Cụm có vật tư khách cấp, kể cả trộn hai nguồn, không làm mới (`E381`): chỉ chấp nhận đặc biệt.
+   */
+  private async getRemakeSnapshotOptions(
+    ncr: NcrSelect,
+  ): Promise<RemakeSnapshotOptions> {
+    const ngOperation = await this.db.query.productionJobOperations.findFirst({
+      columns: { productOperationId: true },
+      where: { id: ncr.productionJobOperationId! },
+    });
+    if (!ngOperation?.productOperationId) {
+      throw new AppException(ErrorCode.E382, HttpStatus.BAD_REQUEST);
+    }
+
+    const options = { ngProductOperationId: ngOperation.productOperationId };
+    const plan = await buildJobPlan(
+      this.db,
+      { id: randomUUID(), itemId: ncr.itemId, quantity: 1, ngPercent: 0 },
+      options,
+    );
+    const finalNode = plan.bomItems.find(
+      (bomItem) => bomItem.itemType === ProductionJobBomItemType.FG,
+    );
+    const finalOperations = plan.operations.filter(
+      (operation) => operation.productionJobBomItemId === finalNode?.id,
+    );
+    if (finalOperations.at(-1)?.type === OperationType.OUTSOURCE) {
+      throw new AppException(ErrorCode.E382, HttpStatus.BAD_REQUEST);
+    }
+    if (
+      plan.bomItems.some(
+        (bomItem) => bomItem.suppliedBy === SuppliedByParty.PARTNER,
+      )
+    ) {
+      throw new AppException(ErrorCode.E381, HttpStatus.BAD_REQUEST);
+    }
+
+    return options;
+  }
+
   private async ensureItemExists(itemId: string): Promise<void> {
     const item = await this.db.query.items.findFirst({
       columns: { id: true },
@@ -365,12 +416,14 @@ export class NcrsService {
     if (reworkQty + remakeQty + specialAcceptQty > ngQty) {
       throw new AppException(ErrorCode.E303, HttpStatus.BAD_REQUEST);
     }
-    // Công đoạn chỉ xử lý được bằng chấp nhận đặc biệt hoặc ghi nhận; LSX phụ làm cụm để đợt sau.
-    if (
-      ncr.originType === NcrOriginType.OPERATION &&
-      reworkQty + remakeQty > 0
-    ) {
-      throw new AppException(ErrorCode.E380, HttpStatus.BAD_REQUEST);
+    // NCR công đoạn chưa sửa chữa được; làm mới cụm thì kiểm cụm làm mới được không.
+    if (ncr.originType === NcrOriginType.OPERATION) {
+      if (reworkQty > 0) {
+        throw new AppException(ErrorCode.E380, HttpStatus.BAD_REQUEST);
+      }
+      if (remakeQty > 0) {
+        await this.getRemakeSnapshotOptions(ncr);
+      }
     }
 
     if (body.reworkOperationIds?.length) {
@@ -485,18 +538,20 @@ export class NcrsService {
 
     await this.db.transaction(async (tx) => {
       const isOperationNcr = ncr.originType === NcrOriginType.OPERATION;
+      // NCR công đoạn không làm mới thì không có LSX phụ nên duyệt xong là đóng; có làm mới thì
+      // đóng khi Job làm mới hoàn thành.
+      const isClosedOnApprove = isOperationNcr && ncr.remakeQty === 0;
       const now = new Date();
 
-      // NCR công đoạn không có LSX phụ nên duyệt xong là đóng, kèm chấp nhận đặc biệt.
       await this.transitionStatus(
         tx,
         ncrId,
         [NcrStatus.PENDING_APPROVAL],
-        isOperationNcr ? NcrStatus.CLOSED : NcrStatus.APPROVED,
+        isClosedOnApprove ? NcrStatus.CLOSED : NcrStatus.APPROVED,
         {
           approvedBy: userId,
           approvedAt: now,
-          ...(isOperationNcr && { closedAt: now }),
+          ...(isClosedOnApprove && { closedAt: now }),
         },
       );
 
@@ -632,7 +687,8 @@ export class NcrsService {
   }
 
   /** LSX phụ: header `source_type = NCR` cùng `orderId` với đơn liên quan, duyệt luôn, 1 Job. Sửa
-   * chữa → Job không cấp vật tư, chỉ chạy công đoạn đã chọn; làm mới → Job như LSX thường. */
+   * chữa → Job không cấp vật tư, chỉ chạy công đoạn đã chọn; làm mới → Job như LSX thường, riêng
+   * NCR công đoạn chỉ làm cụm tới bước NG (`getRemakeSnapshotOptions`). */
   async createProductionOrder(
     ncrId: string,
     body: CreateNcrProductionOrderReq,
@@ -652,6 +708,13 @@ export class NcrsService {
     if (quantity <= 0) {
       throw new AppException(ErrorCode.E307, HttpStatus.BAD_REQUEST);
     }
+    const isOperationNcr = ncr.originType === NcrOriginType.OPERATION;
+    if (isOperationNcr && isRework) {
+      throw new AppException(ErrorCode.E380, HttpStatus.BAD_REQUEST);
+    }
+    const remakeOptions = isOperationNcr
+      ? await this.getRemakeSnapshotOptions(ncr)
+      : undefined;
 
     await this.db.transaction(async (tx) => {
       // Khoá dòng NCR rồi mới kiểm trùng: hai yêu cầu đồng thời cùng qua kiểm tra ngoài transaction
@@ -700,7 +763,7 @@ export class NcrsService {
         { id: productionOrder.id, code },
         new Map([[ncr.itemId, quantity]]),
         userId,
-        isRework ? { operationIds: ncr.reworkOperationIds } : undefined,
+        isRework ? { operationIds: ncr.reworkOperationIds } : remakeOptions,
       );
 
       await tx.insert(productionOrderLogs).values({

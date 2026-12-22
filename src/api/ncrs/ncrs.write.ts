@@ -1,10 +1,12 @@
-import { and, eq } from 'drizzle-orm';
+import { HttpStatus } from '@nestjs/common';
+import { and, eq, gte, sql } from 'drizzle-orm';
 
 import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
 import { vnZone } from '../../common/utils/time.js';
+import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
   ncrLogs,
@@ -13,11 +15,14 @@ import {
   ncrs,
   NcrStatus,
   NcrType,
+  productionJobOperations,
   productionJobs,
+  ProductionOrderNcrAction,
   ProductionOrderStatus,
   productionOrders,
   qualityInspections,
 } from '../../database/schemas/index.js';
+import { AppException } from '../../exceptions/app.exception.js';
 
 type CreateNcrFromOqcInput = {
   qualityInspectionId: string;
@@ -153,7 +158,7 @@ async function closeNcr(
   ncrId: string,
   fromStatus: NcrStatus,
   content: string,
-  userId: string,
+  userId: string | null,
 ): Promise<void> {
   const [closedNcr] = await tx
     .update(ncrs)
@@ -195,11 +200,11 @@ export async function closeNcrAfterOqc(
 }
 
 /** LSX phụ của NCR hoàn thành: đóng NCR khi mọi hướng xử lý có SL (sửa chữa / làm mới) đều đã có
- * LSX phụ `COMPLETED`. */
+ * LSX phụ `COMPLETED`. `userId` null khi Job làm mới cụm tự hoàn thành. */
 export async function closeNcrIfProductionOrdersDone(
   tx: DbTransaction,
   ncrId: string,
-  userId: string,
+  userId: string | null,
 ): Promise<void> {
   const [ncr] = await tx
     .select({ reworkQty: ncrs.reworkQty, remakeQty: ncrs.remakeQty })
@@ -231,4 +236,94 @@ export async function closeNcrIfProductionOrdersDone(
     'LSX phụ đã hoàn thành — đóng NCR',
     userId,
   );
+}
+
+/**
+ * Job làm mới cụm của NCR công đoạn báo đạt ở bước cuối: `quantity` cụm trả về Job gốc, chuyển từ NG
+ * sang đạt ở công đoạn NG (như chấp nhận đặc biệt) và cộng vào `ncrs.returnedQty`.
+ *
+ * Rules:
+ * - Job của LSX khác (thường, sửa chữa, làm mới cả thành phẩm) thì bỏ qua.
+ * - Không vượt `remakeQty` nhờ `chk_ncrs_quantities`; Job phụ cũng không báo đạt quá SL kế hoạch.
+ * - SL đạt của bước cuối không vượt SL đạt của bước đứng trước: Job không theo ngưỡng NG không
+ *   chặn thứ tự các bước FG, nên không có kiểm này thì trả về cụm chưa làm (`E376`).
+ * - NG còn lại của công đoạn ít hơn `quantity` thì `E379`.
+ */
+export async function returnRemadeQuantity(
+  tx: DbTransaction,
+  operation: { id: string; productionJobId: string },
+  quantity: number,
+  userId: string,
+): Promise<void> {
+  const [ncr] = await tx
+    .select({
+      id: ncrs.id,
+      ngOperationId: ncrs.productionJobOperationId,
+    })
+    .from(productionJobs)
+    .innerJoin(
+      productionOrders,
+      eq(productionOrders.id, productionJobs.productionOrderId),
+    )
+    .innerJoin(ncrs, eq(ncrs.id, productionOrders.ncrId))
+    .where(
+      and(
+        eq(productionJobs.id, operation.productionJobId),
+        eq(productionOrders.ncrAction, ProductionOrderNcrAction.REMAKE),
+        eq(ncrs.originType, NcrOriginType.OPERATION),
+      ),
+    );
+  if (!ncr?.ngOperationId) {
+    return;
+  }
+
+  const [{ completedQuantity }] = await tx
+    .select({ completedQuantity: productionJobOperations.completedQuantity })
+    .from(productionJobOperations)
+    .where(eq(productionJobOperations.id, operation.id));
+  const predecessors = await tx
+    .select({ completedQuantity: productionJobOperations.completedQuantity })
+    .from(productionJobOperations)
+    .where(eq(productionJobOperations.successorId, operation.id));
+  if (
+    predecessors.some(
+      (predecessor) => completedQuantity > predecessor.completedQuantity,
+    )
+  ) {
+    throw new AppException(
+      ErrorCode.E376,
+      HttpStatus.BAD_REQUEST,
+      'SL đạt không được vượt SL đạt của bước đứng trước.',
+    );
+  }
+
+  const returnedOperations = await tx
+    .update(productionJobOperations)
+    .set({
+      completedQuantity: sql`${productionJobOperations.completedQuantity} + ${quantity}`,
+      rejectedQuantity: sql`${productionJobOperations.rejectedQuantity} - ${quantity}`,
+    })
+    .where(
+      and(
+        eq(productionJobOperations.id, ncr.ngOperationId),
+        gte(productionJobOperations.rejectedQuantity, quantity),
+      ),
+    )
+    .returning({ id: productionJobOperations.id });
+  if (!returnedOperations.length) {
+    throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
+  }
+
+  const [updatedNcr] = await tx
+    .update(ncrs)
+    .set({ returnedQty: sql`${ncrs.returnedQty} + ${quantity}` })
+    .where(eq(ncrs.id, ncr.id))
+    .returning({ returnedQty: ncrs.returnedQty, remakeQty: ncrs.remakeQty });
+
+  await tx.insert(ncrLogs).values({
+    ncrId: ncr.id,
+    action: NcrLogAction.UPDATED,
+    content: `Cộng lại Job gốc ${quantity} cụm làm mới (đã trả ${updatedNcr.returnedQty} / ${updatedNcr.remakeQty})`,
+    performedBy: userId,
+  });
 }

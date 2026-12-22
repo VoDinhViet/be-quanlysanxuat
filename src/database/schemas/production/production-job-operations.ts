@@ -14,6 +14,7 @@ import {
 
 import { operationTypeEnum, operations } from '../core/operations.js';
 import { users } from '../identity-access/users.js';
+import { productOperations } from '../items/product-operations.js';
 import { productionJobBomItems } from './production-job-bom-items.js';
 import { productionJobs } from './production-jobs.js';
 
@@ -24,6 +25,8 @@ import { productionJobs } from './production-jobs.js';
  * Rules:
  * - `code`/`name`/`type` là **snapshot text**, nguồn hiển thị chính, độc lập `operations` sống.
  *   `operationId` chỉ là liên kết tham khảo (`set null` khi bị xoá).
+ * - `productOperationId` là bước BOM sinh ra công đoạn, để Job làm mới cụm cắt đúng tới bước NG
+ *   khi sản phẩm dùng một công đoạn danh mục hai lần. Null với Job cũ không khớp được duy nhất.
  * - Không unique `(productionJobBomItemId, operationId)`: một sản phẩm được lặp lại cùng công
  *   đoạn (`product_operations` cũng vậy), ép unique sẽ nuốt mất bước khi copy.
  * - `successorId` là bước kế tiếp, ghi một lần lúc chụp snapshot (`createJobSnapshot`) và không đổi
@@ -52,6 +55,10 @@ export const productionJobOperations = pgTable(
     operationId: uuid('operation_id').references(() => operations.id, {
       onDelete: 'set null',
     }),
+    productOperationId: uuid('product_operation_id').references(
+      () => productOperations.id,
+      { onDelete: 'set null' },
+    ),
     code: varchar('code', { length: 50 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     type: operationTypeEnum('type').notNull(),
@@ -100,6 +107,9 @@ export const productionJobOperations = pgTable(
       table.productionJobBomItemId,
     ),
     index('idx_production_job_operations_operation_id').on(table.operationId),
+    index('idx_production_job_operations_product_operation_id').on(
+      table.productOperationId,
+    ),
     index('idx_production_job_operations_successor_id').on(table.successorId),
     index('idx_production_job_operations_manual_closed_by').on(
       table.manualClosedBy,
