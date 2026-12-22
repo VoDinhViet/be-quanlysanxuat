@@ -210,7 +210,11 @@ export async function closeNcrIfProductionOrdersDone(
   userId: string | null,
 ): Promise<void> {
   const [ncr] = await tx
-    .select({ reworkQty: ncrs.reworkQty, remakeQty: ncrs.remakeQty })
+    .select({
+      reworkQty: ncrs.reworkQty,
+      remakeQty: ncrs.remakeQty,
+      returnedQty: ncrs.returnedQty,
+    })
     .from(ncrs)
     .where(eq(ncrs.id, ncrId));
   if (!ncr) {
@@ -232,13 +236,13 @@ export async function closeNcrIfProductionOrdersDone(
     return;
   }
 
-  await closeNcr(
-    tx,
-    ncrId,
-    NcrStatus.IN_PROGRESS,
-    'LSX phụ đã hoàn thành — đóng NCR',
-    userId,
-  );
+  // Job làm mới đóng tay khi còn thiếu SL: NCR vẫn đóng, nhật ký ghi rõ phần đã trả về Job gốc.
+  let content = 'LSX phụ đã hoàn thành — đóng NCR';
+  if (ncr.remakeQty > 0 && ncr.returnedQty < ncr.remakeQty) {
+    content = `${content} (làm mới mới trả ${ncr.returnedQty} / ${ncr.remakeQty})`;
+  }
+
+  await closeNcr(tx, ncrId, NcrStatus.IN_PROGRESS, content, userId);
 }
 
 /**
