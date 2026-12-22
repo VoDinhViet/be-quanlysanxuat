@@ -41,21 +41,22 @@ export async function lockJobSupplyCheck(
 }
 
 /**
- * Vật tư còn thiếu khi các công đoạn trong `addedByOperationId` làm thêm số tương ứng (đạt + NG).
+ * Vật tư còn thiếu để các công đoạn trong `operationIds` được báo cáo hoặc gửi gia công: phải lãnh đủ
+ * định mức cả công đoạn, không tính theo số đang làm.
  *
  * Rules:
- * - Cần = Σ định mức × SL đã làm của mọi công đoạn trong JOB dùng vật tư, không quá `requiredQty`
- *   của JOB (mức tối đa phiếu lãnh cho phép).
- * - SL đã làm = lớn hơn giữa đạt + NG và SL đã gửi gia công, phần làm thêm cộng vào đạt + NG.
- * - Chỉ xét vật tư mà công đoạn trong `addedByOperationId` dùng và còn trong danh sách vật tư JOB.
+ * - Cần = Σ `plannedQuantity` (đã gồm dự phòng) của các công đoạn trong `operationIds` và công đoạn
+ *   đã bắt đầu (có báo cáo hoặc đã gửi gia công), để công đoạn sau không dùng ké phần đã lãnh cho
+ *   công đoạn trước; không quá `requiredQty` của JOB (mức tối đa phiếu lãnh cho phép).
+ * - Chỉ xét vật tư mà công đoạn trong `operationIds` dùng và còn trong danh sách vật tư JOB.
  * - JOB không bật `requiresSupplyIssue` thì không thiếu gì.
  */
 export async function getSupplyShortages(
   db: Database | DbTransaction,
   productionJobId: string,
-  addedByOperationId: Map<string, number>,
+  operationIds: string[],
 ): Promise<SupplyShortage[]> {
-  if (!addedByOperationId.size) {
+  if (!operationIds.length) {
     return [];
   }
 
@@ -79,7 +80,7 @@ export async function getSupplyShortages(
     .select({
       operationId: productionJobBomItems.productionJobOperationId,
       itemId: productionJobBomItems.itemId,
-      quantityPerUnit: productionJobBomItems.quantity,
+      plannedQuantity: productionJobBomItems.plannedQuantity,
       code: items.code,
       name: items.name,
       unitName: units.name,
@@ -108,19 +109,16 @@ export async function getSupplyShortages(
     );
   const checkedItemIds = new Set(
     supplies
-      .filter((supply) => addedByOperationId.has(supply.operationId!))
+      .filter((supply) => operationIds.includes(supply.operationId!))
       .map((supply) => supply.itemId!),
   );
   if (!checkedItemIds.size) {
     return [];
   }
 
-  const sentLines = await db
-    .select({
+  const sentOperations = await db
+    .selectDistinct({
       operationId: outsourcingOrderItems.productionJobOperationId,
-      quantity: sql<number>`sum(${outsourcingOrderItems.quantity})`.mapWith(
-        Number,
-      ),
     })
     .from(outsourcingOrderItems)
     .innerJoin(
@@ -135,21 +133,21 @@ export async function getSupplyShortages(
         ),
         inArray(outsourcingOrders.status, [...RECEIVING_STATUSES]),
       ),
+    );
+  const sentOperationIds = new Set(
+    sentOperations.map((sent) => sent.operationId),
+  );
+  const startedOperationIds = jobOperations
+    .filter(
+      (operation) =>
+        operation.completedQuantity + operation.rejectedQuantity > 0 ||
+        sentOperationIds.has(operation.id),
     )
-    .groupBy(outsourcingOrderItems.productionJobOperationId);
-  const sentByOperationId = new Map(
-    sentLines.map((line) => [line.operationId, line.quantity]),
-  );
-  const workedByOperationId = new Map(
-    jobOperations.map((operation) => {
-      const reported =
-        operation.completedQuantity +
-        operation.rejectedQuantity +
-        (addedByOperationId.get(operation.id) ?? 0);
-      const sent = sentByOperationId.get(operation.id) ?? 0;
-      return [operation.id, Math.max(reported, sent)];
-    }),
-  );
+    .map((operation) => operation.id);
+  const countedOperationIds = new Set([
+    ...operationIds,
+    ...startedOperationIds,
+  ]);
 
   const issuedByItemId = await getIssuedQuantities(db, {
     productionJobId,
@@ -158,15 +156,22 @@ export async function getSupplyShortages(
 
   return [...checkedItemIds].flatMap((itemId) => {
     const itemSupplies = supplies.filter((supply) => supply.itemId === itemId);
-    const consumed = itemSupplies.reduce(
-      (total, supply) =>
+    // Làm tròn 4 số theo từng công đoạn trước khi cộng, đúng số mà phiếu lãnh của công đoạn gợi ý:
+    // làm tròn sau khi cộng sẽ lệch 0,0001 và chặn mãi.
+    const plannedQuantity = [...countedOperationIds].reduce(
+      (total, operationId) =>
         total +
-        supply.quantityPerUnit *
-          (workedByOperationId.get(supply.operationId!) ?? 0),
+        roundDecimal(
+          itemSupplies
+            .filter((supply) => supply.operationId === operationId)
+            .reduce((sum, supply) => sum + supply.plannedQuantity, 0),
+        ),
       0,
     );
     const { code, name, unitName, maxQuantity } = itemSupplies[0];
-    const requiredQuantity = roundDecimal(Math.min(consumed, maxQuantity));
+    const requiredQuantity = roundDecimal(
+      Math.min(plannedQuantity, maxQuantity),
+    );
     const issuedQuantity = roundDecimal(issuedByItemId.get(itemId) ?? 0);
     const missingQuantity = roundDecimal(requiredQuantity - issuedQuantity);
     if (missingQuantity <= 0) return [];
@@ -185,18 +190,14 @@ export async function getSupplyShortages(
   });
 }
 
-/** Khoá JOB rồi chặn (`E392`) nếu làm thêm số này mà chưa lãnh đủ vật tư. */
+/** Khoá JOB rồi chặn (`E392`) nếu chưa lãnh đủ vật tư cho các công đoạn này. */
 export async function assertSupplyIssued(
   tx: DbTransaction,
   productionJobId: string,
-  addedByOperationId: Map<string, number>,
+  operationIds: string[],
 ): Promise<void> {
   await lockJobSupplyCheck(tx, productionJobId);
-  const shortages = await getSupplyShortages(
-    tx,
-    productionJobId,
-    addedByOperationId,
-  );
+  const shortages = await getSupplyShortages(tx, productionJobId, operationIds);
   if (!shortages.length) return;
 
   const details = shortages.map((shortage) => ({
@@ -234,15 +235,13 @@ export async function assertSupplyIssuedForOrder(
     // Thứ tự cố định để hai phiếu chung JOB không khoá chéo nhau.
     .orderBy(asc(productionJobOperations.productionJobId));
 
-  // SL của phiếu đã nằm trong "SL đã gửi" nên không cộng thêm gì.
-  const addedByJobId = new Map<string, Map<string, number>>();
+  const operationIdsByJobId = new Map<string, string[]>();
   for (const { productionJobId, operationId } of lines) {
-    const addedByOperationId =
-      addedByJobId.get(productionJobId) ?? new Map<string, number>();
-    addedByJobId.set(productionJobId, addedByOperationId.set(operationId, 0));
+    const operationIds = operationIdsByJobId.get(productionJobId) ?? [];
+    operationIdsByJobId.set(productionJobId, [...operationIds, operationId]);
   }
 
-  for (const [productionJobId, addedByOperationId] of addedByJobId) {
-    await assertSupplyIssued(tx, productionJobId, addedByOperationId);
+  for (const [productionJobId, operationIds] of operationIdsByJobId) {
+    await assertSupplyIssued(tx, productionJobId, operationIds);
   }
 }

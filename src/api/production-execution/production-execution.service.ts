@@ -574,7 +574,6 @@ export class ProductionExecutionService {
 
   async getSupplyStatus(
     jobOperationId: string,
-    quantity: number,
     payload: JwtPayloadType,
   ): Promise<SupplyStatusRes> {
     const operation = await this.db.query.productionJobOperations.findFirst({
@@ -591,7 +590,7 @@ export class ProductionExecutionService {
     const shortages = await getSupplyShortages(
       this.db,
       operation.productionJobId,
-      new Map([[jobOperationId, quantity]]),
+      [jobOperationId],
     );
 
     return supplyStatusResSchema.parse({ shortages });
@@ -657,13 +656,7 @@ export class ProductionExecutionService {
 
     await this.db.transaction(async (tx) => {
       // Trước khi khoá dòng công đoạn: khoá theo JOB của phép kiểm vật tư.
-      await assertSupplyIssued(
-        tx,
-        operation.productionJobId,
-        new Map([
-          [jobOperationId, body.completedQuantityDelta + rejectedQuantityDelta],
-        ]),
-      );
+      await assertSupplyIssued(tx, operation.productionJobId, [jobOperationId]);
 
       const lockedOperation = await this.getProductionJobOperationForUpdate(
         tx,

@@ -6,10 +6,6 @@ import { ApiAuth } from '../../decorators/http.decorators.js';
 import { UUIDParam } from '../../decorators/param.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
-import {
-  getSupplyStatusReqSchema,
-  type GetSupplyStatusReq,
-} from './schemas/get-supply-status.req.schema.js';
 import type { SupplyStatusRes } from './schemas/supply-status.res.schema.js';
 import {
   closeJobOperationReqSchema,
@@ -158,16 +154,14 @@ export class ProductionExecutionController {
   @Get('operations/:jobOperationId/supply-status')
   @Permissions('production-execution:read')
   @ApiAuth({
-    summary: 'Vật tư còn thiếu nếu công đoạn làm thêm `quantity`',
+    summary: 'Vật tư còn thiếu để công đoạn được báo cáo',
   })
   getSupplyStatus(
     @UUIDParam('jobOperationId') jobOperationId: string,
-    @Query({ schema: getSupplyStatusReqSchema }) query: GetSupplyStatusReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<SupplyStatusRes> {
     return this.productionExecutionService.getSupplyStatus(
       jobOperationId,
-      query.quantity,
       payload,
     );
   }
