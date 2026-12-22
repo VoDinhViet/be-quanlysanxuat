@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-NestJS 12 modular monolith: Drizzle + Postgres, Redis, BullMQ. pnpm, Node >= 24. Reply in Vietnamese; code and commits in English. Workspace-wide rules (commits, remote DBs, tests) are in `../CLAUDE.md`; conventions for this repo load from `.claude/rules/`.
+NestJS 12 modular monolith: Drizzle + Postgres, Redis, BullMQ. pnpm, Node >= 26. Reply in Vietnamese; code and commits in English. Workspace-wide rules (commits, remote DBs, tests) are in `../CLAUDE.md`; conventions for this repo load from `.claude/rules/`.
 
 ## Commands that differ from the obvious
 

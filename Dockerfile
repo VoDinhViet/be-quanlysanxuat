@@ -3,7 +3,7 @@
 # Các layer lớn hiếm khi đổi nằm ở trên (Chromium, node_modules), layer hay đổi (dist) nằm cuối cùng và
 # nhỏ. Nhờ vậy mỗi lần deploy chỉ phải đẩy lên GHCR và kéo về VPS vài chục MB thay vì cả image.
 
-FROM node:24-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 WORKDIR /app
 RUN corepack enable
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -23,7 +23,7 @@ COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 RUN pnpm run build
 
-FROM node:24-bookworm-slim AS production
+FROM node:26-bookworm-slim AS production
 WORKDIR /app
 
 # Chromium cho PdfRendererService (src/templates/pdf-renderer.service.ts) — dùng gói Debian thay vì
