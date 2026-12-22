@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
   and,
@@ -14,8 +14,10 @@ import {
 } from 'drizzle-orm';
 import type { Column, SQL } from 'drizzle-orm';
 
+import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import {
   exclusiveEndOfDay,
+  getFileTimestamp,
   startOfVnDay,
   vnTimestamp,
 } from '../../common/utils/time.js';
@@ -67,7 +69,11 @@ import type { GetProductionProgressReq } from './schemas/get-production-progress
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
 import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
+import { getNgSummaryExportColumns } from './ng-summary.export.js';
+import { getNgSummary } from './ng-summary.query.js';
+import type { GetNgSummaryReq } from './schemas/get-ng-summary.req.schema.js';
 import type { GetReportStatsReq } from './schemas/get-report-stats.req.schema.js';
+import type { NgSummaryRes } from './schemas/ng-summary.res.schema.js';
 import { z } from 'zod';
 import {
   jobDueDateResSchema,
@@ -172,6 +178,25 @@ export class ReportsService {
     private readonly operationAccess: OperationAccessService,
     private readonly productionExecutionService: ProductionExecutionService,
   ) {}
+
+  getNgSummary(query: GetNgSummaryReq): Promise<NgSummaryRes> {
+    return getNgSummary(this.db, query);
+  }
+
+  async exportNgSummary(query: GetNgSummaryReq): Promise<StreamableFile> {
+    const { groups, totals } = await getNgSummary(this.db, query);
+
+    const buffer = await buildXlsxBuffer(
+      'Báo cáo hàng NG',
+      getNgSummaryExportColumns(query.groupBy),
+      [...groups, { key: '', label: 'Tổng', ...totals }],
+    );
+
+    return new StreamableFile(buffer, {
+      type: XLSX_MIME,
+      disposition: `attachment; filename="bao-cao-ng-${getFileTimestamp()}.xlsx"`,
+    });
+  }
 
   async getStats(query: GetReportStatsReq): Promise<ReportStatsRes> {
     const [ordersStats, jobsStats, qcStats] = await Promise.all([

@@ -1,9 +1,13 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, StreamableFile } from '@nestjs/common';
 
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
 import { Permissions } from '../../decorators/permissions.decorator.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
+import {
+  getNgSummaryReqSchema,
+  type GetNgSummaryReq,
+} from './schemas/get-ng-summary.req.schema.js';
 import {
   getProductionProgressReqSchema,
   type GetProductionProgressReq,
@@ -14,6 +18,7 @@ import {
 } from './schemas/get-report-stats.req.schema.js';
 import { ReportsService } from './reports.service.js';
 import type { JobDueDateRes } from './schemas/job-due-date.res.schema.js';
+import type { NgSummaryRes } from './schemas/ng-summary.res.schema.js';
 import type { OutsourcingOrderDueDateRes } from './schemas/outsourcing-order-due-date.res.schema.js';
 import type { PendingApprovalsRes } from './schemas/pending-approvals.res.schema.js';
 import type { ProductionProgressRes } from './schemas/production-progress.res.schema.js';
@@ -88,6 +93,30 @@ export class ReportsController {
     query: GetProductionProgressReq,
   ): Promise<ProductionProgressRes> {
     return this.reportsService.getProductionProgress(query);
+  }
+
+  @Get('ng-summary')
+  @Permissions('ncr:read')
+  @ApiAuth({
+    summary:
+      'Báo cáo hàng NG: cộng NG công đoạn và NG OQC (lô kiểm lần đầu), nhóm theo LSX / Job / khách / tháng / nguồn; cột NCR chỉ để đối chiếu',
+  })
+  getNgSummary(
+    @Query({ schema: getNgSummaryReqSchema }) query: GetNgSummaryReq,
+  ): Promise<NgSummaryRes> {
+    return this.reportsService.getNgSummary(query);
+  }
+
+  @Get('ng-summary/export')
+  @Permissions('ncr:read')
+  @ApiAuth({
+    summary:
+      'Xuất Excel báo cáo hàng NG — cùng bộ lọc và kiểu nhóm GET /reports/ng-summary',
+  })
+  exportNgSummary(
+    @Query({ schema: getNgSummaryReqSchema }) query: GetNgSummaryReq,
+  ): Promise<StreamableFile> {
+    return this.reportsService.exportNgSummary(query);
   }
 
   @Get('pending-approvals')
