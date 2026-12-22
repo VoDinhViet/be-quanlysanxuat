@@ -32,6 +32,7 @@ import {
 } from '../../common/utils/excel.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
 import { formatDecimal, roundDecimal } from '../../common/utils/decimal.js';
+import type { QualityQuantities } from '../../common/utils/quality-quantities.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -64,6 +65,7 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   ReceiptStockKind,
+  StockQualityStatus,
   SuppliedByParty,
   suppliers,
   units,
@@ -1288,10 +1290,11 @@ export class InventoryReceiptsService {
       return;
     }
 
-    const receivedTotal = await this.getConfirmedProductionQuantityByJobId(
+    const received = await this.getConfirmedProductionQuantitiesByJobId(
       tx,
       productionJobId,
     );
+    const receivedTotal = received.okQty + received.ngQty;
 
     // Phần NG đã chuyển sang NCR (sàng lọc OQC) chưa nhập kho TP của Job này (chỉ nhập khi OQC lại
     // đạt) — tính vào SL "đã xử lý" để Job gốc không kẹt `WAITING_DELIVERY`.
@@ -1793,7 +1796,10 @@ export class InventoryReceiptsService {
   private async ensureProductionReceiptOqcCleared(
     tx: DbTransaction,
     inventoryReceipt: Pick<InventoryReceiptSelect, 'id' | 'productionJobId'>,
-    itemsToValidate: Pick<InventoryReceiptItemSelect, 'itemId' | 'quantity'>[],
+    itemsToValidate: Pick<
+      InventoryReceiptItemSelect,
+      'itemId' | 'quantity' | 'qualityStatus'
+    >[],
   ): Promise<void> {
     if (!inventoryReceipt.productionJobId) {
       throw new AppException(ErrorCode.E179, HttpStatus.BAD_REQUEST);
@@ -1808,18 +1814,22 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
     }
 
-    let thisReceiptQuantity = 0;
+    const thisReceipt: QualityQuantities = { okQty: 0, ngQty: 0 };
     for (const item of itemsToValidate) {
       if (item.itemId !== job.itemId) {
         throw new AppException(ErrorCode.E107, HttpStatus.BAD_REQUEST);
       }
-      thisReceiptQuantity += item.quantity;
+      if (item.qualityStatus === StockQualityStatus.NG) {
+        thisReceipt.ngQty += item.quantity;
+      } else {
+        thisReceipt.okQty += item.quantity;
+      }
     }
 
     const [coverage, finalOperation, receivedSoFar] = await Promise.all([
       getJobQcCoverage(tx, inventoryReceipt.productionJobId),
       getJobFinalOperation(tx, inventoryReceipt.productionJobId),
-      this.getConfirmedProductionQuantityByJobId(
+      this.getConfirmedProductionQuantitiesByJobId(
         tx,
         inventoryReceipt.productionJobId,
         inventoryReceipt.id,
@@ -1840,32 +1850,48 @@ export class InventoryReceiptsService {
         // SL kho đã đếm thiếu do NCR `RECEIPT` xử lý, không nhập lại qua phiếu tay.
         getReceiptShortageQtyByJobId(tx, inventoryReceipt.productionJobId),
       ]);
-      const handledQuantity =
-        receivedSoFar + shortage.okQty + shortage.ngQty + thisReceiptQuantity;
-      if (handledQuantity > receivable.okQty + receivable.ngQty) {
+      // Từng ngăn so với phần OQC đạt của ngăn đó: phần NG không nhập lại thành OK qua phiếu tay.
+      const isOkOver =
+        receivedSoFar.okQty + shortage.okQty + thisReceipt.okQty >
+        receivable.okQty;
+      const isNgOver =
+        receivedSoFar.ngQty + shortage.ngQty + thisReceipt.ngQty >
+        receivable.ngQty;
+      if (isOkOver || isNgOver) {
         throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
       }
     } else if (coverage.open > 0) {
       throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
     }
 
-    if (receivedSoFar + thisReceiptQuantity > job.quantity) {
+    if (
+      receivedSoFar.okQty +
+        receivedSoFar.ngQty +
+        thisReceipt.okQty +
+        thisReceipt.ngQty >
+      job.quantity
+    ) {
       throw new AppException(ErrorCode.E197, HttpStatus.BAD_REQUEST);
     }
   }
 
-  /** Σ SL các phiếu nhập `PRODUCTION` đã `confirm` (`CONFIRMED_STATUSES`) của Job. `excludeReceiptId`
-   * dùng ở gate lúc confirm (`ensureProductionReceiptOqcCleared`) để loại chính phiếu đang xét; bỏ
-   * trống ở `closeJobIfFullyReceived` vì phiếu đang post đã nằm trong `CONFIRMED_STATUSES`. */
-  private async getConfirmedProductionQuantityByJobId(
+  /** Σ SL theo ngăn OK / NG các phiếu nhập `PRODUCTION` đã `confirm` (`CONFIRMED_STATUSES`) của
+   * Job. `excludeReceiptId` dùng ở gate lúc confirm (`ensureProductionReceiptOqcCleared`) để loại
+   * chính phiếu đang xét; bỏ trống ở `closeJobIfFullyReceived` vì phiếu đang post đã nằm trong
+   * `CONFIRMED_STATUSES`. */
+  private async getConfirmedProductionQuantitiesByJobId(
     tx: DbTransaction,
     productionJobId: string,
     excludeReceiptId?: string,
-  ): Promise<number> {
+  ): Promise<QualityQuantities> {
     const [row] = await tx
       .select({
-        total:
-          sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}), 0)`.mapWith(
+        okQty:
+          sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}) filter (where ${inventoryReceiptItems.qualityStatus} = ${StockQualityStatus.OK}), 0)`.mapWith(
+            Number,
+          ),
+        ngQty:
+          sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}) filter (where ${inventoryReceiptItems.qualityStatus} = ${StockQualityStatus.NG}), 0)`.mapWith(
             Number,
           ),
       })
@@ -1887,7 +1913,7 @@ export class InventoryReceiptsService {
         ),
       );
 
-    return row?.total ?? 0;
+    return row ?? { okQty: 0, ngQty: 0 };
   }
 
   /** Nguồn (NCC/khách hàng) của phiếu IQC sinh ra khi `confirm`: ưu tiên `supplierId`, rồi `partnerId`

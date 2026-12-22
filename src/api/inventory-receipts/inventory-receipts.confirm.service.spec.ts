@@ -536,7 +536,7 @@ describe('InventoryReceiptsService confirm', () => {
       arrange(
         productionReceipt(options.receipt),
         [fgLine(options.receiptQuantity)],
-        [{ total: options.receivedSoFar ?? 0 }],
+        [{ okQty: options.receivedSoFar ?? 0, ngQty: 0 }],
       );
 
     beforeEach(() => {

@@ -659,7 +659,7 @@ describe('InventoryReceiptsService post and cancel', () => {
       queueTxSelects(
         [productionReceipt()],
         options.job === null ? [] : [waitingJob(options.job)],
-        [{ total: options.receivedTotal ?? 100 }],
+        [{ okQty: options.receivedTotal ?? 100, ngQty: 0 }],
         (options.siblingStatuses ?? [ProductionJobStatus.COMPLETED]).map(
           (status) => ({ status }),
         ),
