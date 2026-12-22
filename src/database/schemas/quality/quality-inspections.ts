@@ -113,12 +113,12 @@ export const qualityInspections = pgTable(
     approvedAt: timestamp('approved_at'),
     // Để dành: chưa có đường ghi nào.
     completedAt: timestamp('completed_at'),
-    sortOkQty: numeric('sort_ok_qty', {
+    okQty: numeric('ok_qty', {
       precision: 18,
       scale: 4,
       mode: 'number',
     }),
-    sortNgQty: numeric('sort_ng_qty', {
+    ngQty: numeric('ng_qty', {
       precision: 18,
       scale: 4,
       mode: 'number',
@@ -172,7 +172,7 @@ export const qualityInspections = pgTable(
       table.inspectionType,
     ),
     // (id, inspection_type, quantity) — composite FK 3 cột từ quality_inspection_results, giữ cho
-    // 2 CHECK cross-nhánh (disposition_requires_fail/sort_qty_total) viết được trên bảng attempt.
+    // 2 CHECK cross-nhánh (disposition_requires_fail/ok_ng_qty_total) viết được trên bảng attempt.
     uniqueIndex('uq_quality_inspections_id_type_quantity').on(
       table.id,
       table.inspectionType,
@@ -184,16 +184,16 @@ export const qualityInspections = pgTable(
       sql`disposition IS NULL OR decision = 'FAIL'`,
     ),
     check(
-      'chk_quality_inspections_sort_qty_pair',
-      sql`(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR (sort_ok_qty IS NOT NULL AND sort_ng_qty IS NOT NULL AND sort_ok_qty >= 0 AND sort_ng_qty >= 0)`,
+      'chk_quality_inspections_ok_ng_qty_pair',
+      sql`(ok_qty IS NULL AND ng_qty IS NULL) OR (ok_qty IS NOT NULL AND ng_qty IS NOT NULL AND ok_qty >= 0 AND ng_qty >= 0)`,
     ),
     check(
-      'chk_quality_inspections_sort_qty_requires_sort',
-      sql`(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR disposition = 'SORT'`,
+      'chk_quality_inspections_ok_ng_qty_requires_split',
+      sql`(ok_qty IS NULL AND ng_qty IS NULL) OR disposition IN ('SORT', 'ACCEPT')`,
     ),
     check(
-      'chk_quality_inspections_sort_qty_total',
-      sql`sort_ok_qty IS NULL OR sort_ok_qty + sort_ng_qty = quantity`,
+      'chk_quality_inspections_ok_ng_qty_total',
+      sql`ok_qty IS NULL OR ok_qty + ng_qty = quantity`,
     ),
     // `MANUAL` bắt buộc `origin_id` NULL, hai loại còn lại bắt buộc khác NULL.
     check(

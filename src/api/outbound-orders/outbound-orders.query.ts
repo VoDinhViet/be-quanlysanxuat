@@ -1,5 +1,6 @@
 import { and, eq, exists, inArray, ne, or, sql } from 'drizzle-orm';
 
+import type { QualityQuantities } from '../../common/utils/quality-quantities.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -33,9 +34,10 @@ export function outboundHeldQuantityByItemSubquery(
   return db
     .select({
       itemId: outboundOrderItems.itemId,
-      heldQuantity: sql<number>`sum(${outboundOrderItems.quantity})`
-        .mapWith(Number)
-        .as('outbound_held_quantity'),
+      heldQuantity:
+        sql<number>`sum(${outboundOrderItems.quantity} + ${outboundOrderItems.ngQuantity})`
+          .mapWith(Number)
+          .as('outbound_held_quantity'),
     })
     .from(outboundOrderItems)
     .innerJoin(
@@ -54,14 +56,14 @@ export function outboundHeldQuantityByItemSubquery(
     .as('outbound_held_by_item');
 }
 
-/** Bản `Map` của "Đã giữ" FG — dùng để validate (`send`/`approve`), cùng khuôn
- * `getReservedQuantities` (`inventory-requisitions.query.ts`). `excludeOutboundOrderId` loại chính
- * phiếu đang duyệt: nó đã nằm trong "Đã giữ" lúc `PENDING_APPROVAL`, không được trừ nhu cầu của
- * mình hai lần. */
+/** Bản `Map` của "Đã giữ" FG, tách theo ngăn tồn (OK / NG) — dùng để validate (`send`/`approve`),
+ * cùng khuôn `getReservedQuantities` (`inventory-requisitions.query.ts`). `excludeOutboundOrderId`
+ * loại chính phiếu đang duyệt: nó đã nằm trong "Đã giữ" lúc `PENDING_APPROVAL`, không được trừ
+ * nhu cầu của mình hai lần. */
 export async function getOutboundHeldQuantities(
   db: Database | DbTransaction,
   params: { itemIds: string[]; excludeOutboundOrderId?: string },
-): Promise<Map<string, number>> {
+): Promise<Map<string, QualityQuantities>> {
   if (!params.itemIds.length) {
     return new Map();
   }
@@ -69,9 +71,8 @@ export async function getOutboundHeldQuantities(
   const heldQuantities = await db
     .select({
       itemId: outboundOrderItems.itemId,
-      heldQuantity: sql<number>`sum(${outboundOrderItems.quantity})`.mapWith(
-        Number,
-      ),
+      okQty: sql<number>`sum(${outboundOrderItems.quantity})`.mapWith(Number),
+      ngQty: sql<number>`sum(${outboundOrderItems.ngQuantity})`.mapWith(Number),
     })
     .from(outboundOrderItems)
     .innerJoin(
@@ -89,9 +90,7 @@ export async function getOutboundHeldQuantities(
     )
     .groupBy(outboundOrderItems.itemId);
 
-  return new Map(
-    heldQuantities.map((held) => [held.itemId, held.heldQuantity]),
-  );
+  return new Map(heldQuantities.map(({ itemId, ...held }) => [itemId, held]));
 }
 
 /** Σ SL + danh sách mã đơn hàng (SO) và số PO khách nguồn của từng phiếu, cho list. Tính mọi dòng,
@@ -101,9 +100,10 @@ export function outboundOrderSummarySubquery(db: Database) {
   return db
     .select({
       outboundOrderId: outboundOrderItems.outboundOrderId,
-      totalQuantity: sql<number>`sum(${outboundOrderItems.quantity})`
-        .mapWith(Number)
-        .as('total_quantity'),
+      totalQuantity:
+        sql<number>`sum(${outboundOrderItems.quantity} + ${outboundOrderItems.ngQuantity})`
+          .mapWith(Number)
+          .as('total_quantity'),
       orderCodes: sql<string[]>`array_agg(distinct ${orders.code})`.as(
         'order_codes',
       ),

@@ -67,7 +67,7 @@ import {
   getInspectedQuantityByBomItemId,
   getInspectedQuantityByOperationId,
   getJobFinalOperation,
-  getPassedOqcQuantityByJobId,
+  getReceivableOqcQuantitiesByJobId,
 } from './oqc.query.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { z } from 'zod';
@@ -80,6 +80,9 @@ import {
 const creatorUsers = alias(users, 'oqc_creator');
 const confirmerUsers = alias(users, 'oqc_confirmer');
 const resolverUsers = alias(users, 'oqc_resolver');
+
+/** Phương án FAIL phải tách SL OK/NG: `SORT` đưa NG sang NCR, `ACCEPT` nhập NG vào ngăn tồn NG. */
+const SPLIT_DISPOSITIONS = [OqcDisposition.SORT, OqcDisposition.ACCEPT];
 
 @Injectable()
 export class OqcService {
@@ -353,8 +356,8 @@ export class OqcService {
         resultNote: qualityInspections.decisionNote,
         disposition: qualityInspections.disposition,
         dispositionNote: qualityInspections.dispositionNote,
-        sortOkQty: qualityInspections.sortOkQty,
-        sortNgQty: qualityInspections.sortNgQty,
+        okQty: qualityInspections.okQty,
+        ngQty: qualityInspections.ngQty,
         confirmedAt: qualityInspections.startedAt,
         resolvedAt: qualityInspections.approvedAt,
         createdAt: qualityInspections.createdAt,
@@ -551,16 +554,29 @@ export class OqcService {
 
     const isPass = body.result === IqcResult.PASS;
     const inspectionDate = body.inspectionDate ?? oqcInspection.requestedAt;
-    this.validateSortSplit(body, oqcInspection.quantity);
-    const disposition = isPass ? null : (body.disposition ?? null);
+    this.validateOkNgSplit(body, oqcInspection.quantity);
+    // PASS không mang phương án xử lý.
+    let disposition: OqcDisposition | null = null;
+    let dispositionNote: string | null = null;
+    if (!isPass) {
+      disposition = body.disposition ?? null;
+      dispositionNote = body.dispositionNote ?? null;
+    }
     const isSort = disposition === OqcDisposition.SORT;
+    // `validateOkNgSplit` đã bảo đảm phương án cần tách thì có đủ cả hai SL.
+    let okQty: number | null = null;
+    let ngQty: number | null = null;
+    if (disposition && SPLIT_DISPOSITIONS.includes(disposition)) {
+      okQty = body.okQty ?? null;
+      ngQty = body.ngQty ?? null;
+    }
     const decision = {
       decision: body.result,
       decisionNote: body.resultNote ?? null,
       disposition,
-      dispositionNote: isPass ? null : (body.dispositionNote ?? null),
-      sortOkQty: isSort ? (body.sortOkQty ?? null) : null,
-      sortNgQty: isSort ? (body.sortNgQty ?? null) : null,
+      dispositionNote,
+      okQty,
+      ngQty,
     };
     const status = this.resolveOqcStatus(decision.decision, body.disposition);
     const dbStatus = mapToQualityInspectionStatus(status);
@@ -628,7 +644,7 @@ export class OqcService {
           tx,
           lockedOqcInspection.productionJobId,
           userId,
-          await getPassedOqcQuantityByJobId(
+          await getReceivableOqcQuantitiesByJobId(
             tx,
             lockedOqcInspection.productionJobId,
           ),
@@ -648,12 +664,12 @@ export class OqcService {
       if (
         isSort &&
         lockedOqcInspection.productionJobId &&
-        (decision.sortNgQty ?? 0) > 0
+        (decision.ngQty ?? 0) > 0
       ) {
         await createNcrFromOqc(tx, {
           qualityInspectionId: oqcId,
           productionJobId: lockedOqcInspection.productionJobId,
-          ngQty: decision.sortNgQty ?? 0,
+          ngQty: decision.ngQty ?? 0,
           defectDescription: decision.dispositionNote,
           userId,
         });
@@ -772,27 +788,29 @@ export class OqcService {
 
   /**
    * Cùng luật với IQC (`E160`/`E161`/`E162`, ở OQC là `E347`/`E353`/`E348`): SL OK/NG chỉ đi kèm
-   * `SORT`, bắt buộc cả hai khi `SORT`, và cộng đúng SL lô.
+   * `SORT` hoặc `ACCEPT`, bắt buộc cả hai khi có, và cộng đúng SL lô. `SORT` đưa phần NG sang NCR;
+   * `ACCEPT` nhập phần NG vào ngăn tồn NG.
    */
-  private validateSortSplit(body: ConfirmOqcReq, quantity: number): void {
-    const hasSplit = body.sortOkQty != null || body.sortNgQty != null;
-    const isSort =
+  private validateOkNgSplit(body: ConfirmOqcReq, quantity: number): void {
+    const hasSplit = body.okQty != null || body.ngQty != null;
+    const needsSplit =
       body.result === IqcResult.FAIL &&
-      body.disposition === OqcDisposition.SORT;
+      !!body.disposition &&
+      SPLIT_DISPOSITIONS.includes(body.disposition);
 
-    if (!isSort) {
+    if (!needsSplit) {
       if (hasSplit && body.result === IqcResult.FAIL) {
         throw new AppException(ErrorCode.E353, HttpStatus.BAD_REQUEST);
       }
       return;
     }
 
-    if (body.sortOkQty == null || body.sortNgQty == null) {
+    if (body.okQty == null || body.ngQty == null) {
       throw new AppException(ErrorCode.E348, HttpStatus.BAD_REQUEST);
     }
 
-    const sortedQuantity = body.sortOkQty + body.sortNgQty;
-    if (roundDecimal(sortedQuantity) !== roundDecimal(quantity)) {
+    const splitQuantity = body.okQty + body.ngQty;
+    if (roundDecimal(splitQuantity) !== roundDecimal(quantity)) {
       throw new AppException(ErrorCode.E347, HttpStatus.BAD_REQUEST);
     }
   }
@@ -807,9 +825,10 @@ export class OqcService {
     if (!disposition) {
       return OqcStatus.PENDING;
     }
-    return disposition === OqcDisposition.REWORK
-      ? OqcStatus.REWORK
-      : OqcStatus.COMPLETED;
+    if (disposition === OqcDisposition.REWORK) {
+      return OqcStatus.REWORK;
+    }
+    return OqcStatus.COMPLETED;
   }
 
   private async ensureOqcConfirmable(

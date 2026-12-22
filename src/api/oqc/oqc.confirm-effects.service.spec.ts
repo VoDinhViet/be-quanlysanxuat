@@ -14,7 +14,7 @@ import type { ConfirmOqcReq } from './schemas/confirm-oqc.req.schema.js';
 import { OqcService } from './oqc.service.js';
 import {
   closeJobIfQcCovered,
-  getPassedOqcQuantityByJobId,
+  getReceivableOqcQuantitiesByJobId,
 } from './oqc.query.js';
 
 vi.mock('./oqc.query.js');
@@ -104,7 +104,10 @@ describe('OqcService confirmOqc effects on other domains', () => {
         callback(tx),
       ),
     };
-    vi.mocked(getPassedOqcQuantityByJobId).mockResolvedValue(8);
+    vi.mocked(getReceivableOqcQuantitiesByJobId).mockResolvedValue({
+      okQty: 8,
+      ngQty: 0,
+    });
     vi.mocked(createProductionReceiptForJob).mockImplementation(() => {
       callOrder.push('receipt');
       return Promise.resolve();
@@ -138,12 +141,12 @@ describe('OqcService confirmOqc effects on other domains', () => {
     it('receives the passed quantity into stock, then closes the job, then closes the NCR', async () => {
       await service.confirmOqc(oqcId, confirmBody(), userId);
 
-      expect(getPassedOqcQuantityByJobId).toHaveBeenCalledWith(tx, jobId);
+      expect(getReceivableOqcQuantitiesByJobId).toHaveBeenCalledWith(tx, jobId);
       expect(createProductionReceiptForJob).toHaveBeenCalledWith(
         tx,
         jobId,
         userId,
-        8,
+        { okQty: 8, ngQty: 0 },
       );
       expect(closeJobIfQcCovered).toHaveBeenCalledWith(tx, jobId, userId);
       expect(closeNcrAfterOqc).toHaveBeenCalledWith(tx, oqcId, userId);
@@ -156,7 +159,14 @@ describe('OqcService confirmOqc effects on other domains', () => {
       async (disposition) => {
         await service.confirmOqc(
           oqcId,
-          confirmBody({ result: IqcResult.FAIL, disposition }),
+          confirmBody({
+            result: IqcResult.FAIL,
+            disposition,
+            ...(disposition === OqcDisposition.ACCEPT && {
+              okQty: 8,
+              ngQty: 2,
+            }),
+          }),
           userId,
         );
 
@@ -171,7 +181,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
 
       await service.confirmOqc(oqcId, confirmBody(), userId);
 
-      expect(getPassedOqcQuantityByJobId).not.toHaveBeenCalled();
+      expect(getReceivableOqcQuantitiesByJobId).not.toHaveBeenCalled();
       expect(createProductionReceiptForJob).not.toHaveBeenCalled();
       expect(closeJobIfQcCovered).not.toHaveBeenCalled();
       expect(closeNcrAfterOqc).toHaveBeenCalledWith(tx, oqcId, userId);
@@ -188,7 +198,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
         tx,
         'other-job-id',
         userId,
-        8,
+        { okQty: 8, ngQty: 0 },
       );
     });
   });
@@ -206,13 +216,13 @@ describe('OqcService confirmOqc effects on other domains', () => {
   });
 
   describe('NCR for the NG part of a sort', () => {
-    const sortBody = (sortOkQty: number, sortNgQty: number) =>
+    const sortBody = (okQty: number, ngQty: number) =>
       confirmBody({
         result: IqcResult.FAIL,
         disposition: OqcDisposition.SORT,
         dispositionNote: 'Sàng lọc',
-        sortOkQty,
-        sortNgQty,
+        okQty,
+        ngQty,
       });
 
     it('opens an NCR for the NG quantity after closing the NCR of a re-inspection', async () => {
@@ -240,7 +250,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
         tx,
         jobId,
         userId,
-        8,
+        { okQty: 8, ngQty: 0 },
       );
     });
 
@@ -264,8 +274,8 @@ describe('OqcService confirmOqc effects on other domains', () => {
         confirmBody({
           result: IqcResult.FAIL,
           disposition: OqcDisposition.SORT,
-          sortOkQty: 7,
-          sortNgQty: 3,
+          okQty: 7,
+          ngQty: 3,
         }),
         userId,
       );
@@ -282,6 +292,8 @@ describe('OqcService confirmOqc effects on other domains', () => {
         confirmBody({
           result: IqcResult.FAIL,
           disposition: OqcDisposition.ACCEPT,
+          okQty: 8,
+          ngQty: 2,
         }),
         userId,
       );

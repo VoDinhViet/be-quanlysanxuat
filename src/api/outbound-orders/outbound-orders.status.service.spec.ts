@@ -15,6 +15,7 @@ import {
   outboundOrders,
   OutboundOrderInvoiceStatus,
   OutboundOrderStatus,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
@@ -75,10 +76,14 @@ describe('OutboundOrdersService status transitions', () => {
   const lockedOutboundOrder = (status: OutboundOrderStatus) => [
     { id: outboundOrderId, status },
   ];
-  const lines = (quantity: number) => [{ itemId, quantity }];
+  const lines = (quantity: number) => [{ itemId, quantity, ngQuantity: 0 }];
   const setStock = (onHand: number, heldByOtherOrders = 0) => {
-    lockBalances.mockResolvedValue([{ itemId, quantity: onHand }]);
-    heldByOthers.mockResolvedValue(new Map([[itemId, heldByOtherOrders]]));
+    lockBalances.mockResolvedValue([
+      { itemId, qualityStatus: StockQualityStatus.OK, quantity: onHand },
+    ]);
+    heldByOthers.mockResolvedValue(
+      new Map([[itemId, { okQty: heldByOtherOrders, ngQty: 0 }]]),
+    );
   };
   const setJobLines = (...jobIds: (string | null)[]) => {
     tx.selectDistinct.mockReturnValue(
@@ -241,6 +246,41 @@ describe('OutboundOrdersService status transitions', () => {
         errorCode: ErrorCode.E194,
       });
       noWrites();
+    });
+  });
+
+  describe('NG compartment on send', () => {
+    const ngLines = [{ itemId, quantity: 2, ngQuantity: 3 }];
+    const setStockByQualityStatus = (okOnHand: number, ngOnHand: number) => {
+      lockBalances.mockResolvedValue([
+        { itemId, qualityStatus: StockQualityStatus.OK, quantity: okOnHand },
+        { itemId, qualityStatus: StockQualityStatus.NG, quantity: ngOnHand },
+      ]);
+      heldByOthers.mockResolvedValue(new Map());
+    };
+
+    it('rejects with 409 E194 when the NG quantity exceeds the NG stock even if the OK stock is plentiful', async () => {
+      queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), ngLines);
+      setStockByQualityStatus(100, 2);
+
+      const error = await errorOf(
+        service.sendOutboundOrder(outboundOrderId, userId),
+      );
+
+      expect(error).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E194,
+      });
+      noWrites();
+    });
+
+    it('sends when each compartment covers its own quantity', async () => {
+      queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), ngLines);
+      setStockByQualityStatus(2, 3);
+
+      await service.sendOutboundOrder(outboundOrderId, userId);
+
+      expect(tx.update).toHaveBeenCalledWith(outboundOrders);
     });
   });
 
@@ -423,12 +463,14 @@ describe('OutboundOrdersService status transitions', () => {
           {
             itemId,
             quantity: 4,
+            ngQuantity: 1,
             orderItemId: 'order-item-1',
             unitId: 'unit-1',
           },
           {
             itemId: 'item-2',
             quantity: 2,
+            ngQuantity: 0,
             orderItemId: 'order-item-2',
             unitId: 'unit-2',
           },
@@ -459,6 +501,15 @@ describe('OutboundOrdersService status transitions', () => {
           itemId,
           unitId: 'unit-1',
           quantity: 4,
+          qualityStatus: StockQualityStatus.OK,
+          orderItemId: 'order-item-1',
+        },
+        {
+          issueId: 'issue-id',
+          itemId,
+          unitId: 'unit-1',
+          quantity: 1,
+          qualityStatus: StockQualityStatus.NG,
           orderItemId: 'order-item-1',
         },
         {
@@ -466,6 +517,7 @@ describe('OutboundOrdersService status transitions', () => {
           itemId: 'item-2',
           unitId: 'unit-2',
           quantity: 2,
+          qualityStatus: StockQualityStatus.OK,
           orderItemId: 'order-item-2',
         },
       ]);

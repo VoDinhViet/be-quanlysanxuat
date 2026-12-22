@@ -9,6 +9,7 @@ import {
   NcrStatus,
   NcrType,
   ProductionOrderStatus,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
@@ -185,6 +186,7 @@ describe('createNcrFromReceiptShortage', () => {
     inventoryReceiptId: 'receipt-id',
     productionJobId: jobId,
     shortageQty: 2,
+    qualityStatus: StockQualityStatus.NG,
     defectDescription: 'Kho đếm thiếu 2',
     userId,
   };
@@ -224,6 +226,7 @@ describe('createNcrFromReceiptShortage', () => {
           itemId: 'item-id',
           orderId: 'order-id',
           ngQty: 2,
+          qualityStatus: StockQualityStatus.NG,
           defectDescription: 'Kho đếm thiếu 2',
           createdBy: userId,
         },

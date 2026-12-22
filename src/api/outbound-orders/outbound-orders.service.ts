@@ -25,6 +25,10 @@ import {
 } from '../../common/utils/document-sequence.js';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
 import { hasFields } from '../../common/utils/object.js';
+import {
+  qualityQuantitiesToLines,
+  type QualityQuantities,
+} from '../../common/utils/quality-quantities.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -48,6 +52,7 @@ import {
   productionJobs,
   productionOrders,
   ProductionOrderSourceType,
+  StockQualityStatus,
   units,
   users,
 } from '../../database/schemas/index.js';
@@ -840,7 +845,7 @@ export class OutboundOrdersService {
       )
       .groupBy(orderItems.id, issuedQty.issuedQty)
       .having(
-        sql`sum(${outboundOrderItems.quantity}) > ${orderItems.quantity} - coalesce(${issuedQty.issuedQty}, 0)`,
+        sql`sum(${outboundOrderItems.quantity} + ${outboundOrderItems.ngQuantity}) > ${orderItems.quantity} - coalesce(${issuedQty.issuedQty}, 0)`,
       )
       .limit(1);
 
@@ -850,7 +855,8 @@ export class OutboundOrdersService {
   }
 
   /** Chốt chặn "Σ SL cùng vật tư ≤ Có thể giao" (`E194`, Có thể giao = Tồn kho FG − Đã giữ của DO
-   * khác đang giữ chỗ) — gọi từ cả `send` (chốt thật) lẫn `approve` (kiểm lại), cùng khuôn
+   * khác đang giữ chỗ), kiểm riêng từng ngăn tồn: SL OK so tồn OK, SL NG so tồn NG — gọi từ cả
+   * `send` (chốt thật) lẫn `approve` (kiểm lại), cùng khuôn
    * `InventoryRequisitionsService.validateRequisitionLines`. Khoá `inventory_balances` trước khi
    * đọc, không thì hai DO gửi duyệt đồng thời cùng đọc một số "Đã giữ" và cùng lọt. Cộng dồn theo
    * `itemId` trước khi so vì một DO được phép có nhiều dòng cùng vật tư. */
@@ -858,44 +864,63 @@ export class OutboundOrdersService {
     tx: DbTransaction,
     outboundOrderId: string,
   ): Promise<void> {
-    const itemsToValidate = await tx
+    const lines = await tx
       .select({
         itemId: outboundOrderItems.itemId,
         quantity: outboundOrderItems.quantity,
+        ngQuantity: outboundOrderItems.ngQuantity,
       })
       .from(outboundOrderItems)
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId));
 
-    const lineQuantityByItemId = new Map<string, number>();
-    for (const item of itemsToValidate) {
-      lineQuantityByItemId.set(
-        item.itemId,
-        (lineQuantityByItemId.get(item.itemId) ?? 0) + item.quantity,
-      );
+    // Một DO có nhiều dòng cùng mã: cộng lại trước khi so với tồn.
+    const requestedByItemId = new Map<string, QualityQuantities>();
+    for (const line of lines) {
+      const requested = requestedByItemId.get(line.itemId) ?? {
+        okQty: 0,
+        ngQty: 0,
+      };
+      requestedByItemId.set(line.itemId, {
+        okQty: requested.okQty + line.quantity,
+        ngQty: requested.ngQty + line.ngQuantity,
+      });
     }
+    const itemIds = [...requestedByItemId.keys()];
 
-    const itemIds = [...lineQuantityByItemId.keys()];
-
-    // `getInventoryBalancesForUpdate` đã khoá VÀ trả về đúng các dòng cần — dùng thẳng làm
-    // `onHandRows`, không đọc lại lần hai.
-    const [onHandRows, heldByOtherOrdersByItemId] = await Promise.all([
+    // `getInventoryBalancesForUpdate` đã khoá VÀ trả về đúng các dòng cần, không đọc lại lần hai.
+    const [balances, heldByItemId] = await Promise.all([
       getInventoryBalancesForUpdate(tx, itemIds),
       getOutboundHeldQuantities(tx, {
         itemIds,
         excludeOutboundOrderId: outboundOrderId,
       }),
     ]);
+    const onHandByItemId = new Map<string, QualityQuantities>();
+    for (const balance of balances) {
+      const onHand = onHandByItemId.get(balance.itemId) ?? {
+        okQty: 0,
+        ngQty: 0,
+      };
+      if (balance.qualityStatus === StockQualityStatus.OK) {
+        onHand.okQty = balance.quantity;
+      } else {
+        onHand.ngQty = balance.quantity;
+      }
+      onHandByItemId.set(balance.itemId, onHand);
+    }
 
-    const onHandByItemId = new Map(
-      onHandRows.map((balance) => [balance.itemId, balance.quantity]),
-    );
+    // Mỗi ngăn tính riêng: SL OK so tồn OK, SL NG so tồn NG, mỗi bên trừ phần DO khác đang giữ.
+    for (const [itemId, requested] of requestedByItemId) {
+      const held = heldByItemId.get(itemId) ?? { okQty: 0, ngQty: 0 };
+      const onHand = onHandByItemId.get(itemId) ?? {
+        okQty: 0,
+        ngQty: 0,
+      };
+      const isShort =
+        requested.okQty > onHand.okQty - held.okQty ||
+        requested.ngQty > onHand.ngQty - held.ngQty;
 
-    for (const [itemId, lineQuantity] of lineQuantityByItemId) {
-      const onHand = onHandByItemId.get(itemId) ?? 0;
-      const heldByOtherOrders = heldByOtherOrdersByItemId.get(itemId) ?? 0;
-      const issuableQuantity = onHand - heldByOtherOrders;
-
-      if (lineQuantity > issuableQuantity) {
+      if (isShort) {
         throw new AppException(ErrorCode.E194, HttpStatus.CONFLICT);
       }
     }
@@ -1007,6 +1032,7 @@ export class OutboundOrdersService {
       .select({
         itemId: outboundOrderItems.itemId,
         quantity: outboundOrderItems.quantity,
+        ngQuantity: outboundOrderItems.ngQuantity,
         orderItemId: outboundOrderItems.orderItemId,
         unitId: items.unitId,
       })
@@ -1033,14 +1059,20 @@ export class OutboundOrdersService {
       })
       .returning({ id: inventoryIssues.id });
 
+    // Mỗi dòng DO tách tối đa hai dòng phiếu xuất: một cho ngăn OK, một cho ngăn NG.
     await tx.insert(inventoryIssueItems).values(
-      itemsToIssue.map((item) => ({
-        issueId: salesIssue.id,
-        itemId: item.itemId,
-        unitId: item.unitId,
-        quantity: item.quantity,
-        orderItemId: item.orderItemId,
-      })),
+      itemsToIssue.flatMap((item) =>
+        qualityQuantitiesToLines({
+          okQty: item.quantity,
+          ngQty: item.ngQuantity,
+        }).map((line) => ({
+          ...line,
+          issueId: salesIssue.id,
+          itemId: item.itemId,
+          unitId: item.unitId,
+          orderItemId: item.orderItemId,
+        })),
+      ),
     );
   }
 

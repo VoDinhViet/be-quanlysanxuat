@@ -3,6 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import {
   and,
   count,
+  countDistinct,
   desc,
   eq,
   getTableColumns,
@@ -69,13 +70,16 @@ export class InventoryService {
     const rmHeldSql = sql<number>`coalesce(${requisitionHeld.reservedQuantity}, 0)`;
     const fgHeldSql = sql<number>`coalesce(${outboundHeld.heldQuantity}, 0)`;
 
-    const [rows, [{ total }]] = await Promise.all([
+    // Cộng cả hai ngăn OK/NG: mỗi mã một dòng, `id` của dòng là mã hàng.
+    const [balances, [{ total }]] = await Promise.all([
       this.db
         .select({
-          ...getTableColumns(inventoryBalances),
+          id: inventoryBalances.itemId,
           item: getTableColumns(items),
+          quantity: sql<number>`sum(${inventoryBalances.quantity})`,
           reservedQuantity:
             sql<number>`(${rmHeldSql}) + (${fgHeldSql})`.mapWith(Number),
+          updatedAt: sql<Date>`max(${inventoryBalances.updatedAt})`,
         })
         .from(inventoryBalances)
         .innerJoin(items, eq(items.id, inventoryBalances.itemId))
@@ -88,14 +92,23 @@ export class InventoryService {
           eq(outboundHeld.itemId, inventoryBalances.itemId),
         )
         .where(where)
-        .orderBy(desc(inventoryBalances.updatedAt))
+        .groupBy(
+          inventoryBalances.itemId,
+          items.id,
+          requisitionHeld.reservedQuantity,
+          outboundHeld.heldQuantity,
+        )
+        .orderBy(desc(sql`max(${inventoryBalances.updatedAt})`))
         .limit(query.limit)
         .offset(getOffset(query)),
-      this.db.select({ total: count() }).from(inventoryBalances).where(where),
+      this.db
+        .select({ total: countDistinct(inventoryBalances.itemId) })
+        .from(inventoryBalances)
+        .where(where),
     ]);
 
     return new OffsetPaginatedDto(
-      z.array(inventoryBalanceResSchema).parse(rows),
+      z.array(inventoryBalanceResSchema).parse(balances),
       new OffsetPaginationDto(total, query),
     );
   }

@@ -29,6 +29,26 @@ describe('outbound order items', () => {
   it.each([
     ['create', createResult],
     ['update', updateResult],
+  ])('accepts a line that ships only NG quantity on %s', (_, resultOf) => {
+    expect(resultOf([{ ...line, quantity: 0, ngQuantity: 2 }]).success).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ['create', createResult],
+    ['update', updateResult],
+  ])('rejects a line with no OK and no NG quantity on %s', (_, resultOf) => {
+    const result = resultOf([{ ...line, quantity: 0, ngQuantity: 0 }]);
+
+    expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+      ['items', 0, 'quantity'],
+    ]);
+  });
+
+  it.each([
+    ['create', createResult],
+    ['update', updateResult],
   ])('rejects an empty line list on %s', (_, resultOf) => {
     const result = resultOf([]);
 

@@ -9,11 +9,13 @@ import {
   orders,
   OrderItemStatus,
   OrderStatus,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { StockStatus } from './inventory.constant.js';
 
-/** Tồn theo item — gộp `inventory_balances` (tồn hiện tại) trừ khi `asOfDate` được truyền, khi đó
- * cộng lại từ `inventory_transactions` với `transactionDate <= asOfDate`. Không tự lọc theo loại
+/** Tồn theo item (`onHand` = OK + NG, kèm `okOnHand`/`ngOnHand` tách theo ngăn) — gộp
+ * `inventory_balances` (tồn hiện tại) trừ khi `asOfDate` được truyền, khi đó cộng lại từ
+ * `inventory_transactions` với `transactionDate <= asOfDate`. Không tự lọc theo loại
  * item — nơi gọi join/lọc `items` ở tầng ngoài, subquery chỉ gộp theo `itemId`. Dùng chung giữa
  * `InventoryService`, `inventory-products`, `inventory-supplies`. */
 export function balanceByItemSubquery(
@@ -27,6 +29,14 @@ export function balanceByItemSubquery(
         onHand: sql<number>`sum(${inventoryTransactions.quantity})`
           .mapWith(Number)
           .as('on_hand'),
+        okOnHand:
+          sql<number>`coalesce(sum(${inventoryTransactions.quantity}) filter (where ${inventoryTransactions.qualityStatus} = ${StockQualityStatus.OK}), 0)`
+            .mapWith(Number)
+            .as('ok_on_hand'),
+        ngOnHand:
+          sql<number>`coalesce(sum(${inventoryTransactions.quantity}) filter (where ${inventoryTransactions.qualityStatus} = ${StockQualityStatus.NG}), 0)`
+            .mapWith(Number)
+            .as('ng_on_hand'),
       })
       .from(inventoryTransactions)
       .where(lte(inventoryTransactions.transactionDate, asOfDate))
@@ -40,6 +50,14 @@ export function balanceByItemSubquery(
       onHand: sql<number>`sum(${inventoryBalances.quantity})`
         .mapWith(Number)
         .as('on_hand'),
+      okOnHand:
+        sql<number>`coalesce(sum(${inventoryBalances.quantity}) filter (where ${inventoryBalances.qualityStatus} = ${StockQualityStatus.OK}), 0)`
+          .mapWith(Number)
+          .as('ok_on_hand'),
+      ngOnHand:
+        sql<number>`coalesce(sum(${inventoryBalances.quantity}) filter (where ${inventoryBalances.qualityStatus} = ${StockQualityStatus.NG}), 0)`
+          .mapWith(Number)
+          .as('ng_on_hand'),
     })
     .from(inventoryBalances)
     .groupBy(inventoryBalances.itemId)

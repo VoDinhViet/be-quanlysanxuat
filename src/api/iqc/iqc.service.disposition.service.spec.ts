@@ -194,8 +194,8 @@ describe('IqcService confirmIqc downstream effects', () => {
         {
           result: IqcResult.FAIL,
           disposition: IqcDisposition.SORT,
-          sortOkQty: 7,
-          sortNgQty: 3,
+          okQty: 7,
+          ngQty: 3,
         },
         userId,
       );

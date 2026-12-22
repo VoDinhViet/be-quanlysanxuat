@@ -5,7 +5,10 @@ import { getTableColumns, sql } from 'drizzle-orm';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import { inventoryTransactions } from '../../database/schemas/index.js';
+import {
+  inventoryTransactions,
+  StockQualityStatus,
+} from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { StockStatus } from '../inventory/inventory.constant.js';
@@ -23,6 +26,8 @@ vi.mock('../inventory/inventory.query.js', () => ({
   balanceByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
     onHand: 'on_hand',
+    okOnHand: 'ok_on_hand',
+    ngOnHand: 'ng_on_hand',
   })),
   openOrderDemandByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
@@ -50,6 +55,7 @@ const ledgerRow = (overrides: Record<string, unknown>) => ({
   transactionDate: new Date('2026-11-20T00:00:00.000Z'),
   createdAt: new Date('2026-11-20T01:00:00.000Z'),
   quantity: 1,
+  qualityStatus: StockQualityStatus.OK,
   balanceAfter: 1,
   inventoryReceipt: null,
   inventoryIssue: null,
@@ -116,6 +122,8 @@ describe('InventoryProductsService', () => {
             unit: { id: 'unit-1', code: 'CAI', name: 'Cái' },
             image: null,
             onHand: 10,
+            okOnHand: 8,
+            ngOnHand: 2,
             reserved: 3,
             bomDemand: 2,
             available: 5,
@@ -131,6 +139,8 @@ describe('InventoryProductsService', () => {
         expect.objectContaining({
           id: 'item-1',
           onHand: 10,
+          okOnHand: 8,
+          ngOnHand: 2,
           reserved: 3,
           bomDemand: 2,
           available: 5,

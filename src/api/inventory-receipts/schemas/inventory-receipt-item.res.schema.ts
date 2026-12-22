@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-import { Currency } from '../../../database/schemas/index.js';
+import {
+  Currency,
+  StockQualityStatus,
+} from '../../../database/schemas/index.js';
 import { itemImageRefResSchema } from '../../items/schemas/item-image-ref.res.schema.js';
 import { purchaseOrderRefResSchema } from '../../purchase-orders/schemas/purchase-order-ref.res.schema.js';
 import { purchaseOrderItemRefResSchema } from '../../purchase-orders/schemas/purchase-order-item-ref.res.schema.js';
@@ -11,6 +14,7 @@ export const inventoryReceiptItemResSchema = z.object({
   item: itemImageRefResSchema,
   unit: unitRefResSchema,
   quantity: z.coerce.number(),
+  qualityStatus: z.enum(StockQualityStatus),
   unitPrice: z.coerce.number().nullable(),
   currency: z.enum(Currency).nullable(),
   quotationUnit: z.string().nullable(),

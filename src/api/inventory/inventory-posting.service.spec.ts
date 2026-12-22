@@ -1,6 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -9,6 +11,7 @@ import {
   InventoryReferenceType,
   inventoryTransactions,
   InventoryTransactionType,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -33,20 +36,24 @@ describe('InventoryPostingService', () => {
     query: { inventoryTransactions: { findMany: Mock } };
   };
   let insertValues: Mock;
-  let setValues: Mock;
-  let updateWhere: Mock;
+  let setBalance: Mock;
 
-  // `tx.select` theo thứ tự service gọi: một lượt khoá cả phiếu, rồi mỗi dòng đọc lại tồn của mình.
-  const queueSelects = (
-    lockedBalances: unknown[],
-    ...lineBalances: unknown[]
+  // Một lượt `tx.select` khoá mọi dòng tồn của phiếu; `quantity` là tồn đang có theo (mã, ngăn).
+  const lockBalances = (
+    ...balances: {
+      itemId: string;
+      quantity: number;
+      qualityStatus?: StockQualityStatus;
+    }[]
   ) => {
-    tx.select.mockReturnValueOnce(chainable(lockedBalances));
-    for (const lineBalance of lineBalances) {
-      tx.select.mockReturnValueOnce(
-        chainable(lineBalance ? [lineBalance] : []),
-      );
-    }
+    tx.select.mockReturnValueOnce(
+      chainable(
+        balances.map((balance) => ({
+          qualityStatus: StockQualityStatus.OK,
+          ...balance,
+        })),
+      ),
+    );
   };
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -67,27 +74,32 @@ describe('InventoryPostingService', () => {
         const [table] = tx.insert.mock.calls[position] as unknown[];
         return table === inventoryTransactions;
       })
-      .map((call) => call[0]);
-  const insertedBalances = () =>
+      .flatMap((call) => call[0] as unknown[]);
+  // Delta âm đi qua UPDATE (CHECK `quantity >= 0` chặn upsert): lấy số cộng vào từ SQL của `set`.
+  const decreasedQuantities = () =>
+    (setBalance.mock.calls as unknown[][]).map(
+      ([values]) =>
+        new PgDialect().sqlToQuery((values as { quantity: SQL }).quantity)
+          .params[0] as number,
+    );
+  const upsertedBalances = () =>
     (insertValues.mock.calls as unknown[][])
       .filter((_call, position) => {
         const [table] = tx.insert.mock.calls[position] as unknown[];
         return table === inventoryBalances;
       })
-      .map((call) => call[0]);
-  const updatedQuantities = () =>
-    (setValues.mock.calls as unknown[][]).map(
-      (call) => (call[0] as { quantity: number }).quantity,
-    );
+      .flatMap((call) => call[0] as unknown[]);
 
   beforeEach(async () => {
-    insertValues = vi.fn().mockResolvedValue(undefined);
-    updateWhere = vi.fn().mockResolvedValue(undefined);
-    setValues = vi.fn(() => ({ where: updateWhere }));
+    insertValues = vi.fn(() => ({
+      onConflictDoUpdate: vi.fn().mockResolvedValue(undefined),
+      then: (resolve: (value: undefined) => void) => resolve(undefined),
+    }));
+    setBalance = vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) }));
     tx = {
       select: vi.fn(),
       insert: vi.fn(() => ({ values: insertValues })),
-      update: vi.fn(() => ({ set: setValues })),
+      update: vi.fn(() => ({ set: setBalance })),
       query: { inventoryTransactions: { findMany: vi.fn() } },
     };
 
@@ -102,7 +114,7 @@ describe('InventoryPostingService', () => {
 
   describe('postDocument', () => {
     it('adds a positive line to the locked balance and appends a ledger entry with the same sign', async () => {
-      queueSelects([], { id: 'balance-1', itemId: 'item-1', quantity: 10 });
+      lockBalances({ itemId: 'item-1', quantity: 10 });
 
       await service.postDocument(tx as never, {
         ...context,
@@ -115,11 +127,13 @@ describe('InventoryPostingService', () => {
         ],
       });
 
-      expect(updatedQuantities()).toEqual([14]);
-      expect(insertedBalances()).toEqual([]);
+      expect(upsertedBalances()).toEqual([
+        { itemId: 'item-1', qualityStatus: StockQualityStatus.OK, quantity: 4 },
+      ]);
       expect(insertedTransactions()).toEqual([
         {
           itemId: 'item-1',
+          qualityStatus: StockQualityStatus.OK,
           type: InventoryTransactionType.RECEIPT,
           quantity: 4,
           referenceType: InventoryReferenceType.INVENTORY_RECEIPT,
@@ -132,7 +146,7 @@ describe('InventoryPostingService', () => {
     });
 
     it('subtracts a negative line and keeps the order item of the line in the ledger', async () => {
-      queueSelects([], { id: 'balance-1', itemId: 'item-1', quantity: 10 });
+      lockBalances({ itemId: 'item-1', quantity: 10 });
 
       await service.postDocument(tx as never, {
         ...context,
@@ -147,7 +161,8 @@ describe('InventoryPostingService', () => {
         ],
       });
 
-      expect(updatedQuantities()).toEqual([4]);
+      expect(upsertedBalances()).toEqual([]);
+      expect(decreasedQuantities()).toEqual([-6]);
       expect(insertedTransactions()).toEqual([
         expect.objectContaining({
           type: InventoryTransactionType.ISSUE,
@@ -159,7 +174,7 @@ describe('InventoryPostingService', () => {
     });
 
     it('allows a line to take the balance to exactly zero', async () => {
-      queueSelects([], { id: 'balance-1', itemId: 'item-1', quantity: 6 });
+      lockBalances({ itemId: 'item-1', quantity: 6 });
 
       await service.postDocument(tx as never, {
         ...context,
@@ -172,11 +187,11 @@ describe('InventoryPostingService', () => {
         ],
       });
 
-      expect(updatedQuantities()).toEqual([0]);
+      expect(decreasedQuantities()).toEqual([-6]);
     });
 
     it('creates the balance row when an item has never had stock', async () => {
-      queueSelects([], undefined);
+      lockBalances();
 
       await service.postDocument(tx as never, {
         ...context,
@@ -189,13 +204,73 @@ describe('InventoryPostingService', () => {
         ],
       });
 
-      expect(insertedBalances()).toEqual([{ itemId: 'item-new', quantity: 3 }]);
-      expect(tx.update).not.toHaveBeenCalled();
+      expect(upsertedBalances()).toEqual([
+        {
+          itemId: 'item-new',
+          qualityStatus: StockQualityStatus.OK,
+          quantity: 3,
+        },
+      ]);
       expect(insertedTransactions()).toHaveLength(1);
     });
 
+    it('keeps the OK and NG balances of one item apart', async () => {
+      lockBalances(
+        { itemId: 'item-1', quantity: 5, qualityStatus: StockQualityStatus.OK },
+        { itemId: 'item-1', quantity: 2, qualityStatus: StockQualityStatus.NG },
+      );
+
+      await service.postDocument(tx as never, {
+        ...context,
+        referenceType: InventoryReferenceType.INVENTORY_ISSUE,
+        lines: [
+          {
+            itemId: 'item-1',
+            signedQuantity: -2,
+            type: InventoryTransactionType.ISSUE,
+            qualityStatus: StockQualityStatus.NG,
+          },
+          {
+            itemId: 'item-1',
+            signedQuantity: -3,
+            type: InventoryTransactionType.ISSUE,
+          },
+        ],
+      });
+
+      expect(decreasedQuantities()).toEqual([-2, -3]);
+      expect(insertedTransactions()).toEqual([
+        expect.objectContaining({ qualityStatus: StockQualityStatus.NG }),
+        expect.objectContaining({ qualityStatus: StockQualityStatus.OK }),
+      ]);
+    });
+
+    it('rejects an NG issue that the OK balance would cover with 409 E106', async () => {
+      lockBalances(
+        { itemId: 'item-1', quantity: 9, qualityStatus: StockQualityStatus.OK },
+        { itemId: 'item-1', quantity: 1, qualityStatus: StockQualityStatus.NG },
+      );
+
+      const failure = await errorOf(
+        service.postDocument(tx as never, {
+          ...context,
+          lines: [
+            {
+              itemId: 'item-1',
+              signedQuantity: -2,
+              type: InventoryTransactionType.ISSUE,
+              qualityStatus: StockQualityStatus.NG,
+            },
+          ],
+        }),
+      );
+
+      expect(failure.errorCode).toBe(ErrorCode.E106);
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+
     it('rejects an issue that would make the balance negative with 409 E106 and writes nothing for it', async () => {
-      queueSelects([], { id: 'balance-1', itemId: 'item-1', quantity: 5 });
+      lockBalances({ itemId: 'item-1', quantity: 5 });
 
       const failure = await errorOf(
         service.postDocument(tx as never, {
@@ -214,12 +289,11 @@ describe('InventoryPostingService', () => {
         status: HttpStatus.CONFLICT,
         errorCode: ErrorCode.E106,
       });
-      expect(tx.update).not.toHaveBeenCalled();
       expect(tx.insert).not.toHaveBeenCalled();
     });
 
     it('rejects an issue of an item with no balance row with 409 E106', async () => {
-      queueSelects([], undefined);
+      lockBalances();
 
       const failure = await errorOf(
         service.postDocument(tx as never, {
@@ -238,12 +312,11 @@ describe('InventoryPostingService', () => {
       expect(tx.insert).not.toHaveBeenCalled();
     });
 
-    it('stops at the first short line and does not apply the lines after it', async () => {
-      queueSelects(
-        [],
-        { id: 'balance-1', itemId: 'item-1', quantity: 10 },
-        { id: 'balance-2', itemId: 'item-2', quantity: 1 },
-        { id: 'balance-3', itemId: 'item-3', quantity: 10 },
+    it('stops at the first short line and writes nothing for the document', async () => {
+      lockBalances(
+        { itemId: 'item-1', quantity: 10 },
+        { itemId: 'item-2', quantity: 1 },
+        { itemId: 'item-3', quantity: 10 },
       );
 
       const failure = await errorOf(
@@ -270,17 +343,11 @@ describe('InventoryPostingService', () => {
       );
 
       expect(failure.errorCode).toBe(ErrorCode.E106);
-      // Dòng đầu đã ghi; việc huỷ nó là của transaction của nơi gọi, nên dòng sau dòng lỗi không được chạm tới.
-      expect(updatedQuantities()).toEqual([8]);
-      expect(tx.select).toHaveBeenCalledTimes(3);
+      expect(tx.insert).not.toHaveBeenCalled();
     });
 
-    it('locks the balances of the distinct items once before applying the first line', async () => {
-      queueSelects(
-        [],
-        { id: 'balance-1', itemId: 'item-1', quantity: 10 },
-        { id: 'balance-1', itemId: 'item-1', quantity: 12 },
-      );
+    it('locks every balance once and checks the running balance line by line', async () => {
+      lockBalances({ itemId: 'item-1', quantity: 10 });
 
       await service.postDocument(tx as never, {
         ...context,
@@ -298,12 +365,11 @@ describe('InventoryPostingService', () => {
         ],
       });
 
-      // 1 lượt khoá cả phiếu + 2 lượt đọc tồn của hai dòng; khoá xong mới có lệnh ghi đầu tiên.
-      expect(tx.select).toHaveBeenCalledTimes(3);
-      expect(tx.select.mock.invocationCallOrder[0]).toBeLessThan(
-        tx.update.mock.invocationCallOrder[0],
-      );
-      expect(updatedQuantities()).toEqual([12, 13]);
+      expect(tx.select).toHaveBeenCalledTimes(1);
+      expect(upsertedBalances()).toEqual([
+        expect.objectContaining({ itemId: 'item-1', quantity: 3 }),
+      ]);
+      expect(insertedTransactions()).toHaveLength(2);
     });
 
     it('does nothing for a document without lines', async () => {
@@ -311,7 +377,6 @@ describe('InventoryPostingService', () => {
 
       expect(tx.select).not.toHaveBeenCalled();
       expect(tx.insert).not.toHaveBeenCalled();
-      expect(tx.update).not.toHaveBeenCalled();
     });
   });
 
@@ -329,26 +394,32 @@ describe('InventoryPostingService', () => {
           type: InventoryTransactionType.RECEIPT,
           quantity: 5,
           orderItemId: null,
+          qualityStatus: StockQualityStatus.OK,
         },
         {
           itemId: 'item-2',
           type: InventoryTransactionType.ISSUE,
           quantity: -3,
           orderItemId: 'order-item-1',
+          qualityStatus: StockQualityStatus.NG,
         },
       ]);
-      queueSelects(
-        [],
-        { id: 'balance-1', itemId: 'item-1', quantity: 5 },
-        { id: 'balance-2', itemId: 'item-2', quantity: 0 },
-      );
+      lockBalances({ itemId: 'item-1', quantity: 5 });
 
       await service.reverseDocument(tx as never, reverseContext);
 
-      expect(updatedQuantities()).toEqual([0, 3]);
+      expect(upsertedBalances()).toEqual([
+        {
+          itemId: 'item-2',
+          qualityStatus: StockQualityStatus.NG,
+          quantity: 3,
+        },
+      ]);
+      expect(decreasedQuantities()).toEqual([-5]);
       expect(insertedTransactions()).toEqual([
         expect.objectContaining({
           itemId: 'item-1',
+          qualityStatus: StockQualityStatus.OK,
           type: InventoryTransactionType.ADJUSTMENT_OUT,
           quantity: -5,
           referenceType: InventoryReferenceType.INVENTORY_ADJUSTMENT,
@@ -357,6 +428,7 @@ describe('InventoryPostingService', () => {
         }),
         expect.objectContaining({
           itemId: 'item-2',
+          qualityStatus: StockQualityStatus.NG,
           type: InventoryTransactionType.ADJUSTMENT_IN,
           quantity: 3,
           orderItemId: 'order-item-1',
@@ -371,10 +443,11 @@ describe('InventoryPostingService', () => {
           type: InventoryTransactionType.RECEIPT,
           quantity: 5,
           orderItemId: null,
+          qualityStatus: StockQualityStatus.OK,
         },
       ]);
       // Hàng nhập đã bị lấy đi một phần nên không còn đủ để đảo bút toán.
-      queueSelects([], { id: 'balance-1', itemId: 'item-1', quantity: 2 });
+      lockBalances({ itemId: 'item-1', quantity: 2 });
 
       const failure = await errorOf(
         service.reverseDocument(tx as never, reverseContext),
@@ -384,7 +457,6 @@ describe('InventoryPostingService', () => {
         status: HttpStatus.CONFLICT,
         errorCode: ErrorCode.E106,
       });
-      expect(tx.update).not.toHaveBeenCalled();
       expect(tx.insert).not.toHaveBeenCalled();
     });
 
@@ -395,7 +467,6 @@ describe('InventoryPostingService', () => {
 
       expect(tx.select).not.toHaveBeenCalled();
       expect(tx.insert).not.toHaveBeenCalled();
-      expect(tx.update).not.toHaveBeenCalled();
     });
   });
 });

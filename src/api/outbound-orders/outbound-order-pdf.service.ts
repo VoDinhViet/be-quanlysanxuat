@@ -52,6 +52,7 @@ export class OutboundOrderPdfService {
           itemName: items.name,
           unitName: units.name,
           quantity: outboundOrderItems.quantity,
+          ngQuantity: outboundOrderItems.ngQuantity,
           note: outboundOrderItems.note,
         })
         .from(outboundOrderItems)
@@ -91,6 +92,7 @@ export class OutboundOrderPdfService {
         item_name: line.itemName,
         unit_name: line.unitName,
         quantity: formatDecimal(line.quantity),
+        ng_quantity: formatDecimal(line.ngQuantity),
         note: line.note ?? '',
       })),
       note: outboundOrder.note ?? '',

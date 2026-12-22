@@ -10,6 +10,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+import {
+  stockQualityStatusEnum,
+  StockQualityStatus,
+} from './inventory-balances.js';
 import { inventoryAdjustments } from './inventory-adjustments.js';
 import { items } from '../items/items.js';
 import { units } from '../units/units.js';
@@ -35,6 +39,9 @@ export const inventoryAdjustmentItems = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
+    qualityStatus: stockQualityStatusEnum('quality_status')
+      .notNull()
+      .default(StockQualityStatus.OK),
     note: varchar('note', { length: 500 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
@@ -51,6 +58,7 @@ export const inventoryAdjustmentItems = pgTable(
     unique('uq_inventory_adjustment_items_adjustment_item').on(
       table.adjustmentId,
       table.itemId,
+      table.qualityStatus,
     ),
     check(
       'chk_inventory_adjustment_items_quantity_positive',

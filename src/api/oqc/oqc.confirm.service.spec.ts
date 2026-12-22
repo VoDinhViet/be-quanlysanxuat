@@ -22,7 +22,7 @@ import type { ConfirmOqcReq } from './schemas/confirm-oqc.req.schema.js';
 import { OqcService } from './oqc.service.js';
 import {
   closeJobIfQcCovered,
-  getPassedOqcQuantityByJobId,
+  getReceivableOqcQuantitiesByJobId,
 } from './oqc.query.js';
 
 vi.mock('./oqc.query.js');
@@ -133,7 +133,10 @@ describe('OqcService confirmOqc', () => {
         callback(tx),
       ),
     };
-    vi.mocked(getPassedOqcQuantityByJobId).mockResolvedValue(8);
+    vi.mocked(getReceivableOqcQuantitiesByJobId).mockResolvedValue({
+      okQty: 8,
+      ngQty: 0,
+    });
     vi.mocked(createProductionReceiptForJob).mockImplementation(() => {
       callOrder.push('receipt');
       return Promise.resolve();
@@ -210,10 +213,10 @@ describe('OqcService confirmOqc', () => {
 
   describe('sort split validation', () => {
     it.each([
-      [{ disposition: OqcDisposition.ACCEPT, sortOkQty: 5 }],
-      [{ disposition: OqcDisposition.SCRAP, sortNgQty: 5 }],
-      [{ disposition: OqcDisposition.REWORK, sortOkQty: 0 }],
-      [{ sortNgQty: 3 }],
+      [{ disposition: OqcDisposition.REWORK, ngQty: 5 }],
+      [{ disposition: OqcDisposition.SCRAP, ngQty: 5 }],
+      [{ disposition: OqcDisposition.REWORK, okQty: 0 }],
+      [{ ngQty: 3 }],
     ])(
       'rejects a split without SORT on a FAIL (%j) with E353 and 400',
       async (extra) => {
@@ -233,7 +236,7 @@ describe('OqcService confirmOqc', () => {
       },
     );
 
-    it.each([[{ sortOkQty: 10 }], [{ sortNgQty: 10 }], [{}]])(
+    it.each([[{ okQty: 10 }], [{ ngQty: 10 }], [{}]])(
       'requires both quantities for SORT (%j) with E348 and 400',
       async (split) => {
         await expect(
@@ -262,7 +265,7 @@ describe('OqcService confirmOqc', () => {
       [0, 0],
     ])(
       'rejects a split of %d OK and %d NG that does not add up to the lot with E347 and 400',
-      async (sortOkQty, sortNgQty) => {
+      async (okQty, ngQty) => {
         await expect(
           errorOf(
             service.confirmOqc(
@@ -270,8 +273,8 @@ describe('OqcService confirmOqc', () => {
               confirmBody({
                 result: IqcResult.FAIL,
                 disposition: OqcDisposition.SORT,
-                sortOkQty,
-                sortNgQty,
+                okQty,
+                ngQty,
               }),
               userId,
             ),
@@ -296,8 +299,8 @@ describe('OqcService confirmOqc', () => {
         confirmBody({
           result: IqcResult.FAIL,
           disposition: OqcDisposition.SORT,
-          sortOkQty: 0.1,
-          sortNgQty: 0.2,
+          okQty: 0.1,
+          ngQty: 0.2,
         }),
         userId,
       );
@@ -311,29 +314,29 @@ describe('OqcService confirmOqc', () => {
         confirmBody({
           result: IqcResult.FAIL,
           disposition: OqcDisposition.SORT,
-          sortOkQty: 0,
-          sortNgQty: lotQuantity,
+          okQty: 0,
+          ngQty: lotQuantity,
         }),
         userId,
       );
 
-      expect(attemptValues()).toMatchObject({ sortOkQty: 0, sortNgQty: 10 });
+      expect(attemptValues()).toMatchObject({ okQty: 0, ngQty: 10 });
     });
 
     it('ignores split quantities sent with PASS and stores them as null', async () => {
       await service.confirmOqc(
         oqcId,
-        confirmBody({ sortOkQty: 4, sortNgQty: 6 }),
+        confirmBody({ okQty: 4, ngQty: 6 }),
         userId,
       );
 
       expect(attemptValues()).toMatchObject({
-        sortOkQty: null,
-        sortNgQty: null,
+        okQty: null,
+        ngQty: null,
       });
       expect(mirrorValues()).toMatchObject({
-        sortOkQty: null,
-        sortNgQty: null,
+        okQty: null,
+        ngQty: null,
       });
       expect(createNcrFromOqc).not.toHaveBeenCalled();
     });
@@ -416,6 +419,8 @@ describe('OqcService confirmOqc', () => {
         confirmBody({
           result: IqcResult.FAIL,
           disposition: OqcDisposition.ACCEPT,
+          okQty: 8,
+          ngQty: 2,
           qcEvidenceFileIds: ['qc-1'],
           dispositionEvidenceFileIds: ['disposition-1'],
         }),
@@ -485,8 +490,8 @@ describe('OqcService confirmOqc', () => {
         decisionNote: 'Đạt toàn bộ',
         disposition: null,
         dispositionNote: null,
-        sortOkQty: null,
-        sortNgQty: null,
+        okQty: null,
+        ngQty: null,
         qualityInspectionId: oqcId,
         inspectionType: QualityInspectionType.OQC,
         quantity: lotQuantity,
@@ -537,8 +542,8 @@ describe('OqcService confirmOqc', () => {
           resultNote: 'Lỗi trầy',
           disposition: OqcDisposition.SORT,
           dispositionNote: 'Sàng lọc lại',
-          sortOkQty: 7,
-          sortNgQty: 3,
+          okQty: 7,
+          ngQty: 3,
         }),
         userId,
       );
@@ -548,8 +553,8 @@ describe('OqcService confirmOqc', () => {
         decisionNote: 'Lỗi trầy',
         disposition: OqcDisposition.SORT,
         dispositionNote: 'Sàng lọc lại',
-        sortOkQty: 7,
-        sortNgQty: 3,
+        okQty: 7,
+        ngQty: 3,
       };
       expect(attemptValues()).toMatchObject(expected);
       expect(mirrorValues()).toMatchObject(expected);
@@ -615,7 +620,14 @@ describe('OqcService confirmOqc', () => {
       async (result, disposition, expectedStatus) => {
         await service.confirmOqc(
           oqcId,
-          confirmBody({ result, disposition }),
+          confirmBody({
+            result,
+            disposition,
+            ...(disposition === OqcDisposition.ACCEPT && {
+              okQty: 8,
+              ngQty: 2,
+            }),
+          }),
           userId,
         );
 
@@ -632,8 +644,8 @@ describe('OqcService confirmOqc', () => {
         confirmBody({
           result: IqcResult.FAIL,
           disposition: OqcDisposition.SORT,
-          sortOkQty: 10,
-          sortNgQty: 0,
+          okQty: 10,
+          ngQty: 0,
         }),
         userId,
       );
@@ -675,6 +687,8 @@ describe('OqcService confirmOqc', () => {
         confirmBody({
           result: IqcResult.FAIL,
           disposition: OqcDisposition.ACCEPT,
+          okQty: 8,
+          ngQty: 2,
         }),
         userId,
       );

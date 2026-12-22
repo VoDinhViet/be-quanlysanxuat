@@ -32,12 +32,8 @@ export const confirmIqcReqSchema = z.object({
     .describe(
       'Phương án xử lý — chỉ gửi khi result = FAIL; gửi kèm PASS bị từ chối (400)',
     ),
-  sortOkQty: z
-    .number()
-    .min(0)
-    .optional()
-    .describe('SL OK khi disposition = SORT'),
-  sortNgQty: z
+  okQty: z.number().min(0).optional().describe('SL OK khi disposition = SORT'),
+  ngQty: z
     .number()
     .min(0)
     .optional()

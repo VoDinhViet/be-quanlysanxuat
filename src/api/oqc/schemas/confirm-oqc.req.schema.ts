@@ -39,19 +39,19 @@ export const confirmOqcReqSchema = z.object({
     .array(z.uuid())
     .optional()
     .describe('File bằng chứng quyết định xử lý'),
-  sortOkQty: z
+  okQty: z
     .number()
     .min(0)
     .optional()
     .describe(
-      'SL đạt sau sàng lọc — bắt buộc khi disposition = SORT, tổng với sortNgQty phải bằng SL lô',
+      'SL đạt (OK) của lô — bắt buộc khi disposition = SORT hoặc ACCEPT, tổng với ngQty phải bằng SL lô',
     ),
-  sortNgQty: z
+  ngQty: z
     .number()
     .min(0)
     .optional()
     .describe(
-      'SL không đạt sau sàng lọc — bắt buộc khi disposition = SORT; > 0 thì tự sinh NCR-NB',
+      'SL không đạt (NG) của lô — bắt buộc khi disposition = SORT hoặc ACCEPT; SORT > 0 thì tự sinh NCR-NB, ACCEPT nhập kho ngăn NG',
     ),
 });
 

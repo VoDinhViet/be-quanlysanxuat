@@ -11,6 +11,8 @@ export const inventoryProductResSchema = z.object({
   unit: unitRefResSchema,
   image: fileResSchema.nullable(),
   onHand: z.coerce.number(),
+  okOnHand: z.coerce.number(),
+  ngOnHand: z.coerce.number(),
   reserved: z.coerce.number(),
   bomDemand: z.coerce.number(),
   available: z.coerce.number(),

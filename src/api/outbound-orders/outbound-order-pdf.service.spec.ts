@@ -45,6 +45,7 @@ const deliveryLine = (overrides: Record<string, unknown> = {}) => ({
   itemName: 'Bánh răng',
   unitName: 'Cái',
   quantity: 1200.5,
+  ngQuantity: 2,
   note: 'Hàng dễ vỡ',
   ...overrides,
 });
@@ -229,6 +230,7 @@ describe('OutboundOrderPdfService', () => {
         item_name: 'Bánh răng',
         unit_name: 'Cái',
         quantity: formatDecimal(1200.5),
+        ng_quantity: '2',
         note: '',
       },
       {
@@ -237,6 +239,7 @@ describe('OutboundOrderPdfService', () => {
         item_name: 'Trục',
         unit_name: 'Cái',
         quantity: '3',
+        ng_quantity: '2',
         note: 'Hàng dễ vỡ',
       },
     ]);

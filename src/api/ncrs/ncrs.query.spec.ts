@@ -70,16 +70,13 @@ describe('getNcrRequestedReinspectionQty', () => {
 });
 
 describe('getReceiptShortageQtyByJobId', () => {
-  it('returns the shortage total of the job', async () => {
-    const { asDb } = buildDb([{ total: 3 }]);
+  it('returns the shortage of the job split by quality status', async () => {
+    const { asDb } = buildDb([{ okQty: 3, ngQty: 1 }]);
 
-    expect(await getReceiptShortageQtyByJobId(asDb, 'job-id')).toBe(3);
-  });
-
-  it('returns zero when no row comes back', async () => {
-    const { asDb } = buildDb([]);
-
-    expect(await getReceiptShortageQtyByJobId(asDb, 'job-id')).toBe(0);
+    expect(await getReceiptShortageQtyByJobId(asDb, 'job-id')).toEqual({
+      okQty: 3,
+      ngQty: 1,
+    });
   });
 });
 

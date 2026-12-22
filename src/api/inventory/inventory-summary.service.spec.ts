@@ -7,6 +7,19 @@ import { vi, type Mock } from 'vitest';
 import { StockRankingOrder } from './schemas/get-stock-ranking.req.schema.js';
 import { InventorySummaryService } from './inventory-summary.service.js';
 
+// Truy vấn con tồn dùng chung `db.select` với truy vấn xếp hạng; thay bằng cột của bảng tồn để
+// các câu SQL kiểm tra vẫn đọc `inventory_balances.quantity`.
+vi.mock('./inventory.query.js', async () => {
+  const { inventoryBalances: balances } =
+    await import('../../database/schemas/index.js');
+  return {
+    balanceByItemSubquery: vi.fn(() => ({
+      itemId: balances.itemId,
+      onHand: balances.quantity,
+    })),
+  };
+});
+
 describe('InventorySummaryService', () => {
   let service: InventorySummaryService;
   let where: Mock;

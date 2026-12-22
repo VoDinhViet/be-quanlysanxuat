@@ -18,7 +18,7 @@ import {
   getJobFinalOperation,
   getJobQcCoverage,
   getOqcRequestableQuantity,
-  getPassedOqcQuantityByJobId,
+  getReceivableOqcQuantitiesByJobId,
 } from './oqc.query.js';
 
 vi.mock('../inventory-receipts/inventory-receipts.write.js');
@@ -149,21 +149,21 @@ describe('getOqcRequestableQuantity', () => {
   });
 });
 
-describe('getPassedOqcQuantityByJobId', () => {
-  it('returns the summed passed quantity', async () => {
-    const db = dbSelecting([{ total: 8 }]);
+describe('getReceivableOqcQuantitiesByJobId', () => {
+  it('returns the receivable OK and NG quantities', async () => {
+    const db = dbSelecting([{ okQty: 8, ngQty: 2 }]);
 
-    await expect(getPassedOqcQuantityByJobId(db as never, jobId)).resolves.toBe(
-      8,
-    );
+    await expect(
+      getReceivableOqcQuantitiesByJobId(db as never, jobId),
+    ).resolves.toEqual({ okQty: 8, ngQty: 2 });
   });
 
-  it('returns 0 when no row comes back', async () => {
+  it('returns 0 for both when no row comes back', async () => {
     const db = dbSelecting([]);
 
-    await expect(getPassedOqcQuantityByJobId(db as never, jobId)).resolves.toBe(
-      0,
-    );
+    await expect(
+      getReceivableOqcQuantitiesByJobId(db as never, jobId),
+    ).resolves.toEqual({ okQty: 0, ngQty: 0 });
   });
 });
 
@@ -263,7 +263,7 @@ describe('closeJobIfQcCovered', () => {
       [coverage()],
       [finalOperation()],
       [{ total: 100 }],
-      [{ total: 90 }],
+      [{ okQty: 88, ngQty: 2 }],
     );
 
     await closeJobIfQcCovered(tx as never, jobId, userId);
@@ -272,7 +272,7 @@ describe('closeJobIfQcCovered', () => {
       tx,
       jobId,
       userId,
-      90,
+      { okQty: 88, ngQty: 2 },
     );
   });
 

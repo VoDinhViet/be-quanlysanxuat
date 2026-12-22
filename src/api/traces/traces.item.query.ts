@@ -50,14 +50,16 @@ export function findItemsByCode(
       code: items.code,
       status: asText(items.status),
       dueDate: NO_TEXT,
-      quantity: asNumber(inventoryBalances.quantity),
+      // Tồn cộng cả hai ngăn OK/NG; chỉ tra vài mã nên cộng theo mã thay vì gộp cả bảng tồn.
+      quantity: asNumber(
+        sql<number>`coalesce((select sum(${inventoryBalances.quantity}) from ${inventoryBalances} where ${inventoryBalances.itemId} = ${items.id}), 0)`,
+      ),
       parentCode: asText(items.type),
       note: sql<
         string | null
       >`concat_ws(', ', ${items.name}, 'min stock ' || ${items.minStock}::float8)`,
     })
     .from(items)
-    .leftJoin(inventoryBalances, eq(inventoryBalances.itemId, items.id))
     .where(and(isNull(items.deletedAt), eq(items.code, itemCode)))
     .orderBy(desc(items.revision))
     .limit(MAX_MATCHED_ITEMS);

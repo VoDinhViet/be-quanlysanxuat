@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { StockQualityStatus } from '../../../database/schemas/index.js';
 import { inventoryIssueRefResSchema } from '../../inventory-issues/schemas/inventory-issue-ref.res.schema.js';
 import { inventoryReceiptRefResSchema } from '../../inventory-receipts/schemas/inventory-receipt-ref.res.schema.js';
 import { orderRefResSchema } from '../../orders/schemas/order-ref.res.schema.js';
@@ -12,6 +13,7 @@ export const productLedgerEntryResSchema = z.object({
   transactionDate: z.coerce.date(),
   createdAt: z.coerce.date(),
   quantity: z.coerce.number(),
+  qualityStatus: z.enum(StockQualityStatus),
   balanceAfter: z.coerce.number(),
   inventoryReceipt: inventoryReceiptRefResSchema.nullable(),
   inventoryIssue: inventoryIssueRefResSchema.nullable(),

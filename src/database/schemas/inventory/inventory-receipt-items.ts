@@ -9,6 +9,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+import {
+  stockQualityStatusEnum,
+  StockQualityStatus,
+} from './inventory-balances.js';
 import { inventoryReceipts } from './inventory-receipts.js';
 import { items } from '../items/items.js';
 import { purchaseOrderItems } from '../purchasing/purchase-order-items.js';
@@ -40,6 +44,9 @@ export const inventoryReceiptItems = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
+    qualityStatus: stockQualityStatusEnum('quality_status')
+      .notNull()
+      .default(StockQualityStatus.OK),
     unitPrice: numeric('unit_price', {
       precision: 18,
       scale: 4,

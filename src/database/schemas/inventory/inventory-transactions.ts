@@ -10,6 +10,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import {
+  stockQualityStatusEnum,
+  StockQualityStatus,
+} from './inventory-balances.js';
 import { items } from '../items/items.js';
 import { orderItems } from '../orders/order-items.js';
 import { users } from '../identity-access/users.js';
@@ -85,6 +89,9 @@ export const inventoryTransactions = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
+    qualityStatus: stockQualityStatusEnum('quality_status')
+      .notNull()
+      .default(StockQualityStatus.OK),
     referenceType: inventoryReferenceTypeEnum('reference_type').notNull(),
     referenceId: uuid('reference_id').notNull(),
     orderItemId: uuid('order_item_id').references(() => orderItems.id, {

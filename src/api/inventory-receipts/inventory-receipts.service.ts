@@ -90,7 +90,7 @@ import { IqcService } from '../iqc/iqc.service.js';
 import {
   getJobFinalOperation,
   getJobQcCoverage,
-  getPassedOqcQuantityByJobId,
+  getReceivableOqcQuantitiesByJobId,
 } from '../oqc/oqc.query.js';
 import {
   getNcrTransferredQtyByJobId,
@@ -507,6 +507,7 @@ export class InventoryReceiptsService {
           item: getTableColumns(itemsTable),
           unit: getTableColumns(units),
           quantity: inventoryReceiptItems.quantity,
+          qualityStatus: inventoryReceiptItems.qualityStatus,
           quotationQuantity: inventoryReceiptItems.quotationQuantity,
           quotationUnit: purchaseOrderItems.quotationUnit,
           purchaseOrderCode: purchaseOrders.code,
@@ -688,6 +689,7 @@ export class InventoryReceiptsService {
         .select({
           id: inventoryReceiptItems.id,
           quantity: inventoryReceiptItems.quantity,
+          qualityStatus: inventoryReceiptItems.qualityStatus,
           unitPrice: inventoryReceiptItems.unitPrice,
           note: inventoryReceiptItems.note,
           item: getTableColumns(itemsTable),
@@ -740,6 +742,7 @@ export class InventoryReceiptsService {
         .select({
           id: inventoryReceiptItems.id,
           quantity: inventoryReceiptItems.quantity,
+          qualityStatus: inventoryReceiptItems.qualityStatus,
           unitPrice: inventoryReceiptItems.unitPrice,
           quotationQuantity: inventoryReceiptItems.quotationQuantity,
           note: inventoryReceiptItems.note,
@@ -1256,6 +1259,7 @@ export class InventoryReceiptsService {
         inventoryReceiptId: inventoryReceipt.id,
         productionJobId: inventoryReceipt.productionJobId,
         shortageQty: shortageQuantity,
+        qualityStatus: receiptItem.qualityStatus,
         defectDescription: shortageNote,
         userId,
       });
@@ -1354,7 +1358,7 @@ export class InventoryReceiptsService {
     inventoryReceipt: Pick<InventoryReceiptSelect, 'id' | 'receiptType'>,
     itemsToPost: Pick<
       InventoryReceiptItemSelect,
-      'id' | 'itemId' | 'quantity'
+      'id' | 'itemId' | 'quantity' | 'qualityStatus'
     >[],
   ): Promise<InventoryPostingLine[]> {
     const returnedByReceiptItemId = await getReturnedQuantityByReceiptItemId(
@@ -1376,6 +1380,7 @@ export class InventoryReceiptsService {
 
       lines.push({
         itemId: item.itemId,
+        qualityStatus: item.qualityStatus,
         signedQuantity: netQuantity,
         type: receiptTypeTransactionType[inventoryReceipt.receiptType],
       });
@@ -1830,19 +1835,14 @@ export class InventoryReceiptsService {
     }
 
     if (finalOperation?.operationId) {
-      const passedQuantity = await getPassedOqcQuantityByJobId(
-        tx,
-        inventoryReceipt.productionJobId,
-      );
-      // SL kho đã đếm thiếu đang do NCR `RECEIPT` xử lý, không nhập lại qua phiếu tay.
-      const shortageQuantity = await getReceiptShortageQtyByJobId(
-        tx,
-        inventoryReceipt.productionJobId,
-      );
-      if (
-        receivedSoFar + shortageQuantity + thisReceiptQuantity >
-        passedQuantity
-      ) {
+      const [receivable, shortage] = await Promise.all([
+        getReceivableOqcQuantitiesByJobId(tx, inventoryReceipt.productionJobId),
+        // SL kho đã đếm thiếu do NCR `RECEIPT` xử lý, không nhập lại qua phiếu tay.
+        getReceiptShortageQtyByJobId(tx, inventoryReceipt.productionJobId),
+      ]);
+      const handledQuantity =
+        receivedSoFar + shortage.okQty + shortage.ngQty + thisReceiptQuantity;
+      if (handledQuantity > receivable.okQty + receivable.ngQty) {
         throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
       }
     } else if (coverage.open > 0) {

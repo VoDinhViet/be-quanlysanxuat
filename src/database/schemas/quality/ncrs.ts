@@ -15,6 +15,10 @@ import {
 import { businessPartners } from '../business-partners/business-partners.js';
 import { departments } from '../core/departments.js';
 import { users } from '../identity-access/users.js';
+import {
+  StockQualityStatus,
+  stockQualityStatusEnum,
+} from '../inventory/inventory-balances.js';
 import { inventoryReceipts } from '../inventory/inventory-receipts.js';
 import { items } from '../items/items.js';
 import { orders } from '../orders/orders.js';
@@ -123,6 +127,10 @@ export const ncrs = pgTable(
     ngQty: numeric('ng_qty', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
+    // Ngăn tồn của dòng phiếu nhập bị đếm thiếu (NCR nguồn `RECEIPT`); NCR khác luôn là `OK`.
+    qualityStatus: stockQualityStatusEnum('quality_status')
+      .notNull()
+      .default(StockQualityStatus.OK),
     reworkQty: numeric('rework_qty', {
       precision: 18,
       scale: 4,

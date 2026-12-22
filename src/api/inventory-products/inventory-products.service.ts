@@ -119,6 +119,12 @@ export class InventoryProductsService {
           unit: getTableColumns(units),
           image: getTableColumns(files),
           onHand: onHandSql().mapWith(Number).as('on_hand'),
+          okOnHand: sql<number>`coalesce(${stock.okOnHand}, 0)`
+            .mapWith(Number)
+            .as('ok_on_hand'),
+          ngOnHand: sql<number>`coalesce(${stock.ngOnHand}, 0)`
+            .mapWith(Number)
+            .as('ng_on_hand'),
           reserved: reservedSql().mapWith(Number).as('reserved'),
           bomDemand: bomDemandSql().mapWith(Number).as('bom_demand'),
           available: availableSql().mapWith(Number).as('available'),
@@ -189,6 +195,7 @@ export class InventoryProductsService {
           transactionDate: ledger.transactionDate,
           createdAt: ledger.createdAt,
           quantity: ledger.quantity,
+          qualityStatus: ledger.qualityStatus,
           balanceAfter: ledger.balanceAfter,
           inventoryReceipt: getTableColumns(inventoryReceipts),
           inventoryIssue: getTableColumns(inventoryIssues),

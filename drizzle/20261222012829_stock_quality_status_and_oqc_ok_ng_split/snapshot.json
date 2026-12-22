@@ -1,0 +1,826 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "850f0a48-64c0-4e12-9395-9ba851d9a8f1",
+  "prevIds": [
+    "45b8583c-0f48-4b99-8418-8ff63d9335e6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "stock_quality_status"
+      ],
+      "writes": [
+        "s|enum|public.stock_quality_status",
+        "n|enum|public.stock_quality_status",
+        "e|enum|public.stock_quality_status",
+        "n|type|public.stock_quality_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "sort_ok_qty"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.sort_ok_qty",
+        "n|col|public.quality_inspection_results.sort_ok_qty",
+        "s|col|public.quality_inspection_results.ok_qty",
+        "n|col|public.quality_inspection_results.ok_qty"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "sort_ng_qty"
+      ],
+      "writes": [
+        "s|col|public.quality_inspection_results.sort_ng_qty",
+        "n|col|public.quality_inspection_results.sort_ng_qty",
+        "s|col|public.quality_inspection_results.ng_qty",
+        "n|col|public.quality_inspection_results.ng_qty"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "sort_ok_qty"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.sort_ok_qty",
+        "n|col|public.quality_inspections.sort_ok_qty",
+        "s|col|public.quality_inspections.ok_qty",
+        "n|col|public.quality_inspections.ok_qty"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "sort_ng_qty"
+      ],
+      "writes": [
+        "s|col|public.quality_inspections.sort_ng_qty",
+        "n|col|public.quality_inspections.sort_ng_qty",
+        "s|col|public.quality_inspections.ng_qty",
+        "n|col|public.quality_inspections.ng_qty"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|uq|public.inventory_balances.inventory_balances_item_id_unique",
+        "n|uq|public.inventory_balances.inventory_balances_item_id_unique",
+        "e|uq|public.inventory_balances.inventory_balances_item_id_unique",
+        "n|con|public.inventory_balances.inventory_balances_item_id_unique",
+        "n|rel|public.inventory_balances_item_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "e|col|public.inventory_balances.item_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.inventory_balances.item_id"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_order_items"
+      ],
+      "writes": [
+        "s|ck|public.outbound_order_items.chk_outbound_order_items_quantity_positive",
+        "n|ck|public.outbound_order_items.chk_outbound_order_items_quantity_positive",
+        "e|ck|public.outbound_order_items.chk_outbound_order_items_quantity_positive",
+        "n|con|public.outbound_order_items.chk_outbound_order_items_quantity_positive"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "e|col|public.outbound_order_items.quantity"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_total",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_total",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_total",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_total"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.quantity"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_pair",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_pair",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_pair",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_pair"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_requires_sort",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_requires_sort",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_requires_sort",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_sort_qty_requires_sort"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "e|col|public.quality_inspection_results.disposition"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_sort_qty_pair",
+        "n|ck|public.quality_inspections.chk_quality_inspections_sort_qty_pair",
+        "e|ck|public.quality_inspections.chk_quality_inspections_sort_qty_pair",
+        "n|con|public.quality_inspections.chk_quality_inspections_sort_qty_pair"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_sort_qty_requires_sort",
+        "n|ck|public.quality_inspections.chk_quality_inspections_sort_qty_requires_sort",
+        "e|ck|public.quality_inspections.chk_quality_inspections_sort_qty_requires_sort",
+        "n|con|public.quality_inspections.chk_quality_inspections_sort_qty_requires_sort"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.disposition"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_sort_qty_total",
+        "n|ck|public.quality_inspections.chk_quality_inspections_sort_qty_total",
+        "e|ck|public.quality_inspections.chk_quality_inspections_sort_qty_total",
+        "n|con|public.quality_inspections.chk_quality_inspections_sort_qty_total"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "e|col|public.quality_inspections.quantity"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_adjustment_items",
+        "quality_status"
+      ],
+      "writes": [
+        "s|col|public.inventory_adjustment_items.quality_status",
+        "n|col|public.inventory_adjustment_items.quality_status",
+        "e|col|public.inventory_adjustment_items.quality_status"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|enum|public.stock_quality_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "quality_status"
+      ],
+      "writes": [
+        "s|col|public.inventory_balances.quality_status",
+        "n|col|public.inventory_balances.quality_status",
+        "e|col|public.inventory_balances.quality_status"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|enum|public.stock_quality_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_items",
+        "quality_status"
+      ],
+      "writes": [
+        "s|col|public.inventory_issue_items.quality_status",
+        "n|col|public.inventory_issue_items.quality_status",
+        "e|col|public.inventory_issue_items.quality_status"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "n|enum|public.stock_quality_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "quality_status"
+      ],
+      "writes": [
+        "s|col|public.inventory_receipt_items.quality_status",
+        "n|col|public.inventory_receipt_items.quality_status",
+        "e|col|public.inventory_receipt_items.quality_status"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|enum|public.stock_quality_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_transactions",
+        "quality_status"
+      ],
+      "writes": [
+        "s|col|public.inventory_transactions.quality_status",
+        "n|col|public.inventory_transactions.quality_status",
+        "e|col|public.inventory_transactions.quality_status"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "n|enum|public.stock_quality_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_order_items",
+        "ng_quantity"
+      ],
+      "writes": [
+        "s|col|public.outbound_order_items.ng_quantity",
+        "n|col|public.outbound_order_items.ng_quantity",
+        "e|col|public.outbound_order_items.ng_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_balances"
+      ],
+      "writes": [
+        "s|uq|public.inventory_balances.uq_inventory_balances_item_quality_status",
+        "n|uq|public.inventory_balances.uq_inventory_balances_item_quality_status",
+        "e|uq|public.inventory_balances.uq_inventory_balances_item_quality_status",
+        "n|con|public.inventory_balances.uq_inventory_balances_item_quality_status",
+        "n|rel|public.uq_inventory_balances_item_quality_status"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|col|public.inventory_balances.item_id",
+        "n|col|public.inventory_balances.quality_status"
+      ]
+    },
+    {
+      "statementType": "alter_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "inventory_adjustment_items"
+      ],
+      "writes": [
+        "s|uq|public.inventory_adjustment_items.uq_inventory_adjustment_items_adjustment_item"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.adjustment_id",
+        "n|col|public.inventory_adjustment_items.item_id",
+        "n|col|public.inventory_adjustment_items.quality_status",
+        "e|col|public.inventory_adjustment_items.adjustment_id",
+        "e|col|public.inventory_adjustment_items.item_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.inventory_adjustment_items.adjustment_id.item_id"
+      ],
+      "sqlHash": "80cd2f68b1c8416b"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "outbound_order_items"
+      ],
+      "writes": [
+        "s|ck|public.outbound_order_items.chk_outbound_order_items_quantity",
+        "n|ck|public.outbound_order_items.chk_outbound_order_items_quantity",
+        "e|ck|public.outbound_order_items.chk_outbound_order_items_quantity",
+        "n|con|public.outbound_order_items.chk_outbound_order_items_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.quantity",
+        "n|col|public.outbound_order_items.ng_quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_total",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_total",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_total",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_total"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.ok_qty",
+        "n|col|public.quality_inspection_results.ng_qty",
+        "n|col|public.quality_inspection_results.quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_pair",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_pair",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_pair",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_pair"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.ok_qty",
+        "n|col|public.quality_inspection_results.ng_qty"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspection_results"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_requires_split",
+        "n|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_requires_split",
+        "e|ck|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_requires_split",
+        "n|con|public.quality_inspection_results.chk_quality_inspection_results_ok_ng_qty_requires_split"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.ok_qty",
+        "n|col|public.quality_inspection_results.ng_qty",
+        "n|col|public.quality_inspection_results.disposition"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_pair",
+        "n|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_pair",
+        "e|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_pair",
+        "n|con|public.quality_inspections.chk_quality_inspections_ok_ng_qty_pair"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.ok_qty",
+        "n|col|public.quality_inspections.ng_qty"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_requires_split",
+        "n|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_requires_split",
+        "e|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_requires_split",
+        "n|con|public.quality_inspections.chk_quality_inspections_ok_ng_qty_requires_split"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.ok_qty",
+        "n|col|public.quality_inspections.ng_qty",
+        "n|col|public.quality_inspections.disposition"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quality_inspections"
+      ],
+      "writes": [
+        "s|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_total",
+        "n|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_total",
+        "e|ck|public.quality_inspections.chk_quality_inspections_ok_ng_qty_total",
+        "n|con|public.quality_inspections.chk_quality_inspections_ok_ng_qty_total"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.ok_qty",
+        "n|col|public.quality_inspections.ng_qty",
+        "n|col|public.quality_inspections.quantity"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"sort_ok_qty\"]",
+      "set": {
+        "name": "ok_qty"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"sort_ng_qty\"]",
+      "set": {
+        "name": "ng_qty"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"sort_ok_qty\"]",
+      "set": {
+        "name": "ok_qty"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"sort_ng_qty\"]",
+      "set": {
+        "name": "ng_qty"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stock_quality_status",
+        "values": [
+          "OK",
+          "NG"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_adjustment_items",
+        "name": "quality_status",
+        "type": "stock_quality_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'OK'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_balances",
+        "name": "quality_status",
+        "type": "stock_quality_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'OK'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_issue_items",
+        "name": "quality_status",
+        "type": "stock_quality_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'OK'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_receipt_items",
+        "name": "quality_status",
+        "type": "stock_quality_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'OK'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_transactions",
+        "name": "quality_status",
+        "type": "stock_quality_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'OK'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "ng_quantity",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inventory_balances",
+        "name": "uq_inventory_balances_item_quality_status",
+        "nameExplicit": true,
+        "columns": [
+          "item_id",
+          "quality_status"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbound_order_items",
+        "name": "chk_outbound_order_items_quantity",
+        "value": "quantity >= 0 AND ng_quantity >= 0 AND quantity + ng_quantity > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_ok_ng_qty_total",
+        "value": "ok_qty IS NULL OR ok_qty + ng_qty = quantity",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_ok_ng_qty_pair",
+        "value": "(ok_qty IS NULL AND ng_qty IS NULL) OR (ok_qty IS NOT NULL AND ng_qty IS NOT NULL AND ok_qty >= 0 AND ng_qty >= 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspection_results",
+        "name": "chk_quality_inspection_results_ok_ng_qty_requires_split",
+        "value": "(ok_qty IS NULL AND ng_qty IS NULL) OR disposition IN ('SORT', 'ACCEPT')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_ok_ng_qty_pair",
+        "value": "(ok_qty IS NULL AND ng_qty IS NULL) OR (ok_qty IS NOT NULL AND ng_qty IS NOT NULL AND ok_qty >= 0 AND ng_qty >= 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_ok_ng_qty_requires_split",
+        "value": "(ok_qty IS NULL AND ng_qty IS NULL) OR disposition IN ('SORT', 'ACCEPT')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quality_inspections",
+        "name": "chk_quality_inspections_ok_ng_qty_total",
+        "value": "ok_qty IS NULL OR ok_qty + ng_qty = quantity",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"inventory_balances\",\"inventory_balances_item_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"outbound_order_items\",\"chk_outbound_order_items_quantity_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_sort_qty_pair\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_sort_qty_requires_sort\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspections\",\"chk_quality_inspections_sort_qty_total\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_sort_qty_total\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_sort_qty_pair\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"quality_inspection_results\",\"chk_quality_inspection_results_sort_qty_requires_sort\"]"
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"inventory_adjustment_items\",\"uq_inventory_adjustment_items_adjustment_item\"]",
+      "set": {
+        "columns": [
+          "adjustment_id",
+          "item_id",
+          "quality_status"
+        ]
+      }
+    }
+  ]
+}

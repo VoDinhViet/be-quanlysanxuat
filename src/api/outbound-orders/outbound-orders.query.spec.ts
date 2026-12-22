@@ -22,11 +22,11 @@ describe('outbound-orders.query', () => {
       expect(db.select).not.toHaveBeenCalled();
     });
 
-    it('maps the held quantity of each item by item id', async () => {
+    it('maps the OK and NG held quantity of each item by item id', async () => {
       const db = {
         select: chainableMock([
-          { itemId: 'item-1', heldQuantity: 7 },
-          { itemId: 'item-2', heldQuantity: 2.5 },
+          { itemId: 'item-1', okQty: 7, ngQty: 1 },
+          { itemId: 'item-2', okQty: 2.5, ngQty: 0 },
         ]),
       };
 
@@ -37,8 +37,8 @@ describe('outbound-orders.query', () => {
 
       expect(held).toEqual(
         new Map([
-          ['item-1', 7],
-          ['item-2', 2.5],
+          ['item-1', { okQty: 7, ngQty: 1 }],
+          ['item-2', { okQty: 2.5, ngQty: 0 }],
         ]),
       );
       expect(held.get('item-3')).toBeUndefined();

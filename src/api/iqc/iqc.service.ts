@@ -324,8 +324,8 @@ export class IqcService {
 
   /** `POST /iqc` cho phép gửi thẳng `result` (OQC thì luôn tạo `DRAFT` rồi mới `confirm`) — có
    * `result` thì tạo cả case row lẫn attempt #1 cùng lúc, thiếu `result` thì chỉ tạo case row
-   * `NOT_INSPECTED` (chưa có lần kiểm nào). Route này không nhận bằng chứng, `sortOkQty`/
-   * `sortNgQty` hay ghi chú quyết định. */
+   * `NOT_INSPECTED` (chưa có lần kiểm nào). Route này không nhận bằng chứng, `okQty`/
+   * `ngQty` hay ghi chú quyết định. */
   async createIqc(body: CreateIqcReq, userId: string): Promise<void> {
     await this.ensureSupplierExists(body.supplierId);
     await this.ensureItemExists(body.itemId);
@@ -560,8 +560,8 @@ export class IqcService {
         note: qualityInspections.note,
         resultNote: qualityInspections.decisionNote,
         dispositionNote: qualityInspections.dispositionNote,
-        sortOkQty: qualityInspections.sortOkQty,
-        sortNgQty: qualityInspections.sortNgQty,
+        okQty: qualityInspections.okQty,
+        ngQty: qualityInspections.ngQty,
         confirmerBy: getTableColumns(confirmerUsers),
         confirmedAt: qualityInspections.startedAt,
         resolverBy: getTableColumns(resolverUsers),
@@ -730,8 +730,8 @@ export class IqcService {
     const disposition = body.disposition ?? null;
     const dispositionNote = isPass ? null : (body.dispositionNote ?? null);
     const isSort = disposition === IqcDisposition.SORT;
-    const sortOkQty = isSort ? (body.sortOkQty ?? null) : null;
-    const sortNgQty = isSort ? (body.sortNgQty ?? null) : null;
+    const okQty = isSort ? (body.okQty ?? null) : null;
+    const ngQty = isSort ? (body.ngQty ?? null) : null;
 
     // Phần quyết định QC của lần confirm này — ghi y hệt vào cả dòng attempt mới lẫn mirror trên
     // `quality_inspections`, viết một lần để hai bên không lệch nhau.
@@ -740,8 +740,8 @@ export class IqcService {
       decisionNote: body.resultNote ?? null,
       disposition,
       dispositionNote,
-      sortOkQty,
-      sortNgQty,
+      okQty,
+      ngQty,
     };
 
     const returnTarget =
@@ -927,7 +927,7 @@ export class IqcService {
    *  của dòng IQC (E160, so bằng số nguyên đã scale — cả 3 giá trị đều `numeric`, cộng float thô
    *  không an toàn bằng). `result`/`disposition` QC toàn quyền chọn, không validate chéo ở đây. */
   private validateDecision(body: ConfirmIqcReq, quantity: number): void {
-    const hasSplit = body.sortOkQty != null || body.sortNgQty != null;
+    const hasSplit = body.okQty != null || body.ngQty != null;
 
     if (body.disposition !== IqcDisposition.SORT) {
       if (hasSplit) {
@@ -936,24 +936,24 @@ export class IqcService {
       return;
     }
 
-    if (body.sortOkQty == null || body.sortNgQty == null) {
+    if (body.okQty == null || body.ngQty == null) {
       throw new AppException(ErrorCode.E162, HttpStatus.BAD_REQUEST);
     }
 
-    const sortedQuantity = body.sortOkQty + body.sortNgQty;
+    const sortedQuantity = body.okQty + body.ngQty;
     if (roundDecimal(sortedQuantity) !== roundDecimal(quantity)) {
       throw new AppException(ErrorCode.E160, HttpStatus.BAD_REQUEST);
     }
   }
 
   /** `RETURN` trả cả lô (`quantity`); `SORT` chỉ trả phần NG đã tách — `validateDecision` đã đảm
-   *  bảo `sortNgQty` có giá trị và cộng đúng `quantity` khi tới được đây. */
+   *  bảo `ngQty` có giá trị và cộng đúng `quantity` khi tới được đây. */
   private resolveReturnQuantity(
     inspection: { quantity: number },
     body: ConfirmIqcReq,
   ): number {
-    if (body.disposition === IqcDisposition.SORT && body.sortNgQty != null) {
-      return body.sortNgQty;
+    if (body.disposition === IqcDisposition.SORT && body.ngQty != null) {
+      return body.ngQty;
     }
     return inspection.quantity;
   }

@@ -51,12 +51,12 @@ export const qualityInspectionResults = pgTable(
       IqcDisposition | OqcDisposition
     >(),
     dispositionNote: varchar('disposition_note', { length: 500 }),
-    sortOkQty: numeric('sort_ok_qty', {
+    okQty: numeric('ok_qty', {
       precision: 18,
       scale: 4,
       mode: 'number',
     }),
-    sortNgQty: numeric('sort_ng_qty', {
+    ngQty: numeric('ng_qty', {
       precision: 18,
       scale: 4,
       mode: 'number',
@@ -115,16 +115,16 @@ export const qualityInspectionResults = pgTable(
       sql`disposition IS NULL OR decision = 'FAIL'`,
     ),
     check(
-      'chk_quality_inspection_results_sort_qty_total',
-      sql`sort_ok_qty IS NULL OR sort_ok_qty + sort_ng_qty = quantity`,
+      'chk_quality_inspection_results_ok_ng_qty_total',
+      sql`ok_qty IS NULL OR ok_qty + ng_qty = quantity`,
     ),
     check(
-      'chk_quality_inspection_results_sort_qty_pair',
-      sql`(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR (sort_ok_qty IS NOT NULL AND sort_ng_qty IS NOT NULL AND sort_ok_qty >= 0 AND sort_ng_qty >= 0)`,
+      'chk_quality_inspection_results_ok_ng_qty_pair',
+      sql`(ok_qty IS NULL AND ng_qty IS NULL) OR (ok_qty IS NOT NULL AND ng_qty IS NOT NULL AND ok_qty >= 0 AND ng_qty >= 0)`,
     ),
     check(
-      'chk_quality_inspection_results_sort_qty_requires_sort',
-      sql`(sort_ok_qty IS NULL AND sort_ng_qty IS NULL) OR disposition = 'SORT'`,
+      'chk_quality_inspection_results_ok_ng_qty_requires_split',
+      sql`(ok_qty IS NULL AND ng_qty IS NULL) OR disposition IN ('SORT', 'ACCEPT')`,
     ),
     check(
       'chk_quality_inspection_results_status_in_use',

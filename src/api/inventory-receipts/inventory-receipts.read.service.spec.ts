@@ -15,6 +15,7 @@ import {
   InventoryDocumentStatus,
   InventoryReceiptType,
   ReceiptStockKind,
+  StockQualityStatus,
   SuppliedByParty,
   UploadType,
 } from '../../database/schemas/index.js';
@@ -453,6 +454,7 @@ describe('InventoryReceiptsService reading', () => {
     const lineRow = (overrides: Record<string, unknown> = {}) => ({
       id: 'line-1',
       quantity: 10,
+      qualityStatus: StockQualityStatus.OK,
       unitPrice: null,
       quotationQuantity: null,
       note: null,
@@ -590,6 +592,7 @@ describe('InventoryReceiptsService reading', () => {
     const itemRow = (overrides: Record<string, unknown> = {}) => ({
       id: 'line-1',
       quantity: 6,
+      qualityStatus: StockQualityStatus.OK,
       unitPrice: null,
       note: 'ghi chú',
       item: fullItem({ id: 'item-fg', code: 'TP01', name: 'Thành phẩm 1' }),

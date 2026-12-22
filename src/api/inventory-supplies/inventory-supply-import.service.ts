@@ -14,10 +14,12 @@ import {
   items,
   ItemStatus,
   ItemType,
+  StockQualityStatus,
   units,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryAdjustmentsService } from '../inventory-adjustments/inventory-adjustments.service.js';
+import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
 import type { ImportInventorySupplyRowReq } from './schemas/import-inventory-supply-row.req.schema.js';
 import type { ImportInventorySupplyReq } from './schemas/import-inventory-supply.req.schema.js';
 import {
@@ -75,7 +77,13 @@ export class InventorySupplyImportService {
       })
       .from(items)
       .innerJoin(units, eq(units.id, items.unitId))
-      .leftJoin(inventoryBalances, eq(inventoryBalances.itemId, items.id))
+      .leftJoin(
+        inventoryBalances,
+        and(
+          eq(inventoryBalances.itemId, items.id),
+          eq(inventoryBalances.qualityStatus, StockQualityStatus.OK),
+        ),
+      )
       .where(
         and(
           isNull(items.deletedAt),
@@ -131,19 +139,16 @@ export class InventorySupplyImportService {
       await tx
         .insert(inventoryBalances)
         .values(itemIds.map((itemId) => ({ itemId, quantity: 0 })))
-        .onConflictDoNothing({ target: inventoryBalances.itemId });
+        .onConflictDoNothing({
+          target: [inventoryBalances.itemId, inventoryBalances.qualityStatus],
+        });
 
-      const lockedBalances = await tx
-        .select({
-          itemId: inventoryBalances.itemId,
-          quantity: inventoryBalances.quantity,
-        })
-        .from(inventoryBalances)
-        .where(inArray(inventoryBalances.itemId, itemIds))
-        .orderBy(asc(inventoryBalances.itemId))
-        .for('update');
+      // Vật tư chỉ có ngăn OK, nên chỉ cần đọc các dòng OK trong số dòng đã khoá.
+      const lockedBalances = await getInventoryBalancesForUpdate(tx, itemIds);
       const onHandByItemId = new Map(
-        lockedBalances.map((balance) => [balance.itemId, balance.quantity]),
+        lockedBalances
+          .filter((balance) => balance.qualityStatus === StockQualityStatus.OK)
+          .map((balance) => [balance.itemId, balance.quantity]),
       );
 
       const stockChanges = stockTargets.map((target) => ({

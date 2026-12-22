@@ -20,8 +20,10 @@ import {
   InventoryDocumentStatus,
   InventoryReferenceType,
   InventoryTransactionType,
+  ItemType,
   inventoryAdjustmentItems,
   inventoryAdjustments,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
@@ -47,7 +49,11 @@ const adjustmentTypeTransactionType: Record<
   [InventoryAdjustmentType.DECREASE]: InventoryTransactionType.ADJUSTMENT_OUT,
 };
 
-type AdjustmentLine = { itemId: string; quantity: number };
+type AdjustmentLine = {
+  itemId: string;
+  quantity: number;
+  qualityStatus?: StockQualityStatus;
+};
 
 export type PostedAdjustmentInput = {
   adjustmentType: InventoryAdjustmentType;
@@ -67,6 +73,7 @@ function toPostingLines(
 
   return lines.map((line) => ({
     itemId: line.itemId,
+    qualityStatus: line.qualityStatus,
     signedQuantity: sign * line.quantity,
     type,
   }));
@@ -386,25 +393,41 @@ export class InventoryAdjustmentsService {
     );
   }
 
-  /** Không trùng `itemId` trong cùng payload (`E261`), mọi item tồn tại (`E100`). Trả về
+  /** Không trùng `itemId` + ngăn tồn trong cùng payload (`E261`), mọi item tồn tại (`E100`), ngăn NG
+   * chỉ cho thành phẩm (`E383`). Trả về
    * `itemId → unitId gốc` để mặc định `unitId` hiển thị khi payload không gửi, cùng khuôn
    * `InventoryIssuesService.ensureItemsValid`. */
   private async ensureItemsValid(
     itemsToValidate: InventoryAdjustmentItemReq[],
   ): Promise<Map<string, string>> {
-    const itemIds = itemsToValidate.map((item) => item.itemId);
-
-    if (new Set(itemIds).size !== itemIds.length) {
+    const lineKeys = itemsToValidate.map(
+      (item) => `${item.itemId}:${item.qualityStatus}`,
+    );
+    if (new Set(lineKeys).size !== lineKeys.length) {
       throw new AppException(ErrorCode.E261, HttpStatus.CONFLICT);
     }
 
+    const itemIds = [...new Set(itemsToValidate.map((item) => item.itemId))];
+
     const found = await this.db.query.items.findMany({
-      columns: { id: true, unitId: true },
+      columns: { id: true, unitId: true, type: true },
       where: { id: { in: itemIds }, deletedAt: { isNull: true } },
     });
 
     if (found.length !== itemIds.length) {
       throw new AppException(ErrorCode.E100, HttpStatus.NOT_FOUND);
+    }
+
+    const supplyIds = new Set(
+      found.filter((item) => item.type !== ItemType.FG).map((item) => item.id),
+    );
+    const hasNgSupply = itemsToValidate.some(
+      (item) =>
+        item.qualityStatus === StockQualityStatus.NG &&
+        supplyIds.has(item.itemId),
+    );
+    if (hasNgSupply) {
+      throw new AppException(ErrorCode.E383, HttpStatus.BAD_REQUEST);
     }
 
     return new Map(found.map((item) => [item.id, item.unitId]));

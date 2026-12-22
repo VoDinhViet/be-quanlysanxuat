@@ -20,7 +20,7 @@ import { IqcService } from '../iqc/iqc.service.js';
 import {
   getJobFinalOperation,
   getJobQcCoverage,
-  getPassedOqcQuantityByJobId,
+  getReceivableOqcQuantitiesByJobId,
 } from '../oqc/oqc.query.js';
 import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
@@ -53,7 +53,7 @@ vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
 vi.mock('../oqc/oqc.query.js', () => ({
   getJobQcCoverage: vi.fn(),
   getJobFinalOperation: vi.fn(),
-  getPassedOqcQuantityByJobId: vi.fn(),
+  getReceivableOqcQuantitiesByJobId: vi.fn(),
 }));
 vi.mock('../ncrs/ncrs.query.js', () => ({
   getReceiptShortageQtyByJobId: vi.fn(),
@@ -116,7 +116,7 @@ describe('InventoryReceiptsService confirm', () => {
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
   const qcCoverage = vi.mocked(getJobQcCoverage);
   const finalOperation = vi.mocked(getJobFinalOperation);
-  const passedOqcQuantity = vi.mocked(getPassedOqcQuantityByJobId);
+  const passedOqcQuantity = vi.mocked(getReceivableOqcQuantitiesByJobId);
   const shortageQuantity = vi.mocked(getReceiptShortageQtyByJobId);
 
   // Các `tx.select` theo thứ tự service gọi: khoá phiếu, rồi các truy vấn con của từng bước.
@@ -170,8 +170,8 @@ describe('InventoryReceiptsService confirm', () => {
       hasFinalAssembly: false,
     });
     finalOperation.mockResolvedValue(undefined as never);
-    passedOqcQuantity.mockResolvedValue(0);
-    shortageQuantity.mockResolvedValue(0);
+    passedOqcQuantity.mockResolvedValue({ okQty: 0, ngQty: 0 });
+    shortageQuantity.mockResolvedValue({ okQty: 0, ngQty: 0 });
     arrange(receiptRow());
 
     const moduleRef = await Test.createTestingModule({
@@ -545,7 +545,7 @@ describe('InventoryReceiptsService confirm', () => {
         quantity: 100,
       });
       finalOperation.mockResolvedValue({ operationId: 'op-id' } as never);
-      passedOqcQuantity.mockResolvedValue(60);
+      passedOqcQuantity.mockResolvedValue({ okQty: 60, ngQty: 0 });
     });
 
     it('rejects a PRODUCTION receipt without a job with 400 E179', async () => {
@@ -638,7 +638,7 @@ describe('InventoryReceiptsService confirm', () => {
     });
 
     it('counts the quantity already counted short by the warehouse against the passed OQC quantity', async () => {
-      shortageQuantity.mockResolvedValue(10);
+      shortageQuantity.mockResolvedValue({ okQty: 10, ngQty: 0 });
       arrangeProduction({ receiptQuantity: 31, receivedSoFar: 20 });
 
       expect(
@@ -674,7 +674,7 @@ describe('InventoryReceiptsService confirm', () => {
     });
 
     it('rejects receiving more than the planned job quantity with 400 E197', async () => {
-      passedOqcQuantity.mockResolvedValue(500);
+      passedOqcQuantity.mockResolvedValue({ okQty: 500, ngQty: 0 });
       arrangeProduction({ receiptQuantity: 31, receivedSoFar: 70 });
 
       expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
@@ -685,7 +685,7 @@ describe('InventoryReceiptsService confirm', () => {
     });
 
     it('accepts receiving exactly the planned job quantity', async () => {
-      passedOqcQuantity.mockResolvedValue(500);
+      passedOqcQuantity.mockResolvedValue({ okQty: 500, ngQty: 0 });
       arrangeProduction({ receiptQuantity: 30, receivedSoFar: 70 });
 
       await confirm(ReceiptStockKind.FINISHED_GOODS);

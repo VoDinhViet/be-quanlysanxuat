@@ -795,7 +795,8 @@
                 <th style="width: 100px">Mã đơn hàng</th>
                 <th>Tên hàng hóa</th>
                 <th style="width: 45px">ĐVT</th>
-                <th style="width: 70px">Số lượng</th>
+                <th style="width: 70px">SL OK</th>
+                <th style="width: 70px">SL NG</th>
                 <th style="width: 150px">Ghi chú</th>
               </tr>
             </thead>
@@ -819,6 +820,11 @@
                 <td>
                   <div class="cell-edit text-right font-bold font-mono">
                     {{this.quantity}}
+                  </div>
+                </td>
+                <td>
+                  <div class="cell-edit text-right font-bold font-mono">
+                    {{this.ng_quantity}}
                   </div>
                 </td>
                 <td><div class="cell-edit text-left">{{this.note}}</div></td>

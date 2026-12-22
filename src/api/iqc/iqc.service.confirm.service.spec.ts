@@ -220,7 +220,7 @@ describe('IqcService confirmIqc', () => {
           await errorOf(
             service.confirmIqc(
               iqcId,
-              { result: IqcResult.FAIL, disposition, sortOkQty: 5 },
+              { result: IqcResult.FAIL, disposition, okQty: 5 },
               userId,
             ),
           ),
@@ -233,8 +233,8 @@ describe('IqcService confirmIqc', () => {
     );
 
     it.each([
-      ['only the OK quantity', { sortOkQty: 10 }],
-      ['only the NG quantity', { sortNgQty: 10 }],
+      ['only the OK quantity', { okQty: 10 }],
+      ['only the NG quantity', { ngQty: 10 }],
       ['neither quantity', {}],
     ])('rejects SORT with %s with 400 E162', async (_label, split) => {
       arrange();
@@ -265,8 +265,8 @@ describe('IqcService confirmIqc', () => {
             {
               result: IqcResult.FAIL,
               disposition: IqcDisposition.SORT,
-              sortOkQty: 6,
-              sortNgQty: 3,
+              okQty: 6,
+              ngQty: 3,
             },
             userId,
           ),
@@ -283,8 +283,8 @@ describe('IqcService confirmIqc', () => {
         {
           result: IqcResult.FAIL,
           disposition: IqcDisposition.SORT,
-          sortOkQty: 0.1,
-          sortNgQty: 0.2,
+          okQty: 0.1,
+          ngQty: 0.2,
         },
         userId,
       );
@@ -300,7 +300,7 @@ describe('IqcService confirmIqc', () => {
           iqcId,
           {
             result: IqcResult.FAIL,
-            sortOkQty: 5,
+            okQty: 5,
             qcEvidenceFileIds: ['file-1'],
           },
           userId,
@@ -315,8 +315,8 @@ describe('IqcService confirmIqc', () => {
         'SORT',
         {
           disposition: IqcDisposition.SORT,
-          sortOkQty: 0,
-          sortNgQty: 10,
+          okQty: 0,
+          ngQty: 10,
         },
       ],
       ['RETURN', { disposition: IqcDisposition.RETURN }],
@@ -452,8 +452,8 @@ describe('IqcService confirmIqc', () => {
         decisionNote: 'Đạt',
         disposition: null,
         dispositionNote: null,
-        sortOkQty: null,
-        sortNgQty: null,
+        okQty: null,
+        ngQty: null,
         qualityInspectionId: iqcId,
         inspectionType: QualityInspectionType.IQC,
         quantity: 10,
@@ -528,8 +528,8 @@ describe('IqcService confirmIqc', () => {
         {
           result: IqcResult.FAIL,
           disposition: IqcDisposition.SORT,
-          sortOkQty: 4,
-          sortNgQty: 6,
+          okQty: 4,
+          ngQty: 6,
         },
         QualityInspectionStatus.IN_PROGRESS,
       ],
@@ -575,8 +575,8 @@ describe('IqcService confirmIqc', () => {
           result: IqcResult.FAIL,
           disposition: IqcDisposition.SORT,
           dispositionNote: 'Phân loại lại',
-          sortOkQty: 4,
-          sortNgQty: 6,
+          okQty: 4,
+          ngQty: 6,
         },
         userId,
       );
@@ -585,8 +585,8 @@ describe('IqcService confirmIqc', () => {
         expect.objectContaining({
           disposition: IqcDisposition.SORT,
           dispositionNote: 'Phân loại lại',
-          sortOkQty: 4,
-          sortNgQty: 6,
+          okQty: 4,
+          ngQty: 6,
         }),
       );
     });
@@ -601,7 +601,7 @@ describe('IqcService confirmIqc', () => {
       );
 
       expect(setValues).toHaveBeenCalledWith(
-        expect.objectContaining({ sortOkQty: null, sortNgQty: null }),
+        expect.objectContaining({ okQty: null, ngQty: null }),
       );
     });
 

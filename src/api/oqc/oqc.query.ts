@@ -4,6 +4,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
+import type { QualityQuantities } from '../../common/utils/quality-quantities.js';
 import { vnZone } from '../../common/utils/time.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -167,17 +168,22 @@ export async function getOqcRequestableQuantity(
   return Math.max(0, (finalOperation.completedQuantity ?? 0) - inspected);
 }
 
-/** Σ SL đạt của các lô OQC của Job đã `COMPLETED` và không `SCRAP` — lô đạt / chấp nhận tính cả
- * `quantity`, lô sàng lọc (`SORT`) chỉ tính phần `sort_ok_qty` (phần NG chuyển sang NCR). Là SL
- * thành phẩm đủ điều kiện nhập kho / giao hàng. */
-export async function getPassedOqcQuantityByJobId(
+/** SL OQC được phép nhập kho của Job, tách theo ngăn tồn — chỉ tính lô `COMPLETED` không `SCRAP`:
+ * - `okQty`: lô đạt tính cả `quantity`; lô tách OK/NG (`SORT`, `ACCEPT`) chỉ tính `ok_qty`;
+ * - `ngQty`: `ng_qty` của lô `ACCEPT` (nhập ngăn NG). Phần NG của `SORT` sang NCR nên không
+ *   nằm ở đây. Lô `ACCEPT` cũ chưa tách (`ok_qty` NULL) tính cả lô là OK như đã ghi sổ. */
+export async function getReceivableOqcQuantitiesByJobId(
   db: Database | DbTransaction,
   productionJobId: string,
-): Promise<number> {
+): Promise<QualityQuantities> {
   const [row] = await db
     .select({
-      total:
-        sql<number>`coalesce(sum(coalesce(${qualityInspections.sortOkQty}, ${qualityInspections.quantity})), 0)`.mapWith(
+      okQty:
+        sql<number>`coalesce(sum(coalesce(${qualityInspections.okQty}, ${qualityInspections.quantity})), 0)`.mapWith(
+          Number,
+        ),
+      ngQty:
+        sql<number>`coalesce(sum(${qualityInspections.ngQty}) filter (where ${qualityInspections.disposition} = ${OqcDisposition.ACCEPT}), 0)`.mapWith(
           Number,
         ),
     })
@@ -191,7 +197,10 @@ export async function getPassedOqcQuantityByJobId(
       ),
     );
 
-  return row?.total ?? 0;
+  return {
+    okQty: row?.okQty ?? 0,
+    ngQty: row?.ngQty ?? 0,
+  };
 }
 
 /** Thống kê dòng QC của một Job cho gate nhập kho TP (`E196`/`E209`), gate giao hàng (`E205`) và
@@ -326,13 +335,18 @@ export async function closeJobIfQcCovered(
 
   // Job có OQC thành phẩm: phiếu nhập đã sinh theo từng lô lúc confirm OQC, chỉ bù phần còn thiếu.
   // Job không có công đoạn OQC (node FG không khai routing): phiếu theo SL của Job.
+  let receivableQuantities: QualityQuantities | undefined;
+  if (finalOperation?.operationId) {
+    receivableQuantities = await getReceivableOqcQuantitiesByJobId(
+      tx,
+      productionJobId,
+    );
+  }
   await createProductionReceiptForJob(
     tx,
     productionJobId,
     userId,
-    finalOperation?.operationId
-      ? await getPassedOqcQuantityByJobId(tx, productionJobId)
-      : undefined,
+    receivableQuantities,
   );
 }
 

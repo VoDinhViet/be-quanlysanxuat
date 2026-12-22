@@ -299,11 +299,11 @@ export enum ErrorCode {
   // Lưu lại kết quả/quyết định QC (`POST /iqc/:iqcId/confirm`) khi dòng đã `WAITING_RETURN` —
   // đường trả NCC đã chốt (đã sinh `supplier_returns`), không cho đổi kết quả nữa.
   E159 = 'iqc_inspection.error.locked_for_return',
-  // Chọn `disposition = SORT` nhưng `sortOkQty + sortNgQty` không khớp `quantity` của dòng IQC.
+  // Chọn `disposition = SORT` nhưng `okQty + ngQty` không khớp `quantity` của dòng IQC.
   E160 = 'iqc_inspection.error.sort_quantity_mismatch',
-  // Gửi `sortOkQty`/`sortNgQty` khi `disposition` không phải `SORT`.
+  // Gửi `okQty`/`ngQty` khi `disposition` không phải `SORT`.
   E161 = 'iqc_inspection.error.sort_quantity_not_allowed',
-  // `disposition = SORT` nhưng thiếu `sortOkQty`/`sortNgQty`.
+  // `disposition = SORT` nhưng thiếu `okQty`/`ngQty`.
   E162 = 'iqc_inspection.error.sort_quantity_required',
   // E163 (iqc_inspection.error.missing_warehouse_for_return) stays reserved — `supplier_returns`
   // không còn cột kho để suy, `disposition = SORT`/`RETURN` giờ luôn sinh được phiếu trả.
@@ -722,10 +722,10 @@ export enum ErrorCode {
   E345 = 'ncr.error.rework_operation_invalid',
   // Báo cáo công đoạn có cả `completedQuantityDelta` và `rejectedQuantityDelta` bằng 0.
   E346 = 'production_job_operation.error.quantity_required',
-  // OQC sàng lọc: `sortOkQty + sortNgQty` khác SL kiểm.
-  E347 = 'oqc_inspection.error.sort_quantity_mismatch',
-  // OQC sàng lọc (`SORT`) thiếu `sortOkQty` hoặc `sortNgQty`.
-  E348 = 'oqc_inspection.error.sort_quantity_required',
+  // OQC tách OK/NG (`SORT`, `ACCEPT`): `okQty + ngQty` khác SL kiểm.
+  E347 = 'oqc_inspection.error.ok_ng_split_mismatch',
+  // OQC tách OK/NG (`SORT`, `ACCEPT`) thiếu `okQty` hoặc `ngQty`.
+  E348 = 'oqc_inspection.error.ok_ng_split_required',
   // `PATCH /ncrs/:id` đổi `ngQty` của NCR không phải `MANUAL` (tự sinh từ OQC/nhập kho) — chỉ NCR
   // tạo tay mới sửa được SL hàng lỗi.
   E349 = 'ncr.error.auto_generated_not_editable',
@@ -735,8 +735,8 @@ export enum ErrorCode {
   E351 = 'upload.error.file_empty',
   // Upload: không nhận diện được loại file từ nội dung (magic bytes), vd. file chữ đổi đuôi `.png`.
   E352 = 'upload.error.file_content_mismatch',
-  // OQC kết quả FAIL có tách SL sàng lọc nhưng `disposition` không phải `SORT`.
-  E353 = 'oqc_inspection.error.sort_quantity_not_allowed',
+  // OQC kết quả FAIL có `okQty`/`ngQty` nhưng `disposition` không phải `SORT` hay `ACCEPT`.
+  E353 = 'oqc_inspection.error.ok_ng_split_not_allowed',
   // `POST /iqc/:iqcId/confirm` trên phiếu đã `COMPLETED` — kết quả khoá cứng khi phiếu đã hoàn tất
   // (`PATCH` sửa ngày kiểm vẫn được).
   E354 = 'iqc_inspection.error.already_completed',
@@ -801,6 +801,8 @@ export enum ErrorCode {
   // NCR công đoạn không làm mới được: Job gốc không biết bước BOM của công đoạn NG (Job cũ), BOM cụm
   // không còn bước đó, hoặc bước cuối của cụm là gia công ngoài.
   E382 = 'ncr.error.remake_step_not_found',
+  // Điều chỉnh tồn ngăn NG chỉ dành cho thành phẩm; vật tư chỉ có ngăn OK.
+  E383 = 'inventory_adjustment_item.error.ng_requires_finished_good',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

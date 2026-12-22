@@ -13,6 +13,7 @@ import {
   outboundOrderItems,
   outboundOrders,
   OutboundOrderStatus,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
@@ -46,6 +47,7 @@ const lineOf = (quantity: number, overrides: Record<string, unknown> = {}) => ({
   orderItemId: 'order-item-id',
   itemId,
   quantity,
+  ngQuantity: 0,
   ...overrides,
 });
 
@@ -113,8 +115,12 @@ describe('OutboundOrdersService', () => {
     fulfillmentDate = new Date('2099-12-10'),
   ) => [{ id: outboundOrderId, status, fulfillmentDate, partnerId }];
   const setStock = (onHand: number, heldByOtherOrders = 0) => {
-    lockBalances.mockResolvedValue([{ itemId, quantity: onHand }]);
-    heldByOthers.mockResolvedValue(new Map([[itemId, heldByOtherOrders]]));
+    lockBalances.mockResolvedValue([
+      { itemId, qualityStatus: StockQualityStatus.OK, quantity: onHand },
+    ]);
+    heldByOthers.mockResolvedValue(
+      new Map([[itemId, { okQty: heldByOtherOrders, ngQty: 0 }]]),
+    );
   };
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -208,8 +214,8 @@ describe('OutboundOrdersService', () => {
         id: partnerId,
       });
       queueSelects([
-        { itemId, quantity: 3 },
-        { itemId, quantity: 2 },
+        { itemId, quantity: 3, ngQuantity: 0 },
+        { itemId, quantity: 2, ngQuantity: 0 },
       ]);
     });
 
@@ -343,12 +349,16 @@ describe('OutboundOrdersService', () => {
     it('checks every item, so one short item fails the whole document', async () => {
       queuedSelects = [];
       queueSelects([
-        { itemId, quantity: 1 },
-        { itemId: 'other-item-id', quantity: 5 },
+        { itemId, quantity: 1, ngQuantity: 0 },
+        { itemId: 'other-item-id', quantity: 5, ngQuantity: 0 },
       ]);
       lockBalances.mockResolvedValue([
-        { itemId, quantity: 10 },
-        { itemId: 'other-item-id', quantity: 4 },
+        { itemId, qualityStatus: StockQualityStatus.OK, quantity: 10 },
+        {
+          itemId: 'other-item-id',
+          qualityStatus: StockQualityStatus.OK,
+          quantity: 4,
+        },
       ]);
       heldByOthers.mockResolvedValue(new Map());
 
@@ -385,7 +395,7 @@ describe('OutboundOrdersService', () => {
     it('accepts the stored past fulfillment date resent unchanged by the edit form', async () => {
       const pastDate = new Date('2020-01-01');
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT, pastDate), [
-        { itemId, quantity: 4 },
+        { itemId, quantity: 4, ngQuantity: 0 },
       ]);
       setStock(100);
 
@@ -437,8 +447,8 @@ describe('OutboundOrdersService', () => {
 
     it('updates the header without the lines, then replaces every line', async () => {
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), [
-        { itemId, quantity: 4 },
-        { itemId, quantity: 1 },
+        { itemId, quantity: 4, ngQuantity: 0 },
+        { itemId, quantity: 1, ngQuantity: 0 },
       ]);
 
       await service.updateOutboundOrder(outboundOrderId, body);
@@ -457,7 +467,7 @@ describe('OutboundOrdersService', () => {
 
     it('replaces the lines without touching the header when the body only has items', async () => {
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), [
-        { itemId, quantity: 4 },
+        { itemId, quantity: 4, ngQuantity: 0 },
       ]);
 
       await service.updateOutboundOrder(outboundOrderId, {
@@ -473,7 +483,7 @@ describe('OutboundOrdersService', () => {
 
     it('deletes the old lines before inserting the new ones and checks the stock last', async () => {
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), [
-        { itemId, quantity: 5 },
+        { itemId, quantity: 5, ngQuantity: 0 },
       ]);
 
       await service.updateOutboundOrder(outboundOrderId, body);
@@ -487,7 +497,7 @@ describe('OutboundOrdersService', () => {
 
     it('rejects with 409 E194 when the new lines exceed what the others leave', async () => {
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), [
-        { itemId, quantity: 5 },
+        { itemId, quantity: 5, ngQuantity: 0 },
       ]);
       setStock(10, 6);
 

@@ -1,5 +1,9 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
+import {
+  qualityQuantitiesToLines,
+  type QualityQuantities,
+} from '../../common/utils/quality-quantities.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
 import {
   DocumentType,
@@ -16,6 +20,7 @@ import {
   productionJobs,
   QualityInspectionOriginType,
   ReceiptStockKind,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
 import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
@@ -37,14 +42,19 @@ export const CONFIRMED_RECEIPT_STATUSES = [
   InventoryDocumentStatus.POSTED,
 ];
 
-async function getProductionReceiptQuantityForJob(
+/** SL các phiếu `PRODUCTION` đã `confirm` của Job, tách theo ngăn tồn của dòng. */
+async function getProductionReceiptQuantitiesForJob(
   tx: DbTransaction,
   productionJobId: string,
-): Promise<number> {
-  const [row] = await tx
+): Promise<QualityQuantities> {
+  const [received] = await tx
     .select({
-      total:
-        sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}), 0)`.mapWith(
+      okQty:
+        sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}) filter (where ${inventoryReceiptItems.qualityStatus} = ${StockQualityStatus.OK}), 0)`.mapWith(
+          Number,
+        ),
+      ngQty:
+        sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}) filter (where ${inventoryReceiptItems.qualityStatus} = ${StockQualityStatus.NG}), 0)`.mapWith(
           Number,
         ),
     })
@@ -61,27 +71,26 @@ async function getProductionReceiptQuantityForJob(
       ),
     );
 
-  return row?.total ?? 0;
+  return received;
 }
 
-/** Tự sinh phiếu nhập kho TP thẳng ở `PENDING_RECEIPT` + 1 dòng cho phần SL còn thiếu của Job.
+/** Tự sinh phiếu nhập kho TP thẳng ở `PENDING_RECEIPT` cho phần SL còn thiếu của Job: một dòng cho
+ * ngăn OK và, nếu có hàng NG chấp nhận đặc biệt, một dòng cho ngăn NG.
  *
- *  Rules:
- *  - SL = `targetQuantity` (mặc định `production_jobs.quantity`) trừ SL các phiếu `PRODUCTION` đã
- *    confirm của Job và SL kho đã đếm thiếu (NCR `RECEIPT`), nên gọi lại nhiều lần không sinh
- *    trùng. OQC theo lô một phần truyền `targetQuantity` = Σ SL OQC đạt (`OqcService.confirmOqc`).
- *  - Không qua `DRAFT` + `confirmInventoryReceipt`: OQC đã là gate chất lượng
- *    (`ensureProductionReceiptOqcCleared` luôn pass) và phiếu `PRODUCTION` không bao giờ
- *    `requiresIqc`. `confirmedBy`/`confirmedAt` gán luôn `userId` người confirm OQC.
- *  - Plain function nhận `tx`, không qua DI vì `OqcModule`/`IqcModule` không import
- *    `InventoryReceiptsModule` (cùng lý do `completeIqcAfterSupplierReturn` trong `iqc.write.ts`).
+ * Rules:
+ * - SL còn thiếu mỗi ngăn = mục tiêu (`targetQuantities`, mặc định `production_jobs.quantity` hàng
+ *   OK) trừ SL phiếu `PRODUCTION` đã confirm và SL kho đếm thiếu (NCR `RECEIPT`) cùng ngăn, nên gọi
+ *   lại nhiều lần không sinh trùng.
+ * - Không qua `DRAFT` + `confirmInventoryReceipt`: OQC đã là gate chất lượng, `confirmedBy` gán luôn
+ *   `userId` người confirm OQC.
+ * - Plain function nhận `tx` vì `OqcModule`/`IqcModule` không import `InventoryReceiptsModule`.
  *
- *  See `docs/CODEMAPS/inventory.md`. */
+ * See `docs/CODEMAPS/inventory.md`. */
 export async function createProductionReceiptForJob(
   tx: DbTransaction,
   productionJobId: string,
   userId: string,
-  targetQuantity?: number,
+  targetQuantities?: QualityQuantities,
 ): Promise<void> {
   const [job] = await tx
     .select({
@@ -98,15 +107,20 @@ export async function createProductionReceiptForJob(
     return;
   }
 
-  // SL kho đếm thiếu đã thành NCR không nằm trong phiếu nhập nhưng đã được xử lý.
-  const existingQuantity =
-    (await getProductionReceiptQuantityForJob(tx, productionJobId)) +
-    (await getReceiptShortageQtyByJobId(tx, productionJobId));
+  const [received, shortage] = await Promise.all([
+    getProductionReceiptQuantitiesForJob(tx, productionJobId),
+    getReceiptShortageQtyByJobId(tx, productionJobId),
+  ]);
+  const target = targetQuantities ?? {
+    okQty: job.quantity,
+    ngQty: 0,
+  };
   // Làm tròn theo scale của cột SL để tổng cộng dồn không sinh phiếu 0.000000001.
-  const missingQuantity = roundDecimal(
-    (targetQuantity ?? job.quantity) - existingQuantity,
-  );
-  if (missingQuantity <= 0) {
+  const receiptLines = qualityQuantitiesToLines({
+    okQty: roundDecimal(target.okQty - received.okQty - shortage.okQty),
+    ngQty: roundDecimal(target.ngQty - received.ngQty - shortage.ngQty),
+  });
+  if (!receiptLines.length) {
     return;
   }
 
@@ -130,12 +144,14 @@ export async function createProductionReceiptForJob(
     })
     .returning({ id: inventoryReceipts.id });
 
-  await tx.insert(inventoryReceiptItems).values({
-    receiptId: inventoryReceipt.id,
-    itemId: job.itemId,
-    quantity: missingQuantity,
-    unitId: job.unitId,
-  });
+  await tx.insert(inventoryReceiptItems).values(
+    receiptLines.map((line) => ({
+      ...line,
+      receiptId: inventoryReceipt.id,
+      itemId: job.itemId,
+      unitId: job.unitId,
+    })),
+  );
 }
 
 /** Đưa phiếu `PENDING_IQC`/`IQC_COMPLETED` về đúng trạng thái theo IQC hiện có; bỏ qua khi IQC vừa

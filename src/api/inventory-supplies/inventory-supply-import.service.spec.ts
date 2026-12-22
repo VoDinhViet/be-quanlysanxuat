@@ -12,6 +12,7 @@ import {
   inventoryBalances,
   ItemStatus,
   ItemType,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
@@ -49,8 +50,16 @@ describe('InventorySupplyImportService', () => {
   // `db.select` của bước tra mã, rồi `tx.select` của lượt khoá tồn.
   const givenCandidates = (...candidates: unknown[]) =>
     mockDb.select.mockReturnValueOnce(chainable(candidates));
-  const givenLockedBalances = (...balances: unknown[]) =>
-    tx.select.mockReturnValueOnce(chainable(balances));
+  // `getInventoryBalancesForUpdate` returns every compartment of the item; supplies only have OK.
+  const givenLockedBalances = (...balances: object[]) =>
+    tx.select.mockReturnValueOnce(
+      chainable(
+        balances.map((balance) => ({
+          ...balance,
+          qualityStatus: StockQualityStatus.OK,
+        })),
+      ),
+    );
   const errorOf = async (promise: Promise<unknown>) => {
     try {
       await promise;
@@ -340,7 +349,7 @@ describe('InventorySupplyImportService', () => {
         { itemId: 'id-VT-B', quantity: 0 },
       ]);
       expect(onConflictDoNothing).toHaveBeenCalledWith({
-        target: inventoryBalances.itemId,
+        target: [inventoryBalances.itemId, inventoryBalances.qualityStatus],
       });
       expect(insertValues.mock.invocationCallOrder[0]).toBeLessThan(
         tx.select.mock.invocationCallOrder[0],

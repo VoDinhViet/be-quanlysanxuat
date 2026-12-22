@@ -26,6 +26,7 @@ export const outboundOrderItemBaseResSchema = z.object({
   revision: z.string().optional(),
   unit: unitRefResSchema,
   quantity: z.coerce.number(),
+  ngQuantity: z.coerce.number(),
   note: z.string().nullable(),
   orderedQuantity: z.coerce.number(),
   issuedQuantity: z.coerce.number(),

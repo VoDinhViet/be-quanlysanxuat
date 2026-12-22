@@ -5,17 +5,21 @@ import {
   inventoryBalances,
   productionJobIssues,
   productionJobs,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 
-/** Khoá (`FOR UPDATE`) các dòng `inventory_balances` của `itemIds`, sort tăng dần theo `itemId` —
- * thứ tự khoá cố định để hai chứng từ chồng vật tư (phiếu lãnh, DO) không deadlock. Vật tư chưa có
- * dòng `inventory_balances` thì `FOR UPDATE` không khoá được gì — vô hại: `Tồn = 0` nên bước
- * validate ngay sau đó chặn với mọi SL dương, không có gì để đọc lệch. Dùng chung cho
- * `inventory-requisitions` và `outbound-orders`. */
+/** Khoá (`FOR UPDATE`) mọi dòng `inventory_balances` (cả hai ngăn OK/NG) của `itemIds`, sort tăng
+ * dần theo (`itemId`, `qualityStatus`) — thứ tự khoá cố định để hai chứng từ chồng vật tư (phiếu
+ * lãnh, DO) không deadlock. Mã chưa có dòng tồn thì `FOR UPDATE` không khoá được gì — vô hại:
+ * `Tồn = 0` nên bước validate ngay sau đó chặn với mọi SL dương, không có gì để đọc lệch. Một mã
+ * có thể trả hai dòng (OK và NG): nơi cần tồn tổng của mã tự cộng. Dùng chung cho
+ * `inventory-requisitions`, `outbound-orders` và `InventoryPostingService`. */
 export async function getInventoryBalancesForUpdate(
   tx: DbTransaction,
   itemIds: string[],
-): Promise<{ itemId: string; quantity: number }[]> {
+): Promise<
+  { itemId: string; qualityStatus: StockQualityStatus; quantity: number }[]
+> {
   if (!itemIds.length) {
     return [];
   }
@@ -23,11 +27,15 @@ export async function getInventoryBalancesForUpdate(
   return tx
     .select({
       itemId: inventoryBalances.itemId,
+      qualityStatus: inventoryBalances.qualityStatus,
       quantity: inventoryBalances.quantity,
     })
     .from(inventoryBalances)
     .where(inArray(inventoryBalances.itemId, itemIds))
-    .orderBy(asc(inventoryBalances.itemId))
+    .orderBy(
+      asc(inventoryBalances.itemId),
+      asc(inventoryBalances.qualityStatus),
+    )
     .for('update');
 }
 

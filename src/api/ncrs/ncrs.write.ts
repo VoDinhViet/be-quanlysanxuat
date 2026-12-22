@@ -21,6 +21,7 @@ import {
   ProductionOrderStatus,
   productionOrders,
   qualityInspections,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 
@@ -91,6 +92,7 @@ type CreateNcrFromReceiptShortageInput = {
   inventoryReceiptId: string;
   productionJobId: string;
   shortageQty: number;
+  qualityStatus: StockQualityStatus;
   defectDescription: string;
   userId: string;
 };
@@ -130,6 +132,7 @@ export async function createNcrFromReceiptShortage(
       itemId: job.itemId,
       orderId: job.orderId,
       ngQty: input.shortageQty,
+      qualityStatus: input.qualityStatus,
       defectDescription: input.defectDescription,
       createdBy: input.userId,
     })

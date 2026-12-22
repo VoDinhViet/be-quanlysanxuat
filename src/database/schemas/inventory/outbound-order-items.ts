@@ -45,6 +45,14 @@ export const outboundOrderItems = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
+    // SL giao hàng NG (hàng lỗi được chấp nhận đặc biệt); `quantity` là SL giao hàng OK.
+    ngQuantity: numeric('ng_quantity', {
+      precision: 18,
+      scale: 4,
+      mode: 'number',
+    })
+      .notNull()
+      .default(0),
     note: varchar('note', { length: 500 }),
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -62,7 +70,10 @@ export const outboundOrderItems = pgTable(
     index('idx_outbound_order_items_production_job_id').on(
       table.productionJobId,
     ),
-    check('chk_outbound_order_items_quantity_positive', sql`quantity > 0`),
+    check(
+      'chk_outbound_order_items_quantity',
+      sql`quantity >= 0 AND ng_quantity >= 0 AND quantity + ng_quantity > 0`,
+    ),
   ],
 );
 

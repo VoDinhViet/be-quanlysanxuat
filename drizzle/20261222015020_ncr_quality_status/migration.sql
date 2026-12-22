@@ -1,0 +1,1 @@
+ALTER TABLE "ncrs" ADD COLUMN "quality_status" "stock_quality_status" DEFAULT 'OK'::"stock_quality_status" NOT NULL;

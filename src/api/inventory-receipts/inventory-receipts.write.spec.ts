@@ -11,6 +11,7 @@ import {
   InventoryReceiptType,
   QualityInspectionOriginType,
   ReceiptStockKind,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
@@ -82,7 +83,9 @@ describe('createProductionReceiptForJob', () => {
   const arrange = (options: {
     job?: Record<string, unknown> | null;
     confirmedQuantity?: number;
+    confirmedNgQty?: number;
     shortageQuantity?: number;
+    shortageNgQty?: number;
   }) => {
     const job =
       options.job === null
@@ -97,11 +100,17 @@ describe('createProductionReceiptForJob', () => {
     tx.select
       .mockReturnValueOnce(chainable(job ? [job] : []))
       .mockReturnValueOnce(
-        chainable([{ total: options.confirmedQuantity ?? 0 }]),
+        chainable([
+          {
+            okQty: options.confirmedQuantity ?? 0,
+            ngQty: options.confirmedNgQty ?? 0,
+          },
+        ]),
       );
-    vi.mocked(getReceiptShortageQtyByJobId).mockResolvedValue(
-      options.shortageQuantity ?? 0,
-    );
+    vi.mocked(getReceiptShortageQtyByJobId).mockResolvedValue({
+      okQty: options.shortageQuantity ?? 0,
+      ngQty: options.shortageNgQty ?? 0,
+    });
   };
   const insertedInto = (table: unknown) =>
     (tx.insert.mock.calls as unknown[][]).flatMap((call, position) =>
@@ -157,12 +166,15 @@ describe('createProductionReceiptForJob', () => {
       },
     ]);
     expect(insertedInto(inventoryReceiptItems)).toEqual([
-      {
-        receiptId: 'new-receipt-id',
-        itemId: 'item-id',
-        quantity: 10,
-        unitId: 'unit-id',
-      },
+      [
+        {
+          receiptId: 'new-receipt-id',
+          itemId: 'item-id',
+          quantity: 10,
+          qualityStatus: StockQualityStatus.OK,
+          unitId: 'unit-id',
+        },
+      ],
     ]);
   });
 
@@ -181,11 +193,47 @@ describe('createProductionReceiptForJob', () => {
   it('receives only the part of the target not yet confirmed or counted short', async () => {
     arrange({ confirmedQuantity: 4, shortageQuantity: 1.5 });
 
-    await createProductionReceiptForJob(tx as unknown as Tx, jobId, userId, 8);
+    await createProductionReceiptForJob(tx as unknown as Tx, jobId, userId, {
+      okQty: 8,
+      ngQty: 0,
+    });
 
     expect(insertedInto(inventoryReceiptItems)).toEqual([
-      expect.objectContaining({ quantity: 2.5 }),
+      [expect.objectContaining({ quantity: 2.5 })],
     ]);
+  });
+
+  it('adds an NG line for the accepted NG quantity not yet received', async () => {
+    arrange({ confirmedQuantity: 8, confirmedNgQty: 1 });
+
+    await createProductionReceiptForJob(tx as unknown as Tx, jobId, userId, {
+      okQty: 8,
+      ngQty: 3,
+    });
+
+    expect(insertedInto(inventoryReceiptItems)).toEqual([
+      [
+        expect.objectContaining({
+          quantity: 2,
+          qualityStatus: StockQualityStatus.NG,
+        }),
+      ],
+    ]);
+  });
+
+  it('subtracts the NG shortage counted at the warehouse from the NG target only', async () => {
+    arrange({
+      confirmedQuantity: 8,
+      confirmedNgQty: 1,
+      shortageNgQty: 2,
+    });
+
+    await createProductionReceiptForJob(tx as unknown as Tx, jobId, userId, {
+      okQty: 8,
+      ngQty: 3,
+    });
+
+    expect(tx.insert).not.toHaveBeenCalled();
   });
 
   it('is idempotent: no receipt when confirmed and short quantities already cover the job', async () => {
@@ -200,12 +248,10 @@ describe('createProductionReceiptForJob', () => {
   it('rounds to 3 decimals so a floating-point leftover does not create a receipt', async () => {
     arrange({ confirmedQuantity: 0.1 + 0.2, shortageQuantity: 0 });
 
-    await createProductionReceiptForJob(
-      tx as unknown as Tx,
-      jobId,
-      userId,
-      0.3,
-    );
+    await createProductionReceiptForJob(tx as unknown as Tx, jobId, userId, {
+      okQty: 0.3,
+      ngQty: 0,
+    });
 
     expect(tx.insert).not.toHaveBeenCalled();
   });

@@ -669,6 +669,7 @@ export class InventoryIssuesService {
         createdBy: userId,
         lines: itemsToPost.map((item) => ({
           itemId: item.itemId,
+          qualityStatus: item.qualityStatus,
           signedQuantity: -item.quantity,
           type: issueTypeTransactionType[inventoryIssue.issueType],
           orderItemId: item.orderItemId,

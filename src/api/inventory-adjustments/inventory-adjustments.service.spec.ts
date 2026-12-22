@@ -9,8 +9,10 @@ import {
   InventoryAdjustmentReason,
   InventoryAdjustmentType,
   InventoryDocumentStatus,
+  ItemType,
   inventoryAdjustmentItems,
   inventoryAdjustments,
+  StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
@@ -32,8 +34,8 @@ const boltUnitId = 'unit-piece';
 const otherUnitId = 'unit-ton';
 
 const baseUnits = [
-  { id: steelId, unitId: steelUnitId },
-  { id: boltId, unitId: boltUnitId },
+  { id: steelId, unitId: steelUnitId, type: ItemType.FG },
+  { id: boltId, unitId: boltUnitId, type: ItemType.SUPPLY },
 ];
 
 const createReq = (overrides: Record<string, unknown> = {}) =>
@@ -301,7 +303,9 @@ describe('InventoryAdjustmentsService CRUD', () => {
     const draft = { id: adjustmentId, status: InventoryDocumentStatus.DRAFT };
     const updateReq = {
       note: 'Sửa ghi chú',
-      items: [{ itemId: steelId, quantity: 9 }],
+      items: [
+        { itemId: steelId, quantity: 9, qualityStatus: StockQualityStatus.OK },
+      ],
     } as never;
 
     it('rejects an unknown adjustment with 404 E096 before validating items', async () => {
@@ -330,6 +334,47 @@ describe('InventoryAdjustmentsService CRUD', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
+    it('accepts the same item once per quality status', async () => {
+      findAdjustment.mockResolvedValue(draft);
+      findItems.mockResolvedValue([baseUnits[0]]);
+
+      await service.updateInventoryAdjustment(adjustmentId, {
+        items: [
+          {
+            itemId: steelId,
+            quantity: 1,
+            qualityStatus: StockQualityStatus.OK,
+          },
+          {
+            itemId: steelId,
+            quantity: 1,
+            qualityStatus: StockQualityStatus.NG,
+          },
+        ],
+      });
+
+      expect(mockDb.transaction).toHaveBeenCalled();
+    });
+
+    it('rejects the NG compartment of a supply with 400 E383', async () => {
+      findAdjustment.mockResolvedValue(draft);
+      findItems.mockResolvedValue([baseUnits[1]]);
+
+      expect(
+        await errorOf(
+          service.updateInventoryAdjustment(adjustmentId, {
+            items: [
+              {
+                itemId: boltId,
+                quantity: 1,
+                qualityStatus: StockQualityStatus.NG,
+              },
+            ],
+          }),
+        ),
+      ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E383 });
+    });
+
     it('rejects a duplicated item with 409 E261 and a missing item with 404 E100', async () => {
       findAdjustment.mockResolvedValue(draft);
 
@@ -337,8 +382,16 @@ describe('InventoryAdjustmentsService CRUD', () => {
         await errorOf(
           service.updateInventoryAdjustment(adjustmentId, {
             items: [
-              { itemId: steelId, quantity: 1 },
-              { itemId: steelId, quantity: 1 },
+              {
+                itemId: steelId,
+                quantity: 1,
+                qualityStatus: StockQualityStatus.OK,
+              },
+              {
+                itemId: steelId,
+                quantity: 1,
+                qualityStatus: StockQualityStatus.OK,
+              },
             ],
           }),
         ),
@@ -367,6 +420,7 @@ describe('InventoryAdjustmentsService CRUD', () => {
           {
             itemId: steelId,
             quantity: 9,
+            qualityStatus: StockQualityStatus.OK,
             adjustmentId,
             unitId: steelUnitId,
           },
@@ -402,13 +456,27 @@ describe('InventoryAdjustmentsService CRUD', () => {
       findItems.mockResolvedValue([baseUnits[0]]);
 
       await service.updateInventoryAdjustment(adjustmentId, {
-        items: [{ itemId: steelId, quantity: 9 }],
+        items: [
+          {
+            itemId: steelId,
+            quantity: 9,
+            qualityStatus: StockQualityStatus.OK,
+          },
+        ],
       });
 
       expect(tx.update).not.toHaveBeenCalled();
       expect(tx.delete).toHaveBeenCalledWith(inventoryAdjustmentItems);
       expect(insertItemValues.mock.calls[0]).toEqual([
-        [{ itemId: steelId, quantity: 9, adjustmentId, unitId: steelUnitId }],
+        [
+          {
+            itemId: steelId,
+            quantity: 9,
+            qualityStatus: StockQualityStatus.OK,
+            adjustmentId,
+            unitId: steelUnitId,
+          },
+        ],
       ]);
     });
   });
