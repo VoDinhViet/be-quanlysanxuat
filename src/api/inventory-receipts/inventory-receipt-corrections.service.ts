@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, lt } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { vnToday } from '../../common/utils/time.js';
@@ -14,6 +14,9 @@ import {
   InventoryReceiptType,
   InventoryReferenceType,
   InventoryTransactionType,
+  paymentRequestItems,
+  paymentRequests,
+  PaymentRequestStatus,
   purchaseOrderItems,
   purchaseOrders,
   PurchaseOrderStatus,
@@ -26,10 +29,7 @@ import {
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
 } from '../purchase-orders/purchase-orders.query.js';
-import {
-  getCorrectionRangeByReceiptItemId,
-  getPaymentLockedReceiptItemIds,
-} from './inventory-receipt-corrections.query.js';
+import { getCorrectionRangeByReceiptItemId } from './inventory-receipt-corrections.query.js';
 import type { CorrectReceiptItemReq } from './schemas/correct-receipt-item.req.schema.js';
 
 /** Kho sửa SL gõ sai trên dòng phiếu nhập mua đã ghi sổ: dòng mang SL đúng, sổ kho ghi phần chênh,
@@ -101,8 +101,8 @@ export class InventoryReceiptCorrectionsService {
         .set({ quantity, quotationQuantity })
         .where(eq(inventoryReceiptItems.id, receiptItemId));
 
-      if (quantityDelta > 0 && line.originalQuantity !== null) {
-        await this.raiseClosedOrderLine(
+      if (line.closedAt) {
+        await this.syncClosedOrderLine(
           tx,
           line.purchaseOrderItemId,
           body.reason,
@@ -155,6 +155,7 @@ export class InventoryReceiptCorrectionsService {
         quotationUnit: purchaseOrderItems.quotationUnit,
         purchaseOrderId: purchaseOrders.id,
         purchaseOrderStatus: purchaseOrders.status,
+        closedAt: purchaseOrders.closedAt,
         receiptStatus: inventoryReceipts.status,
         receiptType: inventoryReceipts.receiptType,
       })
@@ -197,21 +198,48 @@ export class InventoryReceiptCorrectionsService {
     return { ...line, purchaseOrderId, purchaseOrderItemId, orderedQuantity };
   }
 
+  /** Khoá các YCTT đang chứa dòng rồi mới đọc trạng thái: gửi duyệt và thanh toán không khoá PO, nên
+   * không khoá ở đây thì chúng chen vào giữa lúc kiểm và lúc sửa. */
   private async ensurePaymentNotLocked(
     tx: DbTransaction,
     receiptItemId: string,
   ): Promise<void> {
-    const lockedReceiptItemIds = await getPaymentLockedReceiptItemIds(tx, [
-      receiptItemId,
-    ]);
-    if (lockedReceiptItemIds.has(receiptItemId)) {
+    const requests = await tx
+      .select({ status: paymentRequests.status })
+      .from(paymentRequests)
+      .where(
+        inArray(
+          paymentRequests.id,
+          tx
+            .select({ id: paymentRequestItems.paymentRequestId })
+            .from(paymentRequestItems)
+            .where(
+              eq(paymentRequestItems.inventoryReceiptItemId, receiptItemId),
+            ),
+        ),
+      )
+      .orderBy(asc(paymentRequests.id))
+      .for('update');
+
+    const isLocked = requests.some(
+      (request) =>
+        request.status === PaymentRequestStatus.PENDING ||
+        request.status === PaymentRequestStatus.PAID,
+    );
+    if (isLocked) {
       throw new AppException(ErrorCode.E391, HttpStatus.CONFLICT);
     }
   }
 
-  /** Đóng sớm đã hạ SL đặt theo số gõ sai: SL nhận vượt số đó thì nâng dòng PO lên bằng SL nhận,
-   * đơn vẫn đóng. */
-  private async raiseClosedOrderLine(
+  /**
+   * Đóng sớm chốt SL đặt bằng SL đã nhận, nên điều chỉnh sau đó kéo dòng PO theo cả hai chiều, đơn
+   * vẫn đóng.
+   *
+   * Rules:
+   * - Giữ SL trước lần hạ đầu tiên ở `original_quantity` để còn sửa tăng lại được.
+   * - Không nhận gì thì giữ nguyên dòng (`quantity > 0`), giống lúc đóng.
+   */
+  private async syncClosedOrderLine(
     tx: DbTransaction,
     purchaseOrderItemId: string,
     reason: string,
@@ -226,6 +254,8 @@ export class InventoryReceiptCorrectionsService {
       ]),
     ]);
     const received = receivedByPoItemId.get(purchaseOrderItemId) ?? 0;
+    if (received <= 0) return;
+
     const billedQuotationQuantity =
       billedQuotationByPoItemId.get(purchaseOrderItemId);
     const note = `Đóng sớm, điều chỉnh SL nhập: nhận ${received}. ${reason}`;
@@ -233,18 +263,14 @@ export class InventoryReceiptCorrectionsService {
     await tx
       .update(purchaseOrderItems)
       .set({
+        originalQuantity: sql`coalesce(${purchaseOrderItems.originalQuantity}, ${purchaseOrderItems.quantity})`,
         quantity: received,
         ...(billedQuotationQuantity
           ? { quotationQuantity: billedQuotationQuantity }
           : {}),
         quantityAdjustmentReason: note.slice(0, 500),
       })
-      .where(
-        and(
-          eq(purchaseOrderItems.id, purchaseOrderItemId),
-          lt(purchaseOrderItems.quantity, received),
-        ),
-      );
+      .where(eq(purchaseOrderItems.id, purchaseOrderItemId));
   }
 
   private async ensureQuantityInRange(
