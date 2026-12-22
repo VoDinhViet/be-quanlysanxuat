@@ -75,6 +75,7 @@ const WIPE_TABLES = [
   // Inventory
   'inventory_receipts',
   'inventory_receipt_items',
+  'inventory_receipt_corrections',
   'inventory_receipt_files',
   'inventory_issues',
   'inventory_issue_items',

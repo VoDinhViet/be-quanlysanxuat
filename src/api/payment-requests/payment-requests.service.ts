@@ -372,6 +372,7 @@ export class PaymentRequestsService {
         receivedQty: receiptLine?.receivedQuantity ?? null,
         billedQuantity: item.billedQuantity,
         unbilledQuantity: receiptLine?.unbilledQuantity ?? null,
+        isCorrected: receiptLine?.isCorrected ?? false,
         unitPrice: item.unitPrice,
         lineTotal: item.subtotal,
         vatPercent: item.vatPercent,

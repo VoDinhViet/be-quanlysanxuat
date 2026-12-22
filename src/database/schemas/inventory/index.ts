@@ -5,6 +5,7 @@ export * from './inventory-documents.js';
 export * from './inventory-issue-files.js';
 export * from './inventory-issue-items.js';
 export * from './inventory-issues.js';
+export * from './inventory-receipt-corrections.js';
 export * from './inventory-receipt-files.js';
 export * from './inventory-receipt-items.js';
 export * from './inventory-receipts.js';

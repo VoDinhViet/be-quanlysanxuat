@@ -376,14 +376,16 @@ export class PaymentRequestItemsService {
   }
 
   /**
-   * Trừ hàng vừa trả NCC khỏi phần đã đề nghị — gọi trong transaction ghi sổ phiếu trả, sau khi
-   * phiếu đã `POSTED`. Phần chưa đề nghị tự hết trước; còn lại giảm dòng ở YCTT nháp / bị từ chối;
-   * dòng đang chờ duyệt thì chặn (`E387`); phần đã chi thành khoản trừ ở YCTT kế tiếp.
+   * Trừ phần SL dòng phiếu vừa giảm (trả NCC đã `POSTED`, hoặc kho điều chỉnh SL nhập) khỏi phần đã
+   * đề nghị — gọi trong transaction, sau khi dữ liệu dòng đã ghi. Phần chưa đề nghị tự hết trước;
+   * còn lại giảm dòng ở YCTT nháp / bị từ chối; dòng đang chờ duyệt thì chặn (`E387`); phần đã chi
+   * thành khoản trừ ở YCTT kế tiếp.
    */
-  async absorbSupplierReturn(
+  async absorbReceiptLineDecrease(
     tx: DbTransaction,
     inventoryReceiptItemId: string,
     userId: string,
+    logReason: string,
   ): Promise<void> {
     const [receiptItem] = await tx
       .select({ purchaseOrderId: purchaseOrderItems.purchaseOrderId })
@@ -486,13 +488,13 @@ export class PaymentRequestItemsService {
       await this.logItemsChanged(
         tx,
         paymentRequestId,
-        `Giảm SL do trả hàng NCC (phiếu ${receiptLine.receiptCode})`,
+        `${logReason} (phiếu ${receiptLine.receiptCode})`,
         userId,
       );
     }
   }
 
-  /** YCTT không còn dòng hàng nhập nào sau khi trả NCC thì huỷ luôn, không để lại phiếu rỗng; khoản
+  /** YCTT không còn dòng hàng nhập nào sau khi SL dòng phiếu giảm thì huỷ luôn, không để lại phiếu rỗng; khoản
    * trừ trong phiếu (nếu có) quay về YCTT kế tiếp. */
   private async cancelIfEmptied(
     tx: DbTransaction,
@@ -513,7 +515,8 @@ export class PaymentRequestItemsService {
       return false;
     }
 
-    const reason = 'Đã trả NCC toàn bộ hàng của yêu cầu';
+    const reason =
+      'Không còn hàng để đề nghị (đã trả NCC hoặc kho điều chỉnh SL nhập)';
     await tx
       .update(paymentRequests)
       .set({
@@ -878,7 +881,7 @@ export class PaymentRequestItemsService {
     }
   }
 
-  /** Khoản trả hàng sau khi đã đề nghị của cùng NCC và loại tiền luôn được trừ vào YCTT đang lập. */
+  /** Khoản phải trừ (trả hàng, điều chỉnh giảm) sau khi đã đề nghị của cùng NCC và loại tiền luôn được trừ vào YCTT đang lập. */
   private async insertSupplierReturnCredits(
     tx: DbTransaction,
     paymentRequest: EditablePaymentRequest,
@@ -897,7 +900,10 @@ export class PaymentRequestItemsService {
     await tx.insert(paymentRequestItems).values(
       creditLines.map((line) => ({
         ...this.toGoodsLine(paymentRequest.id, line, line.unbilledQuantity),
-        itemType: PaymentRequestItemType.SUPPLIER_RETURN,
+        itemType:
+          line.isCorrected && !line.lastSupplierReturnId
+            ? PaymentRequestItemType.RECEIPT_CORRECTION
+            : PaymentRequestItemType.SUPPLIER_RETURN,
         supplierReturnId: line.lastSupplierReturnId,
       })),
     );
@@ -994,10 +1000,7 @@ export class PaymentRequestItemsService {
       .for('update');
   }
 
-  private async lockOrder(
-    tx: DbTransaction,
-    purchaseOrderId: string,
-  ): Promise<void> {
+  async lockOrder(tx: DbTransaction, purchaseOrderId: string): Promise<void> {
     await tx
       .select({ id: purchaseOrders.id })
       .from(purchaseOrders)

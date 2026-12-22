@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5563770d-1bef-4f0d-9d51-e6e094a605c2",
+  "prevIds": [
+    "84199850-c6ba-4171-a5a7-56b26624d052"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_order_items",
+        "original_quantity"
+      ],
+      "writes": [
+        "s|col|public.purchase_order_items.original_quantity",
+        "n|col|public.purchase_order_items.original_quantity",
+        "e|col|public.purchase_order_items.original_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_order_items",
+        "name": "original_quantity",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   Currency,
   InventoryDocumentStatus,
+  inventoryReceiptCorrections,
   inventoryReceiptItems,
   inventoryReceipts,
   items,
@@ -101,7 +102,7 @@ export function receiptLineBillingSubquery(db: Database | DbTransaction) {
   const effectiveQuantity = sql<number>`round(
     case when ${purchaseOrderItems.quotationUnit} is null then ${inventoryReceiptItems.quantity}
       else coalesce(${inventoryReceiptItems.quotationQuantity}, coalesce(${purchaseOrderItems.quotationQuantity}, 0) * ${inventoryReceiptItems.quantity} / ${purchaseOrderItems.quantity})
-    end * greatest(${inventoryReceiptItems.quantity} - coalesce(${returned.quantity}, 0), 0) / ${inventoryReceiptItems.quantity}, 4)`;
+    end * coalesce(greatest(${inventoryReceiptItems.quantity} - coalesce(${returned.quantity}, 0), 0) / nullif(${inventoryReceiptItems.quantity}, 0), 0), 4)`;
 
   return db
     .select({
@@ -145,6 +146,15 @@ export function receiptLineBillingSubquery(db: Database | DbTransaction) {
         .as('line_billed_vat'),
       isAllPaid: billed.isAllPaid,
       lastSupplierReturnId: returned.lastSupplierReturnId,
+      isCorrected: sql<boolean>`exists (${db
+        .select({ one: sql`1` })
+        .from(inventoryReceiptCorrections)
+        .where(
+          eq(
+            inventoryReceiptCorrections.inventoryReceiptItemId,
+            inventoryReceiptItems.id,
+          ),
+        )})`.as('is_corrected'),
     })
     .from(inventoryReceiptItems)
     .innerJoin(

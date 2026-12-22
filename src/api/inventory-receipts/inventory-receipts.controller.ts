@@ -42,6 +42,11 @@ import {
   updateInventoryReceiptReqSchema,
   type UpdateInventoryReceiptReq,
 } from './schemas/update-inventory-receipt.req.schema.js';
+import {
+  correctReceiptItemReqSchema,
+  type CorrectReceiptItemReq,
+} from './schemas/correct-receipt-item.req.schema.js';
+import { InventoryReceiptCorrectionsService } from './inventory-receipt-corrections.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 import type { PurchaseChainNotesRes } from '../purchase-notes/schemas/purchase-chain-notes.res.schema.js';
@@ -55,6 +60,7 @@ export class InventoryReceiptsController {
     private readonly inventoryReceiptsService: InventoryReceiptsService,
     private readonly purchaseNotesService: PurchaseNotesService,
     private readonly inventoryReceiptsSummaryService: InventoryReceiptsSummaryService,
+    private readonly inventoryReceiptCorrectionsService: InventoryReceiptCorrectionsService,
   ) {}
 
   @Get()
@@ -177,6 +183,28 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.deleteInventoryReceipt(
       receiptId,
       ReceiptStockKind.MATERIAL,
+    );
+  }
+
+  @Post(':receiptId/items/:itemId/corrections')
+  @Permissions('inventory:update')
+  @ApiAuth({
+    summary:
+      'Điều chỉnh SL nhập trên dòng phiếu mua đã ghi sổ — ghi sổ kho phần chênh, trừ vào YCTT; chặn khi dòng đang trong YCTT chờ duyệt (E391)',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  correctReceiptItem(
+    @UUIDParam('receiptId') receiptId: string,
+    @UUIDParam('itemId') itemId: string,
+    @Body({ schema: correctReceiptItemReqSchema })
+    body: CorrectReceiptItemReq,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.inventoryReceiptCorrectionsService.correctReceiptItem(
+      receiptId,
+      itemId,
+      body,
+      payload.userId,
     );
   }
 

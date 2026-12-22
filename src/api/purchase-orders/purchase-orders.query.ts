@@ -417,7 +417,7 @@ export async function getBilledQuotationQuantityByPurchaseOrderItemId(
 
     const lineReturned = returnedByReceiptItemId.get(line.receiptItemId) ?? 0;
     const acceptedRatio =
-      Math.max(line.quantity - lineReturned, 0) / line.quantity;
+      Math.max(line.quantity - lineReturned, 0) / (line.quantity || 1);
 
     const grossQuotationQuantity =
       line.quotationQuantity ??

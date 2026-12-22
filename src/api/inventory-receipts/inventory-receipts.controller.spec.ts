@@ -5,6 +5,7 @@ import { ReceiptStockKind } from '../../database/schemas/index.js';
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
+import { InventoryReceiptCorrectionsService } from './inventory-receipt-corrections.service.js';
 import { InventoryReceiptsController } from './inventory-receipts.controller.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
@@ -45,6 +46,7 @@ describe('InventoryReceiptsController', () => {
         { provide: InventoryReceiptsService, useValue: receiptsService },
         { provide: InventoryReceiptsSummaryService, useValue: summaryService },
         { provide: PurchaseNotesService, useValue: notesService },
+        { provide: InventoryReceiptCorrectionsService, useValue: {} },
       ],
     }).compile();
     controller = moduleRef.get(InventoryReceiptsController);

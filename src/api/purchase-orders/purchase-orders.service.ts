@@ -1286,6 +1286,7 @@ export class PurchaseOrdersService {
         .update(purchaseOrderItems)
         .set({
           quantity: received,
+          originalQuantity: line.quantity,
           // Dòng có ĐVBG: SL báo giá hạ theo SL ĐVBG thực nhận để tổng ước tính khớp.
           ...(billedQuotationQuantity
             ? { quotationQuantity: billedQuotationQuantity }

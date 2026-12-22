@@ -212,6 +212,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
       ];
       expect(lineUpdate).toEqual({
         quantity: 4,
+        originalQuantity: 10,
         quantityAdjustmentReason:
           'Đóng sớm: đặt 10, nhận 4. NCC không giao thêm',
       });

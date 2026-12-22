@@ -384,10 +384,11 @@ export class SupplierReturnsService {
 
       // Sau khi phiếu đã `POSTED` thì SL còn được thanh toán mới tính đúng.
       if (supplierReturn.inventoryReceiptItemId) {
-        await this.paymentRequestItemsService.absorbSupplierReturn(
+        await this.paymentRequestItemsService.absorbReceiptLineDecrease(
           tx,
           supplierReturn.inventoryReceiptItemId,
           userId,
+          'Giảm SL do trả hàng NCC',
         );
       }
 

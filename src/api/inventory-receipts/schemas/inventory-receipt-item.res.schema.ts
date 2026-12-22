@@ -31,6 +31,21 @@ export const inventoryReceiptItemResSchema = z.object({
   actualQuantity: z.coerce.number().optional(),
   // SL chưa đề nghị thanh toán, theo ĐVBG nếu dòng PO có; `null` khi dòng không tính tiền.
   unbilledQuantity: z.coerce.number().nullable().optional(),
+  // Khoảng SL đúng được nhập khi điều chỉnh; chỉ có ở dòng phiếu mua đã ghi sổ.
+  correctionRange: z.object({ min: z.number(), max: z.number() }).optional(),
+  // Lịch sử điều chỉnh SL nhập, cũ nhất trước.
+  corrections: z
+    .array(
+      z.object({
+        id: z.string(),
+        quantityDelta: z.coerce.number(),
+        quotationQuantityDelta: z.coerce.number().nullable(),
+        reason: z.string(),
+        createdAt: z.coerce.date(),
+        createdByName: z.string().nullable(),
+      }),
+    )
+    .optional(),
 });
 
 export type InventoryReceiptItemRes = z.infer<

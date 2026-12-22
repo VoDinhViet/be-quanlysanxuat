@@ -19,6 +19,8 @@ export const paymentRequestItemResSchema = z.object({
   receivedQty: z.coerce.number().nullable(),
   // Theo ĐVBG nếu dòng PO có.
   billedQuantity: z.coerce.number().nullable(),
+  // Kho đã điều chỉnh SL nhập của dòng phiếu.
+  isCorrected: z.boolean(),
   // Còn đề nghị thêm được ngoài dòng này.
   unbilledQuantity: z.coerce.number().nullable(),
   unitPrice: z.coerce.number().nullable(),

@@ -76,6 +76,8 @@ import {
   SuppliedByParty,
   suppliers,
   units,
+  users,
+  inventoryReceiptCorrections,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import {
@@ -125,6 +127,7 @@ import {
 } from './inventory-receipts.export.js';
 import type { PostFinishedGoodsReceiptLineReq } from './schemas/post-finished-goods-receipt.req.schema.js';
 import type { UpdateInventoryReceiptReq } from './schemas/update-inventory-receipt.req.schema.js';
+import { getCorrectionRangeByReceiptItemId } from './inventory-receipt-corrections.query.js';
 import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
@@ -672,6 +675,10 @@ export class InventoryReceiptsService {
       this.getReceiptLines(receiptId, {
         productionJobId: purchaseRequest?.productionJobId,
         productionOrderId: inventoryReceipt.productionOrderId,
+        isCorrectable:
+          inventoryReceipt.stockKind === ReceiptStockKind.MATERIAL &&
+          inventoryReceipt.receiptType === InventoryReceiptType.PURCHASE &&
+          inventoryReceipt.status === InventoryDocumentStatus.POSTED,
       }),
       this.getPurchaseOrdersByReceiptId([receiptId]),
     ]);
@@ -763,6 +770,7 @@ export class InventoryReceiptsService {
     scope: {
       productionJobId?: string | null;
       productionOrderId?: string | null;
+      isCorrectable?: boolean;
     },
   ) {
     const balance = onHandQuantityByItemSubquery(this.db);
@@ -770,50 +778,94 @@ export class InventoryReceiptsService {
     // "Khả dụng" cùng nguồn màn Tồn kho vật tư, không phải `onHand − bomDemand` của riêng Job này.
     const available = availableQuantityByItemSubquery(this.db);
 
-    const [rows, returnedByReceiptItemId, billingLines] = await Promise.all([
-      this.db
-        .select({
-          id: inventoryReceiptItems.id,
-          quantity: inventoryReceiptItems.quantity,
-          qualityStatus: inventoryReceiptItems.qualityStatus,
-          unitPrice: inventoryReceiptItems.unitPrice,
-          quotationQuantity: inventoryReceiptItems.quotationQuantity,
-          note: inventoryReceiptItems.note,
-          item: getTableColumns(items),
-          imageFile: getTableColumns(files),
-          unit: getTableColumns(units),
-          purchaseOrderItem: getTableColumns(purchaseOrderItems),
-          purchaseOrder: getTableColumns(purchaseOrders),
-          quotationUnit: purchaseOrderItems.quotationUnit,
-          ...itemStockColumns(balance, demand),
-          available: available.availableQuantity,
-        })
-        .from(inventoryReceiptItems)
-        .innerJoin(items, eq(items.id, inventoryReceiptItems.itemId))
-        .leftJoin(files, eq(files.id, items.imageFileId))
-        .innerJoin(units, eq(units.id, inventoryReceiptItems.unitId))
-        .leftJoin(
-          purchaseOrderItems,
-          eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
-        )
-        .leftJoin(
-          purchaseOrders,
-          eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
-        )
-        .leftJoin(balance, eq(balance.itemId, items.id))
-        .leftJoin(demand, eq(demand.itemId, items.id))
-        .innerJoin(available, eq(available.itemId, items.id))
-        .where(eq(inventoryReceiptItems.receiptId, receiptId))
-        .orderBy(asc(items.code)),
-      getReturnedQuantityByReceiptItemId(this.db, receiptId),
-      getReceiptLineBillings(this.db, { receiptIds: [receiptId] }),
-    ]);
+    const [rows, returnedByReceiptItemId, billingLines, corrections] =
+      await Promise.all([
+        this.db
+          .select({
+            id: inventoryReceiptItems.id,
+            quantity: inventoryReceiptItems.quantity,
+            qualityStatus: inventoryReceiptItems.qualityStatus,
+            unitPrice: inventoryReceiptItems.unitPrice,
+            quotationQuantity: inventoryReceiptItems.quotationQuantity,
+            note: inventoryReceiptItems.note,
+            item: getTableColumns(items),
+            imageFile: getTableColumns(files),
+            unit: getTableColumns(units),
+            purchaseOrderItem: getTableColumns(purchaseOrderItems),
+            purchaseOrder: getTableColumns(purchaseOrders),
+            quotationUnit: purchaseOrderItems.quotationUnit,
+            ...itemStockColumns(balance, demand),
+            available: available.availableQuantity,
+          })
+          .from(inventoryReceiptItems)
+          .innerJoin(items, eq(items.id, inventoryReceiptItems.itemId))
+          .leftJoin(files, eq(files.id, items.imageFileId))
+          .innerJoin(units, eq(units.id, inventoryReceiptItems.unitId))
+          .leftJoin(
+            purchaseOrderItems,
+            eq(
+              purchaseOrderItems.id,
+              inventoryReceiptItems.purchaseOrderItemId,
+            ),
+          )
+          .leftJoin(
+            purchaseOrders,
+            eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId),
+          )
+          .leftJoin(balance, eq(balance.itemId, items.id))
+          .leftJoin(demand, eq(demand.itemId, items.id))
+          .innerJoin(available, eq(available.itemId, items.id))
+          .where(eq(inventoryReceiptItems.receiptId, receiptId))
+          .orderBy(asc(items.code)),
+        getReturnedQuantityByReceiptItemId(this.db, receiptId),
+        getReceiptLineBillings(this.db, { receiptIds: [receiptId] }),
+        this.db
+          .select({
+            id: inventoryReceiptCorrections.id,
+            receiptItemId: inventoryReceiptCorrections.inventoryReceiptItemId,
+            quantityDelta: inventoryReceiptCorrections.quantityDelta,
+            quotationQuantityDelta:
+              inventoryReceiptCorrections.quotationQuantityDelta,
+            reason: inventoryReceiptCorrections.reason,
+            createdAt: inventoryReceiptCorrections.createdAt,
+            createdByName: users.fullName,
+          })
+          .from(inventoryReceiptCorrections)
+          .innerJoin(
+            inventoryReceiptItems,
+            eq(
+              inventoryReceiptItems.id,
+              inventoryReceiptCorrections.inventoryReceiptItemId,
+            ),
+          )
+          .leftJoin(users, eq(users.id, inventoryReceiptCorrections.createdBy))
+          .where(eq(inventoryReceiptItems.receiptId, receiptId))
+          .orderBy(asc(inventoryReceiptCorrections.createdAt)),
+      ]);
     const unbilledByReceiptItemId = new Map(
       billingLines.map((line) => [
         line.inventoryReceiptItemId,
         line.unbilledQuantity,
       ]),
     );
+
+    const correctionRangeByReceiptItemId =
+      await getCorrectionRangeByReceiptItemId(
+        this.db,
+        rows.flatMap((row) => {
+          if (!scope.isCorrectable || !row.purchaseOrderItem) return [];
+          return [
+            {
+              receiptItemId: row.id,
+              quantity: row.quantity,
+              purchaseOrderItemId: row.purchaseOrderItem.id,
+              orderedQuantity:
+                row.purchaseOrderItem.originalQuantity ??
+                row.purchaseOrderItem.quantity,
+            },
+          ];
+        }),
+      );
 
     return rows.map(({ imageFile, ...row }) => {
       const returnedQuantity = returnedByReceiptItemId.get(row.id) ?? 0;
@@ -827,6 +879,10 @@ export class InventoryReceiptsService {
         returnedQuantity,
         actualQuantity,
         unbilledQuantity: unbilledByReceiptItemId.get(row.id) ?? null,
+        correctionRange: correctionRangeByReceiptItemId.get(row.id),
+        corrections: corrections.filter(
+          (correction) => correction.receiptItemId === row.id,
+        ),
       };
     });
   }

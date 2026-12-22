@@ -36,6 +36,12 @@ export const purchaseOrderItems = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
+    // SL đặt trước khi đóng sớm hạ `quantity` về số đã nhận; trần khi kho điều chỉnh tăng SL nhập.
+    originalQuantity: numeric('original_quantity', {
+      precision: 18,
+      scale: 4,
+      mode: 'number',
+    }),
     unitPrice: numeric('unit_price', {
       precision: 18,
       scale: 4,

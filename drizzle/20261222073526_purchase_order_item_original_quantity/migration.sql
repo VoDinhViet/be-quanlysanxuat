@@ -1,0 +1,1 @@
+ALTER TABLE "purchase_order_items" ADD COLUMN "original_quantity" numeric(18,4);

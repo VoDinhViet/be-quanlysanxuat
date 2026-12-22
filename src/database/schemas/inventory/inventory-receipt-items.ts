@@ -18,7 +18,8 @@ import { items } from '../items/items.js';
 import { purchaseOrderItems } from '../purchasing/purchase-order-items.js';
 import { units } from '../units/units.js';
 
-/** Một dòng phiếu nhập. `quantity` luôn dương — dấu chỉ có ở bút toán sinh ra lúc `post`.
+/** Một dòng phiếu nhập. `quantity` nhập vào luôn dương (chỉ điều chỉnh SL nhập đưa được về 0) — dấu chỉ có ở
+ * bút toán sinh ra lúc `post`.
  * `purchaseOrderItemId` là nguồn để tính "SL đã nhập" theo từng dòng đơn mua (chặn vượt lúc
  * `confirm`; hiển thị trên PO chỉ tính phiếu `POSTED`, `docs/CODEMAPS/purchasing.md`). `unitId`
  * chỉ để hiển thị, không quy đổi: mọi bút toán/so sánh định mức đọc thẳng `quantity`. */
@@ -73,10 +74,10 @@ export const inventoryReceiptItems = pgTable(
       table.purchaseOrderItemId,
     ),
     index('idx_inventory_receipt_items_unit_id').on(table.unitId),
-    check('chk_inventory_receipt_items_quantity_positive', sql`quantity > 0`),
+    check('chk_inventory_receipt_items_quantity_positive', sql`quantity >= 0`),
     check(
       'chk_inventory_receipt_items_quotation_quantity',
-      sql`quotation_quantity IS NULL OR quotation_quantity > 0`,
+      sql`quotation_quantity IS NULL OR quotation_quantity >= 0`,
     ),
     check(
       'chk_inventory_receipt_items_unit_price',

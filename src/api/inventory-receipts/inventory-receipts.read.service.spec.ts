@@ -559,7 +559,7 @@ describe('InventoryReceiptsService reading', () => {
         files: [{ file: fullFile('file-1') }, { file: fullFile('file-2') }],
       });
       purchaseOrderIds.mockResolvedValue(new Map([[receiptId, ['po-1']]]));
-      queueSelects([lineRow()], [{ id: 'po-1', code: 'DMH-1' }]);
+      queueSelects([lineRow()], [], [{ id: 'po-1', code: 'DMH-1' }]);
 
       const receipt = await detail();
 
