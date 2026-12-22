@@ -26,6 +26,8 @@ export const pagePaymentRequestResSchema = z.object({
   isUrgent: z.boolean(),
   status: z.enum(PaymentRequestStatus),
   createdAt: z.coerce.date(),
+  // Số ngày từ lúc bị từ chối; `null` khi không bị từ chối quá hạn.
+  staleRejectionDays: z.number().nullable(),
 });
 
 export type PagePaymentRequestRes = z.infer<typeof pagePaymentRequestResSchema>;

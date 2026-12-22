@@ -9,6 +9,7 @@ import {
   gte,
   inArray,
   lt,
+  lte,
   ne,
   notInArray,
   or,
@@ -122,6 +123,39 @@ function joinNotes(notes: (string | null)[]): string | null {
   return [...new Set(notes.filter(Boolean))].join(' · ') || null;
 }
 
+/** Dòng hàng nằm trong YCTT bị từ chối thì không lập YCTT khác được, nên để lâu phải nhắc. */
+const STALE_REJECTION_THRESHOLD_DAYS = 3;
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
+function staleRejectionCondition() {
+  const cutoff = new Date(
+    Date.now() - STALE_REJECTION_THRESHOLD_DAYS * DAY_IN_MS,
+  );
+  return and(
+    eq(paymentRequests.status, PaymentRequestStatus.REJECTED),
+    lte(paymentRequests.rejectedAt, cutoff),
+  );
+}
+
+function staleRejectionDaysOf(paymentRequest: {
+  status: PaymentRequestStatus;
+  rejectedAt: Date | null;
+}): number | null {
+  // `rejectedAt` còn nguyên sau khi gửi lại, nên phải xét cả trạng thái.
+  if (
+    paymentRequest.status !== PaymentRequestStatus.REJECTED ||
+    !paymentRequest.rejectedAt
+  ) {
+    return null;
+  }
+  const days = Math.floor(
+    (Date.now() - paymentRequest.rejectedAt.getTime()) / DAY_IN_MS,
+  );
+  if (days < STALE_REJECTION_THRESHOLD_DAYS) return null;
+
+  return days;
+}
+
 @Injectable()
 export class PaymentRequestsService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
@@ -156,6 +190,7 @@ export class PaymentRequestsService {
       query.isUrgent !== undefined
         ? eq(paymentRequests.isUrgent, query.isUrgent)
         : undefined,
+      query.isStaleRejection ? staleRejectionCondition() : undefined,
       query.startDate
         ? gte(paymentRequests.createdAt, startOfVnDay(query.startDate))
         : undefined,
@@ -186,6 +221,7 @@ export class PaymentRequestsService {
           isUrgent: paymentRequests.isUrgent,
           status: paymentRequests.status,
           createdAt: paymentRequests.createdAt,
+          rejectedAt: paymentRequests.rejectedAt,
         })
         .from(paymentRequests)
         .innerJoin(suppliers, eq(suppliers.id, paymentRequests.supplierId))
@@ -207,6 +243,7 @@ export class PaymentRequestsService {
           ...paymentRequest,
           purchaseOrders:
             purchaseOrdersByRequestId.get(paymentRequest.id) ?? [],
+          staleRejectionDays: staleRejectionDaysOf(paymentRequest),
         })),
       ),
       new OffsetPaginationDto(total, query),
@@ -240,6 +277,7 @@ export class PaymentRequestsService {
       query.isUrgent !== undefined
         ? eq(paymentRequests.isUrgent, query.isUrgent)
         : undefined,
+      query.isStaleRejection ? staleRejectionCondition() : undefined,
       query.startDate
         ? gte(paymentRequests.createdAt, startOfVnDay(query.startDate))
         : undefined,
