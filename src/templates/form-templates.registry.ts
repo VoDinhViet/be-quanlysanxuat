@@ -353,7 +353,7 @@ export const FORM_TEMPLATES: Record<FormTemplateType, FormTemplateDefinition> =
         { key: 'unit_name', label: 'ĐVT', group: 'product' },
         {
           key: 'converted_quantity',
-          label: 'SL nhập (quy đổi)',
+          label: 'SL đợt này',
           group: 'product',
         },
         { key: 'unit_price', label: 'Đơn giá', group: 'product' },

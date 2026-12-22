@@ -13,6 +13,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import {
   getBilledQuotationQuantityByPurchaseOrderItemId,
@@ -49,7 +50,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
   };
   let setValues: Mock;
   let findPurchaseOrder: Mock;
-  let paymentRequestsService: Record<string, Mock>;
+  let refreshOrderAdvance: Mock;
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
   const billedByLine = vi.mocked(
     getBilledQuotationQuantityByPurchaseOrderItemId,
@@ -89,11 +90,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
       delete: vi.fn((): unknown => chainable(undefined)),
       query: { purchaseOrders: { findFirst: findPurchaseOrder } },
     };
-    paymentRequestsService = {
-      createIfOrderCompleted: vi.fn().mockResolvedValue(undefined),
-      getSettledTotalAmount: vi.fn().mockResolvedValue(null),
-      applyAdvancePayment: vi.fn().mockResolvedValue(undefined),
-    };
+    refreshOrderAdvance = vi.fn().mockResolvedValue(undefined);
     receivedByLine.mockResolvedValue(new Map());
     billedByLine.mockResolvedValue(new Map());
     const mockDb = {
@@ -106,7 +103,11 @@ describe('PurchaseOrdersService close early and advance payment', () => {
       providers: [
         PurchaseOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: PaymentRequestsService, useValue: paymentRequestsService },
+        { provide: PaymentRequestsService, useValue: {} },
+        {
+          provide: PaymentRequestItemsService,
+          useValue: { refreshOrderAdvance },
+        },
       ],
     }).compile();
     service = moduleRef.get(PurchaseOrdersService);
@@ -198,9 +199,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
         status: HttpStatus.BAD_REQUEST,
         errorCode: ErrorCode.E286,
       });
-      expect(
-        paymentRequestsService.createIfOrderCompleted,
-      ).not.toHaveBeenCalled();
+      expect(tx.update).not.toHaveBeenCalled();
     });
 
     it('lowers a partly received line to what was received and notes why', async () => {
@@ -277,7 +276,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
       expect(tx.delete).not.toHaveBeenCalled();
     });
 
-    it('stamps the order closed without changing its status, then opens the payment request', async () => {
+    it('stamps the order closed without changing its status', async () => {
       stubClose([line('a', 10)], [['a', 4]]);
 
       await close();
@@ -289,9 +288,6 @@ describe('PurchaseOrdersService close early and advance payment', () => {
           closureReason: 'NCC không giao thêm',
         },
       ]);
-      expect(
-        paymentRequestsService.createIfOrderCompleted,
-      ).toHaveBeenCalledWith(tx, purchaseOrderId);
     });
   });
 
@@ -343,7 +339,7 @@ describe('PurchaseOrdersService close early and advance payment', () => {
         status: HttpStatus.CONFLICT,
         errorCode: ErrorCode.E313,
       });
-      expect(paymentRequestsService.applyAdvancePayment).not.toHaveBeenCalled();
+      expect(refreshOrderAdvance).not.toHaveBeenCalled();
       expect(tx.update).not.toHaveBeenCalled();
     });
 
@@ -352,51 +348,39 @@ describe('PurchaseOrdersService close early and advance payment', () => {
         status: HttpStatus.UNPROCESSABLE_ENTITY,
         errorCode: ErrorCode.E312,
       });
-      expect(paymentRequestsService.applyAdvancePayment).not.toHaveBeenCalled();
+      expect(refreshOrderAdvance).not.toHaveBeenCalled();
       expect(tx.update).not.toHaveBeenCalled();
     });
 
-    it('accepts an advance equal to the total and leaves nothing to pay', async () => {
+    it('accepts an advance equal to the estimated total', async () => {
       await advance(11500);
 
-      expect(paymentRequestsService.applyAdvancePayment).toHaveBeenCalledWith(
-        tx,
-        expect.objectContaining({ balanceDue: 0 }),
-      );
+      expect(updatesOf(purchaseOrders)).toEqual([
+        { advancePaymentAmount: 11500, advancePaymentNote: null },
+      ]);
     });
 
-    it('measures the limit against the settled total once a payment request exists', async () => {
-      paymentRequestsService.getSettledTotalAmount.mockResolvedValue(4000);
-
-      expect(await errorOf(advance(5000))).toMatchObject({
-        errorCode: ErrorCode.E312,
-      });
-    });
-
-    it('hands the payment request the new advance and the balance still due', async () => {
+    it('refreshes the payment requests after the order holds the new advance', async () => {
       await advance(3000);
 
-      expect(paymentRequestsService.applyAdvancePayment).toHaveBeenCalledWith(
+      expect(refreshOrderAdvance).toHaveBeenCalledWith(
         tx,
-        {
-          purchaseOrderId,
-          advancePaymentAmount: 3000,
-          balanceDue: 8500,
-          currency: Currency.VND,
-          userId,
-        },
+        purchaseOrderId,
+        userId,
+      );
+      expect(setValues.mock.invocationCallOrder[0]).toBeLessThan(
+        refreshOrderAdvance.mock.invocationCallOrder[0],
       );
     });
 
     it.each([ErrorCode.E284, ErrorCode.E317])(
-      'keeps the order untouched when the payment request refuses with %s',
+      'fails the whole transaction when the payment request refuses with %s',
       async (errorCode) => {
-        paymentRequestsService.applyAdvancePayment.mockRejectedValue(
+        refreshOrderAdvance.mockRejectedValue(
           new AppException(errorCode, HttpStatus.CONFLICT),
         );
 
         expect(await errorOf(advance(1000))).toMatchObject({ errorCode });
-        expect(tx.update).not.toHaveBeenCalled();
       },
     );
 

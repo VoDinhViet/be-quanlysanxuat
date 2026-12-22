@@ -7,6 +7,7 @@ import {
   inventoryReceiptItems,
   inventoryReceipts,
   orders,
+  paymentRequestItems,
   paymentRequests,
   productionJobs,
   productionOrders,
@@ -323,8 +324,9 @@ export function findPaymentRequests(
   if (purchaseOrderIds.length === 0) {
     return Promise.resolve([]);
   }
+  // Một YCTT gom nhiều PO thì ra một bước cho mỗi PO, `parentCode` khác nhau.
   return tx
-    .select({
+    .selectDistinct({
       id: paymentRequests.id,
       step: toStep(TraceStep.PAYMENT_REQUEST),
       code: paymentRequests.code,
@@ -336,12 +338,16 @@ export function findPaymentRequests(
         string | null
       >`'value ' || ${paymentRequests.requestedAmount}::float8`,
     })
-    .from(paymentRequests)
+    .from(paymentRequestItems)
+    .innerJoin(
+      paymentRequests,
+      eq(paymentRequests.id, paymentRequestItems.paymentRequestId),
+    )
     .innerJoin(
       purchaseOrders,
-      eq(purchaseOrders.id, paymentRequests.purchaseOrderId),
+      eq(purchaseOrders.id, paymentRequestItems.purchaseOrderId),
     )
-    .where(inArray(paymentRequests.purchaseOrderId, purchaseOrderIds))
+    .where(inArray(paymentRequestItems.purchaseOrderId, purchaseOrderIds))
     .orderBy(asc(paymentRequests.code))
     .limit(TRACE_STEP_LIMIT);
 }
@@ -407,8 +413,14 @@ export async function findPurchaseOrderIdsByCode(
         .from(supplierReturns)
         .where(eq(supplierReturns.code, code)),
       tx
-        .select({ purchaseOrderId: paymentRequests.purchaseOrderId })
-        .from(paymentRequests)
+        .selectDistinct({
+          purchaseOrderId: paymentRequestItems.purchaseOrderId,
+        })
+        .from(paymentRequestItems)
+        .innerJoin(
+          paymentRequests,
+          eq(paymentRequests.id, paymentRequestItems.paymentRequestId),
+        )
         .where(eq(paymentRequests.code, code)),
     ]);
 

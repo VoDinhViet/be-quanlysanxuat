@@ -1,3 +1,8 @@
+import { isOverduePurchaseOrder } from '../purchase-orders/purchase-orders.predicate.js';
+import {
+  orderAggregateSubquery,
+  orderReceivedQuantitySubquery,
+} from '../purchase-orders/purchase-orders.query.js';
 import { Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
@@ -605,6 +610,7 @@ export class ReportsService {
       iqcToInspectCount,
       oqcToInspectCount,
       productionOperationsWaitingCount,
+      purchaseOrdersOverdueCount,
     ] = await Promise.all([
       canApprove('purchase-requests:approve')
         ? this.getPurchaseRequestsPendingCount()
@@ -654,6 +660,9 @@ export class ReportsService {
       // Việc chờ của QC khi sản xuất yêu cầu OQC — cũng mọi người dùng đều thấy.
       this.getOqcToInspectCount(),
       this.getProductionOperationsWaitingCount(payload),
+      canApprove('purchasing:update')
+        ? this.getPurchaseOrdersOverdueCount()
+        : 0,
     ]);
 
     return pendingApprovalsResSchema.parse({
@@ -680,6 +689,7 @@ export class ReportsService {
       iqcToInspect: iqcToInspectCount,
       oqcToInspect: oqcToInspectCount,
       productionOperationsWaiting: productionOperationsWaitingCount,
+      purchaseOrdersOverdue: purchaseOrdersOverdueCount,
     });
   }
 
@@ -789,8 +799,26 @@ export class ReportsService {
     return row.count;
   }
 
-  // Yêu cầu thanh toán nháp/bị từ chối — việc của người mua hàng, tự sinh khi phiếu nhập kho hoàn
-  // tất đủ hàng của đơn mua. Giảm khi người mua gửi đề nghị thanh toán.
+  private async getPurchaseOrdersOverdueCount(): Promise<number> {
+    const orderedAgg = orderAggregateSubquery(this.db);
+    const receivedAgg = orderReceivedQuantitySubquery(this.db);
+    const [{ count }] = await this.db
+      .select({ count: sql<number>`count(*)`.mapWith(Number) })
+      .from(purchaseOrders)
+      .innerJoin(orderedAgg, eq(orderedAgg.purchaseOrderId, purchaseOrders.id))
+      .leftJoin(receivedAgg, eq(receivedAgg.purchaseOrderId, purchaseOrders.id))
+      .where(
+        isOverduePurchaseOrder(
+          orderedAgg.orderedQuantity,
+          sql`coalesce(${receivedAgg.receivedQuantity}, 0)`,
+        ),
+      );
+
+    return count;
+  }
+
+  // Yêu cầu thanh toán nháp/bị từ chối — việc của người mua hàng. Giảm khi người mua gửi đề nghị
+  // thanh toán.
   private async getPaymentRequestsToSubmitCount(): Promise<number> {
     const [{ count }] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })

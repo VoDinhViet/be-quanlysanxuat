@@ -71,6 +71,7 @@ const WIPE_TABLES = [
   'payment_requests',
   'payment_request_logs',
   'payment_request_files',
+  'payment_request_items',
   // Inventory
   'inventory_receipts',
   'inventory_receipt_items',

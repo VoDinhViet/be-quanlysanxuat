@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
   inventoryReceipts,
+  paymentRequestItems,
   paymentRequests,
   purchaseOrderItems,
   purchaseOrders,
@@ -163,7 +164,10 @@ describe('step limit', () => {
       const { chain, calls } = recordedQuery([stepRow('X-1', 'x-1')]);
       const select = vi.fn(() => chain);
 
-      const stepRows = await run({ select } as unknown as DbTransaction);
+      const stepRows = await run({
+        select,
+        selectDistinct: select,
+      } as unknown as DbTransaction);
 
       expect(stepRows).toHaveLength(1);
       expect(calls.limit).toEqual([TRACE_STEP_LIMIT]);
@@ -331,7 +335,7 @@ describe('findPurchaseOrderIdsByCode', () => {
         })),
       ],
       [
-        paymentRequests.purchaseOrderId,
+        paymentRequestItems.purchaseOrderId,
         (matches.byPayment ?? []).map((purchaseOrderId) => ({
           purchaseOrderId,
         })),
@@ -346,8 +350,8 @@ describe('findPurchaseOrderIdsByCode', () => {
 
     await findPurchaseOrderIdsByCode(asTx, 'PO-1');
 
-    expect(select).toHaveBeenCalledTimes(4);
-    expect(selectDistinct).toHaveBeenCalledTimes(1);
+    expect(select).toHaveBeenCalledTimes(3);
+    expect(selectDistinct).toHaveBeenCalledTimes(2);
   });
 
   it('collects ids from every source in the order order, receipt, IQC, return, payment', async () => {

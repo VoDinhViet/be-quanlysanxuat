@@ -9,6 +9,7 @@ import { OrderBy } from '../../constants/app.constant.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   Currency,
+  PaymentRequestItemType,
   PaymentRequestLogAction,
   FileKind,
   PaymentRequestStatus,
@@ -18,18 +19,13 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
-import {
-  getBilledQuotationQuantityByPurchaseOrderItemId,
-  getReceivedQuantityByPurchaseOrderItemId,
-} from '../purchase-orders/purchase-orders.query.js';
+import { PaymentRequestItemsService } from './payment-request-items.service.js';
+import { getReceiptLineBillings } from './payment-requests.billing.query.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 
-vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
-  ...(await vi.importActual<object>(
-    '../purchase-orders/purchase-orders.query.js',
-  )),
-  getBilledQuotationQuantityByPurchaseOrderItemId: vi.fn(),
-  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
+vi.mock('./payment-requests.billing.query.js', async () => ({
+  ...(await vi.importActual<object>('./payment-requests.billing.query.js')),
+  getReceiptLineBillings: vi.fn(),
 }));
 
 const paymentRequestId = 'payment-request-id';
@@ -38,6 +34,7 @@ describe('PaymentRequestsService reads and files', () => {
   let service: PaymentRequestsService;
   let mockDb: {
     select: Mock;
+    selectDistinct: Mock;
     transaction: Mock;
     query: {
       paymentRequests: { findFirst: Mock };
@@ -52,8 +49,7 @@ describe('PaymentRequestsService reads and files', () => {
   let deleteWhere: Mock;
   let insertedValues: Mock;
   let linkFiles: Mock;
-  const received = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const billed = vi.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
+  const receiptLineBillings = vi.mocked(getReceiptLineBillings);
 
   const errorOf = async (promise: Promise<unknown>) => {
     try {
@@ -83,6 +79,7 @@ describe('PaymentRequestsService reads and files', () => {
     };
     mockDb = {
       select: vi.fn(),
+      selectDistinct: vi.fn(() => chainable([])),
       transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
@@ -92,14 +89,14 @@ describe('PaymentRequestsService reads and files', () => {
       },
     };
     linkFiles = vi.fn(() => Promise.resolve());
-    received.mockResolvedValue(new Map());
-    billed.mockResolvedValue(new Map());
+    receiptLineBillings.mockResolvedValue([]);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         PaymentRequestsService,
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles } },
+        { provide: PaymentRequestItemsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(PaymentRequestsService);
@@ -113,15 +110,6 @@ describe('PaymentRequestsService reads and files', () => {
     const listedRow = {
       id: paymentRequestId,
       code: 'YCTT-00001',
-      purchaseOrder: {
-        id: 'purchase-order-id',
-        code: 'DMH-00001',
-        orderDate: new Date('2026-11-30'),
-        paymentTerm: 'NET_30',
-        expectedDate: null,
-        assignedUser: null,
-        note: 'must not leak',
-      },
       supplier: {
         id: 'supplier-id',
         code: 'NCC001',
@@ -144,10 +132,29 @@ describe('PaymentRequestsService reads and files', () => {
       createdAt: new Date('2026-11-30T03:00:00Z'),
     };
 
+    const listedOrder = (id: string, code: string) => ({
+      paymentRequestId,
+      purchaseOrder: {
+        id,
+        code,
+        orderDate: new Date('2026-11-30'),
+        paymentTerm: 'NET_30',
+        expectedDate: null,
+        assignedUser: null,
+        note: 'must not leak',
+      },
+    });
+
     it('returns only the exposed fields of each request, with the pagination of the count', async () => {
       mockDb.select
         .mockReturnValueOnce(chainable([listedRow]))
         .mockReturnValueOnce(chainable([{ total: 5 }]));
+      mockDb.selectDistinct.mockReturnValueOnce(
+        chainable([
+          listedOrder('second-order-id', 'DMH-00002'),
+          listedOrder('purchase-order-id', 'DMH-00001'),
+        ]),
+      );
 
       const page = await service.getPaymentRequests({
         limit: 2,
@@ -160,10 +167,10 @@ describe('PaymentRequestsService reads and files', () => {
         id: paymentRequestId,
         code: 'YCTT-00001',
         requestedAmount: 16000,
-        purchaseOrder: { code: 'DMH-00001' },
+        purchaseOrders: [{ code: 'DMH-00001' }, { code: 'DMH-00002' }],
         supplier: { name: 'Nhà cung cấp A' },
       });
-      expect(page.data[0].purchaseOrder).not.toHaveProperty('note');
+      expect(page.data[0].purchaseOrders[0]).not.toHaveProperty('note');
       expect(page.data[0].supplier).not.toHaveProperty('internalNote');
       expect(page.pagination).toMatchObject({
         totalRecords: 5,
@@ -192,13 +199,67 @@ describe('PaymentRequestsService reads and files', () => {
 
   describe('getPaymentRequest', () => {
     // Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
+    const purchaseOrder = (overrides: Record<string, unknown> = {}) => ({
+      id: 'purchase-order-id',
+      code: 'DMH-00001',
+      orderDate: new Date('2026-11-30'),
+      expectedDate: null,
+      paymentTerm: null,
+      note: 'Ghi chú đơn mua',
+      advancePaymentNote: null,
+      otherCostNote: null,
+      assignedUser: null,
+      ...overrides,
+    });
+    const goodsItem = (overrides: Record<string, unknown> = {}) => ({
+      id: 'item-1',
+      itemType: PaymentRequestItemType.RECEIPT,
+      inventoryReceiptId: 'receipt-id',
+      inventoryReceiptItemId: 'receipt-item-1',
+      billedQuantity: 10,
+      unitPrice: 1000,
+      vatPercent: 10,
+      subtotal: 10000,
+      vatAmount: 1000,
+      amount: 11000,
+      purchaseOrder: purchaseOrder(),
+      ...overrides,
+    });
+    const orderItem = (itemType: PaymentRequestItemType, amount: number) => ({
+      id: itemType,
+      itemType,
+      inventoryReceiptId: null,
+      inventoryReceiptItemId: null,
+      billedQuantity: null,
+      unitPrice: null,
+      vatPercent: null,
+      subtotal: 0,
+      vatAmount: 0,
+      amount,
+      purchaseOrder: purchaseOrder(),
+    });
+    const receiptLine = (overrides: Record<string, unknown> = {}) =>
+      ({
+        inventoryReceiptItemId: 'receipt-item-1',
+        receiptCode: 'PNK-00001',
+        supplyCode: 'VT001',
+        supplyName: 'Vật tư 1',
+        unit: 'Bộ',
+        quotationUnit: null,
+        orderedQuantity: 12,
+        receivedQuantity: 10,
+        unbilledQuantity: 0,
+        ...overrides,
+      }) as never;
     const paymentRequestRow = (
-      lines: Record<string, unknown>[],
+      items: Record<string, unknown>[],
       overrides: Record<string, unknown> = {},
     ) => ({
       id: paymentRequestId,
       code: 'YCTT-00001',
       status: PaymentRequestStatus.DRAFT,
+      currency: Currency.VND,
+      exchangeRate: 1,
       requestedAmount: 12500,
       advancePaymentAmount: 6000,
       extraCost: 2500,
@@ -219,42 +280,16 @@ describe('PaymentRequestsService reads and files', () => {
       paidByUser: null,
       cancelledByUser: null,
       creatorBy: null,
-      purchaseOrder: {
-        id: 'purchase-order-id',
-        code: 'DMH-00001',
-        orderDate: new Date('2026-11-30'),
-        expectedDate: null,
-        paymentTerm: null,
-        currency: Currency.VND,
-        exchangeRate: 1,
-        otherCost: 5000,
-        note: 'Ghi chú đơn mua',
-        advancePaymentNote: null,
-        otherCostNote: null,
-        supplier: {
-          id: 'supplier-id',
-          code: 'NCC001',
-          name: 'NCC A',
-          address: 'HCM',
-          phoneNumber: null,
-          email: null,
-        },
-        assignedUser: null,
-        items: lines,
+      supplier: {
+        id: 'supplier-id',
+        code: 'NCC001',
+        name: 'NCC A',
+        address: 'HCM',
+        phoneNumber: null,
+        email: null,
       },
+      items,
       files: [],
-      ...overrides,
-    });
-    const line = (overrides: Record<string, unknown> = {}) => ({
-      id: 'line-1',
-      quantity: 10,
-      unitPrice: 1000,
-      quotationUnit: null,
-      quotationQuantity: null,
-      vatPercent: 10,
-      purchaseRequestItem: {
-        item: { code: 'VT001', name: 'Vật tư 1', unit: { name: 'Bộ' } },
-      },
       ...overrides,
     });
 
@@ -266,73 +301,87 @@ describe('PaymentRequestsService reads and files', () => {
       ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E157 });
     });
 
-    it('derives the order total from the stored figures and the lines from the posted receipts', async () => {
+    it('sums the goods lines and lists them before the order adjustments', async () => {
       mockDb.query.paymentRequests.findFirst.mockResolvedValue(
-        paymentRequestRow([line()]),
+        paymentRequestRow([
+          orderItem(PaymentRequestItemType.OTHER_COST, 5000),
+          orderItem(PaymentRequestItemType.ADVANCE_PAYMENT, -6000),
+          goodsItem(),
+        ]),
       );
-      received.mockResolvedValue(new Map([['line-1', 10]]));
+      receiptLineBillings.mockResolvedValue([receiptLine()]);
 
       const detail = await service.getPaymentRequest(paymentRequestId);
 
-      expect(detail.purchaseOrderTotalAmount).toBe(16000);
-      expect(detail.subtotal).toBe(10000);
-      expect(detail.vatAmount).toBe(1000);
-      expect(detail.purchaseOrderNote).toBe('Ghi chú đơn mua');
+      expect(receiptLineBillings).toHaveBeenCalledWith(mockDb, {
+        receiptItemIds: ['receipt-item-1'],
+      });
+      expect(detail).toMatchObject({
+        purchaseOrderTotalAmount: 16000,
+        subtotal: 10000,
+        vatAmount: 1000,
+        vatByRate: [{ vatPercent: 10, vatAmount: 1000 }],
+        otherCost: 5000,
+        purchaseOrderNote: 'Ghi chú đơn mua',
+        purchaseOrders: [{ code: 'DMH-00001' }],
+      });
       expect(detail.items).toEqual([
         expect.objectContaining({
+          itemType: PaymentRequestItemType.RECEIPT,
+          purchaseOrderCode: 'DMH-00001',
+          receiptCode: 'PNK-00001',
           supplyCode: 'VT001',
           supplyName: 'Vật tư 1',
           unit: 'Bộ',
-          orderedQty: 10,
+          orderedQty: 12,
           receivedQty: 10,
-          receivedQuotationQty: null,
+          billedQuantity: 10,
           unitPrice: 1000,
           lineTotal: 10000,
+          amountWithVat: 11000,
         }),
+        expect.objectContaining({ receiptCode: null, amountWithVat: 5000 }),
+        expect.objectContaining({ receiptCode: null, amountWithVat: -6000 }),
       ]);
     });
 
-    it('prices a quotation-unit line by the billed quotation quantity', async () => {
+    it('lists each purchase order once by code, joins their notes and splits VAT by rate', async () => {
+      const secondOrder = purchaseOrder({
+        id: 'second-order-id',
+        code: 'DMH-00002',
+        note: 'Giao gấp',
+      });
       mockDb.query.paymentRequests.findFirst.mockResolvedValue(
         paymentRequestRow([
-          line({
-            unitPrice: 40000,
-            quotationUnit: 'kg',
-            quotationQuantity: 2.5,
+          goodsItem({
+            id: 'item-2',
+            inventoryReceiptItemId: 'receipt-item-2',
+            vatPercent: 8,
+            vatAmount: 800,
+            purchaseOrder: secondOrder,
           }),
+          goodsItem(),
+          orderItem(PaymentRequestItemType.OTHER_COST, 5000),
         ]),
       );
-      received.mockResolvedValue(new Map([['line-1', 10]]));
-      billed.mockResolvedValue(new Map([['line-1', 2]]));
 
       const detail = await service.getPaymentRequest(paymentRequestId);
 
-      expect(detail.items[0]).toMatchObject({
-        receivedQty: 10,
-        quotationUnit: 'kg',
-        orderedQuotationQty: 2.5,
-        receivedQuotationQty: 2,
-        lineTotal: 80000,
-      });
-    });
-
-    it('counts a line without a price or a receipt as zero', async () => {
-      mockDb.query.paymentRequests.findFirst.mockResolvedValue(
-        paymentRequestRow([line({ unitPrice: null })]),
-      );
-
-      const detail = await service.getPaymentRequest(paymentRequestId);
-
-      expect(detail.items[0]).toMatchObject({
-        receivedQty: 0,
-        unitPrice: 0,
-        lineTotal: 0,
-      });
+      expect(detail.purchaseOrders.map((order) => order.code)).toEqual([
+        'DMH-00001',
+        'DMH-00002',
+      ]);
+      expect(detail.purchaseOrderNote).toBe('Ghi chú đơn mua · Giao gấp');
+      expect(detail.vatByRate).toEqual([
+        { vatPercent: 8, vatAmount: 800 },
+        { vatPercent: 10, vatAmount: 1000 },
+      ]);
+      expect(detail.vatAmount).toBe(1800);
     });
 
     it('lists the attached files and the people behind each step', async () => {
       mockDb.query.paymentRequests.findFirst.mockResolvedValue(
-        paymentRequestRow([line()], {
+        paymentRequestRow([goodsItem()], {
           files: [
             {
               file: {
@@ -560,8 +609,8 @@ describe('PaymentRequestsService reads and files', () => {
     it('writes one worksheet row per request under the header', async () => {
       limit.mockResolvedValue([
         {
+          id: paymentRequestId,
           code: 'YCTT-00001',
-          poCode: 'DMH-00001',
           supplier: { name: 'NCC A', code: 'NCC001' },
           requestedAmount: 16000,
           extraCost: 0,
@@ -579,6 +628,15 @@ describe('PaymentRequestsService reads and files', () => {
         },
       ]);
 
+      mockDb.selectDistinct.mockReturnValueOnce(
+        chainable(
+          ['DMH-00002', 'DMH-00001'].map((code) => ({
+            paymentRequestId,
+            purchaseOrder: { id: code, code, note: null },
+          })),
+        ),
+      );
+
       const file = await service.exportPaymentRequests({});
 
       const workbook = new ExcelJS.Workbook();
@@ -591,6 +649,7 @@ describe('PaymentRequestsService reads and files', () => {
       expect(worksheet.name).toBe('Yêu cầu thanh toán');
       expect(worksheet.rowCount).toBe(2);
       expect(worksheet.getRow(2).getCell(1).value).toBe('YCTT-00001');
+      expect(worksheet.getRow(2).values).toContain('DMH-00001, DMH-00002');
       expect(worksheet.getRow(2).getCell(11).value).toBe('Gấp');
       expect(worksheet.getRow(2).getCell(12).value).toBe('Đã thanh toán');
     });

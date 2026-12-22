@@ -1,10 +1,7 @@
-import { and, eq, gt, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, ne, notInArray } from 'drizzle-orm';
 
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  InventoryDocumentStatus,
-  inventoryReceiptItems,
-  inventoryReceipts,
   PurchaseOrderStatus,
   purchaseOrderItems,
   purchaseOrders,
@@ -15,51 +12,12 @@ import {
   PurchaseRequestStatus,
   purchaseRequestItems,
   purchaseRequests,
-  supplierReturns,
 } from '../../database/schemas/index.js';
+import { receivedQuantityOfOrderLine } from '../purchase-orders/purchase-orders.query.js';
 import {
   BlockingDocumentType,
   type BlockingDocument,
 } from './types/purchase-request-archive.type.js';
-
-/** SL đã nhập thật của một dòng đơn đặt hàng NCC (phiếu nhập `POSTED` trừ hàng đã trả NCC), tương
- * quan với `purchase_order_items` của truy vấn gọi. Cùng cách tính với
- * `getReceivedQuantityByPurchaseOrderItemId`. */
-function receivedQuantityOfOrderLine(db: Database | DbTransaction) {
-  const received = db
-    .select({
-      quantity: sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}), 0)`,
-    })
-    .from(inventoryReceiptItems)
-    .innerJoin(
-      inventoryReceipts,
-      eq(inventoryReceipts.id, inventoryReceiptItems.receiptId),
-    )
-    .where(
-      and(
-        eq(inventoryReceiptItems.purchaseOrderItemId, purchaseOrderItems.id),
-        eq(inventoryReceipts.status, InventoryDocumentStatus.POSTED),
-      ),
-    );
-
-  const returned = db
-    .select({
-      quantity: sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`,
-    })
-    .from(supplierReturns)
-    .innerJoin(
-      inventoryReceiptItems,
-      eq(inventoryReceiptItems.id, supplierReturns.inventoryReceiptItemId),
-    )
-    .where(
-      and(
-        eq(inventoryReceiptItems.purchaseOrderItemId, purchaseOrderItems.id),
-        eq(supplierReturns.status, InventoryDocumentStatus.POSTED),
-      ),
-    );
-
-  return sql<number>`greatest((${received}) - (${returned}), 0)`;
-}
 
 /** Đơn đặt hàng NCC còn hiệu lực (chưa huỷ, chưa đóng sớm) mà dòng trỏ vào đề xuất còn thiếu hàng.
  *

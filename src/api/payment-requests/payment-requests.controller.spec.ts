@@ -3,6 +3,7 @@ import { vi, type Mock } from 'vitest';
 
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
+import { PaymentRequestItemsService } from './payment-request-items.service.js';
 import { PaymentRequestPdfService } from './payment-request-pdf.service.js';
 import { PaymentRequestsController } from './payment-requests.controller.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
@@ -16,6 +17,7 @@ describe('PaymentRequestsController', () => {
   let controller: PaymentRequestsController;
   let paymentRequestsService: Record<string, Mock>;
   let summaryService: Record<string, Mock>;
+  let itemsService: Record<string, Mock>;
   const caller = { userId: 'caller-user-id' } as never;
   const paymentRequestId = 'payment-request-id';
 
@@ -32,9 +34,15 @@ describe('PaymentRequestsController', () => {
       updatePaymentRequestFiles: vi.fn(),
       updatePaymentRequestUrgency: vi.fn(),
       updatePaymentRequestExtraCost: vi.fn(),
-      recreatePaymentRequest: vi.fn(),
       cancelPaymentRequest: vi.fn(),
       getPaymentRequestLogs: vi.fn(),
+    };
+    itemsService = {
+      createPaymentRequest: vi.fn(),
+      getBillableItems: vi.fn(),
+      addItems: vi.fn(),
+      updateItem: vi.fn(),
+      removeItem: vi.fn(),
     };
     summaryService = {
       getOverduePaymentRequests: vi.fn(),
@@ -45,6 +53,7 @@ describe('PaymentRequestsController', () => {
       controllers: [PaymentRequestsController],
       providers: [
         { provide: PaymentRequestsService, useValue: paymentRequestsService },
+        { provide: PaymentRequestItemsService, useValue: itemsService },
         { provide: PaymentRequestsSummaryService, useValue: summaryService },
         { provide: PaymentRequestPdfService, useValue: {} },
       ],
@@ -92,21 +101,68 @@ describe('PaymentRequestsController', () => {
       );
     });
 
-    it('passes the caller user id when marking paid, sending and recreating', async () => {
+    it('passes the caller user id when marking paid and sending', async () => {
       await controller.markPaymentRequestPaid(paymentRequestId, caller);
       await controller.sendPaymentRequest(paymentRequestId, caller);
-      await controller.recreatePaymentRequest(paymentRequestId, caller);
 
-      for (const handler of [
-        'markPaymentRequestPaid',
-        'sendPaymentRequest',
-        'recreatePaymentRequest',
-      ]) {
+      for (const handler of ['markPaymentRequestPaid', 'sendPaymentRequest']) {
         expect(paymentRequestsService[handler]).toHaveBeenCalledWith(
           paymentRequestId,
           'caller-user-id',
         );
       }
+    });
+
+    it('passes the body and the caller user id when creating a request from receipt lines', async () => {
+      const body = { supplierId: 'supplier-id', items: [] } as never;
+
+      await controller.createPaymentRequest(body, caller);
+
+      expect(itemsService.createPaymentRequest).toHaveBeenCalledWith(
+        body,
+        'caller-user-id',
+      );
+    });
+
+    it('asks for the billable lines of the supplier in the query', async () => {
+      await controller.getBillableItems({ supplierId: 'supplier-id' });
+
+      expect(itemsService.getBillableItems).toHaveBeenCalledWith('supplier-id');
+    });
+
+    it('passes the ids, the body and the caller user id to the line routes', async () => {
+      const added = { items: [] } as never;
+      const updated = { billedQuantity: 2 };
+
+      await controller.addPaymentRequestItems(paymentRequestId, added, caller);
+      await controller.updatePaymentRequestItem(
+        paymentRequestId,
+        'item-id',
+        updated,
+        caller,
+      );
+      await controller.removePaymentRequestItem(
+        paymentRequestId,
+        'item-id',
+        caller,
+      );
+
+      expect(itemsService.addItems).toHaveBeenCalledWith(
+        paymentRequestId,
+        added,
+        'caller-user-id',
+      );
+      expect(itemsService.updateItem).toHaveBeenCalledWith(
+        paymentRequestId,
+        'item-id',
+        updated,
+        'caller-user-id',
+      );
+      expect(itemsService.removeItem).toHaveBeenCalledWith(
+        paymentRequestId,
+        'item-id',
+        'caller-user-id',
+      );
     });
 
     it('passes the body and the caller user id when rejecting and cancelling', async () => {
@@ -181,7 +237,11 @@ describe('PaymentRequestsController', () => {
       ['markPaymentRequestPaid', ['purchasing:approve']],
       ['rejectPaymentRequest', ['purchasing:approve']],
       ['cancelPaymentRequest', ['purchasing:approve']],
-      ['recreatePaymentRequest', ['purchasing:approve']],
+      ['createPaymentRequest', ['purchasing:create']],
+      ['getBillableItems', ['purchasing:read']],
+      ['addPaymentRequestItems', ['purchasing:update']],
+      ['updatePaymentRequestItem', ['purchasing:update']],
+      ['removePaymentRequestItem', ['purchasing:update']],
       ['sendPaymentRequest', ['purchasing:update']],
       ['updatePaymentRequestInvoice', ['purchasing:update']],
       ['updatePaymentRequestNote', ['purchasing:update']],
@@ -207,7 +267,11 @@ describe('PaymentRequestsController', () => {
       'markPaymentRequestPaid',
       'rejectPaymentRequest',
       'cancelPaymentRequest',
-      'recreatePaymentRequest',
+      'createPaymentRequest',
+      'getBillableItems',
+      'addPaymentRequestItems',
+      'updatePaymentRequestItem',
+      'removePaymentRequestItem',
       'sendPaymentRequest',
       'updatePaymentRequestInvoice',
       'updatePaymentRequestNote',

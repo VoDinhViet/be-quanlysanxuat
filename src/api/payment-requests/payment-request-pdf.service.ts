@@ -35,7 +35,7 @@ export class PaymentRequestPdfService {
   ): Promise<StreamableFile> {
     const paymentRequest =
       await this.paymentRequestsService.getPaymentRequest(paymentRequestId);
-    const { supplier, purchaseOrder, createdBy, currency } = paymentRequest;
+    const { supplier, purchaseOrders, createdBy, currency } = paymentRequest;
     const supplierAccount = await this.db.query.suppliers.findFirst({
       columns: { taxCode: true },
       with: {
@@ -57,8 +57,10 @@ export class PaymentRequestPdfService {
       code: paymentRequest.code,
       created_date: formatDate(paymentRequest.createdAt),
       due_date: formatDate(paymentRequest.dueDate),
-      purchase_order_code: purchaseOrder.code,
-      purchase_order_date: formatDate(purchaseOrder.orderDate),
+      purchase_order_code: purchaseOrders.map((order) => order.code).join(', '),
+      purchase_order_date: purchaseOrders
+        .map((order) => formatDate(order.orderDate))
+        .join(', '),
       supplier_invoice_no: paymentRequest.supplierInvoiceNo ?? '',
       is_urgent: paymentRequest.isUrgent,
       supplier_name: supplier.name,
@@ -80,23 +82,24 @@ export class PaymentRequestPdfService {
         ? ''
         : `${formatDecimal(paymentRequest.exchangeRate, 6)} VNĐ/${currencyUnit}`,
       note: paymentRequest.note ?? paymentRequest.purchaseOrderNote ?? '',
-      request_items: paymentRequest.items.map((item, index) => ({
-        stt: index + 1,
-        item_code: item.supplyCode,
-        item_name: item.supplyName,
-        ordered_quantity: formatDecimal(item.orderedQty),
-        received_quantity: formatDecimal(item.receivedQty),
-        unit_name: item.unit,
-        converted_quantity:
-          item.receivedQuotationQty !== null
-            ? `${formatDecimal(item.receivedQuotationQty)} ${item.quotationUnit ?? ''}`.trim()
-            : '-',
-        unit_price: formatDecimal(item.unitPrice),
-        line_total: formatDecimal(item.lineTotal),
-        line_vat_percent: formatDecimal(item.vatPercent),
-        line_vat_amount: formatDecimal(item.vatAmount),
-        line_amount_with_vat: formatDecimal(item.amountWithVat),
-      })),
+      // Chi phí khác và tạm ứng in ở chân bảng, không phải dòng hàng.
+      request_items: paymentRequest.items
+        .filter((item) => item.inventoryReceiptItemId !== null)
+        .map((item, index) => ({
+          stt: index + 1,
+          item_code: item.supplyCode,
+          item_name: item.supplyName,
+          ordered_quantity: formatDecimal(item.orderedQty ?? 0),
+          received_quantity: formatDecimal(item.receivedQty ?? 0),
+          unit_name: item.unit,
+          converted_quantity:
+            `${formatDecimal(item.billedQuantity ?? 0)} ${item.quotationUnit ?? item.unit ?? ''}`.trim(),
+          unit_price: formatDecimal(item.unitPrice ?? 0),
+          line_total: formatDecimal(item.lineTotal),
+          line_vat_percent: formatDecimal(item.vatPercent ?? 0),
+          line_vat_amount: formatDecimal(item.vatAmount),
+          line_amount_with_vat: formatDecimal(item.amountWithVat),
+        })),
       subtotal: formatDecimal(paymentRequest.subtotal),
       vat_amount: formatDecimal(paymentRequest.vatAmount),
       vat_rates: paymentRequest.vatByRate

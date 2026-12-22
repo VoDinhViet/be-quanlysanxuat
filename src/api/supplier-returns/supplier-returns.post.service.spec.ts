@@ -18,6 +18,7 @@ import { InventoryPostingService } from '../inventory/inventory-posting.service.
 import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 
 vi.mock('../iqc/iqc.write.js', async () => ({
@@ -123,6 +124,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryPostingService, useValue: { postDocument } },
         { provide: FilesService, useValue: { linkFiles } },
+        { provide: PaymentRequestItemsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(SupplierReturnsService);

@@ -12,6 +12,7 @@ import {
   purchaseOrders,
 } from '../../database/schemas/index.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import type { PurchaseOrderPendingLine } from './types/pending-order.type.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
@@ -81,6 +82,7 @@ describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
         PurchaseOrdersService,
         { provide: getDrizzleToken(), useValue: {} },
         { provide: PaymentRequestsService, useValue: {} },
+        { provide: PaymentRequestItemsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(PurchaseOrdersService);

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Patch,
@@ -9,6 +10,10 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 
+import {
+  type PageOptions,
+  pageOptionsSchema,
+} from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { CurrentUser } from '../../decorators/current-user.decorator.js';
 import { ApiAuth } from '../../decorators/http.decorators.js';
@@ -63,6 +68,25 @@ import {
   updatePaymentRequestExtraCostReqSchema,
   type UpdatePaymentRequestExtraCostReq,
 } from './schemas/update-payment-request-extra-cost.req.schema.js';
+import {
+  addPaymentRequestItemsReqSchema,
+  type AddPaymentRequestItemsReq,
+} from './schemas/add-payment-request-items.req.schema.js';
+import {
+  createPaymentRequestReqSchema,
+  type CreatePaymentRequestReq,
+} from './schemas/create-payment-request.req.schema.js';
+import {
+  getBillableItemsReqSchema,
+  type GetBillableItemsReq,
+} from './schemas/get-billable-items.req.schema.js';
+import {
+  updatePaymentRequestItemReqSchema,
+  type UpdatePaymentRequestItemReq,
+} from './schemas/update-payment-request-item.req.schema.js';
+import type { BillableItemsRes } from './schemas/billable-items.res.schema.js';
+import type { BillableReceiptRes } from './schemas/billable-receipt.res.schema.js';
+import { PaymentRequestItemsService } from './payment-request-items.service.js';
 import { PaymentRequestPdfService } from './payment-request-pdf.service.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 import { PaymentRequestsSummaryService } from './payment-requests-summary.service.js';
@@ -76,6 +100,7 @@ import type { PaymentRequestRes } from './schemas/payment-request.res.schema.js'
 export class PaymentRequestsController {
   constructor(
     private readonly paymentRequestsService: PaymentRequestsService,
+    private readonly paymentRequestItemsService: PaymentRequestItemsService,
     private readonly paymentRequestsSummaryService: PaymentRequestsSummaryService,
     private readonly paymentRequestPdfService: PaymentRequestPdfService,
   ) {}
@@ -90,8 +115,46 @@ export class PaymentRequestsController {
     return this.paymentRequestsService.getPaymentRequests(query);
   }
 
-  // Khai trước ':paymentRequestId' để 'export', 'overdue' và 'value-summary' không bị bắt nhầm
-  // thành id.
+  @Post()
+  @Permissions('purchasing:create')
+  @ApiAuth({
+    summary: 'Tạo yêu cầu thanh toán của một NCC từ các dòng phiếu nhập',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  createPaymentRequest(
+    @Body({ schema: createPaymentRequestReqSchema })
+    body: CreatePaymentRequestReq,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.paymentRequestItemsService.createPaymentRequest(
+      body,
+      payload.userId,
+    );
+  }
+
+  // Khai trước ':paymentRequestId' để 'billable-items', 'export', 'overdue' và 'value-summary' không
+  // bị bắt nhầm thành id.
+  @Get('billable-receipts')
+  @Permissions('purchasing:read')
+  @ApiAuth({ summary: 'Phiếu nhập còn hàng chưa đề nghị thanh toán' })
+  getBillableReceipts(
+    @Query({ schema: pageOptionsSchema }) query: PageOptions,
+  ): Promise<OffsetPaginatedDto<BillableReceiptRes>> {
+    return this.paymentRequestItemsService.getBillableReceipts(query);
+  }
+
+  @Get('billable-items')
+  @Permissions('purchasing:read')
+  @ApiAuth({
+    summary: 'Dòng phiếu nhập và khoản phải trừ chưa đề nghị của một NCC',
+  })
+  getBillableItems(
+    @Query({ schema: getBillableItemsReqSchema })
+    query: GetBillableItemsReq,
+  ): Promise<BillableItemsRes> {
+    return this.paymentRequestItemsService.getBillableItems(query.supplierId);
+  }
+
   @Get('export')
   @Permissions('purchasing:read')
   @ApiAuth({
@@ -295,19 +358,61 @@ export class PaymentRequestsController {
     );
   }
 
-  @Post(':paymentRequestId/recreate')
-  @Permissions('purchasing:approve')
+  @Post(':paymentRequestId/items')
+  @Permissions('purchasing:update')
   @ApiAuth({
     summary:
-      'Tạo lại yêu cầu thanh toán đã huỷ — CANCELLED → DRAFT khi PO còn ORDERED và đã nhận đủ hàng',
+      'Thêm dòng phiếu nhập vào yêu cầu thanh toán — chỉ khi DRAFT hoặc REJECTED',
     statusCode: HttpStatus.NO_CONTENT,
   })
-  recreatePaymentRequest(
+  addPaymentRequestItems(
     @UUIDParam('paymentRequestId') paymentRequestId: string,
+    @Body({ schema: addPaymentRequestItemsReqSchema })
+    body: AddPaymentRequestItemsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<void> {
-    return this.paymentRequestsService.recreatePaymentRequest(
+    return this.paymentRequestItemsService.addItems(
       paymentRequestId,
+      body,
+      payload.userId,
+    );
+  }
+
+  @Patch(':paymentRequestId/items/:itemId')
+  @Permissions('purchasing:update')
+  @ApiAuth({
+    summary: 'Sửa SL đề nghị của một dòng — chỉ khi DRAFT hoặc REJECTED',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  updatePaymentRequestItem(
+    @UUIDParam('paymentRequestId') paymentRequestId: string,
+    @UUIDParam('itemId') itemId: string,
+    @Body({ schema: updatePaymentRequestItemReqSchema })
+    body: UpdatePaymentRequestItemReq,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.paymentRequestItemsService.updateItem(
+      paymentRequestId,
+      itemId,
+      body,
+      payload.userId,
+    );
+  }
+
+  @Delete(':paymentRequestId/items/:itemId')
+  @Permissions('purchasing:update')
+  @ApiAuth({
+    summary: 'Bỏ một dòng phiếu nhập — chỉ khi DRAFT hoặc REJECTED',
+    statusCode: HttpStatus.NO_CONTENT,
+  })
+  removePaymentRequestItem(
+    @UUIDParam('paymentRequestId') paymentRequestId: string,
+    @UUIDParam('itemId') itemId: string,
+    @CurrentUser() payload: JwtPayloadType,
+  ): Promise<void> {
+    return this.paymentRequestItemsService.removeItem(
+      paymentRequestId,
+      itemId,
       payload.userId,
     );
   }

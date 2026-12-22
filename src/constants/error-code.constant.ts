@@ -689,8 +689,6 @@ export enum ErrorCode {
   E327 = 'order.error.discount_exceeds_subtotal',
   // Số đề nghị thanh toán (tiền hàng còn phải trả + chi phí phát sinh) thành âm — phiếu ghi `request_value >= 0`.
   E328 = 'payment_request.error.requested_amount_negative',
-  // Tạo lại yêu cầu thanh toán khi PO không còn `ORDERED` hoặc chưa nhận đủ hàng.
-  E329 = 'payment_request.error.purchase_order_not_eligible',
   // Xuất Excel/PDF danh sách đơn hàng vượt trần số dòng/số đơn — người dùng phải thu hẹp bộ lọc.
   E330 = 'order.error.export_too_many',
   // Phiếu nhập vật tư chứa thành phẩm (hoặc loại `PRODUCTION`), hoặc phiếu thành phẩm chứa vật tư.
@@ -803,6 +801,16 @@ export enum ErrorCode {
   E382 = 'ncr.error.remake_step_not_found',
   // Điều chỉnh tồn ngăn NG chỉ dành cho thành phẩm; vật tư chỉ có ngăn OK.
   E383 = 'inventory_adjustment_item.error.ng_requires_finished_good',
+  // Dòng phiếu nhập đưa vào YCTT thuộc NCC khác.
+  E384 = 'payment_request.error.supplier_mismatch',
+  // Một YCTT chỉ có một loại tiền.
+  E385 = 'payment_request.error.currency_mismatch',
+  // SL đề nghị vượt SL chưa đề nghị của dòng phiếu (gồm cả dòng phiếu chưa ghi sổ).
+  E386 = 'payment_request.error.quantity_exceeds_unbilled',
+  // Ghi sổ phiếu trả NCC khi phần phải trừ đang nằm trong YCTT chờ duyệt.
+  E387 = 'supplier_return.error.receipt_line_pending_payment',
+  // Nhập hàng vào PO đã đóng sớm.
+  E388 = 'inventory_receipt.error.purchase_order_closed',
   V003 = 'common.error.too_many_requests',
   // `GlobalExceptionFilter` bắt chuỗi "No values to set" của drizzle-orm — mọi `PATCH` khi
   // `ValidationPipe` whitelist đã loại sạch field lạ, còn lại payload rỗng cho `.set()`. Trước đây

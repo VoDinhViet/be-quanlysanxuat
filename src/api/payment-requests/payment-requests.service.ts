@@ -1,6 +1,5 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { addDays } from 'date-fns';
 import {
   and,
   count,
@@ -10,6 +9,7 @@ import {
   gte,
   inArray,
   lt,
+  ne,
   notInArray,
   or,
   sql,
@@ -18,12 +18,7 @@ import {
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
-import {
-  DocumentType,
-  generateDocumentCode,
-} from '../../common/utils/document-sequence.js';
 import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
-import { extractPostgresError } from '../../common/utils/postgres-error.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
@@ -42,13 +37,13 @@ import {
   InventoryDocumentStatus,
   PaymentRequestLogAction,
   paymentRequestLogs,
+  PaymentRequestItemType,
+  paymentRequestItems,
   PaymentRequestStatus,
-  PaymentTerm,
   paymentRequestFiles,
   paymentRequests,
-  purchaseOrderItems,
-  PurchaseOrderStatus,
   purchaseOrders,
+  type PurchaseOrderSelect,
   suppliers,
   users,
 } from '../../database/schemas/index.js';
@@ -59,8 +54,6 @@ import {
   calculatePurchaseOrderAmounts,
   getBilledQuotationQuantityByPurchaseOrderItemId,
   getReceivedQuantityByPurchaseOrderItemId,
-  orderAggregateSubquery,
-  orderReceivedQuantitySubquery,
 } from '../purchase-orders/purchase-orders.query.js';
 import type { CancelPaymentRequestReq } from './schemas/cancel-payment-request.req.schema.js';
 import type { ExportPaymentRequestsReq } from './schemas/export-payment-requests.req.schema.js';
@@ -71,6 +64,11 @@ import type { UpdatePaymentRequestExtraCostReq } from './schemas/update-payment-
 import type { UpdatePaymentRequestInvoiceReq } from './schemas/update-payment-request-invoice.req.schema.js';
 import type { UpdatePaymentRequestNoteReq } from './schemas/update-payment-request-note.req.schema.js';
 import type { UpdatePaymentRequestUrgencyReq } from './schemas/update-payment-request-urgency.req.schema.js';
+import {
+  EDITABLE_PAYMENT_REQUEST_STATUSES,
+  PaymentRequestItemsService,
+} from './payment-request-items.service.js';
+import { getReceiptLineBillings } from './payment-requests.billing.query.js';
 import { PAYMENT_REQUEST_EXPORT_COLUMNS } from './payment-requests.export.js';
 import { z } from 'zod';
 import {
@@ -86,22 +84,6 @@ import {
   type PaymentRequestRes,
 } from './schemas/payment-request.res.schema.js';
 
-/** Số ngày tính hạn thanh toán từ `orderDate` của PO — `createIfOrderCompleted` là consumer thật
- * đầu tiên của `purchase_orders.paymentTerm`. */
-const PAYMENT_TERM_DAYS: Record<PaymentTerm, number> = {
-  [PaymentTerm.IMMEDIATE]: 0,
-  [PaymentTerm.NET_15]: 15,
-  [PaymentTerm.NET_30]: 30,
-  [PaymentTerm.NET_60]: 60,
-  [PaymentTerm.NET_90]: 90,
-};
-
-/** Trạng thái người mua còn được sửa phát sinh và (re)gửi đề nghị thanh toán (PH-134). */
-const EDITABLE_PAYMENT_REQUEST_STATUSES: readonly PaymentRequestStatus[] = [
-  PaymentRequestStatus.DRAFT,
-  PaymentRequestStatus.REJECTED,
-];
-
 /** Chưa chi và chưa huỷ — còn huỷ được và đổi được mức độ gấp. */
 const OPEN_PAYMENT_REQUEST_STATUSES: readonly PaymentRequestStatus[] = [
   PaymentRequestStatus.DRAFT,
@@ -114,13 +96,6 @@ const NON_CANCELLED_PAYMENT_REQUEST_STATUSES: readonly PaymentRequestStatus[] =
   Object.values(PaymentRequestStatus).filter(
     (status) => status !== PaymentRequestStatus.CANCELLED,
   );
-
-/** Số liệu chốt theo PO tại thời điểm sinh (hoặc sinh lại) YCTT. */
-interface PaymentRequestSnapshot {
-  requestedAmount: number;
-  advancePaymentAmount: number;
-  dueDate: Date;
-}
 
 /** `payment_request_logs.content` là varchar(1000); lý do tối đa 1000 ký tự cộng tiền tố sẽ vượt. */
 const MAX_LOG_CONTENT_LENGTH = 1000;
@@ -142,6 +117,11 @@ function settledTotalOf(paymentRequest: {
   );
 }
 
+/** Ghép ghi chú của các PO trong phiếu, bỏ ô trống và trùng. */
+function joinNotes(notes: (string | null)[]): string | null {
+  return [...new Set(notes.filter(Boolean))].join(' · ') || null;
+}
+
 @Injectable()
 export class PaymentRequestsService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
@@ -149,6 +129,7 @@ export class PaymentRequestsService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
+    private readonly paymentRequestItemsService: PaymentRequestItemsService,
   ) {}
 
   async getPaymentRequests(
@@ -163,15 +144,13 @@ export class PaymentRequestsService {
       keyword
         ? or(
             unaccentILike(paymentRequests.code, keyword),
-            unaccentILike(purchaseOrders.code, keyword),
+            this.hasPurchaseOrderCode(keyword),
             unaccentILike(paymentRequests.supplierInvoiceNo, keyword),
           )
         : undefined,
-      poCodeKeyword
-        ? unaccentILike(purchaseOrders.code, poCodeKeyword)
-        : undefined,
+      poCodeKeyword ? this.hasPurchaseOrderCode(poCodeKeyword) : undefined,
       query.supplierId
-        ? eq(purchaseOrders.supplierId, query.supplierId)
+        ? eq(paymentRequests.supplierId, query.supplierId)
         : undefined,
       query.status ? eq(paymentRequests.status, query.status) : undefined,
       query.isUrgent !== undefined
@@ -185,17 +164,16 @@ export class PaymentRequestsService {
         : undefined,
     );
 
-    // `.select()` thay vì relational query: type của `purchaseOrders`/`paymentRequests` bị collapse
-    // ngay ở `with:` một cấp. DTO (`PickType` trên Ref DTO) lọc field nào lộ ra ngoài.
+    // `.select()` thay vì relational query: type của `paymentRequests` bị collapse ngay ở `with:`
+    // một cấp. Schema response lọc field nào lộ ra ngoài.
     const [pagePaymentRequests, [{ total }]] = await Promise.all([
       this.db
         .select({
           id: paymentRequests.id,
           code: paymentRequests.code,
-          purchaseOrder: getTableColumns(purchaseOrders),
           supplier: getTableColumns(suppliers),
-          currency: purchaseOrders.currency,
-          exchangeRate: purchaseOrders.exchangeRate,
+          currency: paymentRequests.currency,
+          exchangeRate: paymentRequests.exchangeRate,
           purchaseOrderTotalAmount:
             sql<number>`${paymentRequests.requestedAmount} + ${paymentRequests.advancePaymentAmount} - ${paymentRequests.extraCost}`.mapWith(
               Number,
@@ -210,28 +188,27 @@ export class PaymentRequestsService {
           createdAt: paymentRequests.createdAt,
         })
         .from(paymentRequests)
-        .innerJoin(
-          purchaseOrders,
-          eq(purchaseOrders.id, paymentRequests.purchaseOrderId),
-        )
-        .innerJoin(suppliers, eq(suppliers.id, purchaseOrders.supplierId))
+        .innerJoin(suppliers, eq(suppliers.id, paymentRequests.supplierId))
         .where(where)
         .limit(query.limit)
         .offset(getOffset(query))
         .orderBy(desc(paymentRequests.createdAt)),
-      // Không join `suppliers`: `where` chỉ tham chiếu `purchaseOrders`.
-      this.db
-        .select({ total: count() })
-        .from(paymentRequests)
-        .innerJoin(
-          purchaseOrders,
-          eq(purchaseOrders.id, paymentRequests.purchaseOrderId),
-        )
-        .where(where),
+      // Không join `suppliers`: `where` không tham chiếu bảng đó.
+      this.db.select({ total: count() }).from(paymentRequests).where(where),
     ]);
 
+    const purchaseOrdersByRequestId = await this.getPurchaseOrdersByRequestId(
+      pagePaymentRequests.map((paymentRequest) => paymentRequest.id),
+    );
+
     return new OffsetPaginatedDto(
-      z.array(pagePaymentRequestResSchema).parse(pagePaymentRequests),
+      z.array(pagePaymentRequestResSchema).parse(
+        pagePaymentRequests.map((paymentRequest) => ({
+          ...paymentRequest,
+          purchaseOrders:
+            purchaseOrdersByRequestId.get(paymentRequest.id) ?? [],
+        })),
+      ),
       new OffsetPaginationDto(total, query),
     );
   }
@@ -251,15 +228,13 @@ export class PaymentRequestsService {
       keyword
         ? or(
             unaccentILike(paymentRequests.code, keyword),
-            unaccentILike(purchaseOrders.code, keyword),
+            this.hasPurchaseOrderCode(keyword),
             unaccentILike(paymentRequests.supplierInvoiceNo, keyword),
           )
         : undefined,
-      poCodeKeyword
-        ? unaccentILike(purchaseOrders.code, poCodeKeyword)
-        : undefined,
+      poCodeKeyword ? this.hasPurchaseOrderCode(poCodeKeyword) : undefined,
       query.supplierId
-        ? eq(purchaseOrders.supplierId, query.supplierId)
+        ? eq(paymentRequests.supplierId, query.supplierId)
         : undefined,
       query.status ? eq(paymentRequests.status, query.status) : undefined,
       query.isUrgent !== undefined
@@ -275,10 +250,10 @@ export class PaymentRequestsService {
 
     const exportedPaymentRequests = await this.db
       .select({
+        id: paymentRequests.id,
         code: paymentRequests.code,
-        poCode: purchaseOrders.code,
         supplier: getTableColumns(suppliers),
-        currency: purchaseOrders.currency,
+        currency: paymentRequests.currency,
         requestedAmount: paymentRequests.requestedAmount,
         extraCost: paymentRequests.extraCost,
         extraCostNote: paymentRequests.extraCostNote,
@@ -288,27 +263,32 @@ export class PaymentRequestsService {
         cancellationReason: paymentRequests.cancellationReason,
         supplierInvoiceNo: paymentRequests.supplierInvoiceNo,
         isUrgent: paymentRequests.isUrgent,
-        note: sql<
-          string | null
-        >`coalesce(${paymentRequests.note}, ${purchaseOrders.note})`,
+        note: paymentRequests.note,
         creatorName: users.fullName,
         createdAt: paymentRequests.createdAt,
       })
       .from(paymentRequests)
-      .innerJoin(
-        purchaseOrders,
-        eq(purchaseOrders.id, paymentRequests.purchaseOrderId),
-      )
-      .innerJoin(suppliers, eq(suppliers.id, purchaseOrders.supplierId))
+      .innerJoin(suppliers, eq(suppliers.id, paymentRequests.supplierId))
       .leftJoin(users, eq(users.id, paymentRequests.createdBy))
       .where(where)
       .orderBy(desc(paymentRequests.createdAt))
       .limit(PaymentRequestsService.MAX_EXPORT_ROWS);
 
+    const purchaseOrdersByRequestId = await this.getPurchaseOrdersByRequestId(
+      exportedPaymentRequests.map((paymentRequest) => paymentRequest.id),
+    );
+
     const buffer = await buildXlsxBuffer(
       'Yêu cầu thanh toán',
       PAYMENT_REQUEST_EXPORT_COLUMNS,
-      exportedPaymentRequests,
+      exportedPaymentRequests.map((paymentRequest) => {
+        const orders = purchaseOrdersByRequestId.get(paymentRequest.id) ?? [];
+        return {
+          ...paymentRequest,
+          poCode: orders.map((order) => order.code).join(', '),
+          note: paymentRequest.note ?? joinNotes(orders.map((o) => o.note)),
+        };
+      }),
     );
     const fileName = `yeu-cau-thanh-toan-${getFileTimestamp()}.xlsx`;
 
@@ -318,28 +298,14 @@ export class PaymentRequestsService {
     });
   }
 
-  /** Giữ relational query (không chuyển `.select()` như `getPaymentRequests` ở trên) —
-   * `purchaseOrder.items` là quan hệ 1-nhiều và cần tự alias bảng `users` 3 lần
-   * (`paidByUser`/`cancelledByUser`/`creatorBy`) nếu viết tay bằng `.select()`. */
   async getPaymentRequest(
     paymentRequestId: string,
   ): Promise<PaymentRequestRes> {
     const paymentRequest = await this.db.query.paymentRequests.findFirst({
       where: { id: paymentRequestId },
       with: {
-        purchaseOrder: {
-          with: {
-            supplier: true,
-            assignedUser: true,
-            items: {
-              with: {
-                purchaseRequestItem: {
-                  with: { item: { with: { unit: true } } },
-                },
-              },
-            },
-          },
-        },
+        supplier: true,
+        items: { with: { purchaseOrder: { with: { assignedUser: true } } } },
         sentByUser: true,
         rejectedByUser: true,
         paidByUser: true,
@@ -356,56 +322,96 @@ export class PaymentRequestsService {
       throw new AppException(ErrorCode.E157, HttpStatus.NOT_FOUND);
     }
 
-    const purchaseOrder = paymentRequest.purchaseOrder;
-
-    const settledAmounts = await this.calculateSettledAmounts(
-      this.db,
-      purchaseOrder,
+    const receiptLines = await getReceiptLineBillings(this.db, {
+      receiptItemIds: paymentRequest.items
+        .map((item) => item.inventoryReceiptItemId)
+        .filter((id) => id !== null),
+    });
+    const receiptLineByReceiptItemId = new Map(
+      receiptLines.map((line) => [line.inventoryReceiptItemId, line]),
     );
-
-    const settledLineByItemId = new Map(
-      settledAmounts.items.map((line) => [line.id, line]),
+    const orderById = new Map(
+      paymentRequest.items.map((item) => [
+        item.purchaseOrder.id,
+        item.purchaseOrder,
+      ]),
     );
-    const items = purchaseOrder.items.map((item) => {
-      const receivedQuotationQty = item.quotationUnit
-        ? (settledAmounts.billedQuotationQuantityByItemId.get(item.id) ?? 0)
-        : null;
-      const receivedQty =
-        settledAmounts.receivedQuantityByItemId.get(item.id) ?? 0;
-      const settledLine = settledLineByItemId.get(item.id)!;
+    const orders = [...orderById.values()].sort((first, second) =>
+      first.code.localeCompare(second.code),
+    );
+    const goodsLines = paymentRequest.items.filter(
+      (item) => item.inventoryReceiptItemId !== null,
+    );
+    const decimals = moneyDecimals(paymentRequest.currency);
+    const sumOf = (amounts: number[]) =>
+      roundDecimal(
+        amounts.reduce((sum, amount) => sum + amount, 0),
+        decimals,
+      );
+    const vatPercents = [
+      ...new Set(goodsLines.map((line) => line.vatPercent ?? 0)),
+    ].sort((first, second) => first - second);
 
+    const responseItems = paymentRequest.items.map((item) => {
+      const receiptLine = item.inventoryReceiptItemId
+        ? receiptLineByReceiptItemId.get(item.inventoryReceiptItemId)
+        : undefined;
       return {
         id: item.id,
-        supplyCode: item.purchaseRequestItem.item.code,
-        supplyName: item.purchaseRequestItem.item.name,
-        unit: item.purchaseRequestItem.item.unit.name,
-        orderedQty: item.quantity,
-        receivedQty,
-        quotationUnit: item.quotationUnit,
-        orderedQuotationQty: item.quotationQuantity,
-        receivedQuotationQty,
-        unitPrice: item.unitPrice ?? 0,
-        lineTotal: settledLine.lineTotal,
+        itemType: item.itemType,
+        purchaseOrderId: item.purchaseOrder.id,
+        purchaseOrderCode: item.purchaseOrder.code,
+        inventoryReceiptId: item.inventoryReceiptId,
+        inventoryReceiptItemId: item.inventoryReceiptItemId,
+        receiptCode: receiptLine?.receiptCode ?? null,
+        supplyCode: receiptLine?.supplyCode ?? null,
+        supplyName: receiptLine?.supplyName ?? null,
+        unit: receiptLine?.unit ?? null,
+        quotationUnit: receiptLine?.quotationUnit ?? null,
+        orderedQty: receiptLine?.orderedQuantity ?? null,
+        receivedQty: receiptLine?.receivedQuantity ?? null,
+        billedQuantity: item.billedQuantity,
+        unbilledQuantity: receiptLine?.unbilledQuantity ?? null,
+        unitPrice: item.unitPrice,
+        lineTotal: item.subtotal,
         vatPercent: item.vatPercent,
-        vatAmount: settledLine.vatAmount,
-        amountWithVat: settledLine.amountWithVat,
+        vatAmount: item.vatAmount,
+        amountWithVat: item.amount,
       };
     });
+    // Dòng hàng theo phiếu nhập rồi mã vật tư; chi phí khác và tạm ứng nằm cuối.
+    responseItems.sort(
+      (first, second) =>
+        Number(!first.receiptCode) - Number(!second.receiptCode) ||
+        (first.receiptCode ?? '').localeCompare(second.receiptCode ?? '') ||
+        (first.supplyCode ?? '').localeCompare(second.supplyCode ?? ''),
+    );
 
     return paymentRequestResSchema.parse({
       ...paymentRequest,
-      supplier: purchaseOrder.supplier,
+      purchaseOrders: orders,
       purchaseOrderTotalAmount: settledTotalOf(paymentRequest),
-      currency: purchaseOrder.currency,
-      exchangeRate: purchaseOrder.exchangeRate,
-      subtotal: settledAmounts.subtotal,
-      vatAmount: settledAmounts.vatAmount,
-      vatByRate: settledAmounts.vatByRate,
-      advancePaymentNote: purchaseOrder.advancePaymentNote,
-      purchaseOrderNote: purchaseOrder.note,
-      otherCost: purchaseOrder.otherCost,
-      otherCostNote: purchaseOrder.otherCostNote,
-      items,
+      subtotal: sumOf(goodsLines.map((line) => line.subtotal)),
+      vatAmount: sumOf(goodsLines.map((line) => line.vatAmount)),
+      vatByRate: vatPercents.map((vatPercent) => ({
+        vatPercent,
+        vatAmount: sumOf(
+          goodsLines
+            .filter((line) => (line.vatPercent ?? 0) === vatPercent)
+            .map((line) => line.vatAmount),
+        ),
+      })),
+      otherCost: sumOf(
+        paymentRequest.items
+          .filter((item) => item.itemType === PaymentRequestItemType.OTHER_COST)
+          .map((item) => item.amount),
+      ),
+      otherCostNote: joinNotes(orders.map((order) => order.otherCostNote)),
+      advancePaymentNote: joinNotes(
+        orders.map((order) => order.advancePaymentNote),
+      ),
+      purchaseOrderNote: joinNotes(orders.map((order) => order.note)),
+      items: responseItems,
       createdBy: paymentRequest.creatorBy,
       sentBy: paymentRequest.sentByUser,
       rejectedBy: paymentRequest.rejectedByUser,
@@ -454,9 +460,19 @@ export class PaymentRequestsService {
       OPEN_PAYMENT_REQUEST_STATUSES,
     );
 
-    await this.db.transaction((tx) =>
-      this.markCancelled(tx, paymentRequestId, userId, body.reason),
-    );
+    await this.db.transaction(async (tx) => {
+      const purchaseOrderIds =
+        await this.paymentRequestItemsService.lockRequestOrders(
+          tx,
+          paymentRequestId,
+        );
+      await this.markCancelled(tx, paymentRequestId, userId, body.reason);
+      await this.paymentRequestItemsService.refreshOtherRequests(
+        tx,
+        purchaseOrderIds,
+        paymentRequestId,
+      );
+    });
   }
 
   /** Người mua đề nghị thanh toán (PH-134): `DRAFT`/`REJECTED` → `PENDING`, chuyển sang kế toán duyệt. */
@@ -536,19 +552,15 @@ export class PaymentRequestsService {
     const nextExtraCostNote = body.extraCostNote?.trim() || null;
 
     await this.db.transaction(async (tx) => {
-      // Khóa dòng YCTT để số tiền tạm ứng đọc ở dưới không bị `applyAdvancePayment` đổi xen giữa
-      // (hai bên cùng ghi `requestedAmount`).
-      await tx
-        .select({ id: paymentRequests.id })
+      // Khoá dòng YCTT để tổng các dòng đọc ở dưới không bị đổi xen giữa.
+      const [paymentRequest] = await tx
+        .select({
+          status: paymentRequests.status,
+          currency: paymentRequests.currency,
+        })
         .from(paymentRequests)
         .where(eq(paymentRequests.id, paymentRequestId))
         .for('update');
-
-      const paymentRequest = await tx.query.paymentRequests.findFirst({
-        columns: { status: true, advancePaymentAmount: true },
-        where: { id: paymentRequestId },
-        with: { purchaseOrder: { with: { items: true } } },
-      });
 
       if (!paymentRequest) {
         throw new AppException(ErrorCode.E157, HttpStatus.NOT_FOUND);
@@ -557,14 +569,20 @@ export class PaymentRequestsService {
         throw new AppException(ErrorCode.E158, HttpStatus.CONFLICT);
       }
 
-      const { currency } = paymentRequest.purchaseOrder;
+      const { currency } = paymentRequest;
       const extraCost = roundDecimal(nextExtraCost, moneyDecimals(currency));
-      const settledAmounts = await this.calculateSettledAmounts(tx, {
-        ...paymentRequest.purchaseOrder,
-        advancePaymentAmount: paymentRequest.advancePaymentAmount,
-      });
+      const [{ itemsAmount }] = await tx
+        .select({
+          itemsAmount:
+            sql<number>`coalesce(sum(${paymentRequestItems.amount}), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(paymentRequestItems)
+        .where(eq(paymentRequestItems.paymentRequestId, paymentRequestId));
       const requestedAmount = roundDecimal(
-        settledAmounts.balanceDue + extraCost,
+        itemsAmount + extraCost,
+        moneyDecimals(currency),
       );
       if (requestedAmount < 0) {
         throw new AppException(ErrorCode.E328, HttpStatus.UNPROCESSABLE_ENTITY);
@@ -718,246 +736,9 @@ export class PaymentRequestsService {
     );
   }
 
-  /** Tự sinh yêu cầu thanh toán khi PO đạt tiến độ COMPLETED (nhận đủ hàng) — gọi từ
-   * `InventoryReceiptsService.postInventoryReceipt`, cùng transaction. Vô hại khi gọi lại nhiều
-   * lần (kiểm `existing` + bắt `23505` — PO có thể nhận qua nhiều phiếu, kể cả 2 phiếu `post` gần
-   * như đồng thời). Bỏ qua nếu PO không đủ điều kiện (`buildPaymentRequestSnapshot`) — chi tiết từng
-   * trường hợp: `docs/CODEMAPS/purchasing.md`, mục "Yêu cầu thanh toán". */
-  async createIfOrderCompleted(
-    tx: DbTransaction,
-    purchaseOrderId: string,
-  ): Promise<void> {
-    // Khóa dòng để `recreatePaymentRequest` chạy xen giữa không làm lệnh hồi sinh bên dưới thua điều
-    // kiện trạng thái và hủy luôn phiếu nhập hay lệnh đóng PO đang gọi vào đây.
-    const [existing] = await tx
-      .select({ id: paymentRequests.id, status: paymentRequests.status })
-      .from(paymentRequests)
-      .where(eq(paymentRequests.purchaseOrderId, purchaseOrderId))
-      .limit(1)
-      .for('update');
-    // YCTT đã huỷ (phiếu nhập bị huỷ rồi nhận lại đủ hàng) thì hồi sinh bên dưới; các trạng thái khác giữ nguyên.
-    if (existing && existing.status !== PaymentRequestStatus.CANCELLED) {
-      return;
-    }
-
-    const built = await this.buildPaymentRequestSnapshot(tx, purchaseOrderId);
-    if (!built) {
-      return;
-    }
-
-    if (existing) {
-      await this.reviveCancelledPaymentRequest(
-        tx,
-        existing.id,
-        built.snapshot,
-        {
-          content: `Tự động sinh lại yêu cầu thanh toán khi PO ${built.purchaseOrderCode} nhận đủ hàng`,
-          performedBy: null,
-        },
-      );
-      return;
-    }
-    await this.insertPaymentRequest(
-      tx,
-      purchaseOrderId,
-      built.purchaseOrderCode,
-      built.snapshot,
-    );
-  }
-
-  /** Người dùng đưa YCTT đã huỷ về `DRAFT` (giữ số phiếu) khi PO vẫn `ORDERED` và đã nhận đủ hàng;
-   * số liệu tính lại theo PO lúc bấm, chi phí phát sinh nhập lại từ đầu. Khoá dòng YCTT để lần tự
-   * khôi phục trong `createIfOrderCompleted` chạy đồng thời không ghi đè nhau. */
-  async recreatePaymentRequest(
-    paymentRequestId: string,
-    userId: string,
-  ): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [paymentRequest] = await tx
-        .select({
-          status: paymentRequests.status,
-          purchaseOrderId: paymentRequests.purchaseOrderId,
-        })
-        .from(paymentRequests)
-        .where(eq(paymentRequests.id, paymentRequestId))
-        .limit(1)
-        .for('update');
-
-      if (!paymentRequest) {
-        throw new AppException(ErrorCode.E157, HttpStatus.NOT_FOUND);
-      }
-      if (paymentRequest.status !== PaymentRequestStatus.CANCELLED) {
-        throw new AppException(ErrorCode.E158, HttpStatus.CONFLICT);
-      }
-
-      const built = await this.buildPaymentRequestSnapshot(
-        tx,
-        paymentRequest.purchaseOrderId,
-      );
-      if (!built) {
-        throw new AppException(ErrorCode.E329, HttpStatus.CONFLICT);
-      }
-
-      await this.reviveCancelledPaymentRequest(
-        tx,
-        paymentRequestId,
-        built.snapshot,
-        {
-          content: `Tạo lại yêu cầu thanh toán cho PO ${built.purchaseOrderCode}`,
-          performedBy: userId,
-        },
-      );
-    });
-  }
-
-  /** Số liệu để sinh hoặc tạo lại YCTT của PO; `null` nếu PO không đủ điều kiện.
-   *
-   * Rules:
-   * - PO phải còn `ORDERED`: PO còn treo phiếu nhập DRAFT lúc bị huỷ (`cancelPurchaseOrder` chỉ chặn
-   *   khi đã có phiếu `POSTED`, `E124`) vẫn có thể `post` sau đó.
-   * - PO phải có `paymentTerm` (gate `E156` cũ) và ít nhất một dòng; PO 0 dòng lọt qua so sánh
-   *   received < ordered nên phải chặn riêng.
-   * - Đã nhận đủ hàng; số đề nghị chi = tổng tiền theo số thực nhập − tiền đã tạm ứng (PH-128, PH-135). */
-  private async buildPaymentRequestSnapshot(
-    tx: DbTransaction,
-    purchaseOrderId: string,
-  ): Promise<{
-    purchaseOrderCode: string;
-    snapshot: PaymentRequestSnapshot;
-  } | null> {
-    // Cùng 2 subquery với `PurchaseOrdersService` để "COMPLETED" chỉ có một công thức.
-    const orderedAgg = orderAggregateSubquery(tx);
-    const receivedAgg = orderReceivedQuantitySubquery(tx);
-
-    const [purchaseOrder] = await tx
-      .select({
-        code: purchaseOrders.code,
-        status: purchaseOrders.status,
-        orderDate: purchaseOrders.orderDate,
-        paymentTerm: purchaseOrders.paymentTerm,
-        advancePaymentAmount: purchaseOrders.advancePaymentAmount,
-        orderedQuantity:
-          sql<number>`coalesce(${orderedAgg.orderedQuantity}, 0)`.mapWith(
-            Number,
-          ),
-        currency: purchaseOrders.currency,
-        otherCost: purchaseOrders.otherCost,
-        receivedQuantity:
-          sql<number>`coalesce(${receivedAgg.receivedQuantity}, 0)`.mapWith(
-            Number,
-          ),
-      })
-      .from(purchaseOrders)
-      .leftJoin(orderedAgg, eq(orderedAgg.purchaseOrderId, purchaseOrders.id))
-      .leftJoin(receivedAgg, eq(receivedAgg.purchaseOrderId, purchaseOrders.id))
-      .where(eq(purchaseOrders.id, purchaseOrderId));
-
-    if (
-      purchaseOrder?.status !== PurchaseOrderStatus.ORDERED ||
-      !purchaseOrder.paymentTerm ||
-      purchaseOrder.orderedQuantity <= 0 ||
-      purchaseOrder.receivedQuantity < purchaseOrder.orderedQuantity
-    ) {
-      return null;
-    }
-
-    const orderItems = await tx
-      .select({
-        id: purchaseOrderItems.id,
-        quantity: purchaseOrderItems.quantity,
-        unitPrice: purchaseOrderItems.unitPrice,
-        quotationUnit: purchaseOrderItems.quotationUnit,
-        vatPercent: purchaseOrderItems.vatPercent,
-      })
-      .from(purchaseOrderItems)
-      .where(eq(purchaseOrderItems.purchaseOrderId, purchaseOrderId));
-    const { balanceDue } = await this.calculateSettledAmounts(tx, {
-      ...purchaseOrder,
-      items: orderItems,
-    });
-
-    return {
-      purchaseOrderCode: purchaseOrder.code,
-      snapshot: {
-        requestedAmount: balanceDue,
-        advancePaymentAmount: purchaseOrder.advancePaymentAmount,
-        dueDate: addDays(
-          purchaseOrder.orderDate,
-          PAYMENT_TERM_DAYS[purchaseOrder.paymentTerm],
-        ),
-      },
-    };
-  }
-
-  /** `purchase_order_id` unique → không chèn dòng mới, đưa bản ghi đã huỷ về `DRAFT` với số liệu
-   * hiện tại. Điều kiện `CANCELLED` nằm trong UPDATE: bên thua cuộc đua nhận E158. */
-  private async reviveCancelledPaymentRequest(
-    tx: DbTransaction,
-    paymentRequestId: string,
-    snapshot: PaymentRequestSnapshot,
-    logEntry: { content: string; performedBy: string | null },
-  ): Promise<void> {
-    await this.transitionStatus(
-      tx,
-      paymentRequestId,
-      [PaymentRequestStatus.CANCELLED],
-      {
-        ...snapshot,
-        status: PaymentRequestStatus.DRAFT,
-        extraCost: 0,
-        extraCostNote: null,
-        sentBy: null,
-        sentAt: null,
-        rejectedBy: null,
-        rejectedAt: null,
-        rejectionReason: null,
-        cancelledBy: null,
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-    );
-
-    await tx.insert(paymentRequestLogs).values({
-      paymentRequestId,
-      action: PaymentRequestLogAction.CREATED,
-      ...logEntry,
-    });
-  }
-
-  private async insertPaymentRequest(
-    tx: DbTransaction,
-    purchaseOrderId: string,
-    purchaseOrderCode: string,
-    snapshot: PaymentRequestSnapshot,
-  ): Promise<void> {
-    const code = await generateDocumentCode(tx, DocumentType.PAYMENT_REQUEST);
-    try {
-      const [created] = await tx
-        .insert(paymentRequests)
-        .values({ ...snapshot, code, purchaseOrderId })
-        .returning({ id: paymentRequests.id });
-
-      if (created) {
-        await tx.insert(paymentRequestLogs).values({
-          paymentRequestId: created.id,
-          action: PaymentRequestLogAction.CREATED,
-          content: `Tự động sinh yêu cầu thanh toán khi PO ${purchaseOrderCode} nhận đủ hàng`,
-          performedBy: null,
-        });
-      }
-    } catch (error) {
-      // 2 phiếu nhập của cùng PO `post` gần như đồng thời có thể cùng lọt qua check `existing` ở
-      // trên trước khi bên kia commit — `purchase_order_id` unique chặn dòng thứ hai bằng 23505,
-      // coi như đã tồn tại (không throw) thay vì làm rollback cả transaction `postInventoryReceipt`.
-      if (extractPostgresError(error)?.code !== '23505') {
-        throw error;
-      }
-    }
-  }
-
-  /** Số tiền chốt của YCTT theo số thực nhập (PH-135): dòng PO có ĐVBG tính đơn giá × SL ĐVBG thực
+  /** Số tiền của PO theo số thực nhập, cho xem trước khi đóng sớm (PH-135): dòng PO có ĐVBG tính đơn giá × SL ĐVBG thực
    * nhập (đã trừ hàng trả NCC theo tỉ lệ), dòng còn lại đơn giá × SL thực nhập (đã trừ hàng trả NCC);
-   * rồi cộng VAT, chi phí khác, trừ tạm ứng. Trả thêm SL ĐVBG thực nhập theo từng dòng để hiển thị đối chiếu. */
+   * rồi cộng VAT, chi phí khác, trừ tạm ứng. */
   async calculateSettledAmounts(
     executor: Database | DbTransaction,
     purchaseOrder: {
@@ -986,7 +767,7 @@ export class PaymentRequestsService {
         }),
       ]);
 
-    const amounts = calculatePurchaseOrderAmounts({
+    return calculatePurchaseOrderAmounts({
       ...purchaseOrder,
       items: purchaseOrder.items.map((item) => ({
         id: item.id,
@@ -997,123 +778,83 @@ export class PaymentRequestsService {
         vatPercent: item.vatPercent,
       })),
     });
-
-    return {
-      ...amounts,
-      billedQuotationQuantityByItemId,
-      receivedQuantityByItemId,
-    };
   }
 
-  /** Tổng tiền hàng đã chốt (đề nghị chi + tạm ứng − chi phí phát sinh) của YCTT chưa huỷ của PO;
-   * null khi chưa có YCTT. Không gồm chi phí phát sinh (PH-131) để tạm ứng không được vượt tiền hàng. */
-  async getSettledTotalAmount(
-    tx: DbTransaction,
-    purchaseOrderId: string,
-  ): Promise<number | null> {
-    const [paymentRequest] = await tx
-      .select({
-        requestedAmount: paymentRequests.requestedAmount,
-        advancePaymentAmount: paymentRequests.advancePaymentAmount,
-        extraCost: paymentRequests.extraCost,
-        status: paymentRequests.status,
-      })
-      .from(paymentRequests)
-      .where(eq(paymentRequests.purchaseOrderId, purchaseOrderId))
-      .limit(1);
-
-    if (
-      !paymentRequest ||
-      paymentRequest.status === PaymentRequestStatus.CANCELLED
-    ) {
-      return null;
-    }
-    return settledTotalOf(paymentRequest);
-  }
-
-  /** Đồng bộ tiền tạm ứng của PO sang YCTT (PH-128) — chạy trong transaction của
-   * `PurchaseOrdersService.updatePurchaseOrderAdvancePayment`. Không có YCTT hoặc đã huỷ thì bỏ qua
-   * (YCTT huỷ sẽ sinh lại theo số PO lúc đó); `PAID` thì chặn (`E284`) vì tiền đã chi, `PENDING` thì chặn (`E317`) vì kế toán đang duyệt. */
-  async applyAdvancePayment(
-    tx: DbTransaction,
-    input: {
-      purchaseOrderId: string;
-      advancePaymentAmount: number;
-      balanceDue: number;
-      currency: Currency;
-      userId: string;
-    },
-  ): Promise<void> {
-    // Khóa dòng YCTT: `send`/`mark-paid` đồng thời phải chờ, nên trạng thái đọc ở đây còn đúng lúc ghi.
-    const [existing] = await tx
-      .select({
-        id: paymentRequests.id,
-        status: paymentRequests.status,
-        extraCost: paymentRequests.extraCost,
-      })
-      .from(paymentRequests)
-      .where(eq(paymentRequests.purchaseOrderId, input.purchaseOrderId))
-      .limit(1)
-      .for('update');
-
-    if (!existing || existing.status === PaymentRequestStatus.CANCELLED) {
-      return;
-    }
-    if (existing.status === PaymentRequestStatus.PAID) {
-      throw new AppException(ErrorCode.E284, HttpStatus.CONFLICT);
-    }
-    // Kế toán đang duyệt số đề nghị chi đã gửi — chỉ sửa được khi YCTT còn ở người mua (nháp/bị từ chối).
-    if (existing.status === PaymentRequestStatus.PENDING) {
-      throw new AppException(ErrorCode.E317, HttpStatus.CONFLICT);
-    }
-
-    // Chi phí phát sinh (PH-131) cộng vào số đề nghị chi, không bị tạm ứng bù trừ.
-    const requestedAmount = roundDecimal(input.balanceDue + existing.extraCost);
-    const unit = input.currency === Currency.VND ? 'đ' : input.currency;
-    if (requestedAmount < 0) {
-      throw new AppException(ErrorCode.E328, HttpStatus.UNPROCESSABLE_ENTITY);
-    }
-
-    await this.transitionStatus(
-      tx,
-      existing.id,
-      EDITABLE_PAYMENT_REQUEST_STATUSES,
-      {
-        advancePaymentAmount: input.advancePaymentAmount,
-        requestedAmount,
-      },
-    );
-
-    await tx.insert(paymentRequestLogs).values({
-      paymentRequestId: existing.id,
-      action: PaymentRequestLogAction.ADVANCE_PAYMENT_UPDATED,
-      content: `Cập nhật tiền tạm ứng ${formatDecimal(input.advancePaymentAmount)} ${unit}, còn lại phải thanh toán ${formatDecimal(requestedAmount)} ${unit}${existing.extraCost !== 0 ? ` (đã gồm chi phí phát sinh ${formatDecimal(existing.extraCost)} ${unit})` : ''}`,
-      performedBy: input.userId,
-    });
-  }
-
-  /** Huỷ YCTT của PO khi nguồn của nó bị huỷ (phiếu nhập đã ghi sổ, hoặc chính PO) — chạy trong
-   * transaction của bên gọi. Không có YCTT hoặc đã huỷ thì bỏ qua; `PAID` thì chặn (`E284`) vì tiền
-   * đã chi. Nguồn gọi truyền `reason` để log nêu rõ vì sao. */
-  async cancelForOrder(
+  /**
+   * Gỡ một PO bị huỷ khỏi các YCTT — chạy trong transaction huỷ PO.
+   *
+   * Rules:
+   * - PO đã nằm trong YCTT đã chi thì không huỷ được (`E284`).
+   * - YCTT chỉ có PO này thì huỷ cả phiếu, giữ dòng làm lịch sử.
+   * - YCTT gồm PO khác: bỏ các dòng của PO này; đang chờ duyệt thì chặn (`E317`).
+   */
+  async releaseOrder(
     tx: DbTransaction,
     purchaseOrderId: string,
     userId: string,
     reason: string,
   ): Promise<void> {
-    const existing = await tx.query.paymentRequests.findFirst({
-      columns: { id: true, status: true },
-      where: { purchaseOrderId },
-    });
+    const orderRequests = await tx
+      .selectDistinct({
+        id: paymentRequests.id,
+        status: paymentRequests.status,
+      })
+      .from(paymentRequestItems)
+      .innerJoin(
+        paymentRequests,
+        eq(paymentRequests.id, paymentRequestItems.paymentRequestId),
+      )
+      .where(
+        and(
+          eq(paymentRequestItems.purchaseOrderId, purchaseOrderId),
+          ne(paymentRequests.status, PaymentRequestStatus.CANCELLED),
+        ),
+      );
 
-    if (!existing || existing.status === PaymentRequestStatus.CANCELLED) {
-      return;
-    }
-    if (existing.status === PaymentRequestStatus.PAID) {
+    if (
+      orderRequests.some(
+        (request) => request.status === PaymentRequestStatus.PAID,
+      )
+    ) {
       throw new AppException(ErrorCode.E284, HttpStatus.CONFLICT);
     }
 
-    await this.markCancelled(tx, existing.id, userId, reason);
+    for (const orderRequest of orderRequests) {
+      const [otherOrderLine] = await tx
+        .select({ id: paymentRequestItems.id })
+        .from(paymentRequestItems)
+        .where(
+          and(
+            eq(paymentRequestItems.paymentRequestId, orderRequest.id),
+            ne(paymentRequestItems.purchaseOrderId, purchaseOrderId),
+          ),
+        )
+        .limit(1);
+
+      if (!otherOrderLine) {
+        await this.markCancelled(tx, orderRequest.id, userId, reason);
+        continue;
+      }
+      if (orderRequest.status === PaymentRequestStatus.PENDING) {
+        throw new AppException(ErrorCode.E317, HttpStatus.CONFLICT);
+      }
+
+      await tx
+        .delete(paymentRequestItems)
+        .where(
+          and(
+            eq(paymentRequestItems.paymentRequestId, orderRequest.id),
+            eq(paymentRequestItems.purchaseOrderId, purchaseOrderId),
+          ),
+        );
+      await this.paymentRequestItemsService.refreshTotals(tx, orderRequest.id);
+      await tx.insert(paymentRequestLogs).values({
+        paymentRequestId: orderRequest.id,
+        action: PaymentRequestLogAction.ITEMS_CHANGED,
+        content: truncateLogContent(reason),
+        performedBy: userId,
+      });
+    }
   }
 
   /** Đổi YCTT sang `CANCELLED` và ghi log — dùng chung cho huỷ tay và huỷ theo PO/phiếu nhập. */
@@ -1166,6 +907,49 @@ export class PaymentRequestsService {
     if (updatedPaymentRequests.length === 0) {
       throw new AppException(ErrorCode.E158, HttpStatus.CONFLICT);
     }
+  }
+
+  private hasPurchaseOrderCode(keyword: string) {
+    return inArray(
+      paymentRequests.id,
+      this.db
+        .select({ id: paymentRequestItems.paymentRequestId })
+        .from(paymentRequestItems)
+        .innerJoin(
+          purchaseOrders,
+          eq(purchaseOrders.id, paymentRequestItems.purchaseOrderId),
+        )
+        .where(unaccentILike(purchaseOrders.code, keyword)),
+    );
+  }
+
+  private async getPurchaseOrdersByRequestId(paymentRequestIds: string[]) {
+    if (!paymentRequestIds.length) {
+      return new Map<string, PurchaseOrderSelect[]>();
+    }
+
+    const requestOrders = await this.db
+      .selectDistinct({
+        paymentRequestId: paymentRequestItems.paymentRequestId,
+        purchaseOrder: getTableColumns(purchaseOrders),
+      })
+      .from(paymentRequestItems)
+      .innerJoin(
+        purchaseOrders,
+        eq(purchaseOrders.id, paymentRequestItems.purchaseOrderId),
+      )
+      .where(inArray(paymentRequestItems.paymentRequestId, paymentRequestIds));
+
+    const ordersByRequestId = new Map<string, PurchaseOrderSelect[]>();
+    for (const { paymentRequestId, purchaseOrder } of requestOrders) {
+      const orders = ordersByRequestId.get(paymentRequestId) ?? [];
+      orders.push(purchaseOrder);
+      ordersByRequestId.set(paymentRequestId, orders);
+    }
+    for (const orders of ordersByRequestId.values()) {
+      orders.sort((first, second) => first.code.localeCompare(second.code));
+    }
+    return ordersByRequestId;
   }
 
   private async ensurePaymentRequestExists(

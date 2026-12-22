@@ -13,6 +13,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { PurchaseOrderProgress } from './purchase-orders.constant.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from './purchase-orders.query.js';
@@ -164,6 +165,7 @@ describe('PurchaseOrdersService reads and edits', () => {
       providers: [
         PurchaseOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
+        { provide: PaymentRequestItemsService, useValue: {} },
         {
           provide: PaymentRequestsService,
           useValue: {

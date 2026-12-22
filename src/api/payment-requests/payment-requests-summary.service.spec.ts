@@ -38,7 +38,7 @@ describe('PaymentRequestsSummaryService', () => {
       select: vi.fn((fields: Record<string, unknown>) =>
         'daysOverdue' in fields
           ? { from: () => ({ innerJoin }) }
-          : { from: () => ({ innerJoin: () => ({ where: summaryWhere }) }) },
+          : { from: () => ({ where: summaryWhere }) },
       ),
     };
 

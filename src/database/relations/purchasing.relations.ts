@@ -26,11 +26,22 @@ export const purchasingRelations = defineRelationsPart(schema, (r) => ({
       to: r.users.id,
     }),
   },
-  paymentRequests: {
+  paymentRequestItems: {
     purchaseOrder: r.one.purchaseOrders({
-      from: r.paymentRequests.purchaseOrderId,
+      from: r.paymentRequestItems.purchaseOrderId,
       to: r.purchaseOrders.id,
       optional: false,
+    }),
+  },
+  paymentRequests: {
+    supplier: r.one.suppliers({
+      from: r.paymentRequests.supplierId,
+      to: r.suppliers.id,
+      optional: false,
+    }),
+    items: r.many.paymentRequestItems({
+      from: r.paymentRequests.id,
+      to: r.paymentRequestItems.paymentRequestId,
     }),
     sentByUser: r.one.users({
       from: r.paymentRequests.sentBy,

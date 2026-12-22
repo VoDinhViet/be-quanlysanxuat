@@ -16,6 +16,13 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import {
+  getReceiptBillingStatuses,
+  getReceiptLineBillings,
+  receiptBillingStatusSubquery,
+  type ReceiptBillingStatus,
+} from '../payment-requests/payment-requests.billing.query.js';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -100,7 +107,6 @@ import {
 } from '../ncrs/ncrs.query.js';
 import { createNcrFromReceiptShortage } from '../ncrs/ncrs.write.js';
 import { completeProductionOrderIfJobsDone } from '../production-jobs/production-jobs.query.js';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import {
@@ -196,7 +202,6 @@ export class InventoryReceiptsService {
     private readonly filesService: FilesService,
     private readonly inventoryPostingService: InventoryPostingService,
     private readonly iqcService: IqcService,
-    private readonly paymentRequestsService: PaymentRequestsService,
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
@@ -235,6 +240,9 @@ export class InventoryReceiptsService {
           ? eq(table.receiptType, query.receiptType)
           : undefined,
         query.status ? eq(table.status, query.status) : undefined,
+        query.billingStatus
+          ? this.hasBillingStatus(table.id, query.billingStatus)
+          : undefined,
         query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
         query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
         query.productionOrderId
@@ -287,9 +295,14 @@ export class InventoryReceiptsService {
     ]);
 
     const receiptIds = entities.map((entity) => entity.id);
-    const [purchaseSources, purchaseOrdersByReceiptId] = await Promise.all([
+    const [
+      purchaseSources,
+      purchaseOrdersByReceiptId,
+      billingStatusByReceiptId,
+    ] = await Promise.all([
       getPurchaseSourcesByReceiptId(this.db, receiptIds),
       this.getPurchaseOrdersByReceiptId(receiptIds),
+      getReceiptBillingStatuses(this.db, receiptIds),
     ]);
 
     return new OffsetPaginatedDto(
@@ -300,6 +313,7 @@ export class InventoryReceiptsService {
           return {
             ...entity,
             purchaseOrders: receiptPurchaseOrders,
+            billingStatus: billingStatusByReceiptId.get(entity.id) ?? null,
             poOrReason: this.resolvePoOrReason(
               entity,
               purchaseSources.get(entity.id),
@@ -345,6 +359,9 @@ export class InventoryReceiptsService {
           ? eq(table.receiptType, query.receiptType)
           : undefined,
         query.status ? eq(table.status, query.status) : undefined,
+        query.billingStatus
+          ? this.hasBillingStatus(table.id, query.billingStatus)
+          : undefined,
         query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
         query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
         query.productionOrderId
@@ -415,6 +432,20 @@ export class InventoryReceiptsService {
       type: XLSX_MIME,
       disposition: `attachment; filename="inventory-receipts-${getFileTimestamp()}.xlsx"`,
     });
+  }
+
+  private hasBillingStatus(
+    receiptId: AnyPgColumn,
+    billingStatus: ReceiptBillingStatus,
+  ) {
+    const statuses = receiptBillingStatusSubquery(this.db);
+    return inArray(
+      receiptId,
+      this.db
+        .select({ receiptId: statuses.receiptId })
+        .from(statuses)
+        .where(eq(statuses.billingStatus, billingStatus)),
+    );
   }
 
   /** PO (id, mã) của từng phiếu, suy từ các dòng phiếu và sắp theo id PO để thứ tự ổn định. */
@@ -739,7 +770,7 @@ export class InventoryReceiptsService {
     // "Khả dụng" cùng nguồn màn Tồn kho vật tư, không phải `onHand − bomDemand` của riêng Job này.
     const available = availableQuantityByItemSubquery(this.db);
 
-    const [rows, returnedByReceiptItemId] = await Promise.all([
+    const [rows, returnedByReceiptItemId, billingLines] = await Promise.all([
       this.db
         .select({
           id: inventoryReceiptItems.id,
@@ -775,7 +806,14 @@ export class InventoryReceiptsService {
         .where(eq(inventoryReceiptItems.receiptId, receiptId))
         .orderBy(asc(items.code)),
       getReturnedQuantityByReceiptItemId(this.db, receiptId),
+      getReceiptLineBillings(this.db, { receiptIds: [receiptId] }),
     ]);
+    const unbilledByReceiptItemId = new Map(
+      billingLines.map((line) => [
+        line.inventoryReceiptItemId,
+        line.unbilledQuantity,
+      ]),
+    );
 
     return rows.map(({ imageFile, ...row }) => {
       const returnedQuantity = returnedByReceiptItemId.get(row.id) ?? 0;
@@ -788,6 +826,7 @@ export class InventoryReceiptsService {
         currency: row.purchaseOrder?.currency ?? null,
         returnedQuantity,
         actualQuantity,
+        unbilledQuantity: unbilledByReceiptItemId.get(row.id) ?? null,
       };
     });
   }
@@ -1102,8 +1141,6 @@ export class InventoryReceiptsService {
    *   `IQC_COMPLETED` vẫn kiểm lại để chống lệch.
    * - `buildReceiptPostingLines` trừ SL đã trả NCC (`POSTED`) khỏi từng dòng: hàng NG chưa từng
    *   thật sự vào tồn thì không được cộng.
-   * - `PaymentRequestsService.createIfOrderCompleted` chạy cùng transaction cho từng PO có dòng
-   *   trong phiếu (tự sinh yêu cầu thanh toán khi PO vừa `COMPLETED`).
    * - Phiếu `PRODUCTION` nhận `countedLines`: SL thực đếm từng dòng (không vượt SL trên phiếu,
    *   `applyCountedQuantities`); phiếu khác bỏ qua tham số này.
    *
@@ -1171,13 +1208,6 @@ export class InventoryReceiptsService {
           postedAt: new Date(),
         })
         .where(eq(inventoryReceipts.id, receiptId));
-
-      for (const purchaseOrderId of receiptPurchaseOrderIds) {
-        await this.paymentRequestsService.createIfOrderCompleted(
-          tx,
-          purchaseOrderId,
-        );
-      }
 
       if (
         inventoryReceipt.receiptType === InventoryReceiptType.PRODUCTION &&
@@ -1625,7 +1655,10 @@ export class InventoryReceiptsService {
     }
 
     const receiptPurchaseOrders = await executor
-      .select({ status: purchaseOrders.status })
+      .select({
+        status: purchaseOrders.status,
+        closedAt: purchaseOrders.closedAt,
+      })
       .from(purchaseOrders)
       .where(inArray(purchaseOrders.id, purchaseOrderIds));
 
@@ -1638,6 +1671,9 @@ export class InventoryReceiptsService {
       )
     ) {
       throw new AppException(ErrorCode.E145, HttpStatus.BAD_REQUEST);
+    }
+    if (receiptPurchaseOrders.some((purchaseOrder) => purchaseOrder.closedAt)) {
+      throw new AppException(ErrorCode.E388, HttpStatus.CONFLICT);
     }
   }
 
@@ -1668,6 +1704,7 @@ export class InventoryReceiptsService {
         itemId: purchaseRequestItems.itemId,
         supplierId: purchaseOrders.supplierId,
         status: purchaseOrders.status,
+        closedAt: purchaseOrders.closedAt,
       })
       .from(purchaseOrderItems)
       .innerJoin(
@@ -1685,6 +1722,9 @@ export class InventoryReceiptsService {
     }
     if (found.some((item) => item.status !== PurchaseOrderStatus.ORDERED)) {
       throw new AppException(ErrorCode.E145, HttpStatus.BAD_REQUEST);
+    }
+    if (found.some((item) => item.closedAt)) {
+      throw new AppException(ErrorCode.E388, HttpStatus.CONFLICT);
     }
     if (new Set(found.map((item) => item.supplierId)).size > 1) {
       throw new AppException(ErrorCode.E334, HttpStatus.BAD_REQUEST);

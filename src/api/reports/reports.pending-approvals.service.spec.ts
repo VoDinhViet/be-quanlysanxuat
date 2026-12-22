@@ -38,10 +38,17 @@ type CountQuery = { table: string; params: unknown[]; isNegated: boolean };
 
 // Khoá một câu đếm: bảng + tham số của where (+ `<>` để tách phiếu xuất SALES với không-SALES).
 // `purchase_request_items` có subquery không render được nên chỉ khoá theo bảng.
-const queryKey = ({ table, params, isNegated }: CountQuery) =>
-  table === 'purchase_request_items'
-    ? table
-    : `${table}|${params.join(',')}${isNegated ? '|not' : ''}`;
+// Câu đếm đơn trễ hạn có tham số là cột của subquery giả nên cũng chỉ khoá theo trạng thái.
+const queryKey = ({ table, params, isNegated }: CountQuery) => {
+  if (table === 'purchase_request_items') return table;
+  if (
+    table === 'purchase_orders' &&
+    params[0] === PurchaseOrderStatus.ORDERED
+  ) {
+    return 'purchase_orders|overdue';
+  }
+  return `${table}|${params.join(',')}${isNegated ? '|not' : ''}`;
+};
 
 // Mọi câu đếm là `select ... from <bảng> where ...`: ghi lại bảng + where rồi trả `[{ count }]`.
 function countingDb(countOf: (query: CountQuery) => number) {
@@ -96,6 +103,7 @@ const GATED_FIELDS = [
   ['ncr:update', 'ncrsToProcess'],
   ['outsourcing:approve', 'outsourcingOrdersPending'],
   ['outsourcing:update', 'outsourcingOrdersToProcess'],
+  ['purchasing:update', 'purchaseOrdersOverdue'],
 ] as const satisfies readonly (readonly [PermissionCode, string])[];
 
 const OPEN_FIELDS = [
@@ -168,8 +176,9 @@ describe('ReportsService.getPendingApprovals', () => {
         const pendingApprovals = await service.getPendingApprovals(caller);
 
         expect(pendingApprovals[field]).toBe(7);
-        for (const [, otherField] of GATED_FIELDS) {
-          if (otherField !== field) {
+        for (const [otherPermission, otherField] of GATED_FIELDS) {
+          // Một quyền có thể mở nhiều số (`purchasing:update`).
+          if (otherPermission !== permission) {
             expect(pendingApprovals[otherField]).toBe(0);
           }
         }
@@ -220,7 +229,7 @@ describe('ReportsService.getPendingApprovals', () => {
       for (const [, field] of GATED_FIELDS) {
         expect(pendingApprovals[field]).toBe(3);
       }
-      expect(queries).toHaveLength(22);
+      expect(queries).toHaveLength(23);
     });
 
     it('ignores a permission that is close but not the one required', async () => {
@@ -260,9 +269,10 @@ describe('ReportsService.getPendingApprovals', () => {
       [`inventory_issues|${InventoryDocumentStatus.DRAFT},SALES`]: 20,
       [`quality_inspections|IQC,${QualityInspectionStatus.DRAFT},${QualityInspectionStatus.PENDING}`]: 21,
       [`quality_inspections|OQC,${QualityInspectionStatus.DRAFT},${QualityInspectionStatus.PENDING}`]: 22,
+      'purchase_orders|overdue': 24,
     };
 
-    it('maps all 23 fields from their own table and status set', async () => {
+    it('maps all 24 fields from their own table and status set', async () => {
       grant(SUPER_PERMISSION);
       const { select, queries } = countingDb((query) => {
         const count = countByKey[queryKey(query)];
@@ -281,7 +291,7 @@ describe('ReportsService.getPendingApprovals', () => {
 
       const pendingApprovals = await service.getPendingApprovals(caller);
 
-      expect(queries).toHaveLength(22);
+      expect(queries).toHaveLength(23);
       expect(pendingApprovals).toEqual({
         purchaseRequests: 1,
         purchaseRequestsToSubmit: 2,
@@ -306,6 +316,7 @@ describe('ReportsService.getPendingApprovals', () => {
         iqcToInspect: 21,
         oqcToInspect: 22,
         productionOperationsWaiting: 23,
+        purchaseOrdersOverdue: 24,
       });
     });
 

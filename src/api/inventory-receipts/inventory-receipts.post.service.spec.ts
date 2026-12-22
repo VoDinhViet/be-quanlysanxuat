@@ -35,7 +35,6 @@ import {
   closeNcrIfProductionOrdersDone,
   createNcrFromReceiptShortage,
 } from '../ncrs/ncrs.write.js';
-import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
@@ -49,9 +48,6 @@ vi.mock('../inventory/inventory-posting.service.js', () => ({
   InventoryPostingService: class {},
 }));
 vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
-vi.mock('../payment-requests/payment-requests.service.js', () => ({
-  PaymentRequestsService: class {},
-}));
 vi.mock('./inventory-receipts.query.js', async () => ({
   ...(await vi.importActual<object>('./inventory-receipts.query.js')),
   getPurchaseOrderIdsByReceiptIds: vi.fn(),
@@ -124,7 +120,6 @@ describe('InventoryReceiptsService post and cancel', () => {
   let insertValues: Mock;
   let updateResult: unknown[];
   let postDocument: Mock;
-  let createIfOrderCompleted: Mock;
   const purchaseOrderIdsByReceiptId = vi.mocked(
     getPurchaseOrderIdsByReceiptIds,
   );
@@ -194,7 +189,6 @@ describe('InventoryReceiptsService post and cancel', () => {
       ),
     };
     postDocument = vi.fn().mockResolvedValue(undefined);
-    createIfOrderCompleted = vi.fn().mockResolvedValue(undefined);
     purchaseOrderIdsByReceiptId.mockResolvedValue(new Map());
     iqcCompleted.mockResolvedValue(true);
     returnedQuantity.mockResolvedValue(new Map());
@@ -208,10 +202,6 @@ describe('InventoryReceiptsService post and cancel', () => {
         { provide: FilesService, useValue: {} },
         { provide: InventoryPostingService, useValue: { postDocument } },
         { provide: IqcService, useValue: {} },
-        {
-          provide: PaymentRequestsService,
-          useValue: { createIfOrderCompleted },
-        },
         { provide: PdfRendererService, useValue: {} },
       ],
     }).compile();
@@ -248,7 +238,6 @@ describe('InventoryReceiptsService post and cancel', () => {
         });
         expect(postDocument).not.toHaveBeenCalled();
         expect(tx.update).not.toHaveBeenCalled();
-        expect(createIfOrderCompleted).not.toHaveBeenCalled();
       },
     );
 
@@ -424,7 +413,7 @@ describe('InventoryReceiptsService post and cancel', () => {
       );
     });
 
-    it('does not mark the receipt POSTED nor create payment requests when the ledger write fails', async () => {
+    it('does not mark the receipt POSTED when the ledger write fails', async () => {
       purchaseOrderIdsByReceiptId.mockResolvedValue(
         new Map([[receiptId, ['po-1']]]),
       );
@@ -434,38 +423,6 @@ describe('InventoryReceiptsService post and cancel', () => {
       await expect(post()).rejects.toThrow('ledger failed');
 
       expect(tx.update).not.toHaveBeenCalled();
-      expect(createIfOrderCompleted).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('payment request when the order is fully received', () => {
-    it('asks for a payment request of every purchase order of the receipt, in the same transaction', async () => {
-      purchaseOrderIdsByReceiptId.mockResolvedValue(
-        new Map([[receiptId, ['po-1', 'po-2']]]),
-      );
-      queueTxSelects(
-        [receiptRow()],
-        [
-          { status: PurchaseOrderStatus.ORDERED },
-          { status: PurchaseOrderStatus.ORDERED },
-        ],
-      );
-
-      await post();
-
-      expect(createIfOrderCompleted.mock.calls).toEqual([
-        [tx, 'po-1'],
-        [tx, 'po-2'],
-      ]);
-      expect(setValues.mock.invocationCallOrder[0]).toBeLessThan(
-        createIfOrderCompleted.mock.invocationCallOrder[0],
-      );
-    });
-
-    it('does not ask for any payment request when no line belongs to a purchase order', async () => {
-      await post();
-
-      expect(createIfOrderCompleted).not.toHaveBeenCalled();
     });
   });
 

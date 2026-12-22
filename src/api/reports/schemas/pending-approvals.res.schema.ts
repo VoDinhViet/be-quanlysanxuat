@@ -14,6 +14,7 @@ export const pendingApprovalsResSchema = z.object({
   finishedGoodsReceiptsToPost: z.coerce.number(),
   paymentRequestsToSubmit: z.coerce.number(),
   paymentRequestsPending: z.coerce.number(),
+  purchaseOrdersOverdue: z.coerce.number(),
   ncrsPending: z.coerce.number(),
   ncrsToProcess: z.coerce.number(),
   outsourcingOrdersPending: z.coerce.number(),

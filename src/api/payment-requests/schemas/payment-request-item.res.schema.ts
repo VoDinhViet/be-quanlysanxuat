@@ -1,18 +1,29 @@
 import { z } from 'zod';
 
+import { PaymentRequestItemType } from '../../../database/schemas/index.js';
+
+// Dòng chi phí khác và tạm ứng chỉ có `purchaseOrder*` và `amountWithVat`; các field hàng là `null`.
 export const paymentRequestItemResSchema = z.object({
   id: z.string(),
-  supplyCode: z.string(),
-  supplyName: z.string(),
-  unit: z.string(),
-  orderedQty: z.coerce.number(),
-  receivedQty: z.coerce.number(),
+  itemType: z.enum(PaymentRequestItemType),
+  purchaseOrderId: z.string(),
+  purchaseOrderCode: z.string(),
+  inventoryReceiptId: z.string().nullable(),
+  inventoryReceiptItemId: z.string().nullable(),
+  receiptCode: z.string().nullable(),
+  supplyCode: z.string().nullable(),
+  supplyName: z.string().nullable(),
+  unit: z.string().nullable(),
   quotationUnit: z.string().nullable(),
-  orderedQuotationQty: z.coerce.number().nullable(),
-  receivedQuotationQty: z.coerce.number().nullable(),
-  unitPrice: z.coerce.number(),
+  orderedQty: z.coerce.number().nullable(),
+  receivedQty: z.coerce.number().nullable(),
+  // Theo ĐVBG nếu dòng PO có.
+  billedQuantity: z.coerce.number().nullable(),
+  // Còn đề nghị thêm được ngoài dòng này.
+  unbilledQuantity: z.coerce.number().nullable(),
+  unitPrice: z.coerce.number().nullable(),
   lineTotal: z.coerce.number(),
-  vatPercent: z.coerce.number(),
+  vatPercent: z.coerce.number().nullable(),
   vatAmount: z.coerce.number(),
   amountWithVat: z.coerce.number(),
 });

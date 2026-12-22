@@ -1,4 +1,5 @@
 export * from './payment-request-files.js';
+export * from './payment-request-items.js';
 export * from './payment-request-logs.js';
 export * from './payment-requests.js';
 export * from './purchase-order-items.js';

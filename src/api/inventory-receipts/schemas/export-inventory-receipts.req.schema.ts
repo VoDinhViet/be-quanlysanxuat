@@ -4,11 +4,13 @@ import {
   InventoryDocumentStatus,
   InventoryReceiptType,
 } from '../../../database/schemas/index.js';
+import { ReceiptBillingStatus } from '../../payment-requests/payment-requests.billing.query.js';
 
 export const exportInventoryReceiptsReqSchema = z.object({
   q: z.string().trim().min(1).optional(),
   receiptType: z.enum(InventoryReceiptType).optional(),
   status: z.enum(InventoryDocumentStatus).optional(),
+  billingStatus: z.enum(ReceiptBillingStatus).optional(),
   supplierId: z.uuid().optional(),
   partnerId: z.uuid().optional(),
   productionOrderId: z.uuid().optional(),

@@ -26,6 +26,10 @@ import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { IqcService } from '../iqc/iqc.service.js';
+import {
+  getReceiptBillingStatuses,
+  getReceiptLineBillings,
+} from '../payment-requests/payment-requests.billing.query.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import { INVENTORY_RECEIPT_EXPORT_COLUMNS } from './inventory-receipts.export.js';
@@ -57,6 +61,13 @@ vi.mock('./inventory-receipts.query.js', async () => ({
   getPurchaseOrderIdsByReceiptIds: vi.fn(),
   getPurchaseSourcesByReceiptId: vi.fn(),
   receiptIdsOfPurchaseOrder: vi.fn(() => 'receipt-ids-of-purchase-order'),
+}));
+vi.mock('../payment-requests/payment-requests.billing.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    '../payment-requests/payment-requests.billing.query.js',
+  )),
+  getReceiptBillingStatuses: vi.fn(),
+  getReceiptLineBillings: vi.fn(),
 }));
 vi.mock('../supplier-returns/supplier-returns.query.js', () => ({
   getReturnedQuantityByReceiptItemId: vi.fn(),
@@ -192,6 +203,8 @@ describe('InventoryReceiptsService reading', () => {
     purchaseSources.mockResolvedValue(new Map());
     purchaseOrderIds.mockResolvedValue(new Map());
     returnedQuantity.mockResolvedValue(new Map());
+    vi.mocked(getReceiptBillingStatuses).mockResolvedValue(new Map());
+    vi.mocked(getReceiptLineBillings).mockResolvedValue([]);
     buildXlsx.mockResolvedValue(Buffer.from('xlsx'));
 
     const moduleRef = await Test.createTestingModule({

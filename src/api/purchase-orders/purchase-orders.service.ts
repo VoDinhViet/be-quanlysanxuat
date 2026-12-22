@@ -48,6 +48,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
 import { receiptIdsOfPurchaseOrder } from '../inventory-receipts/inventory-receipts.query.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import type { CancelPurchaseOrderReq } from './schemas/cancel-purchase-order.req.schema.js';
 import type { ClosePurchaseOrderReq } from './schemas/close-purchase-order.req.schema.js';
@@ -65,6 +66,7 @@ import {
   purchaseOrderGrandTotalSql,
   orderReceivedQuantitySubquery,
 } from './purchase-orders.query.js';
+import { isOverduePurchaseOrder } from './purchase-orders.predicate.js';
 import type {
   CreatePendingOrdersFromQuotationInput,
   PurchaseOrderPendingLine,
@@ -106,6 +108,7 @@ export class PurchaseOrdersService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly paymentRequestsService: PaymentRequestsService,
+    private readonly paymentRequestItemsService: PaymentRequestItemsService,
   ) {}
 
   async getPurchaseOrders(
@@ -167,6 +170,9 @@ export class PurchaseOrdersService {
       query.status ? eq(purchaseOrders.status, query.status) : undefined,
       query.progress
         ? this.buildProgressCondition(refs, query.progress)
+        : undefined,
+      query.isOverdue
+        ? isOverduePurchaseOrder(refs.orderedQuantity, refs.receivedQuantity)
         : undefined,
       query.hasRemainingReceipt
         ? or(
@@ -320,6 +326,7 @@ export class PurchaseOrdersService {
             entity.status,
             idRow.orderedQuantity,
             idRow.receivedQuantity,
+            entity.closedAt,
           ),
           purchaseRequests: purchaseRequestsByOrderId.get(idRow.id) ?? [],
         },
@@ -356,6 +363,7 @@ export class PurchaseOrdersService {
     status: PurchaseOrderStatus,
     orderedQuantity: number,
     receivedQuantity: number,
+    closedAt: Date | null,
   ): PurchaseOrderProgress {
     if (status === PurchaseOrderStatus.CANCELLED) {
       return PurchaseOrderProgress.CANCELLED;
@@ -363,7 +371,11 @@ export class PurchaseOrdersService {
     if (status === PurchaseOrderStatus.PENDING_CONFIRMATION) {
       return PurchaseOrderProgress.PENDING_CONFIRMATION;
     }
-    if (orderedQuantity > 0 && receivedQuantity >= orderedQuantity) {
+    // Đơn đã đóng sớm luôn là hoàn tất, kể cả khi trả hàng sau đó.
+    if (
+      closedAt ||
+      (orderedQuantity > 0 && receivedQuantity >= orderedQuantity)
+    ) {
       return PurchaseOrderProgress.COMPLETED;
     }
     if (receivedQuantity > 0) {
@@ -389,12 +401,18 @@ export class PurchaseOrdersService {
       case PurchaseOrderProgress.COMPLETED:
         return sql`(
           ${purchaseOrders.status} = ${PurchaseOrderStatus.ORDERED}
-          and ${refs.orderedQuantity} > 0
-          and ${refs.receivedQuantity} >= ${refs.orderedQuantity}
+          and (
+            ${purchaseOrders.closedAt} is not null
+            or (
+              ${refs.orderedQuantity} > 0
+              and ${refs.receivedQuantity} >= ${refs.orderedQuantity}
+            )
+          )
         )`;
       case PurchaseOrderProgress.RECEIVING:
         return sql`(
           ${purchaseOrders.status} = ${PurchaseOrderStatus.ORDERED}
+          and ${purchaseOrders.closedAt} is null
           and ${refs.receivedQuantity} > 0
           and not (
             ${refs.orderedQuantity} > 0
@@ -404,6 +422,7 @@ export class PurchaseOrdersService {
       case PurchaseOrderProgress.ORDERED:
         return sql`(
           ${purchaseOrders.status} = ${PurchaseOrderStatus.ORDERED}
+          and ${purchaseOrders.closedAt} is null
           and ${refs.receivedQuantity} = 0
         )`;
     }
@@ -443,6 +462,7 @@ export class PurchaseOrdersService {
           (sum, item) => sum + (receivedQuantityByItemId.get(item.id) ?? 0),
           0,
         ),
+        order.closedAt,
       ),
       quotationStatus: order.quotation?.status ?? null,
       items: amounts.items.map((item) => ({
@@ -455,8 +475,8 @@ export class PurchaseOrdersService {
     });
   }
 
-  /** Số tiền còn lại nếu đóng sớm PO — lấy đúng công thức chốt YCTT (SL thực nhập, SL ĐVBG thực cân)
-   * để số xem trước trên UI không lệch với phiếu sinh ra. */
+  /** Số tiền còn lại nếu đóng sớm PO — tính theo SL thực nhập và SL ĐVBG thực cân,
+   * như số tiền các YCTT của PO cộng lại. */
   private async previewEarlyCloseAmounts(order: PurchaseOrderDetailRow) {
     const settled = await this.paymentRequestsService.calculateSettledAmounts(
       this.db,
@@ -753,9 +773,8 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Ghi nhận tiền tạm ứng cho NCC (PH-128). Chạy trong một transaction cùng việc đồng bộ YCTT:
-   * YCTT `DRAFT`/`REJECTED` đổi `requestedAmount` theo số còn lại mới, `PENDING` thì chặn (`E317`,
-   * kế toán đang duyệt), `PAID` thì chặn (`E284`, tiền đã chi), `CANCELLED` bỏ qua (sẽ sinh lại theo số PO hiện tại). Tạm ứng không được vượt tổng tiền PO. */
+  /** Ghi nhận tiền tạm ứng cho NCC (PH-128), cùng transaction với việc đưa số mới vào các YCTT còn
+   * sửa được (`refreshOrderAdvance`). Tạm ứng không được vượt tổng tiền PO. */
   async updatePurchaseOrderAdvancePayment(
     purchaseOrderId: string,
     body: UpdatePurchaseOrderAdvancePaymentReq,
@@ -797,28 +816,9 @@ export class PurchaseOrdersService {
         ...purchaseOrder,
         advancePaymentAmount,
       });
-      // YCTT đã sinh thì tổng tiền chốt theo số thực nhập (PH-135), không theo số ước tính của PO.
-      const settledTotalAmount =
-        await this.paymentRequestsService.getSettledTotalAmount(
-          tx,
-          purchaseOrderId,
-        );
-      const totalAmount = settledTotalAmount ?? estimatedAmounts.totalAmount;
-      const balanceDue = Math.max(
-        roundDecimal(totalAmount - advancePaymentAmount, decimals),
-        0,
-      );
-      if (advancePaymentAmount > totalAmount) {
+      if (advancePaymentAmount > estimatedAmounts.totalAmount) {
         throw new AppException(ErrorCode.E312, HttpStatus.UNPROCESSABLE_ENTITY);
       }
-
-      await this.paymentRequestsService.applyAdvancePayment(tx, {
-        purchaseOrderId,
-        advancePaymentAmount,
-        balanceDue,
-        currency: purchaseOrder.currency,
-        userId,
-      });
 
       await tx
         .update(purchaseOrders)
@@ -827,6 +827,12 @@ export class PurchaseOrdersService {
           advancePaymentNote: body.advancePaymentNote ?? null,
         })
         .where(eq(purchaseOrders.id, purchaseOrderId));
+      // Sau khi PO đã ghi số mới: các YCTT còn sửa được tính lại tạm ứng từ PO.
+      await this.paymentRequestItemsService.refreshOrderAdvance(
+        tx,
+        purchaseOrderId,
+        userId,
+      );
     });
   }
 
@@ -883,8 +889,7 @@ export class PurchaseOrdersService {
   }
 
   /** Xác nhận đặt hàng — `PENDING_CONFIRMATION → ORDERED`. Chặn nếu chưa có `expectedDate` (`E134`), chưa chọn
-   * `paymentTerm` (`E156` — cần để tính `dueDate` khi PO đạt COMPLETED tự sinh yêu cầu thanh
-   * toán, `PaymentRequestsService.createIfOrderCompleted`), hoặc còn dòng thiếu `unitPrice`
+   * `paymentTerm` (`E156` — cần để tính hạn thanh toán của YCTT), hoặc còn dòng thiếu `unitPrice`
    * (`E135`); `quantity` luôn > 0 sẵn (`CHECK` ở DB), không cần kiểm lại. */
   async confirmPurchaseOrder(
     purchaseOrderId: string,
@@ -938,7 +943,7 @@ export class PurchaseOrdersService {
   ): Promise<void> {
     const order = await this.ensurePurchaseOrderCancellable(purchaseOrderId);
 
-    if (await this.hasPostedReceiptsForOrder(purchaseOrderId)) {
+    if (await this.hasReceivedGoods(purchaseOrderId)) {
       throw new AppException(ErrorCode.E124, HttpStatus.CONFLICT);
     }
 
@@ -968,7 +973,7 @@ export class PurchaseOrdersService {
     });
   }
 
-  /** YCTT còn `PENDING` huỷ theo (đã `PAID` thì `E284`); phiếu nhập nháp chưa chạm kho/IQC cũng huỷ
+  /** Gỡ PO khỏi các YCTT (See `PaymentRequestsService.releaseOrder`); phiếu nhập nháp chưa chạm kho/IQC cũng huỷ
    * theo. Phiếu đã `confirm` giữ nguyên nhưng không còn `confirm`/`post` được (`E145`). Phiếu nháp
    * gộp dòng của nhiều PO chỉ mất các dòng của PO này, và chỉ huỷ khi không còn dòng nào. */
   private async cancelLinkedDocuments(
@@ -976,7 +981,7 @@ export class PurchaseOrdersService {
     order: { id: string; code: string },
     userId: string,
   ): Promise<void> {
-    await this.paymentRequestsService.cancelForOrder(
+    await this.paymentRequestsService.releaseOrder(
       tx,
       order.id,
       userId,
@@ -1149,7 +1154,7 @@ export class PurchaseOrdersService {
 
   /** Đóng sớm PO nhận một phần — hạ SL từng dòng về số đã nhập thực (đã trừ hàng trả NCC) để mọi nơi
    * tính theo SL đặt (tiến độ PO, sổ cái, tổng tiền) tự đúng; dòng nhận 0 bị xoá (FK phiếu nhập
-   * `set null`). PO giữ `ORDERED`, đánh dấu bằng `closedAt`. Sau đó thử sinh YCTT theo số đã nhập.
+   * `set null`). PO giữ `ORDERED`, đánh dấu bằng `closedAt`.
    * Chặn khi còn phiếu nhập chưa ghi sổ (`E285`) hoặc không có gì để đóng (`E286`). */
   async closePurchaseOrder(
     purchaseOrderId: string,
@@ -1190,11 +1195,6 @@ export class PurchaseOrdersService {
           closureReason: body.reason,
         })
         .where(eq(purchaseOrders.id, purchaseOrderId));
-
-      await this.paymentRequestsService.createIfOrderCompleted(
-        tx,
-        purchaseOrderId,
-      );
     });
   }
 
@@ -1255,7 +1255,8 @@ export class PurchaseOrdersService {
     };
   }
 
-  /** Dòng chưa nhận gì bị xoá (FK phiếu nhập `set null`); dòng nhận một phần hạ SL về số đã nhận
+  /** Dòng chưa nhận gì bị xoá; dòng đã nhận rồi trả NCC hết thì giữ nguyên, vì tiền hàng và khoản
+   * phải trừ ở YCTT kế tiếp tính theo dòng phiếu nhập gắn với nó. Dòng nhận một phần hạ SL về số đã nhận
    * và ghi lý do vào `quantityAdjustmentReason` (cột 500 ký tự, cắt nếu dài). */
   private async reduceLinesToReceivedQuantity(
     tx: DbTransaction,
@@ -1265,7 +1266,7 @@ export class PurchaseOrdersService {
     reason: string,
   ): Promise<void> {
     const notReceivedLineIds = underReceivedLines
-      .filter((line) => !receivedQuantityByItemId.get(line.id))
+      .filter((line) => !receivedQuantityByItemId.has(line.id))
       .map((line) => line.id);
     if (notReceivedLineIds.length) {
       await tx
@@ -1416,24 +1417,16 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Đơn mua đã có phiếu nhập `POSTED` nối tới thì không huỷ được nữa (`E124`) — hàng đã về kho. */
-  private async hasPostedReceiptsForOrder(
-    purchaseOrderId: string,
-  ): Promise<boolean> {
-    const [{ total }] = await this.db
-      .select({ total: count() })
-      .from(inventoryReceipts)
-      .where(
-        and(
-          inArray(
-            inventoryReceipts.id,
-            receiptIdsOfPurchaseOrder(this.db, purchaseOrderId),
-          ),
-          eq(inventoryReceipts.status, InventoryDocumentStatus.POSTED),
-        ),
-      );
+  /** Đơn còn hàng đã nhận (phiếu `POSTED` trừ hàng trả NCC) thì không huỷ được (`E124`); đã trả
+   * hết thì huỷ được. */
+  private async hasReceivedGoods(purchaseOrderId: string): Promise<boolean> {
+    const receivedAgg = orderReceivedQuantitySubquery(this.db);
+    const [received] = await this.db
+      .select({ quantity: receivedAgg.receivedQuantity })
+      .from(receivedAgg)
+      .where(eq(receivedAgg.purchaseOrderId, purchaseOrderId));
 
-    return total > 0;
+    return (received?.quantity ?? 0) > 0;
   }
 
   /** Ngày giao dự kiến = ngày đặt + leadtime dài nhất trong nhóm dòng cùng NCC — một PO chỉ có một

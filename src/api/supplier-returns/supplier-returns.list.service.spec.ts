@@ -12,6 +12,7 @@ import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import type { GetSupplierReturnsReq } from './schemas/get-supplier-returns.req.schema.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 
 const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
@@ -58,6 +59,7 @@ describe('SupplierReturnsService list filters', () => {
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryPostingService, useValue: {} },
         { provide: FilesService, useValue: {} },
+        { provide: PaymentRequestItemsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(SupplierReturnsService);

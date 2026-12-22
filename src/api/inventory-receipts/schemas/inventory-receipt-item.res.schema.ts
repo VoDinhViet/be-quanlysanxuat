@@ -29,6 +29,8 @@ export const inventoryReceiptItemResSchema = z.object({
   fromStock: z.coerce.number(),
   returnedQuantity: z.coerce.number().optional(),
   actualQuantity: z.coerce.number().optional(),
+  // SL chưa đề nghị thanh toán, theo ĐVBG nếu dòng PO có; `null` khi dòng không tính tiền.
+  unbilledQuantity: z.coerce.number().nullable().optional(),
 });
 
 export type InventoryReceiptItemRes = z.infer<

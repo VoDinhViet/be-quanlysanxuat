@@ -11,7 +11,7 @@ import { paymentRequestSupplierRefResSchema } from './payment-request-supplier-r
 export const paymentRequestResSchema = purchaseOrderAmountsResSchema.extend({
   id: z.string(),
   code: z.string(),
-  purchaseOrder: paymentRequestPurchaseOrderRefResSchema,
+  purchaseOrders: z.array(paymentRequestPurchaseOrderRefResSchema),
   supplier: paymentRequestSupplierRefResSchema,
   purchaseOrderTotalAmount: z.coerce.number(),
   requestedAmount: z.coerce.number(),
@@ -26,7 +26,7 @@ export const paymentRequestResSchema = purchaseOrderAmountsResSchema.extend({
   supplierInvoiceNo: z.string().nullable(),
   /** Đánh dấu yêu cầu thanh toán gấp (PH-133). */
   isUrgent: z.boolean(),
-  /** Ghi chú chung của đơn mua, đọc trực tiếp từ PO nên đổi theo khi PO sửa ghi chú. */
+  /** Ghi chú của các đơn mua trong phiếu, đọc trực tiếp từ PO nên đổi theo khi PO sửa ghi chú. */
   purchaseOrderNote: z.string().nullable(),
   createdBy: userRefResSchema.nullable(),
   createdAt: z.coerce.date(),

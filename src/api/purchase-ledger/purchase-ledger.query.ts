@@ -16,6 +16,7 @@ import {
   supplierReturns,
   suppliers,
 } from '../../database/schemas/index.js';
+import { orderedQuantityOfOrderLine } from '../purchase-orders/purchase-orders.query.js';
 
 /** SL đặt mua theo dòng đề xuất — Σ `quantity` của đơn mua đã `ORDERED`. Không đếm `DRAFT` (đơn
  * đang soạn, chưa đặt) hay `CANCELLED`. */
@@ -23,7 +24,7 @@ export function orderedQuantitySubquery(db: Database) {
   return db
     .select({
       purchaseRequestItemId: purchaseOrderItems.purchaseRequestItemId,
-      orderedQuantity: sql<number>`sum(${purchaseOrderItems.quantity})`
+      orderedQuantity: sql<number>`sum(${orderedQuantityOfOrderLine(db)})`
         .mapWith(Number)
         .as('ordered_quantity'),
     })
@@ -109,7 +110,7 @@ export function quotedQuantitySubquery(db: Database) {
     .select({
       quotationId: purchaseOrders.quotationId,
       purchaseRequestItemId: purchaseOrderItems.purchaseRequestItemId,
-      orderedQuantity: sql<number>`sum(${purchaseOrderItems.quantity})`
+      orderedQuantity: sql<number>`sum(${orderedQuantityOfOrderLine(db)})`
         .mapWith(Number)
         .as('ordered_quantity'),
     })

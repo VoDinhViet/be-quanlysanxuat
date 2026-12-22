@@ -33,6 +33,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
@@ -55,6 +56,7 @@ export class SupplierReturnsService {
     @InjectDrizzle() private readonly db: Database,
     private readonly inventoryPostingService: InventoryPostingService,
     private readonly filesService: FilesService,
+    private readonly paymentRequestItemsService: PaymentRequestItemsService,
   ) {}
 
   async getSupplierReturns(
@@ -379,6 +381,15 @@ export class SupplierReturnsService {
           postNote: body.note ?? null,
         })
         .where(eq(supplierReturns.id, supplierReturnId));
+
+      // Sau khi phiếu đã `POSTED` thì SL còn được thanh toán mới tính đúng.
+      if (supplierReturn.inventoryReceiptItemId) {
+        await this.paymentRequestItemsService.absorbSupplierReturn(
+          tx,
+          supplierReturn.inventoryReceiptItemId,
+          userId,
+        );
+      }
 
       if (body.fileIds?.length) {
         await tx.insert(supplierReturnFiles).values(

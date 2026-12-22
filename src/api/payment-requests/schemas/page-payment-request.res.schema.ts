@@ -11,9 +11,9 @@ export const pagePaymentRequestResSchema = z.object({
   id: z.string(),
   code: z.string(),
   // Danh sách không join người phụ trách đơn mua, khác với chi tiết.
-  purchaseOrder: paymentRequestPurchaseOrderRefResSchema.omit({
-    assignedUser: true,
-  }),
+  purchaseOrders: z.array(
+    paymentRequestPurchaseOrderRefResSchema.omit({ assignedUser: true }),
+  ),
   supplier: paymentRequestSupplierRefResSchema,
   currency: z.enum(Currency),
   exchangeRate: z.coerce.number(),

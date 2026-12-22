@@ -17,6 +17,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 
@@ -48,7 +49,7 @@ const cancellableOrder = (overrides: Record<string, unknown> = {}) => ({
 describe('PurchaseOrdersService cancel', () => {
   let service: PurchaseOrdersService;
   let findPurchaseOrder: Mock;
-  let selectPostedReceiptCount: Mock;
+  let selectReceivedQuantity: Mock;
   let setValues: Mock;
   let mockDb: {
     query: Record<string, Record<string, Mock>>;
@@ -60,7 +61,7 @@ describe('PurchaseOrdersService cancel', () => {
     update: Mock;
     delete: Mock;
   };
-  let cancelForOrder: Mock;
+  let releaseOrder: Mock;
 
   // Các `tx.select` theo thứ tự service gọi: phiếu nhập nháp, rồi PO ORDERED khác hoặc PO còn hoạt động.
   const queueTxSelects = (...selectResults: unknown[]) => {
@@ -94,9 +95,9 @@ describe('PurchaseOrdersService cancel', () => {
 
   beforeEach(async () => {
     findPurchaseOrder = vi.fn().mockResolvedValue(cancellableOrder());
-    selectPostedReceiptCount = chainableMock([{ total: 0 }]);
+    selectReceivedQuantity = chainableMock([{ quantity: 0 }]);
     setValues = chainableMock([{ id: purchaseOrderId }]);
-    cancelForOrder = vi.fn().mockResolvedValue(undefined);
+    releaseOrder = vi.fn().mockResolvedValue(undefined);
     tx = {
       select: vi.fn(),
       update: vi.fn(() => ({ set: setValues })),
@@ -109,7 +110,7 @@ describe('PurchaseOrdersService cancel', () => {
       .mockReturnValue(chainable([]));
     mockDb = {
       query: { purchaseOrders: { findFirst: findPurchaseOrder } },
-      select: selectPostedReceiptCount,
+      select: selectReceivedQuantity,
       transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
@@ -119,7 +120,8 @@ describe('PurchaseOrdersService cancel', () => {
       providers: [
         PurchaseOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: PaymentRequestsService, useValue: { cancelForOrder } },
+        { provide: PaymentRequestsService, useValue: { releaseOrder } },
+        { provide: PaymentRequestItemsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(PurchaseOrdersService);
@@ -149,8 +151,8 @@ describe('PurchaseOrdersService cancel', () => {
     expect(mockDb.transaction).not.toHaveBeenCalled();
   });
 
-  it('rejects an order that has a posted receipt with 409 E124 and writes nothing', async () => {
-    selectPostedReceiptCount.mockReturnValue(chainable([{ total: 1 }]));
+  it('rejects an order that still holds received goods with 409 E124 and writes nothing', async () => {
+    selectReceivedQuantity.mockReturnValue(chainable([{ quantity: 1 }]));
 
     expect(
       await errorOf(
@@ -158,7 +160,7 @@ describe('PurchaseOrdersService cancel', () => {
       ),
     ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E124 });
     expect(mockDb.transaction).not.toHaveBeenCalled();
-    expect(cancelForOrder).not.toHaveBeenCalled();
+    expect(releaseOrder).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -186,10 +188,10 @@ describe('PurchaseOrdersService cancel', () => {
     },
   );
 
-  it('cancels the payment request of the order inside the same transaction', async () => {
+  it('releases the order from its payment requests inside the same transaction', async () => {
     await service.cancelPurchaseOrder(purchaseOrderId, { reason: 'x' }, userId);
 
-    expect(cancelForOrder).toHaveBeenCalledWith(
+    expect(releaseOrder).toHaveBeenCalledWith(
       tx,
       purchaseOrderId,
       userId,
@@ -198,7 +200,7 @@ describe('PurchaseOrdersService cancel', () => {
   });
 
   it('keeps the order untouched when the payment request is already paid', async () => {
-    cancelForOrder.mockRejectedValue(
+    releaseOrder.mockRejectedValue(
       new AppException(ErrorCode.E284, HttpStatus.CONFLICT),
     );
 

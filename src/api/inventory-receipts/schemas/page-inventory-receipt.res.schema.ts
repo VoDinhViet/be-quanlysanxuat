@@ -6,6 +6,7 @@ import {
   ReceiptStockKind,
   SuppliedByParty,
 } from '../../../database/schemas/index.js';
+import { ReceiptBillingStatus } from '../../payment-requests/payment-requests.billing.query.js';
 import { businessPartnerRefResSchema } from '../../business-partners/schemas/business-partner-ref.res.schema.js';
 import { productionJobRefResSchema } from '../../production-jobs/schemas/production-job-ref.res.schema.js';
 import { productionOrderRefResSchema } from '../../production-orders/schemas/production-order-ref.res.schema.js';
@@ -30,6 +31,8 @@ export const pageInventoryReceiptResSchema = z.object({
   productionOrder: productionOrderRefResSchema.nullable(),
   productionJob: productionJobRefResSchema.nullable(),
   purchaseOrders: z.array(purchaseOrderRefResSchema),
+  // `null` khi phiếu không có dòng mua nào tính tiền (chưa ghi sổ, phiếu khác, đã trả hết).
+  billingStatus: z.enum(ReceiptBillingStatus).nullable(),
   note: z.string().nullable(),
   reason: z.string().nullable(),
   poOrReason: z.string().nullable(),

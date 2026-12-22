@@ -13,6 +13,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity-access/users.js';
+import { Currency, currencyEnum } from '../orders/orders.js';
+import { suppliers } from '../suppliers/suppliers.js';
 import { purchaseOrders } from './purchase-orders.js';
 
 // PH-134: DRAFT (người mua rà soát) → PENDING (đã đề nghị, chờ kế toán) → PAID; kế toán có thể trả về
@@ -34,31 +36,41 @@ export const paymentRequestStatusEnum = pgEnum('payment_request_status', [
 ]);
 
 /**
- * Yêu cầu thanh toán — bảng phẳng, 1 dòng = đúng 1 PO (`purchaseOrderId` unique), không có bảng
- * con item — dòng vật tư ở chi tiết đọc lại từ `purchase_order_items` của PO đó, không lưu trùng.
- * Tự sinh khi PO đạt tiến độ COMPLETED (`PaymentRequestsService.createIfOrderCompleted`, gọi từ
- * `InventoryReceiptsService.postInventoryReceipt`); không có route tạo mới, chỉ có
- * `PaymentRequestsService.recreatePaymentRequest` đưa phiếu đã huỷ về nháp
- * (`docs/CODEMAPS/purchasing.md`).
+ * Yêu cầu thanh toán của một NCC, một loại tiền. Số tiền chốt theo từng dòng ở
+ * `payment_request_items` (dòng phiếu nhập, chi phí khác, tạm ứng), gom được nhiều phiếu / nhiều PO.
+ *
+ * See `PaymentRequestItemsService`.
  */
 export const paymentRequests = pgTable(
   'payment_requests',
   {
     id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
-    purchaseOrderId: uuid('purchase_order_id')
+    // Cột cũ của mô hình một PO một YCTT, không còn được đọc; xoá ở bản phát hành sau.
+    purchaseOrderId: uuid('purchase_order_id').references(
+      () => purchaseOrders.id,
+      { onDelete: 'restrict' },
+    ),
+    // Nullable ở DB để bản cũ còn ghi được trong lúc deploy; service luôn bắt buộc.
+    supplierId: uuid('supplier_id').references(() => suppliers.id, {
+      onDelete: 'restrict',
+    }),
+    // Mọi dòng cùng một loại tiền; tỷ giá lấy theo PO của phiếu nhập sớm nhất.
+    currency: currencyEnum('currency').notNull().default(Currency.VND),
+    exchangeRate: numeric('exchange_rate', {
+      precision: 18,
+      scale: 6,
+      mode: 'number',
+    })
       .notNull()
-      .unique()
-      .references(() => purchaseOrders.id, { onDelete: 'restrict' }),
-    // Số đề nghị chi = tổng tiền PO (tiền hàng + VAT + chi phí khác) − tạm ứng, chốt lúc tạo — an toàn vì PO đã ORDERED nên items bất biến
-    // (PATCH chỉ cho phép khi DRAFT), không phải lựa chọn thẩm mỹ.
+      .default(1),
+    // Số đề nghị chi = Σ `payment_request_items.amount` + chi phí phát sinh.
     requestedAmount: numeric('request_value', {
       precision: 18,
       scale: 4,
       mode: 'number',
     }).notNull(),
-    // Snapshot tiền tạm ứng của PO lúc sinh/cập nhật — `requestedAmount` đã là phần còn lại phải trả
-    // (tổng tiền PO − tạm ứng), cột này chỉ để hiển thị cách ra số.
+    // Tổng tạm ứng đã trừ ở các dòng `ADVANCE_PAYMENT`, chỉ để hiển thị cách ra số.
     advancePaymentAmount: numeric('advance_payment_amount', {
       precision: 18,
       scale: 4,
@@ -114,6 +126,8 @@ export const paymentRequests = pgTable(
   },
   (table) => [
     index('idx_payment_requests_status').on(table.status),
+    index('idx_payment_requests_supplier_id').on(table.supplierId),
+    index('idx_payment_requests_purchase_order_id').on(table.purchaseOrderId),
     index('idx_payment_requests_created_by').on(table.createdBy),
     index('idx_payment_requests_sent_by').on(table.sentBy),
     index('idx_payment_requests_rejected_by').on(table.rejectedBy),

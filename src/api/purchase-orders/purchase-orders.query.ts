@@ -156,6 +156,51 @@ export function orderAggregateSubquery(db: Database | DbTransaction) {
     .as('order_aggregate');
 }
 
+/** SL đã nhập thật của một dòng đơn đặt hàng NCC (phiếu nhập `POSTED` trừ hàng đã trả NCC), tương
+ * quan với `purchase_order_items` của truy vấn gọi. Cùng cách tính với
+ * `getReceivedQuantityByPurchaseOrderItemId`. */
+export function receivedQuantityOfOrderLine(db: Database | DbTransaction) {
+  const received = db
+    .select({
+      quantity: sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}), 0)`,
+    })
+    .from(inventoryReceiptItems)
+    .innerJoin(
+      inventoryReceipts,
+      eq(inventoryReceipts.id, inventoryReceiptItems.receiptId),
+    )
+    .where(
+      and(
+        eq(inventoryReceiptItems.purchaseOrderItemId, purchaseOrderItems.id),
+        eq(inventoryReceipts.status, InventoryDocumentStatus.POSTED),
+      ),
+    );
+
+  const returned = db
+    .select({
+      quantity: sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`,
+    })
+    .from(supplierReturns)
+    .innerJoin(
+      inventoryReceiptItems,
+      eq(inventoryReceiptItems.id, supplierReturns.inventoryReceiptItemId),
+    )
+    .where(
+      and(
+        eq(inventoryReceiptItems.purchaseOrderItemId, purchaseOrderItems.id),
+        eq(supplierReturns.status, InventoryDocumentStatus.POSTED),
+      ),
+    );
+
+  return sql<number>`greatest((${received}) - (${returned}), 0)`;
+}
+
+/** SL đặt còn hiệu lực của một dòng đơn mua. PO đã đóng sớm không nhận bù được (`E388`) nên chỉ tính
+ * phần đã nhận; phần trả NCC quay về sổ cái để mua lại. Truy vấn gọi phải nối `purchase_orders`. */
+export function orderedQuantityOfOrderLine(db: Database | DbTransaction) {
+  return sql<number>`case when ${purchaseOrders.closedAt} is null then ${purchaseOrderItems.quantity} else least(${purchaseOrderItems.quantity}, ${receivedQuantityOfOrderLine(db)}) end`;
+}
+
 /** SL đã nhập kho theo PO — chỉ phiếu nhập `POSTED`, nối qua `purchase_order_items` (một dòng
  * phiếu nhập trace về đúng một dòng đơn mua), tự động khấu trừ số lượng hàng lỗi đã xuất trả NCC
  * (`supplier_returns` đã `POSTED`). */

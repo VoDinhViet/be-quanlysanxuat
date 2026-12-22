@@ -9,66 +9,37 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   Currency,
   PaymentRequestLogAction,
+  paymentRequestItems,
   paymentRequestLogs,
   PaymentRequestStatus,
   paymentRequests,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
+import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
-import {
-  getBilledQuotationQuantityByPurchaseOrderItemId,
-  getReceivedQuantityByPurchaseOrderItemId,
-} from '../purchase-orders/purchase-orders.query.js';
+import { PaymentRequestItemsService } from './payment-request-items.service.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
-
-vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
-  ...(await vi.importActual<object>(
-    '../purchase-orders/purchase-orders.query.js',
-  )),
-  getBilledQuotationQuantityByPurchaseOrderItemId: vi.fn(),
-  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
-}));
 
 const paymentRequestId = 'payment-request-id';
 const purchaseOrderId = 'purchase-order-id';
+const otherRequestId = 'other-payment-request-id';
 const userId = 'user-id';
 
 describe('PaymentRequestsService amounts', () => {
   let service: PaymentRequestsService;
   let tx: {
     select: Mock;
+    selectDistinct: Mock;
     update: Mock;
     insert: Mock;
-    query: { paymentRequests: { findFirst: Mock } };
+    delete: Mock;
   };
   let setValues: Mock;
-  let whereCondition: Mock;
   let returning: Mock;
   let insertedValues: Mock;
-  const received = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const billed = vi.mocked(getBilledQuotationQuantityByPurchaseOrderItemId);
+  let deleteWhere: Mock;
+  let refreshTotals: Mock;
 
-  const purchaseOrderOf = (overrides: Record<string, unknown> = {}) => ({
-    currency: Currency.VND,
-    otherCost: 5000,
-    items: [
-      {
-        id: 'line-1',
-        quantity: 10,
-        unitPrice: 1000,
-        quotationUnit: null,
-        vatPercent: 10,
-      },
-    ],
-    ...overrides,
-  });
-  const lockedPaymentRequest = (overrides: Record<string, unknown> = {}) => ({
-    status: PaymentRequestStatus.DRAFT,
-    advancePaymentAmount: 0,
-    purchaseOrder: purchaseOrderOf(),
-    ...overrides,
-  });
   const errorOf = async (promise: Promise<unknown>) => {
     try {
       await promise;
@@ -88,33 +59,39 @@ describe('PaymentRequestsService amounts', () => {
     expect(tx.update).not.toHaveBeenCalled();
     expect(tx.insert).not.toHaveBeenCalled();
   };
-  const lockRow = (row: unknown) =>
-    tx.select.mockReturnValueOnce(chainable(row));
+  const queueSelects = (...selectResults: unknown[]) => {
+    for (const selectResult of selectResults) {
+      tx.select.mockReturnValueOnce(chainable(selectResult));
+    }
+  };
 
   beforeEach(async () => {
     returning = vi.fn(() => Promise.resolve([{ id: paymentRequestId }]));
-    whereCondition = vi.fn(() => ({ returning }));
-    setValues = vi.fn(() => ({ where: whereCondition }));
+    setValues = vi.fn(() => ({ where: () => ({ returning }) }));
     insertedValues = vi.fn(() => Promise.resolve(undefined));
+    deleteWhere = vi.fn(() => Promise.resolve(undefined));
+    refreshTotals = vi.fn(() => Promise.resolve());
     tx = {
-      select: chainableMock([{ id: paymentRequestId }]),
+      select: vi.fn(),
+      selectDistinct: vi.fn(),
       update: vi.fn(() => ({ set: setValues })),
       insert: vi.fn(() => ({ values: insertedValues })),
-      query: { paymentRequests: { findFirst: vi.fn() } },
+      delete: vi.fn(() => ({ where: deleteWhere })),
     };
     const mockDb = {
       transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
     };
-    received.mockResolvedValue(new Map([['line-1', 10]]));
-    billed.mockResolvedValue(new Map());
-
     const moduleRef = await Test.createTestingModule({
       providers: [
         PaymentRequestsService,
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles: vi.fn() } },
+        {
+          provide: PaymentRequestItemsService,
+          useValue: { refreshTotals },
+        },
       ],
     }).compile();
     service = moduleRef.get(PaymentRequestsService);
@@ -132,8 +109,24 @@ describe('PaymentRequestsService amounts', () => {
         userId,
       );
 
+    // Thứ tự `select`: khoá YCTT, rồi tổng tiền các dòng của phiếu.
+    const stubRequest = (
+      itemsAmount = 10000,
+      overrides: Record<string, unknown> = {},
+    ) =>
+      queueSelects(
+        [
+          {
+            status: PaymentRequestStatus.DRAFT,
+            currency: Currency.VND,
+            ...overrides,
+          },
+        ],
+        [{ itemsAmount }],
+      );
+
     it('rejects an unknown request with 404 E157 and writes nothing', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(undefined);
+      queueSelects([]);
 
       expect(await errorOf(update(100))).toEqual({
         status: HttpStatus.NOT_FOUND,
@@ -149,38 +142,21 @@ describe('PaymentRequestsService amounts', () => {
     ])(
       'rejects a %s request with 409 E158 before any amount is read',
       async (status) => {
-        tx.query.paymentRequests.findFirst.mockResolvedValue(
-          lockedPaymentRequest({ status }),
-        );
+        stubRequest(10000, { status });
 
         expect(await errorOf(update(100))).toEqual({
           status: HttpStatus.CONFLICT,
           errorCode: ErrorCode.E158,
         });
-        expect(received).not.toHaveBeenCalled();
+        expect(tx.select).toHaveBeenCalledTimes(1);
         noWrites();
       },
     );
 
-    it('locks the row before reading the advance it depends on', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest(),
-      );
-
-      await update(100);
-
-      expect(tx.select.mock.invocationCallOrder[0]).toBeLessThan(
-        tx.query.paymentRequests.findFirst.mock.invocationCallOrder[0],
-      );
-    });
-
     it.each([PaymentRequestStatus.DRAFT, PaymentRequestStatus.REJECTED])(
-      'on a %s request adds the extra cost to what is left after the advance',
+      'on a %s request adds the extra cost to the sum of its lines',
       async (status) => {
-        // 10 x 1000 + 10% VAT + 5000 chi phí khác = 16000, trừ tạm ứng 6000 còn 10000.
-        tx.query.paymentRequests.findFirst.mockResolvedValue(
-          lockedPaymentRequest({ status, advancePaymentAmount: 6000 }),
-        );
+        stubRequest(10000, { status });
 
         await update(2500, '  Phí bốc dỡ  ');
 
@@ -201,9 +177,7 @@ describe('PaymentRequestsService amounts', () => {
     );
 
     it('treats a missing extra cost as zero and a blank note as none', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest(),
-      );
+      stubRequest(16000);
 
       await update(undefined, '   ');
 
@@ -218,9 +192,7 @@ describe('PaymentRequestsService amounts', () => {
     });
 
     it('lowers the amount with a negative extra cost', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest(),
-      );
+      stubRequest(16000);
 
       await update(-1000);
 
@@ -231,9 +203,7 @@ describe('PaymentRequestsService amounts', () => {
     });
 
     it('rounds the requested amount to cents', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest(),
-      );
+      stubRequest(16000);
 
       await update(0.126);
 
@@ -241,9 +211,7 @@ describe('PaymentRequestsService amounts', () => {
     });
 
     it('refuses a deduction that would push the amount below zero with 422 E328', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest(),
-      );
+      stubRequest(16000);
 
       expect(await errorOf(update(-16001))).toEqual({
         status: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -253,53 +221,15 @@ describe('PaymentRequestsService amounts', () => {
     });
 
     it('accepts a deduction that brings the amount to exactly zero', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest(),
-      );
+      stubRequest(16000);
 
       await update(-16000);
 
       expect(argOf(setValues)).toMatchObject({ requestedAmount: 0 });
     });
 
-    it('bills quotation-unit lines by the billed quotation quantity, not the received one', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest({
-          purchaseOrder: purchaseOrderOf({
-            otherCost: 0,
-            items: [
-              {
-                id: 'line-1',
-                quantity: 10,
-                unitPrice: 40000,
-                quotationUnit: 'kg',
-                vatPercent: 0,
-              },
-            ],
-          }),
-        }),
-      );
-      billed.mockResolvedValue(new Map([['line-1', 2]]));
-
-      await update(0);
-
-      expect(argOf(setValues)).toMatchObject({ requestedAmount: 80000 });
-    });
-
-    it('counts an advance above the total as nothing due', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest({ advancePaymentAmount: 20000 }),
-      );
-
-      await update(300);
-
-      expect(argOf(setValues)).toMatchObject({ requestedAmount: 300 });
-    });
-
     it('loses a race against send with 409 E158 and writes no log', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(
-        lockedPaymentRequest(),
-      );
+      stubRequest();
       returning.mockResolvedValueOnce([]);
 
       expect(await errorOf(update(100))).toEqual({
@@ -310,182 +240,38 @@ describe('PaymentRequestsService amounts', () => {
     });
   });
 
-  describe('applyAdvancePayment', () => {
-    const apply = (balanceDue = 10000, advancePaymentAmount = 6000) =>
-      service.applyAdvancePayment(tx as never, {
-        purchaseOrderId,
-        advancePaymentAmount,
-        balanceDue,
-        currency: Currency.VND,
-        userId,
-      });
-    const existing = (status: PaymentRequestStatus, extraCost = 0) =>
-      lockRow([{ id: paymentRequestId, status, extraCost }]);
+  describe('releaseOrder', () => {
+    const release = (reason = 'Đơn mua bị hủy') =>
+      service.releaseOrder(tx as never, purchaseOrderId, userId, reason);
+    const orderRequests = (
+      ...requests: { id: string; status: PaymentRequestStatus }[]
+    ) => tx.selectDistinct.mockReturnValueOnce(chainable(requests));
+    const request = (
+      status: PaymentRequestStatus,
+      id: string = paymentRequestId,
+    ) => ({ id, status });
 
-    it('does nothing when the order has no payment request yet', async () => {
-      lockRow([]);
+    it('does nothing when the order is in no live payment request', async () => {
+      orderRequests();
 
-      await apply();
-
-      noWrites();
-    });
-
-    it('does nothing for a cancelled request, which is regenerated from the order later', async () => {
-      existing(PaymentRequestStatus.CANCELLED);
-
-      await apply();
+      await release();
 
       noWrites();
+      expect(tx.delete).not.toHaveBeenCalled();
     });
 
-    it('refuses a paid request with 409 E284', async () => {
-      existing(PaymentRequestStatus.PAID);
-
-      expect(await errorOf(apply())).toEqual({
-        status: HttpStatus.CONFLICT,
-        errorCode: ErrorCode.E284,
-      });
-      noWrites();
-    });
-
-    it('refuses a request the accountant is reviewing with 409 E317', async () => {
-      existing(PaymentRequestStatus.PENDING);
-
-      expect(await errorOf(apply())).toEqual({
-        status: HttpStatus.CONFLICT,
-        errorCode: ErrorCode.E317,
-      });
-      noWrites();
-    });
-
-    it.each([PaymentRequestStatus.DRAFT, PaymentRequestStatus.REJECTED])(
-      'writes the advance and the balance on a %s request and logs it',
-      async (status) => {
-        existing(status);
-
-        await apply(10000, 6000);
-        expect(argOf(setValues)).toEqual({
-          advancePaymentAmount: 6000,
-          requestedAmount: 10000,
-        });
-        expect(
-          new PgDialect().sqlToQuery(argOf(whereCondition) as never).params,
-        ).toEqual([paymentRequestId, 'DRAFT', 'REJECTED']);
-        expect(argOf(insertedValues)).toEqual({
-          paymentRequestId,
-          action: PaymentRequestLogAction.ADVANCE_PAYMENT_UPDATED,
-          content: `Cập nhật tiền tạm ứng ${formatDecimal(6000)} đ, còn lại phải thanh toán ${formatDecimal(10000)} đ`,
-          performedBy: userId,
-        });
-      },
-    );
-
-    it('keeps the extra cost on top of the balance and says so in the log', async () => {
-      existing(PaymentRequestStatus.DRAFT, 500);
-
-      await apply(10000, 6000);
-
-      expect(argOf(setValues)).toMatchObject({ requestedAmount: 10500 });
-      expect((argOf(insertedValues) as { content: string }).content).toContain(
-        `đã gồm chi phí phát sinh ${formatDecimal(500)} đ`,
+    it('refuses with 409 E284 when any request of the order is paid', async () => {
+      orderRequests(
+        request(PaymentRequestStatus.DRAFT, otherRequestId),
+        request(PaymentRequestStatus.PAID),
       );
-    });
 
-    it('refuses a deduction deeper than the balance with 422 E328', async () => {
-      existing(PaymentRequestStatus.DRAFT, -10001);
-
-      expect(await errorOf(apply(10000, 6000))).toEqual({
-        status: HttpStatus.UNPROCESSABLE_ENTITY,
-        errorCode: ErrorCode.E328,
-      });
-      noWrites();
-    });
-
-    it('loses a race with 409 E158 and writes no log', async () => {
-      existing(PaymentRequestStatus.DRAFT);
-      returning.mockResolvedValueOnce([]);
-
-      expect(await errorOf(apply())).toEqual({
-        status: HttpStatus.CONFLICT,
-        errorCode: ErrorCode.E158,
-      });
-      expect(tx.insert).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('getSettledTotalAmount', () => {
-    it('returns null while the order has no payment request', async () => {
-      lockRow([]);
-
-      expect(
-        await service.getSettledTotalAmount(tx as never, purchaseOrderId),
-      ).toBeNull();
-    });
-
-    it('returns null for a cancelled request', async () => {
-      lockRow([
-        {
-          status: PaymentRequestStatus.CANCELLED,
-          requestedAmount: 10000,
-          advancePaymentAmount: 0,
-          extraCost: 0,
-        },
-      ]);
-
-      expect(
-        await service.getSettledTotalAmount(tx as never, purchaseOrderId),
-      ).toBeNull();
-    });
-
-    it('returns the goods total: requested plus advance minus extra cost', async () => {
-      lockRow([
-        {
-          status: PaymentRequestStatus.DRAFT,
-          requestedAmount: 12500,
-          advancePaymentAmount: 6000,
-          extraCost: 2500,
-        },
-      ]);
-
-      expect(
-        await service.getSettledTotalAmount(tx as never, purchaseOrderId),
-      ).toBe(16000);
-    });
-  });
-
-  describe('cancelForOrder', () => {
-    const cancelFor = (reason = 'Đơn mua bị hủy') =>
-      service.cancelForOrder(tx as never, purchaseOrderId, userId, reason);
-    const existing = (status: PaymentRequestStatus) =>
-      tx.query.paymentRequests.findFirst.mockResolvedValue({
-        id: paymentRequestId,
-        status,
-      });
-
-    it('does nothing when the order has no payment request', async () => {
-      tx.query.paymentRequests.findFirst.mockResolvedValue(undefined);
-
-      await cancelFor();
-
-      noWrites();
-    });
-
-    it('does nothing when the request is already cancelled', async () => {
-      existing(PaymentRequestStatus.CANCELLED);
-
-      await cancelFor();
-
-      noWrites();
-    });
-
-    it('refuses a paid request with 409 E284', async () => {
-      existing(PaymentRequestStatus.PAID);
-
-      expect(await errorOf(cancelFor())).toEqual({
+      expect(await errorOf(release())).toEqual({
         status: HttpStatus.CONFLICT,
         errorCode: ErrorCode.E284,
       });
       noWrites();
+      expect(tx.delete).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -493,11 +279,12 @@ describe('PaymentRequestsService amounts', () => {
       PaymentRequestStatus.PENDING,
       PaymentRequestStatus.REJECTED,
     ])(
-      'cancels a %s request with the reason given by the caller',
+      'cancels a %s request that holds only this order, keeping its lines',
       async (status) => {
-        existing(status);
+        orderRequests(request(status));
+        queueSelects([]);
 
-        await cancelFor('Phiếu nhập bị hủy');
+        await release('Phiếu nhập bị hủy');
 
         expect(argOf(setValues)).toEqual({
           status: PaymentRequestStatus.CANCELLED,
@@ -509,6 +296,43 @@ describe('PaymentRequestsService amounts', () => {
           paymentRequestId,
           action: PaymentRequestLogAction.CANCELLED,
           content: 'Hủy yêu cầu — lý do: Phiếu nhập bị hủy',
+          performedBy: userId,
+        });
+        expect(tx.delete).not.toHaveBeenCalled();
+        expect(refreshTotals).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses with 409 E317 a pending request that also holds other orders', async () => {
+      orderRequests(request(PaymentRequestStatus.PENDING));
+      queueSelects([{ id: 'other-order-line-id' }]);
+
+      expect(await errorOf(release())).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E317,
+      });
+      noWrites();
+      expect(tx.delete).not.toHaveBeenCalled();
+    });
+
+    it.each([PaymentRequestStatus.DRAFT, PaymentRequestStatus.REJECTED])(
+      'on a %s request shared with other orders removes only the lines of this order and recalculates',
+      async (status) => {
+        orderRequests(request(status));
+        queueSelects([{ id: 'other-order-line-id' }]);
+
+        await release();
+
+        expect(tx.delete).toHaveBeenCalledWith(paymentRequestItems);
+        expect(
+          new PgDialect().sqlToQuery(argOf(deleteWhere) as never).params,
+        ).toEqual([paymentRequestId, purchaseOrderId]);
+        expect(refreshTotals).toHaveBeenCalledWith(tx, paymentRequestId);
+        expect(tx.update).not.toHaveBeenCalled();
+        expect(argOf(insertedValues)).toEqual({
+          paymentRequestId,
+          action: PaymentRequestLogAction.ITEMS_CHANGED,
+          content: 'Đơn mua bị hủy',
           performedBy: userId,
         });
       },

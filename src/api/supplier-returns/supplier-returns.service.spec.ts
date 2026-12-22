@@ -19,6 +19,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
+import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 
 vi.mock('../../common/utils/document-sequence.js', async () => ({
@@ -155,6 +156,7 @@ describe('SupplierReturnsService', () => {
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryPostingService, useValue: {} },
         { provide: FilesService, useValue: {} },
+        { provide: PaymentRequestItemsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(SupplierReturnsService);

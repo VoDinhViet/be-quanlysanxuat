@@ -15,7 +15,6 @@ import type { Database } from '../../database/database.type.js';
 import {
   paymentRequests,
   PaymentRequestStatus,
-  purchaseOrders,
   suppliers,
 } from '../../database/schemas/index.js';
 import type { GetOverduePaymentRequestsReq } from './schemas/get-overdue-payment-requests.req.schema.js';
@@ -46,14 +45,10 @@ export class PaymentRequestsSummaryService {
         dueDate: asText(paymentRequests.dueDate),
         daysOverdue: daysSince(paymentRequests.dueDate),
         requestedAmount: asNumber(paymentRequests.requestedAmount),
-        currency: purchaseOrders.currency,
+        currency: paymentRequests.currency,
       })
       .from(paymentRequests)
-      .innerJoin(
-        purchaseOrders,
-        eq(purchaseOrders.id, paymentRequests.purchaseOrderId),
-      )
-      .innerJoin(suppliers, eq(suppliers.id, purchaseOrders.supplierId))
+      .innerJoin(suppliers, eq(suppliers.id, paymentRequests.supplierId))
       .where(
         and(
           inArray(paymentRequests.status, UNPAID_OPEN_STATUSES),
@@ -68,7 +63,7 @@ export class PaymentRequestsSummaryService {
     query: GetPaymentRequestValueSummaryReq,
   ): Promise<PaymentRequestValueSummaryRes[]> {
     // Gộp nhiều phiếu khác tiền tệ nên quy từng phiếu về VND rồi mới cộng.
-    const totalValue = sql<number>`sum(${toVndSql(paymentRequests.requestedAmount, purchaseOrders.exchangeRate)})::float8`;
+    const totalValue = sql<number>`sum(${toVndSql(paymentRequests.requestedAmount, paymentRequests.exchangeRate)})::float8`;
 
     return this.db
       .select({
@@ -77,10 +72,6 @@ export class PaymentRequestsSummaryService {
         totalValue,
       })
       .from(paymentRequests)
-      .innerJoin(
-        purchaseOrders,
-        eq(purchaseOrders.id, paymentRequests.purchaseOrderId),
-      )
       .where(
         and(
           ...dateRangeAndStatusConditions(

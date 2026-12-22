@@ -23,6 +23,10 @@ export const getPurchaseOrdersReqSchema = pageOptionsSchema.extend({
     .describe(
       'Chỉ PO đã ORDERED và còn hàng chưa nhập đủ (progress=ORDERED hoặc RECEIVING) — độc lập với progress',
     ),
+  isOverdue: z
+    .stringbool()
+    .optional()
+    .describe('Chỉ đơn trễ hạn giao (còn mở, quá ngày giao, chưa nhận đủ)'),
   purchaseRequestId: z
     .uuid()
     .optional()

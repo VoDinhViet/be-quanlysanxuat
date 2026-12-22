@@ -14,6 +14,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
+import { PaymentRequestItemsService } from './payment-request-items.service.js';
 import { PaymentRequestsService } from './payment-requests.service.js';
 
 const paymentRequestId = 'payment-request-id';
@@ -32,6 +33,7 @@ describe('PaymentRequestsService status transitions', () => {
   let whereCondition: Mock;
   let returning: Mock;
   let insertedValues: Mock;
+  let refreshOtherRequests: Mock;
 
   const currentStatus = (status: PaymentRequestStatus | null) => {
     mockDb.select.mockReturnValueOnce(chainable(status ? [{ status }] : []));
@@ -67,6 +69,7 @@ describe('PaymentRequestsService status transitions', () => {
     );
     setValues = vi.fn(() => ({ where: whereCondition }));
     insertedValues = vi.fn(() => Promise.resolve(undefined));
+    refreshOtherRequests = vi.fn(() => Promise.resolve());
     tx = {
       update: vi.fn(() => ({ set: setValues })),
       insert: vi.fn(() => ({ values: insertedValues })),
@@ -82,6 +85,13 @@ describe('PaymentRequestsService status transitions', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PaymentRequestsService,
+        {
+          provide: PaymentRequestItemsService,
+          useValue: {
+            lockRequestOrders: vi.fn().mockResolvedValue([]),
+            refreshOtherRequests,
+          },
+        },
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: FilesService, useValue: { linkFiles: vi.fn() } },
       ],

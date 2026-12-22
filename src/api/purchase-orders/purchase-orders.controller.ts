@@ -209,7 +209,7 @@ export class PurchaseOrdersController {
   @Permissions('purchasing:approve')
   @ApiAuth({
     summary:
-      'Đóng sớm PO nhận một phần — hạ SL từng dòng về số đã nhập, bỏ dòng chưa nhận, sinh YCTT theo số đã nhập. Chặn khi còn phiếu nhập chưa ghi sổ (E285) hoặc không có gì để đóng (E286); lý do bắt buộc',
+      'Đóng sớm PO nhận một phần — hạ SL từng dòng về số đã nhập, bỏ dòng chưa nhận. Chặn khi còn phiếu nhập chưa ghi sổ (E285) hoặc không có gì để đóng (E286); lý do bắt buộc',
     statusCode: HttpStatus.NO_CONTENT,
   })
   closePurchaseOrder(

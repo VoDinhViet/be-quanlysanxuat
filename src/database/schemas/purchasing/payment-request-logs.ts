@@ -20,6 +20,7 @@ export enum PaymentRequestLogAction {
   EXTRA_COST_UPDATED = 'EXTRA_COST_UPDATED',
   SENT = 'SENT',
   REJECTED = 'REJECTED',
+  ITEMS_CHANGED = 'ITEMS_CHANGED',
 }
 
 export const paymentRequestLogActionEnum = pgEnum(
@@ -32,6 +33,7 @@ export const paymentRequestLogActionEnum = pgEnum(
     PaymentRequestLogAction.EXTRA_COST_UPDATED,
     PaymentRequestLogAction.SENT,
     PaymentRequestLogAction.REJECTED,
+    PaymentRequestLogAction.ITEMS_CHANGED,
   ],
 );
 
@@ -39,8 +41,7 @@ export const paymentRequestLogActionEnum = pgEnum(
  * Lịch sử thao tác trên một yêu cầu thanh toán — cùng khuôn `production_job_logs`, append-only
  * (không `updatedAt`). Cả 3 mốc đều ghi bằng `tx.insert` thẳng trong transaction của hành động
  * đang log (`payment-requests.service.ts`) — không gom về service log dùng chung, cùng lý do
- * `production_job_logs`. `performedBy` NULL có chủ đích ở `CREATED` — mốc tự động
- * (`createIfOrderCompleted`), không có actor.
+ * `production_job_logs`. `performedBy` NULL ở các mốc `CREATED` sinh tự động của bản cũ.
  */
 export const paymentRequestLogs = pgTable(
   'payment_request_logs',
