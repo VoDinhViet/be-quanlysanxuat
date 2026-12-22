@@ -453,8 +453,9 @@ export class ProductionJobsService {
               Number,
             ),
           requiredQty: productionJobIssues.requiredQty,
-          issuedQuantity:
-            sql<number>`coalesce(${issued.issuedQuantity}, 0)`.mapWith(Number),
+          issuedQuantity: sql<number>`coalesce(${issued.quantity}, 0)`.mapWith(
+            Number,
+          ),
           usages,
         })
         .from(productionJobIssues)

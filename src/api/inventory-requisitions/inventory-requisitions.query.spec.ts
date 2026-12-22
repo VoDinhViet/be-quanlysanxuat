@@ -67,7 +67,7 @@ describe('inventory-requisitions.query', () => {
 
     it('maps the issued quantity of each item by its id', async () => {
       const db = {
-        select: chainableMock([{ itemId: steelId, issuedQuantity: 7 }]),
+        select: chainableMock([{ itemId: steelId, quantity: 7 }]),
       };
 
       const issuedByItemId = await getIssuedQuantities(db as never, {

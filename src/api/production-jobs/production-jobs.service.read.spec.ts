@@ -44,7 +44,7 @@ vi.mock('../inventory-requisitions/inventory-requisitions.query.js', () => ({
   issuedQuantityByJobItemSubquery: vi.fn(() => ({
     productionJobId: 'issued.productionJobId',
     itemId: 'issued.itemId',
-    issuedQuantity: 'issued.issuedQuantity',
+    quantity: 'issued.quantity',
   })),
 }));
 vi.mock('./production-job-snapshot.query.js', () => ({

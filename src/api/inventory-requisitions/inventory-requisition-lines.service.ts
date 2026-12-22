@@ -33,6 +33,7 @@ import { availableQuantityByItemSubquery } from '../inventory/available-quantity
 import { jobIssueDemandSubquery } from '../inventory/item-stock.query.js';
 import type { GetRequisitionLinesReq } from './schemas/get-requisition-lines.req.schema.js';
 import {
+  awaitingIssueQuantityByJobItemSubquery,
   issuedQuantityByJobItemSubquery,
   requisitionStockColumns,
   reservedQuantitySubquery,
@@ -61,6 +62,7 @@ export class InventoryRequisitionLinesService {
       productionJobId: scope.productionJobId,
     });
     const issued = issuedQuantityByJobItemSubquery(this.db);
+    const awaiting = awaitingIssueQuantityByJobItemSubquery(this.db);
     const reserved = reservedQuantitySubquery(this.db);
     // "Khả dụng" cùng nguồn màn Tồn kho vật tư; khác "Có thể lãnh" (`issuableQuantity`, tồn − đã
     // giữ) là số dùng để chặn thao tác.
@@ -75,7 +77,8 @@ export class InventoryRequisitionLinesService {
         unit: getTableColumns(units),
         imageFile: getTableColumns(files),
         bomQuantity: demand.bomDemand,
-        issuedQuantity: issued.issuedQuantity,
+        issuedQuantity: issued.quantity,
+        awaitingIssueQuantity: awaiting.quantity,
         ...requisitionStockColumns(reserved),
         availableQuantity: available.availableQuantity,
       })
@@ -90,6 +93,15 @@ export class InventoryRequisitionLinesService {
           ? and(
               eq(issued.productionJobId, scope.productionJobId),
               eq(issued.itemId, items.id),
+            )
+          : sql`false`,
+      )
+      .leftJoin(
+        awaiting,
+        scope.productionJobId
+          ? and(
+              eq(awaiting.productionJobId, scope.productionJobId),
+              eq(awaiting.itemId, items.id),
             )
           : sql`false`,
       )
@@ -111,14 +123,15 @@ export class InventoryRequisitionLinesService {
    * - Có `productionJobId`: chỉ trả vật tư thuộc `production_job_issues` của Job đó (cùng ràng buộc
    *   `E230` ở `InventoryRequisitionsService.validateRequisitionLines`; dùng `inArray` để `q` vẫn
    *   lọc được ở cả hai nhánh).
-   * - Không Job: mọi vật tư SUPPLY chưa xoá; `bomQuantity`/`issuedQuantity`/`suggestedQuantity`
-   *   luôn `null`.
+   * - Không Job: mọi vật tư SUPPLY chưa xoá; `bomQuantity`/`issuedQuantity`/`awaitingIssueQuantity`/
+   *   `suggestedQuantity` luôn `null`.
    * - Có `productionJobOperationId`: chỉ còn vật tư có node SUPPLY gắn công đoạn đó;
    *   `operationQuantity` là Σ định mức đã bung ở đó và gợi ý không vượt số này. */
   async getRequisitionPickerLines(
     query: GetRequisitionLinesReq,
   ): Promise<OffsetPaginatedDto<RequisitionLineRes>> {
     const issued = issuedQuantityByJobItemSubquery(this.db);
+    const awaiting = awaitingIssueQuantityByJobItemSubquery(this.db);
     const reserved = reservedQuantitySubquery(this.db);
     // "Khả dụng" cùng nguồn màn Tồn kho vật tư; khác "Có thể lãnh" (`issuableQuantity`, tồn − đã
     // giữ) là số dùng để chặn thao tác.
@@ -187,7 +200,8 @@ export class InventoryRequisitionLinesService {
           unit: getTableColumns(units),
           imageFile: getTableColumns(files),
           bomQuantity: productionJobIssues.requiredQty,
-          issuedQuantity: issued.issuedQuantity,
+          issuedQuantity: issued.quantity,
+          awaitingIssueQuantity: awaiting.quantity,
           operationQuantity: operationSupplies.operationQuantity,
           ...requisitionStockColumns(reserved),
           availableQuantity: available.availableQuantity,
@@ -213,6 +227,15 @@ export class InventoryRequisitionLinesService {
               )
             : sql`false`,
         )
+        .leftJoin(
+          awaiting,
+          productionJobId
+            ? and(
+                eq(awaiting.productionJobId, productionJobId),
+                eq(awaiting.itemId, items.id),
+              )
+            : sql`false`,
+        )
         .leftJoin(operationSupplies, eq(operationSupplies.itemId, items.id))
         .leftJoin(inventoryBalances, eq(inventoryBalances.itemId, items.id))
         .leftJoin(reserved, eq(reserved.itemId, items.id))
@@ -232,6 +255,7 @@ export class InventoryRequisitionLinesService {
           ...row,
           bomQuantity: null,
           issuedQuantity: null,
+          awaitingIssueQuantity: null,
           suggestedQuantity: null,
           remainingBom: null,
           isFullyIssued: false,
@@ -239,15 +263,17 @@ export class InventoryRequisitionLinesService {
       }
 
       const issuedQuantity = row.issuedQuantity ?? 0;
+      const awaitingIssueQuantity = row.awaitingIssueQuantity ?? 0;
       const bomQuantity = roundDecimal(row.bomQuantity);
       const remainingBom = Math.max(
-        roundDecimal(bomQuantity - issuedQuantity),
+        roundDecimal(bomQuantity - issuedQuantity - awaitingIssueQuantity),
         0,
       );
       return {
         ...row,
         bomQuantity,
         issuedQuantity,
+        awaitingIssueQuantity,
         suggestedQuantity: roundDecimal(
           Math.max(
             0,

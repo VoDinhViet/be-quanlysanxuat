@@ -18,6 +18,7 @@ import { chainableMock } from '../../test-utils/chainable-mock.js';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 import {
+  getAwaitingIssueQuantities,
   getIssuedQuantities,
   getReservedQuantities,
 } from './inventory-requisitions.query.js';
@@ -32,6 +33,7 @@ vi.mock('./inventory-requisitions.query.js', async () => ({
   ...(await vi.importActual<object>('./inventory-requisitions.query.js')),
   getReservedQuantities: vi.fn(),
   getIssuedQuantities: vi.fn(),
+  getAwaitingIssueQuantities: vi.fn(),
 }));
 
 const jobId = 'job-id';
@@ -135,6 +137,9 @@ describe('InventoryRequisitionsService create', () => {
     generateCode.mockReset().mockResolvedValue('MR-2026-0001');
     reservedQuantities.mockReset().mockResolvedValue(new Map());
     issuedQuantities.mockReset().mockResolvedValue(new Map());
+    vi.mocked(getAwaitingIssueQuantities)
+      .mockReset()
+      .mockResolvedValue(new Map());
     for (const store of [mockDb, tx]) {
       store.query.items.findMany.mockResolvedValue([supplyItems[0]]);
       store.query.inventoryBalances.findMany.mockResolvedValue([

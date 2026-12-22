@@ -25,7 +25,7 @@ vi.mock('./inventory-requisitions.query.js', async () => ({
   issuedQuantityByJobItemSubquery: vi.fn(() => ({
     productionJobId: 'issued.productionJobId',
     itemId: 'issued.itemId',
-    issuedQuantity: 'issued.issuedQuantity',
+    quantity: 'issued.quantity',
   })),
   reservedQuantitySubquery: vi.fn(() => ({
     itemId: 'reserved.itemId',
@@ -42,6 +42,7 @@ const pickerRow = (overrides: Record<string, unknown> = {}) => ({
   imageFile: { id: null },
   bomQuantity: null as number | null,
   issuedQuantity: null as number | null,
+  awaitingIssueQuantity: null as number | null,
   operationQuantity: null as number | null,
   onHand: 20,
   reservedQuantity: 5,
@@ -54,15 +55,17 @@ describe('InventoryRequisitionLinesService', () => {
   let service: InventoryRequisitionLinesService;
   let selectMock: Mock;
 
-  // Truy vấn con vật tư theo công đoạn luôn được dựng trước; có `productionJobId` thì `where` dựng
-  // thêm một truy vấn con BOM. Mỗi cái tiêu thụ một lần `select` trước truy vấn trang.
+  // Truy vấn con "Chờ xuất" và vật tư theo công đoạn luôn được dựng trước; có `productionJobId` thì
+  // `where` dựng thêm một truy vấn con BOM. Mỗi cái tiêu thụ một lần `select` trước truy vấn trang.
   const givenPickerRows = (
     pickerRows: unknown[],
     total = pickerRows.length,
     options: { withJob?: boolean } = {},
   ) => {
     selectMock.mockReset();
-    selectMock.mockReturnValueOnce(chainable([]));
+    selectMock
+      .mockReturnValueOnce(chainable([]))
+      .mockReturnValueOnce(chainable([]));
     if (options.withJob) {
       selectMock.mockReturnValueOnce(chainable([]));
     }
@@ -328,13 +331,13 @@ describe('InventoryRequisitionLinesService', () => {
     it('builds the BOM subquery only when a job is given', async () => {
       givenPickerRows([pickerRow()]);
       await service.getRequisitionPickerLines(pickerQuery());
-      expect(selectMock).toHaveBeenCalledTimes(3);
+      expect(selectMock).toHaveBeenCalledTimes(4);
 
       givenPickerRows([pickerRow()], 1, { withJob: true });
       await service.getRequisitionPickerLines(
         pickerQuery({ productionJobId: jobId }),
       );
-      expect(selectMock).toHaveBeenCalledTimes(4);
+      expect(selectMock).toHaveBeenCalledTimes(5);
     });
   });
 });

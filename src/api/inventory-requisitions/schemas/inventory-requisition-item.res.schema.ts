@@ -20,6 +20,8 @@ export const inventoryRequisitionItemBaseResSchema = z.object({
     .transform((quantity) => roundDecimal(quantity))
     .nullable(),
   issuedQuantity: z.coerce.number().nullable(),
+  // Phiếu `APPROVED` chưa xuất: đã trừ vào định mức còn lại.
+  awaitingIssueQuantity: z.coerce.number().nullable(),
   onHand: z.coerce.number(),
   reservedQuantity: z.coerce.number(),
   issuableQuantity: z.coerce.number(),

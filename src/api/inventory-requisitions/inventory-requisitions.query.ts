@@ -200,35 +200,56 @@ export function heldRequisitionLinesSubquery(
     .as('held_requisition_lines');
 }
 
-/** Σ SL lãnh các phiếu `ISSUED` theo `(productionJobId, itemId)` — số "Đã lãnh".
- * `GET /production-jobs/:jobId/bom` cũng import hàm này (plain function, không qua DI) để hiển thị
- * "Theo dõi đã lãnh" (`docs/CODEMAPS/production.md`). */
-export function issuedQuantityByJobItemSubquery(db: Database) {
+/** Σ SL lãnh các phiếu ở một trạng thái theo `(productionJobId, itemId)`. `columnAlias` phải khác
+ * nhau giữa các subquery ghép chung một câu, vì Drizzle tham chiếu cột `sql` không kèm tên bảng. */
+function requisitionQuantityByJobItemSubquery(
+  db: Database,
+  status: InventoryRequisitionStatus,
+  columnAlias: string,
+) {
   return db
     .select({
       productionJobId: inventoryRequisitions.productionJobId,
       itemId: inventoryRequisitionItems.itemId,
-      issuedQuantity: sql<number>`sum(${inventoryRequisitionItems.quantity})`
+      quantity: sql<number>`sum(${inventoryRequisitionItems.quantity})`
         .mapWith(Number)
-        .as('issued_quantity'),
+        .as(columnAlias),
     })
     .from(inventoryRequisitionItems)
     .innerJoin(
       inventoryRequisitions,
       eq(inventoryRequisitions.id, inventoryRequisitionItems.requisitionId),
     )
-    .where(eq(inventoryRequisitions.status, InventoryRequisitionStatus.ISSUED))
+    .where(eq(inventoryRequisitions.status, status))
     .groupBy(
       inventoryRequisitions.productionJobId,
       inventoryRequisitionItems.itemId,
     )
-    .as('issued_quantity_by_job_item');
+    .as(`${columnAlias}_by_job_item`);
 }
 
-/** Bản `Map` của "Đã lãnh" cho đúng một Job — dùng để validate (`create`/`approve` khi
- * `type = PRODUCTION`), sibling của `getReservedQuantities`. */
-export async function getIssuedQuantities(
+/** "Đã lãnh": phiếu `ISSUED`. `GET /production-jobs/:jobId/bom` cũng import hàm này (plain function,
+ * không qua DI) để hiển thị "Theo dõi đã lãnh" (`docs/CODEMAPS/production.md`). */
+export function issuedQuantityByJobItemSubquery(db: Database) {
+  return requisitionQuantityByJobItemSubquery(
+    db,
+    InventoryRequisitionStatus.ISSUED,
+    'issued_quantity',
+  );
+}
+
+/** "Chờ xuất": phiếu `APPROVED`, đã chiếm định mức nhưng kho chưa xuất. */
+export function awaitingIssueQuantityByJobItemSubquery(db: Database) {
+  return requisitionQuantityByJobItemSubquery(
+    db,
+    InventoryRequisitionStatus.APPROVED,
+    'awaiting_issue_quantity',
+  );
+}
+
+async function getRequisitionQuantities(
   db: Database | DbTransaction,
+  status: InventoryRequisitionStatus,
   params: { productionJobId: string; itemIds: string[] },
 ): Promise<Map<string, number>> {
   if (!params.itemIds.length) {
@@ -238,8 +259,9 @@ export async function getIssuedQuantities(
   const rows = await db
     .select({
       itemId: inventoryRequisitionItems.itemId,
-      issuedQuantity:
-        sql<number>`sum(${inventoryRequisitionItems.quantity})`.mapWith(Number),
+      quantity: sql<number>`sum(${inventoryRequisitionItems.quantity})`.mapWith(
+        Number,
+      ),
     })
     .from(inventoryRequisitionItems)
     .innerJoin(
@@ -249,13 +271,37 @@ export async function getIssuedQuantities(
     .where(
       and(
         eq(inventoryRequisitions.productionJobId, params.productionJobId),
-        eq(inventoryRequisitions.status, InventoryRequisitionStatus.ISSUED),
+        eq(inventoryRequisitions.status, status),
         inArray(inventoryRequisitionItems.itemId, params.itemIds),
       ),
     )
     .groupBy(inventoryRequisitionItems.itemId);
 
-  return new Map(rows.map((row) => [row.itemId, row.issuedQuantity]));
+  return new Map(rows.map((row) => [row.itemId, row.quantity]));
+}
+
+/** Bản `Map` của "Đã lãnh" cho đúng một Job, dùng để validate và chốt báo cáo sản lượng. */
+export function getIssuedQuantities(
+  db: Database | DbTransaction,
+  params: { productionJobId: string; itemIds: string[] },
+): Promise<Map<string, number>> {
+  return getRequisitionQuantities(
+    db,
+    InventoryRequisitionStatus.ISSUED,
+    params,
+  );
+}
+
+/** Bản `Map` của "Chờ xuất" cho đúng một Job. */
+export function getAwaitingIssueQuantities(
+  db: Database | DbTransaction,
+  params: { productionJobId: string; itemIds: string[] },
+): Promise<Map<string, number>> {
+  return getRequisitionQuantities(
+    db,
+    InventoryRequisitionStatus.APPROVED,
+    params,
+  );
 }
 
 /** Nhu cầu BOM còn lại theo `itemId`, không scope theo Job: `Σ max(requiredQty − Đã lãnh, 0)` trên
@@ -279,7 +325,7 @@ export function remainingBomDemandByItemSubquery(
     .select({
       itemId: productionJobIssues.itemId,
       remainingDemand:
-        sql<number>`sum(greatest(${productionJobIssues.requiredQty} - coalesce(${issued.issuedQuantity}, 0), 0))`
+        sql<number>`sum(greatest(${productionJobIssues.requiredQty} - coalesce(${issued.quantity}, 0), 0))`
           .mapWith(Number)
           .as('remaining_demand'),
     })

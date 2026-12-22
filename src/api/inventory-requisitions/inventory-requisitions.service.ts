@@ -45,6 +45,7 @@ import type { RejectInventoryRequisitionReq } from './schemas/reject-inventory-r
 import type { UpdateInventoryRequisitionReq } from './schemas/update-inventory-requisition.req.schema.js';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import {
+  getAwaitingIssueQuantities,
   getIssuedQuantities,
   getReservedQuantities,
 } from './inventory-requisitions.query.js';
@@ -657,17 +658,24 @@ export class InventoryRequisitionsService {
       }
     }
 
-    const [onHandBalances, reservedByItemId, issuedByItemId] =
-      await Promise.all([
-        db.query.inventoryBalances.findMany({
-          columns: { itemId: true, quantity: true },
-          where: { itemId: { in: itemIds } },
-        }),
-        getReservedQuantities(db, { itemIds }),
-        productionJobId
-          ? getIssuedQuantities(db, { productionJobId, itemIds })
-          : Promise.resolve(new Map<string, number>()),
-      ]);
+    const [
+      onHandBalances,
+      reservedByItemId,
+      issuedByItemId,
+      awaitingIssueByItemId,
+    ] = await Promise.all([
+      db.query.inventoryBalances.findMany({
+        columns: { itemId: true, quantity: true },
+        where: { itemId: { in: itemIds } },
+      }),
+      getReservedQuantities(db, { itemIds }),
+      productionJobId
+        ? getIssuedQuantities(db, { productionJobId, itemIds })
+        : Promise.resolve(new Map<string, number>()),
+      productionJobId
+        ? getAwaitingIssueQuantities(db, { productionJobId, itemIds })
+        : Promise.resolve(new Map<string, number>()),
+    ]);
 
     const onHandByItemId = new Map(
       onHandBalances.map((balance) => [balance.itemId, balance.quantity]),
@@ -688,7 +696,11 @@ export class InventoryRequisitionsService {
           jobDemandByItemId.get(item.itemId) ?? 0,
         );
         const issuedQty = issuedByItemId.get(item.itemId) ?? 0;
-        const remainingQty = roundDecimal(requiredQty - issuedQty);
+        const awaitingIssueQty = awaitingIssueByItemId.get(item.itemId) ?? 0;
+        // Trừ cả phiếu `APPROVED` chưa xuất, để hai phiếu không cùng được duyệt vượt định mức.
+        const remainingQty = roundDecimal(
+          requiredQty - issuedQty - awaitingIssueQty,
+        );
 
         if (item.quantity > remainingQty) {
           throw new AppException(ErrorCode.E232, HttpStatus.CONFLICT);
