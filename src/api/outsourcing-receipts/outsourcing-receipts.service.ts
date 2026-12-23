@@ -56,12 +56,14 @@ import type { GetOutsourcingReceiptsReq } from './schemas/get-outsourcing-receip
 import type { GetPendingOrderItemsReq } from './schemas/get-pending-order-items.req.schema.js';
 import type { OutsourcingReceiptItemReq } from './schemas/outsourcing-receipt-item.req.schema.js';
 import {
-  getReceivedQuantityByOrderItemIds,
-  receivedQuantityByOrderItemIdSubquery,
   returnedQuantityByReceiptIdSubquery,
   returnedQuantityByReceiptItemIdSubquery,
   totalQuantityByReceiptIdSubquery,
 } from './outsourcing-receipts.query.js';
+import {
+  getReceivedQuantityByOrderItemIds,
+  receivedQuantityByOrderItemIdSubquery,
+} from './outsourcing-received-quantity.query.js';
 import { z } from 'zod';
 import {
   outsourcingReceiptItemResSchema,

@@ -11,9 +11,9 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
+import { receivedQuantityByOrderIdSubquery } from '../outsourcing-receipts/outsourcing-received-quantity.query.js';
 import { OutsourcingOrdersService } from './outsourcing-orders.service.js';
 import {
-  receivedQuantityByOrderIdSubquery,
   sentQuantityByJobOperationSubquery,
   sentQuantityByOrderIdSubquery,
   sentQuantityByOtherOrdersSubquery,
@@ -24,8 +24,16 @@ vi.mock('./outsourcing-orders.query.js', async () => ({
   sentQuantityByJobOperationSubquery: vi.fn(),
   sentQuantityByOtherOrdersSubquery: vi.fn(),
   sentQuantityByOrderIdSubquery: vi.fn(),
-  receivedQuantityByOrderIdSubquery: vi.fn(),
 }));
+vi.mock(
+  '../outsourcing-receipts/outsourcing-received-quantity.query.js',
+  async () => ({
+    ...(await vi.importActual<object>(
+      '../outsourcing-receipts/outsourcing-received-quantity.query.js',
+    )),
+    receivedQuantityByOrderIdSubquery: vi.fn(),
+  }),
+);
 
 const orderId = 'outsourcing-order-id';
 

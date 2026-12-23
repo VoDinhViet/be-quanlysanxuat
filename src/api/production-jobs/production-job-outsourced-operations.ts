@@ -1,18 +1,13 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
-  InventoryDocumentStatus,
   OperationQuantitySource,
   OperationType,
-  outsourcingOrderItems,
-  outsourcingReceiptItems,
-  outsourcingReceipts,
-  OutsourcingReceiptStatus,
   productionJobOperations,
-  supplierReturns,
 } from '../../database/schemas/index.js';
+import { getReceivedQuantityOfJobOperation } from '../outsourcing-receipts/outsourcing-received-quantity.query.js';
 import { recordOperationQuantity } from './production-job-operation-quantity.js';
 import { syncJobStatus } from './production-job-status.js';
 
@@ -64,73 +59,10 @@ async function recomputeOutsourcedOperationProgress(
     return;
   }
 
-  const [[{ receivedQuantity: rawReceivedQuantity }], [{ returnedQuantity }]] =
-    await Promise.all([
-      tx
-        .select({
-          receivedQuantity:
-            sql<number>`coalesce(sum(${outsourcingReceiptItems.quantity}), 0)`.mapWith(
-              Number,
-            ),
-        })
-        .from(outsourcingOrderItems)
-        .innerJoin(
-          outsourcingReceiptItems,
-          eq(
-            outsourcingReceiptItems.outsourcingOrderItemId,
-            outsourcingOrderItems.id,
-          ),
-        )
-        .innerJoin(
-          outsourcingReceipts,
-          and(
-            eq(
-              outsourcingReceipts.id,
-              outsourcingReceiptItems.outsourcingReceiptId,
-            ),
-            eq(outsourcingReceipts.status, OutsourcingReceiptStatus.POSTED),
-          ),
-        )
-        .where(
-          eq(
-            outsourcingOrderItems.productionJobOperationId,
-            productionJobOperationId,
-          ),
-        ),
-      tx
-        .select({
-          returnedQuantity:
-            sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`.mapWith(
-              Number,
-            ),
-        })
-        .from(outsourcingOrderItems)
-        .innerJoin(
-          outsourcingReceiptItems,
-          eq(
-            outsourcingReceiptItems.outsourcingOrderItemId,
-            outsourcingOrderItems.id,
-          ),
-        )
-        .innerJoin(
-          supplierReturns,
-          eq(
-            supplierReturns.outsourcingReceiptItemId,
-            outsourcingReceiptItems.id,
-          ),
-        )
-        .where(
-          and(
-            eq(
-              outsourcingOrderItems.productionJobOperationId,
-              productionJobOperationId,
-            ),
-            eq(supplierReturns.status, InventoryDocumentStatus.POSTED),
-          ),
-        ),
-    ]);
-
-  const receivedQuantity = Math.max(rawReceivedQuantity - returnedQuantity, 0);
+  const receivedQuantity = await getReceivedQuantityOfJobOperation(
+    tx,
+    productionJobOperationId,
+  );
 
   const completedQuantityDelta = roundDecimal(
     receivedQuantity - operation.completedQuantity,

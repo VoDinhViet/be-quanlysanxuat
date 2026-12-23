@@ -6,10 +6,17 @@ import {
   ProductionJobBomItemType,
 } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
+import { getReceivedQuantityOfJobOperation } from '../outsourcing-receipts/outsourcing-received-quantity.query.js';
 import { recordOperationQuantity } from './production-job-operation-quantity.js';
 import { syncOutsourcedOperations } from './production-job-outsourced-operations.js';
 import { syncJobStatus } from './production-job-status.js';
 
+vi.mock(
+  '../outsourcing-receipts/outsourcing-received-quantity.query.js',
+  () => ({
+    getReceivedQuantityOfJobOperation: vi.fn(),
+  }),
+);
 vi.mock('./production-job-operation-quantity.js', () => ({
   recordOperationQuantity: vi.fn(),
 }));
@@ -52,11 +59,12 @@ describe('syncOutsourcedOperations', () => {
     ...overrides,
   });
 
-  const progressSelects = (
-    operation: unknown,
-    receivedQuantity: number,
-    returnedQuantity: number,
-  ) => [[operation], [{ receivedQuantity }], [{ returnedQuantity }]];
+  const progressSelects = (operation: unknown, received: number) => {
+    vi.mocked(getReceivedQuantityOfJobOperation).mockResolvedValueOnce(
+      received,
+    );
+    return [[operation]];
+  };
 
   it('does nothing when the operation no longer exists', async () => {
     const { tx, txMock } = buildTx([[]]);
@@ -78,8 +86,8 @@ describe('syncOutsourcedOperations', () => {
     expect(txMock.update).not.toHaveBeenCalled();
   });
 
-  it('records the received quantity minus what went back to the supplier', async () => {
-    const { tx } = buildTx(progressSelects(outsourcedOperation(), 12, 2));
+  it('records the quantity received so far', async () => {
+    const { tx } = buildTx(progressSelects(outsourcedOperation(), 10));
 
     await syncOutsourcedOperations(tx, [operationId], userId);
 
@@ -96,7 +104,7 @@ describe('syncOutsourcedOperations', () => {
     ['everything taken back', 4, 0, -4],
   ])('records %s', async (_, completedQuantity, received, delta) => {
     const { tx } = buildTx(
-      progressSelects(outsourcedOperation({ completedQuantity }), received, 0),
+      progressSelects(outsourcedOperation({ completedQuantity }), received),
     );
 
     await syncOutsourcedOperations(tx, [operationId], userId);
@@ -109,16 +117,8 @@ describe('syncOutsourcedOperations', () => {
 
   it('records nothing when the received quantity did not move', async () => {
     const { tx } = buildTx(
-      progressSelects(outsourcedOperation({ completedQuantity: 10 }), 10, 0),
+      progressSelects(outsourcedOperation({ completedQuantity: 10 }), 10),
     );
-
-    await syncOutsourcedOperations(tx, [operationId], userId);
-
-    expect(recordOperationQuantity).not.toHaveBeenCalled();
-  });
-
-  it('never goes below 0 when more was returned than received', async () => {
-    const { tx } = buildTx(progressSelects(outsourcedOperation(), 3, 5));
 
     await syncOutsourcedOperations(tx, [operationId], userId);
 
@@ -129,7 +129,7 @@ describe('syncOutsourcedOperations', () => {
     'syncs the job of a %s operation without writing to the job itself',
     async (itemType) => {
       const { tx, txMock } = buildTx(
-        progressSelects(outsourcedOperation({ itemType }), 10, 0),
+        progressSelects(outsourcedOperation({ itemType }), 10),
       );
 
       await syncOutsourcedOperations(tx, [operationId], userId);
@@ -137,7 +137,7 @@ describe('syncOutsourcedOperations', () => {
       expect(vi.mocked(syncJobStatus).mock.calls).toEqual([
         [tx, jobId, userId],
       ]);
-      expect(txMock.select).toHaveBeenCalledTimes(3);
+      expect(txMock.select).toHaveBeenCalledTimes(1);
       expect(txMock.update).not.toHaveBeenCalled();
       expect(txMock.insert).not.toHaveBeenCalled();
     },
@@ -145,7 +145,7 @@ describe('syncOutsourcedOperations', () => {
 
   it('recomputes each operation once, skips lines with none, then syncs each job once in a fixed order', async () => {
     const inJob = (productionJobId: string) =>
-      progressSelects(outsourcedOperation({ productionJobId }), 10, 0);
+      progressSelects(outsourcedOperation({ productionJobId }), 10);
     const { tx } = buildTx([
       ...inJob('job-2'),
       ...inJob('job-1'),

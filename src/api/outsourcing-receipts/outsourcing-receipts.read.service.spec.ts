@@ -10,20 +10,25 @@ import { OutsourcingOrderStatus } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import {
-  receivedQuantityByOrderItemIdSubquery,
   returnedQuantityByReceiptIdSubquery,
   returnedQuantityByReceiptItemIdSubquery,
   totalQuantityByReceiptIdSubquery,
 } from './outsourcing-receipts.query.js';
+import { receivedQuantityByOrderItemIdSubquery } from './outsourcing-received-quantity.query.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
 vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
 vi.mock('./outsourcing-receipts.query.js', async () => ({
   ...(await vi.importActual<object>('./outsourcing-receipts.query.js')),
-  receivedQuantityByOrderItemIdSubquery: vi.fn(),
   returnedQuantityByReceiptIdSubquery: vi.fn(),
   returnedQuantityByReceiptItemIdSubquery: vi.fn(),
   totalQuantityByReceiptIdSubquery: vi.fn(),
+}));
+vi.mock('./outsourcing-received-quantity.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    './outsourcing-received-quantity.query.js',
+  )),
+  receivedQuantityByOrderItemIdSubquery: vi.fn(),
 }));
 
 const receiptId = 'outsourcing-receipt-id';

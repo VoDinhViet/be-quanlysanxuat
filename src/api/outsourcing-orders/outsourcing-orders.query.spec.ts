@@ -5,11 +5,19 @@ import {
   outsourcingOrders,
 } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
+import { getReceivedQuantityOfOutsourcingOrder } from '../outsourcing-receipts/outsourcing-received-quantity.query.js';
 import {
   hasActiveReceiptsForOrder,
   RECEIVING_STATUSES,
   recomputeOutsourcingOrderStatus,
 } from './outsourcing-orders.query.js';
+
+vi.mock(
+  '../outsourcing-receipts/outsourcing-received-quantity.query.js',
+  () => ({
+    getReceivedQuantityOfOutsourcingOrder: vi.fn(),
+  }),
+);
 
 const orderId = 'outsourcing-order-id';
 
@@ -33,7 +41,6 @@ describe('recomputeOutsourcingOrderStatus', () => {
     quantities?: {
       sent: number;
       received: number;
-      returned?: number;
       hasPendingIqc?: boolean;
     },
   ) => {
@@ -43,14 +50,11 @@ describe('recomputeOutsourcingOrderStatus', () => {
     if (!quantities) {
       return;
     }
+    vi.mocked(getReceivedQuantityOfOutsourcingOrder).mockResolvedValueOnce(
+      quantities.received,
+    );
     tx.select
       .mockReturnValueOnce(chainable([{ sentQuantity: quantities.sent }]))
-      .mockReturnValueOnce(
-        chainable([{ receivedQuantity: quantities.received }]),
-      )
-      .mockReturnValueOnce(
-        chainable([{ returnedQuantity: quantities.returned ?? 0 }]),
-      )
       .mockReturnValueOnce(
         chainable(quantities.hasPendingIqc ? [{ one: 1 }] : []),
       );
@@ -60,6 +64,7 @@ describe('recomputeOutsourcingOrderStatus', () => {
     (setValues.mock.calls[0] as { status: OutsourcingOrderStatus }[])[0].status;
 
   beforeEach(() => {
+    vi.mocked(getReceivedQuantityOfOutsourcingOrder).mockReset();
     setValues = vi.fn((): unknown => chainable(undefined));
     tx = {
       select: vi.fn(),
@@ -132,42 +137,6 @@ describe('recomputeOutsourcingOrderStatus', () => {
   });
 
   describe('quantities', () => {
-    it('subtracts the quantity returned to the supplier, so a full return reopens the order as PARTIAL', async () => {
-      queueReads(OutsourcingOrderStatus.COMPLETED, {
-        sent: 10,
-        received: 10,
-        returned: 3,
-      });
-
-      await recompute();
-
-      expect(writtenStatus()).toBe(OutsourcingOrderStatus.PARTIAL);
-    });
-
-    it('goes back to SENT when everything received was returned', async () => {
-      queueReads(OutsourcingOrderStatus.COMPLETED, {
-        sent: 10,
-        received: 10,
-        returned: 10,
-      });
-
-      await recompute();
-
-      expect(writtenStatus()).toBe(OutsourcingOrderStatus.SENT);
-    });
-
-    it('floors the received quantity at zero when more was returned than received', async () => {
-      queueReads(OutsourcingOrderStatus.PARTIAL, {
-        sent: 10,
-        received: 2,
-        returned: 5,
-      });
-
-      await recompute();
-
-      expect(writtenStatus()).toBe(OutsourcingOrderStatus.SENT);
-    });
-
     it('counts a receipt above the sent quantity as complete', async () => {
       queueReads(OutsourcingOrderStatus.PARTIAL, { sent: 10, received: 12 });
 
@@ -185,7 +154,7 @@ describe('recomputeOutsourcingOrderStatus', () => {
 
       await recompute();
 
-      expect(tx.select).toHaveBeenCalledTimes(4);
+      expect(tx.select).toHaveBeenCalledTimes(2);
       expect(writtenStatus()).toBe(OutsourcingOrderStatus.PARTIAL);
     });
 
@@ -194,7 +163,7 @@ describe('recomputeOutsourcingOrderStatus', () => {
 
       await recompute();
 
-      expect(tx.select).toHaveBeenCalledTimes(5);
+      expect(tx.select).toHaveBeenCalledTimes(3);
     });
   });
 });

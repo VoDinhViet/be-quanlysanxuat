@@ -46,7 +46,10 @@ import {
   users,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { receivedQuantityByOrderItemIdSubquery } from '../outsourcing-receipts/outsourcing-receipts.query.js';
+import {
+  receivedQuantityByOrderIdSubquery,
+  receivedQuantityByOrderItemIdSubquery,
+} from '../outsourcing-receipts/outsourcing-received-quantity.query.js';
 import type {
   CreateStandaloneOutsourcingOrderReq,
   StandaloneOutsourcingOrderItemReq,
@@ -59,7 +62,6 @@ import type { RejectOutsourcingOrderReq } from './schemas/reject-outsourcing-ord
 import { assertSupplyIssuedForOrder } from '../production-execution/production-execution.supply-check.query.js';
 import {
   hasActiveReceiptsForOrder,
-  receivedQuantityByOrderIdSubquery,
   sentQuantityByJobOperationSubquery,
   sentQuantityByOrderIdSubquery,
   sentQuantityByOtherOrdersSubquery,

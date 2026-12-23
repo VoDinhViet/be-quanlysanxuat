@@ -20,7 +20,7 @@ import { chainable } from '../../test-utils/chainable-mock.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { syncOutsourcedOperations } from '../production-jobs/production-job-outsourced-operations.js';
-import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query.js';
+import { getReceivedQuantityByOrderItemIds } from './outsourcing-received-quantity.query.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
 vi.mock('../../common/utils/document-sequence.js', async () => ({
@@ -37,8 +37,10 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
 vi.mock('../production-jobs/production-job-outsourced-operations.js', () => ({
   syncOutsourcedOperations: vi.fn(),
 }));
-vi.mock('./outsourcing-receipts.query.js', async () => ({
-  ...(await vi.importActual<object>('./outsourcing-receipts.query.js')),
+vi.mock('./outsourcing-received-quantity.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    './outsourcing-received-quantity.query.js',
+  )),
   getReceivedQuantityByOrderItemIds: vi.fn(),
 }));
 

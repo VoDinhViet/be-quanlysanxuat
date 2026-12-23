@@ -2,7 +2,6 @@ import { and, eq, ne, sql } from 'drizzle-orm';
 
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  InventoryDocumentStatus,
   OutsourcingOrderStatus,
   outsourcingOrderItems,
   outsourcingOrders,
@@ -13,8 +12,8 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
-  supplierReturns,
 } from '../../database/schemas/index.js';
+import { getReceivedQuantityOfOutsourcingOrder } from '../outsourcing-receipts/outsourcing-received-quantity.query.js';
 
 export const RECEIVING_STATUSES: readonly OutsourcingOrderStatus[] = [
   OutsourcingOrderStatus.SENT,
@@ -82,75 +81,6 @@ export function sentQuantityByOrderIdSubquery(db: Database) {
     .as('sent_quantity_by_order');
 }
 
-export function receivedQuantityByOrderIdSubquery(db: Database) {
-  const receipts = db
-    .select({
-      outsourcingOrderId: outsourcingOrderItems.outsourcingOrderId,
-      receivedQty:
-        sql<number>`coalesce(sum(${outsourcingReceiptItems.quantity}), 0)`
-          .mapWith(Number)
-          .as('received_qty'),
-    })
-    .from(outsourcingOrderItems)
-    .innerJoin(
-      outsourcingReceiptItems,
-      eq(
-        outsourcingReceiptItems.outsourcingOrderItemId,
-        outsourcingOrderItems.id,
-      ),
-    )
-    .innerJoin(
-      outsourcingReceipts,
-      and(
-        eq(
-          outsourcingReceipts.id,
-          outsourcingReceiptItems.outsourcingReceiptId,
-        ),
-        eq(outsourcingReceipts.status, OutsourcingReceiptStatus.POSTED),
-      ),
-    )
-    .groupBy(outsourcingOrderItems.outsourcingOrderId)
-    .as('order_receipts');
-
-  const returns = db
-    .select({
-      outsourcingOrderId: outsourcingOrderItems.outsourcingOrderId,
-      returnedQty: sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`
-        .mapWith(Number)
-        .as('returned_qty'),
-    })
-    .from(supplierReturns)
-    .innerJoin(
-      outsourcingReceiptItems,
-      eq(outsourcingReceiptItems.id, supplierReturns.outsourcingReceiptItemId),
-    )
-    .innerJoin(
-      outsourcingOrderItems,
-      eq(
-        outsourcingOrderItems.id,
-        outsourcingReceiptItems.outsourcingOrderItemId,
-      ),
-    )
-    .where(eq(supplierReturns.status, InventoryDocumentStatus.POSTED))
-    .groupBy(outsourcingOrderItems.outsourcingOrderId)
-    .as('order_returns');
-
-  return db
-    .select({
-      outsourcingOrderId: receipts.outsourcingOrderId,
-      receivedQuantity:
-        sql<number>`greatest(coalesce(${receipts.receivedQty}, 0) - coalesce(${returns.returnedQty}, 0), 0)`
-          .mapWith(Number)
-          .as('received_quantity'),
-    })
-    .from(receipts)
-    .leftJoin(
-      returns,
-      eq(returns.outsourcingOrderId, receipts.outsourcingOrderId),
-    )
-    .as('received_quantity_by_order');
-}
-
 async function hasPendingIqcForOrder(
   tx: DbTransaction,
   outsourcingOrderId: string,
@@ -207,11 +137,7 @@ export async function recomputeOutsourcingOrderStatus(
     return;
   }
 
-  const [
-    [{ sentQuantity }],
-    [{ receivedQuantity: rawReceivedQuantity }],
-    [{ returnedQuantity }],
-  ] = await Promise.all([
+  const [[{ sentQuantity }], receivedQuantity] = await Promise.all([
     tx
       .select({
         sentQuantity:
@@ -221,63 +147,8 @@ export async function recomputeOutsourcingOrderStatus(
       })
       .from(outsourcingOrderItems)
       .where(eq(outsourcingOrderItems.outsourcingOrderId, outsourcingOrderId)),
-    tx
-      .select({
-        receivedQuantity:
-          sql<number>`coalesce(sum(${outsourcingReceiptItems.quantity}), 0)`.mapWith(
-            Number,
-          ),
-      })
-      .from(outsourcingOrderItems)
-      .innerJoin(
-        outsourcingReceiptItems,
-        eq(
-          outsourcingReceiptItems.outsourcingOrderItemId,
-          outsourcingOrderItems.id,
-        ),
-      )
-      .innerJoin(
-        outsourcingReceipts,
-        and(
-          eq(
-            outsourcingReceipts.id,
-            outsourcingReceiptItems.outsourcingReceiptId,
-          ),
-          eq(outsourcingReceipts.status, OutsourcingReceiptStatus.POSTED),
-        ),
-      )
-      .where(eq(outsourcingOrderItems.outsourcingOrderId, outsourcingOrderId)),
-    tx
-      .select({
-        returnedQuantity:
-          sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`.mapWith(
-            Number,
-          ),
-      })
-      .from(outsourcingOrderItems)
-      .innerJoin(
-        outsourcingReceiptItems,
-        eq(
-          outsourcingReceiptItems.outsourcingOrderItemId,
-          outsourcingOrderItems.id,
-        ),
-      )
-      .innerJoin(
-        supplierReturns,
-        eq(
-          supplierReturns.outsourcingReceiptItemId,
-          outsourcingReceiptItems.id,
-        ),
-      )
-      .where(
-        and(
-          eq(outsourcingOrderItems.outsourcingOrderId, outsourcingOrderId),
-          eq(supplierReturns.status, InventoryDocumentStatus.POSTED),
-        ),
-      ),
+    getReceivedQuantityOfOutsourcingOrder(tx, outsourcingOrderId),
   ]);
-
-  const receivedQuantity = Math.max(rawReceivedQuantity - returnedQuantity, 0);
 
   let status: OutsourcingOrderStatus;
   if (receivedQuantity < sentQuantity) {
