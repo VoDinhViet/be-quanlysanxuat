@@ -36,7 +36,7 @@ import {
   XLSX_MIME,
 } from '../../common/utils/excel.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
-import { formatDecimal } from '../../common/utils/decimal.js';
+import { formatDecimal, roundDecimal } from '../../common/utils/decimal.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -91,7 +91,7 @@ import { availableQuantityByItemSubquery } from '../inventory/available-quantity
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
 import { cancelReceiptInspections } from '../iqc/iqc.write.js';
 import { IqcService } from '../iqc/iqc.service.js';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import {
   getPurchaseOrderIdsByReceiptIds,
@@ -958,6 +958,15 @@ export class InventoryReceiptsService {
     await this.ensureReceiptQuantitiesWithinOrdered(this.db, itemsToReplace);
 
     await this.db.transaction(async (tx) => {
+      const lockedReceipt = await this.getInventoryReceiptForUpdate(
+        tx,
+        receiptId,
+        stockKind,
+      );
+      if (lockedReceipt.status !== InventoryDocumentStatus.DRAFT) {
+        throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
+      }
+
       await tx
         .update(inventoryReceipts)
         .set({
@@ -1034,9 +1043,18 @@ export class InventoryReceiptsService {
   ): Promise<void> {
     await this.ensureReceiptDraft(receiptId, stockKind);
 
-    await this.db
+    const deletedReceipts = await this.db
       .delete(inventoryReceipts)
-      .where(eq(inventoryReceipts.id, receiptId));
+      .where(
+        and(
+          eq(inventoryReceipts.id, receiptId),
+          eq(inventoryReceipts.status, InventoryDocumentStatus.DRAFT),
+        ),
+      )
+      .returning({ id: inventoryReceipts.id });
+    if (!deletedReceipts.length) {
+      throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
+    }
   }
 
   async confirmInventoryReceipt(
@@ -1045,6 +1063,10 @@ export class InventoryReceiptsService {
     stockKind: ReceiptStockKind,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
+      const lockedPurchaseOrderIds = await this.lockPurchaseOrdersOfReceipt(
+        tx,
+        receiptId,
+      );
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
         tx,
         receiptId,
@@ -1067,18 +1089,19 @@ export class InventoryReceiptsService {
         tx,
         [receiptId],
       );
-      await this.ensurePurchaseOrdersOrdered(
-        purchaseOrderIdsByReceiptId.get(receiptId) ?? [],
-        tx,
+      const receiptPurchaseOrderIds =
+        purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
+      this.ensurePurchaseOrdersLocked(
+        receiptPurchaseOrderIds,
+        lockedPurchaseOrderIds,
       );
+      await this.ensurePurchaseOrdersOrdered(receiptPurchaseOrderIds, tx);
 
       await this.ensureReceiptQuantitiesWithinOrdered(tx, itemsToConfirm);
 
       let status = InventoryDocumentStatus.PENDING_RECEIPT;
 
       if (inventoryReceipt.requiresIqc) {
-        const receiptPurchaseOrderIds =
-          purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
         const { supplierId, partnerId } = await this.resolveIqcSourceIds(
           tx,
           inventoryReceipt,
@@ -1140,6 +1163,10 @@ export class InventoryReceiptsService {
     countedLines?: PostFinishedGoodsReceiptLineReq[],
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
+      const lockedPurchaseOrderIds = await this.lockPurchaseOrdersOfReceipt(
+        tx,
+        receiptId,
+      );
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
         tx,
         receiptId,
@@ -1163,6 +1190,10 @@ export class InventoryReceiptsService {
       );
       const receiptPurchaseOrderIds =
         purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
+      this.ensurePurchaseOrdersLocked(
+        receiptPurchaseOrderIds,
+        lockedPurchaseOrderIds,
+      );
       await this.ensurePurchaseOrdersOrdered(receiptPurchaseOrderIds, tx);
 
       await applyCountedQuantities(tx, inventoryReceipt, countedLines, userId);
@@ -1594,7 +1625,7 @@ export class InventoryReceiptsService {
     for (const [poItemId, payloadQuantity] of payloadByPoItemId) {
       const ordered = orderedByPoItemId.get(poItemId) ?? 0;
       const received = receivedByPoItemId.get(poItemId) ?? 0;
-      if (received + payloadQuantity > ordered) {
+      if (roundDecimal(received + payloadQuantity) > ordered) {
         throw new AppException(ErrorCode.E154, HttpStatus.BAD_REQUEST);
       }
     }
@@ -1648,6 +1679,38 @@ export class InventoryReceiptsService {
 
     if (!completed) {
       throw new AppException(ErrorCode.E153, HttpStatus.CONFLICT);
+    }
+  }
+
+  private async lockPurchaseOrdersOfReceipt(
+    tx: DbTransaction,
+    receiptId: string,
+  ): Promise<string[]> {
+    const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
+      tx,
+      [receiptId],
+    );
+    const purchaseOrderIds = purchaseOrderIdsByReceiptId.get(receiptId);
+    if (!purchaseOrderIds) {
+      return [];
+    }
+
+    await tx
+      .select({ id: purchaseOrders.id })
+      .from(purchaseOrders)
+      .where(inArray(purchaseOrders.id, purchaseOrderIds))
+      .orderBy(asc(purchaseOrders.id))
+      .for('no key update');
+
+    return purchaseOrderIds;
+  }
+
+  private ensurePurchaseOrdersLocked(
+    purchaseOrderIds: string[],
+    lockedPurchaseOrderIds: string[],
+  ): void {
+    if (purchaseOrderIds.some((id) => !lockedPurchaseOrderIds.includes(id))) {
+      throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
     }
   }
 

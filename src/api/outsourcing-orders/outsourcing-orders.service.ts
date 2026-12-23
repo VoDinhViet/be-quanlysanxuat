@@ -22,6 +22,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -808,9 +809,11 @@ export class OutsourcingOrdersService {
 
     const exceedsPlannedQuantity = jobOperationItems.some(
       (orderItem) =>
-        (sentQuantityByJobOperationId.get(orderItem.productionJobOperationId) ??
-          0) +
-          orderItem.quantity >
+        roundDecimal(
+          (sentQuantityByJobOperationId.get(
+            orderItem.productionJobOperationId,
+          ) ?? 0) + orderItem.quantity,
+        ) >
         (plannedQuantityByJobOperationId.get(
           orderItem.productionJobOperationId,
         ) ?? 0),

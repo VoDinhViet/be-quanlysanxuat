@@ -20,10 +20,8 @@ import type { GetOverduePurchaseOrdersReq } from './schemas/get-overdue-purchase
 import type { GetPurchaseOrderSupplierValueSummaryReq } from './schemas/get-purchase-order-supplier-value-summary.req.schema.js';
 import { toVndSql } from '../orders/orders.query.js';
 import { isOverduePurchaseOrder } from './purchase-orders.predicate.js';
-import {
-  orderAggregateSubquery,
-  orderReceivedQuantitySubquery,
-} from './purchase-orders.query.js';
+import { orderReceivedQuantitySubquery } from './purchase-order-received-quantity.query.js';
+import { orderAggregateSubquery } from './purchase-orders.query.js';
 import type { OverduePurchaseOrderRes } from './schemas/overdue-purchase-order.res.schema.js';
 import type { PurchaseOrderSupplierValueRes } from './schemas/purchase-order-supplier-value.res.schema.js';
 

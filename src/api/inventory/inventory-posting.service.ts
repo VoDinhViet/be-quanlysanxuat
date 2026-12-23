@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, sql } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -66,10 +67,12 @@ function computeBalanceDeltas(
       qualityStatus: line.qualityStatus,
       quantity: 0,
     };
-    delta.quantity += line.signedQuantity;
+    delta.quantity = roundDecimal(delta.quantity + line.signedQuantity);
     deltaByKey.set(key, delta);
 
-    if ((lockedQuantityByKey.get(key) ?? 0) + delta.quantity < 0) {
+    if (
+      roundDecimal((lockedQuantityByKey.get(key) ?? 0) + delta.quantity) < 0
+    ) {
       throw new AppException(ErrorCode.E106, HttpStatus.CONFLICT);
     }
   }

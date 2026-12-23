@@ -25,10 +25,8 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
-import {
-  getBilledQuotationQuantityByPurchaseOrderItemId,
-  getReceivedQuantityByPurchaseOrderItemId,
-} from '../purchase-orders/purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
+import { getBilledQuotationQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { getCorrectionRangeByReceiptItemId } from './inventory-receipt-corrections.query.js';
 import type { CorrectReceiptItemReq } from './schemas/correct-receipt-item.req.schema.js';
 

@@ -243,6 +243,21 @@ describe('InventoryPostingService', () => {
       ]);
     });
 
+    it('issues the whole balance split into decimal lines', async () => {
+      lockBalances({ itemId: 'item-1', quantity: 0.3 });
+
+      await service.postDocument(tx as never, {
+        ...context,
+        lines: [0.1, 0.2].map((quantity) => ({
+          itemId: 'item-1',
+          signedQuantity: -quantity,
+          type: InventoryTransactionType.ISSUE,
+        })),
+      });
+
+      expect(decreasedQuantities()).toEqual([-0.3]);
+    });
+
     it('rejects an NG issue that the OK balance would cover with 409 E106', async () => {
       lockBalances(
         { itemId: 'item-1', quantity: 9, qualityStatus: StockQualityStatus.OK },

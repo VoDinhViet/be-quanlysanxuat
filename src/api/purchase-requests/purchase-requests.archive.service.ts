@@ -10,10 +10,8 @@ import {
   purchaseRequests,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import {
-  orderedQuantitySubquery,
-  receivedQuantitySubquery,
-} from '../purchase-ledger/purchase-ledger.query.js';
+import { receivedQuantitySubquery } from '../purchase-orders/purchase-order-received-quantity.query.js';
+import { orderedQuantitySubquery } from '../purchase-ledger/purchase-ledger.query.js';
 import type { ArchivePurchaseRequestReq } from './schemas/archive-purchase-request.req.schema.js';
 import { findBlockingDocuments } from './purchase-requests.archive.query.js';
 

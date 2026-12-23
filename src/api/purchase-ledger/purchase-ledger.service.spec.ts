@@ -11,11 +11,19 @@ import { getPurchaseLedgerReqSchema } from './schemas/get-purchase-ledger.req.sc
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 import { PurchaseLedgerService } from './purchase-ledger.service.js';
 
+vi.mock(
+  '../purchase-orders/purchase-order-received-quantity.query.js',
+  async () => ({
+    ...(await vi.importActual<object>(
+      '../purchase-orders/purchase-order-received-quantity.query.js',
+    )),
+    receivedQuantitySubquery: () => ({
+      receivedQuantity: sql`received_quantity`,
+    }),
+  }),
+);
 vi.mock('./purchase-ledger.query.js', () => ({
   orderedQuantitySubquery: () => ({ orderedQuantity: sql`ordered_quantity` }),
-  receivedQuantitySubquery: () => ({
-    receivedQuantity: sql`received_quantity`,
-  }),
   quotedQuantitySubquery: () => ({ quotedQuantity: sql`quoted_quantity` }),
   awardedSupplierSubquery: () => ({
     purchaseRequestItemId: sql`purchase_request_item_id`,

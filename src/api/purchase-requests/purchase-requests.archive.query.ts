@@ -13,7 +13,7 @@ import {
   purchaseRequestItems,
   purchaseRequests,
 } from '../../database/schemas/index.js';
-import { receivedQuantityOfOrderLine } from '../purchase-orders/purchase-orders.query.js';
+import { receivedQuantityOfOrderLine } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import {
   BlockingDocumentType,
   type BlockingDocument,

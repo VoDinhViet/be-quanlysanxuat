@@ -20,7 +20,7 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { generateReceiptCode } from './inventory-receipts.write.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
@@ -40,12 +40,15 @@ vi.mock('./inventory-receipts.write.js', async () => ({
   ...(await vi.importActual<object>('./inventory-receipts.write.js')),
   generateReceiptCode: vi.fn(),
 }));
-vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
-  ...(await vi.importActual<object>(
-    '../purchase-orders/purchase-orders.query.js',
-  )),
-  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
-}));
+vi.mock(
+  '../purchase-orders/purchase-order-received-quantity.query.js',
+  async () => ({
+    ...(await vi.importActual<object>(
+      '../purchase-orders/purchase-order-received-quantity.query.js',
+    )),
+    getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
+  }),
+);
 
 const receiptId = 'receipt-id';
 const userId = 'user-id';

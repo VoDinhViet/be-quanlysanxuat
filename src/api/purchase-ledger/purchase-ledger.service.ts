@@ -42,11 +42,11 @@ import type { ExportPurchaseLedgerReq } from './schemas/export-purchase-ledger.r
 import type { GetPurchaseLedgerReq } from './schemas/get-purchase-ledger.req.schema.js';
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 import { PURCHASE_LEDGER_EXPORT_COLUMNS } from './purchase-ledger.export.js';
+import { receivedQuantitySubquery } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import {
   awardedSupplierSubquery,
   orderedQuantitySubquery,
   quotedQuantitySubquery,
-  receivedQuantitySubquery,
 } from './purchase-ledger.query.js';
 import { z } from 'zod';
 import {

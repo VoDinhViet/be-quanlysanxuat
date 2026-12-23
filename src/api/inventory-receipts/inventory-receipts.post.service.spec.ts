@@ -258,7 +258,11 @@ describe('InventoryReceiptsService post and cancel', () => {
       purchaseOrderIdsByReceiptId.mockResolvedValue(
         new Map([[receiptId, ['po-1', 'po-2']]]),
       );
-      queueTxSelects([receiptRow()], [{ status: PurchaseOrderStatus.ORDERED }]);
+      queueTxSelects(
+        [],
+        [receiptRow()],
+        [{ status: PurchaseOrderStatus.ORDERED }],
+      );
 
       expect(await errorOf(post())).toEqual({
         status: HttpStatus.NOT_FOUND,
@@ -267,11 +271,26 @@ describe('InventoryReceiptsService post and cancel', () => {
       expect(postDocument).not.toHaveBeenCalled();
     });
 
+    it('rejects a receipt moved to another order while waiting for the lock with 409 E098', async () => {
+      purchaseOrderIdsByReceiptId
+        .mockResolvedValueOnce(new Map([[receiptId, ['po-1']]]))
+        .mockResolvedValueOnce(new Map([[receiptId, ['po-2']]]));
+      queueTxSelects([], [receiptRow()]);
+
+      expect(await errorOf(post())).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E098,
+      });
+      expect(postDocument).not.toHaveBeenCalled();
+      expect(tx.update).not.toHaveBeenCalled();
+    });
+
     it('rejects an order cancelled since the confirm with 400 E145 and posts nothing', async () => {
       purchaseOrderIdsByReceiptId.mockResolvedValue(
         new Map([[receiptId, ['po-1']]]),
       );
       queueTxSelects(
+        [],
         [receiptRow()],
         [{ status: PurchaseOrderStatus.CANCELLED }],
       );
@@ -391,7 +410,11 @@ describe('InventoryReceiptsService post and cancel', () => {
       purchaseOrderIdsByReceiptId.mockResolvedValue(
         new Map([[receiptId, ['po-1']]]),
       );
-      queueTxSelects([receiptRow()], [{ status: PurchaseOrderStatus.ORDERED }]);
+      queueTxSelects(
+        [],
+        [receiptRow()],
+        [{ status: PurchaseOrderStatus.ORDERED }],
+      );
       postDocument.mockRejectedValue(new Error('ledger failed'));
 
       await expect(post()).rejects.toThrow('ledger failed');

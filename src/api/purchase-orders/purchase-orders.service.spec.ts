@@ -16,15 +16,17 @@ import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { PurchaseOrderProgress } from './purchase-orders.constant.js';
-import { getReceivedQuantityByPurchaseOrderItemId } from './purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from './purchase-order-received-quantity.query.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 
 vi.mock('../inventory/item-stock.query.js', async () => ({
   ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
   getOnHandQuantityByItemId: vi.fn(),
 }));
-vi.mock('./purchase-orders.query.js', async () => ({
-  ...(await vi.importActual<object>('./purchase-orders.query.js')),
+vi.mock('./purchase-order-received-quantity.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    './purchase-order-received-quantity.query.js',
+  )),
   getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
 }));
 
@@ -295,6 +297,20 @@ describe('PurchaseOrdersService reads and edits', () => {
       });
     });
 
+    it('lists the confirmed receipt that blocks cancelling', async () => {
+      findPurchaseOrder.mockResolvedValue(storedPurchaseOrder());
+      receivedByLine.mockResolvedValue(new Map());
+      mockDb.select
+        .mockReturnValueOnce(chainable([]))
+        .mockReturnValueOnce(chainable([{ id: 'receipt-id', code: 'PNK-1' }]));
+
+      const purchaseOrder = await service.getPurchaseOrder(purchaseOrderId);
+
+      expect(purchaseOrder.cancelBlockedBy).toEqual([
+        { id: 'receipt-id', code: 'PNK-1' },
+      ]);
+    });
+
     it.each([
       ['an order that received nothing', new Map<string, number>()],
       [
@@ -371,8 +387,10 @@ describe('PurchaseOrdersService reads and edits', () => {
 
         const purchaseOrder = await service.getPurchaseOrder(purchaseOrderId);
 
-        expect(purchaseOrder.canReopenQuotation).toBe(false);
-        expect(mockDb.select).not.toHaveBeenCalled();
+        expect(purchaseOrder).toMatchObject({
+          canReopenQuotation: false,
+          reopenBlockedBy: [],
+        });
       },
     );
 

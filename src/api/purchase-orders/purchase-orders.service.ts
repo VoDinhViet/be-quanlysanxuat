@@ -48,6 +48,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { getOnHandQuantityByItemId } from '../inventory/item-stock.query.js';
 import { receiptIdsOfPurchaseOrder } from '../inventory-receipts/inventory-receipts.query.js';
+import { CONFIRMED_RECEIPT_STATUSES } from '../inventory-receipts/inventory-receipts.write.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import type { CancelPurchaseOrderReq } from './schemas/cancel-purchase-order.req.schema.js';
@@ -58,13 +59,15 @@ import type { UpdatePurchaseOrderItemReq } from './schemas/update-purchase-order
 import type { UpdatePurchaseOrderReq } from './schemas/update-purchase-order.req.schema.js';
 import { PurchaseOrderProgress } from './purchase-orders.constant.js';
 import {
+  getReceivedQuantityByPurchaseOrderItemId,
+  orderReceivedQuantitySubquery,
+} from './purchase-order-received-quantity.query.js';
+import {
   calculatePurchaseOrderAmounts,
   convertAmount,
   getBilledQuotationQuantityByPurchaseOrderItemId,
-  getReceivedQuantityByPurchaseOrderItemId,
   orderAggregateSubquery,
   purchaseOrderGrandTotalSql,
-  orderReceivedQuantitySubquery,
 } from './purchase-orders.query.js';
 import { isOverduePurchaseOrder } from './purchase-orders.predicate.js';
 import type {
@@ -101,6 +104,14 @@ type CancellableOrder = {
   quotationId: string | null;
   quotation: { status: PurchaseQuotationStatus } | null;
 };
+
+const CONFIRMED_UNPOSTED_STATUSES = CONFIRMED_RECEIPT_STATUSES.filter(
+  (status) => status !== InventoryDocumentStatus.POSTED,
+);
+const UNPOSTED_STATUSES = [
+  InventoryDocumentStatus.DRAFT,
+  ...CONFIRMED_UNPOSTED_STATUSES,
+];
 
 @Injectable()
 export class PurchaseOrdersService {
@@ -514,6 +525,7 @@ export class PurchaseOrdersService {
     return {
       canClose: close.isAllowed,
       closeBlockedBy: close.blockingDocuments,
+      cancelBlockedBy: await this.findReceiptsBlockingCancel(order),
       canReopenQuotation: reopen.isAllowed,
       reopenBlockedBy: reopen.blockingDocuments,
     };
@@ -539,8 +551,23 @@ export class PurchaseOrdersService {
     const blockingDocuments = await this.findUnpostedReceipts(
       this.db,
       order.id,
+      UNPOSTED_STATUSES,
     );
     return { isAllowed: blockingDocuments.length === 0, blockingDocuments };
+  }
+
+  private async findReceiptsBlockingCancel(
+    order: PurchaseOrderDetailRow,
+  ): Promise<{ id: string; code: string }[]> {
+    if (order.status !== PurchaseOrderStatus.ORDERED) {
+      return [];
+    }
+
+    return this.findUnpostedReceipts(
+      this.db,
+      order.id,
+      CONFIRMED_UNPOSTED_STATUSES,
+    );
   }
 
   private async resolveQuotationReopenAvailability(
@@ -892,11 +919,10 @@ export class PurchaseOrdersService {
   ): Promise<void> {
     const order = await this.ensurePurchaseOrderCancellable(purchaseOrderId);
 
-    if (await this.hasReceivedGoods(purchaseOrderId)) {
-      throw new AppException(ErrorCode.E124, HttpStatus.CONFLICT);
-    }
-
     await this.db.transaction(async (tx) => {
+      await this.paymentRequestItemsService.lockOrder(tx, purchaseOrderId);
+      await this.ensureNoGoodsArrived(tx, purchaseOrderId);
+
       await this.cancelLinkedDocuments(tx, order, userId);
 
       const cancelled = await tx
@@ -918,6 +944,24 @@ export class PurchaseOrdersService {
 
       await this.settleQuotationAfterCancel(tx, order, body, userId);
     });
+  }
+
+  private async ensureNoGoodsArrived(
+    tx: DbTransaction,
+    purchaseOrderId: string,
+  ): Promise<void> {
+    if (await this.hasReceivedGoods(tx, purchaseOrderId)) {
+      throw new AppException(ErrorCode.E124, HttpStatus.CONFLICT);
+    }
+
+    const confirmedReceipts = await this.findUnpostedReceipts(
+      tx,
+      purchaseOrderId,
+      CONFIRMED_UNPOSTED_STATUSES,
+    );
+    if (confirmedReceipts.length) {
+      throw new AppException(ErrorCode.E285, HttpStatus.CONFLICT);
+    }
   }
 
   private async cancelLinkedDocuments(
@@ -1148,7 +1192,10 @@ export class PurchaseOrdersService {
     if (order.status !== PurchaseOrderStatus.ORDERED || order.closedAt) {
       throw new AppException(ErrorCode.E122, HttpStatus.CONFLICT);
     }
-    if ((await this.findUnpostedReceipts(tx, purchaseOrderId)).length) {
+    if (
+      (await this.findUnpostedReceipts(tx, purchaseOrderId, UNPOSTED_STATUSES))
+        .length
+    ) {
       throw new AppException(ErrorCode.E285, HttpStatus.CONFLICT);
     }
   }
@@ -1224,6 +1271,7 @@ export class PurchaseOrdersService {
   private async findUnpostedReceipts(
     executor: Database | DbTransaction,
     purchaseOrderId: string,
+    statuses: InventoryDocumentStatus[],
   ): Promise<{ id: string; code: string }[]> {
     return executor
       .select({ id: inventoryReceipts.id, code: inventoryReceipts.code })
@@ -1234,12 +1282,7 @@ export class PurchaseOrdersService {
             inventoryReceipts.id,
             receiptIdsOfPurchaseOrder(executor, purchaseOrderId),
           ),
-          inArray(inventoryReceipts.status, [
-            InventoryDocumentStatus.DRAFT,
-            InventoryDocumentStatus.PENDING_RECEIPT,
-            InventoryDocumentStatus.PENDING_IQC,
-            InventoryDocumentStatus.IQC_COMPLETED,
-          ]),
+          inArray(inventoryReceipts.status, statuses),
         ),
       );
   }
@@ -1335,9 +1378,12 @@ export class PurchaseOrdersService {
     }
   }
 
-  private async hasReceivedGoods(purchaseOrderId: string): Promise<boolean> {
-    const receivedAgg = orderReceivedQuantitySubquery(this.db);
-    const [received] = await this.db
+  private async hasReceivedGoods(
+    executor: Database | DbTransaction,
+    purchaseOrderId: string,
+  ): Promise<boolean> {
+    const receivedAgg = orderReceivedQuantitySubquery(executor);
+    const [received] = await executor
       .select({ quantity: receivedAgg.receivedQuantity })
       .from(receivedAgg)
       .where(eq(receivedAgg.purchaseOrderId, purchaseOrderId));

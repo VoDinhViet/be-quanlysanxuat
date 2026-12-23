@@ -9,7 +9,7 @@ import {
   PaymentRequestStatus,
   supplierReturns,
 } from '../../database/schemas/index.js';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import { CONFIRMED_RECEIPT_STATUSES } from './inventory-receipts.write.js';
 
 export async function getCorrectionRangeByReceiptItemId(

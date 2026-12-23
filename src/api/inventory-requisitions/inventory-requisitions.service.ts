@@ -640,7 +640,7 @@ export class InventoryRequisitionsService {
     for (const item of params.itemsToValidate) {
       const onHand = onHandByItemId.get(item.itemId) ?? 0;
       const reservedQuantity = reservedByItemId.get(item.itemId) ?? 0;
-      const issuableQuantity = onHand - reservedQuantity;
+      const issuableQuantity = roundDecimal(onHand - reservedQuantity);
 
       if (item.quantity > issuableQuantity) {
         throw new AppException(ErrorCode.E231, HttpStatus.CONFLICT);

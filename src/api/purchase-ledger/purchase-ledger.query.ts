@@ -2,9 +2,6 @@ import { and, desc, eq, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
 
 import type { Database } from '../../database/database.type.js';
 import {
-  InventoryDocumentStatus,
-  inventoryReceiptItems,
-  inventoryReceipts,
   PurchaseOrderStatus,
   purchaseOrderItems,
   purchaseOrders,
@@ -13,7 +10,6 @@ import {
   purchaseQuotationItems,
   purchaseQuotationItemSuppliers,
   purchaseQuotations,
-  supplierReturns,
   suppliers,
 } from '../../database/schemas/index.js';
 import { orderedQuantityOfOrderLine } from '../purchase-orders/purchase-orders.query.js';
@@ -34,64 +30,6 @@ export function orderedQuantitySubquery(db: Database) {
     .where(eq(purchaseOrders.status, PurchaseOrderStatus.ORDERED))
     .groupBy(purchaseOrderItems.purchaseRequestItemId)
     .as('ordered_quantity_aggregate');
-}
-
-export function receivedQuantitySubquery(db: Database) {
-  const receipts = db
-    .select({
-      purchaseRequestItemId: purchaseOrderItems.purchaseRequestItemId,
-      receivedQty:
-        sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}), 0)`
-          .mapWith(Number)
-          .as('received_qty'),
-    })
-    .from(inventoryReceiptItems)
-    .innerJoin(
-      inventoryReceipts,
-      eq(inventoryReceipts.id, inventoryReceiptItems.receiptId),
-    )
-    .innerJoin(
-      purchaseOrderItems,
-      eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
-    )
-    .where(eq(inventoryReceipts.status, InventoryDocumentStatus.POSTED))
-    .groupBy(purchaseOrderItems.purchaseRequestItemId)
-    .as('pr_receipts');
-
-  const returns = db
-    .select({
-      purchaseRequestItemId: purchaseOrderItems.purchaseRequestItemId,
-      returnedQty: sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`
-        .mapWith(Number)
-        .as('returned_qty'),
-    })
-    .from(supplierReturns)
-    .innerJoin(
-      inventoryReceiptItems,
-      eq(inventoryReceiptItems.id, supplierReturns.inventoryReceiptItemId),
-    )
-    .innerJoin(
-      purchaseOrderItems,
-      eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
-    )
-    .where(eq(supplierReturns.status, InventoryDocumentStatus.POSTED))
-    .groupBy(purchaseOrderItems.purchaseRequestItemId)
-    .as('pr_returns');
-
-  return db
-    .select({
-      purchaseRequestItemId: receipts.purchaseRequestItemId,
-      receivedQuantity:
-        sql<number>`greatest(coalesce(${receipts.receivedQty}, 0) - coalesce(${returns.returnedQty}, 0), 0)`
-          .mapWith(Number)
-          .as('received_quantity'),
-    })
-    .from(receipts)
-    .leftJoin(
-      returns,
-      eq(returns.purchaseRequestItemId, receipts.purchaseRequestItemId),
-    )
-    .as('received_quantity_aggregate');
 }
 
 export function quotedQuantitySubquery(db: Database) {

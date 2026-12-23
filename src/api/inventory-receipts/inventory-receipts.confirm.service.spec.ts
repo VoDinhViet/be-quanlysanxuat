@@ -18,7 +18,7 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
@@ -37,12 +37,15 @@ vi.mock('./inventory-receipts.query.js', async () => ({
   ...(await vi.importActual<object>('./inventory-receipts.query.js')),
   getPurchaseOrderIdsByReceiptIds: vi.fn(),
 }));
-vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
-  ...(await vi.importActual<object>(
-    '../purchase-orders/purchase-orders.query.js',
-  )),
-  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
-}));
+vi.mock(
+  '../purchase-orders/purchase-order-received-quantity.query.js',
+  async () => ({
+    ...(await vi.importActual<object>(
+      '../purchase-orders/purchase-order-received-quantity.query.js',
+    )),
+    getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
+  }),
+);
 
 const receiptId = 'receipt-id';
 const userId = 'user-id';
@@ -93,17 +96,23 @@ describe('InventoryReceiptsService confirm', () => {
   };
   let setValues: Mock;
   let createInspectionsFromReceipt: Mock;
+  let readOrder: string[];
   const purchaseOrderIdsByReceiptId = vi.mocked(
     getPurchaseOrderIdsByReceiptIds,
   );
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
 
   const queueTxSelects = (...selectResults: unknown[]) => {
+    const queue = [...selectResults];
     tx.select.mockReset();
-    tx.select.mockReturnValue(chainable([]));
-    for (const selectResult of selectResults) {
-      tx.select.mockReturnValueOnce(chainable(selectResult));
-    }
+    tx.select.mockImplementation((fields?: object): unknown => {
+      if (Object.keys(fields ?? {}).join() === 'id') {
+        readOrder.push('lock purchase orders');
+        return chainable([]);
+      }
+      readOrder.push(fields ? 'read' : 'lock receipt');
+      return chainable(queue.shift() ?? []);
+    });
   };
   const confirm = (stockKind = ReceiptStockKind.MATERIAL) =>
     service.confirmInventoryReceipt(receiptId, userId, stockKind);
@@ -118,6 +127,7 @@ describe('InventoryReceiptsService confirm', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    readOrder = [];
     vi.useFakeTimers({
       now,
       toFake: ['Date'],
@@ -238,6 +248,22 @@ describe('InventoryReceiptsService confirm', () => {
       await confirm();
 
       expect(purchaseOrderIdsByReceiptId).toHaveBeenCalledWith(tx, [receiptId]);
+    });
+
+    it('locks the orders before the receipt so two receipts cannot fill one line together', async () => {
+      withPurchaseOrders('po-1');
+      arrange(
+        receiptRow(),
+        [receiptLine()],
+        [{ status: PurchaseOrderStatus.ORDERED }],
+      );
+
+      await confirm();
+
+      expect(readOrder.slice(0, 2)).toEqual([
+        'lock purchase orders',
+        'lock receipt',
+      ]);
     });
 
     it('rejects an order that disappeared with 404 E121', async () => {

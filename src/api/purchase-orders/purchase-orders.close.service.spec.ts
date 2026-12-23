@@ -15,10 +15,8 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
-import {
-  getBilledQuotationQuantityByPurchaseOrderItemId,
-  getReceivedQuantityByPurchaseOrderItemId,
-} from './purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from './purchase-order-received-quantity.query.js';
+import { getBilledQuotationQuantityByPurchaseOrderItemId } from './purchase-orders.query.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 
 vi.mock('../inventory-receipts/inventory-receipts.query.js', async () => ({
@@ -30,9 +28,14 @@ vi.mock('../inventory-receipts/inventory-receipts.query.js', async () => ({
       (await vi.importActual<{ sql: typeof sql }>('drizzle-orm')).sql`select 1`,
   ),
 }));
+vi.mock('./purchase-order-received-quantity.query.js', async () => ({
+  ...(await vi.importActual<object>(
+    './purchase-order-received-quantity.query.js',
+  )),
+  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
+}));
 vi.mock('./purchase-orders.query.js', async () => ({
   ...(await vi.importActual<object>('./purchase-orders.query.js')),
-  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
   getBilledQuotationQuantityByPurchaseOrderItemId: vi.fn(),
 }));
 

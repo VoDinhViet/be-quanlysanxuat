@@ -1,8 +1,6 @@
 import { isOverduePurchaseOrder } from '../purchase-orders/purchase-orders.predicate.js';
-import {
-  orderAggregateSubquery,
-  orderReceivedQuantitySubquery,
-} from '../purchase-orders/purchase-orders.query.js';
+import { orderReceivedQuantitySubquery } from '../purchase-orders/purchase-order-received-quantity.query.js';
+import { orderAggregateSubquery } from '../purchase-orders/purchase-orders.query.js';
 import { Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {

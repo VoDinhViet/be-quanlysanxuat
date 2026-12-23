@@ -21,7 +21,7 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
+import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { generateReceiptCode } from './inventory-receipts.write.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
@@ -41,12 +41,15 @@ vi.mock('./inventory-receipts.write.js', async () => ({
   ...(await vi.importActual<object>('./inventory-receipts.write.js')),
   generateReceiptCode: vi.fn(),
 }));
-vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
-  ...(await vi.importActual<object>(
-    '../purchase-orders/purchase-orders.query.js',
-  )),
-  getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
-}));
+vi.mock(
+  '../purchase-orders/purchase-order-received-quantity.query.js',
+  async () => ({
+    ...(await vi.importActual<object>(
+      '../purchase-orders/purchase-order-received-quantity.query.js',
+    )),
+    getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
+  }),
+);
 
 const receiptId = 'receipt-id';
 const supplierId = 'supplier-id';
@@ -146,7 +149,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
       transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
-      delete: vi.fn((): unknown => chainable(undefined)),
+      delete: vi.fn((): unknown => chainable([{ id: receiptId }])),
     };
     linkFiles = vi.fn().mockResolvedValue(undefined);
     vi.mocked(generateReceiptCode).mockResolvedValue('PNK-2026-0001');
@@ -197,6 +200,21 @@ describe('InventoryReceiptsService update, delete and files', () => {
       mockDb.query.inventoryReceipts.findFirst.mockResolvedValue(
         existingReceipt(),
       );
+      tx.select.mockReturnValue(chainable([existingReceipt()]));
+    });
+
+    it('writes nothing with 409 E098 when the receipt was confirmed before the lock was taken', async () => {
+      tx.select.mockReturnValue(
+        chainable([
+          existingReceipt({ status: InventoryDocumentStatus.PENDING_RECEIPT }),
+        ]),
+      );
+
+      expect(await errorOf(update(updateBody()))).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E098,
+      });
+      expect(writeOrder).toEqual([]);
     });
 
     it('rejects an unknown receipt, or one of the other stock kind, with 404 E096', async () => {
@@ -478,6 +496,16 @@ describe('InventoryReceiptsService update, delete and files', () => {
 
       expect(mockDb.delete).toHaveBeenCalledTimes(1);
       expect(mockDb.delete).toHaveBeenCalledWith(inventoryReceipts);
+    });
+
+    it('rejects with 409 E098 when the receipt stopped being a draft before the delete', async () => {
+      mockDb.delete.mockReturnValue(chainable([]));
+
+      expect(
+        await errorOf(
+          service.deleteInventoryReceipt(receiptId, ReceiptStockKind.MATERIAL),
+        ),
+      ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E098 });
     });
 
     it('rejects an unknown receipt with 404 E096', async () => {

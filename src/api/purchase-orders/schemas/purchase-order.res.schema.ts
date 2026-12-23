@@ -48,6 +48,7 @@ export const purchaseOrderResSchema = purchaseOrderAmountsResSchema.extend({
   progress: z.enum(PurchaseOrderProgress),
   canClose: z.boolean(),
   closeBlockedBy: z.array(orderBlockerResSchema),
+  cancelBlockedBy: z.array(orderBlockerResSchema),
   creatorBy: userRefResSchema.nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
