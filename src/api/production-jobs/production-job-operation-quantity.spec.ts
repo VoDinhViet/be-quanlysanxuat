@@ -46,7 +46,7 @@ const updatedOperation = (overrides: Record<string, unknown> = {}) => ({
 
 function buildTx(
   operation?: ReturnType<typeof updatedOperation>,
-  plan = { plannedQuantity: 10, usesNgThreshold: false },
+  plan = { plannedQuantity: 10, usesNgThreshold: false, ngPercent: 0 },
 ) {
   const updatedOperations = operation ? [operation] : [];
   const set = vi.fn<(values: Record<string, unknown>) => unknown>();
@@ -230,42 +230,46 @@ describe('recordOperationQuantity', () => {
       expect(completedDatesWritten(set)).toEqual([]);
     });
 
-    it('stays empty on an in-house operation of a job with an NG threshold', async () => {
-      const { tx, set } = buildTx(updatedOperation({ completedQuantity: 10 }), {
-        plannedQuantity: 10,
+    it('is set once the shortfall fits the NG threshold of the job', async () => {
+      const { tx, set } = buildTx(updatedOperation({ completedQuantity: 90 }), {
+        plannedQuantity: 100,
         usesNgThreshold: true,
+        ngPercent: 10,
       });
 
       await recordOperationQuantity(tx, change());
 
-      expect(completedDatesWritten(set)).toEqual([]);
+      expect(completedDatesWritten(set)).toEqual([
+        new Date('2026-12-06T00:00:00.000Z'),
+      ]);
     });
   });
 });
 
 describe('isCompletedByQuantity', () => {
   it.each([
-    [OperationType.INHOUSE, false, 10, 10, true],
-    [OperationType.INHOUSE, false, 9.9999, 10, false],
-    [OperationType.INHOUSE, false, 0.1 + 0.2, 0.3, true],
-    [OperationType.INHOUSE, true, 10, 10, false],
-    [OperationType.OUTSOURCE, false, 10, 10, true],
-    [OperationType.OUTSOURCE, true, 12, 10, true],
-    [OperationType.OUTSOURCE, true, 9, 10, false],
+    [false, 0, 10, 10, true],
+    [false, 10, 90, 100, false],
+    [false, 0, 9.9999, 10, false],
+    [false, 0, 0.1 + 0.2, 0.3, true],
+    [true, 10, 89, 100, false],
+    [true, 10, 90, 100, true],
+    [true, 0, 99, 100, false],
+    [true, 3.3333, 290, 300, true],
+    [true, 100, 0, 100, false],
   ])(
-    '%s, NG threshold %s, %s of %s: %s',
+    'NG threshold %s at %s%%, %s of %s: %s',
     (
-      type,
       usesNgThreshold,
+      ngPercent,
       completedQuantity,
       plannedQuantity,
       isCompleted,
     ) => {
       expect(
-        isCompletedByQuantity({
-          type,
+        isCompletedByQuantity(completedQuantity, {
           usesNgThreshold,
-          completedQuantity,
+          ngPercent,
           plannedQuantity,
         }),
       ).toBe(isCompleted);

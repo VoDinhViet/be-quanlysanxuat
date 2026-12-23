@@ -7,13 +7,13 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
   OperationQuantitySource,
-  OperationType,
   productionJobBomItems,
   productionJobOperationQuantityLogs,
   productionJobOperations,
   productionJobs,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
+import { getAllowedNgQuantityByPercent } from './production-jobs.query.js';
 
 export type OperationQuantityChange = {
   productionJobOperationId: string;
@@ -25,20 +25,30 @@ export type OperationQuantityChange = {
   userId: string | null;
 };
 
-export function isCompletedByQuantity(operation: {
-  type: OperationType;
-  usesNgThreshold: boolean;
-  completedQuantity: number;
+type OperationPlan = {
   plannedQuantity: number;
-}): boolean {
-  const mustBeClosedByHand =
-    operation.usesNgThreshold && operation.type !== OperationType.OUTSOURCE;
+  usesNgThreshold: boolean;
+  ngPercent: number;
+};
 
-  return (
-    !mustBeClosedByHand &&
-    roundDecimal(operation.completedQuantity) >=
-      roundDecimal(operation.plannedQuantity)
+export function getRequiredQuantity(plan: OperationPlan): number {
+  if (!plan.usesNgThreshold) {
+    return roundDecimal(plan.plannedQuantity);
+  }
+
+  return roundDecimal(
+    plan.plannedQuantity -
+      getAllowedNgQuantityByPercent(plan.ngPercent, plan.plannedQuantity),
   );
+}
+
+export function isCompletedByQuantity(
+  completedQuantity: number,
+  plan: OperationPlan,
+): boolean {
+  const roundedCompleted = roundDecimal(completedQuantity);
+
+  return roundedCompleted > 0 && roundedCompleted >= getRequiredQuantity(plan);
 }
 
 export async function recordOperationQuantity(
@@ -68,7 +78,6 @@ export async function recordOperationQuantity(
     )
     .returning({
       id: productionJobOperations.id,
-      type: productionJobOperations.type,
       productionJobId: productionJobOperations.productionJobId,
       productionJobBomItemId: productionJobOperations.productionJobBomItemId,
       completedQuantity: productionJobOperations.completedQuantity,
@@ -93,7 +102,6 @@ async function updateCompletedDate(
   tx: DbTransaction,
   operation: {
     id: string;
-    type: OperationType;
     productionJobId: string;
     productionJobBomItemId: string;
     completedQuantity: number;
@@ -104,12 +112,13 @@ async function updateCompletedDate(
     .select({
       plannedQuantity: productionJobBomItems.plannedQuantity,
       usesNgThreshold: productionJobs.usesNgThreshold,
+      ngPercent: productionJobs.ngPercent,
     })
     .from(productionJobBomItems)
     .innerJoin(productionJobs, eq(productionJobs.id, operation.productionJobId))
     .where(eq(productionJobBomItems.id, operation.productionJobBomItemId));
 
-  const isCompleted = isCompletedByQuantity({ ...operation, ...plan });
+  const isCompleted = isCompletedByQuantity(operation.completedQuantity, plan);
   if (isCompleted === (operation.completedDate !== null)) {
     return;
   }

@@ -21,7 +21,6 @@ import {
   getOrCreateJobItemIds,
   getOrCreateJobUnitIds,
 } from './production-job-snapshot.query.js';
-import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
 
 export async function addJobIssues(
   tx: DbTransaction,
@@ -159,7 +158,7 @@ const suppliedByLabels: Record<SuppliedByParty, string> = {
 export async function updateJobNodeSuppliedBy(
   tx: DbTransaction,
   params: {
-    job: { id: string; quantity: number; ngPercent: number };
+    job: { id: string; quantity: number };
     nodeId: string;
     suppliedBy: SuppliedByParty;
     userId: string;
@@ -173,11 +172,8 @@ export async function updateJobNodeSuppliedBy(
       quantity: productionJobBomItems.quantity,
       plannedQuantity: productionJobBomItems.plannedQuantity,
       suppliedBy: productionJobBomItems.suppliedBy,
-      unitType: units.type,
     })
     .from(productionJobBomItems)
-    .innerJoin(items, eq(items.id, productionJobBomItems.itemId))
-    .innerJoin(units, eq(units.id, items.unitId))
     .where(
       and(
         eq(productionJobBomItems.id, params.nodeId),
@@ -199,12 +195,8 @@ export async function updateJobNodeSuppliedBy(
         .from(productionJobBomItems)
         .where(eq(productionJobBomItems.id, node.parentId))
     : [];
-  const plannedQuantity = plannedSupplyQuantity(
-    (parent?.plannedQuantity ?? params.job.quantity) * node.quantity,
-    params.job.ngPercent,
-    params.suppliedBy,
-    node.unitType,
-  );
+  const plannedQuantity =
+    (parent?.plannedQuantity ?? params.job.quantity) * node.quantity;
 
   await tx
     .update(productionJobBomItems)

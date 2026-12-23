@@ -47,7 +47,7 @@ vi.mock(
 describe('OutsourcingOrdersService workflow', () => {
   let service: OutsourcingOrdersService;
   let mockDb: { transaction: Mock };
-  let tx: { select: Mock; update: Mock };
+  let tx: { select: Mock; selectDistinct: Mock; update: Mock };
   let setValues: Mock;
   let whereOfUpdate: Mock;
   let updatedOrders: { id: string }[];
@@ -74,6 +74,7 @@ describe('OutsourcingOrdersService workflow', () => {
     setValues = vi.fn(() => ({ where: whereOfUpdate }));
     tx = {
       select: vi.fn(),
+      selectDistinct: vi.fn(() => chainable([])),
       update: vi.fn(() => ({ set: setValues })),
     };
     mockDb = {

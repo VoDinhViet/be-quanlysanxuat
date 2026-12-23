@@ -17,6 +17,7 @@ import {
   ProductionJobLogAction,
   productionJobOperations,
   ProductionJobBomItemType,
+  ProductionJobStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
@@ -27,7 +28,10 @@ import {
   getOperationInputQuantities,
 } from '../production-jobs/production-jobs.query.js';
 import type { CloseJobOperationReq } from './schemas/close-job-operation.req.schema.js';
-import { isCompletedByQuantity } from '../production-jobs/production-job-operation-quantity.js';
+import {
+  getRequiredQuantity,
+  isCompletedByQuantity,
+} from '../production-jobs/production-job-operation-quantity.js';
 import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 @Injectable()
@@ -45,22 +49,31 @@ export class ProductionExecutionCloseService {
     const operation = await this.getOperationWithContext(jobOperationId);
 
     await this.operationAccess.assertCanAccess(payload, operation.operationId);
-    assertJobInProgress(operation.productionJob.status);
+    const { status, usesNgThreshold } = operation.productionJob;
+    const canStopWaitingForGoods =
+      usesNgThreshold && operation.type === OperationType.OUTSOURCE;
+    const isWaitingQc = status === ProductionJobStatus.WAITING_QC;
+    if (!(canStopWaitingForGoods && isWaitingQc)) {
+      assertJobInProgress(status);
+    }
 
     await this.db.transaction(async (tx) => {
       const lockedOperation = await this.lockOperation(tx, jobOperationId);
 
-      if (lockedOperation.completedDate) {
+      const isStoppingLateGoods =
+        canStopWaitingForGoods &&
+        lockedOperation.completedDate !== null &&
+        lockedOperation.manualClosedAt === null;
+      if (lockedOperation.completedDate && !isStoppingLateGoods) {
         throw new AppException(ErrorCode.E365, HttpStatus.CONFLICT);
       }
 
-      const { usesNgThreshold } = operation.productionJob;
-      const isShort = !(
-        usesNgThreshold &&
-        (await this.isRequiredQuantityReached(tx, operation, lockedOperation))
-      );
+      const isReasonRequired =
+        !usesNgThreshold ||
+        isStoppingLateGoods ||
+        !(await this.canCloseWithoutReason(tx, operation, lockedOperation));
 
-      if (isShort) {
+      if (isReasonRequired) {
         this.assertReasonGiven(body.reason, usesNgThreshold);
         await this.assertNoOpenNcr(tx, jobOperationId);
         await this.assertOutsourcedGoodsReceived(tx, lockedOperation);
@@ -71,7 +84,7 @@ export class ProductionExecutionCloseService {
 
       if (
         isFinishedGoodStep &&
-        isShort &&
+        isReasonRequired &&
         (await countOpenOperations(tx, operation.productionJobId, false)) > 0
       ) {
         throw new AppException(ErrorCode.E210, HttpStatus.BAD_REQUEST);
@@ -80,7 +93,7 @@ export class ProductionExecutionCloseService {
       await tx
         .update(productionJobOperations)
         .set({
-          completedDate: vnToday(),
+          completedDate: lockedOperation.completedDate ?? vnToday(),
           manualClosedAt: new Date(),
           manualClosedBy: payload.userId,
           manualCloseReason: body.reason ?? null,
@@ -127,12 +140,10 @@ export class ProductionExecutionCloseService {
       );
 
       const plannedQuantity = operation.bomItem.plannedQuantity;
-      const isFullyReported = isCompletedByQuantity({
-        type: lockedOperation.type,
-        usesNgThreshold: operation.productionJob.usesNgThreshold,
-        completedQuantity: lockedOperation.completedQuantity,
-        plannedQuantity,
-      });
+      const isCompleted = isCompletedByQuantity(
+        lockedOperation.completedQuantity,
+        { ...operation.productionJob, plannedQuantity },
+      );
 
       await tx
         .update(productionJobOperations)
@@ -140,7 +151,7 @@ export class ProductionExecutionCloseService {
           manualClosedAt: null,
           manualClosedBy: null,
           manualCloseReason: null,
-          completedDate: isFullyReported ? lockedOperation.completedDate : null,
+          completedDate: isCompleted ? lockedOperation.completedDate : null,
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 
@@ -169,37 +180,33 @@ export class ProductionExecutionCloseService {
     return operation;
   }
 
-  private async getInputQuantity(
-    tx: DbTransaction,
-    operation: {
-      id: string;
-      productionJob: { id: string; ngPercent: number };
-    },
-  ): Promise<number> {
-    const inputQuantities = await getOperationInputQuantities(
-      tx,
-      operation.productionJob,
-    );
-
-    return roundDecimal(inputQuantities.get(operation.id) ?? 0);
-  }
-
-  private async isRequiredQuantityReached(
+  private async canCloseWithoutReason(
     tx: DbTransaction,
     operation: {
       id: string;
       bomItem: { plannedQuantity: number };
-      productionJob: { id: string; ngPercent: number };
+      productionJob: {
+        id: string;
+        usesNgThreshold: boolean;
+        ngPercent: number;
+      };
     },
     lockedOperation: { completedQuantity: number },
   ): Promise<boolean> {
-    const requiredQuantity = Math.min(
-      roundDecimal(operation.bomItem.plannedQuantity),
-      await this.getInputQuantity(tx, operation),
+    const inputQuantities = await getOperationInputQuantities(
+      tx,
+      operation.productionJob.id,
+    );
+    const reachableQuantity = Math.min(
+      getRequiredQuantity({
+        ...operation.productionJob,
+        plannedQuantity: operation.bomItem.plannedQuantity,
+      }),
+      roundDecimal(inputQuantities.get(operation.id) ?? 0),
     );
     const completedQuantity = roundDecimal(lockedOperation.completedQuantity);
 
-    return completedQuantity > 0 && completedQuantity >= requiredQuantity;
+    return completedQuantity > 0 && completedQuantity >= reachableQuantity;
   }
 
   private assertReasonGiven(

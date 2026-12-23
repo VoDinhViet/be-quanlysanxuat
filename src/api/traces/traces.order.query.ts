@@ -160,8 +160,7 @@ export function findUnfinishedOperations(
     .where(
       and(
         inArray(productionJobOperations.productionJobId, jobIds),
-        sql`${productionJobOperations.completedQuantity} < ${productionJobs.quantity}`,
-        isNull(productionJobOperations.manualClosedAt),
+        isNull(productionJobOperations.completedDate),
         ne(productionJobs.status, ProductionJobStatus.COMPLETED),
       ),
     )

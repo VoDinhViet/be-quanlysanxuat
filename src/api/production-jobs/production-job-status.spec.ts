@@ -52,6 +52,9 @@ vi.mock('../oqc/oqc.query.js', () => ({
   getJobQcCoverage: vi.fn(),
   getReceivableOqcQuantitiesByJobId: vi.fn(),
 }));
+vi.mock('./production-job-pending-goods.query.js', () => ({
+  hasPendingGoods: vi.fn().mockResolvedValue(false),
+}));
 vi.mock('./production-jobs.query.js', async () => ({
   ...(await vi.importActual<object>('./production-jobs.query.js')),
   countOpenJobOperations: vi.fn(),
@@ -73,10 +76,11 @@ const facts = (overrides: Partial<JobStatusFacts> = {}): JobStatusFacts => ({
   uninspectedQuantity: 0,
   hasUndecidedNcr: false,
   hasUncoveredNg: false,
+  hasPendingGoods: false,
   receivedQuantity: 0,
   ncrTransferredQuantity: 0,
   requiredReceiptQuantity: 100,
-  isLastStepClosedByHand: false,
+  isLastStepBelowPlan: false,
   ...overrides,
 });
 
@@ -491,7 +495,7 @@ describe('syncJobStatus', () => {
     [null, 'Đã nhập kho đủ SL kế hoạch — hoàn thành Job', 100],
     [
       new Date('2026-12-01T00:00:00Z'),
-      'Đã nhập kho đủ SL đạt của công đoạn cuối đóng tay — hoàn thành Job',
+      'Đã nhập kho đủ SL đạt của công đoạn cuối — hoàn thành Job',
       80,
     ],
   ])(

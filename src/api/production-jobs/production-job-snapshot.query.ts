@@ -3,7 +3,6 @@ import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
-import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -31,14 +30,10 @@ import {
   type StructureLine,
 } from '../boms/product-structure.query.js';
 
-type SnapshotJob = Pick<
-  ProductionJobSelect,
-  'id' | 'itemId' | 'quantity' | 'ngPercent'
->;
+type SnapshotJob = Pick<ProductionJobSelect, 'id' | 'itemId' | 'quantity'>;
 
 type JobPlanBomItem = typeof productionJobBomItems.$inferInsert & {
   id: string;
-  normQuantity: number;
 };
 
 export type JobPlanOperation = {
@@ -207,13 +202,7 @@ function buildPlanNodes(
       );
 
     for (const { line, item } of linesInAssemblyOrder) {
-      const bomItem = buildLineBomItem(
-        job,
-        line,
-        item,
-        structure.unitById.get(item.unitId)!,
-        owner,
-      );
+      const bomItem = buildLineBomItem(job, line, item, owner);
       bomItems.push(bomItem);
       if (bomItem.itemType === ProductionJobBomItemType.PRODUCT) {
         ensureNotOnPath(path, line.itemId);
@@ -258,7 +247,6 @@ function buildPlanNodes(
       name: fgItem.name,
       revision: fgItem.revision,
       quantity: 1,
-      normQuantity: job.quantity,
       plannedQuantity: job.quantity,
       level: 0,
       itemId: job.itemId,
@@ -281,14 +269,12 @@ function buildLineBomItem(
   job: SnapshotJob,
   line: StructureLine,
   item: ItemSelect,
-  unit: UnitSelect,
   owner: LineOwner,
 ): JobPlanBomItem & { plannedQuantity: number } {
   const itemType =
     line.itemType === ItemType.FG
       ? ProductionJobBomItemType.PRODUCT
       : ProductionJobBomItemType.SUPPLY;
-  const normQuantity = owner.plannedQuantity * line.quantity;
 
   return {
     id: crypto.randomUUID(),
@@ -299,16 +285,7 @@ function buildLineBomItem(
     name: item.name,
     revision: item.revision,
     quantity: line.quantity,
-    normQuantity,
-    plannedQuantity:
-      itemType === ProductionJobBomItemType.SUPPLY
-        ? plannedSupplyQuantity(
-            normQuantity,
-            job.ngPercent,
-            line.suppliedBy,
-            unit.type,
-          )
-        : normQuantity,
+    plannedQuantity: owner.plannedQuantity * line.quantity,
     level: owner.level,
     itemId: item.id,
     imageFileId: item.imageFileId,
@@ -473,7 +450,7 @@ export async function createJobSnapshot(
 
   if (plan.bomItems.length) {
     await tx.insert(productionJobBomItems).values(
-      plan.bomItems.map(({ normQuantity: _, ...bomItem }) => ({
+      plan.bomItems.map((bomItem) => ({
         ...bomItem,
         productionJobOperationId: null,
       })),
@@ -559,10 +536,7 @@ function buildPlanIssues(
   structure: ProductStructure,
   planBomItems: JobPlanBomItem[],
 ): JobPlanIssue[] {
-  const quantitiesByItemId = new Map<
-    string,
-    { requiredQty: number; normQty: number }
-  >();
+  const requiredQtyByItemId = new Map<string, number>();
   for (const bomItem of planBomItems) {
     if (
       bomItem.itemType !== ProductionJobBomItemType.SUPPLY ||
@@ -570,23 +544,20 @@ function buildPlanIssues(
     ) {
       continue;
     }
-    const quantities = quantitiesByItemId.get(bomItem.itemId) ?? {
-      requiredQty: 0,
-      normQty: 0,
-    };
-    quantities.requiredQty += bomItem.plannedQuantity;
-    quantities.normQty += bomItem.normQuantity;
-    quantitiesByItemId.set(bomItem.itemId, quantities);
+    requiredQtyByItemId.set(
+      bomItem.itemId,
+      (requiredQtyByItemId.get(bomItem.itemId) ?? 0) + bomItem.plannedQuantity,
+    );
   }
 
-  return [...quantitiesByItemId]
-    .map(([itemId, { requiredQty, normQty }]) => {
+  return [...requiredQtyByItemId]
+    .map(([itemId, requiredQty]) => {
       const item = structure.itemById.get(itemId)!;
       return {
         item,
         unit: structure.unitById.get(item.unitId)!,
         requiredQty: roundDecimal(requiredQty, 6),
-        unitQty: normQty / job.quantity,
+        unitQty: requiredQty / job.quantity,
       };
     })
     .filter((issue) => issue.requiredQty > 0)

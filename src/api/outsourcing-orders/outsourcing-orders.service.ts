@@ -66,6 +66,7 @@ import {
   sentQuantityByOrderIdSubquery,
   sentQuantityByOtherOrdersSubquery,
 } from './outsourcing-orders.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 import { z } from 'zod';
 import {
   outsourceableOperationResSchema,
@@ -302,7 +303,14 @@ export class OutsourcingOrdersService {
 
     const where = and(
       eq(productionJobOperations.type, OperationType.OUTSOURCE),
-      eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
+      or(
+        eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
+        and(
+          eq(productionJobs.status, ProductionJobStatus.WAITING_QC),
+          productionJobs.usesNgThreshold,
+          isNull(productionJobOperations.manualClosedAt),
+        ),
+      ),
       query.productionJobId
         ? eq(productionJobs.id, query.productionJobId)
         : undefined,
@@ -696,6 +704,22 @@ export class OutsourcingOrdersService {
         .update(outsourcingOrders)
         .set({ status: OutsourcingOrderStatus.CANCELLED })
         .where(eq(outsourcingOrders.id, outsourcingOrderId));
+
+      const affectedJobs = await tx
+        .selectDistinct({ id: productionJobOperations.productionJobId })
+        .from(outsourcingOrderItems)
+        .innerJoin(
+          productionJobOperations,
+          eq(
+            productionJobOperations.id,
+            outsourcingOrderItems.productionJobOperationId,
+          ),
+        )
+        .where(eq(outsourcingOrderItems.outsourcingOrderId, outsourcingOrderId))
+        .orderBy(productionJobOperations.productionJobId);
+      for (const job of affectedJobs) {
+        await syncJobStatus(tx, job.id, null);
+      }
     });
   }
 

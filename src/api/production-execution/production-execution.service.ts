@@ -577,7 +577,12 @@ export class ProductionExecutionService {
       throw new AppException(ErrorCode.E260, HttpStatus.CONFLICT);
     }
 
-    assertJobInProgress(operation.productionJob.status);
+    const { status, usesNgThreshold } = operation.productionJob;
+    const canReportWhileWaitingQc =
+      usesNgThreshold && status === ProductionJobStatus.WAITING_QC;
+    if (!canReportWhileWaitingQc) {
+      assertJobInProgress(status);
+    }
 
     if (operation.manualClosedAt) {
       throw new AppException(ErrorCode.E364, HttpStatus.CONFLICT);
@@ -590,7 +595,7 @@ export class ProductionExecutionService {
     }
 
     if (
-      !operation.productionJob.usesNgThreshold &&
+      !usesNgThreshold &&
       operation.bomItem.itemType === ProductionJobBomItemType.FG
     ) {
       const openCount = await countOpenOperations(
@@ -629,7 +634,7 @@ export class ProductionExecutionService {
 
       const roundedNewCompleted = roundDecimal(newCompletedQuantity);
 
-      if (operation.productionJob.usesNgThreshold) {
+      if (usesNgThreshold) {
         const inputQuantity = await this.getInputQuantity(tx, operation);
 
         if (roundedNewCompleted + roundDecimal(newNgQuantity) > inputQuantity) {
@@ -699,7 +704,7 @@ export class ProductionExecutionService {
 
   private async getInputQuantity(
     tx: DbTransaction,
-    operation: { id: string; productionJob: { id: string; ngPercent: number } },
+    operation: { id: string; productionJobId: string },
   ): Promise<number> {
     const [{ openPredecessors }] = await tx
       .select({ openPredecessors: count() })
@@ -717,7 +722,7 @@ export class ProductionExecutionService {
 
     const inputQuantities = await getOperationInputQuantities(
       tx,
-      operation.productionJob,
+      operation.productionJobId,
     );
 
     return roundDecimal(inputQuantities.get(operation.id) ?? 0);

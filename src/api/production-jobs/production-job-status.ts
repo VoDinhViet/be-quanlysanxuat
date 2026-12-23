@@ -32,10 +32,11 @@ import {
   getJobQcCoverage,
   getReceivableOqcQuantitiesByJobId,
 } from '../oqc/oqc.query.js';
+import { hasPendingGoods } from './production-job-pending-goods.query.js';
 import {
   countOpenJobOperations,
   countOpenOperations,
-  getAllowedNgQuantity,
+  getAllowedNgQuantityByPercent,
   ncrCoveredNgQuantity,
 } from './production-jobs.query.js';
 
@@ -51,10 +52,11 @@ export type JobStatusFacts = {
   uninspectedQuantity: number;
   hasUndecidedNcr: boolean;
   hasUncoveredNg: boolean;
+  hasPendingGoods: boolean;
   receivedQuantity: number;
   ncrTransferredQuantity: number;
   requiredReceiptQuantity: number;
-  isLastStepClosedByHand: boolean;
+  isLastStepBelowPlan: boolean;
 };
 
 export function nextJobStatus(
@@ -65,7 +67,8 @@ export function nextJobStatus(
     facts.inspectionCount > 0 &&
     facts.openInspectionCount === 0 &&
     facts.openOperationCount === 0 &&
-    facts.uninspectedQuantity <= 0;
+    facts.uninspectedQuantity <= 0 &&
+    !facts.hasPendingGoods;
 
   if (facts.status === ProductionJobStatus.SUSPENDED) {
     return shouldSuspend ? null : ProductionJobStatus.IN_PROGRESS;
@@ -163,6 +166,16 @@ async function getJobStatusFacts(
     : 0;
   const suspension = await getSuspensionFacts(tx, job);
 
+  let requiredReceiptQuantity = job.quantity;
+  if (lastStepId && job.usesNgThreshold) {
+    requiredReceiptQuantity = Math.min(
+      lastStepCompletedQuantity,
+      inspectedQuantity,
+    );
+  } else if (lastStep?.manualClosedAt) {
+    requiredReceiptQuantity = lastStepCompletedQuantity;
+  }
+
   return {
     status: job.status,
     hasLastStep: lastStepId !== null,
@@ -176,12 +189,12 @@ async function getJobStatusFacts(
       ? roundDecimal(lastStepCompletedQuantity - inspectedQuantity)
       : 0,
     ...suspension,
+    hasPendingGoods: job.usesNgThreshold && (await hasPendingGoods(tx, job.id)),
     receivedQuantity: await getReceivedQuantity(tx, job.id),
     ncrTransferredQuantity: await getNcrTransferredQtyByJobId(tx, job.id),
-    requiredReceiptQuantity: lastStep?.manualClosedAt
-      ? lastStepCompletedQuantity
-      : job.quantity,
-    isLastStepClosedByHand: Boolean(lastStep?.manualClosedAt),
+    requiredReceiptQuantity,
+    isLastStepBelowPlan:
+      roundDecimal(lastStepCompletedQuantity) < roundDecimal(job.quantity),
   };
 }
 
@@ -291,8 +304,8 @@ async function getSuspensionFacts(
   const hasUncoveredNg = [
     ...groupBy(operations, (operation) => operation.productionJobBomItemId),
   ].some(([, nodeOperations]) => {
-    const allowedQuantity = getAllowedNgQuantity(
-      { allowedNgPercent: job.ngPercent, allowedNgQuantity: null },
+    const allowedQuantity = getAllowedNgQuantityByPercent(
+      job.ngPercent,
       nodeOperations[0].plannedQuantity,
     );
     const nodeNgQuantity = roundDecimal(
@@ -303,7 +316,6 @@ async function getSuspensionFacts(
     );
 
     return (
-      allowedQuantity !== null &&
       nodeNgQuantity > allowedQuantity &&
       nodeOperations.some(
         (operation) =>
@@ -395,11 +407,14 @@ async function completeProductionOrderIfJobsDone(
   });
 
   if (completedProductionOrder?.ncrId) {
-    await closeNcrIfProductionOrdersDone(
+    const originalJobId = await closeNcrIfProductionOrdersDone(
       tx,
       completedProductionOrder.ncrId,
       userId,
     );
+    if (originalJobId) {
+      await syncJobStatus(tx, originalJobId, userId);
+    }
   }
 }
 
@@ -447,8 +462,8 @@ function getJobStatusLog(
   if (facts.status === ProductionJobStatus.WAITING_DELIVERY) {
     return {
       action,
-      content: facts.isLastStepClosedByHand
-        ? 'Đã nhập kho đủ SL đạt của công đoạn cuối đóng tay — hoàn thành Job'
+      content: facts.isLastStepBelowPlan
+        ? 'Đã nhập kho đủ SL đạt của công đoạn cuối — hoàn thành Job'
         : 'Đã nhập kho đủ SL kế hoạch — hoàn thành Job',
       performedBy: userId,
     };

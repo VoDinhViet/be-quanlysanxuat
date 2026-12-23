@@ -54,6 +54,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { getOqcRequestableQuantity } from '../oqc/oqc.query.js';
 import {
   getAllowedNgQuantity,
+  getAllowedNgQuantityByPercent,
   getOperationInputQuantities,
 } from './production-jobs.query.js';
 import {
@@ -538,18 +539,22 @@ export class ProductionJobsService {
     };
 
     const inputQuantities = job.usesNgThreshold
-      ? await getOperationInputQuantities(this.db, job)
+      ? await getOperationInputQuantities(this.db, job.id)
       : null;
 
     const groups = bomItems
       .map((bomItem) => {
         const nodeOperations = operationsByBomItemId.get(bomItem.id) ?? [];
-        const allowedNgQuantity = getAllowedNgQuantity(
-          job.usesNgThreshold
-            ? { allowedNgPercent: job.ngPercent, allowedNgQuantity: null }
-            : ngAllowance,
+        let allowedNgQuantity = getAllowedNgQuantity(
+          ngAllowance,
           bomItem.plannedQuantity,
         );
+        if (job.usesNgThreshold) {
+          allowedNgQuantity = getAllowedNgQuantityByPercent(
+            job.ngPercent,
+            bomItem.plannedQuantity,
+          );
+        }
         const nodeNgQuantity = roundDecimal(
           nodeOperations.reduce(
             (total, operation) => total + operation.rejectedQuantity,
@@ -900,7 +905,6 @@ export class ProductionJobsService {
         id: productionJobs.id,
         itemId: productionJobs.itemId,
         quantity: productionJobs.quantity,
-        ngPercent: productionJobs.ngPercent,
       });
 
     for (const job of jobRows) {
@@ -1121,7 +1125,6 @@ export class ProductionJobsService {
     status: ProductionJobStatus;
     quantity: number;
     itemId: string;
-    ngPercent: number;
     productionOrderId: string;
     snapshotLoadedAt: Date | null;
   }> {
@@ -1132,7 +1135,6 @@ export class ProductionJobsService {
         status: productionJobs.status,
         quantity: productionJobs.quantity,
         itemId: productionJobs.itemId,
-        ngPercent: productionJobs.ngPercent,
         productionOrderId: productionJobs.productionOrderId,
       })
       .from(productionJobs)

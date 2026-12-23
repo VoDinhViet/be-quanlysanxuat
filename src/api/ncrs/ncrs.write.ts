@@ -198,17 +198,19 @@ export async function closeNcrIfProductionOrdersDone(
   tx: DbTransaction,
   ncrId: string,
   userId: string | null,
-): Promise<void> {
+): Promise<string | null> {
   const [ncr] = await tx
     .select({
       reworkQty: ncrs.reworkQty,
       remakeQty: ncrs.remakeQty,
       returnedQty: ncrs.returnedQty,
+      originType: ncrs.originType,
+      productionJobId: ncrs.productionJobId,
     })
     .from(ncrs)
     .where(eq(ncrs.id, ncrId));
   if (!ncr) {
-    return;
+    return null;
   }
 
   const ncrProductionOrders = await tx
@@ -223,7 +225,7 @@ export async function closeNcrIfProductionOrdersDone(
       productionOrder.status === ProductionOrderStatus.COMPLETED,
   ).length;
   if (doneCount < requiredCount) {
-    return;
+    return null;
   }
 
   let content = 'LSX phụ đã hoàn thành — đóng NCR';
@@ -232,6 +234,12 @@ export async function closeNcrIfProductionOrdersDone(
   }
 
   await closeNcr(tx, ncrId, NcrStatus.IN_PROGRESS, content, userId);
+
+  if (ncr.originType !== NcrOriginType.OPERATION) {
+    return null;
+  }
+
+  return ncr.productionJobId;
 }
 
 export async function returnRemadeQuantity(

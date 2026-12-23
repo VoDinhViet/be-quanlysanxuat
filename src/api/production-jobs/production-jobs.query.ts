@@ -3,18 +3,14 @@ import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
-import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  items,
   ncrs,
   productionJobBomItems,
   ProductionJobBomItemType,
   productionJobOperations,
   ProductionJobStatus,
-  units,
-  UnitType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 
@@ -63,6 +59,13 @@ export async function countOpenJobOperations(
   return total;
 }
 
+export function getAllowedNgQuantityByPercent(
+  ngPercent: number,
+  plannedQuantity: number,
+): number {
+  return roundDecimal((plannedQuantity * ngPercent) / 100, 2);
+}
+
 export interface NgAllowance {
   allowedNgPercent: number | null;
   allowedNgQuantity: number | null;
@@ -81,7 +84,7 @@ export function getAllowedNgQuantity(
 
 export async function getOperationInputQuantities(
   executor: Database | DbTransaction,
-  job: { id: string; ngPercent: number },
+  productionJobId: string,
 ): Promise<Map<string, number>> {
   const [nodes, operations] = await Promise.all([
     executor
@@ -89,12 +92,9 @@ export async function getOperationInputQuantities(
         id: productionJobBomItems.id,
         quantity: productionJobBomItems.quantity,
         plannedQuantity: productionJobBomItems.plannedQuantity,
-        unitType: units.type,
       })
       .from(productionJobBomItems)
-      .leftJoin(items, eq(items.id, productionJobBomItems.itemId))
-      .leftJoin(units, eq(units.id, items.unitId))
-      .where(eq(productionJobBomItems.productionJobId, job.id)),
+      .where(eq(productionJobBomItems.productionJobId, productionJobId)),
     executor
       .select({
         id: productionJobOperations.id,
@@ -103,7 +103,7 @@ export async function getOperationInputQuantities(
         completedQuantity: productionJobOperations.completedQuantity,
       })
       .from(productionJobOperations)
-      .where(eq(productionJobOperations.productionJobId, job.id)),
+      .where(eq(productionJobOperations.productionJobId, productionJobId)),
   ]);
 
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
@@ -115,12 +115,6 @@ export async function getOperationInputQuantities(
   return new Map(
     operations.map((operation) => {
       const node = nodeById.get(operation.productionJobBomItemId)!;
-      const startQuantity = plannedSupplyQuantity(
-        node.plannedQuantity,
-        job.ngPercent,
-        null,
-        node.unitType ?? UnitType.QUANTITY,
-      );
       const predecessorQuantities = (
         predecessorsBySuccessorId.get(operation.id) ?? []
       ).map((predecessor) => {
@@ -140,7 +134,10 @@ export async function getOperationInputQuantities(
         );
       });
 
-      return [operation.id, Math.min(startQuantity, ...predecessorQuantities)];
+      return [
+        operation.id,
+        Math.min(node.plannedQuantity, ...predecessorQuantities),
+      ];
     }),
   );
 }

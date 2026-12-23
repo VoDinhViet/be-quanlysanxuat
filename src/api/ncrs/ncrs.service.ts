@@ -203,7 +203,6 @@ export class NcrsService {
       id: randomUUID(),
       itemId: ncr.itemId,
       quantity: 1,
-      ngPercent: 0,
     });
 
     const operationById = new Map(
@@ -245,7 +244,7 @@ export class NcrsService {
     const options = { ngProductOperationId: ngOperation.productOperationId };
     const plan = await buildJobPlan(
       this.db,
-      { id: randomUUID(), itemId: ncr.itemId, quantity: 1, ngPercent: 0 },
+      { id: randomUUID(), itemId: ncr.itemId, quantity: 1 },
       options,
     );
     const finishedGoodNode = plan.bomItems.find(
@@ -616,7 +615,7 @@ export class NcrsService {
     ncrId: string,
     userId: string,
   ): Promise<void> {
-    await this.ensureProcessableNcr(ncrId, [NcrStatus.APPROVED]);
+    const ncr = await this.ensureProcessableNcr(ncrId, [NcrStatus.APPROVED]);
 
     await this.db.transaction(async (tx) => {
       await this.transitionStatus(
@@ -633,6 +632,8 @@ export class NcrsService {
         'Không tạo LSX — chờ OQC lại',
         userId,
       );
+
+      await this.syncOperationJob(tx, ncr, userId);
     });
   }
 

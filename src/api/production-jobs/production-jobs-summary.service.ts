@@ -1,16 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  isNull,
-  lt,
-  ne,
-  notInArray,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
 import { limitOf } from '../../common/summary/summary.dto.js';
@@ -142,8 +132,7 @@ export class ProductionJobsSummaryService {
   ): SQL[] {
     const conditions: SQL[] = [
       sql`${productionJobOperations.dueDate} < ${TODAY}`,
-      lt(productionJobOperations.completedQuantity, productionJobs.quantity),
-      isNull(productionJobOperations.manualClosedAt),
+      isNull(productionJobOperations.completedDate),
       ne(productionJobs.status, ProductionJobStatus.COMPLETED),
       isNull(orders.deletedAt),
       notInArray(orders.status, INACTIVE_ORDER_STATUSES),

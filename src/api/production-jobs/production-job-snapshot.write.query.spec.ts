@@ -26,7 +26,7 @@ vi.mock('../boms/product-structure.query.js', async () => ({
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-const job = { id: 'job-1', itemId: 'p-root', quantity: 10, ngPercent: 0 };
+const job = { id: 'job-1', itemId: 'p-root', quantity: 10 };
 
 const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,
