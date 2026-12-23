@@ -90,7 +90,6 @@ type PurchaseOrderDetailRow = Awaited<
   ReturnType<PurchaseOrdersService['findPurchaseOrderDetail']>
 >;
 
-/** Một hành động trên PO có cho phép không, và nếu không thì chứng từ nào đang chặn. */
 type ActionAvailability = {
   isAllowed: boolean;
   blockingDocuments: { id: string; code: string }[];
@@ -223,10 +222,6 @@ export class PurchaseOrdersService {
         : undefined,
     );
 
-    // Bước 1: lọc/phân trang trên bảng gốc (join 2 aggregate subquery), chưa hydrate quan hệ —
-    // không lọc theo tiến độ (suy từ aggregate) được bằng `db.query.findMany` (relational query
-    // API), nên phải tách 2 bước. `orderedQuantity`/`receivedQuantity` chỉ để tính `progress` ở
-    // bước 3 (JS, không cần SQL CASE) — không lên response.
     const [idRows, [{ total }]] = await Promise.all([
       this.db
         .select({
@@ -261,10 +256,6 @@ export class PurchaseOrdersService {
 
     const ids = idRows.map((idRow) => idRow.id);
 
-    // Bước 2: hydrate quan hệ (relational query API) + gom PR nguồn — chỉ cho đúng trang hiện tại.
-    // Mỗi await tách riêng (không gộp vào Promise.all) — cùng khuôn `aggregateRows` cũ của hàm
-    // này: ternary `ids.length ? await … : []` bên trong Promise.all khiến TS suy luận sai kiểu
-    // phần tử (mất kiểu cụ thể, sập về `any[]`).
     const entities = ids.length
       ? await this.db.query.purchaseOrders.findMany({
           where: { id: { in: ids } },
@@ -313,7 +304,6 @@ export class PurchaseOrdersService {
       purchaseRequestsByOrderId.set(reference.purchaseOrderId, orderRequests);
     }
 
-    // Giữ đúng thứ tự đã sắp/phân trang ở bước 1 — `findMany` không đảm bảo giữ thứ tự `inArray`.
     const pageOrders = idRows.flatMap((idRow) => {
       const entity = entityById.get(idRow.id);
       if (!entity) return [];
@@ -339,9 +329,6 @@ export class PurchaseOrdersService {
     );
   }
 
-  /** Coalesce hai aggregate subquery về 0 — LEFT JOIN không khớp dòng nào (PO chưa có dòng vật tư
-   * nào, hoặc chưa có phiếu nhập POSTED nào) thì các cột này null. Cùng khuôn
-   * `PurchaseLedgerService.buildQuantityRefs`. */
   private buildProgressRefs(
     orderedAgg: ReturnType<typeof orderAggregateSubquery>,
     receivedAgg: ReturnType<typeof orderReceivedQuantitySubquery>,
@@ -356,9 +343,6 @@ export class PurchaseOrdersService {
     };
   }
 
-  /** Cùng thứ tự ưu tiên với `buildProgressCondition` (sửa một cái phải sửa cái kia) — nhưng tính
-   * bằng JS thuần, không phải SQL CASE: `progress` chỉ cần cho response, không cần select/sort
-   * theo nó, nên không đáng để mapWith qua wire. */
   private resolveOrderProgress(
     status: PurchaseOrderStatus,
     orderedQuantity: number,
@@ -371,7 +355,6 @@ export class PurchaseOrdersService {
     if (status === PurchaseOrderStatus.PENDING_CONFIRMATION) {
       return PurchaseOrderProgress.PENDING_CONFIRMATION;
     }
-    // Đơn đã đóng sớm luôn là hoàn tất, kể cả khi trả hàng sau đó.
     if (
       closedAt ||
       (orderedQuantity > 0 && receivedQuantity >= orderedQuantity)
@@ -384,8 +367,6 @@ export class PurchaseOrdersService {
     return PurchaseOrderProgress.ORDERED;
   }
 
-  /** Điều kiện lọc `WHERE` khớp đúng một giá trị `PurchaseOrderProgress` — mỗi nhánh loại trừ lẫn
-   * nhau, phủ đúng logic của `resolveOrderProgress` (kể cả trường hợp biên `orderedQuantity = 0`). */
   private buildProgressCondition(
     refs: OrderProgressRefs,
     progress: PurchaseOrderProgress,
@@ -475,8 +456,6 @@ export class PurchaseOrdersService {
     });
   }
 
-  /** Số tiền còn lại nếu đóng sớm PO — tính theo SL thực nhập và SL ĐVBG thực cân,
-   * như số tiền các YCTT của PO cộng lại. */
   private async previewEarlyCloseAmounts(order: PurchaseOrderDetailRow) {
     const settled = await this.paymentRequestsService.calculateSettledAmounts(
       this.db,
@@ -522,9 +501,6 @@ export class PurchaseOrdersService {
     return order;
   }
 
-  /** Cho UI biết PO này có đóng sớm / huỷ kèm mở lại RFQ được không và cái gì đang chặn. Dùng đúng
-   * các hàm kiểm của bước ghi (`findUnpostedReceipts`, `findOtherOrderedOrders`)
-   * để UI và bước ghi không lệch nhau. */
   private async resolveAvailableActions(
     order: PurchaseOrderDetailRow,
     receivedQuantityByItemId: Map<string, number>,
@@ -543,7 +519,6 @@ export class PurchaseOrdersService {
     };
   }
 
-  /** Đóng sớm: PO `ORDERED` chưa đóng, nhận một phần, và không còn phiếu nhập chưa ghi sổ. */
   private async resolveEarlyCloseAvailability(
     order: PurchaseOrderDetailRow,
     receivedQuantityByItemId: Map<string, number>,
@@ -568,7 +543,6 @@ export class PurchaseOrdersService {
     return { isAllowed: blockingDocuments.length === 0, blockingDocuments };
   }
 
-  /** Huỷ kèm mở lại RFQ: PO chưa huỷ, RFQ nguồn còn `APPROVED`, và không còn PO `ORDERED` khác. */
   private async resolveQuotationReopenAvailability(
     order: PurchaseOrderDetailRow,
   ): Promise<ActionAvailability> {
@@ -587,9 +561,6 @@ export class PurchaseOrdersService {
     return { isAllowed: blockingDocuments.length === 0, blockingDocuments };
   }
 
-  /** Sinh PO Chờ xác nhận từ NCC thắng thầu của một RFQ — một NCC nhiều vật tư gộp chung một PO. Bắt
-   * buộc truyền `tx` — chỉ gọi được từ transaction `approve`/`cancel` của
-   * `PurchaseQuotationsService` (`docs/CODEMAPS/purchasing.md`). */
   async createPendingOrdersFromQuotation(
     tx: DbTransaction,
     input: CreatePendingOrdersFromQuotationInput,
@@ -637,13 +608,6 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Đổi tiền tệ (hoặc tỷ giá của đơn có giá quy đổi) thì đơn giá tính lại theo tỷ giá mới.
-   *
-   * Rules:
-   * - Đơn VND luôn có tỷ giá 1; đổi sang USD phải gửi tỷ giá (`E358`).
-   * - Đổi tiền tệ thì chi phí khác quy đổi cùng tỷ giá với đơn giá.
-   * - Đơn đã ghi tạm ứng thì không đổi được tiền tệ và tỷ giá (`E359`): tiền đã chi không quy đổi lại.
-   */
   async updatePurchaseOrder(
     purchaseOrderId: string,
     body: UpdatePurchaseOrderReq,
@@ -674,7 +638,6 @@ export class PurchaseOrdersService {
       throw new AppException(ErrorCode.E359, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
-    // Đơn chuyển về VND quy đổi theo tỷ giá USD đang có, vì tỷ giá mới của nó là 1.
     const conversionRate =
       currency === Currency.VND ? order.exchangeRate : exchangeRate;
     const convertedOtherCost = currencyChanged
@@ -700,7 +663,6 @@ export class PurchaseOrdersService {
           and(
             this.pendingConfirmationOrder(purchaseOrderId),
             eq(purchaseOrders.currency, order.currency),
-            // Tạm ứng vừa được ghi xen giữa thì lượt đổi giá này không còn khớp dòng nào.
             isRepricing
               ? eq(purchaseOrders.advancePaymentAmount, 0)
               : undefined,
@@ -720,7 +682,6 @@ export class PurchaseOrdersService {
     });
   }
 
-  /** Đơn giá tính lại từ giá báo giá (không từ giá đang lưu trên đơn) để đổi qua lại không lệch. */
   private async repriceOrderItems(
     tx: DbTransaction,
     input: {
@@ -742,7 +703,6 @@ export class PurchaseOrdersService {
 
     for (const orderItem of orderItems) {
       const quote = orderItem.quotationItemSupplier;
-      // Dòng không còn báo giá thì quy đổi từ giá đang lưu.
       const source =
         quote?.unitPrice != null
           ? { unitPrice: quote.unitPrice, currency: quote.currency }
@@ -773,8 +733,6 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Ghi nhận tiền tạm ứng cho NCC (PH-128), cùng transaction với việc đưa số mới vào các YCTT còn
-   * sửa được (`refreshOrderAdvance`). Tạm ứng không được vượt tổng tiền PO. */
   async updatePurchaseOrderAdvancePayment(
     purchaseOrderId: string,
     body: UpdatePurchaseOrderAdvancePaymentReq,
@@ -827,7 +785,6 @@ export class PurchaseOrdersService {
           advancePaymentNote: body.advancePaymentNote ?? null,
         })
         .where(eq(purchaseOrders.id, purchaseOrderId));
-      // Sau khi PO đã ghi số mới: các YCTT còn sửa được tính lại tạm ứng từ PO.
       await this.paymentRequestItemsService.refreshOrderAdvance(
         tx,
         purchaseOrderId,
@@ -852,14 +809,11 @@ export class PurchaseOrdersService {
     if (!item) {
       throw new AppException(ErrorCode.E123, HttpStatus.NOT_FOUND);
     }
-    // SL báo giá chỉ có nghĩa khi dòng đã có ĐVBG (đặt từ báo giá của NCC).
     if (body.quotationQuantity !== undefined && !item.quotationUnit) {
       throw new AppException(ErrorCode.E316, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     if (hasFields(body)) {
-      // Điều kiện trạng thái PO nằm ngay trong câu UPDATE: PO vừa được xác nhận hay huỷ xen giữa
-      // lượt kiểm ở đầu hàm và lượt ghi này thì không còn dòng nào khớp.
       const updated = await this.db
         .update(purchaseOrderItems)
         .set({
@@ -888,9 +842,6 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Xác nhận đặt hàng — `PENDING_CONFIRMATION → ORDERED`. Chặn nếu chưa có `expectedDate` (`E134`), chưa chọn
-   * `paymentTerm` (`E156` — cần để tính hạn thanh toán của YCTT), hoặc còn dòng thiếu `unitPrice`
-   * (`E135`); `quantity` luôn > 0 sẵn (`CHECK` ở DB), không cần kiểm lại. */
   async confirmPurchaseOrder(
     purchaseOrderId: string,
     userId: string,
@@ -921,8 +872,6 @@ export class PurchaseOrdersService {
       throw new AppException(ErrorCode.E135, HttpStatus.BAD_REQUEST);
     }
 
-    // Hai lượt xác nhận (hoặc xác nhận và huỷ) gần như đồng thời cùng qua lượt kiểm ở đầu hàm; chỉ
-    // một lượt khớp `PENDING_CONFIRMATION` ở đây, lượt còn lại nhận `E122`.
     const confirmed = await this.db
       .update(purchaseOrders)
       .set({
@@ -950,8 +899,6 @@ export class PurchaseOrdersService {
     await this.db.transaction(async (tx) => {
       await this.cancelLinkedDocuments(tx, order, userId);
 
-      // Lượt huỷ thứ hai khi lượt đầu chưa commit chờ khoá dòng, rồi không còn dòng nào khớp:
-      // ném `E122` làm rollback cả phần dọn chứng từ liên quan ở trên.
       const cancelled = await tx
         .update(purchaseOrders)
         .set({
@@ -973,9 +920,6 @@ export class PurchaseOrdersService {
     });
   }
 
-  /** Gỡ PO khỏi các YCTT (See `PaymentRequestsService.releaseOrder`); phiếu nhập nháp chưa chạm kho/IQC cũng huỷ
-   * theo. Phiếu đã `confirm` giữ nguyên nhưng không còn `confirm`/`post` được (`E145`). Phiếu nháp
-   * gộp dòng của nhiều PO chỉ mất các dòng của PO này, và chỉ huỷ khi không còn dòng nào. */
   private async cancelLinkedDocuments(
     tx: DbTransaction,
     order: { id: string; code: string },
@@ -1039,8 +983,6 @@ export class PurchaseOrdersService {
       );
   }
 
-  /** Số phận của RFQ sinh ra PO vừa huỷ — chỉ xét khi RFQ còn `APPROVED`: mở lại để sửa giá
-   * (`reopenQuotation`), hoặc "không mua nữa" thì huỷ RFQ nếu đây là PO hoạt động cuối cùng. */
   private async settleQuotationAfterCancel(
     tx: DbTransaction,
     order: CancellableOrder,
@@ -1056,7 +998,6 @@ export class PurchaseOrdersService {
     }
 
     if (body.reopenQuotation === true) {
-      // Kiểm trong transaction; throw → rollback cả việc huỷ PO.
       const blockers = await this.findOtherOrderedOrders(
         tx,
         quotationId,
@@ -1069,7 +1010,6 @@ export class PurchaseOrdersService {
       return;
     }
 
-    // Nếu RFQ cứ `APPROVED`, `quotedQuantity` vẫn tính nó và dòng đề xuất kẹt ở "Đang báo giá".
     if (await this.hasActiveOrders(tx, quotationId)) {
       return;
     }
@@ -1084,7 +1024,6 @@ export class PurchaseOrdersService {
       .where(eq(purchaseQuotations.id, quotationId));
   }
 
-  /** RFQ còn PO nào chưa huỷ (chờ xác nhận hoặc đã đặt). */
   private async hasActiveOrders(
     executor: Database | DbTransaction,
     quotationId: string,
@@ -1102,9 +1041,6 @@ export class PurchaseOrdersService {
     return total > 0;
   }
 
-  /** Đưa RFQ `APPROVED` về `DRAFT`: xoá PO chờ xác nhận còn lại, bỏ chọn NCC thắng thầu. Dùng chung
-   * cho huỷ PO kèm `reopenQuotation` (nằm ở đây vì
-   * `PurchaseQuotationsService` đã phụ thuộc service này, chiều ngược lại sẽ thành vòng). */
   async revertQuotationToDraft(
     tx: DbTransaction,
     quotationId: string,
@@ -1134,7 +1070,6 @@ export class PurchaseOrdersService {
       .where(eq(purchaseQuotations.id, quotationId));
   }
 
-  /** PO `ORDERED` khác của cùng RFQ — chặn mở lại RFQ (`E133`) và cho UI biết đơn nào đang chặn. */
   private findOtherOrderedOrders(
     executor: Database | DbTransaction,
     quotationId: string,
@@ -1152,10 +1087,6 @@ export class PurchaseOrdersService {
       );
   }
 
-  /** Đóng sớm PO nhận một phần — hạ SL từng dòng về số đã nhập thực (đã trừ hàng trả NCC) để mọi nơi
-   * tính theo SL đặt (tiến độ PO, sổ cái, tổng tiền) tự đúng; dòng nhận 0 bị xoá (FK phiếu nhập
-   * `set null`). PO giữ `ORDERED`, đánh dấu bằng `closedAt`.
-   * Chặn khi còn phiếu nhập chưa ghi sổ (`E285`) hoặc không có gì để đóng (`E286`). */
   async closePurchaseOrder(
     purchaseOrderId: string,
     body: ClosePurchaseOrderReq,
@@ -1198,8 +1129,6 @@ export class PurchaseOrdersService {
     });
   }
 
-  /** Khoá dòng PO rồi kiểm điều kiện đóng: `ORDERED`, chưa đóng (`E122`), không còn phiếu nhập
-   * chưa ghi sổ (`E285`). */
   private async lockOrderForEarlyClose(
     tx: DbTransaction,
     purchaseOrderId: string,
@@ -1224,7 +1153,6 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Dòng PO kèm SL đã nhận (phiếu `POSTED`, đã trừ hàng trả NCC). */
   private async loadLinesWithReceivedQuantity(
     tx: DbTransaction,
     purchaseOrderId: string,
@@ -1255,9 +1183,6 @@ export class PurchaseOrdersService {
     };
   }
 
-  /** Dòng chưa nhận gì bị xoá; dòng đã nhận rồi trả NCC hết thì giữ nguyên, vì tiền hàng và khoản
-   * phải trừ ở YCTT kế tiếp tính theo dòng phiếu nhập gắn với nó. Dòng nhận một phần hạ SL về số đã nhận
-   * và ghi lý do vào `quantityAdjustmentReason` (cột 500 ký tự, cắt nếu dài). */
   private async reduceLinesToReceivedQuantity(
     tx: DbTransaction,
     underReceivedLines: { id: string; quantity: number }[],
@@ -1287,7 +1212,6 @@ export class PurchaseOrdersService {
         .set({
           quantity: received,
           originalQuantity: line.quantity,
-          // Dòng có ĐVBG: SL báo giá hạ theo SL ĐVBG thực nhận để tổng ước tính khớp.
           ...(billedQuotationQuantity
             ? { quotationQuantity: billedQuotationQuantity }
             : {}),
@@ -1297,8 +1221,6 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Phiếu nhập của PO chưa ghi sổ cũng chưa huỷ — chặn đóng sớm vì SL chốt phải dựa trên hàng đã
-   * ghi sổ. */
   private async findUnpostedReceipts(
     executor: Database | DbTransaction,
     purchaseOrderId: string,
@@ -1322,7 +1244,6 @@ export class PurchaseOrdersService {
       );
   }
 
-  /** Điều kiện của mọi lệnh ghi chỉ hợp lệ khi PO còn chờ xác nhận. */
   private pendingConfirmationOrder(purchaseOrderId: string) {
     return and(
       eq(purchaseOrders.id, purchaseOrderId),
@@ -1330,7 +1251,6 @@ export class PurchaseOrdersService {
     );
   }
 
-  /** Lệnh ghi có điều kiện trạng thái không khớp dòng nào: PO đổi trạng thái sau lượt kiểm đầu hàm. */
   private ensureRowChanged(rows: unknown[]): void {
     if (!rows.length) {
       throw new AppException(ErrorCode.E122, HttpStatus.CONFLICT);
@@ -1363,8 +1283,6 @@ export class PurchaseOrdersService {
     return order;
   }
 
-  /** `cancel` hợp lệ từ cả `PENDING_CONFIRMATION` lẫn `ORDERED` (khác `ensurePurchaseOrderPendingConfirmation`, chỉ chặn khi đã
-   * `CANCELLED`), khớp lifecycle `docs/CODEMAPS/purchasing.md`. */
   private async ensurePurchaseOrderCancellable(purchaseOrderId: string) {
     const order = await this.db.query.purchaseOrders.findFirst({
       columns: { id: true, status: true, code: true, quotationId: true },
@@ -1383,7 +1301,6 @@ export class PurchaseOrdersService {
     return order;
   }
 
-  /** Thuế suất VAT mặc định của vật tư theo từng dòng đề xuất, để chép xuống dòng PO. */
   private async getDefaultVatPercents(
     tx: DbTransaction,
     purchaseRequestItemIds: string[],
@@ -1418,8 +1335,6 @@ export class PurchaseOrdersService {
     }
   }
 
-  /** Đơn còn hàng đã nhận (phiếu `POSTED` trừ hàng trả NCC) thì không huỷ được (`E124`); đã trả
-   * hết thì huỷ được. */
   private async hasReceivedGoods(purchaseOrderId: string): Promise<boolean> {
     const receivedAgg = orderReceivedQuantitySubquery(this.db);
     const [received] = await this.db
@@ -1430,8 +1345,6 @@ export class PurchaseOrdersService {
     return (received?.quantity ?? 0) > 0;
   }
 
-  /** Ngày giao dự kiến = ngày đặt + leadtime dài nhất trong nhóm dòng cùng NCC — một PO chỉ có một
-   * ngày giao, nên lấy dòng chờ lâu nhất. `null` nếu không dòng nào có leadtime từ báo giá. */
   private expectedDateFromLeadTime(
     orderDate: Date,
     lines: PurchaseOrderPendingLine[],
@@ -1464,9 +1377,6 @@ export class PurchaseOrdersService {
     return total > 0;
   }
 
-  /** Xoá PO Chờ xác nhận sinh từ một RFQ khi huỷ RFQ — chỉ xoá `PENDING_CONFIRMATION`, gọi sau khi
-   * `hasOrderedOrdersForQuotation` đã xác nhận không còn PO nào `ORDERED`. Bắt buộc truyền `tx`,
-   * cùng transaction với việc đổi trạng thái RFQ ở `PurchaseQuotationsService.cancelQuotation`. */
   async deletePendingOrdersByQuotation(
     tx: DbTransaction,
     quotationId: string,

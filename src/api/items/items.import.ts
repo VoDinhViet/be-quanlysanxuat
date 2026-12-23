@@ -1,7 +1,6 @@
 import type { XlsxRow } from '../../common/utils/excel.js';
 import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
 
-/** Đường dẫn file mẫu lưu sẵn trong repo; `nest-cli.json` copy thư mục `templates` sang `dist`. */
 export const ITEM_IMPORT_TEMPLATE_FILE = 'items-import-template.xlsx';
 export const ITEM_IMPORT_TEMPLATE_DOWNLOAD_NAME = 'mau-nhap-vat-tu.xlsx';
 export const ITEM_IMPORT_MAX_ROWS = 1000;
@@ -34,11 +33,9 @@ interface ItemImportField {
   maxLength?: number;
   numeric?: boolean;
   max?: number;
-  /** Cột thêm sau: file mẫu cũ không có cột này vẫn nhập được. */
   optionalHeader?: boolean;
 }
 
-/** Thứ tự cột = thứ tự cột trong file mẫu. Header là khoá nhận diện nên phải khớp đúng file mẫu. */
 export const ITEM_IMPORT_FIELDS: ItemImportField[] = [
   {
     key: 'code',
@@ -139,7 +136,6 @@ export function hasMatchingImportHeader(headerCells: string[]): boolean {
   );
 }
 
-/** Kiểm từng ô theo định nghĩa cột (bắt buộc, độ dài, số ≥ 0). Chưa tra DB — phần đó ở service. */
 export function parseImportRows(rows: XlsxRow[]): {
   parsed: ParsedItemImportRow[];
   errors: ErrorDetailDto[];

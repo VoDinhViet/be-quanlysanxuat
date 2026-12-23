@@ -24,7 +24,6 @@ import { InventoryPostingService } from '../inventory/inventory-posting.service.
 import { closeOrdersIfFullyDelivered } from '../outbound-orders/outbound-orders.query.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -76,7 +75,6 @@ describe('InventoryIssuesService post and cancel', () => {
   let insertValues: Mock;
   let mockDb: { transaction: Mock };
 
-  // Một `tx.select`: `.where()` đọc thẳng được, `.for('update')` ghi lại chế độ khoá.
   const selectOf = (selected: unknown[]) => ({
     from: () => ({
       where: () =>
@@ -88,7 +86,6 @@ describe('InventoryIssuesService post and cancel', () => {
         }),
     }),
   });
-  // Ba lần `tx.select` theo thứ tự service gọi: liên kết DO của phiếu, DO (nếu có), rồi phiếu.
   const queueSelects = (
     issue: Record<string, unknown> | undefined,
     outboundOrder?: { status: OutboundOrderStatus },
@@ -490,7 +487,6 @@ describe('InventoryIssuesService post and cancel', () => {
         expect(updatedValues(outboundOrders)).toEqual([
           { status: OutboundOrderStatus.DELIVERED },
         ]);
-        // Chỉ dòng có `orderItemId` mới tính vào việc đóng đơn hàng.
         expect(closeOrdersIfFullyDelivered).toHaveBeenCalledWith(tx, [
           'order-item-1',
           'order-item-2',

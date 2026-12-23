@@ -52,8 +52,6 @@ export class PdfRendererService implements OnModuleInit, OnModuleDestroy {
     try {
       return await this.renderPdf(html, landscape, formCode, pageLabel);
     } catch {
-      // Chromium có thể đã crash giữa chừng — thử khởi động lại browser 1 lần rồi render lại,
-      // tránh app đứng render PDF vĩnh viễn sau 1 lần crash.
       this.logger.warn(
         'Puppeteer render PDF thất bại, thử khởi động lại browser',
       );
@@ -86,8 +84,6 @@ export class PdfRendererService implements OnModuleInit, OnModuleDestroy {
 
     const page = await this.browser.newPage();
     try {
-      // Puppeteer 25 bỏ `networkidle0`/`networkidle2` khỏi `setContent` — `load` đã đợi xong
-      // stylesheet/font ngoài (Google Fonts), thêm `document.fonts.ready` để chắc chắn.
       await page.setContent(html, { waitUntil: 'load' });
       await page.evaluateHandle('document.fonts.ready');
       const pdf = await page.pdf({
@@ -105,8 +101,6 @@ export class PdfRendererService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Chân trang do Chromium vẽ lại ở mọi trang nên `totalPages` đúng với bảng dài nhiều trang;
-   * font phải khai báo inline vì chân trang không đọc CSS của template. */
   private buildFooterTemplate(
     formCode: string,
     pageLabel: string | undefined,

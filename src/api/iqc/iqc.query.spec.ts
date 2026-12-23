@@ -13,7 +13,6 @@ import {
   hasPendingIqcForItems,
 } from './iqc.query.js';
 
-// Ghi lại đối số của từng mắt xích trong chuỗi select; chuỗi `await` được thì trả về `result`.
 function recordedSelect(result: unknown) {
   const calls: Record<string, unknown[]> = {};
   const chain: unknown = new Proxy(

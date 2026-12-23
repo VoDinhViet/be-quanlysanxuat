@@ -29,10 +29,6 @@ import {
 } from './traces.shared.query.js';
 import type { TraceStepRow } from './traces.shared.query.js';
 
-/**
- * Đề nghị mua theo điều kiện `where`. `note` cho biết đơn bán nguồn gốc khi đề nghị thiếu vật
- * tư do job tạo ra; đề nghị tạo tay không có job nên `parentCode` và `note` rỗng.
- */
 export function findPurchaseRequests(
   tx: DbTransaction,
   where: SQL | undefined,
@@ -96,7 +92,6 @@ export function findPurchaseRequestsOfJobs(
   return findPurchaseRequests(tx, or(...conditions));
 }
 
-/** Đề nghị mua đứng sau các đơn mua đã cho (đi ngược dòng từ đơn mua). */
 export async function findPurchaseRequestsOfOrders(
   tx: DbTransaction,
   purchaseOrderIds: string[],
@@ -124,7 +119,6 @@ export async function findPurchaseRequestsOfOrders(
   );
 }
 
-/** Đơn mua theo điều kiện `where`; `parentCode` liệt kê các đề nghị mua đã sinh ra đơn. */
 export function findPurchaseOrders(
   tx: DbTransaction,
   where: SQL | undefined,
@@ -174,7 +168,6 @@ export function findPurchaseOrdersOfRequests(
   if (purchaseRequestIds.length === 0) {
     return Promise.resolve([]);
   }
-  // Lọc theo đề nghị ở truy vấn con để `parentCode` vẫn liệt kê đủ đề nghị của đơn
   const orderIdsOfRequests = tx
     .select({ id: purchaseOrderItems.purchaseOrderId })
     .from(purchaseOrderItems)
@@ -186,8 +179,6 @@ export function findPurchaseOrdersOfRequests(
   return findPurchaseOrders(tx, inArray(purchaseOrders.id, orderIdsOfRequests));
 }
 
-/** Phiếu nhập có dòng thuộc một trong các đơn mua; `parentCode` liệt kê mọi đơn mua của phiếu (một
- * phiếu có thể gộp nhiều đơn). */
 export function findReceipts(
   tx: DbTransaction,
   purchaseOrderIds: string[],
@@ -282,7 +273,6 @@ export function findInspections(
     .limit(TRACE_STEP_LIMIT);
 }
 
-/** Phiếu trả nhà cung cấp; `parentCode` là phiếu kiểm IQC sinh ra nó, không có thì là đơn mua. */
 export function findSupplierReturns(
   tx: DbTransaction,
   purchaseOrderIds: string[],
@@ -324,7 +314,6 @@ export function findPaymentRequests(
   if (purchaseOrderIds.length === 0) {
     return Promise.resolve([]);
   }
-  // Một YCTT gom nhiều PO thì ra một bước cho mỗi PO, `parentCode` khác nhau.
   return tx
     .selectDistinct({
       id: paymentRequests.id,
@@ -352,7 +341,6 @@ export function findPaymentRequests(
     .limit(TRACE_STEP_LIMIT);
 }
 
-/** Từ đơn mua đi xuôi: nhập kho, kiểm IQC, trả nhà cung cấp, đề nghị thanh toán. */
 export async function findPurchaseDownstream(
   tx: DbTransaction,
   purchaseOrderIds: string[],
@@ -380,8 +368,6 @@ export async function findPurchaseRequestIdsByCode(
   return matchedRequests.map((matchedRequest) => matchedRequest.id);
 }
 
-/** Mã có thể là đơn mua, phiếu nhập, phiếu IQC, phiếu trả hoặc đề nghị thanh toán: đều trỏ về đơn
- * mua; riêng phiếu nhập gộp nhiều PO thì trỏ về từng PO của các dòng. */
 export async function findPurchaseOrderIdsByCode(
   tx: DbTransaction,
   code: string,

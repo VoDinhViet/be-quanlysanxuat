@@ -44,7 +44,6 @@ export class OqcController {
     return this.oqcService.getOqcs(query);
   }
 
-  // Khai trước ':oqcId' để 'export' không bị bắt nhầm thành id — cùng khuôn `iqc.controller.ts`.
   @Get('export')
   @Permissions('oqc:read')
   @ApiAuth({

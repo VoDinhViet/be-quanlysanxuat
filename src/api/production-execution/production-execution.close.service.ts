@@ -24,19 +24,6 @@ import {
 } from '../production-jobs/production-jobs.query.js';
 import type { CloseJobOperationReq } from './schemas/close-job-operation.req.schema.js';
 
-/**
- * Đóng / mở lại công đoạn bằng tay khi SL đạt không bao giờ đủ kế hoạch (hụt do NG, hết vật tư…).
- *
- * Rules:
- * - Job theo luật ngưỡng NG (`usesNgThreshold`) không tự hoàn thành và không cần lý do: chỉ đóng
- *   được khi SL đạt chạm mức yêu cầu (`min(plannedQuantity, đầu vào)`, tức đủ SL trừ NG cho
- *   phép), chưa chạm thì `E377`.
- * - Đóng tay chỉ ghi `completedDate` + `manual_closed_*`; mọi cổng khác (E210, JOB → Chờ QC, OQC)
- *   đã đọc `completedDate` nên tự đúng.
- * - Công đoạn đã đóng tay không nhận báo cáo (`E364`); phải mở lại trước.
- * - Đóng công đoạn lắp ráp (node FG) cũng cần mọi node khác đã xong (`E210`), như đường báo cáo.
- * - Mở lại bị chặn khi công đoạn sau đã báo cáo kể từ lúc đóng, vì số liệu sau đã dựa trên bước này.
- */
 @Injectable()
 export class ProductionExecutionCloseService {
   constructor(
@@ -76,7 +63,6 @@ export class ProductionExecutionCloseService {
       const isFinalAssembly =
         operation.bomItem.itemType === ProductionJobBomItemType.FG;
 
-      // Job theo ngưỡng NG: SL đạt > 0 đã chứng tỏ công đoạn đứng trước xong, không cần cổng cả Job.
       if (
         isFinalAssembly &&
         !usesNgThreshold &&
@@ -110,7 +96,6 @@ export class ProductionExecutionCloseService {
 
       if (isFinalAssembly) {
         await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
-        // Job vừa sang Chờ QC mà OQC đã xin đủ SL đạt thì không còn lần xác nhận QC nào để đóng tiếp.
         await closeJobIfQcCovered(
           tx,
           operation.productionJobId,
@@ -199,7 +184,6 @@ export class ProductionExecutionCloseService {
     return roundDecimal(inputQuantities.get(operation.id) ?? 0);
   }
 
-  /** Job theo ngưỡng NG: chỉ đóng khi SL đạt > 0 và chạm `min(plannedQuantity, đầu vào)` (`E377`). */
   private async assertThresholdReached(
     tx: DbTransaction,
     operation: {
@@ -238,7 +222,6 @@ export class ProductionExecutionCloseService {
     return operation;
   }
 
-  /** Đi theo chuỗi `successorId`; một công đoạn sau có `lastReportedAt` muộn hơn lúc đóng tay → E367. */
   private async assertSuccessorsNotReportedSince(
     tx: DbTransaction,
     firstSuccessorId: string | null,

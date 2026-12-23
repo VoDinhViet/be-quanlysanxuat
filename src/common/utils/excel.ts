@@ -7,13 +7,8 @@ import { AppException } from '../../exceptions/app.exception.js';
 export const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/** Trần số dòng của export báo `E336` thay vì cắt im lặng. */
 export const EXPORT_ROW_LIMIT = 10_000;
 
-/**
- * Truy vấn export lấy `EXPORT_ROW_LIMIT + 1` dòng rồi truyền số dòng nhận được vào đây, để phân
- * biệt "đúng bằng trần" (cho qua) với "vượt trần" (`E336`).
- */
 export function ensureExportWithinLimit(rowCount: number): void {
   if (rowCount > EXPORT_ROW_LIMIT) {
     throw new AppException(ErrorCode.E336, HttpStatus.UNPROCESSABLE_ENTITY);
@@ -23,30 +18,22 @@ export function ensureExportWithinLimit(rowCount: number): void {
 export interface ExcelColumn<T> {
   header: string;
   width?: number;
-  /** Định dạng được chọn theo từng ô số, ví dụ `getDecimalNumFmt`. */
   numFmt?: (value: number) => string;
   value: (row: T) => string | number | null;
 }
 
-/** Định dạng số lẻ của file xuất: tối đa 4 số lẻ, bỏ số 0 thừa. */
 export function getDecimalNumFmt(value: number): string {
-  // Excel vẫn in dấu thập phân của `#,##0.####` khi số nguyên ("2,"), nên số nguyên có định dạng riêng.
   return Number.isInteger(value) ? '#,##0' : '#,##0.####';
 }
 
-/** Ô nhận công thức kèm kết quả đã tính: trình xem không tính lại công thức vẫn hiện đúng số. */
 export type ExcelCellValue =
   string | number | Date | null | { formula: string; result: number };
 
 export interface ExcelTemplateColumn<T> {
   value: (record: T, rowNumber: number) => ExcelCellValue;
-  /** Ghi đè định dạng số của template cho riêng ô này; không trả gì thì giữ định dạng của template. */
   numFmtOf?: (record: T) => string | undefined;
 }
 
-/** Điểm đóng gói ExcelJS duy nhất trong repo — mọi export khác chỉ khai `ExcelColumn[]` hoặc
- * `ExcelTemplateColumn[]`, không tự đụng `Workbook`. Dòng header in đậm + đóng băng + autoFilter là
- * format cố định cho mọi export không dùng template. */
 export async function buildXlsxBuffer<T>(
   sheetName: string,
   columns: ExcelColumn<T>[],
@@ -82,19 +69,6 @@ export async function buildXlsxBuffer<T>(
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-/**
- * Đổ dữ liệu vào file mẫu thay vì vẽ lại style bằng code, để font, viền, độ rộng cột, tiêu đề và
- * định dạng có điều kiện giữ đúng như file khách đưa.
- *
- * Rules:
- * - Template chỉ có một dòng khung ở `firstDataRow` (ô trống, đã có style); mọi dòng dữ liệu chép
- *   style, chiều cao và dropdown của dòng khung đó.
- * - `columns[i]` ghi vào cột thứ `i + 1`; ô trả `null` vẫn được ghi để xoá giá trị cũ.
- * - Định dạng số lấy từ template; chỉ ô nào cần số lẻ mới ghi đè qua `numFmtOf`.
- * - Vùng định dạng có điều kiện và `autoFilter` kéo xuống dòng dữ liệu cuối; không có dòng nào thì
- *   giữ dòng khung trống.
- * - Template là sheet đầu tiên; cột bắt đầu autoFilter lấy từ chính template.
- */
 export async function buildXlsxFromTemplate<T>(options: {
   template: Buffer;
   firstDataRow: number;
@@ -140,7 +114,6 @@ export async function buildXlsxFromTemplate<T>(options: {
     });
   });
 
-  // `conditionalFormattings` có trong model ExcelJS nhưng thiếu trong `.d.ts`.
   const { conditionalFormattings } = worksheet as unknown as {
     conditionalFormattings: { ref: string }[];
   };
@@ -151,7 +124,6 @@ export async function buildXlsxFromTemplate<T>(options: {
     );
   }
 
-  // Template khai `autoFilter` dạng chuỗi `B4:P4`; chỉ kéo điểm cuối xuống dòng dữ liệu cuối.
   if (typeof worksheet.autoFilter === 'string') {
     const [filterStart] = worksheet.autoFilter.split(':');
     worksheet.autoFilter = `${filterStart}:${lastColumnLetter}${lastRowNumber}`;
@@ -161,12 +133,10 @@ export async function buildXlsxFromTemplate<T>(options: {
 }
 
 export interface XlsxRow {
-  /** Số dòng trong file (1-based, header là dòng 1) — để báo lỗi đúng dòng người dùng thấy. */
   rowNumber: number;
   cells: string[];
 }
 
-/** Đọc sheet đầu tiên thành ma trận chuỗi (đã trim), `columnCount` ô mỗi dòng. Bỏ dòng trống hoàn toàn. */
 export async function readXlsxRows(
   buffer: Buffer,
   columnCount: number,

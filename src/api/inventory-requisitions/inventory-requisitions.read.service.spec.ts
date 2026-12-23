@@ -41,7 +41,6 @@ const storedRequisition = (overrides: Record<string, unknown> = {}) => ({
   issuedAt: null,
   createdAt: new Date('2026-12-05T02:00:00Z'),
   updatedAt: new Date('2026-12-05T02:00:00Z'),
-  // Cột nội bộ của bảng, không có trong DTO trả ra.
   createdBy: 'creator-user-id',
   inventoryIssueId: 'issue-id',
   ...overrides,
@@ -133,7 +132,6 @@ describe('InventoryRequisitionsService reads', () => {
     it('also searches the order code and job code when a keyword is given', async () => {
       await service.getInventoryRequisitions(listQuery({ q: 'MR-1' }));
 
-      // Hai truy vấn con (mã đơn hàng của LSX, mã Job) cộng một truy vấn đếm.
       expect(selectMock).toHaveBeenCalledTimes(3);
     });
 

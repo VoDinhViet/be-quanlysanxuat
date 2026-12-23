@@ -14,8 +14,6 @@ const DIGIT_WORDS = [
   'chín',
 ];
 
-// Tên nhóm lặp theo chu kỳ 3: "", "nghìn", "triệu", rồi cứ mỗi 3 nhóm lại nối thêm "tỷ"
-// ("tỷ", "nghìn tỷ", "triệu tỷ", "tỷ tỷ", ...).
 const GROUP_SCALE_WORDS = ['', 'nghìn', 'triệu'];
 
 const CURRENCY_UNIT_WORDS: Record<Currency, string> = {
@@ -23,8 +21,6 @@ const CURRENCY_UNIT_WORDS: Record<Currency, string> = {
   [Currency.USD]: 'đô la Mỹ',
 };
 
-/** Đọc một nhóm 3 chữ số (0-999). Nhóm cao nhất khác 0 (`isLeadingGroup`) đọc rút gọn, 5 đọc
- * "năm"; các nhóm sau đọc đủ, 5 đọc "không trăm linh năm". */
 function readDigitGroup(value: number, isLeadingGroup: boolean): string {
   const hundreds = Math.floor(value / 100);
   const tens = Math.floor((value % 100) / 10);
@@ -64,7 +60,6 @@ function readGroupScale(groupIndex: number): string {
     .join(' ');
 }
 
-/** Đọc số nguyên không âm, từ nhóm cao xuống thấp; 0 đọc "không". */
 function readInteger(value: number): string {
   if (value === 0) return DIGIT_WORDS[0];
 
@@ -92,8 +87,6 @@ function readInteger(value: number): string {
   return words.filter(Boolean).join(' ');
 }
 
-/** Phần sau dấu phẩy: mỗi số 0 đứng đầu đọc "không", phần còn lại đọc như một số nguyên
- * ("05" đọc "không năm", "5678" đọc "năm nghìn sáu trăm bảy mươi tám"). */
 function readFraction(fractionDigits: string): string {
   const leadingZeros =
     fractionDigits.length - fractionDigits.replace(/^0+/, '').length;
@@ -102,16 +95,9 @@ function readFraction(fractionDigits: string): string {
   return [...leadingZeroWords, readInteger(Number(fractionDigits))].join(' ');
 }
 
-/** Đọc số tiền thành chữ cho dòng "Bằng chữ" trên chứng từ: làm tròn theo số lẻ của tiền tệ
- * (VND 2, USD 4), số tròn kết thúc bằng "chẵn.", số có phần lẻ đọc sau chữ "phẩy".
- * Cùng quy tắc với `amount-to-words.ts` ở web để màn hình và phiếu in đọc giống nhau.
- *
- * Ví dụ: `1500000` VND đọc "Một triệu năm trăm nghìn đồng chẵn.";
- * `1234.5678` USD đọc "Một nghìn hai trăm ba mươi tư phẩy năm nghìn sáu trăm bảy mươi tám đô la Mỹ." */
 export function amountToWords(amount: number, currency: Currency): string {
   const decimals = moneyDecimals(currency);
   const absolute = roundDecimal(Math.abs(amount), decimals);
-  // Tách phần nguyên và phần lẻ từ chuỗi `toFixed`, tránh sai số khi trừ số thực.
   const [integerDigits, fractionDigits = ''] = absolute
     .toFixed(decimals)
     .split('.');

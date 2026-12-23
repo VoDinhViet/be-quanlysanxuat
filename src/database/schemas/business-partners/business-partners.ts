@@ -53,8 +53,6 @@ export const businessPartners = pgTable(
     index('idx_business_partners_status')
       .on(table.status)
       .where(sql`deleted_at IS NULL`),
-    // Partial unique index — thật sự enforce (khác partial index chỉ để tăng tốc,
-    // `.claude/rules/database.md`) — mã do user tự đặt nên phải tái dùng được sau khi xoá mềm.
     uniqueIndex('uq_business_partners_code_active')
       .on(table.code)
       .where(sql`deleted_at IS NULL`),

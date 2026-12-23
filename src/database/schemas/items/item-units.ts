@@ -12,11 +12,6 @@ import {
 import { units } from '../units/units.js';
 import { items } from './items.js';
 
-/**
- * Đơn vị phụ của một item + hệ số quy đổi ra đơn vị gốc (`items.unitId`, hệ số 1 ngầm định, không
- * có dòng riêng ở đây). Dòng phiếu kho snapshot `conversionFactor` từ bảng này lúc lập, không đọc
- * lại giá trị mới nhất sau đó.
- */
 export const itemUnits = pgTable(
   'item_units',
   {

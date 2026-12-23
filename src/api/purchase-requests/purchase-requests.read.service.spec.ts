@@ -13,14 +13,12 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import type { GetPurchaseRequestsReq } from './schemas/get-purchase-requests.req.schema.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
 const purchaseRequestId = 'purchase-request-id';
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedPurchaseRequest = (overrides: Record<string, unknown> = {}) => ({
   id: purchaseRequestId,
   code: 'PR-00001',
@@ -229,7 +227,6 @@ describe('PurchaseRequestsService reading', () => {
 
       expect(context).toMatchObject({
         code: 'PR-00001',
-        // 18:00 UTC ngày 01/12 là 01:00 ngày 02/12 giờ Việt Nam.
         request_date: '02/12/2026',
         creator_date: '02/12/2026',
         needed_date: '20/12/2026',

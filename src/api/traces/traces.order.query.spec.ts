@@ -11,10 +11,6 @@ import {
   findUnfinishedOperations,
 } from './traces.order.query.js';
 
-// Chỉ phần JS quanh câu SQL: thoát sớm khi danh sách id rỗng và giới hạn số dòng. Join, lọc job
-// chưa xong, LATE/OPEN theo hạn và gộp gia công ngoài theo job cần DB.
-
-// Chuỗi truy vấn ghi lại đối số từng mắt xích; await ở bất kỳ mắt xích nào ra `result`
 function recordedQuery(result: unknown) {
   const calls: Record<string, unknown[]> = {};
   const chain: unknown = new Proxy(

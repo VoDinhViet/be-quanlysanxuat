@@ -105,8 +105,6 @@ import {
 
 @Injectable()
 export class OutboundOrdersService {
-  // Order còn "chưa hoàn thành" theo nghĩa DO: đã qua cổng duyệt, chưa xong/chưa huỷ. Cùng tập
-  // trạng thái `openOrderDemandByItemSubquery` (`inventory.query.ts`) dùng cho nhu cầu đơn đang mở.
   private static readonly UNFULFILLED_ORDER_STATUSES = [
     OrderStatus.AWAITING_PRODUCTION,
     OrderStatus.IN_PROGRESS,
@@ -175,9 +173,6 @@ export class OutboundOrdersService {
     );
   }
 
-  /** Không lọc theo trạng thái: `total` đếm mọi DO, `notInvoiced` chỉ đếm DO đã giao chưa xuất hóa
-   * đơn, để bấm vào một thẻ không làm con số đổi. Bộ lọc tách riêng khỏi `getOutboundOrders` như
-   * `exportOutboundOrders`: route độc lập, sửa filter route nào chỉ route đó đổi. */
   async getOutboundOrderStats(
     query: GetOutboundOrderStatsReq,
   ): Promise<OutboundOrderStatsRes> {
@@ -214,9 +209,6 @@ export class OutboundOrdersService {
     return outboundOrderStatsResSchema.parse(stats);
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
-   * `getOutboundOrders` dù trông giống nhau: hai route độc lập, sửa filter route nào chỉ route đó
-   * đổi. Riêng bộ lọc theo dòng (`outboundOrderLineMatchExists`) dùng chung có chủ đích. */
   async exportOutboundOrders(
     query: ExportOutboundOrdersReq,
   ): Promise<StreamableFile> {
@@ -321,10 +313,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** `.select()` + join tường minh thay vì `db.query` lồng 2 cấp: DTO nhận `item`/`unit` cùng
-   * cấp (không lồng `item.unit`) nên khớp thẳng shape select. Các cột SL tồn kho `LEFT JOIN` 3
-   * subquery; "Đã giữ" truyền `excludeOutboundOrderId = outboundOrderId` để phiếu đang xem không
-   * tự trừ mình, cùng lý do `ensureOutboundLinesIssuable` khi kiểm `E194`. */
   async getOutboundOrderItems(
     outboundOrderId: string,
   ): Promise<OutboundOrderItemRes[]> {
@@ -379,10 +367,6 @@ export class OutboundOrdersService {
     return z.array(outboundOrderItemResSchema).parse(lineItems);
   }
 
-  /** Popup "Chọn PO/Job cần giao" — dòng `order_items` còn `NORMAL` và chưa xuất đủ của đơn
-   * `AWAITING_PRODUCTION`/`IN_PROGRESS`; lọc thêm `partnerId` khi mở lại từ trang Sửa một DO đã có
-   * khách hàng. Các cột tồn kho cùng khuôn `getOutboundOrderItems`; `excludeOutboundOrderId` loại
-   * chính phiếu đang sửa khỏi "Đã giữ". */
   async getUnfulfilledOrderItems(
     query: GetUnfulfilledOrderItemsReq,
   ): Promise<OffsetPaginatedDto<UnfulfilledOrderItemRes>> {
@@ -421,9 +405,6 @@ export class OutboundOrdersService {
       sql`${issuedQtySql()} < ${orderItems.quantity}`,
     );
 
-    // Danh sách và đếm dùng chung `where` (tham chiếu `orders`/`items`/`productionJobs` và các
-    // subquery đã xuất/tồn/giữ) — query đếm phải join đủ các bảng đó, thiếu thì `total` lệch hoặc
-    // lỗi cột.
     const [unfulfilledItems, [{ total }]] = await Promise.all([
       this.db
         .select({
@@ -503,10 +484,6 @@ export class OutboundOrdersService {
     );
   }
 
-  /** Tạo phiếu DO — luôn `DRAFT`, chưa đụng tồn kho thật. Giữ chỗ thành phẩm bắt đầu ngay ở đây
-   * (`docs/CODEMAPS/sales.md`): `ensureOutboundLinesFulfillable` chặn `E191`/`E193` (dòng đơn không
-   * giao được, vượt SL còn phải giao), `ensureOutboundLinesIssuable` chặn `E194` nếu vượt tồn khả
-   * dụng. `productionJobId` do client gửi (lấy từ popup `unfulfilled-order-items`), không resolve lại. */
   async createOutboundOrder(
     body: CreateOutboundOrderReq,
     userId: string,
@@ -517,8 +494,6 @@ export class OutboundOrdersService {
     const { items: reqItems, ...outboundOrderFields } = body;
 
     await this.db.transaction(async (tx) => {
-      // Ngày là lúc tạo phiếu, không phải `fulfillmentDate` (có thể ở tương lai). `yyMMdd` đi vào
-      // tham số `year` để mỗi ngày có một dãy số riêng.
       const dayKey = Number(format(new Date(), 'yyMMdd', { in: vnZone }));
       const code = await generateDocumentCode(
         tx,
@@ -543,9 +518,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** Sửa — chỉ khi `DRAFT` (`E259`), replace-all dòng (delete + reinsert, cùng khuôn
-   * `InventoryRequisitionsService.replaceRequisitionItems`), rồi kiểm lại `E191`/`E193`/`E194` vì
-   * dòng và SL có thể đổi. `partnerId` bất biến nên không cần `ensureBusinessPartnerExists` lại. */
   async updateOutboundOrder(
     outboundOrderId: string,
     body: UpdateOutboundOrderReq,
@@ -562,7 +534,6 @@ export class OutboundOrdersService {
         throw new AppException(ErrorCode.E259, HttpStatus.CONFLICT);
       }
 
-      // Form sửa gửi lại cả ngày giao cũ, nên chỉ chặn ngày quá khứ khi ngày thực sự đổi.
       const { fulfillmentDate } = body;
       if (
         fulfillmentDate &&
@@ -571,7 +542,6 @@ export class OutboundOrdersService {
         this.ensureFulfillmentDateNotPast(fulfillmentDate);
       }
 
-      // `items` là trường bắt buộc nên body chỉ có `items` là hợp lệ, khi đó không còn cột nào để set.
       if (hasFields(outboundOrderFields)) {
         await tx
           .update(outboundOrders)
@@ -591,10 +561,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** `DRAFT`/`PENDING_APPROVAL`/`PENDING_DELIVERY` → `CANCELLED` (`E257` với trạng thái khác, kể cả
-   * `REJECTED`/`DELIVERED`). Ba trạng thái trên chưa xuất kho nên chưa có `inventory_transactions`
-   * nào để đảo; phiếu xuất nháp sinh lúc duyệt huỷ theo. Giữ chỗ FG tự hết vì `HOLDING_STATUSES`
-   * (`outbound-orders.query.ts`) không còn khớp `CANCELLED`. */
   async cancelOutboundOrder(outboundOrderId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const outboundOrder = await this.getOutboundOrderForUpdate(
@@ -628,9 +594,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** Xoá — chỉ khi `DRAFT` (`E258`), hard delete, cùng khuôn
-   * `InventoryRequisitionsService.deleteInventoryRequisition`: một write nên không transaction,
-   * không khoá `FOR UPDATE`. `outbound_order_items` xoá theo qua cascade. */
   async deleteOutboundOrder(outboundOrderId: string): Promise<void> {
     await this.ensureOutboundOrderDraft(outboundOrderId);
 
@@ -639,7 +602,6 @@ export class OutboundOrdersService {
       .where(eq(outboundOrders.id, outboundOrderId));
   }
 
-  /** Ngày giao không ở quá khứ theo giờ VN (`E338`). */
   private ensureFulfillmentDateNotPast(fulfillmentDate: Date): void {
     if (fulfillmentDate < vnToday()) {
       throw new AppException(ErrorCode.E338, HttpStatus.UNPROCESSABLE_ENTITY);
@@ -663,8 +625,6 @@ export class OutboundOrdersService {
     }
   }
 
-  /** Dòng giao phải trỏ tới dòng đơn còn tồn tại (`E190`) của đúng khách trên phiếu (`E192`); mã
-   * hàng lấy theo dòng đơn, không nhận từ client. */
   private async createOutboundOrderItems(
     tx: DbTransaction,
     outboundOrderId: string,
@@ -712,9 +672,6 @@ export class OutboundOrdersService {
     await this.createOutboundOrderItems(tx, outboundOrderId, partnerId, items);
   }
 
-  /** `DRAFT`/`REJECTED` → `PENDING_APPROVAL` — chạy gate QC, rồi kiểm lại `E194`
-   * (`ensureOutboundLinesIssuable`) vì tồn có thể đổi từ lúc tạo; `approveOutboundOrder` kiểm lại
-   * lần nữa cùng lý do. */
   async sendOutboundOrder(
     outboundOrderId: string,
     userId: string,
@@ -748,10 +705,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** `PENDING_APPROVAL → PENDING_DELIVERY` ("Chờ xuất kho") và sinh phiếu xuất `SALES` nháp — chưa
-   * trừ tồn, thủ kho ghi sổ phiếu đó thì DO mới `DELIVERED`. Gate QC chỉ chạy 1 lần ở `send`.
-   * Kiểm lại `E194` vì một `POST /inventory-issues` thủ công có thể rút tồn FG giữa hai bước mà
-   * không đụng DO nào. */
   async approveOutboundOrder(
     outboundOrderId: string,
     userId: string,
@@ -782,8 +735,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** Σ SL giao của một dòng đơn (phiếu này và các phiếu khác đang giữ chỗ) không vượt SL đặt trừ SL
-   * đã xuất (`E193`). Khoá dòng đơn trước khi đọc, không thì hai DO cùng một dòng đơn cùng lọt. */
   private async ensureOutboundLinesFulfillable(
     tx: DbTransaction,
     outboundOrderId: string,
@@ -802,12 +753,9 @@ export class OutboundOrdersService {
       .from(orderItems)
       .innerJoin(orders, eq(orders.id, orderItems.orderId))
       .where(inArray(orderItems.id, orderItemIds))
-      // Khoá theo thứ tự `id` để hai DO chung dòng đơn không khoá chéo nhau.
       .orderBy(orderItems.id)
-      // `no key update`: không chặn khoá `KEY SHARE` mà FK lấy khi chèn dòng DO/bút toán (deadlock).
       .for('no key update', { of: orderItems });
 
-    // Đơn có thể bị huỷ/xoá sau khi phiếu đã tạo: kiểm lại như lúc tạo.
     const hasUndeliverableLine = lockedLines.some(
       (line) =>
         line.lineStatus !== OrderItemStatus.NORMAL ||
@@ -836,7 +784,6 @@ export class OutboundOrdersService {
       .where(
         and(
           inArray(orderItems.id, orderItemIds),
-          // Gửi lại phiếu `REJECTED`: phiếu này chưa giữ chỗ nhưng SL của nó vẫn phải tính.
           or(
             inArray(outboundOrders.status, HOLDING_STATUSES),
             eq(outboundOrders.id, outboundOrderId),
@@ -854,12 +801,6 @@ export class OutboundOrdersService {
     }
   }
 
-  /** Chốt chặn "Σ SL cùng vật tư ≤ Có thể giao" (`E194`, Có thể giao = Tồn kho FG − Đã giữ của DO
-   * khác đang giữ chỗ), kiểm riêng từng ngăn tồn: SL OK so tồn OK, SL NG so tồn NG — gọi từ cả
-   * `send` (chốt thật) lẫn `approve` (kiểm lại), cùng khuôn
-   * `InventoryRequisitionsService.validateRequisitionLines`. Khoá `inventory_balances` trước khi
-   * đọc, không thì hai DO gửi duyệt đồng thời cùng đọc một số "Đã giữ" và cùng lọt. Cộng dồn theo
-   * `itemId` trước khi so vì một DO được phép có nhiều dòng cùng vật tư. */
   private async ensureOutboundLinesIssuable(
     tx: DbTransaction,
     outboundOrderId: string,
@@ -873,7 +814,6 @@ export class OutboundOrdersService {
       .from(outboundOrderItems)
       .where(eq(outboundOrderItems.outboundOrderId, outboundOrderId));
 
-    // Một DO có nhiều dòng cùng mã: cộng lại trước khi so với tồn.
     const requestedByItemId = new Map<string, QualityQuantities>();
     for (const line of lines) {
       const requested = requestedByItemId.get(line.itemId) ?? {
@@ -887,7 +827,6 @@ export class OutboundOrdersService {
     }
     const itemIds = [...requestedByItemId.keys()];
 
-    // `getInventoryBalancesForUpdate` đã khoá VÀ trả về đúng các dòng cần, không đọc lại lần hai.
     const [balances, heldByItemId] = await Promise.all([
       getInventoryBalancesForUpdate(tx, itemIds),
       getOutboundHeldQuantities(tx, {
@@ -909,7 +848,6 @@ export class OutboundOrdersService {
       onHandByItemId.set(balance.itemId, onHand);
     }
 
-    // Mỗi ngăn tính riêng: SL OK so tồn OK, SL NG so tồn NG, mỗi bên trừ phần DO khác đang giữ.
     for (const [itemId, requested] of requestedByItemId) {
       const held = heldByItemId.get(itemId) ?? { okQty: 0, ngQty: 0 };
       const onHand = onHandByItemId.get(itemId) ?? {
@@ -926,8 +864,6 @@ export class OutboundOrdersService {
     }
   }
 
-  /** `PENDING_APPROVAL → REJECTED` — `send` lại được từ đây, nhưng không sửa dòng được
-   * (`updateOutboundOrder` chỉ nhận `DRAFT`) và không huỷ được (`E257`). */
   async rejectOutboundOrder(
     outboundOrderId: string,
     body: RejectOutboundOrderReq,
@@ -955,15 +891,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** Chặn (`E205`) nếu một Job trong các dòng (bỏ qua dòng `productionJobId = null`) chưa có lô QC
-   * nào qua (`getJobQcCoverage`) hoặc còn IQC chưa `COMPLETED`. Chỉ gọi ở `sendOutboundOrder`.
-   *
-   * Rules:
-   * - Job có OQC thành phẩm: chỉ cần >= 1 lô `COMPLETED`; lô khác đang dở không chặn giao phần đã
-   *   đạt. SL giao vẫn bị chặn bởi tồn thực (`E194`) vì thành phẩm chỉ vào kho sau khi lô qua OQC
-   *   và được nhập.
-   * - Job không có OQC (node FG không khai routing): chặn khi còn bất kỳ dòng QC nào chưa
-   *   `COMPLETED`. */
   private async ensureAllJobsQcCompleted(
     tx: DbTransaction,
     outboundOrderId: string,
@@ -991,8 +918,6 @@ export class OutboundOrdersService {
     }
   }
 
-  /** Chỉ DO đã giao (`DELIVERED`, `E320`); nhập lại để sửa số hóa đơn được. Lưu là tự thành
-   * `ISSUED`. Khoá dòng DO để hai lần lưu đồng thời không ghi chồng nhau. */
   async updateOutboundOrderInvoice(
     outboundOrderId: string,
     body: UpdateOutboundOrderInvoiceReq,
@@ -1021,8 +946,6 @@ export class OutboundOrdersService {
     });
   }
 
-  /** Phiếu xuất `SALES` nháp của DO vừa duyệt: thủ kho vào đó xác nhận xuất, lúc ghi sổ DO mới
-   * thành `DELIVERED` (`InventoryIssuesService.postInventoryIssue`). */
   private async createSalesIssueDraft(
     tx: DbTransaction,
     outboundOrderId: string,
@@ -1059,7 +982,6 @@ export class OutboundOrdersService {
       })
       .returning({ id: inventoryIssues.id });
 
-    // Mỗi dòng DO tách tối đa hai dòng phiếu xuất: một cho ngăn OK, một cho ngăn NG.
     await tx.insert(inventoryIssueItems).values(
       itemsToIssue.flatMap((item) =>
         qualityQuantitiesToLines({
@@ -1076,8 +998,6 @@ export class OutboundOrdersService {
     );
   }
 
-  /** Khoá dòng phiếu (`FOR UPDATE`) rồi trả về — chỉ gọi trong transaction, cùng khuôn
-   * `InventoryIssuesService.getInventoryIssueForUpdate`. */
   private async getOutboundOrderForUpdate(
     tx: DbTransaction,
     outboundOrderId: string,

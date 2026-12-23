@@ -67,15 +67,10 @@ import {
   type ProductLedgerEntryRes,
 } from './schemas/product-ledger-entry.res.schema.js';
 
-/** Tồn kho thành phẩm (FG). Vật tư SUPPLY nằm ở `inventory-supplies`, hai nhánh không đọc chéo nhau
- * (`docs/CODEMAPS/inventory.md`). */
 @Injectable()
 export class InventoryProductsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Liệt kê mọi thành phẩm ACTIVE, kể cả chưa từng phát sinh kho. Không phân trang `items` rồi
-   * tra tồn riêng: filter `status` là giá trị tính nên toàn bộ join + tính toán phải nằm trong một
-   * `.select()` duy nhất. */
   async getInventoryProducts(
     query: GetInventoryProductsReq,
   ): Promise<OffsetPaginatedDto<InventoryProductRes>> {
@@ -154,7 +149,6 @@ export class InventoryProductsService {
     );
   }
 
-  /** Lấy số liệu qua `getInventoryProducts` để file khớp màn hình. */
   async exportInventoryProducts(
     query: ExportInventoryProductsReq,
   ): Promise<StreamableFile> {
@@ -178,8 +172,6 @@ export class InventoryProductsService {
     });
   }
 
-  /** Sổ cái (thẻ kho) của một thành phẩm: bút toán kèm tồn luỹ kế `balanceAfter` sau từng giao
-   * dịch (`docs/CODEMAPS/inventory.md`). */
   async getProductLedger(
     itemId: string,
     query: GetProductLedgerReq,
@@ -250,8 +242,6 @@ export class InventoryProductsService {
         )
         .limit(query.limit)
         .offset(getOffset(query)),
-      // Đếm thẳng trên `inventory_transactions` cùng điều kiện, không qua `ledger` (khỏi chạy window
-      // function chỉ để đếm).
       this.db
         .select({ total: count() })
         .from(inventoryTransactions)

@@ -10,9 +10,6 @@ export const qualityInspectionTypeEnum = pgEnum('quality_inspection_type', [
   QualityInspectionType.OQC,
 ]);
 
-// `IN_PROGRESS` dùng chung cho IQC đang chờ trả NCC (`WAITING_RETURN`) và OQC `REWORK`: DB không
-// phân biệt được, service tự phân biệt. `CANCELLED` chỉ ghi từ `cancelReceiptInspections` khi
-// phiếu nhập nguồn bị huỷ.
 export enum QualityInspectionStatus {
   DRAFT = 'DRAFT',
   PENDING = 'PENDING',
@@ -29,8 +26,6 @@ export const qualityInspectionStatusEnum = pgEnum('quality_inspection_status', [
   QualityInspectionStatus.CANCELLED,
 ]);
 
-// `PENDING`/`HOLD`/`PARTIAL` để dành, chưa có đường ghi — chặn bằng
-// `chk_quality_inspections_decision_in_use`, chỉ `PASS`/`FAIL` dùng thật.
 export enum QualityInspectionDecision {
   PENDING = 'PENDING',
   PASS = 'PASS',
@@ -50,9 +45,6 @@ export const qualityInspectionDecisionEnum = pgEnum(
   ],
 );
 
-// Chứng từ nguồn của phiếu (polymorphic, `origin_type` + `origin_id`, không FK). `purchaseOrderId`/
-// `supplierId`/`partnerId`/`productionJobId`/`productionJobOperationId` vẫn là FK thật trên
-// `quality_inspections`. `MANUAL` = không có chứng từ nguồn (IQC tạo tay).
 export enum QualityInspectionOriginType {
   INVENTORY_RECEIPT = 'INVENTORY_RECEIPT',
   OUTSOURCING_RECEIPT_ITEM = 'OUTSOURCING_RECEIPT_ITEM',
@@ -68,8 +60,6 @@ export const qualityInspectionOriginTypeEnum = pgEnum(
   ],
 );
 
-// Một cột enum dùng chung cho IQC và OQC (không tách bảng tra cứu). Giá trị viết literal, không
-// import `IqcDisposition`/`OqcDisposition` bên dưới trong cùng file, để khỏi lặp.
 export const qualityDispositionEnum = pgEnum('quality_disposition', [
   'CONCESSION',
   'SORT',
@@ -89,11 +79,6 @@ export enum IqcResult {
   FAIL = 'FAIL',
 }
 
-/**
- * Chỉ có ý nghĩa khi `decision = FAIL`. `IqcDisposition` cho IQC, `OqcDisposition` cho OQC; hai enum
- * TS này chung một cột Postgres `quality_disposition`, dùng cho `.$type<>()` trên
- * `quality_inspections`/`quality_inspection_results`.
- */
 export enum IqcDisposition {
   CONCESSION = 'CONCESSION',
   SORT = 'SORT',
@@ -107,11 +92,6 @@ export enum OqcDisposition {
   SORT = 'SORT',
 }
 
-/**
- * Từ vựng `status` nội bộ, không có `pgEnum` riêng (cột thật là `QualityInspectionStatus`). Dùng ở
- * đường **ghi** để tính status trước khi map sang giá trị DB bằng `mapToQualityInspectionStatus()`
- * (`src/api/iqc/quality-inspection-status.ts`).
- */
 export enum IqcStatus {
   NOT_INSPECTED = 'NOT_INSPECTED',
   PENDING = 'PENDING',

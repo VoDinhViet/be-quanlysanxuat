@@ -23,7 +23,6 @@ import {
 } from './production-job-snapshot.query.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -72,7 +71,6 @@ describe('ProductionJobsService snapshot and material edits', () => {
   let tx: { select: Mock; update: Mock };
   let setValues: Mock;
 
-  // `.where()` đọc thẳng được; `.for('update')` ghi lại chế độ khoá hàng Job.
   const lockJob = (job: Record<string, unknown> | undefined) =>
     tx.select.mockReturnValueOnce({
       from: () => ({

@@ -89,9 +89,6 @@ export class UsersService {
 
   async getUsers(query: GetUsersReq): Promise<OffsetPaginatedDto<PageUserRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
-    // `credentials.isProtected` (hiện chỉ tài khoản admin) ẩn khỏi danh sách — cờ riêng trên
-    // credential, không suy từ role, nên đổi role của tài khoản không tự ý làm nó hiện/ẩn lại.
-    // `isNull` bắt buộc vì `LEFT JOIN credentials` để NULL khi user chưa có credential nào.
     const baseFilter = and(
       isNull(users.deletedAt),
       keyword
@@ -155,10 +152,6 @@ export class UsersService {
     );
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Giữ nguyên 2 điều kiện ẩn dòng
-   * của `getUsers` (soft delete + `credentials.isProtected`) — export không được là đường vòng
-   * nhìn thấy tài khoản bị ẩn. Bộ lọc vẫn tách riêng: hai route độc lập, sửa route nào chỉ route
-   * đó đổi. */
   async exportUsers(query: ExportUsersReq): Promise<StreamableFile> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
@@ -218,8 +211,6 @@ export class UsersService {
     });
   }
 
-  // Không đòi permission quản lý nhân sự: để các màn khác (vd. "Người phụ trách" trên PO) chọn
-  // được đồng nghiệp đang làm việc. `q` tìm theo code hoặc fullName (không phân biệt dấu).
   async getUserOptions(query: GetUserOptionsReq): Promise<UserRefRes[]> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
@@ -242,8 +233,6 @@ export class UsersService {
   }
 
   async getCurrentUser(credentialId: string): Promise<CurrentUserRes> {
-    // `fullName` sống ở `users` (bắt buộc gắn kèm — `innerJoin`), `role` ở `roles`, `avatar` ở
-    // `files` (qua `users.avatarFileId`) — chỉ `role`/`avatarFile` còn có thể vắng mặt (left join).
     const [currentUser] = await this.db
       .select({
         id: credentials.id,
@@ -271,9 +260,6 @@ export class UsersService {
     return currentUserResSchema.parse(currentUser);
   }
 
-  /** Split out from `getCurrentUser` — no `credentials`/`users`/`files` join, just the effective
-   * permission set, for callers (the sidebar, route guards) that don't need the rest of the
-   * profile. */
   async getCurrentPermissions(
     credentialId: string,
   ): Promise<CurrentPermissionsRes> {
@@ -283,16 +269,11 @@ export class UsersService {
     return currentPermissionsResSchema.parse({ permissions });
   }
 
-  /** Ghi `users` trước rồi `credentials` (có `userId` NOT NULL) trong cùng transaction; một user
-   * không có credential là hợp lệ. Mọi kiểm tra read-only (phòng ban/chức vụ, trùng, quyền gán
-   * role) chạy trước khi mở transaction. */
   async createUser(
     body: CreateUserReq,
     actorCredentialId: string,
     actorUserId: string,
   ): Promise<void> {
-    // `credential` is a nested object, not a column on `users` — peel it off so the spread below
-    // only carries real columns.
     const { credential, ...userFields } = body;
 
     await Promise.all([
@@ -310,8 +291,6 @@ export class UsersService {
       await this.resolveRoleForAssignment(credential.roleId, actorCredentialId);
     }
     if (credential) {
-      // Tuần tự, không Promise.all — trùng cả hai cùng lúc thì thứ tự báo lỗi phải xác định
-      // (username trước), không phụ thuộc query nào chạy xong trước.
       await this.validateCredentialUsernameUniqueness(credential.username);
       await this.validateCredentialEmailUniqueness(credential.email);
     }
@@ -341,11 +320,6 @@ export class UsersService {
   ): Promise<void> {
     const existing = await this.ensureUserExists(userId);
 
-    // Re-validate the (department, position) pair whenever either side changes — including when
-    // only one of the two is sent, against the other's *effective* value (the new one if sent,
-    // else the user's current one). A department-only change without a matching new position
-    // will always mismatch (E064) by design, since a position belongs to exactly one department.
-    // Both are required UUIDs on the DTO, so a truthy check is equivalent to `!== undefined` here.
     if (body.departmentId || body.positionId) {
       if (body.departmentId) {
         await this.ensureDepartmentExists(body.departmentId);
@@ -362,9 +336,6 @@ export class UsersService {
       await this.filesService.linkFiles([body.avatarFileId]);
     }
 
-    // `credential` không có cột trên `users` — peel ra khỏi spread trước khi ghi hồ sơ. Không
-    // gửi `credential` thì không đụng bảng `credentials` chút nào, nên user chưa có tài khoản
-    // đăng nhập vẫn sửa được hồ sơ.
     const { credential, ...userFields } = body;
 
     const isResigning = body.status === UserStatus.RESIGNED;
@@ -384,15 +355,12 @@ export class UsersService {
       );
     }
 
-    // Băm trước khi mở transaction để bcrypt không giữ khoá dòng `users` và connection.
     const newPasswordHash =
       linkedCredential && credential?.password
         ? await hash(credential.password, UsersService.PASSWORD_SALT_ROUNDS)
         : null;
 
-    // Hồ sơ và credential ghi cùng một transaction: lỗi ở credential thì hồ sơ không bị sửa dở.
     await this.db.transaction(async (tx) => {
-      // `updated_at` do `$onUpdate` của chính cột bump, không set tay.
       if (hasFields(userFields)) {
         await tx.update(users).set(userFields).where(eq(users.id, userId));
       }
@@ -416,9 +384,6 @@ export class UsersService {
         return;
       }
 
-      // Nhánh này chỉ chạy khi `linkedCredential` là null — mật khẩu đã được đảm bảo tồn tại ở
-      // kiểm tra E207 phía trên; destructure lại ở đây chỉ để TS thu hẹp kiểu `string | undefined`
-      // về `string` mà không cần `!`.
       const { password, ...credentialFields } = credential;
       if (!password) {
         throw new AppException(ErrorCode.E207, HttpStatus.BAD_REQUEST);
@@ -430,9 +395,6 @@ export class UsersService {
       );
     });
 
-    // Thu hồi sau khi commit để rollback không khóa phiên của một credential vẫn đang bật. Nhân sự
-    // nghỉ việc cũng mất access token đang giữ ngay, không chờ hết hạn. Đổi mật khẩu cũng thu hồi:
-    // mật khẩu cũ có thể đã lộ, phiên của người giữ nó không được sống tiếp.
     const mustRevokeSessions =
       credential?.credentialEnabled === false ||
       isResigning ||
@@ -443,14 +405,6 @@ export class UsersService {
     }
   }
 
-  /**
-   * Kiểm tra mọi điều kiện trước khi cấp hoặc sửa tài khoản đăng nhập của một user.
-   *
-   * Rules:
-   * - Chưa có credential thì đây là cấp mới: mật khẩu bắt buộc (E207). Sửa credential sẵn có thì
-   *   bỏ trống mật khẩu là giữ mật khẩu cũ.
-   * - Username kiểm trước email, tuần tự, để thứ tự báo lỗi xác định khi trùng cả hai.
-   */
   private async ensureCredentialChangeAllowed(
     credential: UpdateCredentialReq,
     linkedCredentialId: string | undefined,
@@ -472,15 +426,6 @@ export class UsersService {
     );
   }
 
-  /**
-   * Assigns a role to a user. The role lives on the user's login `credential` (the JWT subject),
-   * so the user must have a linked credential (E032).
-   *
-   * Rules:
-   * - Privilege escalation guard: assigning a role that grants the god-mode `system:manage` code
-   *   (e.g. the seeded ADMIN role) is only allowed if the actor already holds `system:manage` —
-   *   otherwise a `roles:update` holder could grant themselves full control (E034).
-   */
   async assignRole(
     userId: string,
     body: AssignRoleReq,
@@ -498,14 +443,6 @@ export class UsersService {
       .where(eq(credentials.id, linkedCredential.id));
   }
 
-  /**
-   * Every check that must pass before a role may be written onto a credential, in the order the
-   * client sees them: the actor is allowed to manage roles at all (E033) → the role exists (E027)
-   * → the actor isn't escalating their own privileges through it (E034).
-   *
-   * Shared by all three assignment paths (`POST /users`, `PATCH /users/:userId`,
-   * `PATCH /users/:userId/role`) so none of them drift away from the others.
-   */
   private async resolveRoleForAssignment(
     roleId: string,
     actorCredentialId: string,
@@ -518,17 +455,6 @@ export class UsersService {
     this.ensureActorMayAssign(role.permissions, actorPermissions);
   }
 
-  /**
-   * `POST /users` and `PATCH /users/:userId` are guarded by `users:create`/`users:update`, which
-   * say nothing about roles.
-   *
-   * Rules:
-   * - Assigning one through them needs `roles:update` checked here instead, and only when a
-   *   `roleId` was actually sent. Without this, `users:create` alone would quietly become "may
-   *   grant any role".
-   * - `system:manage` passes, mirroring `PermissionsGuard` — otherwise a Super Admin would be
-   *   blocked by this service despite passing every route guard.
-   */
   private ensureActorMayManageRoles(actorPermissions: PermissionCode[]): void {
     const mayManage =
       actorPermissions.includes(SUPER_PERMISSION) ||
@@ -539,8 +465,6 @@ export class UsersService {
     }
   }
 
-  /** `users` không còn giữ `credentialId` — tra ngược qua `credentials.userId` (unique); ném E032
-   * nếu user chưa có credential, vì mọi nơi gọi hàm này đều cần ghi thẳng xuống credential đó. */
   private async ensureCredentialLinked(
     userId: string,
   ): Promise<{ id: string }> {
@@ -581,9 +505,6 @@ export class UsersService {
     return existing;
   }
 
-  /** Username/email uniqueness đã kiểm ở `createUser` trước khi mở transaction — đây chỉ còn lệnh
-   * ghi. `roleId` cũng đã validate ở đó (`resolveRoleForAssignment`). Không cache để invalidate —
-   * credential id còn mới tinh, `PermissionsService` chưa từng resolve nó. */
   private async createCredential(
     tx: DbTransaction,
     credential: CreateCredentialReq,
@@ -620,9 +541,6 @@ export class UsersService {
     return userResSchema.parse(user);
   }
 
-  /** Bộ phận của một user, đọc trong transaction của nơi gọi (vd
-   * `ProductionJobsService.startJob`) — `E012` nếu row `users` không còn (token còn hạn nhưng user
-   * đã bị xoá mềm). */
   async getUserDepartmentId(
     tx: DbTransaction,
     userId: string,
@@ -640,8 +558,6 @@ export class UsersService {
     return user.departmentId;
   }
 
-  /** Returns the columns callers need right after — department/position, to compute the
-   * "effective" pair on a partial update — instead of a second re-fetch. */
   private async ensureUserExists(userId: string): Promise<{
     id: string;
     departmentId: string;
@@ -674,8 +590,6 @@ export class UsersService {
     }
   }
 
-  /** A position must (a) exist (`E015`) and (b) belong to `departmentId` (`E064`) — a chức vụ is
-   * always scoped to exactly one phòng ban. One query covers both checks. */
   private async ensurePositionInDepartment(
     positionId: string,
     departmentId: string,

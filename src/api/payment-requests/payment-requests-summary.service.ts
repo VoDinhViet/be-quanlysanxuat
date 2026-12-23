@@ -23,7 +23,6 @@ import { toVndSql } from '../orders/orders.query.js';
 import type { OverduePaymentRequestRes } from './schemas/overdue-payment-request.res.schema.js';
 import type { PaymentRequestValueSummaryRes } from './schemas/payment-request-value-summary.res.schema.js';
 
-// PAID và CANCELLED đã xong nên không bao giờ "quá hạn"
 const UNPAID_OPEN_STATUSES: PaymentRequestStatus[] = [
   PaymentRequestStatus.DRAFT,
   PaymentRequestStatus.PENDING,
@@ -62,7 +61,6 @@ export class PaymentRequestsSummaryService {
   getValueSummary(
     query: GetPaymentRequestValueSummaryReq,
   ): Promise<PaymentRequestValueSummaryRes[]> {
-    // Gộp nhiều phiếu khác tiền tệ nên quy từng phiếu về VND rồi mới cộng.
     const totalValue = sql<number>`sum(${toVndSql(paymentRequests.requestedAmount, paymentRequests.exchangeRate)})::float8`;
 
     return this.db

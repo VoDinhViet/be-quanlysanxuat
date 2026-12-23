@@ -47,10 +47,8 @@ describe('InventorySupplyImportService', () => {
   let insertValues: Mock;
   let onConflictDoNothing: Mock;
 
-  // `db.select` của bước tra mã, rồi `tx.select` của lượt khoá tồn.
   const givenCandidates = (...candidates: unknown[]) =>
     mockDb.select.mockReturnValueOnce(chainable(candidates));
-  // `getInventoryBalancesForUpdate` returns every compartment of the item; supplies only have OK.
   const givenLockedBalances = (...balances: object[]) =>
     tx.select.mockReturnValueOnce(
       chainable(
@@ -343,7 +341,6 @@ describe('InventorySupplyImportService', () => {
 
       expect(mockDb.transaction).toHaveBeenCalledTimes(1);
       expect(tx.insert).toHaveBeenCalledWith(inventoryBalances);
-      // Sắp theo itemId để hai lượt nhập chạy cùng lúc khoá cùng một thứ tự.
       expect(insertValues).toHaveBeenCalledWith([
         { itemId: 'id-VT-A', quantity: 0 },
         { itemId: 'id-VT-B', quantity: 0 },

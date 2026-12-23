@@ -85,27 +85,23 @@ import {
   type PaymentRequestRes,
 } from './schemas/payment-request.res.schema.js';
 
-/** Chưa chi và chưa huỷ — còn huỷ được và đổi được mức độ gấp. */
 const OPEN_PAYMENT_REQUEST_STATUSES: readonly PaymentRequestStatus[] = [
   PaymentRequestStatus.DRAFT,
   PaymentRequestStatus.PENDING,
   PaymentRequestStatus.REJECTED,
 ];
 
-/** Mọi trạng thái trừ `CANCELLED` — ghi chú và số hóa đơn vẫn sửa được sau khi đã chi. */
 const NON_CANCELLED_PAYMENT_REQUEST_STATUSES: readonly PaymentRequestStatus[] =
   Object.values(PaymentRequestStatus).filter(
     (status) => status !== PaymentRequestStatus.CANCELLED,
   );
 
-/** `payment_request_logs.content` là varchar(1000); lý do tối đa 1000 ký tự cộng tiền tố sẽ vượt. */
 const MAX_LOG_CONTENT_LENGTH = 1000;
 
 function truncateLogContent(content: string): string {
   return content.slice(0, MAX_LOG_CONTENT_LENGTH);
 }
 
-/** Tổng tiền hàng đã chốt: đề nghị chi + tạm ứng − chi phí phát sinh (phát sinh không phải tiền hàng). */
 function settledTotalOf(paymentRequest: {
   requestedAmount: number;
   advancePaymentAmount: number;
@@ -118,12 +114,10 @@ function settledTotalOf(paymentRequest: {
   );
 }
 
-/** Ghép ghi chú của các PO trong phiếu, bỏ ô trống và trùng. */
 function joinNotes(notes: (string | null)[]): string | null {
   return [...new Set(notes.filter(Boolean))].join(' · ') || null;
 }
 
-/** Dòng hàng nằm trong YCTT bị từ chối thì không lập YCTT khác được, nên để lâu phải nhắc. */
 const STALE_REJECTION_THRESHOLD_DAYS = 3;
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -141,7 +135,6 @@ function staleRejectionDaysOf(paymentRequest: {
   status: PaymentRequestStatus;
   rejectedAt: Date | null;
 }): number | null {
-  // `rejectedAt` còn nguyên sau khi gửi lại, nên phải xét cả trạng thái.
   if (
     paymentRequest.status !== PaymentRequestStatus.REJECTED ||
     !paymentRequest.rejectedAt
@@ -199,8 +192,6 @@ export class PaymentRequestsService {
         : undefined,
     );
 
-    // `.select()` thay vì relational query: type của `paymentRequests` bị collapse ngay ở `with:`
-    // một cấp. Schema response lọc field nào lộ ra ngoài.
     const [pagePaymentRequests, [{ total }]] = await Promise.all([
       this.db
         .select({
@@ -229,7 +220,6 @@ export class PaymentRequestsService {
         .limit(query.limit)
         .offset(getOffset(query))
         .orderBy(desc(paymentRequests.createdAt)),
-      // Không join `suppliers`: `where` không tham chiếu bảng đó.
       this.db.select({ total: count() }).from(paymentRequests).where(where),
     ]);
 
@@ -250,9 +240,6 @@ export class PaymentRequestsService {
     );
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
-   * `getPaymentRequests` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route
-   * đó đổi. */
   async exportPaymentRequests(
     query: ExportPaymentRequestsReq,
   ): Promise<StreamableFile> {
@@ -418,7 +405,6 @@ export class PaymentRequestsService {
         amountWithVat: item.amount,
       };
     });
-    // Dòng hàng theo phiếu nhập rồi mã vật tư; chi phí khác và tạm ứng nằm cuối.
     responseItems.sort(
       (first, second) =>
         Number(!first.receiptCode) - Number(!second.receiptCode) ||
@@ -514,7 +500,6 @@ export class PaymentRequestsService {
     });
   }
 
-  /** Người mua đề nghị thanh toán (PH-134): `DRAFT`/`REJECTED` → `PENDING`, chuyển sang kế toán duyệt. */
   async sendPaymentRequest(
     paymentRequestId: string,
     userId: string,
@@ -545,8 +530,6 @@ export class PaymentRequestsService {
     });
   }
 
-  /** Kế toán/giám đốc từ chối thanh toán (PH-134): `PENDING` → `REJECTED` kèm lý do, người mua sửa
-   * rồi đề nghị lại. Khác `cancel` — huỷ là kết thúc hẳn. */
   async rejectPaymentRequest(
     paymentRequestId: string,
     body: RejectPaymentRequestReq,
@@ -580,8 +563,6 @@ export class PaymentRequestsService {
     });
   }
 
-  /** Chi phí phát sinh sau khi đặt hàng (giao ngoài giờ, bốc dỡ...); chỉ sửa khi người mua còn
-   * đang xử lý (`DRAFT`/`REJECTED`) để kế toán duyệt trên số cố định. */
   async updatePaymentRequestExtraCost(
     paymentRequestId: string,
     body: UpdatePaymentRequestExtraCostReq,
@@ -591,7 +572,6 @@ export class PaymentRequestsService {
     const nextExtraCostNote = body.extraCostNote?.trim() || null;
 
     await this.db.transaction(async (tx) => {
-      // Khoá dòng YCTT để tổng các dòng đọc ở dưới không bị đổi xen giữa.
       const [paymentRequest] = await tx
         .select({
           status: paymentRequests.status,
@@ -627,8 +607,6 @@ export class PaymentRequestsService {
         throw new AppException(ErrorCode.E328, HttpStatus.UNPROCESSABLE_ENTITY);
       }
 
-      // Điều kiện trạng thái nằm ngay trong UPDATE để một lần `send` đồng thời không làm đổi số tiền
-      // sau khi YCTT đã gửi kế toán.
       await this.transitionStatus(
         tx,
         paymentRequestId,
@@ -651,8 +629,6 @@ export class PaymentRequestsService {
     });
   }
 
-  /** Số hóa đơn NCC do người dùng tự nhập; sửa được ở mọi trạng thái trừ `CANCELLED` (hóa đơn
-   * thường về sau khi đã chi). Chuỗi rỗng coi như xoá. */
   async updatePaymentRequestInvoice(
     paymentRequestId: string,
     body: UpdatePaymentRequestInvoiceReq,
@@ -668,8 +644,6 @@ export class PaymentRequestsService {
       .where(eq(paymentRequests.id, paymentRequestId));
   }
 
-  /** Ghi chú của YCTT (PH-132) thay cho ô ghi chú PO: chưa có thì màn hình/bản in/Excel hiện ghi chú
-   * của PO. Sửa được ở mọi trạng thái trừ `CANCELLED`; chuỗi rỗng coi như xoá. */
   async updatePaymentRequestNote(
     paymentRequestId: string,
     body: UpdatePaymentRequestNoteReq,
@@ -685,14 +659,6 @@ export class PaymentRequestsService {
       .where(eq(paymentRequests.id, paymentRequestId));
   }
 
-  /**
-   * Thay danh sách file đính kèm của yêu cầu thanh toán.
-   *
-   * Rules:
-   * - Chỉ xoá file bị bỏ và thêm file mới, không xoá hết rồi ghi lại, để file cũ giữ `createdAt` và
-   *   danh sách không đổi thứ tự.
-   * - Khoá dòng phiếu để không lọt qua lúc `cancel` đang chạy.
-   */
   async updatePaymentRequestFiles(
     paymentRequestId: string,
     body: UpdateDocumentFilesReq,
@@ -732,8 +698,6 @@ export class PaymentRequestsService {
     });
   }
 
-  /** Đánh dấu YCTT gấp / bình thường (PH-133); đổi được khi chưa chi hoặc huỷ (`DRAFT`/`PENDING`/
-   * `REJECTED`) vì sau đó mức độ ưu tiên không còn ý nghĩa. */
   async updatePaymentRequestUrgency(
     paymentRequestId: string,
     body: UpdatePaymentRequestUrgencyReq,
@@ -775,9 +739,6 @@ export class PaymentRequestsService {
     );
   }
 
-  /** Số tiền của PO theo số thực nhập, cho xem trước khi đóng sớm (PH-135): dòng PO có ĐVBG tính đơn giá × SL ĐVBG thực
-   * nhập (đã trừ hàng trả NCC theo tỉ lệ), dòng còn lại đơn giá × SL thực nhập (đã trừ hàng trả NCC);
-   * rồi cộng VAT, chi phí khác, trừ tạm ứng. */
   async calculateSettledAmounts(
     executor: Database | DbTransaction,
     purchaseOrder: {
@@ -819,14 +780,6 @@ export class PaymentRequestsService {
     });
   }
 
-  /**
-   * Gỡ một PO bị huỷ khỏi các YCTT — chạy trong transaction huỷ PO.
-   *
-   * Rules:
-   * - PO đã nằm trong YCTT đã chi thì không huỷ được (`E284`).
-   * - YCTT chỉ có PO này thì huỷ cả phiếu, giữ dòng làm lịch sử.
-   * - YCTT gồm PO khác: bỏ các dòng của PO này; đang chờ duyệt thì chặn (`E317`).
-   */
   async releaseOrder(
     tx: DbTransaction,
     purchaseOrderId: string,
@@ -896,7 +849,6 @@ export class PaymentRequestsService {
     }
   }
 
-  /** Đổi YCTT sang `CANCELLED` và ghi log — dùng chung cho huỷ tay và huỷ theo PO/phiếu nhập. */
   private async markCancelled(
     tx: DbTransaction,
     paymentRequestId: string,
@@ -923,9 +875,6 @@ export class PaymentRequestsService {
     });
   }
 
-  /** UPDATE chỉ khi YCTT còn đúng ở `fromStatuses` — kiểm tra và ghi trong cùng một câu lệnh nên hai
-   * thao tác đồng thời (kế toán xác nhận vs từ chối, người mua gửi vs huỷ) không ghi đè nhau; bên
-   * thua nhận E158. Gọi trong transaction để log chỉ được ghi khi chuyển trạng thái thành công. */
   private async transitionStatus(
     tx: DbTransaction,
     paymentRequestId: string,
@@ -1005,7 +954,6 @@ export class PaymentRequestsService {
     }
   }
 
-  /** E157 nếu không có YCTT, E158 nếu trạng thái hiện tại không nằm trong `allowedStatuses`. */
   private async ensurePaymentRequestStatus(
     paymentRequestId: string,
     allowedStatuses: readonly PaymentRequestStatus[],

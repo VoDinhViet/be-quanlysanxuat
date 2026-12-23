@@ -33,14 +33,6 @@ import {
   QualityInspectionStatus,
 } from './quality-enums.js';
 
-/**
- * Phiếu kiểm tra chất lượng — IQC (hàng nhập) và OQC (công đoạn của Job) dùng chung bảng qua
- * `inspectionType`. Mỗi dòng là một "case" phản chiếu lần kiểm gần nhất; từng lần kiểm nằm ở
- * `quality_inspection_results`. Chứng từ nguồn là polymorphic (`originType` + `originId`, không FK,
- * service validate); `purchaseOrderId`/`supplierId`/`partnerId`/`productionJobId`/
- * `productionJobOperationId` vẫn là FK thật vì không gộp được vào origin. Xem
- * `docs/CODEMAPS/quality.md`.
- */
 export const qualityInspections = pgTable(
   'quality_inspections',
   {
@@ -48,14 +40,10 @@ export const qualityInspections = pgTable(
     inspectionNo: varchar('inspection_no', { length: 50 }).notNull().unique(),
     inspectionType: qualityInspectionTypeEnum('inspection_type').notNull(),
 
-    // Chứng từ nguồn (polymorphic). Phiếu nhận gia công không có cột riêng, suy qua join
-    // `outsourcing_receipt_items` ở service khi cần.
     originType: qualityInspectionOriginTypeEnum('origin_type')
       .notNull()
       .default(QualityInspectionOriginType.MANUAL),
     originId: uuid('origin_id'),
-    // IQC của phiếu nhập kho: dòng phiếu sinh ra phiếu IQC này. Không suy qua `(originId, itemId)`
-    // được vì một phiếu gộp nhiều PO có thể có cùng vật tư trên hai dòng.
     inventoryReceiptItemId: uuid('inventory_receipt_item_id').references(
       (): AnyPgColumn => inventoryReceiptItems.id,
       { onDelete: 'set null' },
@@ -79,8 +67,6 @@ export const qualityInspections = pgTable(
       () => productionJobOperations.id,
       { onDelete: 'restrict' },
     ),
-    // NULL khi lô kiểm là node `COMPONENT` của Job cũ nhận về từ OS-IN (không có item); khi đó
-    // `itemCode`/`itemName` là nguồn hiển thị. Các nguồn khác (kho, tay, OQC) luôn có `itemId`.
     itemId: uuid('item_id').references(() => items.id, {
       onDelete: 'restrict',
     }),
@@ -111,7 +97,6 @@ export const qualityInspections = pgTable(
       onDelete: 'set null',
     }),
     approvedAt: timestamp('approved_at'),
-    // Để dành: chưa có đường ghi nào.
     completedAt: timestamp('completed_at'),
     okQty: numeric('ok_qty', {
       precision: 18,
@@ -124,7 +109,6 @@ export const qualityInspections = pgTable(
       mode: 'number',
     }),
     attemptCount: integer('attempt_count').notNull().default(0),
-    // OQC lại do NCR yêu cầu (`NcrsService.requestOqc`); NULL với mọi phiếu khác.
     ncrId: uuid('ncr_id').references((): AnyPgColumn => ncrs.id, {
       onDelete: 'set null',
     }),
@@ -166,13 +150,10 @@ export const qualityInspections = pgTable(
     index('idx_quality_inspections_created_by').on(table.createdBy),
     index('idx_quality_inspections_inspected_by').on(table.inspectedBy),
     index('idx_quality_inspections_approved_by').on(table.approvedBy),
-    // (id, inspection_type) — composite FK từ supplier_returns.qualityInspectionId.
     uniqueIndex('uq_quality_inspections_id_type').on(
       table.id,
       table.inspectionType,
     ),
-    // (id, inspection_type, quantity) — composite FK 3 cột từ quality_inspection_results, giữ cho
-    // 2 CHECK cross-nhánh (disposition_requires_fail/ok_ng_qty_total) viết được trên bảng attempt.
     uniqueIndex('uq_quality_inspections_id_type_quantity').on(
       table.id,
       table.inspectionType,
@@ -195,7 +176,6 @@ export const qualityInspections = pgTable(
       'chk_quality_inspections_ok_ng_qty_total',
       sql`ok_qty IS NULL OR ok_qty + ng_qty = quantity`,
     ),
-    // `MANUAL` bắt buộc `origin_id` NULL, hai loại còn lại bắt buộc khác NULL.
     check(
       'chk_quality_inspections_origin_id_pair',
       sql`(origin_type = 'MANUAL') = (origin_id IS NULL)`,

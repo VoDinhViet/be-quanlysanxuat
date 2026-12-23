@@ -81,7 +81,6 @@ const creatorUsers = alias(users, 'oqc_creator');
 const confirmerUsers = alias(users, 'oqc_confirmer');
 const resolverUsers = alias(users, 'oqc_resolver');
 
-/** Phương án FAIL phải tách SL OK/NG: `SORT` đưa NG sang NCR, `ACCEPT` nhập NG vào ngăn tồn NG. */
 const SPLIT_DISPOSITIONS = [OqcDisposition.SORT, OqcDisposition.ACCEPT];
 
 @Injectable()
@@ -136,9 +135,6 @@ export class OqcService {
         : undefined,
     );
 
-    // Công đoạn/node BOM dùng `innerJoin` vì `chk_quality_inspections_oqc_job` bắt mọi dòng OQC
-    // có job + công đoạn. `items` join qua `qualityInspections.itemId` (OQC luôn có, `E199`), KHÔNG
-    // qua `productionJobBomItems.itemId` (nullable, `set null` khi item gốc bị xoá).
     const [rows, [{ total }]] = await Promise.all([
       this.db
         .select({
@@ -222,8 +218,6 @@ export class OqcService {
     );
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
-   * `getOqcs` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportOqc(query: ExportOqcReq): Promise<StreamableFile> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
 
@@ -328,7 +322,6 @@ export class OqcService {
       .orderBy(desc(qualityInspections.createdAt))
       .limit(OqcService.MAX_EXPORT_ROWS);
 
-    // Cột `disposition` gõ chung cho IQC và OQC; bộ lọc theo loại phiếu chỉ để lại giá trị của OQC.
     const buffer = await buildXlsxBuffer(
       'OQC',
       OQC_EXPORT_COLUMNS,
@@ -343,8 +336,6 @@ export class OqcService {
   }
 
   async getOqc(oqcId: string): Promise<OqcRes> {
-    // Cùng khuôn join với `getOqcs`; thêm 3 alias `users` riêng cho `creatorBy`/`confirmerBy`/
-    // `resolverBy` (ba FK độc lập trỏ cùng bảng).
     const [oqcInspection] = await this.db
       .select({
         id: qualityInspections.id,
@@ -458,18 +449,6 @@ export class OqcService {
     return latestAttempt?.evidences ?? [];
   }
 
-  /** "Yêu cầu QC" cấp Job, OQC theo lô một phần: xưởng làm xong bao nhiêu ở công đoạn cuối thì xin
-   * kiểm bấy nhiêu, không chờ cả Job.
-   *
-   * Rules:
-   * - Job phải tồn tại (`E082`) và `IN_PROGRESS`/`WAITING_QC` (`E175`).
-   * - Cần node FG có ít nhất một công đoạn (kể cả `OUTSOURCE`: IQC ở OS-IN
-   *   là tuỳ chọn, thành phẩm vẫn qua OQC), thiếu thì `E213`; và còn `itemId` để snapshot (`E199`).
-   * - `quantity` mặc định là toàn bộ SL chưa kiểm; tối đa là SL hoàn thành lũy kế của công đoạn
-   *   cuối trừ Σ các lô đã xin (trừ lô `SCRAP`, trả SL về), quá thì `E198`.
-   * - Σ lô theo cả node BOM không vượt `plannedQuantity` (`E176`).
-   *
-   * Phiếu nhập kho TP của lô sinh lúc `confirmOqc`. */
   async createOqcForJob(
     jobId: string,
     body: RequestJobOqcReq,
@@ -481,8 +460,6 @@ export class OqcService {
       throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
     }
 
-    // Job tự chuyển `WAITING_QC` khi công đoạn của node FG hoàn thành hết — chấp nhận cả hai
-    // trạng thái: lô một phần được xin khi Job còn `IN_PROGRESS`.
     const allowedJobStatuses: ProductionJobStatus[] = [
       ProductionJobStatus.IN_PROGRESS,
       ProductionJobStatus.WAITING_QC,
@@ -499,8 +476,6 @@ export class OqcService {
       throw new AppException(ErrorCode.E199, HttpStatus.CONFLICT);
     }
 
-    // LEFT JOIN làm kiểu nullable, nhưng qua các kiểm trên là đã có đúng 1 công đoạn khớp nên
-    // `bomItemId`/`completedQuantity`/`plannedQuantity` (NOT NULL) chắc chắn có giá trị.
     const operationId = finalOperation.operationId;
     const itemId = finalOperation.itemId;
 
@@ -516,8 +491,6 @@ export class OqcService {
       throw new AppException(ErrorCode.E198, HttpStatus.BAD_REQUEST);
     }
 
-    // Σ SL đã xin QC của mọi công đoạn cùng node BOM (cùng một hàng vật lý) + lô mới không vượt
-    // `plannedQuantity` đã đóng băng của node.
     if (inspectedByBomItem + quantity > finalOperation.plannedQuantity!) {
       throw new AppException(ErrorCode.E176, HttpStatus.BAD_REQUEST);
     }
@@ -540,11 +513,6 @@ export class OqcService {
     });
   }
 
-  /** Nút "Lưu" duy nhất của trang chi tiết OQC — mỗi lần gọi ghi 3 nơi trong 1 transaction: 1 dòng
-   * attempt mới (`quality_inspection_results`), mirror trên `quality_inspections`, và đính kèm.
-   * `linkFiles` chạy trước khi mở transaction nên `dispositionEvidenceFileIds` vẫn bị
-   * validate/stamp `linkedAt` kể cả khi PASS — chỉ dòng `quality_inspection_evidences` bị bỏ qua.
-   * Xem `docs/CODEMAPS/quality.md`. */
   async confirmOqc(
     oqcId: string,
     body: ConfirmOqcReq,
@@ -555,7 +523,6 @@ export class OqcService {
     const isPass = body.result === IqcResult.PASS;
     const inspectionDate = body.inspectionDate ?? oqcInspection.requestedAt;
     this.validateOkNgSplit(body, oqcInspection.quantity);
-    // PASS không mang phương án xử lý.
     let disposition: OqcDisposition | null = null;
     let dispositionNote: string | null = null;
     if (!isPass) {
@@ -563,7 +530,6 @@ export class OqcService {
       dispositionNote = body.dispositionNote ?? null;
     }
     const isSort = disposition === OqcDisposition.SORT;
-    // `validateOkNgSplit` đã bảo đảm phương án cần tách thì có đủ cả hai SL.
     let okQty: number | null = null;
     let ngQty: number | null = null;
     if (disposition && SPLIT_DISPOSITIONS.includes(disposition)) {
@@ -580,9 +546,6 @@ export class OqcService {
     };
     const status = this.resolveOqcStatus(decision.decision, body.disposition);
     const dbStatus = mapToQualityInspectionStatus(status);
-    // `IqcResult` (PASS/FAIL) hẹp hơn enum cột `decision` (`quality_inspection_decision`) — ép kiểu
-    // tại 2 điểm ghi dưới, giữ `decision.decision` kiểu `IqcResult` cho `resolveOqcStatus`/
-    // `linkOqcEvidence`.
     const dbDecision = decision.decision as string as QualityInspectionDecision;
 
     await this.filesService.linkFiles([
@@ -631,15 +594,10 @@ export class OqcService {
 
       await this.linkOqcEvidence(tx, attempt.id, body, decision.decision);
 
-      // Job đứng yên ở `WAITING_QC` cho tới khi QC xử lý xong hết (không chỉ lần confirm này):
-      // `closeJobIfQcCovered` đếm lại toàn bộ dòng QC của Job. Ghi thẳng bằng drizzle, không qua
-      // `ProductionJobsService` — tránh vòng import (`production-jobs` đã import `oqc`).
       if (
         status === OqcStatus.COMPLETED &&
         lockedOqcInspection.productionJobId
       ) {
-        // Lô vừa đạt vào kho ngay, không chờ cả Job: phiếu nhập TP cho phần chênh giữa Σ SL OQC
-        // đạt và SL đã có phiếu (lô `SCRAP` không đổi Σ nên không sinh gì).
         await createProductionReceiptForJob(
           tx,
           lockedOqcInspection.productionJobId,
@@ -660,7 +618,6 @@ export class OqcService {
         await closeNcrAfterOqc(tx, oqcId, userId);
       }
 
-      // Sàng lọc có hàng NG: phần NG chuyển sang NCR-NB để QC/Giám đốc quyết định hướng xử lý.
       if (
         isSort &&
         lockedOqcInspection.productionJobId &&
@@ -677,10 +634,6 @@ export class OqcService {
     });
   }
 
-  /** Khoá dòng để cấp `attemptNo` tuần tự — không có lock, hai lần confirm song song có thể tính
-   * trùng `attemptNo` hoặc cùng nghĩ mình là lần đầu. Đây là chốt chặn thật cho `E177`
-   * (`COMPLETED`) — `ensureOqcConfirmable` chỉ fail-fast trước transaction, không thay được lock
-   * này. */
   private async getOqcInspectionForUpdate(
     tx: DbTransaction,
     oqcId: string,
@@ -712,9 +665,6 @@ export class OqcService {
     return oqcInspection;
   }
 
-  /** Bỏ trống (`undefined`) = Drizzle giữ nguyên cột: người/lúc confirm chỉ ghi ở lần confirm đầu
-   * tiên, người/lúc chốt phương án chỉ ghi ở lần chốt đầu tiên — nhưng bị xoá hẳn nếu lần confirm
-   * này không còn phương án nào. */
   private buildConfirmAudit(
     lockedOqcInspection: { startedAt: Date | null; approvedAt: Date | null },
     disposition: OqcDisposition | null,
@@ -786,11 +736,6 @@ export class OqcService {
       .where(eq(qualityInspections.id, oqcId));
   }
 
-  /**
-   * Cùng luật với IQC (`E160`/`E161`/`E162`, ở OQC là `E347`/`E353`/`E348`): SL OK/NG chỉ đi kèm
-   * `SORT` hoặc `ACCEPT`, bắt buộc cả hai khi có, và cộng đúng SL lô. `SORT` đưa phần NG sang NCR;
-   * `ACCEPT` nhập phần NG vào ngăn tồn NG.
-   */
   private validateOkNgSplit(body: ConfirmOqcReq, quantity: number): void {
     const hasSplit = body.okQty != null || body.ngQty != null;
     const needsSplit =

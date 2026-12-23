@@ -19,7 +19,6 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -336,13 +335,11 @@ describe('InventoryIssuesService create, update and delete', () => {
         code: issueCode,
         createdBy: userId,
       });
-      // Phiếu luôn sinh ở DRAFT theo mặc định cột, và `items` không lọt vào bảng phiếu.
       expect(issueValues).not.toHaveProperty('status');
       expect(issueValues).not.toHaveProperty('items');
     });
 
     it('draws the code from the INVENTORY_ISSUE sequence of the Vietnam year of the issue date', async () => {
-      // 20h UTC ngày 31/12/2026 đã sang năm 2027 theo giờ Việt Nam.
       await service.createInventoryIssue(
         issueBody({ issueDate: new Date('2026-12-31T20:00:00Z') }),
         userId,

@@ -63,7 +63,6 @@ describe('outbound-orders.query', () => {
     let updatedValues: Mock;
     let updatedWhere: Mock;
 
-    // `tx.select` lần đầu dựng subquery "đã xuất", các lần sau đọc dòng của từng đơn theo thứ tự.
     const setup = (affectedOrderIds: string[], ...orderLines: unknown[][]) => {
       updatedWhere = vi.fn();
       updatedValues = vi.fn(() => ({ where: updatedWhere }));

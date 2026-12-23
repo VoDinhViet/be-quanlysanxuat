@@ -34,7 +34,6 @@ export async function generateReceiptCode(
   return generateDocumentCode(tx, DocumentType.INVENTORY_RECEIPT, year);
 }
 
-/** Phiếu nhập coi như đã `confirm`; `DRAFT` và `CANCELLED` không tính. */
 export const CONFIRMED_RECEIPT_STATUSES = [
   InventoryDocumentStatus.PENDING_IQC,
   InventoryDocumentStatus.IQC_COMPLETED,
@@ -42,7 +41,6 @@ export const CONFIRMED_RECEIPT_STATUSES = [
   InventoryDocumentStatus.POSTED,
 ];
 
-/** SL các phiếu `PRODUCTION` đã `confirm` của Job, tách theo ngăn tồn của dòng. */
 async function getProductionReceiptQuantitiesForJob(
   tx: DbTransaction,
   productionJobId: string,
@@ -74,18 +72,6 @@ async function getProductionReceiptQuantitiesForJob(
   return received;
 }
 
-/** Tự sinh phiếu nhập kho TP thẳng ở `PENDING_RECEIPT` cho phần SL còn thiếu của Job: một dòng cho
- * ngăn OK và, nếu có hàng NG chấp nhận đặc biệt, một dòng cho ngăn NG.
- *
- * Rules:
- * - SL còn thiếu mỗi ngăn = mục tiêu (`targetQuantities`, mặc định `production_jobs.quantity` hàng
- *   OK) trừ SL phiếu `PRODUCTION` đã confirm và SL kho đếm thiếu (NCR `RECEIPT`) cùng ngăn, nên gọi
- *   lại nhiều lần không sinh trùng.
- * - Không qua `DRAFT` + `confirmInventoryReceipt`: OQC đã là gate chất lượng, `confirmedBy` gán luôn
- *   `userId` người confirm OQC.
- * - Plain function nhận `tx` vì `OqcModule`/`IqcModule` không import `InventoryReceiptsModule`.
- *
- * See `docs/CODEMAPS/inventory.md`. */
 export async function createProductionReceiptForJob(
   tx: DbTransaction,
   productionJobId: string,
@@ -115,7 +101,6 @@ export async function createProductionReceiptForJob(
     okQty: job.quantity,
     ngQty: 0,
   };
-  // Làm tròn theo scale của cột SL để tổng cộng dồn không sinh phiếu 0.000000001.
   const receiptLines = qualityQuantitiesToLines({
     okQty: roundDecimal(target.okQty - received.okQty - shortage.okQty),
     ngQty: roundDecimal(target.ngQty - received.ngQty - shortage.ngQty),
@@ -154,10 +139,6 @@ export async function createProductionReceiptForJob(
   );
 }
 
-/** Đưa phiếu `PENDING_IQC`/`IQC_COMPLETED` về đúng trạng thái theo IQC hiện có; bỏ qua khi IQC vừa
- *  ghi không neo vào phiếu nhập. Gọi trong tx của mọi điểm ghi IQC; plain function, không qua DI
- *  (cùng lý do `createProductionReceiptForJob`). Chiều `IQC_COMPLETED -> PENDING_IQC` là chủ đích:
- *  IQC đã `COMPLETED` vẫn `confirm` lại được. */
 export async function syncReceiptIqcStatus(
   tx: DbTransaction,
   inspection: {
@@ -172,8 +153,6 @@ export async function syncReceiptIqcStatus(
     return;
   }
 
-  // Khoá phiếu TRƯỚC khi đọc IQC: hai lần confirm song song trên cùng phiếu phải nối đuôi nhau, nếu
-  // không mỗi bên chỉ thấy IQC của mình đã `COMPLETED` và phiếu kẹt ở `PENDING_IQC`.
   const [inventoryReceipt] = await tx
     .select({ status: inventoryReceipts.status })
     .from(inventoryReceipts)

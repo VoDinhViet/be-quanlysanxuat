@@ -5,7 +5,6 @@ import {
   OperationType,
 } from '../../../database/schemas/index.js';
 
-/** Dropdown/picker công đoạn — không phân trang, có trần số dòng ở service. */
 export const getOperationOptionsReqSchema = z.object({
   q: z
     .string()

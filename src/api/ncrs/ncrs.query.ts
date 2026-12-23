@@ -13,18 +13,8 @@ import {
   StockQualityStatus,
 } from '../../database/schemas/index.js';
 
-/** Nguồn NCR lấy từ SL của Job: OQC sàng lọc và phiếu nhập thành phẩm đếm thiếu. */
 const jobQuantityNcrOrigins = [NcrOriginType.OQC, NcrOriginType.RECEIPT];
 
-/** SL đã chuyển sang NCR xử lý của Job (ròng) — phần NG này không còn "chờ nhập kho" ở Job gốc
- * (`closeJobIfFullyReceived`). NCR tạo tay không tính: nó không lấy từ SL của Job.
- *
- * Rules:
- * - Cộng `ngQty` mọi NCR của Job sinh từ OQC sàng lọc hoặc từ phiếu nhập đếm thiếu.
- * - Trừ SL các lô OQC lại `COMPLETED` (không `SCRAP`) của những NCR đó: phần đạt đã vào phiếu nhập
- *   qua `getReceivableOqcQuantitiesByJobId`, phần NG còn lại đã nằm trong `ngQty` của NCR con —
- *   không trừ thì cùng một đơn vị bị đếm hai lần. Lô `SCRAP` giữ nguyên vì hàng đã loại không bao giờ
- *   nhập kho. */
 export async function getNcrTransferredQtyByJobId(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -67,8 +57,6 @@ export async function getNcrTransferredQtyByJobId(
   return Math.max(0, (ngTotal?.total ?? 0) - (reinspectedTotal?.total ?? 0));
 }
 
-/** Σ `quantity` mọi OQC lại đã xin cho một NCR (mọi trạng thái, kể cả `SCRAP`) — hàng đã loại bỏ
- * cũng không được xin kiểm lại, nên không trả SL về như quota của Job. */
 export async function getNcrRequestedReinspectionQty(
   db: Database | DbTransaction,
   ncrId: string,
@@ -106,10 +94,6 @@ export async function getNcrRefById(
   return ncrRef ?? null;
 }
 
-/** Tổng SL thiếu đã ghi nhận ở các phiếu nhập thành phẩm của Job (NCR nguồn `RECEIPT`), tách theo
- * ngăn của dòng bị đếm thiếu — phần này không còn nằm trong phiếu nhập nên
- * `createProductionReceiptForJob` phải tính vào SL đã xử lý của đúng ngăn, nếu không lần OQC sau sẽ
- * sinh lại phiếu cho đúng số thiếu. */
 export async function getReceiptShortageQtyByJobId(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -136,8 +120,6 @@ export async function getReceiptShortageQtyByJobId(
   return shortage;
 }
 
-/** NCR sinh ra từ một phiếu OQC sàng lọc (`ncrs.quality_inspection_id`), sắp theo ngày tạo — để
- * OQC truy ngược sang NCR. */
 export async function getNcrRefsByQualityInspectionId(
   db: Database | DbTransaction,
   qualityInspectionId: string,
@@ -149,7 +131,6 @@ export async function getNcrRefsByQualityInspectionId(
     .orderBy(asc(ncrs.createdAt));
 }
 
-/** Đầu mối truy vết của một NCR: OQC nguồn, NCR cha, NCR con và các phiếu OQC lại đã yêu cầu. */
 export async function getNcrTrace(
   db: Database | DbTransaction,
   ncr: Pick<NcrSelect, 'id' | 'qualityInspectionId' | 'parentNcrId'>,

@@ -13,7 +13,6 @@ import {
 } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
-/** Chỉ đọc phiếu trả NCC và in biểu mẫu BM 09-08. */
 @Injectable()
 export class SupplierReturnPdfService {
   constructor(
@@ -21,12 +20,6 @@ export class SupplierReturnPdfService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** Phiếu trả NCC phẳng nên bảng chỉ có đúng 1 dòng.
-   *
-   * Rules:
-   * - Ô "Phê duyệt" lấy người duyệt và ngày duyệt của phiếu IQC gốc; để trống khi IQC chưa duyệt.
-   * - "Số lượng (quy đổi thực tế)" luôn in `-`: DB không lưu quy đổi cho số lượng trả.
-   * - Ô "Khách hàng" để trống cho ký tay. */
   async exportSupplierReturnPdf(
     supplierReturnId: string,
   ): Promise<StreamableFile> {
@@ -51,7 +44,6 @@ export class SupplierReturnPdfService {
 
     const { item, supplier, qualityInspection } = supplierReturn;
 
-    // Dòng không có `item` (node `COMPONENT` của Job cũ) lấy đơn vị theo dòng gửi gia công nguồn.
     const componentUnitId =
       supplierReturn.outsourcingReceiptItem?.outsourcingOrderItem.unitId;
     const componentUnit =

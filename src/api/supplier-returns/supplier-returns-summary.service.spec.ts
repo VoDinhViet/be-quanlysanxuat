@@ -25,7 +25,6 @@ describe('SupplierReturnsSummaryService', () => {
 
   beforeEach(async () => {
     summaries = [];
-    // Nhóm theo trạng thái dừng ở `orderBy`, nhóm theo NCC còn `limit`: một `orderBy` trả cả hai.
     limit = vi.fn(() => Promise.resolve(summaries));
     const orderBy = vi.fn(() =>
       Object.assign(Promise.resolve(summaries), { limit }),
@@ -51,7 +50,6 @@ describe('SupplierReturnsSummaryService', () => {
 
       expect(innerJoin).not.toHaveBeenCalled();
       expect(limit).not.toHaveBeenCalled();
-      // Không có bộ lọc thì `and()` rỗng, không còn điều kiện nào để gắn vào `where`.
       expect(where.mock.calls[0]).toEqual([undefined]);
     });
 

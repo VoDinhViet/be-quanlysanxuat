@@ -22,7 +22,6 @@ import { closeJobIfFinalAssemblyDone } from '../production-jobs/production-jobs.
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
-// `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('./production-execution.supply-check.query.js', () => ({
   assertSupplyIssued: vi.fn(),
 }));
@@ -59,7 +58,6 @@ const storedOperation = (
   operationId,
   productionJobId,
   type: overrides.type ?? OperationType.INHOUSE,
-  // Số đã cộng dồn ở bản đọc trước giao dịch cố tình lệch với bản khoá để thấy service dùng bản khoá.
   completedQuantity: 999,
   rejectedQuantity: 999,
   bomItem: {
@@ -147,7 +145,6 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     };
     findOperation = vi.fn().mockResolvedValue(storedOperation());
     mockDb = {
-      // Đếm công đoạn chưa xong của gate `E210`: mặc định không còn công đoạn nào dở.
       select: chainableMock([{ total: 0 }]),
       transaction: vi.fn((callback: (executor: unknown) => unknown) =>
         Promise.resolve(callback(tx)),

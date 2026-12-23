@@ -74,7 +74,6 @@ export class OperationsService {
     const [listedOperations, [{ total }]] = await Promise.all([
       this.db.query.operations.findMany({
         where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
-        // Alphabetical, because this list is rendered straight into a table.
         orderBy: { name: 'asc' },
         limit: query.limit,
         offset: getOffset(query),
@@ -92,7 +91,6 @@ export class OperationsService {
     );
   }
 
-  /** Unpaginated picker source (BOM step / outsourcing combobox) — capped, alphabetical. */
   async getOperationOptions(
     query: GetOperationOptionsReq,
   ): Promise<OperationRefRes[]> {
@@ -133,8 +131,6 @@ export class OperationsService {
     await this.ensureOperationExists(operationId);
 
     const keyword = query.q ? containsPattern(query.q) : undefined;
-    // Same row shape and hidden-account rule as the staff list (`UsersService.getUsers`), so the
-    // operation detail table can show the full profile columns.
     const filter = and(
       eq(operationAssignments.operationId, operationId),
       isNull(users.deletedAt),
@@ -183,9 +179,6 @@ export class OperationsService {
     );
   }
 
-  /** Every assigned user id, unpaginated and unfiltered — the current selection the bulk-assign
-   * dialog starts from (and what `PUT .../assignments` replaces), so it must not miss anyone the
-   * paged list hides (e.g. a protected account). */
   async getOperationAssignmentIds(operationId: string): Promise<string[]> {
     await this.ensureOperationExists(operationId);
 
@@ -206,7 +199,6 @@ export class OperationsService {
     try {
       await this.db.insert(operations).values({ ...body, createdBy: userId });
     } catch (error) {
-      // Chốt chặn unique constraint cho race giữa 2 request cùng lúc cấp trùng số.
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E047, HttpStatus.CONFLICT);
       }
@@ -231,7 +223,6 @@ export class OperationsService {
           .set(body)
           .where(eq(operations.id, operationId));
       } catch (error) {
-        // Race giữa `validateCodeUniqueness` và `UPDATE`: unique constraint là chốt chặn cuối.
         if (extractPostgresError(error)?.code === '23505') {
           throw new AppException(ErrorCode.E047, HttpStatus.CONFLICT);
         }
@@ -286,8 +277,6 @@ export class OperationsService {
     code: string,
     ignoredOperationId?: string,
   ): Promise<void> {
-    // Không lọc `isNull(deletedAt)` — `code` là `unique()` trần trên cả bảng
-    // (`.claude/rules/database.md`, Soft delete), một dòng đã xoá mềm vẫn giữ mã đó.
     const duplicateOperation = await this.db.query.operations.findFirst({
       columns: { id: true },
       where: {
@@ -301,8 +290,6 @@ export class OperationsService {
     }
   }
 
-  /** Chặn xoá khi còn `product_operations` đang hoạt động trỏ tới: FK là `restrict` nhưng xoá mềm
-   * không kích hoạt nó. */
   private async ensureOperationIsDeletable(operationId: string): Promise<void> {
     const productOperation = await this.db.query.productOperations.findFirst({
       columns: { id: true },
@@ -314,7 +301,6 @@ export class OperationsService {
     }
   }
 
-  /** Mọi `userIds` phải là người đang làm việc (chưa nghỉ việc, chưa xoá mềm). */
   private async ensureUsersAssignable(userIds: string[]): Promise<void> {
     if (userIds.length === 0) {
       return;

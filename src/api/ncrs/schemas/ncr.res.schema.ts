@@ -47,7 +47,6 @@ export const ncrResSchema = z.object({
   reworkQty: z.coerce.number(),
   remakeQty: z.coerce.number(),
   specialAcceptQty: z.coerce.number(),
-  // Làm mới cụm (NCR công đoạn): SL Job phụ đã trả về Job gốc.
   returnedQty: z.coerce.number(),
   defectDescription: z.string().nullable(),
   rootCause: z.string().nullable(),

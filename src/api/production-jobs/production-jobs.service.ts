@@ -132,12 +132,6 @@ const NCR_ACTION_PLAN_LABELS: Record<ProductionOrderNcrAction, string> = {
   [ProductionOrderNcrAction.REMAKE]: 'làm mới',
 };
 
-/**
- * Job sản xuất: 1 sản phẩm (FG) = 1 Job trong một LSX. Không có route tạo Job; `createJobs` chỉ
- * được gọi từ transaction duyệt LSX và tạo LSX phụ của NCR. Snapshot dựng ngay lúc tạo Job, chụp
- * lại được khi còn `PENDING` (`reloadSnapshot`); Job không đọc sống từ sản phẩm. Vòng đời và rule:
- * `docs/CODEMAPS/production.md`.
- */
 @Injectable()
 export class ProductionJobsService {
   constructor(
@@ -147,7 +141,6 @@ export class ProductionJobsService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** Kế hoạch sản xuất (BM 08-01): mỗi dòng 1 Job; "Yêu cầu kỹ thuật", Ghi chú và ô ký để trống. */
   async exportProductionPlanPdf(
     query: ExportProductionJobsPlanReq,
   ): Promise<StreamableFile> {
@@ -213,7 +206,6 @@ export class ProductionJobsService {
     });
   }
 
-  /** `.select()` thủ công vì `q` lọc trên bảng join (`productionOrders`/`orders`/`items`). */
   async getProductionJobs(
     query: GetProductionJobsReq,
   ): Promise<OffsetPaginatedDto<ProductionJobRes>> {
@@ -277,8 +269,6 @@ export class ProductionJobsService {
     );
   }
 
-  /** Cùng bộ lọc với `getProductionJobs` trừ trạng thái, để số của mỗi trạng thái khớp số dòng
-   * danh sách khi lọc theo trạng thái đó. */
   async getProductionJobStats(
     query: GetProductionJobStatsReq,
   ): Promise<ProductionJobStatsRes> {
@@ -313,9 +303,6 @@ export class ProductionJobsService {
     );
   }
 
-  /** Bản ghi thô của chi tiết Job, chưa qua schema. Schema nào mở rộng `productionJobDetailResSchema`
-   * phải parse từ bản ghi này: `fileResSchema` đọc `storageKey`, mà `FileRes` đã parse không còn
-   * `storageKey` nên parse lần hai làm hỏng `url`. */
   async getProductionJobRecord(jobId: string) {
     const [job] = await this.db
       .select({
@@ -373,20 +360,6 @@ export class ProductionJobsService {
     return { ...job, oqcRequestableQuantity, productFiles };
   }
 
-  /**
-   * Nhu cầu vật tư của Job: đọc `production_job_issues` (1 dòng/vật tư, `requiredQty` = định mức
-   * BOM × SL Job, chụp lúc tạo Job hoặc tải lại snapshot) join `productionJobItems` và
-   * `productionJobUnits`.
-   *
-   * Rules:
-   * - `getTableColumns` lồng dưới `item`/`unit` vì `code`/`name` trùng tên giữa hai bảng; DTO
-   *   (`@Expose()`) lọc chỉ còn `code`/`name`.
-   * - `.select()` thủ công vì `q` và `orderBy` chạm bảng join.
-   * - Hai `innerJoin` không rơi dòng nào vì cả hai FK đều `NOT NULL`, nên `count()` khớp trang.
-   * - `usages` gom các node `SUPPLY` cùng vật tư trong bản chụp bằng subquery `json_agg`, để trang
-   *   vẫn một câu SQL. Sản phẩm lấy theo chủ công đoạn, không có thì node cha (Job cũ), cuối cùng
-   *   là sản phẩm của Job. Vật tư thêm tay ở Job không có node nên ra `[]`.
-   */
   async getProductionJobBom(
     jobId: string,
     query: GetProductionJobBomReq,
@@ -404,10 +377,7 @@ export class ProductionJobsService {
         : undefined,
     );
 
-    // "Theo dõi đã lãnh" — Đã lãnh đọc qua hàm thuần của module `inventory-requisitions`
-    // (`docs/CODEMAPS/inventory.md`), không qua DI, cùng tiền lệ `hasPendingIqcForItems`.
     const issued = issuedQuantityByJobItemSubquery(this.db);
-    // Tồn thực tế + khả dụng cùng nguồn với màn Tồn kho vật tư, đọc theo vật tư sống (`itemId`).
     const onHandByItem = balanceByItemSubquery(this.db);
     const availableByItem = availableQuantityByItemSubquery(this.db);
 
@@ -508,13 +478,6 @@ export class ProductionJobsService {
     );
   }
 
-  /**
-   * Công đoạn của Job (cả `INHOUSE` lẫn `OUTSOURCE`) nhóm theo BOM item chứa nó; nguồn duy nhất để
-   * lấy `production_job_operations.id` cho báo cáo sản lượng. `plannedQuantity` lấy từ BOM item
-   * snapshot. `operationId` lọc chỉ giữ BOM item có đúng công đoạn đó (màn "Thực hiện sản xuất").
-   * Không phân trang vì số BOM item của một Job nhỏ. Nhóm xếp theo `sortOrder` của bản chụp, tức
-   * thứ tự lắp: sản phẩm con trước sản phẩm nó lắp vào.
-   */
   async getProductionJobOperations(
     jobId: string,
     operationId?: string,
@@ -555,12 +518,10 @@ export class ProductionJobsService {
       (operation) => operation.productionJobBomItemId,
     );
 
-    // Tra trên toàn bộ công đoạn của Job vì bước kế tiếp có thể không khớp `operationId` đang lọc.
     const jobOperationNameById = new Map(
       jobOperations.map((operation) => [operation.id, operation.name]),
     );
 
-    // Cùng luật với `readyPartCondition` (production-execution.query.ts).
     const predecessorsBySuccessorId = groupBy(
       jobOperations.filter((operation) => operation.successorId),
       (operation) => operation.successorId,
@@ -576,7 +537,6 @@ export class ProductionJobsService {
       );
     };
 
-    // Job theo luật ngưỡng NG: mức đầu vào từng công đoạn; mức NG cho phép tính theo NG% của Job.
     const inputQuantities = job.usesNgThreshold
       ? await getOperationInputQuantities(this.db, job)
       : null;
@@ -590,7 +550,6 @@ export class ProductionJobsService {
             : ngAllowance,
           bomItem.plannedQuantity,
         );
-        // NG cộng dồn theo node ở Job theo luật ngưỡng, từng công đoạn ở Job cũ.
         const nodeRejectedQuantity = roundDecimal(
           nodeOperations.reduce(
             (total, operation) => total + operation.rejectedQuantity,
@@ -610,7 +569,6 @@ export class ProductionJobsService {
               manualClosers.get(operation.manualClosedBy ?? '') ?? null,
             inputQuantity: inputQuantities?.get(operation.id) ?? null,
             allowedRejectedQuantity,
-            // Job theo ngưỡng NG: NG cộng dồn cả node, chỉ gắn cờ ở công đoạn đã có NG.
             isRejectedOverAllowance:
               allowedRejectedQuantity !== null &&
               (job.usesNgThreshold
@@ -631,7 +589,6 @@ export class ProductionJobsService {
     return z.array(productionJobBomItemResSchema).parse(groups);
   }
 
-  /** Người đóng tay các công đoạn, tra một lần theo id để gắn vào DTO. */
   private async getManualClosers(
     jobOperations: { manualClosedBy: string | null }[],
   ) {
@@ -669,11 +626,6 @@ export class ProductionJobsService {
     });
   }
 
-  /**
-   * Đặt/sửa hạn công đoạn — cột kế hoạch duy nhất sửa được trên snapshot; không chạm tiến độ.
-   * Cho phép cả công đoạn `OUTSOURCE` (khác `createJobOperationReport` chặn `E260`) vì hạn là kế
-   * hoạch, không phải số liệu OS-IN tự ghi.
-   */
   async updateProductionJobOperationDueDate(
     jobId: string,
     jobOperationId: string,
@@ -782,9 +734,6 @@ export class ProductionJobsService {
       }
     }
 
-    // Hạn tăng dần (chưa có hạn xếp sau). `sortOrder` chỉ có nghĩa trong routing của một node nên
-    // không so sánh được giữa các node: khi hạn bằng nhau thì đi theo cấp BOM, sản phẩm con sâu
-    // nhất làm trước, thành phẩm (node FG: lắp ráp, đóng gói) làm sau cùng.
     const result = Array.from(groupedMap.values()).sort(
       (a, b) =>
         (a.dueDate?.getTime() ?? Infinity) -
@@ -796,7 +745,6 @@ export class ProductionJobsService {
     return z.array(productionJobPlanOperationResSchema).parse(result);
   }
 
-  /** Cập nhật hàng loạt hạn của các công đoạn trong Job — chỉ khi Job `IN_PROGRESS`. */
   async updateProductionJobOperationsPlan(
     jobId: string,
     body: UpdateProductionJobOperationsPlanReq,
@@ -828,7 +776,6 @@ export class ProductionJobsService {
           throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);
         }
 
-        // Form kế hoạch gửi lại cả lịch, gồm công đoạn đã trễ hạn: chỉ chặn quá khứ khi hạn đổi.
         const isChanged = operations.some(
           (operation) =>
             operation.dueDate?.getTime() !== planOperation.dueDate.getTime(),
@@ -853,7 +800,6 @@ export class ProductionJobsService {
     });
   }
 
-  /** Sắp `asc(createdAt)` như luồng trao đổi; khác `getProductionOrderLogs` (mới nhất trước). */
   async getProductionJobNotes(
     jobId: string,
     query: GetProductionJobNotesReq,
@@ -906,11 +852,6 @@ export class ProductionJobsService {
     );
   }
 
-  /**
-   * Sinh Job cho một LSX: 1 Job mỗi item FG trong `quantityByItem`, trạng thái `PENDING`, kèm
-   * snapshot BOM/công đoạn/vật tư (`createJobSnapshot`) trong cùng `tx`. Chỉ gọi từ transaction
-   * duyệt LSX (`ProductionOrdersService`) hoặc tạo LSX phụ của NCR (`NcrsService`).
-   */
   async createJobs(
     tx: DbTransaction,
     productionOrder: { id: string; code: string; ncrId?: string },
@@ -923,8 +864,6 @@ export class ProductionJobsService {
     }
 
     const itemIds = [...quantityByItem.keys()];
-    // Job gộp nhiều dòng LSX cùng sản phẩm nên NG% hiệu lực = Σ NG / Σ SL (NG theo SL cố định
-    // đổi ra số cái, theo % thì SL × %); LSX phụ của NCR không có dòng nên về 0.
     const ngPercents = await tx
       .select({
         itemId: productionOrderItems.itemId,
@@ -954,9 +893,7 @@ export class ProductionJobsService {
           itemRevision: sql`(select ${items.revision} from ${items} where ${items.id} = ${itemId})`,
           quantity: quantityByItem.get(itemId)!,
           ngPercent: effectiveNgPercentByItem.get(itemId) ?? 0,
-          // Job sửa chữa / làm mới cụm của NCR giữ luật cũ: NG đã tính ở Job gốc.
           usesNgThreshold: !snapshotOptions,
-          // JOB làm lại từ NCR không bị chặn theo vật tư đã lãnh.
           requiresSupplyIssue: !productionOrder.ncrId,
         })),
       )
@@ -981,13 +918,11 @@ export class ProductionJobsService {
     );
   }
 
-  /** Chụp lại BOM/công đoạn/vật tư từ sản phẩm gốc, ghi đè chỉnh sửa — chỉ khi `PENDING`. */
   async reloadSnapshot(jobId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const job = await this.getProductionJobForUpdate(tx, jobId);
       this.ensureStatus(job.status, [ProductionJobStatus.PENDING]);
 
-      // Job của LSX phụ NCR chỉ làm một phần quy trình; tải lại sẽ dựng lại cả quy trình.
       const [productionOrder] = await tx
         .select({ ncrAction: productionOrders.ncrAction })
         .from(productionOrders)
@@ -1007,12 +942,6 @@ export class ProductionJobsService {
     });
   }
 
-  /**
-   * Thêm/sửa/xoá vật tư riêng của Job — chỉ khi `PENDING` (`E087`), không đụng sản phẩm gốc. Khoá
-   * hàng Job để không chồng với `startJob`/`reloadSnapshot`. Sau snapshot, `production_job_issues`
-   * là nguồn duy nhất cho nhu cầu vật tư (tab BOM, đề xuất mua, phiếu lãnh); cây
-   * `production_job_bom_items` chỉ phục vụ công đoạn nên có thể lệch.
-   */
   async addIssues(
     jobId: string,
     body: CreateProductionJobIssuesReq,
@@ -1047,7 +976,6 @@ export class ProductionJobsService {
     });
   }
 
-  /** Đổi nguồn mua / khách cấp của một node vật tư — chỉ Job `PENDING`. */
   async updateBomNodeSuppliedBy(
     jobId: string,
     nodeId: string,
@@ -1072,18 +1000,8 @@ export class ProductionJobsService {
     return job;
   }
 
-  /**
-   * `PENDING` → `IN_PROGRESS` (`E087` nếu không). Dùng snapshot đang có của Job, chỉ chụp bù khi
-   * `snapshotLoadedAt` null (Job cũ). Cùng transaction: vật tư thiếu tồn sinh một đề xuất mua cho
-   * đúng phần thiếu (`PurchaseRequestsService.createShortageRequest`); không thiếu thì không tạo.
-   * Trình tự đầy đủ: `docs/CODEMAPS/production.md`.
-   */
   async startJob(jobId: string, userId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
-      // Tính thiếu đọc nhu cầu của mọi Job đã start, mà Job vừa start chỉ hiện ra sau khi commit —
-      // hai Job start song song sẽ cùng thấy đủ tồn và không ai sinh đề xuất mua. Khoá mức hệ thống
-      // (nhu cầu là tài nguyên dùng chung giữa các Job) để các lần start xếp hàng; khoá tự nhả khi
-      // commit/rollback. Luôn lấy trước khoá hàng Job để mọi đường vào cùng thứ tự, không deadlock.
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtext('production-job-start'))`,
       );
@@ -1128,17 +1046,6 @@ export class ProductionJobsService {
     });
   }
 
-  /**
-   * Vật tư thiếu của Job lúc start: phần công ty lo (`requiredQty` trừ phần khách cấp) trừ tồn
-   * **khả dụng**, chỉ giữ phần dương.
-   *
-   * Rules:
-   * - Tồn khả dụng = tồn thực tế − phiếu lãnh đã duyệt giữ chỗ − nhu cầu các Job khác (không tính
-   *   chính Job này); trừ tồn thực tế sẽ bỏ sót vật tư đã bị giữ chỗ.
-   * - Node `suppliedBy = PARTNER` không mua (khách cấp), nhưng vẫn nằm trong nhu cầu lãnh.
-   * - Dòng `itemId = NULL` (vật tư bị xoá sau khi snapshot) bị bỏ qua vì
-   *   `purchase_request_items.itemId` là `NOT NULL`.
-   */
   private async getShortageItems(
     tx: DbTransaction,
     jobId: string,
@@ -1159,15 +1066,11 @@ export class ProductionJobsService {
       return [];
     }
 
-    // Tồn khả dụng của từng vật tư NGAY TRƯỚC Job này (`excludeJobId` loại nhu cầu của chính Job,
-    // vốn đã nằm trong `production_job_issues`). Âm nghĩa là đã bị Job/phiếu lãnh khác giữ chỗ quá
-    // mức: coi như còn 0 và phải mua đủ nhu cầu.
     const availableByItem = await getAvailableQuantities(tx, {
       itemIds,
       excludeJobId: jobId,
     });
 
-    // Phần khách cấp không mua. Một vật tư có thể vừa mua vừa khách cấp ở các node khác nhau.
     const partnerSupplies = await tx
       .select({
         itemId: productionJobBomItems.itemId,
@@ -1211,7 +1114,6 @@ export class ProductionJobsService {
     });
   }
 
-  /** Khoá hàng (`FOR UPDATE`): chặn start song song và start/sửa vật tư song song với tải lại. */
   private async getProductionJobForUpdate(
     tx: DbTransaction,
     jobId: string,
@@ -1274,8 +1176,6 @@ export class ProductionJobsService {
     return job;
   }
 
-  /** Điều kiện lọc chung của danh sách Job và thống kê. Câu query gọi nó phải join sẵn
-   * `productionOrders`, `orders`, `items`. */
   private buildProductionJobFilter(
     filters: GetProductionJobStatsReq,
   ): SQL | undefined {
@@ -1309,11 +1209,6 @@ export class ProductionJobsService {
     }
   }
 
-  /**
-   * Mã Job `xx-yyyyy-zzz`: `xx` 2 số cuối của năm (giờ VN) lúc sinh Job, `yyyyy` số trong mã LSX
-   * (`LSX0011` → `00011`), `zzz` thứ tự Job trong LSX. Không cần bộ đếm vì Job của một LSX luôn
-   * sinh trọn trong một lượt `createJobs`.
-   */
   private buildJobCode(lsxCode: string, index: number): string {
     const year = String(vnToday().getUTCFullYear() % 100).padStart(2, '0');
     const lsxNumber = lsxCode.replace(/\D/g, '').padStart(5, '0');

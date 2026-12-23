@@ -35,11 +35,6 @@ export class RolesService implements OnModuleInit {
     private readonly permissionsService: PermissionsService,
   ) {}
 
-  /** Catches a role still holding a permission code that no longer exists in
-   * PERMISSION_CODES — `roles.permissions` is jsonb with no DB-level check, and
-   * `validatePermissionCodes` only gates writes made through this service, so a row edited
-   * directly in the DB (or left over from a renamed/removed code, see
-   * drizzle/0147_repair_role_permissions.sql) would otherwise go unnoticed. */
   async onModuleInit(): Promise<void> {
     const allRoles = await this.db.query.roles.findMany({
       columns: { code: true, permissions: true },
@@ -133,8 +128,6 @@ export class RolesService implements OnModuleInit {
     this.ensureRoleNotSystem(role);
     await this.ensureRoleNotInUse(roleId);
 
-    // Kiểm "chưa ai dùng" và xoá mềm trong cùng một câu UPDATE: gán role cho người dùng xen giữa
-    // lượt kiểm ở trên và lượt ghi này vẫn bị chặn. Không dòng nào khớp = vừa có người được gán.
     const deleted = await this.db
       .update(roles)
       .set({ deletedAt: new Date() })
@@ -152,7 +145,6 @@ export class RolesService implements OnModuleInit {
       )
       .returning({ id: roles.id });
     if (!deleted.length) {
-      // Role đã bị xoá bởi lượt khác (`E027`), hoặc vừa có người được gán (`E029`).
       await this.ensureRoleExists(roleId);
       await this.ensureRoleNotInUse(roleId);
       throw new AppException(ErrorCode.E029, HttpStatus.CONFLICT);
@@ -216,12 +208,6 @@ export class RolesService implements OnModuleInit {
       throw new AppException(ErrorCode.E031, HttpStatus.BAD_REQUEST);
     }
   }
-
-  /**
-   * Chặn leo thang quyền: chỉ người đã có `system:manage` mới được cấp mã này cho một vai trò (khi
-   * tạo hoặc sửa `permissions`), cùng quy tắc với `UsersService.ensureActorMayAssign`. Không chặn
-   * thì người có `roles:update` tự sửa vai trò của mình để có toàn quyền.
-   */
 
   private async ensureActorMayGrantPermissions(
     permissions: PermissionCode[],

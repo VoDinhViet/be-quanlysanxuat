@@ -21,7 +21,6 @@ import {
 import { TracesService } from './traces.service.js';
 import type { TraceStepRes } from './schemas/trace-step.res.schema.js';
 
-// Truy vết đi qua nhiều miền nên mỗi route đòi đủ quyền đọc của mọi miền nó chạm tới
 @Controller('traces')
 export class TracesController {
   constructor(private readonly tracesService: TracesService) {}

@@ -3,10 +3,6 @@ import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { files } from '../core/files.js';
 import { orders } from './orders.js';
 
-/**
- * 1-many with orders: the "tài liệu đính kèm" panel. Each row is a link to a `files` registry
- * row, never a bare URL. Replace-all on update — same shape as `supplier_files`.
- */
 export const orderFiles = pgTable(
   'order_files',
   {

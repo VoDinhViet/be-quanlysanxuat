@@ -20,9 +20,6 @@ export type StructureLine = {
   suppliedBy: SuppliedByParty | null;
 };
 
-/** Dòng BOM còn hiệu lực của `rootProductId` và mọi sản phẩm con lồng trong nó, gom theo sản phẩm
- * sở hữu. Nạp theo từng cấp, mỗi cấp một truy vấn; sản phẩm đã nạp thì không nạp lại, nên dừng được
- * cả khi dữ liệu có vòng. */
 export async function loadBomLinesByProductId(
   db: Database | DbTransaction,
   rootProductId: string,
@@ -67,16 +64,12 @@ export async function loadBomLinesByProductId(
   return linesByProductId;
 }
 
-/** Gặp lại một sản phẩm trên chính đường đi từ gốc xuống: dữ liệu có vòng mà kiểm `E371` lúc ghi
- * lẽ ra đã chặn. Báo lỗi thay vì đệ quy mãi hoặc âm thầm bỏ bớt cấp. */
 export function ensureNotOnPath(path: string[], productId: string): void {
   if (path.includes(productId)) {
     throw new Error(`BOM có vòng: ${[...path, productId].join(' → ')}`);
   }
 }
 
-/** Định mức vật tư đã bung cho một đơn vị `rootProductId`: định mức nhân dồn qua các cấp sản phẩm
- * con, gộp theo vật tư, tách theo nguồn cấp. Làm tròn scale 6 ở mỗi bước nhân như cột `numeric(18, 6)`. */
 export function sumSupplyQuantities(
   linesByProductId: Map<string, StructureLine[]>,
   rootProductId: string,
@@ -109,14 +102,6 @@ export function sumSupplyQuantities(
   return totalsByItemId;
 }
 
-/**
- * Truy vấn con (có ngoặc, dùng sau `IN`) trả id của `productIds` cùng mọi sản phẩm con lồng trong
- * BOM của chúng, ở bất kỳ độ sâu nào.
- *
- * Rules:
- * - `productIds` không được rỗng.
- * - `UNION` chỉ trên id nên dừng được cả khi dữ liệu có vòng.
- */
 export function productTreeIdsQuery(productIds: string[]): SQL {
   return sql`(
     WITH RECURSIVE tree(product_id) AS (
@@ -131,8 +116,6 @@ export function productTreeIdsQuery(productIds: string[]): SQL {
   )`;
 }
 
-/** Ngược chiều `productTreeIdsQuery`: id của `itemIds` cùng mọi sản phẩm chứa chúng, trực tiếp hay
- * qua sản phẩm con. Cùng hai quy tắc: `itemIds` không rỗng, `UNION` trên id. */
 export function itemAndParentProductIdsQuery(itemIds: string[]): SQL {
   return sql`(
     WITH RECURSIVE used(item_id) AS (

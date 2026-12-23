@@ -72,13 +72,11 @@ interface ValueSummaryScope {
   limit: number;
 }
 
-// Đơn ngoại tệ phải quy VND trước khi cộng.
 const ORDER_TOTAL_VND = toVndSql(orders.total);
 const TOTAL_VALUE = sql<number>`coalesce(sum(${ORDER_TOTAL_VND}), 0)::float8`;
 const ORDER_COUNT = sql<number>`count(*)::int`;
 const VALUE_AGGREGATES = { totalValue: TOTAL_VALUE, orderCount: ORDER_COUNT };
 
-// Cột `date` ép thành chuỗi để trả đúng `YYYY-MM-DD` thay vì `Date` theo múi giờ máy chủ
 const DUE_DATE_TEXT = asText(orders.dueDate);
 
 @Injectable()
@@ -93,8 +91,6 @@ export class OrdersSummaryService {
       filters: this.buildOrderFilters({
         range: query,
         status: query.status,
-        // Gom theo trạng thái mà bỏ đơn bị từ chối thì nhóm REJECTED không bao giờ hiện, và lọc
-        // đúng một trạng thái thì loại trừ mâu thuẫn với điều kiện lọc
         excludeRejected:
           query.excludeRejected ??
           (groupBy !== OrderValueGroupBy.STATUS && !query.status),
@@ -220,7 +216,6 @@ export class OrdersSummaryService {
     );
   }
 
-  // Có mã đơn thì xem đúng đơn đó dù đã xong; không thì chỉ các đơn đang sản xuất
   private buildProgressScope(query: GetOrderProgressReq): SQL | undefined {
     if (query.orderCode) {
       return eq(orders.code, query.orderCode);
@@ -273,7 +268,6 @@ export class OrdersSummaryService {
       .orderBy(desc(scope.ranking));
   }
 
-  // Đơn chưa có người phụ trách không vào nhóm nào
   private groupBySalesperson(
     scope: ValueSummaryScope,
   ): Promise<OrderValueSummaryRes[]> {
@@ -291,7 +285,6 @@ export class OrdersSummaryService {
     scope: ValueSummaryScope,
     query: GetOrderValueSummaryReq,
   ): Promise<OrderValueSummaryRes[]> {
-    // Lọc theo tổng giá trị đơn của khách trong kỳ, kể cả khi đang xếp theo số đơn
     const partnerTotal = sql`sum(${ORDER_TOTAL_VND})`;
 
     return this.db

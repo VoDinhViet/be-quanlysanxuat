@@ -13,11 +13,6 @@ import {
 } from '../../database/schemas/index.js';
 import { StockStatus } from './inventory.constant.js';
 
-/** Tồn theo item (`onHand` = OK + NG, kèm `okOnHand`/`ngOnHand` tách theo ngăn) — gộp
- * `inventory_balances` (tồn hiện tại) trừ khi `asOfDate` được truyền, khi đó cộng lại từ
- * `inventory_transactions` với `transactionDate <= asOfDate`. Không tự lọc theo loại
- * item — nơi gọi join/lọc `items` ở tầng ngoài, subquery chỉ gộp theo `itemId`. Dùng chung giữa
- * `InventoryService`, `inventory-products`, `inventory-supplies`. */
 export function balanceByItemSubquery(
   db: Database | DbTransaction,
   asOfDate?: Date,
@@ -64,9 +59,6 @@ export function balanceByItemSubquery(
     .as('item_balance');
 }
 
-/** Mỗi dòng đơn hàng đã thực xuất kho bao nhiêu — cộng `-quantity` trên mọi bút toán có
- * `orderItemId`. Một phiếu xuất `post` ghi dòng âm; huỷ phiếu (`cancel`) ghi thêm dòng đảo dấu
- * dương cùng `orderItemId` nên tự triệt tiêu, không cần lọc theo trạng thái phiếu. */
 export function deliveredQuantityByOrderItemSubquery(db: Database) {
   return db
     .select({
@@ -81,11 +73,6 @@ export function deliveredQuantityByOrderItemSubquery(db: Database) {
     .as('delivered');
 }
 
-/** Với mỗi item, phần nhu cầu đơn đang mở chưa giao. "Mở" nghĩa là đã qua cổng duyệt
- * (`AWAITING_PRODUCTION`/`IN_PROGRESS`); đơn `DRAFT`/`PENDING_CONFIRMATION` chưa tính.
- * `excludeOrderId` loại một đơn khỏi nhu cầu khi tính khả dụng cho chính đơn đó, nếu không sẽ bị
- * trừ hai lần (chỉ `ProductionOrdersService` truyền). Tên không dùng chữ "reserved" vì khác khái
- * niệm "đã có chứng từ giữ" ở `inventory-products.service.ts` (`docs/CODEMAPS/inventory.md`). */
 export function openOrderDemandByItemSubquery(
   db: Database,
   excludeOrderId?: string,
@@ -118,7 +105,6 @@ export function openOrderDemandByItemSubquery(
     .as('open_order_demand');
 }
 
-/** Trả boolean SQL trực tiếp (không qua CASE) — chỉ phục vụ lọc `WHERE`, không cần hiển thị. */
 export function stockStatusCondition(
   availableSql: () => SQL<number>,
   status: StockStatus,

@@ -13,7 +13,6 @@ import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -40,7 +39,6 @@ describe('PurchaseRequestsService purchasable marking', () => {
     }
     throw new Error('expected the call to throw');
   };
-  // Thứ tự select của service: phiếu, dòng (khoá), dòng PO đang mở, dòng RFQ chưa duyệt.
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
       tx.select.mockReturnValueOnce(chainable(selectResult));

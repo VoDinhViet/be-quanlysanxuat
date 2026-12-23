@@ -13,7 +13,6 @@ export const requisitionLineBaseResSchema = z.object({
   imageFile: optionalFileResSchema,
   bomQuantity: z.coerce.number().nullable(),
   issuedQuantity: z.coerce.number().nullable(),
-  // Phiếu `APPROVED` chưa xuất: đã trừ vào định mức còn lại.
   awaitingIssueQuantity: z.coerce.number().nullable(),
   onHand: z.coerce.number(),
   reservedQuantity: z.coerce.number(),

@@ -25,7 +25,6 @@ import type { GetNcrsReq } from './schemas/get-ncrs.req.schema.js';
 import { getNcrTrace } from './ncrs.query.js';
 import { NcrsService } from './ncrs.service.js';
 
-// `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
@@ -58,7 +57,6 @@ const errorOf = async (promise: Promise<unknown>) => {
   throw new Error('expected the call to throw');
 };
 
-// Dòng NCR đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const listedNcr = (overrides: Record<string, unknown> = {}) => ({
   id: ncrId,
   code: 'NCR-2026-00001',

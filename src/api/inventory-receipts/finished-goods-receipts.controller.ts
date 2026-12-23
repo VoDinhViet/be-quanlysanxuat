@@ -77,7 +77,6 @@ export class FinishedGoodsReceiptsController {
     );
   }
 
-  // Khai trước ':receiptId' để 'status-stats' không bị bắt nhầm thành id.
   @Get('status-stats')
   @Permissions('finished-goods-receipts:read')
   @ApiAuth({

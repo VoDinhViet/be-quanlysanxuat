@@ -11,7 +11,6 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { OutsourcingOrderPdfService } from './outsourcing-order-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -24,7 +23,6 @@ const storedOrder = (overrides: Record<string, unknown> = {}) => ({
   sendDate: new Date('2026-12-01T00:00:00Z'),
   expectedReturnDate: new Date('2026-12-10T00:00:00Z') as Date | null,
   note: 'Gấp' as string | null,
-  // 20:00 UTC đã sang ngày kế tiếp theo giờ Việt Nam.
   createdAt: new Date('2026-11-27T20:00:00Z'),
   approvedAt: new Date('2026-11-28T03:00:00Z') as Date | null,
   supplier: {

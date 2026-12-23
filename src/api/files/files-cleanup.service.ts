@@ -9,22 +9,6 @@ import type { Env } from '../../config/env.schema.js';
 import type { Database } from '../../database/database.type.js';
 import { files } from '../../database/schemas/index.js';
 
-/**
- * Deletes uploads that were never linked to an entity — the cost of the upload-then-link flow: a
- * user picks an image, the file lands in the registry, and then the form is abandoned.
- *
- * Rules:
- * - Sweeps purely on `linkedAt IS NULL`, never by scanning consumer tables for `*_file_id`. A
- *   reverse-lookup sweeper needs one `NOT EXISTS` per referencing table, and the day someone adds
- *   a module and forgets a clause, this job starts deleting live data — here a new module is safe
- *   by default, because linking is what marks a file, not who links it.
- * - Xoá dòng trước, byte sau: thà sót byte mồ côi còn hơn mất ảnh. Câu `DELETE` kiểm lại điều kiện
- *   mồ côi, và khoá ngoại `restrict` từ chối file còn được trỏ tới dù chưa được `linkFiles`.
- * - File nằm trong bản nháp form có `draftExpiresAt`: bỏ qua `orphanTtl`, chỉ bị xoá khi hạn đó đã
- *   qua (nháp quá `upload.draftTtl` hoặc đã bị xoá), xem `FilesService.holdDraftFiles`.
- * - Chạy theo timer trong bộ nhớ của `@nestjs/schedule`, nên chỉ có tác dụng khi app chạy như
- *   tiến trình dài hạn (`main.ts`); mỗi instance đều chạy job này, an toàn vì chỉ xoá file mồ côi.
- */
 @Injectable()
 export class FilesCleanupService {
   private readonly logger = new Logger(FilesCleanupService.name);
@@ -43,7 +27,6 @@ export class FilesCleanupService {
     const now = new Date();
     const cutoff = new Date(now.getTime() - orphanTtl * 1000);
 
-    // Dùng cho cả lượt đọc lẫn câu `DELETE`, để hai nơi không thể lệch nhau.
     const isOrphan = and(
       isNull(files.linkedAt),
       or(
@@ -66,7 +49,6 @@ export class FilesCleanupService {
             storageKey: files.storageKey,
             thumbnailStorageKey: files.thumbnailStorageKey,
           });
-        // Vừa được gắn vào phiếu hoặc giữ cho bản nháp sau lượt đọc ở trên.
         if (!orphan) {
           continue;
         }

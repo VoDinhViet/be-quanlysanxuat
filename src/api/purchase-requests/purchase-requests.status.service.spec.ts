@@ -14,7 +14,6 @@ import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -69,7 +68,6 @@ describe('PurchaseRequestsService status flow and edit gates', () => {
     mockDb.query.purchaseRequests.findFirst.mockResolvedValue(stored);
     tx.query.purchaseRequests.findFirst.mockResolvedValue(stored);
   };
-  // UPDATE có điều kiện trạng thái trả mảng rỗng khi một request khác đã chen vào trước.
   const losesTheRace = () => {
     updatedRequests = [];
     mockDb.update.mockReturnValue({ set: chainableMock(updatedRequests) });

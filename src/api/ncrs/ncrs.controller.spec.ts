@@ -6,7 +6,6 @@ import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
 import { NcrsController } from './ncrs.controller.js';
 import { NcrsService } from './ncrs.service.js';
 
-// `NcrsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('./ncrs.service.js', () => ({ NcrsService: class {} }));
 
 describe('NcrsController', () => {

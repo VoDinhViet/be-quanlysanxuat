@@ -14,8 +14,6 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 
-/** Phạm vi công đoạn của người dùng ở màn "Thực hiện sản xuất": RBAC (`production-execution:read-all`)
- * kết hợp phân công (`operation_assignments`). */
 @Injectable()
 export class OperationAccessService {
   constructor(
@@ -23,9 +21,6 @@ export class OperationAccessService {
     private readonly permissionsService: PermissionsService,
   ) {}
 
-  /** `null` = không giới hạn (Super Admin hoặc có `production-execution:read-all`); ngược lại là
-   * các công đoạn còn hoạt động được phân công cho họ — rỗng nghĩa là chưa được phân công, không
-   * thấy gì. */
   async getAllowedOperationIds(
     payload: JwtPayloadType,
   ): Promise<string[] | null> {
@@ -56,7 +51,6 @@ export class OperationAccessService {
     return assigned.map((row) => row.operationId);
   }
 
-  /** Một công đoạn cụ thể phải nằm trong phạm vi của người dùng, nếu không → 403 (E279). */
   async assertCanAccess(
     payload: JwtPayloadType,
     operationId: string | null,

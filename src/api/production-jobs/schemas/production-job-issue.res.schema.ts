@@ -20,7 +20,6 @@ export const productionJobUnitResSchema = z.object({
 
 export type ProductionJobUnitRes = z.infer<typeof productionJobUnitResSchema>;
 
-// Một chỗ dùng vật tư trong bản chụp BOM của Job: sản phẩm, công đoạn, SL kế hoạch và bên cấp.
 export const productionJobIssueUsageResSchema = z.object({
   id: z.string(),
   productCode: z.string(),

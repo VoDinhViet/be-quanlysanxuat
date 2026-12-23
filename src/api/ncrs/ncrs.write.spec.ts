@@ -25,7 +25,6 @@ const jobId = 'job-id';
 
 type Write = { table: unknown; payload: Record<string, unknown> };
 
-// Giả transaction: `select` trả lần lượt các kết quả xếp sẵn; ghi insert/update vào sổ để kiểm.
 const buildTx = (
   selectResults: unknown[][],
   closeResult: unknown[] = [{ id: 'ncr-id' }],
@@ -77,7 +76,6 @@ describe('generateNcrCode', () => {
   it('takes the year in Vietnam time, so late 31 December UTC already belongs to the new year', async () => {
     const { asTx } = buildTx([[{ lastNumber: 0 }]]);
 
-    // 18:00 UTC ngày 31/12 là 01:00 ngày 01/01 giờ Việt Nam.
     expect(await generateNcrCode(asTx, new Date('2026-12-31T18:00:00Z'))).toBe(
       'NCR-2027-00001',
     );

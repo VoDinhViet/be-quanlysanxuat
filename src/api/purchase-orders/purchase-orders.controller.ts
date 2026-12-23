@@ -75,7 +75,6 @@ export class PurchaseOrdersController {
     return this.purchaseOrdersService.getPurchaseOrders(query);
   }
 
-  // Khai trước ':purchaseOrderId' để 'supplier-value-summary' và 'overdue' không bị bắt nhầm thành id.
   @Get('supplier-value-summary')
   @Permissions('purchasing:read')
   @ApiAuth({

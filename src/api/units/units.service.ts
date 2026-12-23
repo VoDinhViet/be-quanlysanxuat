@@ -40,7 +40,6 @@ export class UnitsService {
         type: query.type || EmptyFilter,
         status: query.status || EmptyFilter,
       },
-      // Sắp theo tên vì danh sách này đổ thẳng vào dropdown.
       orderBy: { name: 'asc' },
     });
 
@@ -65,7 +64,6 @@ export class UnitsService {
     try {
       await this.db.insert(units).values(body);
     } catch (error) {
-      // Bắt xung đột unique code nếu có race condition
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E241, HttpStatus.CONFLICT);
       }
@@ -80,12 +78,10 @@ export class UnitsService {
       await this.validateCodeUniqueness(body.code, unitId);
     }
 
-    // `updated_at` được bump bởi `$onUpdate` của cột.
     if (hasFields(body)) {
       try {
         await this.db.update(units).set(body).where(eq(units.id, unitId));
       } catch (error) {
-        // Race giữa `validateCodeUniqueness` và `UPDATE`: unique constraint là chốt chặn cuối.
         if (extractPostgresError(error)?.code === '23505') {
           throw new AppException(ErrorCode.E241, HttpStatus.CONFLICT);
         }
@@ -101,8 +97,6 @@ export class UnitsService {
     try {
       await this.db.delete(units).where(eq(units.id, unitId));
     } catch (error) {
-      // `ensureUnitNotInUse` chỉ kiểm vài bảng; FK `restrict` ở các bảng còn lại cũng phải ra 409,
-      // không phải 500. Postgres 18 báo `23001`, bản cũ hơn báo `23503`.
       const postgresCode = extractPostgresError(error)?.code;
       if (postgresCode === '23001' || postgresCode === '23503') {
         throw new AppException(ErrorCode.E242, HttpStatus.CONFLICT);
@@ -139,10 +133,6 @@ export class UnitsService {
     }
   }
 
-  /** Kiểm trực tiếp các bảng có `unitId` FK `restrict` (`items`, `production_job_units`,
-   * `outsourcing_order_items`), không lọc
-   * `isNull(items.deletedAt)` — item xoá mềm vẫn giữ FK nên DB vẫn chặn xoá; lọc sẽ biến 409 sạch
-   * ở đây thành lỗi FK constraint thô (500). */
   private async ensureUnitNotInUse(unitId: string): Promise<void> {
     const [[usedInItem], [usedInProductionJobUnit], [usedInOutsourcingLine]] =
       await Promise.all([

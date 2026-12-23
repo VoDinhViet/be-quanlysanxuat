@@ -1,7 +1,6 @@
 import { DOCUMENT_CODE_MAX_LENGTH } from '../../../common/summary/summary.constant.js';
 import { getPurchaseTraceReqSchema } from './get-purchase-trace.req.schema.js';
 
-// Mã truy vết: chỉ chữ, số, . _ / - và tối đa 40 ký tự
 describe('getPurchaseTraceReqSchema', () => {
   const parse = (code: unknown) =>
     getPurchaseTraceReqSchema.safeParse({ code: code });

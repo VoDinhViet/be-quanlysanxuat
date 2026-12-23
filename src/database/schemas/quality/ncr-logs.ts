@@ -34,7 +34,6 @@ export const ncrLogActionEnum = pgEnum('ncr_log_action', [
   NcrLogAction.CLOSED,
 ]);
 
-/** Lịch sử thao tác NCR — append-only, cùng khuôn `payment_request_logs`. */
 export const ncrLogs = pgTable(
   'ncr_logs',
   {

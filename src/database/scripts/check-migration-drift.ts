@@ -9,14 +9,6 @@ import {
 
 const ENVIRONMENTS = ['development', 'production'] as const;
 
-/**
- * `__drizzle_migrations.created_at` is not the wall-clock apply time — drizzle-kit copies it
- * straight from the migration's own `when` at generation time, and the migration folder name keeps
- * that moment down to the second. So the only reliable way to match a DB row to a local migration
- * is by that timestamp, not row position — history in this repo was squashed mid-sequence at least
- * once, which breaks any constant positional offset (ids don't move in lockstep before and after
- * the squash point).
- */
 async function checkEnvironment(
   env: (typeof ENVIRONMENTS)[number],
   localMigrationByTimestamp: Map<string, LocalMigration>,
@@ -59,7 +51,6 @@ async function checkEnvironment(
         timestampOf(appliedMigration.createdAt),
       );
       if (!localMigration) {
-        // Migration no longer has a local folder (history squashed) — nothing to compare against.
         unmatched++;
         continue;
       }

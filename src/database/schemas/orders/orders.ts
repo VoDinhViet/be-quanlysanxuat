@@ -18,18 +18,6 @@ import {
 } from '../suppliers/supplier-payment-info.js';
 import { users } from '../identity-access/users.js';
 
-/**
- * DRAFT is back (re-added 2026-07-29, reversing the 2026-07-27 "no DRAFT" decision): an order now
- * starts as DRAFT and needs director-level approval before production planning can see it.
- *
- * Rules:
- * - `AWAITING_PRODUCTION` and `REJECTED` are reachable only via `OrdersService.approveOrder`/
- *   `rejectOrder`, never a plain create/update `status` field (`ensureStatusSettable`, `E075`).
- * - Editing a `REJECTED` order without sending `status` reverts it to `DRAFT`
- *   (`OrdersService.updateOrder`), keeping `rejectedBy`/`rejectedAt`/`rejectionReason` as history.
- *
- * See `OrdersService.ensureOrderEditable` for what stays editable.
- */
 export enum OrderStatus {
   DRAFT = 'DRAFT',
   PENDING_CONFIRMATION = 'PENDING_CONFIRMATION',
@@ -50,9 +38,6 @@ export const orderStatusEnum = pgEnum('order_status', [
   OrderStatus.CANCELLED,
 ]);
 
-// Re-exported so callers can `import { PaymentTerm } from '../../database/schemas'` without
-// caring that the enum's canonical home is `suppliers/supplier-payment-info.ts` — `orders` reuses
-// it as-is rather than declaring a second, identical enum.
 export { PaymentTerm };
 
 export enum Currency {
@@ -72,40 +57,24 @@ export const orderDiscountTypeEnum = pgEnum('order_discount_type', [
   OrderDiscountType.AMOUNT,
 ]);
 
-/**
- * Sales orders ("Đơn hàng").
- *
- * Rules:
- * - Every money column (`subtotal`, `discountAmount`, `vatAmount`, `total`) is server-computed
- *   from `order_items` + the discount/VAT/shipping inputs below — see
- *   `OrdersService.recalculateTotals`. Never write them directly from a request DTO.
- * - "Trễ hạn" (overdue) is intentionally not a column — derived at read time from `dueDate` vs
- *   "now" + `status`, see `OrdersService`.
- */
 export const orders = pgTable(
   'orders',
   {
     id: uuid('id').defaultRandom().primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
-    // Nullable temporarily — see `createOrderReqSchema.partnerId`.
     partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'restrict',
     }),
-    // Nhân viên kinh doanh phụ trách đơn — vai trò tổ chức, khác `createdBy` (ai bấm nút tạo đơn),
-    // nhưng từ khi mọi FK audit đều trỏ `users.id`, hai loại không còn khác nhau về bảng đích nữa.
     assignedUserId: uuid('assigned_user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
     orderDate: date('order_date', { mode: 'date' }).notNull(),
     dueDate: date('due_date', { mode: 'date' }),
-    // Số PO (Purchase Order) của khách hàng — user tự nhập, khác `code` là mã nội bộ hệ thống tạo.
     buyerPoNo: varchar('buyer_po_no', { length: 100 }),
-    // Người liên hệ của khách hàng cho đơn này — phải thuộc `partnerId` (service kiểm tra).
     partnerPersonId: uuid('partner_person_id').references(
       () => partnerPeople.id,
       { onDelete: 'restrict' },
     ),
-    // Người nhận hàng thật — có thể khác khách hàng đặt đơn (giao qua đại lý/đối tác).
     consigneeAddress: varchar('consignee_address', { length: 500 }),
     paymentTerm: paymentTermEnum('payment_term'),
     currency: currencyEnum('currency').notNull().default(Currency.VND),
@@ -117,7 +86,6 @@ export const orders = pgTable(
       .notNull()
       .default(1),
     status: orderStatusEnum('status').notNull().default(OrderStatus.DRAFT),
-    // Approval/rejection — only the most recent event is kept (no history table).
     approvedBy: uuid('approved_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -127,14 +95,11 @@ export const orders = pgTable(
     }),
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
-    // Hoàn thành tay (`OrdersService.completeOrder`) hoặc tự hoàn thành khi giao đủ
-    // (`closeOrdersIfFullyDelivered`, lúc đó `completionReason`/`completedBy` null).
     completedAt: timestamp('completed_at'),
     completedBy: uuid('completed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
     completionReason: varchar('completion_reason', { length: 500 }),
-    // Tổng tiền hàng — sum of non-CANCELLED order_items.lineTotal.
     subtotal: numeric('subtotal', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
@@ -176,7 +141,6 @@ export const orders = pgTable(
     })
       .notNull()
       .default(0),
-    // TỔNG THANH TOÁN — subtotal - discountAmount + vatAmount + shippingFee.
     total: numeric('total', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),

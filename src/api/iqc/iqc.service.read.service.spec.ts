@@ -42,7 +42,6 @@ const errorOf = async (promise: Promise<unknown>) => {
   throw new Error('expected the call to throw');
 };
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const unitRow = { id: 'unit-id', code: 'CAI', name: 'Cái' };
 const itemRow = {
   id: 'item-id',

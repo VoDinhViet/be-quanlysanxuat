@@ -8,7 +8,6 @@ export const PAYMENT_TERM_LABELS: Record<PaymentTerm, string> = {
   [PaymentTerm.NET_90]: 'Net 90 ngày',
 };
 
-// Điều khoản thu từ khách hàng: màn Đơn hàng ghi "TT X ngày", bản in đơn hàng phải khớp.
 export const ORDER_PAYMENT_TERM_LABELS: Record<PaymentTerm, string> = {
   [PaymentTerm.IMMEDIATE]: 'TT ngay',
   [PaymentTerm.NET_15]: 'TT 15 ngày',

@@ -6,15 +6,12 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import type { DateRange } from './summary.dto.js';
 
-// "Hôm nay" theo giờ Việt Nam (máy chủ DB chạy UTC): một định nghĩa cho mọi truy vấn, tránh lệch ngày
 export const TODAY = sql.raw("(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date");
 
-/** Cột enum/date ép thành chuỗi để trả đúng `YYYY-MM-DD` hoặc mã enum thay vì `Date` theo múi giờ máy chủ. */
 export const asText = (column: SQLWrapper) => sql<string>`${column}::text`;
 
 export const asNumber = (column: SQLWrapper) => sql<number>`${column}::float8`;
 
-/** Số ngày từ `column` (kiểu `date`) đến hôm nay; âm khi `column` còn ở tương lai. */
 export const daysSince = (column: SQLWrapper) =>
   sql<number>`(${TODAY} - ${column})::int`;
 
@@ -26,7 +23,6 @@ export function whereClause(conditions: SQL[]): SQL {
   return sql`WHERE ${sql.join(conditions, sql` AND `)}`;
 }
 
-// Mẫu `YYYY-MM-DD` vẫn cho qua ngày không có thật (2026-02-30), Postgres báo lỗi 500 (cả năm 0000)
 function assertCalendarDate(value: string, field: string): void {
   const date = new Date(`${value}T00:00:00Z`);
   if (
@@ -42,10 +38,6 @@ function assertCalendarDate(value: string, field: string): void {
   }
 }
 
-/**
- * Khoảng ngày gồm cả ngày cuối (so với đầu ngày kế tiếp). `column` là cột cố định trong code,
- * không bao giờ lấy từ request.
- */
 export function dateRangeConditions(
   column: SQL | AnyColumn,
   range: DateRange,
@@ -75,7 +67,6 @@ export function dateRangeConditions(
   return conditions;
 }
 
-/** Khoảng ngày kèm bộ lọc trạng thái tuỳ chọn (so khớp qua `equalsText`). */
 export function dateRangeAndStatusConditions(
   dateColumn: SQL | AnyColumn,
   statusColumn: AnyColumn,
@@ -89,10 +80,6 @@ export function dateRangeAndStatusConditions(
   return [...conditions, equalsText(statusColumn, filters.status)];
 }
 
-/**
- * So khớp cột enum với chuỗi từ request qua `::text`: giá trị lạ cho kết quả rỗng thay vì lỗi
- * `invalid input value for enum`.
- */
 export function equalsText(column: AnyColumn | SQL, value: string): SQL {
   return sql`${column}::text = ${value}`;
 }

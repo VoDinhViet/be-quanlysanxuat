@@ -87,7 +87,6 @@ describe('SupplierReturnsService postSupplierReturn', () => {
   };
   let mockDb: { transaction: Mock };
 
-  // Lượt `tx.select` đầu là khoá phiếu; lượt sau (nếu có) là dòng đơn gia công nguồn.
   const queueSelects = (...selectResults: unknown[][]) => {
     tx.select.mockReset();
     tx.select.mockReturnValue(chainable([]));

@@ -6,7 +6,6 @@ import {
   OperationType,
 } from '../../../database/schemas/index.js';
 
-/** Danh sách công đoạn có phân trang (`page`, `limit`); `q` tìm theo tên, không phân biệt dấu. */
 export const getOperationsReqSchema = pageOptionsSchema.extend({
   type: z
     .enum(OperationType)

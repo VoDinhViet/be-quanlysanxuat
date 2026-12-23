@@ -17,7 +17,6 @@ import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.servic
 import type { PendingPurchaseOrder } from '../purchase-orders/types/pending-order.type.js';
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));
@@ -70,7 +69,6 @@ describe('PurchaseQuotationsService status transitions', () => {
     mockDb.query.purchaseQuotations.findFirst.mockResolvedValue(
       status ? { id: quotationId, status } : undefined,
     );
-  // `ensureRequestItemsPurchasable` đọc đầu tiên: có dòng trả về nghĩa là dòng ĐXMH đã bị đánh dấu không mua.
   const queuePurchasableCheck = (cancelledLine = false) =>
     mockDb.select.mockReturnValueOnce(
       chainable(cancelledLine ? [{ id: 'request-item-cancelled' }] : []),
@@ -78,7 +76,6 @@ describe('PurchaseQuotationsService status transitions', () => {
   const queueItemQuoteCounts = (
     ...counts: { supplierCount: number; pricedSupplierCount: number }[]
   ) => mockDb.select.mockReturnValueOnce(chainable(counts));
-  // Ba lần đọc của `approveQuotation` theo thứ tự: dòng vật tư, phân bổ, dòng NCC.
   const queueApprovalReads = (lines: Record<string, QuotationLineFixture>) => {
     const quotationItemIds = Object.keys(lines);
     mockDb.select
@@ -460,7 +457,6 @@ describe('PurchaseQuotationsService status transitions', () => {
       expect(
         purchaseOrdersService.createPendingOrdersFromQuotation,
       ).toHaveBeenCalledWith(tx, expect.anything());
-      // Cả hai vật tư thắng ở NCC 1 nên chỉ sinh một đơn mua gồm 3 dòng, mỗi dòng một phân bổ.
       expect([...linesBySupplier().keys()]).toEqual(['supplier-1']);
       expect(linesBySupplier().get('supplier-1')).toEqual([
         expect.objectContaining({

@@ -2,10 +2,6 @@ import { z } from 'zod';
 
 import { IqcDisposition, IqcResult } from '../../../database/schemas/index.js';
 
-/**
- * Nút "Lưu" duy nhất của trang chi tiết IQC — ghi đè toàn bộ quyết định QC mỗi lần gọi (không
- * phải patch một phần): field vắng mặt nghĩa là xoá, không phải giữ nguyên.
- */
 export const confirmIqcReqSchema = z.object({
   inspectionDate: z
     .string()

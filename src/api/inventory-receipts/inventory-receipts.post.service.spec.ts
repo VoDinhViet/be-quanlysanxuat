@@ -39,7 +39,6 @@ import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier
 import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -127,7 +126,6 @@ describe('InventoryReceiptsService post and cancel', () => {
   const returnedQuantity = vi.mocked(getReturnedQuantityByReceiptItemId);
   const ncrTransferredQuantity = vi.mocked(getNcrTransferredQtyByJobId);
 
-  // Các `tx.select` theo thứ tự service gọi: khoá phiếu, rồi các truy vấn con của từng bước.
   const queueTxSelects = (...selectResults: unknown[]) => {
     tx.select.mockReset();
     tx.select.mockReturnValue(chainable([]));
@@ -357,7 +355,6 @@ describe('InventoryReceiptsService post and cancel', () => {
     it('nets the quantity returned to the supplier off each receipt line', async () => {
       tx.query.inventoryReceiptItems.findMany.mockResolvedValue([
         receiptLine({ id: 'line-1', itemId: 'item-1', quantity: 10 }),
-        // Cùng vật tư ở dòng khác (đơn mua khác) không bị trừ lẫn nhau.
         receiptLine({ id: 'line-2', itemId: 'item-1', quantity: 10 }),
       ]);
       returnedQuantity.mockResolvedValue(new Map([['line-1', 4]]));
@@ -432,7 +429,6 @@ describe('InventoryReceiptsService post and cancel', () => {
         receiptType: InventoryReceiptType.PRODUCTION,
         productionJobId: jobId,
       });
-    // Lần đọc dòng thứ nhất là lúc đối chiếu SL đếm, lần thứ hai là lúc ghi sổ.
     const readLines = (
       linesForCounting: unknown[],
       linesForPosting = linesForCounting,
@@ -604,14 +600,12 @@ describe('InventoryReceiptsService post and cancel', () => {
       productionOrderId,
       ...overrides,
     });
-    // `tx.select`: khoá phiếu, Job, tổng SL đã confirm, các Job anh em, NCR gốc của LSX.
     const arrangeClosing = (options: {
       job?: Record<string, unknown> | null;
       receivedTotal?: number;
       siblingStatuses?: ProductionJobStatus[];
       ncrId?: string | null;
     }) => {
-      // Cùng một kết quả cho UPDATE đóng Job và UPDATE đóng LSX (trả `ncrId`).
       updateResult = [{ id: jobId, ncrId: options.ncrId ?? null }];
       queueTxSelects(
         [productionReceipt()],

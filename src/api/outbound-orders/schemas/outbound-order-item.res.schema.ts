@@ -9,7 +9,6 @@ import { itemRefResSchema } from '../../items/schemas/item-ref.res.schema.js';
 import { productionJobRefResSchema } from '../../production-jobs/schemas/production-job-ref.res.schema.js';
 import { unitRefResSchema } from '../../units/schemas/unit-ref.res.schema.js';
 
-// Màn chi tiết DO in số PO của khách (`buyerPoNo`) ở cột "PO / Job", không in mã SO.
 const outboundOrderItemOrderRefResSchema = orderBaseResSchema.pick({
   id: true,
   code: true,

@@ -76,7 +76,6 @@ export class InventoryReceiptsController {
     );
   }
 
-  // Khai trước ':receiptId' để 'export' không bị bắt nhầm thành id — cùng lý do 'status-stats' bên dưới.
   @Get('export')
   @Permissions('inventory:read')
   @ApiAuth({
@@ -93,7 +92,6 @@ export class InventoryReceiptsController {
     );
   }
 
-  // Khai trước ':receiptId' để 'status-stats' không bị bắt nhầm thành id.
   @Get('status-stats')
   @Permissions('inventory:read')
   @ApiAuth({ summary: 'Inventory receipt counts by receipt type and status' })

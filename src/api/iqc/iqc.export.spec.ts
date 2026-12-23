@@ -86,7 +86,6 @@ describe('IQC_EXPORT_COLUMNS', () => {
   });
 
   it('shows the dates as Vietnam local time', () => {
-    // 20h UTC ngày 01/12 đã là 03h ngày 02/12 giờ Việt Nam.
     const iqc = exportedIqc({
       inspectionDate: new Date('2026-12-01T20:00:00Z'),
       createdAt: new Date('2026-12-31T17:05:00Z'),

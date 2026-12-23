@@ -1,8 +1,5 @@
 import { z } from 'zod';
 
-// PATCH /iqc/:iqcId — chỉ cho QC sửa ngày kiểm sau khi xác nhận (`result` quyết định PASS/FAIL
-// và bị khoá khi đã xác nhận). Cột này NOT NULL nên chỉ đổi ngày, không bao giờ xoá, giống
-// confirmIqcReqSchema.
 export const updateIqcReqSchema = z.object({
   inspectionDate: z
     .string()

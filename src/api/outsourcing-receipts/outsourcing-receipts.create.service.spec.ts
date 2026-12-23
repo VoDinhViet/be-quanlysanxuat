@@ -48,7 +48,6 @@ const receiptId = 'outsourcing-receipt-id';
 const receiptDate = new Date('2026-12-05T00:00:00Z');
 const now = new Date('2026-11-30T05:00:00Z');
 
-// Dòng OS-OUT nguồn kèm phiếu cha, đúng dạng `findMany` với `with: { outsourcingOrder }`.
 const orderItem = (overrides: Record<string, unknown> = {}) => ({
   id: 'order-item-1',
   outsourcingOrderId: 'order-1',

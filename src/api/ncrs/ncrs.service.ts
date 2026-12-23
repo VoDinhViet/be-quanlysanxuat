@@ -99,7 +99,6 @@ const ncrListRelations = {
   approverBy: true,
 } as const;
 
-/** SL cần xử lý sau phân tích (sửa chữa + làm mới) — phần còn lại của `ngQty` chỉ ghi nhận. */
 function getProcessingQty(ncr: Pick<NcrSelect, 'reworkQty' | 'remakeQty'>) {
   return ncr.reworkQty + ncr.remakeQty;
 }
@@ -150,8 +149,6 @@ export class NcrsService {
     });
   }
 
-  /** Bộ lọc chung của danh sách và dòng tổng, để hai nơi không lệch nhau. `table` là bảng `ncrs`
-   * hoặc alias của nó trong RQB. */
   private buildNcrFilters(query: GetNcrsReq, table: typeof ncrs) {
     return and(
       query.q ? unaccentILike(table.code, containsPattern(query.q)) : undefined,
@@ -164,7 +161,6 @@ export class NcrsService {
       query.productionJobId
         ? eq(table.productionJobId, query.productionJobId)
         : undefined,
-      // NCR không lưu LSX: đi qua Job.
       query.productionOrderId
         ? inArray(
             table.productionJobId,
@@ -212,8 +208,6 @@ export class NcrsService {
     });
   }
 
-  /** Công đoạn của sản phẩm (routing + BOM) để chọn công đoạn sửa chữa — suy từ kế hoạch Job giả
-   * định, không ghi gì. */
   async getNcrOperations(ncrId: string): Promise<NcrOperationRes[]> {
     const ncr = await this.ensureNcrExists(ncrId);
     const plan = await buildJobPlan(this.db, {
@@ -230,7 +224,6 @@ export class NcrsService {
     return z.array(ncrOperationResSchema).parse([...operationById.values()]);
   }
 
-  /** Công đoạn sửa chữa phải nằm trong danh sách `getNcrOperations` của chính NCR (`E345`). */
   private async ensureReworkOperationsBelongToItem(
     ncrId: string,
     reworkOperationIds: string[],
@@ -249,14 +242,6 @@ export class NcrsService {
     }
   }
 
-  /**
-   * Job làm mới cụm của NCR công đoạn: chạy các bước của cụm tới bước NG.
-   *
-   * Rules:
-   * - Công đoạn NG chưa biết bước BOM (Job cũ), BOM cụm không còn bước đó, hoặc bước cuối của Job
-   *   làm mới là gia công ngoài (SL đạt do OS-IN ghi nên không cộng lại được) thì `E382`.
-   * - Cụm có vật tư khách cấp, kể cả trộn hai nguồn, không làm mới (`E381`): chỉ chấp nhận đặc biệt.
-   */
   private async getRemakeSnapshotOptions(
     ncr: NcrSelect,
   ): Promise<RemakeSnapshotOptions> {
@@ -344,10 +329,6 @@ export class NcrsService {
     });
   }
 
-  /**
-   * NCR lập từ một công đoạn của Job đang chạy (có NG hay chưa đều được): Job, sản phẩm và đơn hàng
-   * lấy theo công đoạn. `ngQty` không vượt phần NG của công đoạn chưa được NCR nào phủ (`E379`).
-   */
   private async getOperationOrigin(tx: DbTransaction, body: CreateNcrReq) {
     const operation = await tx.query.productionJobOperations.findFirst({
       where: { id: body.productionJobOperationId },
@@ -361,7 +342,6 @@ export class NcrsService {
     if (!operation || !productionJob?.productionOrder) {
       throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);
     }
-    // Job làm lại của NCR (LSX phụ) không lập NCR công đoạn.
     if (
       productionJob.productionOrder.ncrAction !== null ||
       (productionJob.status !== ProductionJobStatus.IN_PROGRESS &&
@@ -401,8 +381,6 @@ export class NcrsService {
     const ncr = await this.ensureNcrExists(ncrId);
     this.ensureStatus(ncr, [NcrStatus.OPEN, NcrStatus.REJECTED]);
 
-    // Chỉ NCR tạo tay hoặc từ công đoạn sửa tay `ngQty`; NCR sinh từ OQC giữ SL NG đã sàng lọc.
-    // Form gửi lại giá trị cũ thì bỏ qua, chỉ chặn khi đổi.
     const isNgEditable =
       ncr.originType === NcrOriginType.MANUAL ||
       ncr.originType === NcrOriginType.OPERATION;
@@ -416,7 +394,6 @@ export class NcrsService {
     if (reworkQty + remakeQty + specialAcceptQty > ngQty) {
       throw new AppException(ErrorCode.E303, HttpStatus.BAD_REQUEST);
     }
-    // NCR công đoạn chưa sửa chữa được; làm mới cụm thì kiểm cụm làm mới được không.
     if (ncr.originType === NcrOriginType.OPERATION) {
       if (reworkQty > 0) {
         throw new AppException(ErrorCode.E380, HttpStatus.BAD_REQUEST);
@@ -464,7 +441,6 @@ export class NcrsService {
     });
   }
 
-  /** Khoá dòng NCR để việc đóng phiếu không chen được vào giữa lúc kiểm trạng thái và lúc ghi. */
   async updateNcrFiles(
     ncrId: string,
     body: UpdateDocumentFilesReq,
@@ -538,8 +514,6 @@ export class NcrsService {
 
     await this.db.transaction(async (tx) => {
       const isOperationNcr = ncr.originType === NcrOriginType.OPERATION;
-      // NCR công đoạn không làm mới thì không có LSX phụ nên duyệt xong là đóng; có làm mới thì
-      // đóng khi Job làm mới hoàn thành.
       const isClosedOnApprove = isOperationNcr && ncr.remakeQty === 0;
       const now = new Date();
 
@@ -572,7 +546,6 @@ export class NcrsService {
     });
   }
 
-  /** Chấp nhận đặc biệt: `specialAcceptQty` chuyển từ NG sang đạt của công đoạn (OK + NG giữ nguyên). */
   private async acceptSpecially(
     tx: DbTransaction,
     ncr: NcrSelect,
@@ -581,7 +554,6 @@ export class NcrsService {
       return;
     }
 
-    // NG của công đoạn có thể đã nhỏ hơn SL chấp nhận (NCR sửa `ngQty` sau khi tạo).
     const updated = await tx
       .update(productionJobOperations)
       .set({
@@ -601,7 +573,6 @@ export class NcrsService {
     }
   }
 
-  /** NCR công đoạn đổi trạng thái hoặc số liệu thì Job có thể phải treo hoặc chạy tiếp. */
   private async syncOperationJob(
     tx: DbTransaction,
     ncr: NcrSelect,
@@ -640,7 +611,6 @@ export class NcrsService {
     });
   }
 
-  /** NCR không có SL sửa chữa / làm mới (chỉ ghi nhận) — sau duyệt chỉ còn đóng. */
   async closeNcr(ncrId: string, userId: string): Promise<void> {
     const ncr = await this.ensureNcrExists(ncrId);
     this.ensureStatus(ncr, [NcrStatus.APPROVED]);
@@ -661,7 +631,6 @@ export class NcrsService {
     });
   }
 
-  /** "Không tạo LSX": NCR tự xử lý ngoài hệ thống, chuyển sang chờ OQC lại. */
   async completeWithoutProductionOrder(
     ncrId: string,
     userId: string,
@@ -686,9 +655,6 @@ export class NcrsService {
     });
   }
 
-  /** LSX phụ: header `source_type = NCR` cùng `orderId` với đơn liên quan, duyệt luôn, 1 Job. Sửa
-   * chữa → Job không cấp vật tư, chỉ chạy công đoạn đã chọn; làm mới → Job như LSX thường, riêng
-   * NCR công đoạn chỉ làm cụm tới bước NG (`getRemakeSnapshotOptions`). */
   async createProductionOrder(
     ncrId: string,
     body: CreateNcrProductionOrderReq,
@@ -717,8 +683,6 @@ export class NcrsService {
       : undefined;
 
     await this.db.transaction(async (tx) => {
-      // Khoá dòng NCR rồi mới kiểm trùng: hai yêu cầu đồng thời cùng qua kiểm tra ngoài transaction
-      // sẽ cùng tạo LSX, vì `IN_PROGRESS → IN_PROGRESS` không đổi trạng thái để chặn bên sau.
       await tx
         .select({ id: ncrs.id })
         .from(ncrs)
@@ -788,9 +752,6 @@ export class NcrsService {
     });
   }
 
-  /** "Yêu cầu OQC lại" cho hàng đã xử lý ngoài LSX: tạo phiếu OQC `DRAFT` gắn Job gốc + NCR.
-   * Không qua gate quota `E198`/`E176` của `OqcService.createOqcForJob` — lô sàng lọc ban đầu đã
-   * chiếm hết quota, trần ở đây là SL xử lý của NCR trừ SL đã xin OQC lại (`E308`). */
   async requestOqc(
     ncrId: string,
     body: RequestNcrOqcReq,
@@ -814,8 +775,6 @@ export class NcrsService {
     const operationId = finalOperation.operationId;
 
     await this.db.transaction(async (tx) => {
-      // Khoá dòng NCR rồi mới tính SL còn được xin OQC: hai yêu cầu đồng thời cùng đọc một SL đã xin
-      // sẽ cùng vượt trần `E308`.
       await tx
         .select({ id: ncrs.id })
         .from(ncrs)
@@ -859,7 +818,6 @@ export class NcrsService {
     });
   }
 
-  /** Thay toàn bộ dòng dự toán — nhập tay, `amount = quantity × unitPrice`. */
   async saveCostLines(ncrId: string, body: SaveNcrCostLinesReq): Promise<void> {
     await this.ensureNcrExists(ncrId);
 
@@ -884,7 +842,6 @@ export class NcrsService {
     });
   }
 
-  /** Chỉ xử lý được khi NCR đúng trạng thái và có SL sửa chữa / làm mới. */
   private async ensureProcessableNcr(
     ncrId: string,
     statuses: NcrStatus[],
@@ -909,8 +866,6 @@ export class NcrsService {
     return ncr;
   }
 
-  /** UPDATE chỉ khi NCR còn đúng ở `fromStatuses`: kiểm tra và ghi cùng một câu lệnh nên hai thao
-   * tác đồng thời (duyệt vs từ chối, gửi duyệt vs sửa) không ghi đè nhau; bên thua nhận `E301`. */
   private async transitionStatus(
     tx: DbTransaction,
     ncrId: string,

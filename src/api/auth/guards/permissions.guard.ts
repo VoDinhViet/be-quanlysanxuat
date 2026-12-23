@@ -19,16 +19,6 @@ import { AppException } from '../../../exceptions/app.exception.js';
 import { PermissionsService } from '../permissions.service.js';
 import type { JwtPayloadType } from '../types/jwt-payload.type.js';
 
-/**
- * Guard phân quyền, đăng ký toàn cục ngay sau `AuthenticationGuard` của `@nestjs/authentication`.
- * Đọc metadata `@Permissions(...)` của route và đối chiếu với tập quyền hiệu lực của người dùng
- * (`PermissionsService` nạp từ DB ở mỗi request).
- *
- * Rules:
- * - Route `@Public()` được bỏ qua (cũng không qua bước xác thực).
- * - Route không khai `@Permissions(...)` chỉ cần phiên hợp lệ.
- * - Người giữ `system:manage` (Super Admin) qua mọi kiểm tra.
- */
 @Injectable()
 export class PermissionsGuard implements CanActivate {
   constructor(

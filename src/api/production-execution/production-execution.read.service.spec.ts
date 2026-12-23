@@ -13,7 +13,6 @@ import { OperationAccessService } from '../operations/operation-access.service.j
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
-// `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
@@ -42,7 +41,6 @@ describe('ProductionExecutionService reads', () => {
     query: { productionJobOperationReports: { findMany: Mock } };
   };
 
-  // Mỗi lần `db.select` trả kết quả kế tiếp theo đúng thứ tự service gọi.
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selected of selectResults) {
       mockDb.select.mockReturnValueOnce(chainable(selected));
@@ -74,7 +72,6 @@ describe('ProductionExecutionService reads', () => {
       getProductionJobOperations: vi.fn(),
     };
     mockDb = {
-      // Truy vấn con không được await (exists, as) nhận kết quả rỗng mặc định.
       select: chainableMock([]),
       query: { productionJobOperationReports: { findMany: vi.fn() } },
     };
@@ -112,7 +109,7 @@ describe('ProductionExecutionService reads', () => {
 
     it('adds the waiting part count to each tile and defaults it to 0', async () => {
       queueSelects(
-        [], // truy vấn con trạng thái công đoạn, không được await
+        [],
         [
           {
             operationId: 'cutting',
@@ -331,7 +328,6 @@ describe('ProductionExecutionService reads', () => {
   });
 
   describe('getJob', () => {
-    // Bản ghi Job đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
     const detail = {
       id: productionJobId,
       code: '26-00001-001',
@@ -468,7 +464,6 @@ describe('ProductionExecutionService reads', () => {
   });
 
   describe('getJobOperationReports', () => {
-    // `findMany` bị mock nên chỉ câu đếm dựng truy vấn con: `select({ total })` chạy trước, truy vấn con sau.
     const storedReport = (overrides: Record<string, unknown> = {}) => ({
       id: 'report-1',
       productionJobOperationId: 'job-operation-1',

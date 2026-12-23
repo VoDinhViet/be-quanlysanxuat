@@ -59,12 +59,6 @@ import {
   type PageInventoryRequisitionRes,
 } from './schemas/page-inventory-requisition.res.schema.js';
 
-/**
- * Phiếu lãnh vật tư — chứng từ duy nhất đưa SUPPLY ra khỏi kho cho sản xuất. Phần đọc (tab chi tiết
- * + popup chọn vật tư) nằm ở `InventoryRequisitionLinesService`.
- *
- * See `docs/CODEMAPS/inventory.md`, mục "State flows" (Requisition).
- */
 @Injectable()
 export class InventoryRequisitionsService {
   constructor(
@@ -229,9 +223,6 @@ export class InventoryRequisitionsService {
     });
   }
 
-  /** Reopen `REJECTED → DRAFT` là một write nên validate + reopen + update chạy trong cùng một
-   * transaction (khác `create`, validate ở ngoài): nếu validate fail sau khi đã reopen, phiếu sẽ
-   * kẹt ở `DRAFT` dù update không thành công. */
   async updateInventoryRequisition(
     requisitionId: string,
     body: UpdateInventoryRequisitionReq,
@@ -247,7 +238,6 @@ export class InventoryRequisitionsService {
           ? (body.productionJobId ?? existing.productionJobId)
           : null;
       this.ensureRequisitionTypeValid(type, productionJobId);
-      // Bỏ key thì giữ công đoạn cũ; đổi Job mà giữ công đoạn cũ thì `E374`.
       const productionJobOperationId =
         body.productionJobOperationId !== undefined
           ? body.productionJobOperationId
@@ -283,7 +273,6 @@ export class InventoryRequisitionsService {
     });
   }
 
-  /** Chỉ xoá được phiếu `DRAFT` — phiếu `REJECTED` đã từng qua duyệt nên đi đường `cancel`. */
   async deleteInventoryRequisition(requisitionId: string): Promise<void> {
     const [inventoryRequisition] = await this.db
       .select({ status: inventoryRequisitions.status })
@@ -299,8 +288,6 @@ export class InventoryRequisitionsService {
       throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
     }
 
-    // Điều kiện trạng thái nằm trong chính câu DELETE: phiếu vừa được gửi duyệt giữa hai bước thì
-    // không bị xoá.
     const deletedRequisitions = await this.db
       .delete(inventoryRequisitions)
       .where(
@@ -315,16 +302,12 @@ export class InventoryRequisitionsService {
     }
   }
 
-  /** `DRAFT`/`REJECTED → PENDING_APPROVAL`; phiếu `REJECTED` gửi lại được thẳng, không bắt sửa
-   * dòng trước. */
   async sendInventoryRequisition(
     requisitionId: string,
     userId: string,
   ): Promise<void> {
     await this.ensureRequisitionDraftOrRejected(requisitionId);
 
-    // Điều kiện trạng thái nằm trong chính câu UPDATE: phiếu vừa bị huỷ hay xoá giữa hai bước thì
-    // không bị đẩy ngược về chờ duyệt.
     const sentRequisitions = await this.db
       .update(inventoryRequisitions)
       .set({
@@ -347,16 +330,6 @@ export class InventoryRequisitionsService {
     }
   }
 
-  /** `PENDING_APPROVAL → APPROVED`, đồng thời sinh PXK `DRAFT` (`createIssueForRequisition`).
-   *
-   * Rules:
-   * - Đây là mốc giữ chỗ thật (`HOLDING_STATUS` chỉ tính `APPROVED`), nên `validateRequisitionLines`
-   *   ở đây là chốt `E231`/`E232` chính thức.
-   * - Khoá `inventory_balances` của các vật tư trước khi validate (`getInventoryBalancesForUpdate`
-   *   sort theo `itemId` để khỏi deadlock): thiếu thì hai phiếu duyệt đồng thời cùng vật tư đọc
-   *   cùng một "Đã giữ" và cùng qua `E231`.
-   * - Duyệt không ghi `inventory_balances`/`inventory_transactions`; tồn chỉ bị trừ khi kho `post`
-   *   PXK (`InventoryIssuesService.postInventoryIssue`). */
   async approveInventoryRequisition(
     requisitionId: string,
     userId: string,
@@ -444,8 +417,6 @@ export class InventoryRequisitionsService {
     });
   }
 
-  /** Sinh `inventory_issues` `DRAFT` (`issueType = PRODUCTION`) + copy dòng, trong transaction của
-   * `approve`. Gate IQC `E203` áp lúc kho `post` phiếu này, không phải lúc duyệt. */
   private async createIssueForRequisition(
     tx: DbTransaction,
     inventoryRequisition: InventoryRequisitionSelect,
@@ -492,9 +463,6 @@ export class InventoryRequisitionsService {
     return issue.id;
   }
 
-  /** `DRAFT`/`PENDING_APPROVAL`/`APPROVED`/`REJECTED → CANCELLED`. Từ `APPROVED` phiếu luôn có PXK
-   * `DRAFT` (`inventoryIssueId`, sinh lúc `approve`); PXK đó phải huỷ theo, nếu không vẫn `post` được
-   * và trừ tồn cho một phiếu lãnh đã huỷ. */
   async cancelInventoryRequisition(requisitionId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const inventoryRequisition = await this.getInventoryRequisitionForUpdate(
@@ -566,8 +534,6 @@ export class InventoryRequisitionsService {
     }
   }
 
-  /** Phiếu chỉ gắn công đoạn của chính Job trên phiếu (`E374`); phiếu không lãnh cho Job thì không
-   * gắn công đoạn. Trần lãnh vẫn tính trên cả Job (`validateRequisitionLines`). */
   private async ensureOperationInJob(
     db: Database | DbTransaction,
     requisition: {
@@ -590,15 +556,6 @@ export class InventoryRequisitionsService {
     }
   }
 
-  /** Validate dòng phiếu, dùng ở `create`/`update` và `approve`. Trả về `itemId → unitId gốc` để
-   * `create`/`update` mặc định `unitId` khi payload không gửi.
-   *
-   * Rules:
-   * - `create`/`update` chỉ là cảnh báo sớm: chưa khoá tồn và chỉ thấy "Đã giữ" của phiếu `APPROVED`,
-   *   nên nhiều phiếu nháp vẫn có thể cùng vượt tồn. `approve` (sau `FOR UPDATE`) mới là chốt thật.
-   * - Thứ tự kiểm: không trùng `itemId` (`E228`) -> item tồn tại và là SUPPLY (`E229`) -> với
-   *   `type = PRODUCTION`, item nằm trong BOM của Job (`E230`) -> `SL lãnh <= Có thể lãnh` (`E231`)
-   *   -> có Job thì `SL lãnh <= SL BOM còn lại` (`E232`). */
   private async validateRequisitionLines(
     db: Database | DbTransaction,
     params: {
@@ -633,7 +590,6 @@ export class InventoryRequisitionsService {
 
     const jobDemandByItemId = new Map<string, number>();
     if (productionJobId) {
-      // Job `PENDING` đã có snapshot vật tư nhưng chưa "Xác nhận kế hoạch" — chưa được lãnh.
       const job = await db.query.productionJobs.findFirst({
         columns: { status: true },
         where: { id: productionJobId },
@@ -691,13 +647,11 @@ export class InventoryRequisitionsService {
       }
 
       if (productionJobId) {
-        // Định mức BOM giữ 6 số lẻ, phiếu lãnh 4 số: so ở 4 số để lãnh đủ được định mức.
         const requiredQty = roundDecimal(
           jobDemandByItemId.get(item.itemId) ?? 0,
         );
         const issuedQty = issuedByItemId.get(item.itemId) ?? 0;
         const awaitingIssueQty = awaitingIssueByItemId.get(item.itemId) ?? 0;
-        // Trừ cả phiếu `APPROVED` chưa xuất, để hai phiếu không cùng được duyệt vượt định mức.
         const remainingQty = roundDecimal(
           requiredQty - issuedQty - awaitingIssueQty,
         );
@@ -728,10 +682,6 @@ export class InventoryRequisitionsService {
     return inventoryRequisition;
   }
 
-  /** Sửa hợp lệ khi `DRAFT`/`REJECTED` (`E224`); `REJECTED` được đưa về `DRAFT` luôn. Bắt buộc nhận
-   * `tx` vì reopen là một write, phải cùng transaction với phần update (xem
-   * `updateInventoryRequisition`). Khoá dòng phiếu trước khi đọc trạng thái để một lần gửi duyệt
-   * đồng thời không bị reopen ghi đè. */
   private async ensureRequisitionEditable(
     tx: DbTransaction,
     requisitionId: string,
@@ -758,8 +708,6 @@ export class InventoryRequisitionsService {
     return inventoryRequisition;
   }
 
-  /** Bản chỉ đọc của `ensureRequisitionEditable` cho `send`: cùng cửa `DRAFT`/`REJECTED` nhưng không
-   * reopen. */
   private async ensureRequisitionDraftOrRejected(
     requisitionId: string,
   ): Promise<void> {

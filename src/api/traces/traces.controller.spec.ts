@@ -70,7 +70,6 @@ describe('TracesController', () => {
     expect(await controller.getOrderTrace({ orderCode: 'SO-X' })).toEqual([]);
   });
 
-  // Mỗi route đòi quyền đọc của mọi miền nó chạm tới: thiếu một quyền là 403, không trả cây thiếu
   it.each([
     [
       'getOrderTrace',

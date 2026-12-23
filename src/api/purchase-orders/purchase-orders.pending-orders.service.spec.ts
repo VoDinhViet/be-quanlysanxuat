@@ -66,7 +66,6 @@ describe('PurchaseOrdersService createPendingOrdersFromQuotation', () => {
     insertedValues = chainableMock([{ id: 'new-order-id' }]);
     tx = {
       insert: vi.fn(() => ({ values: insertedValues })),
-      // Thuế suất VAT mặc định của vật tư, đọc trước khi chèn dòng
       select: chainableMock([
         {
           purchaseRequestItemId: 'purchase-request-item-id',

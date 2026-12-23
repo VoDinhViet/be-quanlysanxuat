@@ -34,7 +34,6 @@ const storedOperation = {
   },
 };
 
-// Kiểu khai báo của `postgres` chỉ nhận `message`, nhưng lớp thật nhận cả object trường lỗi.
 const PostgresErrorWithFields =
   postgres.PostgresError as unknown as new (fields: {
     message: string;
@@ -66,7 +65,6 @@ describe('OperationsService', () => {
     };
   };
 
-  // Kiểm tra tồn tại đi qua `findFirst`; `select` chỉ còn cho các truy vấn đọc và đếm, mỗi lần gọi trả kết quả kế tiếp.
   const selectReturns = (...results: unknown[][]) => {
     mockDb.select = vi.fn();
     results.forEach((result) =>

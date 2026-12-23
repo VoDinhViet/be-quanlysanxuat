@@ -29,7 +29,6 @@ vi.mock('./outsourcing-orders.query.js', async () => ({
 
 const orderId = 'outsourcing-order-id';
 
-// Dòng chi tiết đơn gia công đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedOutsourcingOrder = () => ({
   id: orderId,
   code: 'GC-1',
@@ -72,7 +71,6 @@ describe('OutsourcingOrdersService read', () => {
   let service: OutsourcingOrdersService;
   let mockDb: { select: Mock };
 
-  // Thứ tự `select`: nhóm đọc bình thường chạy song song, danh sách rồi tổng.
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
       mockDb.select.mockReturnValueOnce(chainable(selectResult));
@@ -92,7 +90,6 @@ describe('OutsourcingOrdersService read', () => {
     vi.mocked(sentQuantityByOtherOrdersSubquery).mockReturnValue(
       sentSubquery as never,
     );
-    // Hai subquery tổng theo phiếu tự gọi `db.select` nên thế bằng cột giả để thứ tự `select` còn nguyên.
     vi.mocked(sentQuantityByOrderIdSubquery).mockReturnValue({
       outsourcingOrderId: 'order-column',
       totalQuantity: 'total-column',

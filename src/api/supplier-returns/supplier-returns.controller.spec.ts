@@ -8,7 +8,6 @@ import { SupplierReturnsService } from './supplier-returns.service.js';
 import { SupplierReturnsSummaryService } from './supplier-returns-summary.service.js';
 import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
 
-// `SupplierReturnPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('./supplier-return-pdf.service.js', () => ({
   SupplierReturnPdfService: class {},
 }));

@@ -49,15 +49,6 @@ type ResolvedImportRow = {
   errors: string[];
 };
 
-/** Nhập tồn thực tế vật tư (SUPPLY) từ Excel: số trong file là tồn đúng sau kiểm kê, hệ thống tự
- * sinh phiếu điều chỉnh (PDC, lý do `STOCKTAKE`) cho phần chênh lệch và ghi sổ ngay.
- *
- * Rules:
- * - Web đọc file Excel, BE chỉ nhận các dòng đã tách và tự kiểm lại từng dòng.
- * - Tất cả hoặc không: còn một dòng lỗi thì không ghi sổ dòng nào (`E321`).
- * - Chênh lệch tính trên tồn đã khoá `FOR UPDATE` trong cùng transaction ghi sổ.
- *
- * See `docs/CODEMAPS/inventory.md`. */
 @Injectable()
 export class InventorySupplyImportService {
   constructor(
@@ -65,7 +56,6 @@ export class InventorySupplyImportService {
     private readonly inventoryAdjustmentsService: InventoryAdjustmentsService,
   ) {}
 
-  /** File mẫu điền sẵn mọi vật tư đang dùng kèm tồn hiện tại để kho chỉ cần gõ cột "Tồn thực tế". */
   async downloadImportTemplate(): Promise<StreamableFile> {
     const activeSupplies = await this.db
       .select({
@@ -108,7 +98,6 @@ export class InventorySupplyImportService {
     });
   }
 
-  /** Mọi delta bằng 0 (kiểm kê khớp sổ) là kết quả hợp lệ: trả `documents` rỗng, không sinh phiếu. */
   async importStock(
     body: ImportInventorySupplyReq,
     userId: string,
@@ -116,8 +105,6 @@ export class InventorySupplyImportService {
     const resolvedRows = await this.resolveRows(body.rows);
     this.ensureNoRowErrors(resolvedRows);
 
-    // Khoá theo thứ tự `itemId` để hai lượt nhập chạy cùng lúc không chờ chéo nhau. Phiếu nhập/xuất
-    // khoá theo thứ tự dòng phiếu nên vẫn có thể deadlock với chúng (Postgres huỷ một bên, thử lại).
     const stockTargets = resolvedRows
       .flatMap(({ item, actualQuantity, importRow }) =>
         item && actualQuantity !== null
@@ -135,7 +122,6 @@ export class InventorySupplyImportService {
     const itemIds = stockTargets.map((target) => target.itemId);
 
     const importResult = await this.db.transaction(async (tx) => {
-      // Tạo sẵn dòng tồn 0 cho vật tư chưa từng phát sinh kho để `FOR UPDATE` bên dưới khoá được.
       await tx
         .insert(inventoryBalances)
         .values(itemIds.map((itemId) => ({ itemId, quantity: 0 })))
@@ -143,7 +129,6 @@ export class InventorySupplyImportService {
           target: [inventoryBalances.itemId, inventoryBalances.qualityStatus],
         });
 
-      // Vật tư chỉ có ngăn OK, nên chỉ cần đọc các dòng OK trong số dòng đã khoá.
       const lockedBalances = await getInventoryBalancesForUpdate(tx, itemIds);
       const onHandByItemId = new Map(
         lockedBalances
@@ -206,7 +191,6 @@ export class InventorySupplyImportService {
     return inventorySupplyImportResSchema.parse(importResult);
   }
 
-  /** Tra item theo mã cho mọi dòng rồi kiểm từng dòng, gom lỗi thay vì dừng ở lỗi đầu tiên. */
   private async resolveRows(
     importRows: ImportInventorySupplyRowReq[],
   ): Promise<ResolvedImportRow[]> {
@@ -265,8 +249,6 @@ export class InventorySupplyImportService {
     });
   }
 
-  /** Bỏ trống phiên bản chỉ hợp lệ khi mã có đúng một bản chưa xoá. Vẫn trả item khi nó không phải
-   * vật tư hoặc đã ngừng dùng để vẫn bắt được dòng trùng. */
   private matchItem(
     importRow: ImportInventorySupplyRowReq,
     candidatesByCode: Map<string, ImportCandidateItem[]>,

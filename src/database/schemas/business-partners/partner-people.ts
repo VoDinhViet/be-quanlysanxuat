@@ -9,8 +9,6 @@ import {
 
 import { businessPartners } from './business-partners.js';
 
-/** 1-many with businessPartners. Update sửa tại chỗ theo `id` để `orders.partnerPersonId` không mất
- * (`BusinessPartnersService.replacePartnerPeople`). */
 export const partnerPeople = pgTable(
   'partner_people',
   {

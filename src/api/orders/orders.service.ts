@@ -103,8 +103,6 @@ import {
   type PageOrderRes,
 } from './schemas/page-order.res.schema.js';
 
-/** Đơn hàng: `DRAFT` → ... → `AWAITING_PRODUCTION` (duyệt Giám đốc) → `IN_PROGRESS`. Vòng đời +
- * business rule đầy đủ: `docs/CODEMAPS/sales.md`. */
 @Injectable()
 export class OrdersService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
@@ -123,9 +121,6 @@ export class OrdersService {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       isNull(orders.deletedAt),
-      // `q` khớp mã đơn, HOẶC tên/mã khách hàng, HOẶC tên/mã sản phẩm nằm trong dòng đơn — 1 ô
-      // tìm kiếm duy nhất, không tách field riêng. `EXISTS` tự correlate qua `partnerId`/`orderId`
-      // nên dùng chung được cho cả câu đếm total lẫn câu lấy trang, không cần join `businessPartners`.
       keyword
         ? or(
             unaccentILike(orders.code, keyword),
@@ -171,7 +166,6 @@ export class OrdersService {
     );
     const orderBy = desc(orders.createdAt);
 
-    // `orders` có 4 FK riêng biệt trỏ `users` — cần alias riêng cho mỗi FK, cùng khuôn `getOrder`.
     const assignedUserAlias = alias(users, 'assigned_user');
     const creatorAlias = alias(users, 'creator');
     const approverAlias = alias(users, 'approver');
@@ -213,9 +207,6 @@ export class OrdersService {
     );
   }
 
-  /** Xuất Excel theo mẫu "Theo dõi đơn hàng" của khách: mỗi dòng hàng một dòng Excel, xem
-   * `findOrderItemTrackings`. Tách riêng khỏi `getOrders` dù bộ lọc trông giống nhau — hai route
-   * độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportOrdersExcel(query: ExportOrdersReq): Promise<StreamableFile> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const exportedOrders = query.orderIds
@@ -281,17 +272,6 @@ export class OrdersService {
     });
   }
 
-  /**
-   * Các dòng hàng của những đơn đã chọn, mới nhất trước, mỗi dòng đã quy tiền về VND.
-   *
-   * Rules:
-   * - Bỏ dòng `CANCELLED`: dòng huỷ không nằm trong `subtotal` nên không thuộc phần theo dõi.
-   * - Tiền quy VND bằng `exchangeRate` của đơn; đơn VND có rate = 1 (xem `enforceExchangeRate`).
-   * - Dòng coi là đã giao khi SL xuất thật >= SL đặt; giao một phần vẫn là chưa giao. SL xuất lấy
-   *   từ sổ kho (`issuedQuantityByOrderItemIdSubquery`), không từ trạng thái phiếu giao.
-   * - Hoá đơn lấy từ phiếu giao `DELIVERED` đã xuất hoá đơn (`invoicesByOrderItemIdSubquery`).
-   * - Vượt `MAX_EXPORT_ROWS` dòng hàng thì báo `E330`, không cắt im lặng.
-   */
   private async findOrderItemTrackings(
     exportedOrders: SQL | undefined,
   ): Promise<OrderItemTracking[]> {
@@ -351,16 +331,9 @@ export class OrdersService {
     return orderItemTrackings;
   }
 
-  /** `expiredTrendCount` so "trễ hạn cách đây 1 tuần" với *trạng thái hôm nay*, không phải trạng
-   * thái thật của dòng đó lúc 1 tuần trước — đơn trễ khi đó nhưng đã chuyển `CANCELLED` sẽ không
-   * được tính, vì hệ thống không giữ lịch sử trạng thái. Xem mô tả từng field ở `OrderStatsRes`. */
   async getOrderStats(): Promise<OrderStatsRes> {
-    // Lặp lại y hệt ở vài biểu thức bên dưới — mọi chỗ lặp phải giữ đúng nguyên văn để cùng trỏ
-    // một khung thời gian, vì không có CTE ở đây để tính một lần.
     const thisMonth = sql`${vnTimestamp(orders.createdAt)} >= date_trunc('month', ${VN_NOW})`;
     const lastMonth = sql`${vnTimestamp(orders.createdAt)} >= date_trunc('month', ${VN_NOW}) - interval '1 month' and ${vnTimestamp(orders.createdAt)} < date_trunc('month', ${VN_NOW})`;
-    // Mọi tổng dashboard phải cùng một đơn vị — cộng thẳng orders.total sẽ gộp đơn USD với đơn
-    // VND. Đổi ra VND từng đơn trước khi aggregate.
     const totalVnd = toVndSql(orders.total);
 
     const [stats] = await this.db
@@ -419,9 +392,6 @@ export class OrdersService {
   }
 
   async getOrder(orderId: string): Promise<OrderRes> {
-    // `orders` có 4 FK riêng biệt trỏ `users` (assignedUser/creator/approver/rejecter) — mỗi FK
-    // cần một alias `users` khác nhau để LEFT JOIN cùng lúc, cùng khuôn `creatorBy`/`posterBy` ở
-    // `OutsourcingOrdersService.getOutsourcingOrder`.
     const assignedUserAlias = alias(users, 'assigned_user');
     const creatorAlias = alias(users, 'creator');
     const approverAlias = alias(users, 'approver');
@@ -471,9 +441,6 @@ export class OrdersService {
     });
   }
 
-  /** Xuất PDF chi tiết 1 đơn hàng bán — subtotal/chiết khấu/VAT/phí vận chuyển/tổng tiền đọc
-   * thẳng từ cột đã lưu trên `orders` (`OrdersService.recalculateTotals`), không tính lại.
-   * Hai ô ký: NV kinh doanh là `assignedUserId` (ký ngày đặt đơn), Giám đốc là người duyệt đơn. */
   async exportOrderPdf(orderId: string): Promise<StreamableFile> {
     const approverAlias = alias(users, 'approver');
     const salesStaffAlias = alias(users, 'sales_staff');
@@ -586,9 +553,6 @@ export class OrdersService {
     });
   }
 
-  /** Xuất PDF danh sách tổng hợp các đơn hàng bán đã chọn, hoặc mọi đơn khớp bộ lọc (tối đa
-   * `MAX_SUMMARY_PDF_ORDERS`) — mỗi dòng là 1 đơn, không phải dòng sản phẩm. Số tiền/VAT/tổng tiền
-   * đọc thẳng từ cột đã lưu trên từng `orders`, không tính lại. */
   async exportOrdersSummaryPdf(
     query: ExportOrdersReq,
     userId: string,
@@ -741,12 +705,7 @@ export class OrdersService {
         issuedQty: sql<number>`coalesce(${issuedByItem.issuedQty}, 0)`.mapWith(
           Number,
         ),
-        // null nếu đơn chưa duyệt/chưa lên LSX — có LSX thì đây là SL đã chốt (có thể đã sửa tay
-        // khi còn PENDING), thuần hiển thị để so sánh với `quantity` gốc trên đơn, không dùng để
-        // tính `remainingQty` (SL mục tiêu giao luôn là SL đặt gốc đã duyệt).
         productionQuantity: productionOrderItems.quantity,
-        // Không kẹp sàn 0 — để lộ ra nếu dòng bị xuất vượt SL còn lại thay vì giấu đi (chưa bị
-        // chặn ở tầng ghi, xem `docs/CODEMAPS/inventory.md`).
         remainingQty:
           sql<number>`${orderItems.quantity} - coalesce(${issuedByItem.issuedQty}, 0)`.mapWith(
             Number,
@@ -791,15 +750,12 @@ export class OrdersService {
     const { items, fileIds, ...orderFields } = body;
     const currency = orderFields.currency ?? Currency.VND;
 
-    // Order, dòng, đính kèm và total dẫn xuất từ dòng phải vào cùng lúc — nếu không, insert dòng
-    // lỗi sẽ để lại một order đã commit với `total = 0` không bao giờ được tính lại.
     const orderId = await this.db.transaction(async (tx) => {
       const code = await generateDocumentCode(tx, DocumentType.ORDER);
       const [order] = await tx
         .insert(orders)
         .values({
           ...orderFields,
-          // Nhân viên kinh doanh mặc định là người tạo đơn nếu không chọn ai khác.
           assignedUserId: orderFields.assignedUserId ?? userId,
           exchangeRate: this.enforceExchangeRate(
             currency,
@@ -812,7 +768,6 @@ export class OrdersService {
         .returning();
 
       if (items?.length) {
-        // `lineTotal` để mặc định của cột — `recalculateTotals` điền giá trị thật ngay sau.
         await tx
           .insert(orderItems)
           .values(items.map((item) => ({ ...item, orderId: order.id })));
@@ -851,7 +806,6 @@ export class OrdersService {
       await this.ensureItemsExist(body.items.map((item) => item.itemId));
     }
     this.ensureStatusTransitionAllowed(existing.status, body.status);
-    // Chỉ kiểm khi request đụng tới một trong hai ngày: đơn cũ đã lệch ngày vẫn huỷ/đổi trạng thái được.
     if (body.orderDate || body.dueDate) {
       this.ensureDueDateNotBeforeOrderDate(
         body.orderDate ?? existing.orderDate,
@@ -871,13 +825,9 @@ export class OrdersService {
     await this.filesService.linkFiles(body.fileIds ?? []);
 
     const { items, fileIds, ...orderFields } = body;
-    // So với currency hiện tại của dòng khi request không đụng tới `currency`.
     const currency = orderFields.currency ?? existing.currency;
-    // Sửa một đơn đang REJECTED = làm lại từ đầu → tự về DRAFT, giữ nguyên rejectedBy/rejectedAt/
-    // rejectionReason làm lịch sử. Request gửi `status` rõ ràng (vd CANCELLED) thì tôn trọng nó.
     const revertsToDraft =
       existing.status === OrderStatus.REJECTED && body.status === undefined;
-    // Đổi khách hàng mà không chọn lại người liên hệ → bỏ liên hệ cũ (thuộc khách hàng khác).
     const resetsPartnerPerson =
       body.partnerId !== undefined &&
       body.partnerId !== existing.partnerId &&
@@ -897,8 +847,6 @@ export class OrdersService {
         })
         .where(eq(orders.id, orderId));
 
-      // Khi huỷ đơn (status = CANCELLED), nếu LSX còn PENDING thì dọn để không mồ côi (xem E236).
-      // Khi thay items, ensureItemsNotLockedByProduction ở trên đã chặn nếu đã có LSX.
       if (body.status === OrderStatus.CANCELLED) {
         await tx
           .delete(productionOrders)
@@ -916,21 +864,10 @@ export class OrdersService {
         await this.replaceFiles(tx, orderId, fileIds);
       }
 
-      // Luôn tính lại kể cả khi không gửi `items`: riêng discountType/discountValue/vatPercent/
-      // shippingFee cũng đủ đổi total header mà không đụng dòng nào.
       await this.recalculateTotals(tx, orderId, currency);
     });
   }
 
-  /**
-   * Chỉ ghi `buyerPoNo`, không qua `updateOrder` để đơn đã duyệt đổi được số PO mà không mở lại
-   * các trường khác (mã hàng, số lượng, giá).
-   *
-   * Rules:
-   * - Cùng khoá trạng thái với `updateOrder` (`ensureOrderEditable`).
-   * - Mọi chứng từ đọc số PO qua `orders` nên chỉ ghi một cột; `purchase_requests.note` là lý do
-   *   người dùng tự nhập, không đổi theo.
-   */
   async updateOrderBuyerPo(
     orderId: string,
     body: UpdateOrderBuyerPoReq,
@@ -944,14 +881,9 @@ export class OrdersService {
       .where(eq(orders.id, orderId));
   }
 
-  /** Nơi duy nhất ghi `AWAITING_PRODUCTION` (xem `ensureStatusSettable`) — đồng thời sinh sẵn kế
-   * hoạch sản xuất trong cùng transaction, để không có trạng thái "duyệt nửa vời" không kế hoạch. */
   async approveOrder(orderId: string, userId: string): Promise<void> {
     const existing = await this.ensureOrderExists(orderId);
     this.ensurePendingConfirmation(existing.status);
-    // Đơn quay lại PENDING_CONFIRMATION rồi duyệt lại (qua PATCH không kèm items) mà LSX cũ đã
-    // APPROVED thì seedPlan bên dưới xoá production_orders — cascade luôn Job/operations đang có
-    // OQC restrict trỏ vào, ra 23503 thay vì lỗi nghiệp vụ rõ ràng.
     await this.ensureItemsNotLockedByProduction(orderId);
 
     const planItems =
@@ -961,8 +893,6 @@ export class OrdersService {
     }
 
     await this.db.transaction(async (tx) => {
-      // Điều kiện trạng thái nằm ngay trong UPDATE: hai người duyệt cùng lúc thì chỉ một bên ghi
-      // được, bên kia ra E074 và `seedPlan` bên dưới không chạy lần hai.
       const [approvedOrder] = await tx
         .update(orders)
         .set({
@@ -991,7 +921,6 @@ export class OrdersService {
     });
   }
 
-  /** Sửa lại (không kèm `status`) mới tự về `DRAFT` — xem `updateOrder`. */
   async rejectOrder(
     orderId: string,
     body: RejectOrderReq,
@@ -1021,7 +950,6 @@ export class OrdersService {
     }
   }
 
-  /** Chốt đơn khi phần còn lại sẽ không giao nữa; đơn tự Hoàn thành do giao đủ nằm ở `closeOrdersIfFullyDelivered`. */
   async completeOrder(
     orderId: string,
     body: CompleteOrderReq,
@@ -1057,17 +985,12 @@ export class OrdersService {
       .where(eq(orders.id, orderId));
   }
 
-  /** "Trễ hạn": tính lúc đọc, không lưu — dueDate quá hạn trên đơn chưa tới trạng thái cuối. Không
-   * có `dueDate` thì không bao giờ trễ. Tính trong Postgres (`extras`), không lặp lại trong JS. */
   private expiredSql() {
     return sql<boolean>`${orders.dueDate} is not null
       and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED})
       and ${orders.dueDate}::timestamp < ${VN_NOW}`.as('expired');
   }
 
-  /** Đơn VND luôn có rate = 1 — `toVndSql` nhân `exchangeRate` để quy mọi đơn về
-   * một đơn vị, nên một rate lệch trên đơn VND (bug client, input sai) sẽ âm thầm làm sai mọi tổng
-   * dashboard. */
   private enforceExchangeRate(
     currency: Currency,
     exchangeRate: number | undefined,
@@ -1075,13 +998,6 @@ export class OrdersService {
     return currency === Currency.VND ? 1 : exchangeRate;
   }
 
-  /** Tính lại mọi cột tiền do server sở hữu, từ `order_items`, hai câu SQL: refresh `lineTotal`
-   * từng dòng, rồi gộp tổng các dòng không `CANCELLED` vào discount/VAT/total header. Bắt buộc
-   * chạy trong cùng transaction với write vừa đụng `order_items` hoặc discount/VAT/shipping.
-   *
-   * Mọi số tiền làm tròn theo tiền tệ của đơn (`moneyDecimals`: VND 2, USD 4), kể cả số người dùng
-   * nhập (đơn giá, chiết khấu theo số tiền, phí vận chuyển): cột lưu 4 số lẻ cho USD nên database
-   * không tự làm tròn đơn VND. */
   private async recalculateTotals(
     tx: DbTransaction,
     orderId: string,
@@ -1134,8 +1050,6 @@ export class OrdersService {
       RETURNING c.subtotal, c.discount_amount, o.status
     `);
 
-    // Ném trong transaction của create/update nên cả ghi đơn lẫn dòng đều rollback. Đơn đã huỷ
-    // không cần tổng hợp lệ — bỏ qua để vẫn huỷ được đơn có chiết khấu lớn hơn tạm tính cũ.
     if (
       status !== OrderStatus.CANCELLED &&
       Number(discountAmount) > Number(subtotal)
@@ -1144,7 +1058,6 @@ export class OrdersService {
     }
   }
 
-  /** Replace-all. Bắt buộc truyền `tx` để tránh ghi ra ngoài transaction. */
   private async replaceOrderItems(
     tx: DbTransaction,
     orderId: string,
@@ -1153,14 +1066,12 @@ export class OrdersService {
     await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
 
     if (items.length) {
-      // `lineTotal` để mặc định của cột — `recalculateTotals` điền giá trị thật ngay sau.
       await tx
         .insert(orderItems)
         .values(items.map((item) => ({ ...item, orderId })));
     }
   }
 
-  /** Replace-all. Bắt buộc truyền `tx` để tránh ghi ra ngoài transaction. */
   private async replaceFiles(
     tx: DbTransaction,
     orderId: string,
@@ -1225,15 +1136,11 @@ export class OrdersService {
     if (found.length !== uniqueIds.length) {
       throw new AppException(ErrorCode.E061, HttpStatus.NOT_FOUND);
     }
-    // Đơn hàng chỉ bán thành phẩm; vật tư SUPPLY lọt vào sẽ sinh LSX không có BOM để nổ.
     if (found.some((item) => item.type !== ItemType.FG)) {
       throw new AppException(ErrorCode.E341, HttpStatus.BAD_REQUEST);
     }
   }
 
-  /** Chặn sửa `items` khi đơn này đã có hồ sơ LSX (kể cả PENDING hay APPROVED) — một khi đơn đã
-   * duyệt sang `AWAITING_PRODUCTION`, cơ cấu mặt hàng đã chốt làm đầu vào sản xuất. Sửa items
-   * lúc này sẽ làm mồ côi hoặc sai lệch kế hoạch sản xuất (E080). */
   private async ensureItemsNotLockedByProduction(
     orderId: string,
   ): Promise<void> {
@@ -1247,9 +1154,6 @@ export class OrdersService {
     }
   }
 
-  /** Chặn huỷ đơn khi LSX của nó đã `APPROVED` — duyệt LSX là chốt kế hoạch một chiều (cùng lý do
-   * `E080` ở trên), cascade-xoá lúc này có thể đụng ràng buộc `restrict` của OQC. LSX còn `PENDING`
-   * không chặn — `updateOrder` tự xoá nó cùng transaction, xem nhánh xoá LSX của hàm đó. */
   private async ensureProductionOrderNotApproved(
     orderId: string,
   ): Promise<void> {
@@ -1267,9 +1171,6 @@ export class OrdersService {
     }
   }
 
-  /** Khoá khi đơn đã tới trạng thái cuối (`COMPLETED`/`CANCELLED`, `E065`) hoặc đang chờ duyệt
-   * (`PENDING_CONFIRMATION`, `E090`) — tránh đổi dữ liệu trong lúc Giám đốc đang xem để duyệt. Mọi
-   * trạng thái khác vẫn sửa được. */
   private ensureOrderEditable(status: OrderStatus): void {
     if (status === OrderStatus.COMPLETED || status === OrderStatus.CANCELLED) {
       throw new AppException(ErrorCode.E065, HttpStatus.CONFLICT);
@@ -1279,18 +1180,12 @@ export class OrdersService {
     }
   }
 
-  /** Chỉ xoá được đơn chưa được duyệt (`DRAFT` hoặc `REJECTED`) — hẹp hơn `ensureOrderEditable`
-   * (PATCH cho sửa ở nhiều trạng thái hơn), vì xoá là loại bỏ hẳn khỏi các luồng đang thấy, không
-   * phải chỉnh sửa. */
   private ensureOrderDeletable(status: OrderStatus): void {
     if (status !== OrderStatus.DRAFT && status !== OrderStatus.REJECTED) {
       throw new AppException(ErrorCode.E264, HttpStatus.CONFLICT);
     }
   }
 
-  /** `AWAITING_PRODUCTION`/`REJECTED` chỉ do `approveOrder`/`rejectOrder` ghi — `POST`/
-   * `PATCH /orders` không được set thẳng, để duyệt/từ chối của Giám đốc không bị lách qua PATCH
-   * status. Trạng thái khác tự do. */
   private ensureStatusSettable(status: OrderStatus | undefined): void {
     if (
       status === OrderStatus.AWAITING_PRODUCTION ||
@@ -1300,7 +1195,6 @@ export class OrdersService {
     }
   }
 
-  /** Trạng thái đích mà `PATCH /orders` được đặt → các trạng thái nguồn hợp lệ. */
   private static readonly PATCHABLE_STATUS_SOURCES: Partial<
     Record<OrderStatus, readonly OrderStatus[]>
   > = {
@@ -1317,7 +1211,6 @@ export class OrdersService {
     ],
   };
 
-  /** Các trạng thái còn lại do duyệt, LSX hoặc giao hàng ghi, để PATCH không lách qua bước duyệt. */
   private ensureStatusTransitionAllowed(
     current: OrderStatus,
     requested: OrderStatus | undefined,
@@ -1329,15 +1222,12 @@ export class OrdersService {
     }
   }
 
-  /** `approveOrder`/`rejectOrder` chỉ hợp lệ từ `PENDING_CONFIRMATION`. */
   private ensurePendingConfirmation(status: OrderStatus): void {
     if (status !== OrderStatus.PENDING_CONFIRMATION) {
       throw new AppException(ErrorCode.E074, HttpStatus.CONFLICT);
     }
   }
 
-  /** Đơn gửi duyệt phải có ít nhất một dòng `NORMAL` (`E066`): dòng trong request nếu có gửi `items`,
-   * không thì dòng đang lưu. */
   private async ensureOrderHasNormalItems(
     orderId: string,
     requestedItems: OrderItemReq[] | undefined,
@@ -1359,7 +1249,6 @@ export class OrdersService {
     }
   }
 
-  /** Hạn giao không được trước ngày đặt (`E339`); đơn chưa có hạn giao thì bỏ qua. */
   private ensureDueDateNotBeforeOrderDate(
     orderDate: Date,
     dueDate: Date | null | undefined,

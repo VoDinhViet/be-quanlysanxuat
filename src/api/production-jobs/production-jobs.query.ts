@@ -37,10 +37,6 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
 
-/**
- * Đếm công đoạn chưa có `completedDate` của Job: node FG (`isFinalAssembly`) hoặc mọi node còn lại.
- * Công đoạn đóng tay đã có `completedDate` nên không bị đếm.
- */
 export async function countPendingOperations(
   executor: Database | DbTransaction,
   productionJobId: string,
@@ -69,14 +65,6 @@ export async function countPendingOperations(
   return total;
 }
 
-/**
- * Đẩy Job `IN_PROGRESS → WAITING_QC` khi không còn công đoạn nào của node FG dở. Dùng chung cho
- * `ProductionExecutionService.createJobOperationReport` và `recomputeOutsourcedOperationProgress`
- * (công đoạn FG gia công ngoài hoàn tất qua OS-IN).
- *
- * Job làm mới cụm của NCR công đoạn thì `COMPLETED` luôn: cụm không qua OQC hay nhập kho, đã trả về
- * Job gốc ở bước cuối (`returnRemadeQuantity`).
- */
 export async function closeJobIfFinalAssemblyDone(
   tx: DbTransaction,
   productionJobId: string,
@@ -125,8 +113,6 @@ export async function closeJobIfFinalAssemblyDone(
     return;
   }
 
-  // `performedBy` NULL: mốc này có 3 đường trigger, một trong đó (post OS-IN) không có actor
-  // người thật — lý lẽ đầy đủ ở doc bảng `production_job_logs`.
   await tx.insert(productionJobLogs).values({
     productionJobId,
     action: isOperationRemake
@@ -143,10 +129,6 @@ export async function closeJobIfFinalAssemblyDone(
   }
 }
 
-/**
- * LSX `COMPLETED` khi mọi Job của nó đã `COMPLETED`, rồi đóng NCR gốc nếu đó là LSX phụ. Gọi ngay sau
- * khi một Job vừa hoàn thành trong cùng `tx`; `userId` null khi Job tự hoàn thành.
- */
 export async function completeProductionOrderIfJobsDone(
   tx: DbTransaction,
   productionOrderId: string,
@@ -186,12 +168,6 @@ export async function completeProductionOrderIfJobsDone(
   }
 }
 
-/**
- * Đếm công đoạn (mọi loại, không lọc node FG) của Job chưa `completedDate` — gate của
- * `closeJobIfQcCovered` (`oqc.query.ts`). Chỉ đếm `quality_inspections` đã đóng thì một công đoạn
- * `OUTSOURCE` có IQC `COMPLETED` sẽ đẩy nhầm cả Job sang `WAITING_DELIVERY` dù công đoạn khác
- * còn dở.
- */
 export async function countPendingJobOperations(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -209,15 +185,6 @@ export async function countPendingJobOperations(
   return total;
 }
 
-/**
- * Tính lại `completedQuantity`/`completedDate` của một công đoạn `OUTSOURCE` từ Σ SL đã nhận về
- * (OS-IN `POSTED` trỏ đúng công đoạn), trừ SL đã trả NCC (`supplier_returns` `POSTED`, cùng lý do
- * `receivedQuantityByOrderIdSubquery` ở `outsourcing-orders.query.ts`) — nguồn ghi duy nhất cho 2
- * cột này ở nhánh gia công ngoài, đối xứng `ProductionExecutionService.createJobOperationReport` ở
- * nhánh trong nhà. Gọi trong CÙNG `tx` với `create`/`cancel` OS-IN (`OutsourcingReceiptsService`)
- * và `post` phiếu trả sinh từ OS-IN (`SupplierReturnsService.postSupplierReturn`).
- * Không suy `rejectedQuantity` từ IQC, giữ nguyên 0.
- */
 export async function recomputeOutsourcedOperationProgress(
   tx: DbTransaction,
   productionJobOperationId: string,
@@ -241,8 +208,6 @@ export async function recomputeOutsourcedOperationProgress(
     .where(eq(productionJobOperations.id, productionJobOperationId))
     .for('update');
 
-  // Công đoạn có thể đã bị hard-delete (FK `outsourcing_order_items.production_job_operation_id`
-  // về NULL) hoặc lỡ trỏ nhầm công đoạn INHOUSE — bỏ qua, không đè số do report tay cộng dồn.
   if (!operation || operation.type !== OperationType.OUTSOURCE) {
     return;
   }
@@ -321,7 +286,6 @@ export async function recomputeOutsourcedOperationProgress(
     .update(productionJobOperations)
     .set({
       completedQuantity: receivedQuantity,
-      // Công đoạn đóng tay giữ nguyên ngày hoàn thành dù SL nhận về chưa đủ kế hoạch.
       completedDate: operation.manualClosedAt
         ? undefined
         : isCompleted
@@ -336,16 +300,11 @@ export async function recomputeOutsourcedOperationProgress(
   }
 }
 
-/** Mức NG cho phép đặt ở LSX: tối đa một trong hai có giá trị. */
 export interface NgAllowance {
   allowedNgPercent: number | null;
   allowedNgQuantity: number | null;
 }
 
-/**
- * SL NG tối đa cho phép của một công đoạn: `%` tính trên SL kế hoạch của công đoạn đó, `SL` là số
- * cố định cho mỗi công đoạn. `null` khi LSX chưa đặt mức nào.
- */
 export function getAllowedRejectedQuantity(
   allowance: NgAllowance | undefined,
   plannedQuantity: number,
@@ -357,17 +316,6 @@ export function getAllowedRejectedQuantity(
   return allowance?.allowedNgQuantity ?? null;
 }
 
-/**
- * Mức đầu vào của từng công đoạn trong Job theo luật ngưỡng NG: số tối đa công đoạn nhận được
- * (SL đạt + NG). Không lưu, tính lại từ tiến độ các bước đứng trước mỗi lần đọc.
- *
- * Rules:
- * - Công đoạn không có bước đứng trước nhận SL kế hoạch của node cộng NG% của Job, làm tròn xuống
- *   theo ĐVT (`plannedSupplyQuantity`), cùng số vật tư đã cộng NG.
- * - Bước đứng trước là công đoạn có `successorId` trỏ tới nó, gồm bước cuối của node con. Công
- *   đoạn nhận SL đạt ít nhất trong các bước đó, không vượt mức trên.
- * - SL đạt của node con chia cho `quantity` (số con trên một cụm cha) rồi làm tròn xuống.
- */
 export async function getOperationInputQuantities(
   executor: Database | DbTransaction,
   job: { id: string; ngPercent: number },
@@ -417,8 +365,6 @@ export async function getOperationInputQuantities(
           predecessor.productionJobBomItemId,
         )!;
 
-        // Cùng node: SL đạt chuyển nguyên sang bước sau (kể cả số lẻ). Node con: chia theo số cụm con
-        // trên một cụm cha, làm tròn xuống vì không lắp được nửa cụm.
         if (predecessorNode.id === node.id) {
           return predecessor.completedQuantity;
         }
@@ -436,10 +382,6 @@ export async function getOperationInputQuantities(
   );
 }
 
-/**
- * NG của công đoạn mà NCR còn phủ: phần chấp nhận đặc biệt (từ lúc duyệt) và phần làm mới đã trả về
- * đã rời khỏi NG của công đoạn nên không tính nữa.
- */
 export const ncrCoveredRejectedQuantity =
   sql<number>`${ncrs.ngQty} - CASE WHEN ${ncrs.approvedAt} IS NOT NULL THEN ${ncrs.specialAcceptQty} ELSE 0 END - ${ncrs.returnedQty}`.mapWith(
     Number,
@@ -452,7 +394,6 @@ type SuspensionOperation = {
   plannedQuantity: number;
 };
 
-/** Có node NG cộng dồn vượt mức mà một công đoạn của nó còn NG chưa được NCR phủ. */
 function hasUncoveredRejectedQuantity(
   operations: SuspensionOperation[],
   coveredQuantityByOperationId: Map<string, number>,
@@ -484,18 +425,6 @@ function hasUncoveredRejectedQuantity(
   });
 }
 
-/**
- * Đồng bộ trạng thái treo của Job theo ngưỡng NG: `IN_PROGRESS ↔ SUSPENDED`. Gọi cuối transaction
- * của mọi hành động đổi số liệu mà nó đọc (báo cáo công đoạn, tạo / sửa / gửi / duyệt / từ chối
- * NCR công đoạn). Job ở trạng thái khác (chưa chạy, chờ QC…) không bị đụng tới.
- *
- * Rules:
- * - Treo khi còn NCR công đoạn chưa quyết (`OPEN`, `PENDING_APPROVAL`, `REJECTED`), hoặc có node
- *   NG cộng dồn vượt mức mà một công đoạn của nó còn NG chưa được NCR nào phủ (chỉ Job theo
- *   ngưỡng NG; Job cũ chỉ treo vì NCR chờ).
- * - NCR phủ NG của công đoạn bằng `ngQty`; NG bằng đúng mức thì chưa vượt (từ mức + 1 mới NCR).
- */
-/** Báo cáo, đóng, mở lại công đoạn chỉ chạy khi Job đang sản xuất; Job treo vì NCR trả E378. */
 export function assertJobInProgress(status: ProductionJobStatus): void {
   if (status === ProductionJobStatus.SUSPENDED) {
     throw new AppException(ErrorCode.E378, HttpStatus.CONFLICT);
@@ -528,7 +457,6 @@ export async function syncJobSuspension(
     return;
   }
 
-  // Job cũ chỉ treo vì NCR chờ, không cần số NG của công đoạn.
   const [operations, operationNcrs] = await Promise.all([
     job.usesNgThreshold
       ? tx

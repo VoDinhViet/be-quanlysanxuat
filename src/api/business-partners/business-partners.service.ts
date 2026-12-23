@@ -43,8 +43,6 @@ import {
 
 @Injectable()
 export class BusinessPartnersService {
-  // `businessPartners` grows via bulk-seeded/imported data (unlike the hand-curated units/countries/roles
-  // catalogues), so the unpaginated options list needs a hard ceiling.
   private static readonly OPTIONS_LIMIT = 100;
 
   constructor(@InjectDrizzle() private readonly db: Database) {}
@@ -110,8 +108,6 @@ export class BusinessPartnersService {
     const matchedPartners = await this.db.query.businessPartners.findMany({
       where: {
         deletedAt: { isNull: true },
-        // Narrower than `getBusinessPartners`: only `code`/`name`, since those are the only fields this
-        // DTO exposes — matching on taxCode/email/person name would look like a wrong result.
         RAW: (table) =>
           keyword
             ? (or(
@@ -120,7 +116,6 @@ export class BusinessPartnersService {
               ) ?? EmptyFilter)
             : EmptyFilter,
       },
-      // Alphabetical, because this list is rendered straight into a dropdown.
       orderBy: { name: 'asc' },
       limit: BusinessPartnersService.OPTIONS_LIMIT,
     });
@@ -150,7 +145,6 @@ export class BusinessPartnersService {
 
     const people = await this.db.query.partnerPeople.findMany({
       where: { partnerId },
-      // Primary person first, then oldest first.
       orderBy: { isPrimary: 'desc', createdAt: 'asc' },
     });
 
@@ -167,8 +161,6 @@ export class BusinessPartnersService {
     }
     await this.ensurePartnerGroupExists(body.partnerGroupId);
 
-    // `people` lives in its own table, not a column on `businessPartners` — peel it off so the rest of
-    // the DTO spreads straight onto the row.
     const { people, ...partnerFields } = body;
 
     await this.db.transaction(async (tx) => {
@@ -182,8 +174,6 @@ export class BusinessPartnersService {
           })
           .returning();
       } catch (error) {
-        // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `INSERT` — bắt ở đây
-        // thay vì để lỗi Postgres thô 500 lọt ra ngoài.
         if (extractPostgresError(error)?.code === '23505') {
           throw new AppException(ErrorCode.E024, HttpStatus.CONFLICT);
         }
@@ -216,8 +206,6 @@ export class BusinessPartnersService {
 
     await this.db.transaction(async (tx) => {
       try {
-        // `updated_at` is bumped by the column's own `$onUpdate`. Body chỉ có `people` thì không còn
-        // cột nào để set.
         if (hasFields(partnerFields)) {
           await tx
             .update(businessPartners)
@@ -225,8 +213,6 @@ export class BusinessPartnersService {
             .where(eq(businessPartners.id, partnerId));
         }
       } catch (error) {
-        // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `UPDATE` — bắt ở đây
-        // thay vì để lỗi Postgres thô 500 lọt ra ngoài.
         if (extractPostgresError(error)?.code === '23505') {
           throw new AppException(ErrorCode.E024, HttpStatus.CONFLICT);
         }
@@ -249,9 +235,6 @@ export class BusinessPartnersService {
       .where(eq(businessPartners.id, partnerId));
   }
 
-  /** Chặn xoá khi còn `orders`/`outbound_orders` trỏ tới — cả hai FK là `restrict`, xoá mềm không
-   * tự kích hoạt ràng buộc đó nên phải tự kiểm ở tầng service. Cố ý không lọc
-   * `isNull(orders.deletedAt)`: đơn đã xoá mềm vẫn là dòng thật đang giữ FK. */
   private async ensureBusinessPartnerNotInUse(
     partnerId: string,
   ): Promise<void> {
@@ -273,12 +256,6 @@ export class BusinessPartnersService {
     }
   }
 
-  /** Dòng gửi kèm `id` được sửa tại chỗ để đơn hàng đang trỏ tới không mất người liên hệ.
-   *
-   * Rules:
-   * - Chỉ xoá dòng không còn trong danh sách; dòng đang được đơn dùng thì chặn (`E355`).
-   * - `id` không thuộc khách này coi như dòng mới.
-   * - Danh sách là toàn bộ liên hệ: field bỏ trống được ghi `null`, không giữ giá trị cũ. */
   private async replacePartnerPeople(
     tx: DbTransaction,
     partnerId: string,
@@ -309,11 +286,9 @@ export class BusinessPartnersService {
         throw new AppException(ErrorCode.E355, HttpStatus.CONFLICT);
       }
 
-      // Đơn đã xoá mềm không còn hiển thị, không được giữ người liên hệ lại mãi qua FK `restrict`.
       await tx
         .update(orders)
         .set({ partnerPersonId: null })
-        // Đơn còn sống được gán liên hệ sau lần kiểm trên thì để FK chặn, không gỡ âm thầm.
         .where(
           and(
             inArray(orders.partnerPersonId, removedPartnerPersonIds),

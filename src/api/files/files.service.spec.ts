@@ -59,7 +59,6 @@ const expectAppException = async (
   expect(exception.getResponse()).toMatchObject({ errorCode });
 };
 
-// Thứ `uploadToDisk` trả về sau khi đã ghi byte: `contentType` là loại nhận diện từ nội dung.
 const storedUpload = (overrides: Partial<StoredUpload> = {}): StoredUpload =>
   ({
     fieldname: 'file',
@@ -104,7 +103,6 @@ describe('FilesService', () => {
       getPermissionCodes: vi.fn().mockResolvedValue([]),
     };
 
-    // Giá trị `returning` lấy lại từ chính `values` để bản ghi trả về phản ánh đúng thứ đã ghi.
     insertValues = vi.fn((values: Record<string, unknown>) => {
       insertedFile = { ...storedFile, ...values, id: fileId };
       return { returning: vi.fn().mockResolvedValue([insertedFile]) };
@@ -156,7 +154,6 @@ describe('FilesService', () => {
       type: UploadType = UploadType.SUPPLY_IMAGE,
     ) => service.upload(file, { type, uploadedBy: uploaderId });
 
-    // Engine đã ghi file xuống đĩa trước khi service chạy, nên mọi nhánh lỗi phải xoá lại byte đó.
     const expectNothingKept = (key = storedUpload().key) => {
       expect(mockDb.insert).not.toHaveBeenCalled();
       expect(disk.delete).toHaveBeenCalledWith(key);

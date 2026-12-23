@@ -10,7 +10,6 @@ import { InventoryReceiptsController } from './inventory-receipts.controller.js'
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));

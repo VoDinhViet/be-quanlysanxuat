@@ -18,7 +18,6 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { createJobSnapshot } from './production-job-snapshot.query.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -64,7 +63,6 @@ describe('ProductionJobsService startJob', () => {
   let purchaseRequestsService: { createShortageRequest: Mock };
   let usersService: { getUserDepartmentId: Mock };
 
-  // `.where()` đọc thẳng được; `.for('update')` ghi lại chế độ khoá hàng Job.
   const jobSelect = (selected: unknown[]) => ({
     from: () => ({
       where: () =>
@@ -84,7 +82,6 @@ describe('ProductionJobsService startJob', () => {
       where: () => ({ groupBy: () => Promise.resolve(selected) }),
     }),
   });
-  // Ba lần `tx.select` theo thứ tự service gọi: khoá Job, nhu cầu vật tư, rồi phần khách cấp.
   const queueSelects = (
     job: Record<string, unknown> | undefined,
     jobIssues: { itemId: string | null; requiredQty: number }[] = [],

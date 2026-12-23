@@ -10,16 +10,6 @@ import {
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
 
-/**
- * Vừa là trạng thái chứng từ vừa là tiến độ nhận hàng, không tách cột `progress` riêng.
- *
- * Rules:
- * - Phiếu đi `DRAFT` → `PENDING_APPROVAL` → `APPROVED` (hoặc `REJECTED`, sửa rồi gửi lại) → `SENT`
- *   khi xác nhận xuất gia công. Hàng chỉ coi là đã rời xưởng từ `SENT`.
- * - `PARTIAL`/`WAITING_QC`/`COMPLETED` chỉ do `recomputeOutsourcingOrderStatus`
- *   (`outsourcing-orders.query.ts`) ghi, gọi mỗi khi SL đã nhận hoặc IQC đổi; không route nào ghi tay.
- * - `CANCELLED` chỉ do `cancelOutsourcingOrder` ghi và `recompute` không ghi đè lại.
- */
 export enum OutsourcingOrderStatus {
   DRAFT = 'DRAFT',
   PENDING_APPROVAL = 'PENDING_APPROVAL',
@@ -44,11 +34,6 @@ export const outsourcingOrderStatusEnum = pgEnum('outsourcing_order_status', [
   OutsourcingOrderStatus.CANCELLED,
 ]);
 
-/**
- * Nguồn gốc phiếu: `FROM_JOB` chọn từ công đoạn của Job (có kiểm định mức), `MANUAL` người dùng tự
- * nhập mã/tên/SL và chọn một công đoạn gia công ngoài từ danh mục (không gắn Job, không kiểm định
- * mức).
- */
 export enum OutsourcingOrderOrigin {
   FROM_JOB = 'FROM_JOB',
   MANUAL = 'MANUAL',
@@ -59,7 +44,6 @@ export const outsourcingOrderOriginEnum = pgEnum('outsourcing_order_origin', [
   OutsourcingOrderOrigin.MANUAL,
 ]);
 
-/** Phiếu gửi gia công ngoài (OS-OUT) — header, nhiều dòng ở `outsourcing_order_items`. */
 export const outsourcingOrders = pgTable(
   'outsourcing_orders',
   {

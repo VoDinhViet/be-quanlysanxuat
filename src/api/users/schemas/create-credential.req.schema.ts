@@ -14,7 +14,6 @@ export const createCredentialReqSchema = z.object({
     .toLowerCase()
     .pipe(z.email())
     .describe('Login email'),
-  // Mật khẩu giữ nguyên khoảng trắng, không trim.
   password: z.string().min(6).describe('Password'),
   roleId: z.uuid().optional().describe('Role id to assign to this credential'),
   credentialEnabled: z

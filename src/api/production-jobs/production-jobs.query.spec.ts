@@ -23,9 +23,6 @@ vi.mock('../../common/utils/time.js', async () => ({
   vnToday: vi.fn(() => new Date('2026-12-06T00:00:00Z')),
 }));
 
-// Chỉ phần quyết định theo kết quả đếm/cộng và những gì được ghi. Việc đếm công đoạn FG chưa xong,
-// cộng SL OS-IN `POSTED` trừ SL trả NCC `POSTED` nằm trong SQL nên cần DB.
-
 const jobId = 'job-1';
 const operationId = 'operation-1';
 
@@ -136,7 +133,6 @@ describe('production-jobs.query', () => {
       ...overrides,
     });
 
-    // Thứ tự select: công đoạn, SL nhận về, SL đã trả NCC.
     const progressSelects = (
       operation: unknown,
       receivedQuantity: number,

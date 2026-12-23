@@ -4,10 +4,6 @@ import {
   QualityInspectionStatus,
 } from '../../database/schemas/index.js';
 
-/** Đường ghi (`confirmIqc`/`confirmOqc`, `createIqc`) tính state machine theo
- * `IqcStatus`/`OqcStatus` (rõ nghĩa nghiệp vụ hơn `IN_PROGRESS` gộp chung) rồi dịch sang
- * `quality_inspections.status` qua hàm này trước khi ghi DB. Đường đọc (response/filter DTO)
- * không dịch ngược: trả thẳng `QualityInspectionStatus` từ DB. */
 export function mapToQualityInspectionStatus(
   status: IqcStatus | OqcStatus,
 ): QualityInspectionStatus {

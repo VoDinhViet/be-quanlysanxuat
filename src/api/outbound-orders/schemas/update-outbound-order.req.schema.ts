@@ -3,8 +3,6 @@ import { z } from 'zod';
 import { FulfillmentType } from '../../../database/schemas/index.js';
 import { outboundOrderItemReqSchema } from './outbound-order-item.req.schema.js';
 
-// Chỉ hợp lệ khi phiếu còn DRAFT (`E259`). Không có `partnerId` vì bất biến (1 phiếu = 1 khách
-// hàng, xem `outbound_orders`). `items` là replace-all, phải gửi lại toàn bộ dòng.
 export const updateOutboundOrderReqSchema = z.object({
   fulfillmentDate: z
     .string()

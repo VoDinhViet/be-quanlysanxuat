@@ -8,22 +8,6 @@ import { loadEnvFiles } from '../../config/env-files.js';
 import { SuppliedByParty } from '../schemas/items/bom-lines.js';
 import { ItemStatus, ItemType } from '../schemas/items/items.js';
 
-/**
- * Chuyển BOM dạng cây (`boms`, `bom_items`, `bom_operations`, `routing_operations`) sang BOM phẳng
- * (`bom_lines`, `product_operations`, VĐ05): mỗi Part thành một item thành phẩm có BOM và công
- * đoạn riêng, gắn vào cha bằng một dòng sản phẩm con. Chạy ở bước deploy ngay sau `db:migrate`.
- *
- *   pnpm db:convert-bom --dry-run --report bom-report.json   # chạy hết rồi rollback
- *
- * Rules:
- * - Một transaction, khoá bảng cũ; đã có dữ liệu ở bảng mới thì bỏ qua.
- * - Dòng và công đoạn giữ nguyên `id`; mọi dòng gắn công đoạn đầu của sản phẩm sở hữu nó.
- * - Dòng vật tư nhận PURCHASED.
- * - Part cùng mã và cùng nội dung gộp làm một. Cùng mã khác nội dung, hoặc trùng mã item đang có,
- *   thì thêm hậu tố `~2`, `~3` và liệt kê để đổi tên sau.
- * - Định mức Part không nguyên thì dừng và liệt kê.
- * - So cấu trúc cũ và mới của từng sản phẩm trước khi commit; lệch thì rollback.
- */
 loadEnvFiles();
 
 type Sql = postgres.Sql | postgres.TransactionSql;
@@ -47,7 +31,6 @@ type LegacyNode = {
 
 type LegacyStep = {
   id: string;
-  // `boms.id` cho công đoạn Cấp 0, `bom_items.id` cho công đoạn của Part.
   ownerId: string;
   operationId: string;
   type: string;
@@ -68,7 +51,6 @@ type RootProduct = {
 
 type LegacyBoms = {
   roots: RootProduct[];
-  // Chỉ node đi tới được từ một sản phẩm gốc còn sống, theo thứ tự sản phẩm gốc rồi theo cây.
   nodes: LegacyNode[];
   steps: LegacyStep[];
   skippedDeletedRoots: number;
@@ -76,7 +58,6 @@ type LegacyBoms = {
 };
 
 type PartGroup = {
-  // Mã của sản phẩm mới; khác `originalCode` khi phải thêm hậu tố.
   code: string;
   originalCode: string;
   partIds: string[];
@@ -127,7 +108,6 @@ type ConversionReport = {
 
 class DryRunRollback extends Error {}
 
-/** Chặn app cũ ghi vào BOM trong lúc chuyển; đọc vẫn được. */
 async function lockLegacyTables(sql: Sql): Promise<void> {
   await sql`
     LOCK TABLE boms, bom_items, bom_operations, routing_operations IN SHARE MODE
@@ -185,7 +165,6 @@ async function loadLegacyBoms(sql: Sql): Promise<LegacyBoms> {
   };
 }
 
-/** Node còn sống mà cha đã xoá mềm (dữ liệu cũ lệch) hoặc thuộc sản phẩm đã xoá thì không chuyển. */
 function collectReachableNodes(
   roots: RootProduct[],
   activeNodes: LegacyNode[],
@@ -202,10 +181,6 @@ function collectReachableNodes(
   return roots.flatMap((root) => collectSubtree(root.bomId));
 }
 
-/**
- * Dấu vân tay nội dung một chủ BOM, độc lập với id: chuỗi công đoạn theo thứ tự và các dòng (cùng
- * khoá thì cộng định mức, rồi sắp theo khoá). Cây cũ và BOM mới cho cùng dấu nếu tương đương.
- */
 function fingerprintContent(
   stepKeys: string[],
   lineKeys: { key: string; quantity: number }[],
@@ -226,7 +201,6 @@ function fingerprintContent(
 const stepKey = (step: { operationId: string; type: string }) =>
   `${step.operationId}/${step.type}`;
 
-/** Khoá một dòng: vật tư theo item, sản phẩm con theo dấu của nó, kèm vị trí công đoạn được gắn. */
 const lineKey = (
   line: { supplyItemId: string } | { subProductFingerprint: string },
   stepIndex: number | null,
@@ -249,11 +223,9 @@ function createLegacyIndex(legacy: LegacyBoms) {
   const rootByBomId = new Map(legacy.roots.map((root) => [root.bomId, root]));
   const fingerprintByOwnerId = new Map<string, string>();
 
-  // ĐVT của sản phẩm con mới: ĐVT riêng của Part, không có thì ĐVT của sản phẩm gốc.
   const unitOfPart = (part: LegacyNode) =>
     part.unitId ?? rootByBomId.get(part.bomId)!.unitId;
 
-  // Mọi dòng cũ sẽ gắn công đoạn đầu của chủ, nên vị trí là 0 khi chủ có công đoạn.
   const fingerprintOwner = (ownerId: string): string => {
     const cached = fingerprintByOwnerId.get(ownerId);
     if (cached) return cached;
@@ -294,7 +266,6 @@ function createLegacyIndex(legacy: LegacyBoms) {
 
 type LegacyIndex = ReturnType<typeof createLegacyIndex>;
 
-/** Trả mã `<code>~n` đầu tiên chưa dùng và giữ chỗ mã đó trong `usedCodes` (chữ thường). */
 function claimSuffixedCode(code: string, usedCodes: Set<string>): string {
   let suffix = 2;
   while (usedCodes.has(`${code}~${suffix}`.toLowerCase())) suffix++;
@@ -303,11 +274,6 @@ function claimSuffixedCode(code: string, usedCodes: Set<string>): string {
   return suffixedCode;
 }
 
-/**
- * Gom Part theo mã (không phân biệt hoa thường) rồi theo nội dung: mỗi nội dung thành một sản
- * phẩm con. Part đại diện là Part đầu tiên theo thứ tự sản phẩm gốc (cũ nhất trước): khách và ghi
- * chú của sản phẩm con lấy theo sản phẩm gốc của nó, và nội dung cũ nhất được giữ mã gốc.
- */
 async function groupParts(
   sql: Sql,
   legacy: LegacyBoms,
@@ -322,7 +288,6 @@ async function groupParts(
       `
     ).map(({ code }) => code),
   );
-  // Hậu tố không được đè lên item đang có lẫn mã của một Part khác.
   const usedCodes = new Set([...takenCodes, ...partsByCode.keys()]);
 
   return [...partsByCode].flatMap(([codeKey, sameCodeParts]) => {
@@ -440,10 +405,6 @@ async function insertProductOperations(
   }
 }
 
-/**
- * Dòng BOM của mỗi chủ, gắn công đoạn đầu của chủ. Hai node cùng item dưới một chủ (hai Part giống
- * nhau cùng cha) thành một dòng, cộng định mức, giữ `id` của node đầu và ghi vào báo cáo.
- */
 function buildLines(
   owners: BomOwner[],
   newItemIdByPartId: Map<string, string>,
@@ -493,12 +454,10 @@ function buildLines(
   };
 }
 
-/** Đọc lại bảng mới, lấy dấu từng sản phẩm gốc như cây cũ và trả về mã các sản phẩm lệch. */
 async function findMismatchedRoots(
   sql: Sql,
   legacy: LegacyBoms,
   index: LegacyIndex,
-  // Cây cũ so theo mã gốc, nên mã có hậu tố không bị tính là lệch.
   originalCodeByItemId: Map<string, string>,
 ): Promise<string[]> {
   const lines = await sql<
@@ -526,7 +485,6 @@ async function findMismatchedRoots(
     SELECT id, code, name, unit_id AS "unitId" FROM items
     WHERE id IN (SELECT item_id FROM bom_lines)
   `;
-  // `groupBy` nhận mảng thường; kết quả của `postgres` là `RowList`.
   const linesByProductId = groupBy([...lines], (line) => line.productId);
   const stepsByProductId = groupBy([...steps], (step) => step.productId);
   const subProductById = new Map(
@@ -620,7 +578,6 @@ async function convert(sql: Sql, dryRun: boolean): Promise<ConversionReport> {
       group.partIds.map((partId) => [partId, group.newItemId] as const),
     ),
   );
-  // Chỉ Part đại diện mang dòng con và công đoạn sang; các Part cùng nhóm giống hệt nó.
   const owners: BomOwner[] = [
     ...legacy.roots.map((root) => ({
       ownerId: root.bomId,

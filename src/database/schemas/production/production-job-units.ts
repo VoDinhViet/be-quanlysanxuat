@@ -2,19 +2,6 @@ import { pgTable, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { units } from '../units/units.js';
 
-/**
- * Snapshot **mã/tên ĐVT** đóng băng lúc dựng snapshot Job — song song với `productionJobItems`,
- * cùng ngữ nghĩa SCD type-2, ghi qua `getOrCreateJobUnitIds` (`production-job-snapshot.query.ts`).
- *
- * Rules:
- * - Khoá định danh là bộ ba `(unitId, code, name)`, cả ba `NOT NULL`; lý lẽ đầy đủ ở doc
- *   `productionJobItems`.
- * - **Không tham chiếu `productionJobItems`.** `productionJobIssues` giữ hai FK song song, cố ý:
- *   đổi ĐVT của một vật tư (mã/tên vật tư giữ nguyên) chỉ sinh dòng mới ở bảng này. Lồng bảng này
- *   dưới bảng kia sẽ nhân đôi cả hai.
- * - `name` là `varchar(100)` khớp `units.name`.
- * - Bất biến sau khi ghi, không `updatedAt` — cùng lý lẽ `productionJobItems`.
- */
 export const productionJobUnits = pgTable(
   'production_job_units',
   {

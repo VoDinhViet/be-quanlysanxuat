@@ -18,9 +18,6 @@ import { inventoryAdjustments } from './inventory-adjustments.js';
 import { items } from '../items/items.js';
 import { units } from '../units/units.js';
 
-/** Một dòng phiếu điều chỉnh — `quantity` luôn dương, dấu suy từ `adjustmentType` của header lúc
- * `post` (cùng khuôn `inventory_receipt_items`). `unitId` chỉ để hiển thị, không quy đổi: mọi
- * bút toán đọc thẳng `quantity`. */
 export const inventoryAdjustmentItems = pgTable(
   'inventory_adjustment_items',
   {

@@ -7,8 +7,6 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { ProductionOrdersSummaryService } from './production-orders-summary.service.js';
 
-// Phần lọc, nối và đếm nằm trong câu SQL nên không test được ở đây (cần DB); spec này chỉ kiểm
-// trần `limit`, kiểm khoảng ngày trước khi chạy query và dạng kết quả trả về.
 describe('ProductionOrdersSummaryService', () => {
   let service: ProductionOrdersSummaryService;
   let limitArguments: unknown[];
@@ -134,7 +132,6 @@ describe('ProductionOrdersSummaryService', () => {
     });
 
     it('rejects an end date before the start date with 422 V000', async () => {
-      // Câu select đã dựng xong khi điều kiện ngày được kiểm, nên cần một chuỗi để dựng.
       queueSelect([]);
       await expect(
         statusOf(

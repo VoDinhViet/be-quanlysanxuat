@@ -29,7 +29,6 @@ export class CountriesService {
               ) ?? EmptyFilter)
             : EmptyFilter,
       },
-      // Alphabetical, because this list is rendered straight into a dropdown.
       orderBy: { name: 'asc' },
     });
 

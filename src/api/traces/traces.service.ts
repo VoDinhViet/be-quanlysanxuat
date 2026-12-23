@@ -70,8 +70,6 @@ export class TracesService {
     );
   }
 
-  // Truy vết đi qua nhiều truy vấn nối tiếp nhau: một ảnh chụp nhất quán để các bước không lệch
-  // nhau nếu chứng từ đổi giữa chừng, và chỉ đọc để không thể ghi nhầm
   private readSnapshot<T>(
     collect: (tx: DbTransaction) => Promise<T>,
   ): Promise<T> {
@@ -81,8 +79,6 @@ export class TracesService {
     });
   }
 
-  /** Đơn bán → lệnh sản xuất → job → công đoạn chưa xong, OQC và gia công ngoài → đề nghị mua thiếu
-   * vật tư → đơn mua → nhập kho, IQC, trả hàng, thanh toán. */
   private async collectOrderTrace(
     tx: DbTransaction,
     orderCode: string,
@@ -125,8 +121,6 @@ export class TracesService {
     ]);
   }
 
-  /** Từ bất kỳ chứng từ mua hàng đi cả hai chiều: đề nghị mua ở trên, đơn mua và các chứng từ
-   * nhập kho, IQC, trả hàng, thanh toán ở dưới. */
   private async collectPurchaseTrace(
     tx: DbTransaction,
     code: string,
@@ -185,8 +179,6 @@ export class TracesService {
     ]);
   }
 
-  /** Nhà cung cấp → đơn mua còn mở, IQC không đạt gần đây, phiếu trả chưa xuất, gia công ngoài còn
-   * mở → các đơn bán đang chờ vật tư từ những đơn mua đó. */
   private async collectSupplierTrace(
     tx: DbTransaction,
     keyword: string,
@@ -218,7 +210,6 @@ export class TracesService {
     ]);
   }
 
-  /** Vật tư → sản phẩm dùng nó trong BOM → đề nghị mua và đơn mua còn mở (kèm nhà cung cấp). */
   private async collectItemSupplyTrace(
     tx: DbTransaction,
     itemCode: string,
@@ -245,7 +236,6 @@ export class TracesService {
     ]);
   }
 
-  /** Sản phẩm → dòng BOM và công đoạn của nó cùng mọi sản phẩm con. */
   private async collectItemStructureTrace(
     tx: DbTransaction,
     itemCode: string,

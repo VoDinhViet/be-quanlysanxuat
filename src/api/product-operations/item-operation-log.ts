@@ -5,7 +5,6 @@ import {
   type OperationType,
 } from '../../database/schemas/index.js';
 
-/** Công đoạn sản phẩm đang được ghi log. */
 type LoggedStep = {
   id: string;
   operationId: string;
@@ -29,8 +28,6 @@ type StepChanges = {
   note?: string | null;
 };
 
-/** Mọi dòng `item_operation_logs` dựng ở đây để câu log và cột phân loại luôn khớp nhau. Mọi công
- * đoạn giờ là công đoạn sản phẩm nên `stepLevel` luôn `ROUTING`, tới khi migration thu gọn bỏ cột. */
 export function buildItemOperationLog(
   params: LoggedEvent & {
     itemId: string;
@@ -51,7 +48,6 @@ export function buildItemOperationLog(
   };
 }
 
-/** Trả `null` khi không trường nào đổi giá trị, để không ghi log rỗng. */
 export function describeStepChanges(
   step: Pick<LoggedStep, 'type' | 'sortOrder' | 'note'>,
   changes: StepChanges,

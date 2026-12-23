@@ -16,13 +16,9 @@ import { ProductionJobPdfService } from './production-job-pdf.service.js';
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
-
-// Chỉ phần dựng ngữ cảnh PDF. Các join của truy vấn Job, thứ tự công đoạn/vật tư và việc chọn log
-// `CREATED` của đúng Job nằm trong SQL nên cần DB; bản vẽ HTML thật do `PdfRendererService`.
 
 const jobId = 'job-1';
 
@@ -32,7 +28,6 @@ const storedJob = (overrides: Record<string, unknown> = {}) => ({
   itemRevision: 'B' as string | null,
   productionOrderNote: 'Ghi chú của LSX' as string | null,
   buyerPoNo: 'PO-KH-77' as string | null,
-  // 22:30 UTC ngày 05/12 đã là 06/12 theo giờ Việt Nam.
   orderDate: new Date('2026-12-05T22:30:00Z'),
   dueDate: new Date('2026-12-20T03:00:00Z') as Date | null,
   partnerName: 'Công ty Khách' as string | null,
@@ -69,7 +64,6 @@ describe('ProductionJobPdfService', () => {
   let uploadDir: string;
   let tempRoot: string;
 
-  // Thứ tự select trùng thứ tự service gọi: Job, ghi chú, công đoạn, node BOM, vật tư.
   const store = ({
     job = storedJob(),
     notes = [],

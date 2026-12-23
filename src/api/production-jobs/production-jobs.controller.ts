@@ -123,7 +123,6 @@ export class ProductionJobsController {
     return this.productionJobsService.getProductionJobs(query);
   }
 
-  // Khai trước ':jobId' để 'stats' không bị bắt nhầm thành id.
   @Get('stats')
   @Permissions('production:read')
   @ApiAuth({
@@ -137,8 +136,6 @@ export class ProductionJobsController {
     return this.productionJobsService.getProductionJobStats(query);
   }
 
-  // Khai trước ':jobId' để 'item-summary', 'late-operations' và 'operation-type-stats' không bị
-  // bắt nhầm thành id.
   @Get('item-summary')
   @Permissions('production:read')
   @ApiAuth({
@@ -176,7 +173,6 @@ export class ProductionJobsController {
     return this.productionJobsSummaryService.getOperationTypeStats(query);
   }
 
-  // Khai trước ':jobId' để không bị nuốt thành param đó.
   @Get('export-plan-pdf')
   @Permissions('production:read')
   @ApiAuth({
@@ -233,7 +229,6 @@ export class ProductionJobsController {
     query: GetProductionJobOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<ProductionJobBomItemRes[]> {
-    // Có `operationId` = đang xem từ màn "Thực hiện sản xuất" → chỉ công đoạn được phân công.
     if (query.operationId) {
       await this.operationAccess.assertCanAccess(payload, query.operationId);
     }

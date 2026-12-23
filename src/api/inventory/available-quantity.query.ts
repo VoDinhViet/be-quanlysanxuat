@@ -8,9 +8,6 @@ import {
 } from '../inventory-requisitions/inventory-requisitions.query.js';
 import { balanceByItemSubquery } from './inventory.query.js';
 
-/** Biểu thức SQL tồn khả dụng = tồn thực tế − giữ chỗ − nhu cầu BOM còn lại (nhu cầu đã trừ phần
- * giữ chỗ gắn Job để không trừ trùng). Dùng chung giữa danh sách tồn kho và
- * `availableQuantityByItemSubquery`. */
 export function stockSqlFragments(
   onHandByItem: ReturnType<typeof balanceByItemSubquery>,
   heldByItem: ReturnType<typeof requisitionHeldQuantityByItemSubquery>,
@@ -29,11 +26,6 @@ export function stockSqlFragments(
   return { onHandSql, reservedSql, bomDemandSql, availableSql };
 }
 
-/** Tồn khả dụng theo `itemId` — nguồn duy nhất của số "khả dụng" hiển thị (tồn kho, chi tiết đề
- * xuất mua, phiếu nhập, phiếu lãnh) và của phần thiếu khi sinh đề xuất mua. Có thể âm. Mọi item
- * đều có một dòng nên `innerJoin` vào `items.id` ở nơi hiển thị là đủ. `excludeJobId` bỏ nhu cầu
- * của Job đó: lúc `startJob` nhu cầu của chính nó đã nằm trong snapshot, không loại thì bị trừ hai
- * lần. */
 export function availableQuantityByItemSubquery(
   db: Database | DbTransaction,
   excludeJobId?: string,
@@ -64,8 +56,6 @@ export function availableQuantityByItemSubquery(
     .as('available_quantity_by_item');
 }
 
-/** Bản `Map` của tồn khả dụng theo `itemIds`, dùng khi không có SELECT hiển thị để `innerJoin`
- * (ví dụ tính phần thiếu lúc `startJob`, chạy được trong transaction). */
 export async function getAvailableQuantities(
   db: Database | DbTransaction,
   params: { itemIds: string[]; excludeJobId?: string },

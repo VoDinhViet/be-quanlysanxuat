@@ -29,15 +29,6 @@ export const paymentRequestItemTypeEnum = pgEnum('payment_request_item_type', [
   PaymentRequestItemType.ADVANCE_PAYMENT,
 ]);
 
-/**
- * Một dòng tiền của yêu cầu thanh toán, chốt lúc thêm vào. Dòng của YCTT đã huỷ được giữ làm lịch
- * sử và không tính vào SL đã đề nghị.
- *
- * Rules:
- * - Dòng hàng (`RECEIPT`, `SUPPLIER_RETURN`, `RECEIPT_CORRECTION`) gắn một dòng phiếu nhập;
- *   `billedQuantity` theo ĐVBG nếu dòng PO có, âm ở khoản phải trừ.
- * - `OTHER_COST`, `ADVANCE_PAYMENT` gắn PO, không có số lượng; `ADVANCE_PAYMENT` là số âm.
- */
 export const paymentRequestItems = pgTable(
   'payment_request_items',
   {

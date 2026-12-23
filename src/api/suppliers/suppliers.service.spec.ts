@@ -355,7 +355,6 @@ describe('SuppliersService', () => {
 
       await service.createSupplier(newSupplier, userId);
 
-      // Chỉ kiểm mã; không đọc lại chi tiết sau khi tạo.
       expect(mockDb.query.suppliers.findFirst).toHaveBeenCalledTimes(1);
     });
 

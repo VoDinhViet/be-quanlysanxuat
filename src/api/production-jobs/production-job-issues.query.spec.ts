@@ -18,9 +18,6 @@ import {
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-// Chỉ phần kiểm tra, mã lỗi, nội dung log và những gì được ghi. Việc một dòng vật tư thuộc Job khác
-// bị coi là không tồn tại (E282) và lọc `deletedAt` của hàng nằm trong SQL nên cần DB.
-
 const jobId = 'job-1';
 const userId = 'user-1';
 
@@ -41,7 +38,6 @@ const unitRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// Thứ tự select trùng thứ tự `addJobIssues` gọi: item, vật tư đã có, đơn vị, rồi hai bảng chiều.
 function buildTx(selectResults: unknown[][], foundIssue: unknown = undefined) {
   const queue = [...selectResults];
   const inserts: { table: unknown; values: unknown }[] = [];
@@ -193,7 +189,6 @@ describe('production-job-issues.query', () => {
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E281 },
       });
-      // Item, rồi vật tư đã có: dừng trước khi đọc đơn vị.
       expect(txMock.select).toHaveBeenCalledTimes(2);
       expect(inserts).toEqual([]);
       expect(updates).toEqual([]);

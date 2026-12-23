@@ -15,12 +15,6 @@ import { items } from '../items/items.js';
 import { orderItems } from '../orders/order-items.js';
 import { productionJobs } from '../production/production-jobs.js';
 
-/**
- * Dòng phiếu giao hàng (DO) — mỗi dòng trỏ 1 `order_items` (dòng SO nguồn), **không unique**: một
- * dòng SO được chọn lại ở nhiều phiếu DO qua nhiều lần giao (`docs/CODEMAPS/sales.md`). `itemId`
- * denormalize từ `orderItem.itemId` (khuôn `outsourcing_receipt_items.itemId`); `productionJobId`
- * là Job suy 1 lần lúc tạo dòng, `ensureAllJobsQcCompleted` đọc cột này để chặn `E205` lúc gửi duyệt.
- */
 export const outboundOrderItems = pgTable(
   'outbound_order_items',
   {
@@ -34,8 +28,6 @@ export const outboundOrderItems = pgTable(
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),
-    // `set null`: Job có thể bị hard-delete (huỷ SO, `ProductionOrdersService.seedPlan`), cùng lý do
-    // `outsourcing_order_items.productionJobId`.
     productionJobId: uuid('production_job_id').references(
       () => productionJobs.id,
       { onDelete: 'set null' },
@@ -45,7 +37,6 @@ export const outboundOrderItems = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
-    // SL giao hàng NG (hàng lỗi được chấp nhận đặc biệt); `quantity` là SL giao hàng OK.
     ngQuantity: numeric('ng_quantity', {
       precision: 18,
       scale: 4,

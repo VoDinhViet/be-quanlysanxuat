@@ -32,12 +32,6 @@ export const outboundOrderInvoiceStatusEnum = pgEnum(
   [OutboundOrderInvoiceStatus.NOT_ISSUED, OutboundOrderInvoiceStatus.ISSUED],
 );
 
-/**
- * Vòng đời (`docs/CODEMAPS/sales.md`): `DRAFT ─send→ PENDING_APPROVAL ─approve→ PENDING_DELIVERY
- * ─ghi sổ phiếu xuất kho→ DELIVERED`, có nhánh `PENDING_APPROVAL ─reject→ REJECTED ─send→ PENDING_APPROVAL`.
- * `cancel` (DRAFT/PENDING_APPROVAL/PENDING_DELIVERY → CANCELLED) và `DELETE` (DRAFT-only, hard
- * delete) là hai điểm cuối riêng, không nằm trên chuỗi trên.
- */
 export enum OutboundOrderStatus {
   DRAFT = 'DRAFT',
   PENDING_APPROVAL = 'PENDING_APPROVAL',
@@ -56,10 +50,6 @@ export const outboundOrderStatusEnum = pgEnum('outbound_order_status', [
   OutboundOrderStatus.REJECTED,
 ]);
 
-/**
- * Phiếu giao hàng (DO) — header, nhiều dòng ở `outbound_order_items` (`docs/CODEMAPS/sales.md`).
- * Không có cột kho: hệ thống chỉ có một kho (`inventory_balances` không có `warehouseId`).
- */
 export const outboundOrders = pgTable(
   'outbound_orders',
   {
@@ -74,7 +64,6 @@ export const outboundOrders = pgTable(
       .notNull()
       .default(OutboundOrderStatus.DRAFT),
     note: varchar('note', { length: 500 }),
-    // 4 cột vận chuyển, đều nullable: `PICKUP` (khách tự đến lấy) không có địa chỉ giao.
     deliveryAddress: varchar('delivery_address', { length: 500 }),
     receiverName: varchar('receiver_name', { length: 255 }),
     receiverPhone: varchar('receiver_phone', { length: 30 }),
@@ -95,8 +84,6 @@ export const outboundOrders = pgTable(
     }),
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
-    // Hóa đơn xuất ở hệ thống khác: chỉ ghi lại để theo dõi DO nào chưa xuất. Số hóa đơn không
-    // unique (nhiều DO có thể chung một hóa đơn).
     invoiceStatus: outboundOrderInvoiceStatusEnum('invoice_status')
       .notNull()
       .default(OutboundOrderInvoiceStatus.NOT_ISSUED),

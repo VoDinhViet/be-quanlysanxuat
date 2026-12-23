@@ -81,8 +81,6 @@ import {
 
 type ResolvedReceiptItem = {
   outsourcingOrderItemId: string;
-  // Phiếu OS-OUT chứa dòng nguồn, dùng để `recomputeOutsourcingOrderStatus` sau khi insert; không
-  // ghi xuống `outsourcing_receipt_items`.
   outsourcingOrderId: string;
   itemCode: string;
   itemName: string;
@@ -91,8 +89,6 @@ type ResolvedReceiptItem = {
   weight: number | null;
   area: number | null;
   note: string | null;
-  // Lấy từ dòng OS-OUT nguồn để gắn `qualityInspections.productionJobOperationId` khi `requiresIqc`
-  // (xem `docs/CODEMAPS/quality.md`); không ghi xuống `outsourcing_receipt_items`.
   productionJobId: string | null;
   productionJobOperationId: string | null;
 };
@@ -221,9 +217,6 @@ export class OutsourcingReceiptsService {
     return outsourcingReceiptResSchema.parse(outsourcingReceipt);
   }
 
-  /** Dùng `.select()` + join tường minh thay vì relational `with:` để DTO nhận `item`/`unit` cùng
-   * cấp (không lồng `item.unit`). `operationCode`, `operationName` và `outsourcingOrder` lấy từ
-   * dòng OS-OUT nguồn, không có trên `outsourcing_receipt_items`. */
   async getReceiptItems(
     outsourcingReceiptId: string,
   ): Promise<OutsourcingReceiptItemRes[]> {
@@ -394,7 +387,6 @@ export class OutsourcingReceiptsService {
         .where(where),
     ]);
 
-    // `revision` là cột `sql` nên drizzle không tự đổi `item` không nối được `items` về `null`.
     const pendingOrderItems = pendingOrderLines.map((pendingOrderLine) => ({
       ...pendingOrderLine,
       item: pendingOrderLine.item?.id ? pendingOrderLine.item : null,
@@ -406,12 +398,6 @@ export class OutsourcingReceiptsService {
     );
   }
 
-  /** Tạo là nhận luôn: header `INSERT` thẳng ở `POSTED`, không có bước nháp.
-   *
-   * Rules:
-   * - Sinh IQC ngay nếu `requiresIqc`, rồi `recomputeOutsourcingOrderStatus` cho từng OS-OUT nguồn.
-   * - Không đụng `inventory_balances`: hàng nhận về là bán thành phẩm của Job, không có tồn.
-   */
   async createOutsourcingReceipt(
     body: CreateOutsourcingReceiptReq,
     userId: string,
@@ -463,9 +449,6 @@ export class OutsourcingReceiptsService {
         )
         .returning();
 
-      // Hàng đã về nhà máy ngay khi lập phiếu nên sinh IQC ở đây, không gate `create` (khác phiếu
-      // nhập mua, gate ở `confirm`). `insertedItems` cùng thứ tự `resolvedItems` (INSERT nhiều dòng
-      // giữ thứ tự RETURNING), nên zip theo index để lấy neo công đoạn của từng dòng.
       if (outsourcingReceipt.requiresIqc && insertedItems.length) {
         await this.iqcService.createInspectionsFromOutsourcingReceipt(tx, {
           outsourcingReceiptId: outsourcingReceipt.id,
@@ -485,7 +468,6 @@ export class OutsourcingReceiptsService {
         });
       }
 
-      // Một OS-IN có thể gộp nhiều OS-OUT cùng NCC: tính lại status từng phiếu nguồn.
       const affectedOrderIds = new Set(
         resolvedItems.map((item) => item.outsourcingOrderId),
       );
@@ -493,7 +475,6 @@ export class OutsourcingReceiptsService {
         await recomputeOutsourcingOrderStatus(tx, outsourcingOrderId);
       }
 
-      // Ghi ngược tiến độ các công đoạn `OUTSOURCE` vừa nhận về (một phiếu có thể chạm nhiều).
       const affectedOperationIds = new Set(
         resolvedItems
           .map((item) => item.productionJobOperationId)
@@ -526,8 +507,6 @@ export class OutsourcingReceiptsService {
         }
       }
 
-      // Tập OS-OUT/công đoạn bị ảnh hưởng để recompute sau khi huỷ (cả hai recompute chỉ tính
-      // OS-IN `POSTED`).
       const affectedTargets = await this.getRecomputeTargetsForReceipt(
         tx,
         outsourcingReceiptId,
@@ -596,7 +575,6 @@ export class OutsourcingReceiptsService {
     }
   }
 
-  /** `weight`/`area` mặc định copy từ dòng OS-OUT khi client không gửi. */
   private async resolveReceiptItems(
     reqItems: OutsourcingReceiptItemReq[],
     supplierId: string,
@@ -642,8 +620,6 @@ export class OutsourcingReceiptsService {
     return new Map(orderItems.map((orderItem) => [orderItem.id, orderItem]));
   }
 
-  /** Dòng OS-OUT nguồn phải tồn tại (`E165`, dùng chung mã "không tìm thấy OS-OUT"), phiếu chưa
-   * `CANCELLED` (`E171`), cùng NCC với header (`E187`) và không gửi sau ngày nhận (`E339`). */
   private ensureOrderItemValid(
     orderItem:
       | {
@@ -671,13 +647,6 @@ export class OutsourcingReceiptsService {
     }
   }
 
-  /** Chặn nhận vượt SL gửi của dòng OS-OUT (`E172`); SL đã nhận chỉ tính OS-IN `POSTED`.
-   *
-   * Rules:
-   * - Khoá các dòng OS-OUT trước khi đọc SL đã nhận: hai OS-IN cùng nhận một dòng phải nối đuôi
-   *   nhau, nếu không cả hai cùng thấy còn chỗ.
-   * - Khoá theo thứ tự `id` để hai phiếu nhiều dòng không khoá chéo nhau.
-   */
   private async ensureQuantitiesWithinOrdered(
     tx: DbTransaction,
     resolvedItems: ResolvedReceiptItem[],
@@ -712,10 +681,6 @@ export class OutsourcingReceiptsService {
     }
   }
 
-  /** Đã có IQC (`quality_inspections`, `inspectionType = IQC`) trỏ vào OS-IN này chưa; có thì chặn
-   * huỷ (`E173`) bất kể trạng thái IQC, kể cả `COMPLETED`, vì chưa có đường "un-complete" IQC (cùng
-   * lý do `supplier_returns` chưa có `cancel`). `originId` chỉ giữ `outsourcingReceiptItemId`, nên
-   * join qua `outsourcing_receipt_items` (xem `quality-inspections.ts`). */
   private async hasLinkedIqc(
     tx: DbTransaction,
     outsourcingReceiptId: string,

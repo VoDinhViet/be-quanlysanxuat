@@ -8,7 +8,6 @@ import { PermissionsService } from '../auth/permissions.service.js';
 import { InventoryIssuesController } from './inventory-issues.controller.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
 
-// `InventoryIssuesService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('./inventory-issues.service.js', () => ({
   InventoryIssuesService: class {},
 }));

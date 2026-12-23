@@ -2,7 +2,6 @@ import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { items } from './items.js';
 import { users } from '../identity-access/users.js';
 
-/** Header row: exactly one BOM per item. Body rows live in `bom_items`. */
 export const boms = pgTable(
   'boms',
   {

@@ -56,7 +56,6 @@ describe('OutsourcingReceiptsService read', () => {
       query: { outsourcingReceipts: { findFirst: findReceipt } },
       select: vi.fn((): unknown => chainable([])),
     };
-    // Các subquery tự gọi `db.select`, thế bằng cột giả để thứ tự `select` của service còn nguyên.
     vi.mocked(receivedQuantityByOrderItemIdSubquery).mockReturnValue({
       outsourcingOrderItemId: 'order-item-column',
       receivedQuantity: 'received-column',

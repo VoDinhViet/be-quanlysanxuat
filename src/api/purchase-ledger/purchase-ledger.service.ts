@@ -60,10 +60,6 @@ type LedgerQuantityRefs = {
   quotedQuantity: SQL<number>;
 };
 
-/** `quotedQuantity` đọc từ `purchase-quotations`, `orderedQuantity` từ `purchase-orders` — cả hai
- * module đã có route ghi, nhưng `orderedQuantity` chỉ đếm PO `ORDERED` (PO `DRAFT` tự sinh từ duyệt
- * RFQ không tính) nên phần lớn dòng vẫn dừng ở `WAITING_TO_PURCHASE`/`QUOTING` cho tới khi PO được
- * `confirm` (`docs/CODEMAPS/purchasing.md`). */
 @Injectable()
 export class PurchaseLedgerService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
@@ -172,7 +168,6 @@ export class PurchaseLedgerService {
     );
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. */
   async exportPurchaseLedgers(
     query: ExportPurchaseLedgerReq,
   ): Promise<StreamableFile> {
@@ -246,11 +241,6 @@ export class PurchaseLedgerService {
     });
   }
 
-  /** Điều kiện lọc `WHERE` khớp đúng một giá trị `PurchaseLedgerStatus` — mỗi nhánh vừa loại trừ,
-   * vừa gộp đủ, cùng thứ tự ưu tiên với CASE tính `status` ở `buildLedgerStatus`. COMPLETED đòi đặt
-   * đủ SL đề xuất (`orderedQuantity >= quantity`) rồi mới xét nhận đủ. Đã đặt mà đã có hàng nhập về
-   * nhưng chưa COMPLETED (nhận thiếu, hoặc đặt thiếu so với đề xuất) là RECEIVING; chưa nhập gì là
-   * ORDERED. */
   private buildStatusCondition(
     refs: LedgerQuantityRefs,
     status: PurchaseLedgerStatus,
@@ -269,8 +259,6 @@ export class PurchaseLedgerService {
     }
   }
 
-  /** Dùng chung cho danh sách và file Excel (gộp 2026-12-15, trước đó cố ý tách): hai nơi phải lọc
-   * ra cùng một tập dòng. Query gọi hàm này phải join `items` và các subquery truyền vào. */
   private buildLedgerFilters(
     query: ExportPurchaseLedgerReq,
     refs: LedgerQuantityRefs,
@@ -323,7 +311,6 @@ export class PurchaseLedgerService {
     );
   }
 
-  /** Coalesce ba subquery aggregate về 0 — LEFT JOIN không khớp dòng nào thì các cột này null. */
   private buildQuantityRefs(
     orderedAgg: ReturnType<typeof orderedQuantitySubquery>,
     receivedAgg: ReturnType<typeof receivedQuantitySubquery>,
@@ -341,8 +328,6 @@ export class PurchaseLedgerService {
     };
   }
 
-  /** Cùng thứ tự ưu tiên với `buildStatusCondition`, viết dạng CASE để trả trực tiếp giá trị hiển
-   * thị — không cần map lại trong JS sau khi đọc. */
   private buildLedgerStatus(
     refs: LedgerQuantityRefs,
   ): SQL<PurchaseLedgerStatus> {

@@ -3,11 +3,6 @@ import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 import { files } from '../core/files.js';
 import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers.js';
 
-/**
- * Join table: tệp đính kèm (catalogue, chứng chỉ, bảng giá PDF, ảnh mẫu) cho một dòng NCC
- * trong phiếu báo giá. Pattern giống `item_files` / `supplier_files` — bytes lưu trên `files`,
- * entity chỉ giữ FK.
- */
 export const purchaseQuotationItemSupplierFiles = pgTable(
   'purchase_quotation_item_supplier_files',
   {

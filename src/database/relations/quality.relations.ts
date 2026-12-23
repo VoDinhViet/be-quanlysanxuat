@@ -108,8 +108,6 @@ export const qualityRelations = defineRelationsPart(schema, (r) => ({
     }),
   },
   qualityInspections: {
-    // Không có quan hệ tới chứng từ nguồn (`inventoryReceipt`/`outsourcingReceiptItem`): origin là polymorphic
-    // (`originType`/`originId`), service tự join theo `originType` khi cần.
     purchaseOrder: r.one.purchaseOrders({
       from: r.qualityInspections.purchaseOrderId,
       to: r.purchaseOrders.id,

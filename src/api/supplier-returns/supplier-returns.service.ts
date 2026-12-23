@@ -69,8 +69,6 @@ export class SupplierReturnsService {
     const poKeyword = query.poCode ? containsPattern(query.poCode) : undefined;
     const nkKeyword = query.nkCode ? containsPattern(query.nkCode) : undefined;
 
-    // `findMany` đặt bí danh cho bảng gốc nên các bộ lọc dùng truy vấn con độc lập trả về id,
-    // không dùng `exists` tương quan với `supplierReturns`.
     const filtersOf = (table: typeof supplierReturns) =>
       and(
         keyword ? unaccentILike(table.code, keyword) : undefined,
@@ -168,8 +166,6 @@ export class SupplierReturnsService {
     );
   }
 
-  /** Cột snapshot chỉ được ghi ở nhánh OS-IN (`createFromIqcDisposition`); phiếu trả từ kho vẫn
-   * đọc mã/tên qua `item` sống — gộp về một cặp field cho FE, cùng quy tắc `IqcService`. */
   private resolveItemSnapshot(supplierReturn: {
     itemCode: string | null;
     itemName: string | null;
@@ -181,8 +177,6 @@ export class SupplierReturnsService {
     };
   }
 
-  /** `iqc` trả dạng `{id, code}` (`IqcRefRes`) cho FE; `code` lấy từ `inspectionNo` của
-   * `quality_inspections`. */
   private toIqcRef(
     qualityInspection: { id: string; inspectionNo: string } | null,
   ): { id: string; code: string } | null {
@@ -276,9 +270,6 @@ export class SupplierReturnsService {
     return this.getSupplierReturn(supplierReturnId);
   }
 
-  /** Tự sinh phiếu `DRAFT` — gọi bởi `IqcService.confirmIqc` khi QC chọn disposition SORT/RETURN,
-   *  ngay sau khi dòng IQC chuyển `WAITING_RETURN`. Bắt buộc dùng `tx` của `confirmIqc`, không mở
-   *  transaction riêng. Xem `docs/CODEMAPS/inventory.md`. */
   async createFromIqcDisposition(
     tx: DbTransaction,
     params: {
@@ -326,16 +317,6 @@ export class SupplierReturnsService {
     });
   }
 
-  /** `DRAFT → POSTED` — kho xác nhận đã xuất hàng trả NCC.
-   *
-   *  Rules (cùng một transaction):
-   *  - Trừ tồn qua `InventoryPostingService`, trừ khi `shouldPostStock` trả `false`.
-   *  - Phiếu sinh từ OS-IN: recompute `status` OS-OUT + tiến độ công đoạn
-   *    (`recomputeAffectedOutsourcing`).
-   *  - Hoàn tất dòng IQC liên kết (`completeIqcAfterSupplierReturn`).
-   *  - `body.note`/`fileIds` là bằng chứng xuất trả, không ảnh hưởng transition.
-   *
-   *  Xem `docs/CODEMAPS/inventory.md`. */
   async postSupplierReturn(
     supplierReturnId: string,
     body: PostSupplierReturnReq,
@@ -363,7 +344,6 @@ export class SupplierReturnsService {
           createdBy: userId,
           lines: [
             {
-              // `shouldPostStock` đã loại nhánh OS-IN (nơi duy nhất `itemId` có thể NULL).
               itemId: supplierReturn.itemId!,
               signedQuantity: -supplierReturn.quantity,
               type: InventoryTransactionType.ISSUE,
@@ -382,7 +362,6 @@ export class SupplierReturnsService {
         })
         .where(eq(supplierReturns.id, supplierReturnId));
 
-      // Sau khi phiếu đã `POSTED` thì SL còn được thanh toán mới tính đúng.
       if (supplierReturn.inventoryReceiptItemId) {
         await this.paymentRequestItemsService.absorbReceiptLineDecrease(
           tx,
@@ -418,11 +397,6 @@ export class SupplierReturnsService {
     });
   }
 
-  /** Phiếu trả sinh từ OS-IN vừa `POSTED`: SL nhận của OS-OUT nguồn và tiến độ công đoạn
-   *  `OUTSOURCE` nguồn giờ đã trừ SL trả này (`receivedQuantityByOrderIdSubquery`), nên `status`
-   *  OS-OUT và `completedQuantity` công đoạn đang lưu có thể lỗi thời (`COMPLETED` dù đã lùi về
-   *  `PARTIAL`/`SENT`). Khoá đúng 1 dòng OS-IN qua FK `outsourcingReceiptItemId`; bỏ qua công
-   *  đoạn đã hard-delete (`productionJobOperationId` là NULL). */
   private async recomputeAffectedOutsourcing(
     tx: DbTransaction,
     outsourcingReceiptItemId: string,
@@ -462,14 +436,6 @@ export class SupplierReturnsService {
     }
   }
 
-  /** Hai ca bỏ qua trừ tồn, còn lại luôn trừ:
-   *  1. Phiếu nhập gốc chưa `POSTED` — IQC chạy trước khi phiếu nhập ghi tồn (`PENDING_IQC`/
-   *     `IQC_COMPLETED` chưa đụng `inventory_balances`), trừ vào đó sẽ ra âm giả (`E106`) hoặc trừ
-   *     nhầm tồn của lô khác. `postInventoryReceipt` tự bù trừ số đã trả `POSTED`
-   *     (`getReturnedQuantityByReceiptItemId`) nên không ghi thừa tồn.
-   *  2. Sinh từ IQC của OS-IN (`outsourcingReceiptId` có giá trị) — hàng đó chưa từng vào tồn
-   *     (gia công ngoài không ghi `inventory_balances`), trừ vào cũng ra âm giả.
-   *  Không có phiếu nhập/OS-IN liên quan (IQC tạo tay) → luôn trừ tồn. */
   private async shouldPostStock(
     tx: DbTransaction,
     supplierReturn: Pick<
@@ -493,8 +459,6 @@ export class SupplierReturnsService {
     return inventoryReceipt?.status === InventoryDocumentStatus.POSTED;
   }
 
-  /** Khoá dòng phiếu (`FOR UPDATE`) rồi trả về — chỉ gọi trong transaction, để hai `post` đồng
-   *  thời không trừ tồn hai lần (cùng khuôn `InventoryIssuesService.getInventoryIssueForUpdate`). */
   private async getSupplierReturnForUpdate(
     tx: DbTransaction,
     supplierReturnId: string,

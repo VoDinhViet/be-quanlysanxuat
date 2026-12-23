@@ -9,7 +9,6 @@ import { PurchaseRequestsArchiveService } from './purchase-requests.archive.serv
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 import { PurchaseRequestsSummaryService } from './purchase-requests-summary.service.js';
 
-// `PurchaseRequestsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));

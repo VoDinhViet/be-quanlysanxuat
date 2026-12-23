@@ -27,8 +27,6 @@ export class InventoryRequisitionPdfService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** "PO / Lý do" cùng quy tắc với phiếu xuất sinh ra từ phiếu lãnh: lãnh cho LSX → số PO của đơn
-   * hàng, lãnh khác → lý do lãnh. Hai ô ký là người tạo và người duyệt phiếu lãnh. */
   async exportInventoryRequisitionPdf(
     requisitionId: string,
   ): Promise<StreamableFile> {

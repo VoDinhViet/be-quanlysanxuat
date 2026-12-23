@@ -45,7 +45,6 @@ export const ncrLogResSchema = z.object({
 export type NcrLogRes = z.infer<typeof ncrLogResSchema>;
 
 export const ncrDetailResSchema = ncrResSchema.extend({
-  // Chi tiết NCR đọc kèm ảnh sản phẩm; danh sách chỉ cần mã và tên.
   item: itemImageRefResSchema,
   reworkOperationIds: z.array(z.string()),
   costLines: z.array(ncrCostLineResSchema),

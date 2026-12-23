@@ -11,7 +11,6 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -23,7 +22,6 @@ const storedReceipt = (overrides: Record<string, unknown> = {}) => ({
   code: 'OS-IN-0001',
   receiptDate: new Date('2026-12-05T00:00:00Z'),
   note: 'Giao đủ' as string | null,
-  // 20:00 UTC đã sang ngày kế tiếp theo giờ Việt Nam.
   createdAt: new Date('2026-12-04T20:00:00Z'),
   postedAt: new Date('2026-12-05T03:00:00Z') as Date | null,
   supplier: {
@@ -54,7 +52,6 @@ describe('OutsourcingReceiptPdfService', () => {
   let selectMock: Mock;
   let renderPdf: Mock;
 
-  // Hai `select` song song: dòng phiếu, rồi IQC đầu tiên.
   const setReads = (lines: unknown[], inspections: unknown[] = []) => {
     selectMock
       .mockReset()

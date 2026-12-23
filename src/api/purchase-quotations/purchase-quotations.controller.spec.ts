@@ -8,7 +8,6 @@ import { PurchaseQuotationsController } from './purchase-quotations.controller.j
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 import { PurchaseQuotationsSummaryService } from './purchase-quotations-summary.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));

@@ -22,7 +22,6 @@ import { FilesService } from '../files/files.service.js';
 import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));
@@ -91,7 +90,6 @@ describe('PurchaseQuotationsService create, update and delete', () => {
   const findFirstQuotation = () => mockDb.query.purchaseQuotations.findFirst;
   const foundQuotation = (status: PurchaseQuotationStatus) =>
     findFirstQuotation().mockResolvedValue({ id: quotationId, status });
-  // Thứ tự `db.select` của `prepareQuotationItems`: đếm NCC trước, đọc dòng ĐXMH sau.
   const queueValidationSelects = (
     supplierCount: number,
     requestItems: { id: string; itemId: string; quantity: number }[] = [],

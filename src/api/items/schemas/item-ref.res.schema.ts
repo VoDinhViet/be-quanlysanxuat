@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// Khai độc lập, không `pick` từ `itemResSchema`, vì `itemResSchema` lồng chính tham chiếu này.
 export const itemRefResSchema = z.object({
   id: z.string(),
   code: z.string(),

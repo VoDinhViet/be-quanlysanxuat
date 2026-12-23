@@ -37,18 +37,6 @@ import {
 } from './schemas/product-using-item.res.schema.js';
 import type { UpdateBomLineReq } from './schemas/update-bom-line.req.schema.js';
 
-/**
- * BOM phẳng của một sản phẩm (FG): mỗi dòng trỏ một vật tư hoặc một sản phẩm con, nhiều cấp là
- * do sản phẩm con có BOM riêng.
- *
- * Rules:
- * - Sản phẩm không chứa chính nó, trực tiếp hay gián tiếp (`E371`).
- * - Sản phẩm con có định mức nguyên (`E055`).
- * - Dòng mới hoặc đổi công đoạn phải chỉ một công đoạn của chính sản phẩm (`E109`); dòng cũ
- *   chưa gán công đoạn (trước 18/12/2026) chỉ còn đọc và chuyển sang công đoạn.
- * - Một item chỉ một dòng trong cùng một công đoạn (`E245`).
- * - Chỉ dòng vật tư có bên cấp (`suppliedBy`, mặc định PURCHASED); dòng sản phẩm luôn null.
- */
 @Injectable()
 export class BomsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
@@ -93,7 +81,6 @@ export class BomsService {
     return z.array(bomLineResSchema).parse(lines);
   }
 
-  /** Sản phẩm có `itemId` trong BOM trực tiếp, cho tab "Đang dùng trong". */
   async getProductsUsingItem(itemId: string): Promise<ProductUsingItemRes[]> {
     await this.ensureItemExists(itemId);
 
@@ -143,7 +130,6 @@ export class BomsService {
         await this.ensureNoProductCycle(tx, productId, item.id);
       }
 
-      // Hai index unique từng phần (có và không có công đoạn) là chốt chặn trùng dòng.
       const [createdLine] = await tx
         .insert(bomLines)
         .values({
@@ -214,7 +200,6 @@ export class BomsService {
     }
   }
 
-  /** Dùng chung với `ProductOperationsService`. */
   async ensureItemExists(
     itemId: string,
   ): Promise<{ id: string; type: ItemType }> {
@@ -230,7 +215,6 @@ export class BomsService {
     return item;
   }
 
-  /** Chỉ sản phẩm (FG) có BOM và công đoạn. Dùng chung với `ProductOperationsService`. */
   async ensureProductExists(productId: string): Promise<void> {
     const product = await this.ensureItemExists(productId);
 
@@ -245,8 +229,6 @@ export class BomsService {
     }
   }
 
-  /** Khoá dùng chung (`FOR SHARE`) để công đoạn không bị xoá khi đang gắn dòng vào: lệnh xoá công
-   * đoạn khoá `FOR UPDATE` rồi mới đếm dòng gắn vào (`E372`). */
   private async lockProductOperation(
     tx: DbTransaction,
     productId: string,
@@ -269,9 +251,6 @@ export class BomsService {
     }
   }
 
-  /** Gắn `childProductId` vào `productId` tạo vòng khi `productId` đã nằm trong cây của sản phẩm
-   * con (kể cả chính nó). Khoá advisory xếp hàng mọi lần gắn sản phẩm con, vì hai lần gắn A→B và
-   * B→A chạy song song đều không thấy dòng của nhau. */
   private async ensureNoProductCycle(
     tx: DbTransaction,
     productId: string,
@@ -289,7 +268,6 @@ export class BomsService {
     }
   }
 
-  /** Khoá dòng để lệnh sửa không ghi đè lên dòng vừa bị xoá ở request khác. */
   private async lockActiveBomLine(
     tx: DbTransaction,
     productId: string,
@@ -315,8 +293,6 @@ export class BomsService {
     return line;
   }
 
-  /** Đổi công đoạn của dòng sang công đoạn đã có cùng item: báo `E245` thay vì để index unique
-   * trả 409 chung chung. */
   private async validateBomLineUniqueness(
     tx: DbTransaction,
     params: {

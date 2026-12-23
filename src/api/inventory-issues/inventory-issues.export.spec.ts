@@ -86,7 +86,6 @@ describe('INVENTORY_ISSUE_EXPORT_COLUMNS', () => {
   });
 
   it('shows the issue date as the Vietnam calendar day', () => {
-    // 20h UTC ngày 01/12 đã sang ngày 02/12 giờ Việt Nam.
     const issue = exportedIssue({
       issueDate: new Date('2026-12-01T20:00:00Z'),
     });

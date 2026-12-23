@@ -26,7 +26,6 @@ import {
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { calculatePurchaseOrderAmounts } from './purchase-orders.query.js';
 
-/** Chỉ đọc PO và in biểu mẫu BM 05-04. */
 @Injectable()
 export class PurchaseOrderPdfService {
   constructor(
@@ -34,9 +33,6 @@ export class PurchaseOrderPdfService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** Ô "Người lập" và "Phê duyệt" lấy người và ngày tạo/duyệt của báo giá gốc (`quotation`); để trống khi
-   * đơn không còn báo giá. Ô nhà cung cấp để trống cho ký tay. Thành tiền dòng và các tổng dùng chung
-   * công thức với màn chi tiết (`calculatePurchaseOrderAmounts`). */
   async exportPurchaseOrderPdf(
     purchaseOrderId: string,
   ): Promise<StreamableFile> {

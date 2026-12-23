@@ -13,15 +13,6 @@ import {
 import { users } from '../identity-access/users.js';
 import { productionJobOperations } from './production-job-operations.js';
 
-/**
- * Nhật ký từng lần báo cáo hoàn thành của một công đoạn (`production_job_operations`),
- * append-only, ghi bởi `ProductionExecutionService.createJobOperationReport`. Xem
- * `docs/CODEMAPS/production.md`.
- *
- * `completedQuantityDelta`/`rejectedQuantityDelta` là số **cộng thêm** của riêng lần báo cáo này,
- * không phải giá trị tuyệt đối như `production_job_operations.completedQuantity`/`rejectedQuantity`
- * (cộng dồn).
- */
 export const productionJobOperationReports = pgTable(
   'production_job_operation_reports',
   {

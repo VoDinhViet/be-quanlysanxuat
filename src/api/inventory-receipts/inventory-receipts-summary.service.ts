@@ -26,7 +26,6 @@ export class InventoryReceiptsSummaryService {
     query: GetInventoryReceiptStatusStatsReq,
     stockKind: ReceiptStockKind,
   ): Promise<InventoryReceiptStatusStatRes[]> {
-    // Ép text để enum Postgres luôn ra chuỗi và sắp xếp ổn định theo tên
     const receiptType = asText(inventoryReceipts.receiptType);
     const status = asText(inventoryReceipts.status);
 

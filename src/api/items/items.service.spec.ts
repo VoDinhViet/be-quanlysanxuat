@@ -66,14 +66,12 @@ const storedItem = {
   updatedAt: new Date('2026-01-02'),
   clonedFrom: null,
   files: [],
-  // Cột thô của bảng, không có trong DTO trả về.
   partnerId,
   unitId,
   createdBy: 'secret-creator-id',
   deletedAt: null,
 };
 
-// Kiểu khai báo của `postgres` chỉ nhận chuỗi, còn lúc chạy constructor nhận cả object trường lỗi.
 const PostgresErrorFromFields =
   postgres.PostgresError as unknown as new (fields: {
     message: string;
@@ -121,7 +119,6 @@ describe('ItemsService', () => {
       update: vi.fn(() => ({ set: itemUpdateSet })),
     };
     mockDb = {
-      // Mặc định: nhóm vật tư tồn tại, không có chứng từ nào chặn xoá.
       select: chainableMock([{ id: itemCategoryId }]),
       selectDistinct: chainableMock([]),
       update: vi.fn(() => ({ set: softDeleteSet })),

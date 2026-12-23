@@ -3,13 +3,6 @@ import { index, pgTable, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { files } from '../core/files.js';
 import { items } from './items.js';
 
-/**
- * Join table onto the `files` registry, same shape as `supplier_files`/`order_files`. It
- * deliberately stores nothing but the link: url/filename/mimetype/size live on `files`, so
- * attachments get magic-byte validation and orphan sweeping for free instead of being a second,
- * weaker file registry. No `updatedAt` — a link row is only ever inserted or deleted, never
- * mutated.
- */
 export const itemFiles = pgTable(
   'item_files',
   {

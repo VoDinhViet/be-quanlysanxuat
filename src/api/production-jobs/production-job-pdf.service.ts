@@ -56,15 +56,6 @@ function latestDate(dates: (Date | null)[]): Date | null {
   );
 }
 
-/**
- * Kế hoạch sản xuất theo công đoạn: gom công đoạn của mọi BOM item theo cùng khoá và cùng thứ tự
- * với `ProductionJobsService.getProductionJobPlanOperations`, để PDF khớp màn kế hoạch.
- *
- * Rules:
- * - Hạn = hạn muộn nhất của nhóm.
- * - Hoàn thành thực tế chỉ có khi MỌI công đoạn của nhóm đã có ngày hoàn thành, lấy ngày muộn nhất.
- * - Hạn bằng nhau thì chi tiết sâu nhất làm trước, vì `sortOrder` chỉ có nghĩa trong một node.
- */
 function buildStageRows(
   jobOperations: JobOperation[],
   bomItemLevelById: Map<string, number>,
@@ -113,16 +104,6 @@ function buildStageRows(
     }));
 }
 
-/**
- * Cấu trúc BOM đánh số theo cây: hàng 1 là thành phẩm (SL bộ 1, SL PO = SL Job), con trực tiếp là
- * 1.1, 1.2..., cháu 1.1.1...
- *
- * Rules:
- * - Node `FG` không phải một chi tiết: nó là hàng 1 và cho chuỗi công đoạn của thành phẩm.
- * - Node gốc có `parentId` null vẫn lắp vào thành phẩm nên là con của hàng 1.
- * - Chuỗi công đoạn theo `sortOrder` trong node (`jobOperations` đã sắp sẵn), vì `successorId` của
- *   bước cuối trỏ sang node cha.
- */
 function buildBomOutline(
   jobBomItems: JobBomItem[],
   jobOperations: JobOperation[],
@@ -181,7 +162,6 @@ function buildBomOutline(
       appendChildren(bomItem.id, stt);
     });
   };
-  // Gốc `parentId` null là con của thành phẩm; các node sâu hơn chỉ treo theo `parentId` thật.
   appendChildren(null, '1');
 
   return outline;
@@ -197,15 +177,6 @@ export class ProductionJobPdfService {
     private readonly configService: ConfigService<Env, true>,
   ) {}
 
-  /**
-   * Lệnh sản xuất theo Job (BM 08-05).
-   *
-   * Rules:
-   * - Ghi chú lấy các ghi chú của chính Job, không có thì lấy ghi chú của LSX.
-   * - Ô ký "Xác nhận kế hoạch sản xuất" là người tạo Job và ngày tạo, đọc từ log `CREATED` (Job
-   *   không có cột người tạo; `operationsApprovedBy` là dữ liệu cũ, không còn được ghi).
-   * - Ảnh sản phẩm thiếu file trên đĩa thì bỏ trống khung ảnh, không làm hỏng PDF.
-   */
   async exportProductionJobPdf(jobId: string): Promise<StreamableFile> {
     const [job] = await this.db
       .select({
@@ -369,7 +340,6 @@ export class ProductionJobPdfService {
       const imageBuffer = await readFile(imagePath);
       return `data:${mimetype};base64,${imageBuffer.toString('base64')}`;
     } catch (error) {
-      // Thiếu file ảnh thì in khung trống; lỗi khác (quyền, cấu hình thư mục) phải để lại dấu vết.
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
         this.logger.warn(
           `Không đọc được ảnh sản phẩm ${storageKey}: ${String(error)}`,

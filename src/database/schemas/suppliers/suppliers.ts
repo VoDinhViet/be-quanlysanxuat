@@ -61,7 +61,6 @@ export const suppliers = pgTable(
       onDelete: 'set null',
     }),
 
-    // Other information
     rating: integer('rating'),
     status: supplierStatusEnum('status')
       .notNull()

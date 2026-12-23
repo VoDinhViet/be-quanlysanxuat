@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { ProductionOrderStatus } from '../../../database/schemas/index.js';
 
-// Ngày lọc khai `z.string().pipe(z.coerce.date({ error: 'Ngày không hợp lệ' }))` vì `z.coerce.date()` đứng một mình không dựng
-// được JSON Schema cho Swagger.
 export const exportProductionOrdersReqSchema = z.object({
   q: z.string().trim().min(1).optional(),
   status: z

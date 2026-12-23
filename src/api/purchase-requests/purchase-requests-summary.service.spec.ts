@@ -22,7 +22,6 @@ describe('PurchaseRequestsSummaryService', () => {
       },
     ];
     limit = vi.fn(() => Promise.resolve(stuckPurchaseRequests));
-    // Chuỗi của truy vấn chính kết thúc ở `.limit()`; truy vấn con `ordered` chỉ cần `.as()`.
     const orderedSubquery: unknown = chainable([]);
     const mainQuery: Record<string, unknown> = {};
     for (const step of [

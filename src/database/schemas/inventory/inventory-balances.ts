@@ -11,8 +11,6 @@ import {
 
 import { items } from '../items/items.js';
 
-/** Ngăn tồn của một mã hàng. `NG` là hàng lỗi được chấp nhận đặc biệt; tồn NG xử lý như tồn OK
- * (giao, giữ hàng, gợi ý sản xuất), ngăn chỉ để tách số và truy vết. */
 export enum StockQualityStatus {
   OK = 'OK',
   NG = 'NG',
@@ -23,15 +21,6 @@ export const stockQualityStatusEnum = pgEnum('stock_quality_status', [
   StockQualityStatus.NG,
 ]);
 
-/**
- * Tồn hiện tại — một dòng/(mặt hàng, ngăn OK|NG), dựng lại được 100% từ `inventory_transactions`
- * (`docs/CODEMAPS/inventory.md`). Ghi duy nhất qua `InventoryPostingService`.
- *
- * Rules:
- * - `quantity` không bao giờ âm (DB CHECK) — chốt chặn thật, không chỉ kiểm ở service.
- * - "Đã giữ"/`reserved` không có cột riêng — `GET /inventory/balances` tính động ở tầng đọc, xem
- *   `InventoryService.getInventoryBalances`.
- */
 export const inventoryBalances = pgTable(
   'inventory_balances',
   {

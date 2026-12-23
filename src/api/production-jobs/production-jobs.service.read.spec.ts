@@ -18,7 +18,6 @@ import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.
 import { UsersService } from '../users/users.service.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -57,7 +56,6 @@ const pageOptions = { page: 2, limit: 5, order: OrderBy.ASC };
 
 type RecordedCall = { method: string; args: unknown[] };
 
-// Giống `chainable`, nhưng ghi lại từng lời gọi để kiểm `limit`/`offset` được truyền xuống.
 function recordingSelect(result: unknown, calls: RecordedCall[]): Mock {
   const build = (): unknown =>
     new Proxy(

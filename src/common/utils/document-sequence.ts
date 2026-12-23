@@ -49,13 +49,9 @@ interface DocumentCodeSource {
   table: PgTable;
   column: AnyPgColumn;
   prefix: (year: number) => string;
-  /** Số chữ số của phần đếm, đệm `0` bên trái. Đổi độ rộng thì mã đã phát hành vẫn khớp `MAX`
-   * (regex nhận 1 đến 9 chữ số) nhưng mã mới sẽ khác độ dài mã cũ. */
   padLength: number;
 }
 
-/** Khuôn mã của từng loại chứng từ: `prefix` + số đệm `padLength`. Chỉ khai ở đây nên mã sinh ra
- * luôn khớp mã đã có khi tìm `MAX`. `prefix` chỉ gồm chữ, số và `-` vì được ghép thẳng vào regex. */
 const DOCUMENT_CODE_SOURCES: Record<DocumentType, DocumentCodeSource> = {
   [DocumentType.ITEM_FG]: {
     table: items,
@@ -153,7 +149,6 @@ const DOCUMENT_CODE_SOURCES: Record<DocumentType, DocumentCodeSource> = {
     prefix: () => 'LSX',
     padLength: 4,
   },
-  // `year` ở đây là `yyMMdd`: mỗi ngày một dãy số.
   [DocumentType.OUTBOUND_ORDER]: {
     table: outboundOrders,
     column: outboundOrders.code,
@@ -174,20 +169,6 @@ const DOCUMENT_CODE_SOURCES: Record<DocumentType, DocumentCodeSource> = {
   },
 };
 
-/**
- * Cấp `quantity` mã liên tiếp (vd `DMH-00012`), tính từ mã lớn nhất đang có trong chính bảng chứng
- * từ. Không lưu bộ đếm riêng vì bộ đếm có thể lệch khỏi dữ liệu và làm mọi lượt tạo sau đó đụng
- * unique.
- *
- * Rules:
- * - Gọi trong transaction đang mở của lượt tạo chứng từ: advisory lock giữ tới hết transaction nên
- *   hai request cùng tiền tố đợi nhau. Transaction phải ở READ COMMITTED (mặc định) để câu `MAX`
- *   sau khi lấy khoá thấy số vừa commit.
- * - `insert` xong mới được sinh tiếp cùng tiền tố trong cùng transaction, vì `MAX` không thấy số
- *   chưa ghi. Cần nhiều số trước khi insert thì truyền `quantity`.
- * - Xoá cứng phiếu cuối dãy thì số đó được cấp lại; dòng xoá mềm vẫn được tính.
- * - `[0-9]{1,9}` để mã nhập tay quá dài không làm tràn `int`.
- */
 export async function generateDocumentCodes(
   tx: DbTransaction,
   documentType: DocumentType,
@@ -217,7 +198,6 @@ export async function generateDocumentCodes(
   );
 }
 
-/** Cấp một mã. Cùng ràng buộc với `generateDocumentCodes`. */
 export async function generateDocumentCode(
   tx: DbTransaction,
   documentType: DocumentType,

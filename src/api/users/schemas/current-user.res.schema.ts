@@ -13,7 +13,6 @@ export const currentUserBaseResSchema = z.object({
   email: z.string().nullable(),
   fullName: z.string(),
   departmentId: z.string(),
-  // Avatar của hồ sơ nhân viên liên kết, `null` nếu chưa liên kết
   avatarFile: optionalFileResSchema,
   role: roleRefResSchema.nullable(),
   createdAt: z.coerce.date(),

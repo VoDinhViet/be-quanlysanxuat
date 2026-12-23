@@ -16,15 +16,6 @@ import {
 import { users } from '../identity-access/users.js';
 import { items } from './items.js';
 
-/**
- * Công đoạn của một sản phẩm (FG) theo `sortOrder`; dòng BOM gắn vào đây để biết vật tư được dùng,
- * hay sản phẩm con được lắp, ở bước nào.
- *
- * Rules:
- * - `operationId` bất biến (đổi là xoá rồi thêm); không unique `(productId, operationId)`.
- * - `type` chép từ `operations.type` lúc thêm, vì LSX và JOB đang chạy dựa trên giá trị này.
- * - `uq_product_operations_id_product` cho `bom_lines` tham chiếu bằng khoá kép.
- */
 export const productOperations = pgTable(
   'product_operations',
   {
@@ -32,7 +23,6 @@ export const productOperations = pgTable(
     productId: uuid('product_id')
       .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
-    // restrict: `operations` tự xoá mềm được, không cần xoá cứng một công đoạn đang được dùng.
     operationId: uuid('operation_id')
       .notNull()
       .references(() => operations.id, { onDelete: 'restrict' }),

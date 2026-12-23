@@ -4,7 +4,6 @@ import { chainable } from '../../test-utils/chainable-mock.js';
 import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query.js';
 
 describe('getReceivedQuantityByOrderItemIds', () => {
-  // Hàm đọc song song hai truy vấn: SL nhận trước, SL đã trả NCC sau.
   const dbReading = (
     receivedLines: { outsourcingOrderItemId: string; received: number }[],
     returnedLines: { outsourcingOrderItemId: string; returned: number }[],

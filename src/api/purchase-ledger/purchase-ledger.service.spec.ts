@@ -11,7 +11,6 @@ import { getPurchaseLedgerReqSchema } from './schemas/get-purchase-ledger.req.sc
 import { PurchaseLedgerStatus } from './purchase-ledger.constant.js';
 import { PurchaseLedgerService } from './purchase-ledger.service.js';
 
-// Các subquery là SQL thật, kiểm ở e2e; ở đây chỉ cần cột để service ráp biểu thức.
 vi.mock('./purchase-ledger.query.js', () => ({
   orderedQuantitySubquery: () => ({ orderedQuantity: sql`ordered_quantity` }),
   receivedQuantitySubquery: () => ({
@@ -33,7 +32,6 @@ describe('PurchaseLedgerService', () => {
   let selectQueries: RecordedQuery[];
   let queuedResults: unknown[][];
 
-  // Mỗi `select` nhận kết quả kế tiếp trong hàng đợi; mọi bước dựng câu lệnh đều được ghi lại.
   const mockDb = {
     select: vi.fn(() => {
       const query: RecordedQuery = {};
@@ -61,7 +59,6 @@ describe('PurchaseLedgerService', () => {
     }),
   };
 
-  // Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
   const buildLedgerRow = (overrides: Record<string, unknown> = {}) => ({
     id: 'line-1',
     quantity: 10,
@@ -287,7 +284,6 @@ describe('PurchaseLedgerService', () => {
       expect(sheet.rowCount).toBe(1);
     });
 
-    // Các export khác (xem `common/utils/excel.ts`) báo E336 khi vượt trần, sổ mua vẫn cắt im lặng.
     it.todo(
       'GET /purchase-ledger/export kỳ vọng 422 E336 khi quá 10.000 dòng, thực tế cắt im lặng ở 10.000 dòng',
     );

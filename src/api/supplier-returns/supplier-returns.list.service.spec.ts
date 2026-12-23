@@ -20,7 +20,6 @@ const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
 describe('SupplierReturnsService list filters', () => {
   let service: SupplierReturnsService;
   let findMany: Mock;
-  // Query builder thật (không kết nối) để các truy vấn con của bộ lọc ra đúng SQL khi render.
   const queryBuilderDb = drizzle.mock();
 
   const listQuery = (
@@ -45,7 +44,6 @@ describe('SupplierReturnsService list filters', () => {
   beforeEach(async () => {
     findMany = vi.fn().mockResolvedValue([]);
     const mockDb = {
-      // Câu đếm tổng chạy thật sẽ cần kết nối nên trả kết quả giả; mọi `select` khác là truy vấn con.
       select: vi.fn((fields: SelectedFields): unknown =>
         'total' in fields
           ? chainable([{ total: 0 }])
@@ -95,8 +93,6 @@ describe('SupplierReturnsService list filters', () => {
     async (_, filter, expectedSubquery, expectedParams) => {
       const { sql, params } = await renderedFilter(filter);
 
-      // `findMany` đặt bí danh cho bảng gốc, nên không được tham chiếu `supplier_returns.*` từ
-      // trong một `exists` tương quan.
       expect(sql).toContain(expectedSubquery);
       expect(sql).not.toContain('exists');
       expect(params).toEqual(expectedParams);

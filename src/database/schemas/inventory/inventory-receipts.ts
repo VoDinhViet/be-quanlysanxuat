@@ -23,11 +23,6 @@ import { purchaseRequests } from '../purchase-requests/purchase-requests.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
 
-/**
- * Nguồn nhập (cột `receipt_type`). `OTHER` = "Nhập từ khác": không có đối tác bên ngoài (không PO,
- * NCC, khách, Job), bắt buộc `reason`. Kiểm kê thừa KHÔNG đi qua đây mà ở phiếu Điều chỉnh tồn
- * (`INCREASE` + `STOCKTAKE`).
- */
 export enum InventoryReceiptType {
   PURCHASE = 'PURCHASE',
   PRODUCTION = 'PRODUCTION',
@@ -42,11 +37,6 @@ export const inventoryReceiptTypeEnum = pgEnum('inventory_receipt_type', [
   InventoryReceiptType.OTHER,
 ]);
 
-/**
- * Phân loại kho của phiếu (cột `stock_kind`): quyết định phiếu hiện ở menu "Nhập kho" (vật tư) hay
- * "Nhập kho thành phẩm" và cần quyền `inventory:*` hay `finished-goods-receipts:*`. `PRODUCTION`
- * luôn là thành phẩm; phiếu khác là thành phẩm khi có dòng mặt hàng `FG`.
- */
 export enum ReceiptStockKind {
   MATERIAL = 'MATERIAL',
   FINISHED_GOODS = 'FINISHED_GOODS',
@@ -57,13 +47,6 @@ export const receiptStockKindEnum = pgEnum('receipt_stock_kind', [
   ReceiptStockKind.FINISHED_GOODS,
 ]);
 
-/**
- * Phiếu nhập kho — header. `DRAFT` sửa/xoá tự do, không đụng tồn; chỉ `post` mới sinh
- * `inventory_transactions`/cập nhật `inventory_balances`, sau đó phiếu bất biến. `post` chạy từ
- * `PENDING_RECEIPT`, hoặc từ `PENDING_IQC`/`IQC_COMPLETED` khi mọi IQC đã `COMPLETED`
- * (`docs/CODEMAPS/inventory.md`). `supplierId`/`partnerId` loại trừ lẫn nhau: nhập từ khách hàng
- * (`receiptType = RETURN`) dùng `partnerId`, còn lại dùng `supplierId`.
- */
 export const inventoryReceipts = pgTable(
   'inventory_receipts',
   {
@@ -81,13 +64,9 @@ export const inventoryReceipts = pgTable(
     supplierId: uuid('supplier_id').references(() => suppliers.id, {
       onDelete: 'set null',
     }),
-    // Khách hàng gửi trả (`receiptType = RETURN`), loại trừ lẫn nhau với `supplierId`
-    // (`chk_inventory_receipts_supplier_partner_exclusive`).
     partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'set null',
     }),
-    // Phiếu tạo hoặc sửa từ 2026-12-18 suy từ `receiptType` (RETURN là khách cấp); phiếu cũ giữ
-    // giá trị đã chọn. Chỉ để hiển thị, không tách tồn kho theo chủ sở hữu.
     suppliedBy: suppliedByPartyEnum('supplied_by')
       .notNull()
       .default(SuppliedByParty.PURCHASED),
@@ -95,24 +74,16 @@ export const inventoryReceipts = pgTable(
       () => purchaseRequests.id,
       { onDelete: 'set null' },
     ),
-    // `set null`, không `restrict`/`cascade`: LSX có thể bị hard-delete (`OrdersService.updateOrder`
-    // khi huỷ SO, `ProductionOrdersService.seedPlan`); phiếu phải sống sót qua việc đó.
     productionOrderId: uuid('production_order_id').references(
       () => productionOrders.id,
       { onDelete: 'set null' },
     ),
-    // `set null`, cùng lý do `productionOrderId`. Bắt buộc khi `receiptType = PRODUCTION`
-    // (service-enforced, `E179`); làm neo cho gate QC (`getJobQcCoverage`).
     productionJobId: uuid('production_job_id').references(
       () => productionJobs.id,
       { onDelete: 'set null' },
     ),
     note: varchar('note', { length: 1000 }),
-    // Lý do nhập: bắt buộc khi `receiptType = OTHER` (service-enforced, `E293`); `RETURN` có thể nhập
-    // (FE yêu cầu khi tạo); loại khác để trống.
     reason: varchar('reason', { length: 500 }),
-    // Ghi ở `confirm`, khác `postedBy`/`postedAt` (ghi ở `post`): hai mốc có thể do hai người khác
-    // nhau.
     confirmedBy: uuid('confirmed_by').references(() => users.id, {
       onDelete: 'set null',
     }),

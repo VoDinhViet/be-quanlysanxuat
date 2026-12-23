@@ -4,7 +4,6 @@ import {
   getReservedQuantities,
 } from './inventory-requisitions.query.js';
 
-// Chỉ phần dựng `Map` và đường thoát sớm; việc cộng theo trạng thái phiếu nằm trong SQL nên cần DB.
 describe('inventory-requisitions.query', () => {
   const steelId = 'item-steel';
   const boltId = 'item-bolt';

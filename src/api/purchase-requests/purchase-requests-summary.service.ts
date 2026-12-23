@@ -20,7 +20,6 @@ import type { StuckPurchaseRequestRes } from './schemas/stuck-purchase-request.r
 export class PurchaseRequestsSummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  // Dòng đề nghị còn hiệu lực mà chưa nằm trong đơn mua nào chưa huỷ
   getStuckPurchaseRequests(
     query: GetStuckPurchaseRequestsReq,
   ): Promise<StuckPurchaseRequestRes[]> {

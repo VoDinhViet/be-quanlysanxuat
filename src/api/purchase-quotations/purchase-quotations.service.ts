@@ -83,7 +83,6 @@ type QuotationAllocationDetail = PurchaseQuotationItemAllocationSelect & {
   purchaseRequestItem: PurchaseRequestItemSelect;
 };
 
-/** RFQ còn sửa và gửi duyệt được: `REJECTED` sửa xong tự về `DRAFT`, hoặc gửi duyệt lại thẳng. */
 const EDITABLE_STATUSES: PurchaseQuotationStatus[] = [
   PurchaseQuotationStatus.DRAFT,
   PurchaseQuotationStatus.REJECTED,
@@ -105,8 +104,6 @@ export class PurchaseQuotationsService {
       ? containsPattern(query.supplyKeyword)
       : undefined;
 
-    // `findMany` đặt bí danh cho bảng gốc nên điều kiện của ô tìm chung là các truy vấn con độc
-    // lập trả về id báo giá, không dùng `exists` tương quan.
     const keywordConditionOf = (table: typeof purchaseQuotations) =>
       keyword
         ? or(
@@ -327,15 +324,12 @@ export class PurchaseQuotationsService {
       return [];
     }
 
-    // 1. Lấy phân bổ ĐXMH nguồn theo từng dòng vật tư
     const quotationItemIds = quotationItems.map((item) => item.id);
     const allocationsByItemId =
       await this.getAllocationsByQuotationItemIds(quotationItemIds);
 
-    // 2. Tra cứu giá + ngày mua gần nhất của từng cặp (vật tư, NCC)
     const lastPurchaseMap = await this.getLastPurchaseMap(quotationItems);
 
-    // 3. Ghép dữ liệu cho bảng so sánh báo giá
     const comparisonItems = quotationItems.map((item) => {
       const allocations = allocationsByItemId.get(item.id) ?? [];
       const quantity = allocations.reduce((sum, a) => sum + a.quantity, 0);
@@ -359,8 +353,6 @@ export class PurchaseQuotationsService {
     return z.array(quotationItemResSchema).parse(comparisonItems);
   }
 
-  /** Giá mua gần nhất của từng vật tư với từng NCC từng bán nó (mỗi cặp một dòng, mới nhất trước) —
-   * để màn khai báo NCC hiện giá tham khảo kể cả khi NCC đang chọn chưa từng bán vật tư đó. */
   async getLastPurchases(
     query: GetQuotationLastPurchasesReq,
   ): Promise<QuotationLastPurchaseRes[]> {
@@ -483,8 +475,6 @@ export class PurchaseQuotationsService {
       exchangeRate,
     );
 
-    // Link files BEFORE the transaction — `linkFiles` uses `this.db` (not `tx`),
-    // running it inside the transaction deadlocks when the pool is exhausted.
     await this.linkQuotationSupplierFiles(quotationItems);
 
     await this.db.transaction(async (tx) => {
@@ -522,8 +512,6 @@ export class PurchaseQuotationsService {
     await this.linkQuotationSupplierFiles(quotationItems);
 
     await this.db.transaction(async (tx) => {
-      // Khoá dòng RFQ rồi đọc lại trạng thái: gửi duyệt hoặc duyệt chen vào giữa lần kiểm tra
-      // ngoài transaction và lần ghi này thì không bị ghi đè.
       const [lockedQuotation] = await tx
         .select({ status: purchaseQuotations.status })
         .from(purchaseQuotations)
@@ -571,9 +559,6 @@ export class PurchaseQuotationsService {
     await this.ensureQuotationStatus(quotationId, EDITABLE_STATUSES);
     await this.ensureRequestItemsPurchasable(quotationId);
 
-    // LEFT JOIN để dòng vật tư chưa NCC nào chào giá vẫn còn trong kết quả — INNER JOIN nuốt mất
-    // dòng đó, không còn gì để ném E130. `count(cột)` bỏ qua NULL, nên `pricedSupplierCount` nhỏ
-    // hơn `supplierCount` nghĩa là có NCC chào giá nhưng thiếu đơn giá.
     const itemQuoteCounts = await this.db
       .select({
         supplierCount: count(purchaseQuotationItemSuppliers.id),
@@ -636,9 +621,6 @@ export class PurchaseQuotationsService {
     );
     await this.ensureRequestItemsPurchasable(quotationId);
 
-    // Tách 2 join phẳng riêng cho `allocations` và `suppliers` (cả hai 1-nhiều với
-    // purchaseQuotationItems) rồi gộp lại bằng tay — join gộp chung 1 câu sẽ nhân tích Descartes,
-    // ra sai số dòng cho cả hai mảng.
     const [existingQuotationItems, itemAllocations, itemSuppliers] =
       await Promise.all([
         this.db
@@ -749,8 +731,6 @@ export class PurchaseQuotationsService {
     );
 
     await this.db.transaction(async (tx) => {
-      // Điều kiện trạng thái nằm trong chính câu UPDATE: hai lần duyệt đồng thời cùng qua bước kiểm
-      // phía trên, chỉ lần đầu khớp được dòng, lần sau ném E118 và rollback — không sinh trùng đơn mua.
       const approvedQuotations = await tx
         .update(purchaseQuotations)
         .set({
@@ -788,8 +768,6 @@ export class PurchaseQuotationsService {
     });
   }
 
-  /** `REJECTED` không còn là trạng thái cuối: gửi duyệt lại thẳng (`sendQuotation`) hoặc sửa
-   * (`updateQuotation`) để tự về `DRAFT`. Lý do từ chối giữ lại đến lần gửi duyệt kế tiếp. */
   async rejectQuotation(
     quotationId: string,
     body: RejectQuotationReq,
@@ -800,7 +778,6 @@ export class PurchaseQuotationsService {
       PurchaseQuotationStatus.PENDING_APPROVAL,
     );
 
-    // Trạng thái nằm trong câu UPDATE: duyệt hoặc từ chối đồng thời chỉ một lượt thắng, lượt kia `E118`.
     const rejected = await this.db
       .update(purchaseQuotations)
       .set({
@@ -824,8 +801,6 @@ export class PurchaseQuotationsService {
     }
   }
 
-  /** Huỷ RFQ đã duyệt (APPROVED → CANCELLED, terminal): xoá PO chờ xác nhận đã sinh và nhả số lượng
-   * đã báo giá cho đề xuất mua. Chặn nếu đã có PO được đặt hàng — cùng điều kiện với `recall`. */
   async cancelQuotation(
     quotationId: string,
     body: CancelQuotationReq,
@@ -849,7 +824,6 @@ export class PurchaseQuotationsService {
         tx,
         quotationId,
       );
-      // `E118` làm rollback cả việc xoá PO chờ xác nhận ở trên khi RFQ đã đổi trạng thái xen giữa.
       const cancelled = await tx
         .update(purchaseQuotations)
         .set({
@@ -917,13 +891,10 @@ export class PurchaseQuotationsService {
         .insert(purchaseQuotationItemSuppliers)
         .values(supplierRowsWithIds);
 
-      // Link + insert tệp đính kèm NCC
       const allFileIds = itemsReq.flatMap((item) =>
         item.suppliers.flatMap((s) => s.fileIds ?? []),
       );
       if (allFileIds.length) {
-        // linkFiles already called before the transaction (see createQuotation/updateQuotation)
-        // Map supplier row id → its fileIds
         let supplierIdx = 0;
         const fileRows: { quotationItemSupplierId: string; fileId: string }[] =
           [];
@@ -971,8 +942,6 @@ export class PurchaseQuotationsService {
     }
   }
 
-  /** Gộp payload theo `itemId` rồi validate mảng đã gộp — dùng chung cho `createQuotation`/
-   * `updateQuotation`, cả hai đều cần đúng 3 bước này theo đúng thứ tự trước khi ghi. */
   private async prepareQuotationItems(
     itemsReq: CreateQuotationItemReq[],
   ): Promise<CreateQuotationItemReq[]> {
@@ -987,7 +956,6 @@ export class PurchaseQuotationsService {
     return quotationItems;
   }
 
-  /** Tỷ giá chỉ lưu khi phiếu có giá USD, và khi đó bắt buộc phải có (`E357`). */
   private resolveExchangeRate(
     quotationItems: CreateQuotationItemReq[],
     exchangeRate: number | undefined,
@@ -1004,8 +972,6 @@ export class PurchaseQuotationsService {
     return exchangeRate;
   }
 
-  /** ĐVBG và SL báo giá đi cùng nhau (cùng có, SL > 0, hoặc cùng trống) — khớp CHECK
-   * `chk_purchase_quotation_item_suppliers_quotation_unit`; kiểm ở đây để trả 422 thay vì 500. */
   private validateQuotationUnits(
     quotationItems: CreateQuotationItemReq[],
   ): void {
@@ -1022,9 +988,6 @@ export class PurchaseQuotationsService {
     }
   }
 
-  /** Stamp `linkedAt` on supplier attachment files before opening the main transaction.
-   *  Runs outside `tx` on purpose — `FilesService.linkFiles` uses `this.db` (the pool),
-   *  calling it inside a transaction deadlocks when every pool connection is reserved. */
   private async linkQuotationSupplierFiles(
     itemsReq: CreateQuotationItemReq[],
   ): Promise<void> {
@@ -1051,10 +1014,6 @@ export class PurchaseQuotationsService {
     }
   }
 
-  /** Gộp các dòng payload cùng `itemId` thành một dòng vật tư — nối `allocations`, union NCC qua
-   * `mergeAndValidateSuppliers` (có thể ném E129). DB vẫn giữ
-   * `uq_purchase_quotation_items_quotation_item` làm chốt chặn cuối, không còn là cơ chế chính
-   * (`docs/CODEMAPS/purchasing.md`). */
   private mergeItemsByItemId(
     itemsReq: CreateQuotationItemReq[],
   ): CreateQuotationItemReq[] {
@@ -1075,8 +1034,6 @@ export class PurchaseQuotationsService {
     return [...mergedByItemId.values()];
   }
 
-  /** Cùng `supplierId` mà `unitPrice`/`currency`/ĐVBG/SL báo giá/`leadTimeDays`/`note` khác nhau là xung đột thật, ném E129
-   * — không tự chọn hộ giá nào. Trùng khít thì giữ lần xuất hiện đầu. */
   private mergeAndValidateSuppliers(
     base: CreateQuotationItemSupplierReq[],
     incoming: CreateQuotationItemSupplierReq[],
@@ -1104,10 +1061,6 @@ export class PurchaseQuotationsService {
     return [...bySupplierId.values()];
   }
 
-  /** Mỗi vật tư phải có ≥1 phân bổ (E150); không dòng ĐXMH nào lặp trong toàn payload kể cả khác vật
-   * tư (E128 — lặp sẽ nhân đôi quotedQuantity ở sổ cái); mọi dòng ĐXMH phải thuộc phiếu APPROVED và
-   * chưa hủy tay (E125), đúng vật tư của dòng báo giá chứa nó (E149). SL phân bổ chỉ cần > 0,
-   * không giới hạn trên so với SL đề xuất mua. */
   private async validateAllocations(
     itemsReq: CreateQuotationItemReq[],
   ): Promise<void> {
@@ -1138,7 +1091,6 @@ export class PurchaseQuotationsService {
         and(
           inArray(purchaseRequestItems.id, uniqueRequestItemIds),
           eq(purchaseRequests.status, PurchaseRequestStatus.APPROVED),
-          // ĐXMH đã lưu trữ chỉ xem: dòng đã Hoàn thành không bị đánh "Không mua" nên phải chặn ở đây.
           isNull(purchaseRequests.archivedAt),
           isNull(purchaseRequestItems.cancelledAt),
         ),
@@ -1160,7 +1112,6 @@ export class PurchaseQuotationsService {
       throw new AppException(ErrorCode.E149, HttpStatus.CONFLICT);
     }
 
-    // SL phân bổ chỉ cần > 0 — không giới hạn trên, cho phép vượt SL đề xuất.
     const hasInvalidQuantity = itemsReq.some((item) =>
       item.allocations.some((allocation) => allocation.quantity <= 0),
     );
@@ -1169,8 +1120,6 @@ export class PurchaseQuotationsService {
     }
   }
 
-  /** Dòng ĐXMH bị đánh dấu "không mua" sau khi RFQ đã lập (hoặc RFQ được mở lại sau khi huỷ PO)
-   * không được đi tiếp — duyệt sẽ sinh PO cho dòng đó. */
   private async ensureRequestItemsPurchasable(
     quotationId: string,
   ): Promise<void> {
@@ -1223,8 +1172,6 @@ export class PurchaseQuotationsService {
     }
   }
 
-  /** Chia SL báo giá của NCC cho các phân bổ theo tỉ lệ SL đặt của từng phân bổ, làm tròn 3 số;
-   * phân bổ cuối nhận phần dư để tổng đúng bằng SL báo giá. Không có SL báo giá thì mọi phần null. */
   private splitQuotationQuantity(
     quotationQuantity: number | null,
     allocationQuantities: number[],

@@ -76,7 +76,6 @@ export class ProductionOrdersController {
     return this.productionOrdersService.getProductionOrders(query);
   }
 
-  // Khai trước ':productionOrdersId' để 'export' không bị bắt nhầm thành id.
   @Get('export')
   @Permissions('production:read')
   @ApiAuth({
@@ -90,7 +89,6 @@ export class ProductionOrdersController {
     return this.productionOrdersService.exportProductionOrders(query);
   }
 
-  // Khai trước ':productionOrdersId' để 'open' và 'status-stats' không bị bắt nhầm thành id.
   @Get('open')
   @Permissions('production:read')
   @ApiAuth({

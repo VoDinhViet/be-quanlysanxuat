@@ -3,11 +3,6 @@ import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { files } from '../core/files.js';
 import { inventoryIssues } from './inventory-issues.js';
 
-/**
- * Ảnh/file bằng chứng lúc kho xác nhận xuất (`post`) một phiếu xuất kho — cùng khuôn
- * `supplier_return_files`. `fileId` dùng `restrict`: bằng chứng người lãnh đã nhận hàng, xoá
- * `files` không được kéo theo mất dấu vết.
- */
 export const inventoryIssueFiles = pgTable(
   'inventory_issue_files',
   {

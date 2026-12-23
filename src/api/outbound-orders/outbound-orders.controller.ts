@@ -79,7 +79,6 @@ export class OutboundOrdersController {
     return this.outboundOrdersService.getOutboundOrders(query);
   }
 
-  // Khai trước ':outboundOrderId' để 'stats' không bị bắt nhầm thành id.
   @Get('stats')
   @Permissions('outbound:read')
   @ApiAuth({
@@ -93,7 +92,6 @@ export class OutboundOrdersController {
     return this.outboundOrdersService.getOutboundOrderStats(query);
   }
 
-  // Khai trước ':outboundOrderId' để 'pending-delivery' không bị bắt nhầm thành id.
   @Get('pending-delivery')
   @Permissions('outbound:read')
   @ApiAuth({
@@ -122,8 +120,6 @@ export class OutboundOrdersController {
     return this.outboundOrdersService.getUnfulfilledOrderItems(query);
   }
 
-  // Khai trước ':outboundOrderId' để 'export' không bị bắt nhầm thành id (như
-  // 'unfulfilled-order-items' ở trên).
   @Get('export')
   @Permissions('outbound:read')
   @ApiAuth({

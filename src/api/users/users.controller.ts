@@ -58,8 +58,6 @@ export class UsersController {
     return this.usersService.getCurrentUser(payload.sub);
   }
 
-  // Split out from `GET /users/me` so a permission-only read (the sidebar, route guards) never
-  // pays for the profile join (users/credentials/files) it doesn't need.
   @Get('me/permissions')
   @ApiAuth({ summary: 'Get my effective permissions' })
   getCurrentPermissions(
@@ -147,8 +145,4 @@ export class UsersController {
   ): Promise<void> {
     return this.usersService.assignRole(userId, body, payload.sub);
   }
-
-  // `POST /users/:userId/avatar` was removed on 2026-07-20: it duplicated `POST /files` and was
-  // the only unprotected mutation on this controller. Set the avatar by uploading through
-  // `POST /files?type=USER_AVATAR` and sending the returned id as `avatarFileId` on PATCH above.
 }

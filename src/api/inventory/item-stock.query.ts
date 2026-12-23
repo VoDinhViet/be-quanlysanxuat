@@ -8,12 +8,6 @@ import {
   StockQualityStatus,
 } from '../../database/schemas/index.js';
 
-/** Khoá (`FOR UPDATE`) mọi dòng `inventory_balances` (cả hai ngăn OK/NG) của `itemIds`, sort tăng
- * dần theo (`itemId`, `qualityStatus`) — thứ tự khoá cố định để hai chứng từ chồng vật tư (phiếu
- * lãnh, DO) không deadlock. Mã chưa có dòng tồn thì `FOR UPDATE` không khoá được gì — vô hại:
- * `Tồn = 0` nên bước validate ngay sau đó chặn với mọi SL dương, không có gì để đọc lệch. Một mã
- * có thể trả hai dòng (OK và NG): nơi cần tồn tổng của mã tự cộng. Dùng chung cho
- * `inventory-requisitions`, `outbound-orders` và `InventoryPostingService`. */
 export async function getInventoryBalancesForUpdate(
   tx: DbTransaction,
   itemIds: string[],
@@ -39,8 +33,6 @@ export async function getInventoryBalancesForUpdate(
     .for('update');
 }
 
-/** Tồn hiện tại theo item — bản rút gọn của `balanceByItemSubquery`, không có nhánh `asOfDate`
- * vì các nơi gọi luôn đọc tồn hiện tại. */
 export function onHandQuantityByItemSubquery(db: Database) {
   return db
     .select({
@@ -54,8 +46,6 @@ export function onHandQuantityByItemSubquery(db: Database) {
     .as('item_on_hand');
 }
 
-/** Tồn hiện tại của đúng `itemIds`; vật tư chưa có dòng tồn vắng trong `Map` (coi là 0). Dùng cho
- * relational query không join được `onHandQuantityByItemSubquery`. */
 export async function getOnHandQuantityByItemId(
   db: Database | DbTransaction,
   itemIds: string[],
@@ -76,9 +66,6 @@ export async function getOnHandQuantityByItemId(
   return new Map(balances.map((balance) => [balance.itemId, balance.onHand]));
 }
 
-/** Nhu cầu vật tư của đúng Job liên quan, hoặc mọi Job của LSX nếu không có Job cụ thể — dùng
- * `sql\`false\`` thay vì join có điều kiện để câu lệnh luôn chỉ một hình dạng. Không có cả hai
- * scope → subquery rỗng, nơi gọi `coalesce` về 0. */
 export function jobIssueDemandSubquery(
   db: Database,
   scope: {
@@ -110,8 +97,6 @@ export function jobIssueDemandSubquery(
     .as('job_issue_demand');
 }
 
-/** 3 cột số spread vào `.select()` — `fromStock` không lưu ở đâu, luôn tính lại lúc đọc. Không có
- * cột "khả dụng": xem `availableQuantityByItemSubquery` (`available-quantity.query.ts`). */
 export function itemStockColumns(
   balance: ReturnType<typeof onHandQuantityByItemSubquery>,
   demand: ReturnType<typeof jobIssueDemandSubquery>,

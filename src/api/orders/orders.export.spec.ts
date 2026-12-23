@@ -27,7 +27,6 @@ const tracking = (
   ...overrides,
 });
 
-// Thứ tự phần tử là thứ tự cột A..P của template.
 const [
   numberColumn,
   itemCodeColumn,

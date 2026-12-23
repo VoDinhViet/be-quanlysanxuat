@@ -7,7 +7,6 @@ const blockingDocumentResSchema = z.object({
   code: z.string(),
 });
 
-/** Chứng từ đang giữ item, mỗi loại tối đa 20 mã. Rỗng hết thì xoá được. */
 export const itemDeleteBlockersResSchema = z.object({
   products: z.array(itemRefResSchema).describe('Sản phẩm có item trong BOM'),
   orders: z.array(blockingDocumentResSchema),

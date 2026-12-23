@@ -93,7 +93,6 @@ import {
   type PurchaseRequestRes,
 } from './schemas/purchase-request.res.schema.js';
 
-/** Đưa `productionOrder.order.buyerPoNo` lên `productionOrder.buyerPoNo` cho ref DTO phẳng. */
 function flattenBuyerPoNo(purchaseRequest: {
   productionOrder: { order: { buyerPoNo: string | null } | null } | null;
 }) {
@@ -123,8 +122,6 @@ export class PurchaseRequestsService {
       ? containsPattern(query.supplyKeyword)
       : undefined;
 
-    // `findMany` đặt bí danh cho bảng gốc nên không dùng `exists` tương quan được; mỗi điều kiện
-    // dưới đây là một truy vấn con độc lập trả về id của bảng gốc.
     const purchaseRequestIdsWithItem = (pattern: string) =>
       this.db
         .select({ id: purchaseRequestItems.purchaseRequestId })
@@ -137,8 +134,6 @@ export class PurchaseRequestsService {
           ),
         );
 
-    // Ô tìm chung khớp các cột người dùng thấy trên danh sách: mã PR, vật tư, người đề xuất,
-    // PO khách (`buyerPoNo`), mã LSX và mã Job.
     const keywordConditionOf = (table: typeof purchaseRequests) =>
       keyword
         ? or(
@@ -254,7 +249,6 @@ export class PurchaseRequestsService {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
     }
 
-    // Chỉ đề xuất đã duyệt mới có thể bị báo giá / đơn đặt hàng giữ dòng.
     const archiveBlockedBy =
       purchaseRequest.status === PurchaseRequestStatus.APPROVED &&
       !purchaseRequest.archivedAt
@@ -285,8 +279,6 @@ export class PurchaseRequestsService {
     });
   }
 
-  /** Dòng đã huỷ (`cancelledAt`) không mua nên không in; hai ô ký là người đề xuất và người duyệt
-   * phiếu. */
   async exportPurchaseRequestPdf(
     purchaseRequestId: string,
   ): Promise<StreamableFile> {
@@ -326,7 +318,6 @@ export class PurchaseRequestsService {
       throw new AppException(ErrorCode.E112, HttpStatus.NOT_FOUND);
     }
 
-    // Có cả PO khách lẫn ghi chú thì in "PO (lý do)", ngược lại lấy cái có.
     const buyerPoNo = purchaseRequest.productionOrder?.order?.buyerPoNo;
     const source =
       buyerPoNo && purchaseRequest.note
@@ -377,10 +368,6 @@ export class PurchaseRequestsService {
     });
   }
 
-  /** `purchase_request_items` không có `sortOrder`, và relational query API không order được
-   * theo cột của bảng join (`items.code`) — dùng `.select()` + join để Postgres sort thay vì
-   * `.sort()` trong JS. `onHand`/`bomDemand` dùng chung với `InventoryReceiptsService` —
-   * xem `item-stock.query.ts`; `available` từ `availableQuantityByItemSubquery`. */
   private async getPurchaseRequestLines(
     purchaseRequestId: string,
     scope: {
@@ -390,8 +377,6 @@ export class PurchaseRequestsService {
   ) {
     const balance = onHandQuantityByItemSubquery(this.db);
     const demand = jobIssueDemandSubquery(this.db, scope);
-    // Số "khả dụng" của hệ thống (cùng màn Tồn kho vật tư): join subquery chung vào câu select bên dưới,
-    // không phải `onHand − bomDemand` của riêng Job này (cột đó chỉ là nhu cầu của Job).
     const available = availableQuantityByItemSubquery(this.db);
 
     const rows = await this.db
@@ -417,18 +402,12 @@ export class PurchaseRequestsService {
       .where(eq(purchaseRequestItems.purchaseRequestId, purchaseRequestId))
       .orderBy(asc(items.code));
 
-    // `unit`/`imageFile` join phẳng ở cấp gốc — lồng vào trong `item` cho khớp shape
-    // `OrderItemRefRes` (`item.unit`, `item.image`) mà `.select()` không tự lồng được.
-    // `imageFile` bắt buộc ở cấp gốc: drizzle chỉ null-collapse LEFT JOIN trượt ở độ sâu 1
-    // (`mapResultRow`), lồng sẵn trong `item` sẽ ra `{id: null, ...}` chứ không phải `null`.
     return rows.map(({ item, unit, imageFile, ...line }) => ({
       ...line,
       item: { ...item, unit, imageFile },
     }));
   }
 
-  /** Chỉ vật tư `SUPPLY`, không trùng nhau và không trùng dòng đã có (`E287`) — muốn đổi SL thì sửa
-   * dòng hiện có. Cùng cửa `DRAFT`/`REJECTED` với sửa/xoá dòng. */
   async createPurchaseRequestItems(
     purchaseRequestId: string,
     body: CreatePurchaseRequestItemsReq,
@@ -485,8 +464,6 @@ export class PurchaseRequestsService {
     });
   }
 
-  /** Phải còn ≥ 1 dòng sau khi xoá (`E115`): phiếu 0 dòng vẫn `send`/`approve` được vì không route
-   * nào đếm dòng. Bỏ hẳn phiếu thì dùng `deletePurchaseRequest`. */
   async deletePurchaseRequestItem(
     purchaseRequestId: string,
     purchaseRequestItemId: string,
@@ -517,10 +494,6 @@ export class PurchaseRequestsService {
         .where(eq(purchaseRequestItems.id, purchaseRequestItemId));
     });
   }
-  /** Mua/không mua một dòng — chỉ sau khi đề xuất `APPROVED`. Không mua bị chặn khi dòng còn trong
-   * PO đang mở (`E125`; PO đã đóng sớm hoặc đã huỷ thì không tính) hoặc trong RFQ nháp/chờ duyệt
-   * (`E299`, nếu không duyệt RFQ vẫn sinh PO cho dòng này). Đã không mua thì giữ nguyên người và
-   * thời điểm gốc. */
   async updatePurchaseRequestItemPurchasable(
     purchaseRequestId: string,
     purchaseRequestItemId: string,
@@ -536,8 +509,6 @@ export class PurchaseRequestsService {
         .from(purchaseRequests)
         .where(eq(purchaseRequests.id, purchaseRequestId))
         .limit(1)
-        // Khoá chung để chờ lưu trữ đang chạy (`for update`): không bỏ "Không mua" của dòng
-        // trên đề xuất vừa được lưu trữ.
         .for('share');
 
       if (!pr) {
@@ -643,9 +614,6 @@ export class PurchaseRequestsService {
     });
   }
 
-  /** Một `delete` chạm 3 bảng: dòng vật tư theo `ON DELETE CASCADE`, phiếu nhập kho chỉ bị bỏ
-   * trống `purchaseRequestId` (`set null`) — mất trace, có chủ ý. Xem
-   * `docs/CODEMAPS/purchasing.md`. */
   async deletePurchaseRequest(purchaseRequestId: string): Promise<void> {
     await this.ensurePurchaseRequestDeletable(purchaseRequestId);
 
@@ -673,9 +641,6 @@ export class PurchaseRequestsService {
       .where(eq(purchaseRequests.id, purchaseRequestId));
   }
 
-  /** Cùng cửa `DRAFT`/`REJECTED` với sửa dòng vật tư (`ensurePurchaseRequestEditable`, `REJECTED` tự
-   * về `DRAFT`). Cần vì đề xuất tự sinh khi `startJob` luôn có ngày cần = ngày tạo
-   * (`createShortageRequest`) và người dùng không có cách nào đặt lại. */
   async updatePurchaseRequestNeededDate(
     purchaseRequestId: string,
     body: UpdatePurchaseRequestNeededDateReq,
@@ -696,7 +661,6 @@ export class PurchaseRequestsService {
   ): Promise<void> {
     await this.ensurePurchaseRequestSendable(purchaseRequestId);
 
-    // Điều kiện trạng thái nằm ngay trong UPDATE để hai thao tác đồng thời không ghi đè nhau.
     const [sentPurchaseRequest] = await this.db
       .update(purchaseRequests)
       .set({
@@ -747,8 +711,6 @@ export class PurchaseRequestsService {
     }
   }
 
-  /** `REJECTED` gửi duyệt lại thẳng (`sendPurchaseRequest`), hoặc sửa/xoá dòng vật tư
-   * (`ensurePurchaseRequestEditable`) để tự về `DRAFT`, hoặc xoá phiếu. */
   async rejectPurchaseRequest(
     purchaseRequestId: string,
     body: RejectPurchaseRequestReq,
@@ -777,14 +739,12 @@ export class PurchaseRequestsService {
     }
   }
 
-  /** Phiếu đã lưu trữ chỉ đọc: muốn sửa, gửi duyệt hay xoá thì phải bỏ lưu trữ trước (`E360`). */
   private ensureNotArchived(purchaseRequest: { archivedAt: Date | null }) {
     if (purchaseRequest.archivedAt) {
       throw new AppException(ErrorCode.E360, HttpStatus.CONFLICT);
     }
   }
 
-  /** Mặc định `ACTIVE` để danh sách không lẫn phiếu đã lưu trữ. */
   private archiveStateConditionOf(
     table: typeof purchaseRequests,
     archiveState = PurchaseRequestArchiveState.ACTIVE,
@@ -799,8 +759,6 @@ export class PurchaseRequestsService {
     }
   }
 
-  /** Chỉ dùng cho `sendPurchaseRequest` — `DRAFT` hoặc `REJECTED` (gửi duyệt lại), không đổi trạng
-   * trước khi gửi như `ensurePurchaseRequestEditable`. */
   private async ensurePurchaseRequestSendable(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true, status: true, archivedAt: true },
@@ -822,9 +780,6 @@ export class PurchaseRequestsService {
     return purchaseRequest;
   }
 
-  /** Sửa/xoá dòng hợp lệ khi `DRAFT` hoặc `REJECTED` — `PENDING_APPROVAL`/`APPROVED` khoá cứng
-   * (`E114`). Đang `REJECTED` thì tự đưa về `DRAFT` ngay trong transaction của nơi gọi (coi như
-   * sửa lại từ đầu), giữ nguyên lịch sử `rejectedBy`/`rejectedAt`/`rejectionReason`. */
   private async ensurePurchaseRequestEditable(
     tx: DbTransaction,
     purchaseRequestId: string,
@@ -856,9 +811,6 @@ export class PurchaseRequestsService {
     return purchaseRequest;
   }
 
-  /** Sibling read-only của `ensurePurchaseRequestEditable`: cùng cửa `DRAFT`/`REJECTED` nhưng cố
-   * ý không mở `REJECTED → DRAFT` vì phiếu bị xoá ngay sau đó. Read-only nên
-   * `deletePurchaseRequest` không cần transaction. */
   private async ensurePurchaseRequestDeletable(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true, status: true, archivedAt: true },
@@ -880,7 +832,6 @@ export class PurchaseRequestsService {
     return purchaseRequest;
   }
 
-  /** `approve`/`reject` chỉ hợp lệ từ `PENDING_APPROVAL` — sibling của `ensurePurchaseRequestSendable`. */
   private async ensurePendingApproval(purchaseRequestId: string) {
     const purchaseRequest = await this.db.query.purchaseRequests.findFirst({
       columns: { id: true, status: true },
@@ -898,8 +849,6 @@ export class PurchaseRequestsService {
     return purchaseRequest;
   }
 
-  /** Đường sinh **tay** — luôn `DRAFT`, luôn là đề xuất chung (`productionOrderId`/
-   * `productionJobId` để `NULL`); muốn gắn LSX/Job thì chỉ có `createShortageRequest`. */
   async createPurchaseRequest(
     body: CreatePurchaseRequestReq,
     userId: string,
@@ -942,9 +891,6 @@ export class PurchaseRequestsService {
     }
   }
 
-  /** Ngoài "tồn tại" còn chốt ba bất biến chỉ đường tay mới phá được: không rỗng (`E146`), không
-   * trùng `itemId` trong cùng payload (`E147`) và mọi dòng phải là SUPPLY (`E148`) — đường tự động lấy
-   * dòng từ `production_job_issues` nên vốn đã đúng cả ba. */
   private async ensureRequestItemsValid(
     itemsToValidate: CreatePurchaseRequestItemReq[],
   ): Promise<void> {
@@ -972,11 +918,6 @@ export class PurchaseRequestsService {
     }
   }
 
-  /** Đường sinh **tự động** duy nhất — gọi từ `ProductionJobsService.startJob` khi Job thiếu vật
-   * tư, ghi header + dòng trong transaction của nơi gọi. Khác `createPurchaseRequest` (đường tay)
-   * ở chỗ luôn gắn `productionOrderId`/`productionJobId` và `quantity` là phần thiếu đã chốt.
-   * `note` để trống vì số PO đọc từ đơn qua LSX, chỉ có giá trị khi người dùng tự sửa cột
-   * "PO / Lý do". Bỏ chép số PO vào `note` từ 03/11/2026: bản chép lệch khi đơn đổi PO sau duyệt. */
   async createShortageRequest(
     tx: DbTransaction,
     input: CreateShortageRequestInput,

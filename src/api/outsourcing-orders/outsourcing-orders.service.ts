@@ -81,7 +81,6 @@ import {
   type PageOutsourcingOrderRes,
 } from './schemas/page-outsourcing-order.res.schema.js';
 
-/** Trạng thái còn sửa được và gửi duyệt được. */
 const EDITABLE_STATUSES: readonly OutsourcingOrderStatus[] = [
   OutsourcingOrderStatus.DRAFT,
   OutsourcingOrderStatus.REJECTED,
@@ -150,7 +149,6 @@ export class OutsourcingOrdersService {
   async getOutsourcingOrder(
     outsourcingOrderId: string,
   ): Promise<OutsourcingOrderRes> {
-    // Nhiều JOIN vào cùng bảng `users` (creatorBy/posterBy/approverBy/rejecterBy) cần alias để không đụng tên.
     const creatorUsers = alias(users, 'creator_users');
     const posterUsers = alias(users, 'poster_users');
     const approverUsers = alias(users, 'approver_users');
@@ -331,8 +329,6 @@ export class OutsourcingOrdersService {
         .select({
           productionJobOperationId: productionJobOperations.id,
           productionJobBomItemId: productionJobBomItems.id,
-          // Chỉ tham khảo, NULL với node `COMPONENT` của Job cũ; `bomItem.code`/`name` mới là
-          // snapshot client gửi lại.
           itemId: productionJobBomItems.itemId,
           job: getTableColumns(productionJobs),
           bomItem: getTableColumns(productionJobBomItems),
@@ -416,13 +412,6 @@ export class OutsourcingOrdersService {
     );
   }
 
-  /** Lập phiếu ở `DRAFT`: chưa coi là hàng đã rời xưởng, phải gửi duyệt và xác nhận xuất mới sang
-   * `SENT`.
-   *
-   * Rules:
-   * - Không đụng `inventory_balances`: hàng gửi gia công là bán thành phẩm của Job, không có tồn.
-   * - Dòng do client gửi đủ cột, không resolve lại từ `productionJobOperationId`.
-   */
   async createOutsourcingOrder(
     body: CreateOutsourcingOrderReq,
     userId: string,
@@ -449,8 +438,6 @@ export class OutsourcingOrdersService {
     });
   }
 
-  /** Sửa phiếu `DRAFT`/`REJECTED`: thay toàn bộ header và dòng. Phiếu `REJECTED` giữ nguyên lý do
-   * từ chối cho tới khi gửi duyệt lại. */
   async updateOutsourcingOrder(
     outsourcingOrderId: string,
     body: CreateOutsourcingOrderReq,
@@ -496,8 +483,6 @@ export class OutsourcingOrdersService {
     });
   }
 
-  /** Lập phiếu thủ công ở `DRAFT`: người dùng tự nhập mã/tên/SL/đơn vị, không gắn Job nên không có
-   * kiểm định mức (E184); công đoạn lấy từ danh mục và server tự ghi mã/tên công đoạn. */
   async createStandaloneOutsourcingOrder(
     {
       items: standaloneItems,
@@ -535,7 +520,6 @@ export class OutsourcingOrdersService {
     });
   }
 
-  /** Sửa phiếu thủ công `DRAFT`/`REJECTED`: thay toàn bộ header và dòng. */
   async updateStandaloneOutsourcingOrder(
     outsourcingOrderId: string,
     {
@@ -580,7 +564,6 @@ export class OutsourcingOrdersService {
     });
   }
 
-  /** Ngày hẹn về (nếu có) không được trước ngày gửi (`E339`). */
   private ensureReturnDateNotBeforeSendDate(orderFields: {
     sendDate: Date;
     expectedReturnDate?: Date | null;
@@ -593,8 +576,6 @@ export class OutsourcingOrdersService {
     }
   }
 
-  /** `DRAFT`/`REJECTED` → `PENDING_APPROVAL`. Kiểm tra lại định mức vì phiếu khác có thể đã gửi
-   * thêm từ lúc lập nháp. */
   async submitOutsourcingOrder(
     outsourcingOrderId: string,
     userId: string,
@@ -673,7 +654,6 @@ export class OutsourcingOrdersService {
     );
   }
 
-  /** `APPROVED` → `SENT`: thời điểm hàng thực sự rời xưởng, từ đây mới nhập hàng về được. */
   async confirmSendOutsourcingOrder(
     outsourcingOrderId: string,
     userId: string,
@@ -686,7 +666,6 @@ export class OutsourcingOrdersService {
         OutsourcingOrderStatus.SENT,
         { postedBy: userId, postedAt: new Date() },
       );
-      // Sau khi đổi trạng thái: SL của phiếu đã nằm trong "SL đã gửi"; thiếu vật tư thì rollback.
       await assertSupplyIssuedForOrder(tx, outsourcingOrderId);
     });
   }
@@ -734,16 +713,6 @@ export class OutsourcingOrdersService {
     );
   }
 
-  /**
-   * Chặn tổng SL gửi của một công đoạn Job vượt định mức của node BOM (`E184`); mọi công đoạn phải là
-   * `OUTSOURCE` (`E344`).
-   *
-   * Rules:
-   * - Khoá các công đoạn `FOR UPDATE` để hai phiếu cùng lập/gửi duyệt không cùng đọc "còn lại"
-   *   rồi cùng vượt.
-   * - Tính mọi phiếu chưa `CANCELLED`, kể cả nháp/chờ duyệt/bị từ chối: phiếu đó vẫn giữ chỗ.
-   * - `excludedOutsourcingOrderId` là phiếu đang sửa, để không tự cộng SL cũ của chính nó.
-   */
   private async assertWithinPlannedQuantity(
     tx: DbTransaction,
     orderItems: readonly {
@@ -851,8 +820,6 @@ export class OutsourcingOrdersService {
     }
   }
 
-  /** UPDATE chỉ khi phiếu còn đúng ở `fromStatuses`: kiểm tra và ghi cùng một câu lệnh nên hai
-   * thao tác đồng thời (duyệt vs từ chối, gửi duyệt vs huỷ) không ghi đè nhau; bên thua nhận E098. */
   private async transitionStatus(
     tx: DbTransaction,
     outsourcingOrderId: string,
@@ -888,7 +855,6 @@ export class OutsourcingOrdersService {
     }
   }
 
-  /** Dòng phiếu thủ công mang mã/tên công đoạn do server ghi từ danh mục, không nhận từ client. */
   private toStandaloneOrderItems(
     standaloneItems: StandaloneOutsourcingOrderItemReq[],
     operation: { id: string; code: string; name: string },
@@ -936,7 +902,6 @@ export class OutsourcingOrdersService {
     }
   }
 
-  /** Phiếu thủ công không gắn Job nên nhận mọi công đoạn đang hoạt động, kể cả loại `INHOUSE`. */
   private async getActiveOperation(operationId: string) {
     const [operation] = await this.db
       .select({
@@ -977,8 +942,6 @@ export class OutsourcingOrdersService {
       throw new AppException(ErrorCode.E183, HttpStatus.BAD_REQUEST);
     }
 
-    // Một phiếu chỉ gửi gia công một công đoạn. `operationId` có thể null (snapshot mất liên kết
-    // danh mục) nên fallback về mã công đoạn.
     const operationKeys = new Set(
       reqItems.map((item) => item.operationId ?? item.operationCode),
     );
@@ -987,7 +950,6 @@ export class OutsourcingOrdersService {
     }
   }
 
-  /** Truyền `tx` khi đang trong transaction: dùng `this.db` ở đó phải chờ thêm một kết nối. */
   private async ensureOutsourcingOrderExists(
     outsourcingOrderId: string,
     executor: Database | DbTransaction = this.db,
@@ -1014,7 +976,6 @@ export class OutsourcingOrdersService {
     }
   }
 
-  /** Khoá dòng phiếu `FOR UPDATE`, chỉ gọi trong transaction: chặn hai `cancel` đồng thời. */
   private async getOutsourcingOrderForUpdate(
     tx: DbTransaction,
     outsourcingOrderId: string,

@@ -2,22 +2,6 @@ import { join } from 'path';
 
 import { getFileDate } from '../common/utils/time.js';
 
-/** Các biểu mẫu PDF của công ty, mỗi loại ứng với một file HTML:
- * - `ORDER`: chi tiết 1 đơn hàng bán (mã BM 10-03), file `order.html`
- * - `ORDER_SUMMARY`: danh sách tổng hợp nhiều đơn hàng bán (mã BM-03/KD), file `order-summary.html`
- * - `PRODUCTION_PLAN`: kế hoạch sản xuất nhiều Job (mã BM 08-01), file `production-plan.html`
- * - `STOCK_IN_SLIP`: phiếu nhập kho (mã BM 09-01), file `stock-in-slip.html`
- * - `STOCK_OUT_SLIP`: phiếu xuất kho (mã BM 09-02), file `stock-out-slip.html`
- * - `MATERIAL_REQUISITION`: phiếu lãnh vật tư (mã BM 09-06), file `material-requisition.html`
- * - `PURCHASE_REQUEST`: đề xuất mua hàng (mã BM 09-03), file `purchase-request.html`
- * - `PURCHASE_ORDER`: đơn đặt hàng NCC (mã BM 05-04), file `purchase-order.html`
- * - `PAYMENT_REQUEST`: phiếu đề nghị thanh toán (chưa có mã biểu mẫu), file `payment-request.html`
- * - `OUTSOURCING_SEND_SLIP`: phiếu xuất gia công ngoài (mã BM 09-06), file `outsourcing-send-slip.html`
- * - `OUTSOURCING_RECEIVE_SLIP`: phiếu nhập gia công ngoài (mã BM 09-07), file `outsourcing-receive-slip.html`
- * - `SUPPLIER_RETURN_SLIP`: phiếu xuất trả nhà cung cấp (mã BM 09-08), file `supplier-return-slip.html`
- * - `DELIVERY_NOTE`: phiếu giao hàng (mã BM 09-04), file `delivery-note.html`
- * - `PRODUCTION_JOB_ORDER`: lệnh sản xuất theo Job (mã BM 08-05), file `production-job-order.html`
- */
 export enum FormTemplateType {
   ORDER = 'ORDER',
   ORDER_SUMMARY = 'ORDER_SUMMARY',
@@ -43,26 +27,18 @@ export interface FormTemplatePlaceholder {
 
 interface FormTemplateDefinition {
   fileName: string;
-  /** Tiêu đề in trên biểu mẫu, viết thường, không dấu, nối bằng `-`; là phần đầu tên file tải về. */
   downloadName: string;
-  /** Mã biểu mẫu in ở chân trang bên phải, đúng nguyên văn trên biểu mẫu chuẩn. */
   formCode: string;
-  /** Có giá trị thì chân trang in `<nhãn> n/m` và bỏ mã biểu mẫu, vì mã đã in ở khung đầu trang. */
   pageLabel?: string;
   landscape: boolean;
   placeholders: FormTemplatePlaceholder[];
 }
 
-/** Hai token của partial `creator-signature.html`, dùng chung cho các biểu mẫu có cột "Người lập". */
 const creatorSignaturePlaceholders: FormTemplatePlaceholder[] = [
   { key: 'creator_name', label: 'Người lập', group: 'signatures' },
   { key: 'creator_date', label: 'Ngày in', group: 'signatures' },
 ];
 
-/** Mỗi loại chứng từ trỏ 1 file HTML tĩnh trong `src/templates/` (build sang `dist/src/templates/`
- * qua `assets` của `nest-cli.json`) — file **lưu cứng trong repo**, sửa nội dung là commit code +
- * deploy, không qua registry `files`/API upload. `placeholders` thuần mô tả token thật sự có trong
- * file HTML tương ứng. */
 export const FORM_TEMPLATES: Record<FormTemplateType, FormTemplateDefinition> =
   {
     [FormTemplateType.ORDER]: {
@@ -513,19 +489,10 @@ export const FORM_TEMPLATES: Record<FormTemplateType, FormTemplateDefinition> =
     },
   };
 
-/** Đường dẫn tuyệt đối tới file template đã build — `import.meta.dirname` là thư mục chứa file .js đã biên
- * dịch (`dist/src/templates`), nên trỏ đúng cả khi chạy `nest start` lẫn `node dist/src/main`. */
 export function getFormTemplatePath(type: FormTemplateType): string {
   return join(import.meta.dirname, FORM_TEMPLATES[type].fileName);
 }
 
-/**
- * Tên file PDF tải về, dạng `ten-bieu-mau_MA-CHUNG-TU.pdf`.
- *
- * Rules:
- * - Không có mã (biểu mẫu danh sách, LSX chưa cấp mã) thì lấy ngày xuất `yyyyMMdd` thay cho mã.
- * - Tên nằm trong header `Content-Disposition` dạng quoted nên mã chỉ giữ ký tự ASCII an toàn.
- */
 export function buildFormPdfFileName(
   type: FormTemplateType,
   documentCode: string | null = null,

@@ -1,7 +1,6 @@
 import { createBomLineReqSchema } from './create-bom-line.req.schema.js';
 import { updateBomLineReqSchema } from './update-bom-line.req.schema.js';
 
-// Định mức giữ trần của `bom_items` cũ (numeric(12, 6)): dưới 1.000.000.
 describe('BOM line quantity limit', () => {
   const createErrors = (quantity: number) =>
     createBomLineReqSchema.safeParse({

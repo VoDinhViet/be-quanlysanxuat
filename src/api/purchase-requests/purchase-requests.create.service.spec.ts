@@ -19,7 +19,6 @@ import { chainableMock } from '../../test-utils/chainable-mock.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { PurchaseRequestsService } from './purchase-requests.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));

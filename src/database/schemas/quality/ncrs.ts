@@ -26,8 +26,6 @@ import { productionJobOperations } from '../production/production-job-operations
 import { productionJobs } from '../production/production-jobs.js';
 import { qualityInspections } from './quality-inspections.js';
 
-/** `INTERNAL` = NCR-NB (lỗi nội bộ, sinh từ OQC sàng lọc hoặc tạo tay); `PARTNER` = NCR-KH
- * (khách hàng phản hồi, chỉ tạo tay). */
 export enum NcrType {
   INTERNAL = 'INTERNAL',
   PARTNER = 'PARTNER',
@@ -38,9 +36,6 @@ export const ncrTypeEnum = pgEnum('ncr_type', [
   NcrType.PARTNER,
 ]);
 
-/** `OQC` = lô OQC sàng lọc có hàng NG; `RECEIPT` = phiếu nhập thành phẩm kho đếm thiếu so với số
- * OQC đạt (`inventory_receipt_id`); `MANUAL` = tạo tay; `OPERATION` = NG vượt mức của một công
- * đoạn Job (`production_job_operation_id`). */
 export enum NcrOriginType {
   OQC = 'OQC',
   RECEIPT = 'RECEIPT',
@@ -55,11 +50,6 @@ export const ncrOriginTypeEnum = pgEnum('ncr_origin_type', [
   NcrOriginType.OPERATION,
 ]);
 
-/**
- * `OPEN` (chờ phân tích) → `PENDING_APPROVAL` → `APPROVED` → `IN_PROGRESS` (đã tạo LSX phụ) hoặc
- * `PENDING_QC` (không tạo LSX, chờ OQC lại) → `CLOSED`. `REJECTED` = Giám đốc không duyệt, NCR quay
- * lại sửa phương án rồi gửi duyệt lại.
- */
 export enum NcrStatus {
   OPEN = 'OPEN',
   PENDING_APPROVAL = 'PENDING_APPROVAL',
@@ -80,11 +70,6 @@ export const ncrStatusEnum = pgEnum('ncr_status', [
   NcrStatus.REJECTED,
 ]);
 
-/**
- * NCR (phiếu không phù hợp) — 1 NCR = 1 sản phẩm. `ngQty` là SL hàng lỗi; `reworkQty`/`remakeQty`
- * là phần được sửa chữa / làm mới, phần còn lại (`ngQty − reworkQty − remakeQty`) chỉ ghi nhận.
- * `orderId` chỉ có khi cần tạo LSX phụ (NCR-NB lấy từ LSX gốc, NCR-KH do user chọn SO).
- */
 export const ncrs = pgTable(
   'ncrs',
   {
@@ -127,7 +112,6 @@ export const ncrs = pgTable(
     ngQty: numeric('ng_qty', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
-    // Ngăn tồn của dòng phiếu nhập bị đếm thiếu (NCR nguồn `RECEIPT`); NCR khác luôn là `OK`.
     qualityStatus: stockQualityStatusEnum('quality_status')
       .notNull()
       .default(StockQualityStatus.OK),
@@ -145,7 +129,6 @@ export const ncrs = pgTable(
     })
       .notNull()
       .default(0),
-    // Chấp nhận đặc biệt (NCR công đoạn): SL chuyển từ NG sang đạt khi duyệt.
     specialAcceptQty: numeric('special_accept_qty', {
       precision: 18,
       scale: 4,
@@ -153,8 +136,6 @@ export const ncrs = pgTable(
     })
       .notNull()
       .default(0),
-    // Làm mới cụm (NCR công đoạn): SL Job phụ đã trả về, chuyển từ NG sang đạt ở công đoạn NG của
-    // Job gốc (`returnRemadeQuantity`); không vượt `remakeQty`.
     returnedQty: numeric('returned_qty', {
       precision: 18,
       scale: 4,

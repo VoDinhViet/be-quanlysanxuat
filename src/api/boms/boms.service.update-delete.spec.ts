@@ -8,7 +8,6 @@ import { bomLines, ItemType } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { BomsService } from './boms.service.js';
 
-// `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
 
 const productId = 'product-id';
@@ -37,7 +36,6 @@ describe('BomsService update and delete', () => {
       }),
     }));
 
-  // Lần `select` đầu khoá dòng BOM, lần sau khoá công đoạn được gửi lên.
   const stubLockedLine = (itemType: ItemType) =>
     tx.select.mockReturnValueOnce(chained([{ itemId: 'item-id', itemType }]));
 

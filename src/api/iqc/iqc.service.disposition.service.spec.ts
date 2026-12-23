@@ -35,7 +35,6 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', () => ({
 }));
 vi.mock('./iqc.write.js', () => ({ linkQcFiles: vi.fn() }));
 
-// Hiệu ứng của confirmIqc lên các module khác: phiếu trả NCC, đóng Job, trạng thái OS-OUT, phiếu nhập.
 describe('IqcService confirmIqc downstream effects', () => {
   let service: IqcService;
   let mockDb: {

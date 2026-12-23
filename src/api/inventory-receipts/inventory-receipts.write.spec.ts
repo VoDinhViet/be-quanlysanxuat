@@ -57,7 +57,6 @@ describe('generateReceiptCode', () => {
     vi.mocked(generateDocumentCode).mockResolvedValue('PNK-2027-0001');
     const tx = {} as Tx;
 
-    // 20:00 UTC ngày 31/12/2026 là 03:00 ngày 01/01/2027 giờ VN.
     const code = await generateReceiptCode(
       tx,
       new Date('2026-12-31T20:00:00Z'),
@@ -79,7 +78,6 @@ describe('createProductionReceiptForJob', () => {
   };
   let insertValues: Mock;
 
-  // Thứ tự `tx.select`: Job, rồi tổng SL phiếu PRODUCTION đã confirm.
   const arrange = (options: {
     job?: Record<string, unknown> | null;
     confirmedQuantity?: number;

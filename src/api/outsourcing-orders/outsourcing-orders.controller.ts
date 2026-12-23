@@ -84,7 +84,6 @@ export class OutsourcingOrdersController {
     query: GetOutsourceableOperationsReq,
     @CurrentUser() payload: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<OutsourceableOperationRes>> {
-    // Có `operationId` = đang xem từ màn "Thực hiện sản xuất" → chỉ công đoạn được phân công.
     if (query.operationId) {
       await this.operationAccess.assertCanAccess(payload, query.operationId);
     }
@@ -92,7 +91,6 @@ export class OutsourcingOrdersController {
     return this.outsourcingOrdersService.getOutsourceableOperations(query);
   }
 
-  // Khai trước ':outsourcingOrderId' để 'summary' và 'overdue' không bị bắt nhầm thành id.
   @Get('summary')
   @Permissions('outsourcing:read')
   @ApiAuth({

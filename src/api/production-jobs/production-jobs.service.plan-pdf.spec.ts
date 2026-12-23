@@ -13,7 +13,6 @@ import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.
 import { UsersService } from '../users/users.service.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));

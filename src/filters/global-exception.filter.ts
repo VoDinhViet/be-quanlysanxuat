@@ -25,7 +25,6 @@ import { Environment } from '../constants/app.constant.js';
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);
-  // Chỉ bật ngoài production; đọc một lần vì môi trường không đổi khi đang chạy.
   private readonly debug: boolean;
 
   constructor(configService: ConfigService<Env, true>) {
@@ -49,11 +48,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     ) {
       error = this.handleValidationException(exception);
     } else if (exception instanceof PayloadTooLargeException) {
-      // Multer's own FileInterceptor pre-transforms a MulterError(LIMIT_FILE_SIZE)
-      // into this exact exception type before it ever reaches this filter.
       error = this.handlePayloadTooLargeException(exception);
     } else if (exception instanceof UnsupportedMediaTypeException) {
-      // `uploadToDisk` từ chối định dạng nhận ra được nhưng không nằm trong allowlist (vd. AVIF, HEIC).
       error = this.handleUnsupportedMediaTypeException(exception);
     } else if (exception instanceof HttpException) {
       error = this.handleHttpException(exception);
@@ -136,8 +132,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     return errorRes;
   }
 
-  /** Lỗi hệ thống file (`ENOENT: ... open '/...'`) mang nguyên văn đường dẫn đĩa — không để lọt ra
-   * client. `serveFile` đã đổi file thiếu thành 404 sạch; đây là lưới an toàn thứ hai. */
   private scrubFilePathLeak(message: string): string {
     if (/ENOENT|no such file or directory/i.test(message)) {
       return 'Không tìm thấy tệp.';
@@ -181,19 +175,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Internal database error';
 
-    // Postgres unique constraint violation
     if (error.code === '23505') {
       status = HttpStatus.CONFLICT;
       message = error.detail || 'Data already exists';
-    }
-    // Postgres foreign key violation
-    else if (error.code === '23503') {
+    } else if (error.code === '23503') {
       status = HttpStatus.BAD_REQUEST;
       message = error.detail || 'Foreign key violation';
-    }
-    // Postgres not-null violation: `IsOptional` của validator cho `null` lọt qua ở trường tùy chọn
-    // không khai báo `nullable`, rồi `.set()`/`.values()` ghi thẳng `null` vào cột bắt buộc.
-    else if (error.code === '23502') {
+    } else if (error.code === '23502') {
       status = HttpStatus.BAD_REQUEST;
       message = error.column_name
         ? `Trường "${error.column_name}" không được để trống.`
@@ -211,9 +199,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     return errorRes;
   }
 
-  /** drizzle-orm ném `Error('No values to set')` (nguyên văn, không có `errorCode`/status riêng)
-   * khi `.set({})` nhận payload rỗng — xảy ra khi `ValidationPipe` whitelist đã loại sạch field lạ
-   * của một `PATCH`. Không phải lỗi máy chủ, nên trả 400 thay vì rơi xuống 500 mặc định. */
   private isEmptyUpdatePayloadError(error: Error): boolean {
     return error?.message === 'No values to set';
   }

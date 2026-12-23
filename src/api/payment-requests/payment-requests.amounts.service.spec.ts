@@ -109,7 +109,6 @@ describe('PaymentRequestsService amounts', () => {
         userId,
       );
 
-    // Thứ tự `select`: khoá YCTT, rồi tổng tiền các dòng của phiếu.
     const stubRequest = (
       itemsAmount = 10000,
       overrides: Record<string, unknown> = {},

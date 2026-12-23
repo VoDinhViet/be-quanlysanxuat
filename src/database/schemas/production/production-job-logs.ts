@@ -10,8 +10,6 @@ import {
 import { productionJobs } from './production-jobs.js';
 import { users } from '../identity-access/users.js';
 
-/** `CREATED`/`STARTED` thay cho `PENDING`/`IN_PROGRESS` vì log ghi hành động, không ghi trạng
- * thái đích. */
 export enum ProductionJobLogAction {
   CREATED = 'CREATED',
   STARTED = 'STARTED',
@@ -38,14 +36,6 @@ export const productionJobLogActionEnum = pgEnum('production_job_log_action', [
   ProductionJobLogAction.RESUMED,
 ]);
 
-/**
- * Lịch sử thao tác trên một Job — cùng khuôn `production_order_logs`, append-only (không
- * `updatedAt`). Mọi mốc ghi bằng `tx.insert` thẳng trong transaction của hành động đang log, rải
- * ở nhiều nơi (`production-jobs.service.ts`/`.query.ts`, `production-job-issues.query.ts`,
- * `oqc.query.ts`, `inventory-receipts.service.ts`), không gom về một service chung để tránh vòng
- * import DI. `performedBy` NULL có chủ đích ở `WAITING_QC`/`WAITING_DELIVERY`: hai mốc tự động,
- * `production_jobs` cũng không có cột `*By`/`*At` cho chúng.
- */
 export const productionJobLogs = pgTable(
   'production_job_logs',
   {

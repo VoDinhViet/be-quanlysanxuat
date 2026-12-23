@@ -45,12 +45,6 @@ export const inventoryRequisitionStatusEnum = pgEnum(
   ],
 );
 
-/**
- * Phiếu lãnh vật tư — chứng từ duy nhất đưa SUPPLY ra khỏi kho cho sản xuất
- * (`docs/CODEMAPS/inventory.md`). `status` cố ý không dùng chung `inventory_document_status` với
- * `inventory_receipts`/`inventory_issues`/`supplier_returns`: ba bảng đó sẽ nhận 3 giá trị duyệt
- * chúng không bao giờ dùng.
- */
 export const inventoryRequisitions = pgTable(
   'inventory_requisitions',
   {
@@ -65,15 +59,10 @@ export const inventoryRequisitions = pgTable(
       () => productionOrders.id,
       { onDelete: 'set null' },
     ),
-    // Job có thể bị hard-delete (LSX chứa nó bị xoá, `ProductionOrdersService.seedPlan`) — `set null`
-    // để phiếu đã ISSUED sống sót. Bắt buộc-khi-type=PRODUCTION nằm ở service (`E233`), không phải
-    // CHECK: CHECK cộng `set null` sẽ chặn luôn lệnh xoá Job.
     productionJobId: uuid('production_job_id').references(
       () => productionJobs.id,
       { onDelete: 'set null' },
     ),
-    // Công đoạn của chính Job trên phiếu (kiểm ở service, `E374`); null là lãnh cho cả Job.
-    // Tên FK đặt tay: tên tự sinh vượt 63 ký tự.
     productionJobOperationId: uuid('production_job_operation_id').references(
       () => productionJobOperations.id,
       {

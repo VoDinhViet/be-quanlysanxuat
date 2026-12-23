@@ -7,7 +7,6 @@ export const loginReqSchema = z.object({
     .toLowerCase()
     .min(1)
     .describe('Username hoặc email'),
-  // Mật khẩu giữ nguyên khoảng trắng, không trim.
   password: z.string().min(6).describe('Password'),
 });
 

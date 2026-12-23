@@ -9,14 +9,6 @@ import {
 
 import { authSessions } from './auth-sessions.js';
 
-/**
- * Refresh token của `@nestjs/authentication`, dùng một lần: mỗi lần làm mới đánh dấu `usedAt` rồi
- * cấp token kế tiếp trong cùng phiên.
- *
- * Rules:
- * - `id` là SHA-256 của token; token thô không bao giờ được lưu.
- * - `claims` là claims của access token cấp kèm token này (thư viện cho đổi theo từng token).
- */
 export const refreshTokens = pgTable(
   'refresh_tokens',
   {

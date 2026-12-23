@@ -14,13 +14,11 @@ export const inventoryRequisitionItemBaseResSchema = z.object({
   unit: unitRefResSchema,
   imageFile: optionalFileResSchema,
   quantity: z.coerce.number(),
-  // Định mức BOM giữ 6 số lẻ, trả 4 số như số lãnh.
   bomQuantity: z.coerce
     .number()
     .transform((quantity) => roundDecimal(quantity))
     .nullable(),
   issuedQuantity: z.coerce.number().nullable(),
-  // Phiếu `APPROVED` chưa xuất: đã trừ vào định mức còn lại.
   awaitingIssueQuantity: z.coerce.number().nullable(),
   onHand: z.coerce.number(),
   reservedQuantity: z.coerce.number(),

@@ -6,12 +6,8 @@ import { SUMMARY_DEFAULT_LIMIT } from '../../common/summary/summary.constant.js'
 import { OperationType } from '../../database/schemas/index.js';
 import { ProductionJobsSummaryService } from './production-jobs-summary.service.js';
 
-// Chỉ phần ánh xạ sang DTO, giới hạn dòng và số điều kiện lọc. Việc đếm, gom nhóm, lọc trạng thái,
-// khoảng ngày, SO bị huỷ/từ chối, hạn trễ và `staleDays` chạy trong SQL nên cần DB.
-
 type RecordedCalls = Record<string, unknown[]>;
 
-// `chainable` của test-utils không giữ tham số, còn ở đây cần xem `limit` và `where`.
 function recordedChain(result: unknown, calls: RecordedCalls): object {
   return new Proxy(
     {},

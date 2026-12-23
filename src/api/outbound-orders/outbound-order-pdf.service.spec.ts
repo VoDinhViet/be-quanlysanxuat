@@ -11,7 +11,6 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { formatDecimal } from '../../common/utils/decimal.js';
 import { OutboundOrderPdfService } from './outbound-order-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -248,7 +247,6 @@ describe('OutboundOrderPdfService', () => {
   it('dates the creator and approver signatures by the Vietnam day', async () => {
     const context = await renderedContext();
 
-    // 20:00 UTC ngày 01/12 đã là ngày 02/12 ở Việt Nam.
     expect(context).toMatchObject({
       creator_name: 'Người lập',
       creator_date: '02/12/2026',

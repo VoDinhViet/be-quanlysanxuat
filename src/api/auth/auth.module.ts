@@ -13,10 +13,8 @@ import { RefreshTokenRepository } from './refresh-token.repository.js';
 
 @Module({
   imports: [
-    // Chỉ `AuthController.login` dùng: 10 lần thử mỗi 5 phút cho mỗi tài khoản.
     ThrottlerModule.forRoot([{ limit: 10, ttl: 5 * 60_000 }]),
     AuthenticationModule.forRootAsync({
-      // `AuthenticationGuard` được đăng ký thủ công ở `AppModule`, xem comment ở đó.
       globalGuard: false,
       inject: [ConfigService],
       useFactory: (configService: ConfigService<Env, true>) => {

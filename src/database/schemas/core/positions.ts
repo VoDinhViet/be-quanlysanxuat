@@ -2,12 +2,6 @@ import { index, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { departments } from './departments.js';
 
-/**
- * A chức vụ (position) always belongs to exactly one phòng ban (department) — e.g. "NV Kinh
- * doanh" only makes sense within "Phòng Kinh doanh". `users.positionId` must reference a row here
- * whose `departmentId` matches `users.departmentId` (validated in `UsersService`, not a DB
- * constraint).
- */
 export const positions = pgTable(
   'positions',
   {

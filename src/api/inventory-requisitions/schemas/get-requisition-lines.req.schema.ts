@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import { pageOptionsSchema } from '../../../common/schemas/page-options.schema.js';
 
-/** `q` kế thừa từ `pageOptionsSchema`, lọc được cả khi có lẫn không có `productionJobId`. */
 export const getRequisitionLinesReqSchema = pageOptionsSchema
   .extend({
     productionJobId: z

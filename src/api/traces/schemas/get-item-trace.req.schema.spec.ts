@@ -1,7 +1,6 @@
 import { DOCUMENT_CODE_MAX_LENGTH } from '../../../common/summary/summary.constant.js';
 import { getItemTraceReqSchema } from './get-item-trace.req.schema.js';
 
-// Mã truy vết: chỉ chữ, số, . _ / - và tối đa 40 ký tự
 describe('getItemTraceReqSchema', () => {
   const parse = (code: unknown) =>
     getItemTraceReqSchema.safeParse({ itemCode: code });

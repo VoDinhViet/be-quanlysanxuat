@@ -21,7 +21,6 @@ import {
 } from './purchase-orders.query.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 
-// Truy vấn con chọn phiếu nhập của PO dùng cùng `select` với các truy vấn khác nên thay bằng SQL cố định.
 vi.mock('../inventory-receipts/inventory-receipts.query.js', async () => ({
   ...(await vi.importActual<object>(
     '../inventory-receipts/inventory-receipts.query.js',
@@ -117,7 +116,6 @@ describe('PurchaseOrdersService close early and advance payment', () => {
     const openOrder = [{ status: PurchaseOrderStatus.ORDERED, closedAt: null }];
     const line = (id: string, quantity: number) => ({ id, quantity });
 
-    // Thứ tự `select`: khoá PO, phiếu nhập chưa ghi sổ, các dòng PO.
     const stubClose = (
       lines: { id: string; quantity: number }[],
       received: [string, number][],
@@ -257,7 +255,6 @@ describe('PurchaseOrdersService close early and advance payment', () => {
 
       expect(tx.delete).toHaveBeenCalledTimes(1);
       expect(tx.delete).toHaveBeenCalledWith(purchaseOrderItems);
-      // Chỉ dòng `b` nhận một phần được hạ SL; dòng `a` nhận đủ không bị ghi.
       expect(updatesOf(purchaseOrderItems)).toEqual([
         expect.objectContaining({ quantity: 2 }),
       ]);
@@ -293,7 +290,6 @@ describe('PurchaseOrdersService close early and advance payment', () => {
   });
 
   describe('updatePurchaseOrderAdvancePayment', () => {
-    // 10 x 1000, VAT 10%, chi phí khác 500: tổng ước tính 11.500.
     const advanceOrder = (overrides: Record<string, unknown> = {}) => ({
       status: PurchaseOrderStatus.ORDERED,
       currency: Currency.VND,

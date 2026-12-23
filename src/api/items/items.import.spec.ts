@@ -7,7 +7,6 @@ import {
 
 const headerCells = ITEM_IMPORT_FIELDS.map((field) => field.header);
 
-/** Một dòng đủ 17 ô; `cellsByHeader` ghi đè ô theo tên cột, ô còn lại trống. */
 const importRow = (
   rowNumber: number,
   cellsByHeader: Record<string, string>,

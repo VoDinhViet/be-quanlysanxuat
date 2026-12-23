@@ -57,14 +57,10 @@ import {
   type InventorySupplyRes,
 } from './schemas/inventory-supply.res.schema.js';
 
-/** Tồn kho vật tư (SUPPLY). Thành phẩm FG nằm ở `inventory-products`, hai nhánh không đọc chéo
- * nhau (`docs/CODEMAPS/inventory.md`). Chưa có sổ cái/thẻ kho riêng cho SUPPLY. */
 @Injectable()
 export class InventorySuppliesService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Liệt kê mọi vật tư ACTIVE, kể cả chưa từng phát sinh kho. Filter `status` là giá trị tính nên
-   * toàn bộ join + tính toán phải nằm trong một `.select()` duy nhất. */
   async getInventorySupplies(
     query: GetInventorySuppliesReq,
   ): Promise<OffsetPaginatedDto<InventorySupplyRes>> {
@@ -138,7 +134,6 @@ export class InventorySuppliesService {
     );
   }
 
-  /** Dùng chung `stockSqlFragments` với `getInventorySupplies` để số tồn trong file khớp màn hình. */
   async exportInventorySupplies(
     query: ExportInventorySuppliesReq,
   ): Promise<StreamableFile> {
@@ -202,8 +197,6 @@ export class InventorySuppliesService {
     });
   }
 
-  /** Luật "phiếu nào đang giữ" nằm ở `heldRequisitionLinesSubquery`, cùng hằng với số "Đã giữ" của
-   * `getInventorySupplies`. */
   async getHeldRequisitions(
     itemId: string,
     query: GetHeldRequisitionsReq,

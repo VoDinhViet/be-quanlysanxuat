@@ -48,7 +48,6 @@ const ncrId = 'ncr-id';
 const pageRequest = (overrides: Partial<GetOqcsReq> = {}) =>
   ({ limit: 10, page: 1, order: OrderBy.ASC, ...overrides }) as GetOqcsReq;
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const detailRow = (overrides: Record<string, unknown> = {}) => ({
   id: oqcId,
   code: 'OQC-2026-00001',
@@ -284,7 +283,6 @@ describe('OqcService reading', () => {
     ];
     let selectCalls: { method: string; args: unknown[] }[];
 
-    // Ghi lại từng mắt xích của chuỗi select để kiểm limit.
     const recordingChain = (rowsOfQuery: unknown[]): unknown =>
       new Proxy(
         {},

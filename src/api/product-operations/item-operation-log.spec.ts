@@ -112,7 +112,6 @@ describe('describeStepChanges', () => {
     );
   });
 
-  // Kỳ vọng null (không đổi) khi gửi note '' lên bước đang có note null, thực tế ghi log `ghi chú "" → ""`.
   it.todo(
     'describeStepChanges returns null when an empty note is sent for a null note',
   );

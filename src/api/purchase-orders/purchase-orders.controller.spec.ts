@@ -9,7 +9,6 @@ import { PurchaseOrdersController } from './purchase-orders.controller.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 import { PurchaseOrdersSummaryService } from './purchase-orders-summary.service.js';
 
-// `PurchaseOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('./purchase-order-pdf.service.js', () => ({
   PurchaseOrderPdfService: class {},
 }));

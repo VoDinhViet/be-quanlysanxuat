@@ -17,11 +17,6 @@ import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
 import { purchaseQuotationItems } from './purchase-quotation-items.js';
 
-/**
- * Giá một NCC báo cho một dòng vật tư. `unitPrice` nullable tới khi NCC được nhập giá. `selectedAt`
- * có giá trị nghĩa là NCC này thắng thầu cho vật tư đó — unique index từng phần bên dưới chặn hơn
- * một NCC thắng thầu cho cùng một `quotationItemId` ở tầng DB (`docs/CODEMAPS/purchasing.md`).
- */
 export const purchaseQuotationItemSuppliers = pgTable(
   'purchase_quotation_item_suppliers',
   {
@@ -38,8 +33,6 @@ export const purchaseQuotationItemSuppliers = pgTable(
       mode: 'number',
     }),
     currency: currencyEnum('currency').notNull().default(Currency.VND),
-    // Đơn vị + SL báo giá của NCC (PH-135) — NCC có thể báo theo đơn vị khác ĐVT kho (vd kg thay vì
-    // tấm). Cùng null (báo theo đơn vị chính) hoặc cùng có; thành tiền = đơn giá × SL báo giá.
     quotationUnit: varchar('quotation_unit', { length: 50 }),
     quotationQuantity: numeric('quotation_quantity', {
       precision: 18,
@@ -68,8 +61,6 @@ export const purchaseQuotationItemSuppliers = pgTable(
       table.quotationItemId,
       table.supplierId,
     ),
-    // Chặn hơn một NCC thắng thầu/vật tư — partial index, KHÁC loại partial index chỉ để tăng tốc
-    // (`.claude/rules/database.md`): index này thật sự enforce.
     uniqueIndex('uq_purchase_quotation_item_suppliers_winner_per_item')
       .on(table.quotationItemId)
       .where(sql`selected_at IS NOT NULL`),

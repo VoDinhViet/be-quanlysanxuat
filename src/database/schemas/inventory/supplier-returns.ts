@@ -27,13 +27,6 @@ import { qualityInspections } from '../quality/quality-inspections.js';
 import { suppliers } from '../suppliers/suppliers.js';
 import { users } from '../identity-access/users.js';
 
-/**
- * Phiếu trả NCC — bảng phẳng, 1 phiếu = đúng 1 dòng vật tư (không có bảng con). Chỉ sinh `DRAFT`
- * tự động từ `IqcService.confirmIqc` khi QC chọn disposition SORT/RETURN
- * (`SupplierReturnsService.createFromIqcDisposition`); kho xác nhận xuất trả thì `post`
- * (`DRAFT → POSTED`). Chưa có `cancel`: huỷ phiếu đã `POSTED` cần đường mở lại IQC liên kết.
- * Xem `docs/CODEMAPS/inventory.md`.
- */
 export const supplierReturns = pgTable(
   'supplier_returns',
   {
@@ -42,8 +35,6 @@ export const supplierReturns = pgTable(
     supplierId: uuid('supplier_id')
       .notNull()
       .references(() => suppliers.id, { onDelete: 'restrict' }),
-    // NULL khi trả node `COMPONENT` của Job cũ từ OS-IN (không có item): `itemCode`/`itemName`
-    // thay thế, cùng quy ước `quality_inspections.itemId`.
     itemId: uuid('item_id').references(() => items.id, {
       onDelete: 'restrict',
     }),
@@ -62,7 +53,6 @@ export const supplierReturns = pgTable(
       () => inventoryReceipts.id,
       { onDelete: 'set null' },
     ),
-    // Dòng phiếu nhập bị trả: khoá đúng 1 dòng khi phiếu gộp nhiều PO có cùng vật tư ở nhiều dòng.
     inventoryReceiptItemId: uuid('inventory_receipt_item_id').references(
       () => inventoryReceiptItems.id,
       { onDelete: 'set null' },
@@ -71,13 +61,10 @@ export const supplierReturns = pgTable(
       () => outsourcingReceipts.id,
       { onDelete: 'set null' },
     ),
-    // Khoá đúng 1 dòng OS-IN; không suy qua cặp `(outsourcingReceiptId, itemId)` được vì node
-    // COMPONENT không có `itemId`.
     outsourcingReceiptItemId: uuid('outsourcing_receipt_item_id').references(
       () => outsourcingReceiptItems.id,
       { onDelete: 'set null' },
     ),
-    // Trỏ `quality_inspections` (lô kiểm) + `quality_inspection_results` (lần kiểm).
     qualityInspectionId: uuid('quality_inspection_id'),
     qualityInspectionResultId: uuid('quality_inspection_result_id'),
     qcInspectionType: qualityInspectionTypeEnum('qc_inspection_type'),
@@ -90,8 +77,6 @@ export const supplierReturns = pgTable(
       onDelete: 'set null',
     }),
     postedAt: timestamp('posted_at'),
-    // Ghi lúc `post` (kho xác nhận xuất trả); `note` sửa được khi `DRAFT`. Tách cột vì hai mốc khác
-    // nhau.
     postNote: varchar('post_note', { length: 500 }),
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
@@ -128,7 +113,6 @@ export const supplierReturns = pgTable(
     index('idx_supplier_returns_return_date').on(table.returnDate),
     index('idx_supplier_returns_created_by').on(table.createdBy),
     check('chk_supplier_returns_quantity_positive', sql`quantity > 0`),
-    // Phiếu trả NCC chỉ sinh từ nhánh IQC.
     check(
       'chk_supplier_returns_qc_inspection_type',
       sql`qc_inspection_type IS NULL OR qc_inspection_type = 'IQC'`,

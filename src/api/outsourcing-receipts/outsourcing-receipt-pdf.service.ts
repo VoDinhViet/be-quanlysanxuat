@@ -27,7 +27,6 @@ import {
 } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
-/** Chỉ đọc phiếu OS-IN và in biểu mẫu BM 09-07. */
 @Injectable()
 export class OutsourcingReceiptPdfService {
   constructor(
@@ -35,13 +34,6 @@ export class OutsourcingReceiptPdfService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** Một phiếu nhận có thể gồm dòng của nhiều phiếu OS-OUT cùng nhà cung cấp nên "Mã phiếu xuất" là
-   * các mã khác nhau nối bằng dấu phẩy.
-   *
-   * Rules:
-   * - Ô QC lấy người kiểm (`inspectedBy`) và ngày bắt đầu kiểm (`startedAt`) của IQC không huỷ đầu
-   *   tiên (theo `requestedAt`) trong các dòng của phiếu; chưa có IQC thì để trống.
-   * - Ô "Xác nhận nhập kho" lấy người và thời điểm ghi nhận (`postedBy`, `postedAt`). */
   async exportOutsourcingReceiptPdf(
     outsourcingReceiptId: string,
   ): Promise<StreamableFile> {
@@ -149,7 +141,6 @@ export class OutsourcingReceiptPdfService {
         item_name: line.itemName,
         unit_name: line.unitName ?? '',
         quantity: formatDecimal(line.quantity),
-        // `weight` là SL quy đổi theo kg.
         converted_quantity: line.weight
           ? `${formatDecimal(line.weight)} kg`
           : '-',

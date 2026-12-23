@@ -41,16 +41,10 @@ import {
   type InventoryTransactionRes,
 } from './schemas/inventory-transaction.res.schema.js';
 
-/** Đọc tồn thô theo item + sổ cái + tra cứu nội bộ cho các module khác. List tồn kho thành
- * phẩm/vật tư nằm ở `inventory-products`/`inventory-supplies` (`docs/CODEMAPS/inventory.md`). */
 @Injectable()
 export class InventoryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Tồn thô theo mặt hàng. `reservedQuantity` không phải cột của `inventory_balances` mà tính
-   * lúc đọc: phiếu lãnh `APPROVED` (SUPPLY) cộng DO `DRAFT`/`PENDING_APPROVAL`/`PENDING_DELIVERY`
-   * (FG, giữ từ lúc tạo). Hai nguồn loại trừ nhau theo `items.type` nên cộng thẳng. Xem
-   * `docs/CODEMAPS/inventory.md`. */
   async getInventoryBalances(
     query: GetInventoryBalancesReq,
   ): Promise<OffsetPaginatedDto<InventoryBalanceRes>> {
@@ -70,7 +64,6 @@ export class InventoryService {
     const rmHeldSql = sql<number>`coalesce(${requisitionHeld.reservedQuantity}, 0)`;
     const fgHeldSql = sql<number>`coalesce(${outboundHeld.heldQuantity}, 0)`;
 
-    // Cộng cả hai ngăn OK/NG: mỗi mã một dòng, `id` của dòng là mã hàng.
     const [balances, [{ total }]] = await Promise.all([
       this.db
         .select({
@@ -113,7 +106,6 @@ export class InventoryService {
     );
   }
 
-  /** Sổ cái — đọc thẳng `inventory_transactions`, chỉ ghi được qua `InventoryPostingService`. */
   async getInventoryTransactions(
     query: GetInventoryTransactionsReq,
   ): Promise<OffsetPaginatedDto<InventoryTransactionRes>> {
@@ -136,7 +128,6 @@ export class InventoryService {
         query.startDate
           ? gte(table.transactionDate, query.startDate)
           : undefined,
-        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
         query.endDate
           ? lt(
               table.transactionDate,
@@ -165,9 +156,6 @@ export class InventoryService {
     );
   }
 
-  /** `excludeOrderId` xem `openOrderDemandByItemSubquery`. Chỉ `ProductionOrdersService` truyền
-   * tham số này. Field `reserved` trả ra đây là nhu cầu đơn hàng mở — KHÁC `reserved` của
-   * `inventory-products.service.ts` (đã có chứng từ giữ), xem `docs/CODEMAPS/inventory.md`. */
   async getStockLevels(
     itemIds: string[],
     excludeOrderId?: string,

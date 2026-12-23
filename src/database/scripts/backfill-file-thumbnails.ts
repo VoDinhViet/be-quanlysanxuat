@@ -8,13 +8,6 @@ import {
 import { loadEnvFiles } from '../../config/env-files.js';
 import { envSchema } from '../../config/env.schema.js';
 
-/**
- * Tạo ảnh thu nhỏ cho ảnh tải lên trước khi có ảnh thu nhỏ. Chỉ thêm file mới và điền
- * `thumbnail_storage_key`, không đụng file gốc; chạy lại được, ảnh đã có thì bỏ qua.
- *
- *   pnpm exec tsx src/database/scripts/backfill-file-thumbnails.ts --dry-run   # chỉ liệt kê
- *   node dist/src/database/scripts/backfill-file-thumbnails.js                 # trong container
- */
 loadEnvFiles();
 
 async function main(): Promise<void> {
@@ -54,7 +47,6 @@ async function main(): Promise<void> {
           UPDATE files SET thumbnail_storage_key = ${thumbnailStorageKey}
           WHERE id = ${image.id} AND thumbnail_storage_key IS NULL
         `;
-        // Dòng vừa bị xoá trong lúc chạy: không để lại ảnh thu nhỏ mồ côi.
         if (updated.count === 0) await disk.delete(thumbnailStorageKey);
       } catch (error) {
         failedCount += 1;

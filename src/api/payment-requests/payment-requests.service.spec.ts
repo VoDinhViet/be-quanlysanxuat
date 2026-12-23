@@ -198,7 +198,6 @@ describe('PaymentRequestsService reads and files', () => {
   });
 
   describe('getPaymentRequest', () => {
-    // Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
     const purchaseOrder = (overrides: Record<string, unknown> = {}) => ({
       id: 'purchase-order-id',
       code: 'DMH-00001',

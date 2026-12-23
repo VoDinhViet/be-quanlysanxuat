@@ -87,7 +87,6 @@ export class OrdersController {
     return this.ordersService.getOrders(query);
   }
 
-  // Declared before ':orderId' so "stats" isn't captured as a UUID path param.
   @Get('stats')
   @Permissions('orders:read')
   @ApiAuth({
@@ -98,8 +97,6 @@ export class OrdersController {
     return this.ordersService.getOrderStats();
   }
 
-  // Khai trước ':orderId' để 'value-summary', 'top-value', 'overdue' và 'progress' không bị bắt nhầm
-  // thành id.
   @Get('value-summary')
   @Permissions('orders:read')
   @ApiAuth({
@@ -165,7 +162,6 @@ export class OrdersController {
     return this.ordersService.exportOrdersExcel(query);
   }
 
-  // Khai trước ':orderId' để không bị nuốt thành param đó.
   @Get('export-summary-pdf')
   @Permissions('orders:read')
   @ApiAuth({

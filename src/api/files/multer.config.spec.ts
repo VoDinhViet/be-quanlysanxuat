@@ -4,7 +4,6 @@ import { vi } from 'vitest';
 
 const DEFAULT_CAP = 95 * 1024 * 1024;
 
-// Cấu hình đọc env lúc nạp module nên mỗi ca phải nạp lại module.
 const loadMulterOptions = async (
   env: Record<string, string | undefined>,
 ): Promise<MulterOptions> => {

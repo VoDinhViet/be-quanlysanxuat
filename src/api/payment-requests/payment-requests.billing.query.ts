@@ -38,14 +38,6 @@ export const ReceiptBillingStatus = {
 export type ReceiptBillingStatus =
   (typeof ReceiptBillingStatus)[keyof typeof ReceiptBillingStatus];
 
-/**
- * Mỗi dòng phiếu nhập mua đã ghi sổ: SL được tính tiền và phần đã nằm trong YCTT chưa huỷ. Đây là
- * công thức duy nhất cho "còn chưa đề nghị" (`effectiveQuantity − billedQuantity`).
- *
- * Rules:
- * - Dòng PO có ĐVBG thì SL tính theo ĐVBG; dòng phiếu thiếu SL ĐVBG thì suy theo tỉ lệ dòng PO.
- * - Hàng trả NCC đã ghi sổ trừ theo tỉ lệ SL trả / SL nhập.
- */
 export function receiptLineBillingSubquery(db: Database | DbTransaction) {
   const returned = db
     .select({
@@ -227,7 +219,6 @@ export type ReceiptLineBilling = Awaited<
   ReturnType<typeof getReceiptLineBillings>
 >[number];
 
-/** Tiền của một phần SL trên dòng phiếu. */
 export function priceQuantity(
   line: { unitPrice: number; vatPercent: number; currency: Currency },
   quantity: number,
@@ -243,8 +234,6 @@ export function priceQuantity(
   };
 }
 
-/** Phần lấy hết số còn lại nhận chênh lệch làm tròn: tiền cả dòng trừ các đợt đã đề nghị. SL âm là
- * khoản phải trừ. */
 export function priceReceiptPortion(
   line: ReceiptLineBilling,
   quantity: number,
@@ -268,7 +257,6 @@ export function priceReceiptPortion(
   };
 }
 
-/** Trạng thái thanh toán của phiếu nhập; phiếu không có dòng mua phải trả tiền thì không có mặt. */
 export function receiptBillingStatusSubquery(db: Database | DbTransaction) {
   const billing = receiptLineBillingSubquery(db);
   const hasUnbilled = sql`bool_or(${billing.effectiveQuantity} > ${billing.billedQuantity})`;

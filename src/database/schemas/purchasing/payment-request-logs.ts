@@ -10,8 +10,6 @@ import {
 import { users } from '../identity-access/users.js';
 import { paymentRequests } from './payment-requests.js';
 
-/** Mốc ghi log của một yêu cầu thanh toán — 1 dòng đời chỉ rời PENDING đúng 1 lần (PAID hoặc
- * CANCELLED), cộng mốc CREATED lúc tự sinh và mỗi lần PO đổi tiền tạm ứng khi còn PENDING. */
 export enum PaymentRequestLogAction {
   CREATED = 'CREATED',
   PAID = 'PAID',
@@ -37,12 +35,6 @@ export const paymentRequestLogActionEnum = pgEnum(
   ],
 );
 
-/**
- * Lịch sử thao tác trên một yêu cầu thanh toán — cùng khuôn `production_job_logs`, append-only
- * (không `updatedAt`). Cả 3 mốc đều ghi bằng `tx.insert` thẳng trong transaction của hành động
- * đang log (`payment-requests.service.ts`) — không gom về service log dùng chung, cùng lý do
- * `production_job_logs`. `performedBy` NULL ở các mốc `CREATED` sinh tự động của bản cũ.
- */
 export const paymentRequestLogs = pgTable(
   'payment_request_logs',
   {

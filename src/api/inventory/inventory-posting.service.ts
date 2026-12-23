@@ -16,16 +16,12 @@ import { getInventoryBalancesForUpdate } from './item-stock.query.js';
 
 export interface InventoryPostingLine {
   itemId: string;
-  /** Có dấu — dương cộng tồn, âm trừ tồn. Nơi gọi (`InventoryReceiptsService`/
-   * `InventoryIssuesService`) chịu trách nhiệm gắn dấu theo loại phiếu. */
   signedQuantity: number;
   type: InventoryTransactionType;
   orderItemId?: string | null;
-  /** Ngăn tồn của dòng; bỏ trống là `OK`. */
   qualityStatus?: StockQualityStatus;
 }
 
-/** Ngữ cảnh chứng từ đang ghi bút toán — dùng chung giữa `postDocument`/`reverseDocument`. */
 export interface InventoryPostingContext {
   referenceType: InventoryReferenceType;
   referenceId: string;
@@ -45,8 +41,6 @@ type BalanceDelta = {
   quantity: number;
 };
 
-/** Biến động tồn của một phiếu theo từng (mã, ngăn), bỏ ngăn có tổng bằng 0. Tồn chạy trong bộ nhớ
- * theo thứ tự dòng nên `E106` chặn đúng dòng làm tồn âm, kể cả khi dòng sau bù lại. */
 function computeBalanceDeltas(
   balances: BalanceDelta[],
   lines: {
@@ -83,18 +77,10 @@ function computeBalanceDeltas(
   return [...deltaByKey.values()].filter((delta) => delta.quantity !== 0);
 }
 
-/** Nơi duy nhất ghi `inventory_transactions`/`inventory_balances` — phiếu nhập, xuất, điều chỉnh
- * đều đi qua đây lúc `post`/`cancel`, để công thức tồn không bị chép ra nhiều chỗ.
- * Xem `docs/CODEMAPS/inventory.md`. */
 @Injectable()
 export class InventoryPostingService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Ghi mọi dòng của một phiếu trong transaction của nơi gọi, chặn tồn âm bằng `E106`.
-   *
-   * Rules:
-   * - Khoá cả phiếu một lượt theo thứ tự (`itemId`, ngăn) trước khi áp dòng đầu tiên; khoá lần lượt
-   *   theo thứ tự dòng trên phiếu thì hai phiếu cùng vật tư nhưng xếp ngược nhau sẽ deadlock. */
   async postDocument(
     tx: DbTransaction,
     document: PostDocumentInput,
@@ -102,10 +88,6 @@ export class InventoryPostingService {
     await this.applyLines(tx, document, document.lines);
   }
 
-  /** Đọc lại mọi bút toán đã sinh cho phiếu này lúc `post`, ghi bút toán **đảo dấu** (append-only —
-   * không sửa/xoá bút toán cũ) để trả `inventory_balances` về như trước khi post, đúng ngăn gốc.
-   * Dùng `ADJUSTMENT_IN`/`ADJUSTMENT_OUT` cho bút toán đảo bất kể loại gốc — huỷ phiếu là một bút
-   * toán điều chỉnh, không phải một lượt nhập/xuất/sản xuất thật lần hai. */
   async reverseDocument(
     tx: DbTransaction,
     document: ReverseDocumentInput,
@@ -137,10 +119,6 @@ export class InventoryPostingService {
     );
   }
 
-  /** Ghi theo lô: khoá tồn một lượt, tính biến động (`computeBalanceDeltas`), rồi cộng dồn vào
-   * `inventory_balances` bằng một lệnh upsert và chèn bút toán bằng một lệnh. Upsert cộng chênh
-   * lệch (không ghi đè số đã đọc) nên hai phiếu tranh nhau cùng ngăn chưa có dòng tồn vẫn không
-   * mất số. */
   private async applyLines(
     tx: DbTransaction,
     context: InventoryPostingContext,
@@ -159,8 +137,6 @@ export class InventoryPostingService {
     ]);
     const balanceDeltas = computeBalanceDeltas(balances, postingLines);
 
-    // CHECK `quantity >= 0` chạy trên dòng đề xuất trước khi Postgres xét xung đột, nên delta âm
-    // không đi qua upsert được. Giảm tồn dùng UPDATE: E106 đã bảo đảm dòng tồn có sẵn và đủ SL.
     const increases = balanceDeltas.filter((delta) => delta.quantity > 0);
     const decreases = balanceDeltas.filter((delta) => delta.quantity < 0);
 

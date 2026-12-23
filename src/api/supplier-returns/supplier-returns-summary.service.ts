@@ -43,7 +43,6 @@ export class SupplierReturnsSummaryService {
       .orderBy(desc(sql`count(*)`), asc(supplierReturns.status));
   }
 
-  // `limit` chỉ áp cho nhóm theo nhà cung cấp: số trạng thái thì có trần sẵn
   private summarizeBySupplier(
     query: GetSupplierReturnSummaryReq,
   ): Promise<SupplierReturnSummaryRes[]> {

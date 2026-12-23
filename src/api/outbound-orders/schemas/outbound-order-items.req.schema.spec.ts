@@ -2,7 +2,6 @@ import { FulfillmentType } from '../../../database/schemas/index.js';
 import { createOutboundOrderReqSchema } from './create-outbound-order.req.schema.js';
 import { updateOutboundOrderReqSchema } from './update-outbound-order.req.schema.js';
 
-// Một phiếu xuất không dòng làm `insert ... values []` ném lỗi Drizzle và trả 500.
 describe('outbound order items', () => {
   const line = {
     orderItemId: '0b0e2d4e-6d0e-4b7e-9d3a-2f6a7c1d9e11',

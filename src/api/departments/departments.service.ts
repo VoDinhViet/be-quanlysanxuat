@@ -24,11 +24,6 @@ import {
 export class DepartmentsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /**
-   * Phòng ban kèm `positionCount` và `employeeCount`: LEFT JOIN hai subquery đếm theo phòng ban để
-   * số đếm ra ngay trong một `.select()`, không cần round-trip riêng. Dựng lại mỗi lần gọi vì
-   * subquery Drizzle chỉ dùng được một lần; mỗi route tự thêm `where`, `orderBy` và phân trang.
-   */
   private departmentsWithCounts() {
     const positionCounts = this.db
       .select({
@@ -135,10 +130,6 @@ export class DepartmentsService {
   async deleteDepartment(departmentId: string): Promise<void> {
     await this.ensureDepartmentExists(departmentId);
 
-    // Mọi bảng tham chiếu `departments.id` phải có mặt ở đây. `ncrs` và `purchase_requests` là
-    // `restrict` (bỏ sót thì Postgres trả lỗi FK tiếng Anh thô); `inventory_requisitions` và
-    // `inventory_issues` là `set null` (bỏ sót thì xoá thành công và âm thầm xoá trắng phòng ban
-    // trên phiếu cũ).
     const departmentUsages = await Promise.all([
       this.db.query.positions.findFirst({
         columns: { id: true },

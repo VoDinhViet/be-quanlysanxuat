@@ -24,7 +24,6 @@ import {
   linkQcFiles,
 } from './iqc.write.js';
 
-// Hai module này kéo theo cả miền kho/OQC; spec chỉ cần biết chúng được gọi đúng tham số và thứ tự.
 vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
   syncReceiptIqcStatus: vi.fn(),
 }));
@@ -43,7 +42,6 @@ const sqlParamsOf = (condition: unknown) =>
 
 type RecordedUpdate = { table: unknown; set: unknown; where: SQL };
 
-// Mọi lệnh ghi và mock bên ngoài đẩy tên vào `events` để kiểm thứ tự.
 function buildTransaction(options: {
   inspection?: Record<string, unknown>;
   postedReturns?: unknown[];
@@ -88,7 +86,6 @@ function buildTransaction(options: {
               ? 'update:supplier_returns'
               : 'update:quality_inspections',
           );
-          // Có thể await thẳng, hoặc nối `.returning()` như `completeIqcAfterSupplierReturn`.
           return Object.assign(Promise.resolve(), {
             returning: () => Promise.resolve([{ id: iqcId }]),
           });

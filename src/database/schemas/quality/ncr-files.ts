@@ -9,14 +9,6 @@ import {
 import { files } from '../core/files.js';
 import { ncrs } from './ncrs.js';
 
-/**
- * Ảnh/file đính kèm của NCR; thêm/bớt được ở mọi trạng thái trừ `CLOSED` — NCR không duyệt vẫn bổ
- * sung bằng chứng để gửi duyệt lại.
- *
- * Rules:
- * - `fileId` dùng `restrict`: bằng chứng chất lượng, xoá `files` không được kéo theo mất dấu vết.
- * - Bỏ file khỏi phiếu chỉ xoá dòng nối, không xoá file trong kho lưu trữ.
- */
 export const ncrFiles = pgTable(
   'ncr_files',
   {

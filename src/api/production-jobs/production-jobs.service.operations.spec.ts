@@ -16,7 +16,6 @@ import { PurchaseRequestsService } from '../purchase-requests/purchase-requests.
 import { UsersService } from '../users/users.service.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -110,7 +109,6 @@ describe('ProductionJobsService operations', () => {
       itemId: 'finished-good-id',
       productionOrderId: 'production-order-id',
     });
-  // Hai `select` song song theo thứ tự service gọi: BOM item rồi công đoạn.
   const queueTreeSelects = (bomItems: unknown[], jobOperations: unknown[]) => {
     mockDb.select
       .mockReturnValueOnce(chainable(bomItems))
@@ -603,7 +601,6 @@ describe('ProductionJobsService operations', () => {
   describe('updateProductionJobOperationsPlan', () => {
     const dueDate = new Date('2099-12-20T00:00:00Z');
     const pastDueDate = new Date('2020-01-01T00:00:00Z');
-    // Mọi id công đoạn trong kế hoạch đều thuộc Job và chưa có hạn.
     const allOperationsInJob = () =>
       mockDb.query.productionJobOperations.findMany.mockImplementation(
         ({ where }: { where: { id: { in: string[] } } }) =>

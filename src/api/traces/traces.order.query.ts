@@ -95,7 +95,6 @@ export function findJobs(
     .limit(TRACE_STEP_LIMIT);
 }
 
-/** Phiếu kiểm xuất (OQC) của job; `parentCode` là mã job được kiểm. */
 export function findJobInspections(
   tx: DbTransaction,
   jobIds: string[],
@@ -131,7 +130,6 @@ export function findJobInspections(
     .limit(TRACE_STEP_LIMIT);
 }
 
-/** Công đoạn chưa làm đủ số lượng của job chưa xong; `status` là LATE khi đã quá hạn. */
 export function findUnfinishedOperations(
   tx: DbTransaction,
   jobIds: string[],
@@ -163,7 +161,6 @@ export function findUnfinishedOperations(
       and(
         inArray(productionJobOperations.productionJobId, jobIds),
         sql`${productionJobOperations.completedQuantity} < ${productionJobs.quantity}`,
-        // Công đoạn đã đóng tay là xong dù SL đạt chưa đủ.
         isNull(productionJobOperations.manualClosedAt),
         ne(productionJobs.status, ProductionJobStatus.COMPLETED),
       ),

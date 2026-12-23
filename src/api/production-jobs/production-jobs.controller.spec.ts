@@ -10,7 +10,6 @@ import { ProductionJobsSummaryService } from './production-jobs-summary.service.
 import { ProductionJobsController } from './production-jobs.controller.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-// Các service dưới kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('./production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));

@@ -70,7 +70,6 @@ export class BusinessPartnersController {
     return this.businessPartnersService.getBusinessPartnerOptions(query);
   }
 
-  // Khai trước ':partnerId' để 'status-stats' không bị bắt nhầm thành id.
   @Get('status-stats')
   @Permissions('business-partners:read')
   @ApiAuth({ summary: 'Count of business partners grouped by status' })

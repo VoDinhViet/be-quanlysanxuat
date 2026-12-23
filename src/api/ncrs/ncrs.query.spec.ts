@@ -11,7 +11,6 @@ import {
   getReceiptShortageQtyByJobId,
 } from './ncrs.query.js';
 
-// Giả `db.select` trả lần lượt các kết quả xếp sẵn, theo đúng thứ tự hàm gọi.
 const buildDb = (...selectResults: unknown[][]) => {
   const select = vi.fn();
   for (const selectResult of selectResults) {
@@ -111,7 +110,6 @@ describe('getNcrTrace', () => {
   const reinspections = [{ id: 'reoqc-id', code: 'OQC-2026-00002' }];
 
   it('gathers the source OQC, parent NCR, child NCRs and re-inspections', async () => {
-    // Thứ tự select: OQC nguồn, NCR cha, NCR con, OQC lại.
     const { asDb } = buildDb(
       [sourceInspection],
       [parentNcr],

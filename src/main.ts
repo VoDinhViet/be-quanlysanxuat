@@ -18,10 +18,7 @@ import type { Env } from './config/env.schema.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  // `docker stop` gửi SIGTERM vào `node dist/src/main.js`; không bật thì `onModuleDestroy`
-  // (đóng Chromium, worker BullMQ, kết nối DB/Redis) không chạy.
   app.enableShutdownHooks();
-  // Mặc định 100kb của Express không đủ cho nhập tồn kho 1000 dòng (`POST /inventory-supplies/import`).
   app.useBodyParser('json', { limit: '1mb' });
 
   app.set('trust proxy', 1);
@@ -49,7 +46,6 @@ async function bootstrap(): Promise<void> {
     exclude: [
       { method: RequestMethod.GET, path: '/' },
       { method: RequestMethod.GET, path: 'health' },
-      // `FileContentController`: URL file chính là khoá lưu, không có tiền tố `api`.
       ...FILE_CONTENT_ROUTES.map((path) => ({
         method: RequestMethod.GET,
         path,
@@ -58,7 +54,6 @@ async function bootstrap(): Promise<void> {
   });
   app.enableVersioning({ type: VersioningType.URI });
 
-  // Chỉ validate tham số khai `{ schema }` (zod); lỗi trả 422 như các lỗi validate khác.
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
       errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -67,8 +62,6 @@ async function bootstrap(): Promise<void> {
 
   const port = configService.getOrThrow('PORT', { infer: true });
   await app.listen(port);
-  // Caddy giữ kết nối upstream rảnh tới 2 phút (mặc định `keepalive_idle_conns_timeout`), còn Node
-  // đóng sau 5 giây: request đầu tiên trên kết nối vừa bị đóng ra 502. `headersTimeout` phải lớn hơn.
   const httpServer: Server = app.getHttpServer();
   httpServer.keepAliveTimeout = 125_000;
   httpServer.headersTimeout = 126_000;

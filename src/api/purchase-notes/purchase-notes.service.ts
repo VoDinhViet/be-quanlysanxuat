@@ -29,11 +29,6 @@ type ChainIds = {
   receiptIds: string[];
 };
 
-/**
- * Đọc gộp ghi chú (`note`) của toàn bộ chứng từ liên quan trong chuỗi mua hàng
- * ĐXMH → Báo giá → Đơn mua → Kho, xuất phát từ bất kỳ 1 trong 4 loại — không sở hữu nghiệp vụ của
- * domain nào.
- */
 @Injectable()
 export class PurchaseNotesService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
@@ -125,11 +120,6 @@ export class PurchaseNotesService {
       receiptIds: [receiptId],
     });
   }
-
-  // Mỗi helper dưới đây đúng 1 quan hệ trong sơ đồ FK —
-  // nhận id đã biết ở CẢ 2 phía (phía chưa biết truyền mảng rỗng), trả về id đã khử trùng lặp ở cả
-  // 2 phía. Hai mảng vào đều rỗng thì trả rỗng luôn, không query — nhờ vậy 1 helper phục vụ được cả
-  // chiều xuôi lẫn chiều ngược, không cần viết riêng từng cặp.
 
   private async linkRequestItemsAndRequests(
     requestIds: string[],
@@ -323,8 +313,6 @@ export class PurchaseNotesService {
       return { receiptIds: [], requestIds: [], orderIds: [] };
     }
 
-    // Chỉ có `orderIds` thì không còn điều kiện nào để lọc phiếu nhập gắn thẳng: `or(undefined, undefined)`
-    // bỏ cả WHERE và trả mọi phiếu nhập.
     const [receiptsLinkedDirectly, receiptsLinkedViaReceivedItems] =
       await Promise.all([
         receiptIds.length || requestIds.length
@@ -408,7 +396,6 @@ export class PurchaseNotesService {
             .select({
               id: purchaseRequests.id,
               code: purchaseRequests.code,
-              // Cùng luật cột "PO / Lý do": `note` trống thì hiện số PO của đơn qua LSX.
               note: sql<
                 string | null
               >`coalesce(${purchaseRequests.note}, ${orders.buyerPoNo})`,

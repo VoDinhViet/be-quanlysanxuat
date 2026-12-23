@@ -10,14 +10,6 @@ import type { Database } from '../../database/database.type.js';
 import { findSessionIdentity } from './session-identity.query.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
-/**
- * Xác thực `Authorization: Bearer <JWT>` rồi đối chiếu DB ở mỗi request bằng một truy vấn.
- *
- * Rules:
- * - Phiên (`sid`) không còn hiệu lực thì trả `null` (401), không chờ access token hết hạn. See
- *   `findSessionIdentity`.
- * - Chữ ký, `exp`, issuer và audience do thư viện kiểm trước khi gọi `validate`.
- */
 @Injectable()
 export class JwtAuthProvider extends JwtBearerProvider<JwtPayloadType> {
   constructor(

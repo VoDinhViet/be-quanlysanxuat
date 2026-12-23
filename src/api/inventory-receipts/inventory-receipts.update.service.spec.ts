@@ -26,7 +26,6 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { generateReceiptCode } from './inventory-receipts.write.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -101,7 +100,6 @@ describe('InventoryReceiptsService update, delete and files', () => {
   let writeOrder: string[];
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
 
-  // Các `db.select` theo thứ tự service gọi (tham chiếu tồn tại, rồi dòng đơn mua).
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
       mockDb.select.mockReturnValueOnce(chainable(selectResult));

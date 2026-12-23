@@ -13,7 +13,6 @@ const receiptExport = (
   code: 'PNK-2026-0001',
   purchaseOrderCodes: ['DMH-2026-0001', 'DMH-2026-0002'],
   poOrReason: 'PO-KH-01',
-  // 20:00 UTC ngày 30/11 là 03:00 ngày 01/12 giờ VN.
   receiptDate: new Date('2026-11-30T20:00:00Z'),
   receiptType: InventoryReceiptType.PURCHASE,
   supplierName: 'Công ty A',

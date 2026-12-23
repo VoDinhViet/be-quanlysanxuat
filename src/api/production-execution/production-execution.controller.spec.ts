@@ -7,8 +7,6 @@ import { ProductionExecutionController } from './production-execution.controller
 import { ProductionExecutionCloseService } from './production-execution.close.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
-// `ProductionExecutionService` kéo theo `ProductionJobsService`, `PdfRendererService` và puppeteer
-// (chỉ có bản ESM).
 vi.mock('./production-execution.service.js', () => ({
   ProductionExecutionService: class {},
 }));

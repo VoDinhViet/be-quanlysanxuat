@@ -38,7 +38,6 @@ export class ItemCategoriesService {
               ) ?? EmptyFilter)
             : EmptyFilter,
       },
-      // Sắp theo tên vì danh sách này đổ thẳng vào dropdown.
       orderBy: { name: 'asc' },
     });
 
@@ -80,7 +79,6 @@ export class ItemCategoriesService {
       await this.validateCodeUniqueness(body.code, itemCategoryId);
     }
 
-    // `updated_at` được bump bởi `$onUpdate` của cột.
     if (hasFields(body)) {
       try {
         await this.db
@@ -105,7 +103,6 @@ export class ItemCategoriesService {
         .delete(itemCategories)
         .where(eq(itemCategories.id, itemCategoryId));
     } catch (error) {
-      // Một vật tư vừa gắn nhóm này giữa lúc kiểm tra và `DELETE`.
       if (extractPostgresError(error)?.code === '23503') {
         throw new AppException(ErrorCode.E325, HttpStatus.CONFLICT);
       }
@@ -141,8 +138,6 @@ export class ItemCategoriesService {
     }
   }
 
-  /** Không lọc `isNull(items.deletedAt)` — item xoá mềm vẫn giữ FK `restrict` nên DB vẫn chặn
-   * xoá; lọc sẽ biến 409 sạch ở đây thành lỗi FK constraint thô (500). */
   private async ensureItemCategoryNotInUse(
     itemCategoryId: string,
   ): Promise<void> {

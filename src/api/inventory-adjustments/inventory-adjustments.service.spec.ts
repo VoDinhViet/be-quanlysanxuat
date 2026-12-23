@@ -285,7 +285,6 @@ describe('InventoryAdjustmentsService CRUD', () => {
     });
 
     it('numbers the document by the year of the document date in Vietnam time', async () => {
-      // 20:00 UTC ngày 31/12 đã là 01/01 năm sau theo giờ Việt Nam.
       await service.createInventoryAdjustment(
         createReq({ adjustmentDate: new Date('2026-12-31T20:00:00Z') }),
         userId,
@@ -426,7 +425,6 @@ describe('InventoryAdjustmentsService CRUD', () => {
           },
         ],
       ]);
-      // Xoá dòng cũ phải chạy trước khi chèn dòng mới.
       expect(tx.delete.mock.invocationCallOrder[0]).toBeLessThan(
         tx.insert.mock.invocationCallOrder[0],
       );

@@ -14,7 +14,6 @@ import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.servic
 import type { GetQuotationsReq } from './schemas/get-quotations.req.schema.js';
 import { PurchaseQuotationsService } from './purchase-quotations.service.js';
 
-// `PurchaseOrdersService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../purchase-orders/purchase-orders.service.js', () => ({
   PurchaseOrdersService: class {},
 }));
@@ -24,7 +23,6 @@ const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
 describe('PurchaseQuotationsService list filters', () => {
   let service: PurchaseQuotationsService;
   let findMany: Mock;
-  // Query builder thật (không kết nối) để các truy vấn con của bộ lọc ra đúng SQL khi render.
   const queryBuilderDb = drizzle.mock();
 
   const listQuery = (
@@ -49,7 +47,6 @@ describe('PurchaseQuotationsService list filters', () => {
   beforeEach(async () => {
     findMany = vi.fn().mockResolvedValue([]);
     const mockDb = {
-      // Câu đếm tổng chạy thật sẽ cần kết nối nên trả kết quả giả; mọi `select` khác là truy vấn con.
       select: vi.fn((fields: SelectedFields): unknown =>
         'total' in fields
           ? chainable([{ total: 0 }])
@@ -77,8 +74,6 @@ describe('PurchaseQuotationsService list filters', () => {
     async (_, filter, expectedParams) => {
       const { sql, params } = await renderedFilter(filter);
 
-      // `findMany` đặt bí danh cho bảng gốc, nên không được tham chiếu `purchase_quotations.id`
-      // từ trong một `exists` tương quan.
       expect(sql).toContain(
         '"purchase_quotations"."id" in (select "purchase_quotation_items"."quotation_id"',
       );

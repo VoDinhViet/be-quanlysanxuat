@@ -10,7 +10,6 @@ import { FormTemplateType } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { SupplierReturnPdfService } from './supplier-return-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -132,7 +131,6 @@ describe('SupplierReturnPdfService', () => {
       supplier_address: '12 Lê Lợi, Quận 1',
       supplier_tax_code: '0312345678',
       iqc_code: 'IQC-2026-0007',
-      // 20:00 UTC đã sang ngày kế tiếp theo giờ Việt Nam.
       return_date: '25/11/2026',
       qc_date: '20/11/2026',
       note: 'Đã giao xe NCC',

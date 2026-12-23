@@ -7,18 +7,6 @@ import { loadEnvFiles } from '../../config/env-files.js';
 
 loadEnvFiles();
 
-/**
- * Wipe chứng từ giao dịch (đơn hàng, LSX, kho, mua hàng, QC) trên một DB đang chạy thật, giữ
- * nguyên toàn bộ master data (items/BOM/routing, businessPartners, suppliers, units, item_units, operations,
- * countries) và toàn bộ tài khoản đăng nhập. Khác `reset-data.ts` (chỉ dùng
- * cho dev, wipe gần hết trừ 1 admin): công cụ này CHO PHÉP chạy trên `NODE_ENV=production`, nên
- * đổi hẳn cơ chế an toàn — hai danh sách bảng tường minh + fail-closed thay vì suy ra động, và
- * TRUNCATE không CASCADE để Postgres tự chặn nếu thiếu một bảng giao dịch nào đó.
- *
- * Mặc định dry-run — chỉ in ra sẽ xoá gì, không ghi. Cần cả `--yes` và `--confirm-target` khớp
- * đúng `DATABASE_URL` để chạy thật.
- */
-
 const KEEP_TABLES = [
   'users',
   'credentials',
@@ -54,14 +42,11 @@ const KEEP_TABLES = [
 ] as const;
 
 const WIPE_TABLES = [
-  // Orders
   'orders',
   'order_items',
   'order_files',
-  // Purchase requests
   'purchase_requests',
   'purchase_request_items',
-  // Purchasing
   'purchase_quotations',
   'purchase_quotation_items',
   'purchase_quotation_item_allocations',
@@ -72,7 +57,6 @@ const WIPE_TABLES = [
   'payment_request_logs',
   'payment_request_files',
   'payment_request_items',
-  // Inventory
   'inventory_receipts',
   'inventory_receipt_items',
   'inventory_receipt_corrections',
@@ -93,7 +77,6 @@ const WIPE_TABLES = [
   'outsourcing_order_items',
   'outsourcing_receipts',
   'outsourcing_receipt_items',
-  // Production
   'production_orders',
   'production_order_items',
   'production_order_logs',
@@ -167,11 +150,6 @@ interface FilesForeignKey {
   columnName: string;
 }
 
-/**
- * Mọi FK đang trỏ tới `files.id` từ một bảng trong KEEP_TABLES — suy từ `pg_constraint` thay vì
- * gõ tay từng cột, để không lặp lại bẫy mà `FilesCleanupService` tự cảnh báo (thêm module mới,
- * quên một tham chiếu, xoá nhầm data sống).
- */
 async function listFilesForeignKeys(
   sql: postgres.Sql,
 ): Promise<FilesForeignKey[]> {
@@ -221,8 +199,6 @@ function resolveUploadDir(): string {
 function deleteUploadFile(uploadDir: string, storageKey: string): void {
   const cwd = resolve(process.cwd());
   const target = resolve(uploadDir, storageKey);
-  // Cùng quy ước an toàn với `clearUploadDir` trong reset-data.ts — chỉ xoá khi đường dẫn nằm
-  // trong đúng thư mục upload, tránh path traversal nếu storageKey bất thường.
   if (
     !target.startsWith(resolve(uploadDir) + '/') ||
     !uploadDir.startsWith(cwd)
@@ -296,9 +272,6 @@ async function main() {
 
     const deletedFiles = await sql.begin(async (tx) => {
       if (WIPE_TABLES.length > 0) {
-        // Không CASCADE: nếu một bảng giao dịch bị thiếu trong WIPE_TABLES, Postgres từ chối
-        // TRUNCATE thay vì âm thầm kéo nó vào — an toàn hơn tự sắp thứ tự ~14 FK restrict giữa
-        // các bảng giao dịch.
         await tx.unsafe(
           `TRUNCATE TABLE ${WIPE_TABLES.map((t) => `"${t}"`).join(', ')}`,
         );

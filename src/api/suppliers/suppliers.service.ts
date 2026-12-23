@@ -58,7 +58,6 @@ import {
 
 @Injectable()
 export class SuppliersService {
-  // Trần giống `BusinessPartnersService.OPTIONS_LIMIT`: danh sách dropdown không phân trang phải có giới hạn.
   private static readonly OPTIONS_LIMIT = 100;
 
   constructor(
@@ -167,7 +166,6 @@ export class SuppliersService {
       .limit(EXPORT_ROW_LIMIT + 1);
     ensureExportWithinLimit(listedSuppliers.length);
 
-    // Người đại diện chính, không có thì người đầu tiên — cùng cách màn hình danh sách chọn.
     const primaryRepresentatives = await this.db
       .selectDistinctOn([supplierRepresentatives.supplierId], {
         supplierId: supplierRepresentatives.supplierId,
@@ -228,7 +226,6 @@ export class SuppliersService {
               ) ?? EmptyFilter)
             : EmptyFilter,
       },
-      // Sắp theo tên vì danh sách này đổ thẳng vào dropdown.
       orderBy: { name: 'asc' },
       limit: SuppliersService.OPTIONS_LIMIT,
     });
@@ -295,8 +292,6 @@ export class SuppliersService {
     }
     await this.linkSuppliedFiles(body);
 
-    // `payment` / `representatives` / `fileIds` nằm ở bảng riêng — tách ra để phần còn lại của DTO
-    // ghi thẳng vào dòng `suppliers`.
     const { payment, representatives, fileIds, ...supplierFields } = body;
 
     await this.db.transaction(async (tx) => {
@@ -305,7 +300,6 @@ export class SuppliersService {
         .values({ ...supplierFields, createdBy: userId })
         .returning({ id: suppliers.id });
 
-      // Mỗi nhà cung cấp luôn có đúng một dòng thông tin thanh toán, tạo ngay lúc này.
       await tx
         .insert(supplierPaymentInfo)
         .values({ supplierId: supplier.id, ...payment });
@@ -343,8 +337,6 @@ export class SuppliersService {
     const { payment, representatives, fileIds, ...supplierFields } = body;
 
     await this.db.transaction(async (tx) => {
-      // `updated_at` do `$onUpdate` của cột tự cập nhật.
-      // Body chỉ có `payment`, `representatives` hoặc `fileIds` thì không còn cột nào để set.
       if (hasFields(supplierFields)) {
         await tx
           .update(suppliers)
@@ -353,8 +345,6 @@ export class SuppliersService {
       }
 
       if (payment && hasFields(payment)) {
-        // Dòng thanh toán luôn có sẵn (tạo ở `createSupplier`); chỉ ghi đè các trường được gửi,
-        // phần còn lại giữ nguyên.
         await tx
           .update(supplierPaymentInfo)
           .set(payment)
@@ -381,8 +371,6 @@ export class SuppliersService {
       .where(eq(suppliers.id, supplierId));
   }
 
-  /** Chặn xoá khi còn chứng từ mua hàng/gia công trỏ tới — cả 5 bảng dưới đều FK `restrict`, xoá
-   * mềm không tự kích hoạt ràng buộc đó nên phải tự kiểm ở tầng service. */
   private async ensureSupplierNotInUse(supplierId: string): Promise<void> {
     const referencingTables = [
       purchaseOrders,
@@ -407,10 +395,6 @@ export class SuppliersService {
     }
   }
 
-  /**
-   * Validates every file id the request carries and marks them linked, so the orphan sweeper
-   * leaves them alone. Runs **before** the transaction on purpose — see `FilesService.linkFiles`.
-   */
   private async linkSuppliedFiles(
     body: CreateSupplierReq | UpdateSupplierReq,
   ): Promise<void> {
@@ -421,7 +405,6 @@ export class SuppliersService {
     await this.filesService.linkFiles(fileIds);
   }
 
-  /** Replace-all. `tx` is required so a caller cannot accidentally write outside the transaction. */
   private async replaceFiles(
     tx: DbTransaction,
     supplierId: string,

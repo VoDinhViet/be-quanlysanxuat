@@ -10,10 +10,6 @@ import {
 import { files } from '../core/files.js';
 import { qualityInspectionResults } from './quality-inspection-results.js';
 
-/**
- * Hai bộ file đính kèm mỗi lần kiểm (`quality_inspection_results`): bằng chứng kiểm tra
- * (`QC_EVIDENCE`) và bằng chứng xử lý (`DISPOSITION_EVIDENCE`).
- */
 export enum QualityEvidenceKind {
   QC_EVIDENCE = 'QC_EVIDENCE',
   DISPOSITION_EVIDENCE = 'DISPOSITION_EVIDENCE',
@@ -31,8 +27,6 @@ export const qualityInspectionEvidences = pgTable(
     qualityInspectionResultId: uuid('quality_inspection_result_id')
       .notNull()
       .references(() => qualityInspectionResults.id, { onDelete: 'cascade' }),
-    // `restrict`, không `cascade` — file là bằng chứng QC đã confirm, xoá `files` không được kéo
-    // theo mất dấu vết. `FilesService.deleteFile` phải tự kiểm trước khi xoá cứng.
     fileId: uuid('file_id')
       .notNull()
       .references(() => files.id, { onDelete: 'restrict' }),

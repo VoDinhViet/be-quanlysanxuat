@@ -21,10 +21,8 @@ import { OrdersService } from './orders.service.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 
-// `chainable` trả `any` vì không thể kiểu hoá chuỗi vô hạn; ép về `unknown` để lint không báo rò.
 const chain = (queryRecords: unknown): unknown => chainable(queryRecords);
 
-// puppeteer chỉ có bản ESM nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class PdfRendererService {},
 }));
@@ -83,7 +81,6 @@ describe('OrdersService (create, update, delete)', () => {
       (write) => write.table === table && write.operation === operation,
     );
 
-  /** Dòng tổng hợp mà câu `UPDATE ... RETURNING` của `recalculateTotals` trả về. */
   const totalsReturned = (
     subtotal: string,
     discountAmount: string,
@@ -95,7 +92,6 @@ describe('OrdersService (create, update, delete)', () => {
         { subtotal, discount_amount: discountAmount, status },
       ]);
 
-  // Một dòng `getOrder` đầy đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
   const readOrderRow = () => ({
     id: orderId,
     code: 'SO0042',
@@ -198,7 +194,6 @@ describe('OrdersService (create, update, delete)', () => {
         { id: itemId, type: ItemType.FG },
       ]);
       totalsReturned('100.00', '0.00');
-      // `getOrder` đọc lại đơn vừa tạo: câu đầu là đơn, câu hai là file đính kèm.
       mockDb.select
         .mockReturnValueOnce(chain([readOrderRow()]))
         .mockReturnValueOnce(chain([]));

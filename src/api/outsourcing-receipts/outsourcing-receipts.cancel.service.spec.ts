@@ -51,8 +51,6 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
   let setValues: Mock;
   let callOrder: string[];
 
-  // Thứ tự đọc: khoá phiếu, IQC đang trỏ vào phiếu (chỉ khi POSTED), rồi (selectDistinct) các
-  // phiếu OS-OUT và công đoạn bị ảnh hưởng.
   const queueReads = (
     status: OutsourcingReceiptStatus | null,
     options: {

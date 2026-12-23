@@ -8,7 +8,6 @@ import { OutboundOrdersController } from './outbound-orders.controller.js';
 import { OutboundOrdersService } from './outbound-orders.service.js';
 import { OutboundOrdersSummaryService } from './outbound-orders-summary.service.js';
 
-// `OutboundOrderPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('./outbound-order-pdf.service.js', () => ({
   OutboundOrderPdfService: class {},
 }));

@@ -29,8 +29,6 @@ export type SupplyShortage = {
   missingQuantity: number;
 };
 
-/** Khoá theo JOB trong transaction: hai công đoạn chung vật tư không cùng đọc một số "đã lãnh" rồi
- * cùng lọt. Advisory lock để không đụng thứ tự khoá dòng công đoạn → JOB của các lệnh khác. */
 export async function lockJobSupplyCheck(
   tx: DbTransaction,
   productionJobId: string,
@@ -40,17 +38,6 @@ export async function lockJobSupplyCheck(
   );
 }
 
-/**
- * Vật tư còn thiếu để các công đoạn trong `operationIds` được báo cáo hoặc gửi gia công: phải lãnh đủ
- * định mức cả công đoạn, không tính theo số đang làm.
- *
- * Rules:
- * - Cần = Σ `plannedQuantity` (đã gồm dự phòng) của các công đoạn trong `operationIds` và công đoạn
- *   đã bắt đầu (có báo cáo hoặc đã gửi gia công), để công đoạn sau không dùng ké phần đã lãnh cho
- *   công đoạn trước; không quá `requiredQty` của JOB (mức tối đa phiếu lãnh cho phép).
- * - Chỉ xét vật tư mà công đoạn trong `operationIds` dùng và còn trong danh sách vật tư JOB.
- * - JOB không bật `requiresSupplyIssue` thì không thiếu gì.
- */
 export async function getSupplyShortages(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -87,7 +74,6 @@ export async function getSupplyShortages(
       maxQuantity: productionJobIssues.requiredQty,
     })
     .from(productionJobBomItems)
-    // Vật tư đã bị xoá khỏi danh sách của JOB thì phiếu lãnh cũng không lãnh được (`E230`).
     .innerJoin(
       productionJobIssues,
       and(
@@ -156,8 +142,6 @@ export async function getSupplyShortages(
 
   return [...checkedItemIds].flatMap((itemId) => {
     const itemSupplies = supplies.filter((supply) => supply.itemId === itemId);
-    // Làm tròn 4 số theo từng công đoạn trước khi cộng, đúng số mà phiếu lãnh của công đoạn gợi ý:
-    // làm tròn sau khi cộng sẽ lệch 0,0001 và chặn mãi.
     const plannedQuantity = [...countedOperationIds].reduce(
       (total, operationId) =>
         total +
@@ -190,7 +174,6 @@ export async function getSupplyShortages(
   });
 }
 
-/** Khoá JOB rồi chặn (`E392`) nếu chưa lãnh đủ vật tư cho các công đoạn này. */
 export async function assertSupplyIssued(
   tx: DbTransaction,
   productionJobId: string,
@@ -213,7 +196,6 @@ export async function assertSupplyIssued(
   );
 }
 
-/** `assertSupplyIssued` cho mọi công đoạn trong phiếu gia công, gọi sau khi phiếu đã `SENT`. */
 export async function assertSupplyIssuedForOrder(
   tx: DbTransaction,
   outsourcingOrderId: string,
@@ -232,7 +214,6 @@ export async function assertSupplyIssuedForOrder(
       ),
     )
     .where(eq(outsourcingOrderItems.outsourcingOrderId, outsourcingOrderId))
-    // Thứ tự cố định để hai phiếu chung JOB không khoá chéo nhau.
     .orderBy(asc(productionJobOperations.productionJobId));
 
   const operationIdsByJobId = new Map<string, string[]>();

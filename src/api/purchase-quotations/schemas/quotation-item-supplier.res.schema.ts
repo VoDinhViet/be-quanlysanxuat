@@ -16,7 +16,6 @@ export const quotationItemSupplierResSchema = z.object({
   leadTimeDays: z.coerce.number().nullable(),
   note: z.string().nullable(),
   lastPurchase: quotationItemSupplierLastPurchaseResSchema.nullable(),
-  // Màn so sánh báo giá không nạp quan hệ `selectorBy`, nên field vắng mặt trong response.
   selectorBy: userRefResSchema.nullish(),
   selectedAt: z.coerce.date().nullable(),
   files: z.array(fileResSchema),

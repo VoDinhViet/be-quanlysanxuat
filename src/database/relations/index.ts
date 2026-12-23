@@ -13,10 +13,6 @@ import { purchasingRelations } from './purchasing.relations.js';
 import { qualityRelations } from './quality.relations.js';
 import { suppliersRelations } from './suppliers.relations.js';
 
-/**
- * Mỗi bảng chỉ khai báo quan hệ trong đúng một phần; `defineRelations(schema)` đứng đầu để bảng không có
- * quan hệ vẫn có mặt, các phần đứng sau ghi đè theo bảng.
- */
 export const relations = {
   ...defineRelations(schema),
   ...businessPartnersRelations,

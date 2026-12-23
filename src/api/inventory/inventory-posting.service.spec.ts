@@ -38,7 +38,6 @@ describe('InventoryPostingService', () => {
   let insertValues: Mock;
   let setBalance: Mock;
 
-  // Một lượt `tx.select` khoá mọi dòng tồn của phiếu; `quantity` là tồn đang có theo (mã, ngăn).
   const lockBalances = (
     ...balances: {
       itemId: string;
@@ -75,7 +74,6 @@ describe('InventoryPostingService', () => {
         return table === inventoryTransactions;
       })
       .flatMap((call) => call[0] as unknown[]);
-  // Delta âm đi qua UPDATE (CHECK `quantity >= 0` chặn upsert): lấy số cộng vào từ SQL của `set`.
   const decreasedQuantities = () =>
     (setBalance.mock.calls as unknown[][]).map(
       ([values]) =>
@@ -446,7 +444,6 @@ describe('InventoryPostingService', () => {
           qualityStatus: StockQualityStatus.OK,
         },
       ]);
-      // Hàng nhập đã bị lấy đi một phần nên không còn đủ để đảo bút toán.
       lockBalances({ itemId: 'item-1', quantity: 2 });
 
       const failure = await errorOf(

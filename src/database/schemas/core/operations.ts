@@ -10,8 +10,6 @@ import {
 
 import { users } from '../identity-access/users.js';
 
-/** Công đoạn làm tại xưởng (`INHOUSE`) hay gửi NCC (`OUTSOURCE`). Chép sang
- * `product_operations.type` lúc thêm vào sản phẩm; màn "Gia công ngoài" lọc theo giá trị này. */
 export enum OperationType {
   INHOUSE = 'INHOUSE',
   OUTSOURCE = 'OUTSOURCE',
@@ -32,9 +30,6 @@ export const operationStatusEnum = pgEnum('operation_status', [
   OperationStatus.INACTIVE,
 ]);
 
-/** Danh mục công đoạn (Cắt laser, Hàn, Sơn tĩnh điện...), dùng ở `product_operations`. Chỉ xoá
- * mềm: FK `restrict` không chặn được việc ghi `deletedAt` nên `OperationsService.deleteOperation`
- * tự kiểm. */
 export const operations = pgTable(
   'operations',
   {
@@ -64,8 +59,6 @@ export const operations = pgTable(
   ],
 );
 
-/** Nhân sự được phân công vào công đoạn — công đoạn chính là tổ sản xuất. Nhiều-nhiều: một người
- * có thể thuộc nhiều công đoạn. */
 export const operationAssignments = pgTable(
   'operation_assignments',
   {

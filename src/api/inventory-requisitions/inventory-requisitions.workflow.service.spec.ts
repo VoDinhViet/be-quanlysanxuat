@@ -27,12 +27,10 @@ import {
 } from './inventory-requisitions.query.js';
 import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 
-// Số mã phiếu lấy từ bảng đếm trong DB nên thay bằng mã cố định.
 vi.mock('../../common/utils/document-sequence.js', async () => ({
   ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
   generateDocumentCode: vi.fn(),
 }));
-// Khoá `FOR UPDATE` và hai tổng hợp SQL không chạy được không có DB; chỉ kiểm cách service gọi.
 vi.mock('../inventory/item-stock.query.js', async () => ({
   ...(await vi.importActual<object>('../inventory/item-stock.query.js')),
   getInventoryBalancesForUpdate: vi.fn(),

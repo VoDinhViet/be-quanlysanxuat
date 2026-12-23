@@ -19,8 +19,6 @@ import { StockStatus } from '../inventory/inventory.constant.js';
 import { InventorySuppliesService } from './inventory-supplies.service.js';
 import { OrderBy } from '../../constants/app.constant.js';
 
-// Các truy vấn con tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
-// `select` chỉ còn các truy vấn của chính service.
 vi.mock('../inventory/inventory.query.js', () => ({
   balanceByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',

@@ -7,7 +7,6 @@ import { OutsourcingReceiptPdfService } from './outsourcing-receipt-pdf.service.
 import { OutsourcingReceiptsController } from './outsourcing-receipts.controller.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
-// `OutsourcingReceiptPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('./outsourcing-receipt-pdf.service.js', () => ({
   OutsourcingReceiptPdfService: class {},
 }));

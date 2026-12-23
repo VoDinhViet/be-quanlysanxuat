@@ -21,7 +21,6 @@ export const productionJobBomOperationResSchema = z.object({
   nextOperationName: z.string().nullable(),
   isReady: z.boolean(),
   plannedQuantity: z.coerce.number(),
-  // Mức đầu vào theo luật ngưỡng NG; null ở Job cũ.
   inputQuantity: z.coerce.number().nullable(),
   completedQuantity: z.coerce.number(),
   rejectedQuantity: z.coerce.number(),
@@ -42,7 +41,6 @@ export type ProductionJobBomOperationRes = z.infer<
 
 export const productionJobBomItemBaseResSchema = z.object({
   id: z.string(),
-  // Item gốc của node để web mở sản phẩm con; NULL với node `COMPONENT` của Job cũ.
   itemId: z.string().nullable(),
   code: z.string(),
   revision: z.string().nullable().optional(),

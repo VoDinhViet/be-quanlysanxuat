@@ -15,9 +15,6 @@ vi.mock('../boms/product-structure.query.js', async () => ({
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-// Chỉ phần tính trên bộ nhớ (bung sản phẩm con, SL nhân dồn, node FG, liên kết công đoạn, gộp nhu
-// cầu vật tư). Câu SQL đọc dòng BOM/công đoạn (join, `deletedAt`, thứ tự) cần DB.
-
 const job = { id: 'job-1', itemId: 'p-root', quantity: 10, ngPercent: 0 };
 
 const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
@@ -74,7 +71,6 @@ type PlanData = {
   units?: unknown[];
 };
 
-/** Select theo thứ tự `buildJobPlan` gọi: item, công đoạn sản phẩm, đơn vị. */
 function buildDb({
   lines = [],
   items = [],

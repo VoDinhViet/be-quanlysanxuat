@@ -22,7 +22,6 @@ import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionOrdersService } from './production-orders.service.js';
 
-// `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
@@ -42,7 +41,6 @@ const errorOf = async (promise: Promise<unknown>) => {
   throw new Error('expected the call to throw');
 };
 
-// Dòng đơn hàng và khách đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedPartner = {
   id: 'partner-id',
   code: 'KH01',
@@ -381,8 +379,6 @@ describe('ProductionOrdersService read flows', () => {
       );
     });
 
-    // Kỳ vọng E336 khi vượt trần, thực tế `exportProductionOrders` cắt im lặng ở 10_000 dòng
-    // (`.limit(MAX_EXPORT_ROWS)`, không gọi `ensureExportWithinLimit`).
     it.skip('rejects an export above the row limit with 422 E336', async () => {
       mockDb.select = chainableMock(
         Array.from({ length: EXPORT_ROW_LIMIT + 1 }, (_, index) =>

@@ -11,7 +11,6 @@ const itemId = 'item-id';
 const baseUnitId = 'base-unit-id';
 const secondaryUnitId = 'secondary-unit-id';
 
-// Kiểu khai báo của `postgres` chỉ nhận `message`, nhưng lớp thật nhận cả object trường lỗi.
 const PostgresErrorWithFields =
   postgres.PostgresError as unknown as new (fields: {
     message: string;
@@ -48,7 +47,6 @@ describe('ItemUnitsService', () => {
       update: vi.fn(() => ({ set: updatedValues })),
       delete: vi.fn(() => ({ where: deleteWhere })),
       query: {
-        // Mặc định: item còn sống, đơn vị phụ tồn tại, item chưa khai báo đơn vị phụ nào.
         items: {
           findFirst: vi.fn().mockResolvedValue({ unitId: baseUnitId }),
         },

@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import { PaymentRequestItemType } from '../../../database/schemas/index.js';
 
-// Dòng chi phí khác và tạm ứng chỉ có `purchaseOrder*` và `amountWithVat`; các field hàng là `null`.
 export const paymentRequestItemResSchema = z.object({
   id: z.string(),
   itemType: z.enum(PaymentRequestItemType),
@@ -17,11 +16,8 @@ export const paymentRequestItemResSchema = z.object({
   quotationUnit: z.string().nullable(),
   orderedQty: z.coerce.number().nullable(),
   receivedQty: z.coerce.number().nullable(),
-  // Theo ĐVBG nếu dòng PO có.
   billedQuantity: z.coerce.number().nullable(),
-  // Kho đã điều chỉnh SL nhập của dòng phiếu.
   isCorrected: z.boolean(),
-  // Còn đề nghị thêm được ngoài dòng này.
   unbilledQuantity: z.coerce.number().nullable(),
   unitPrice: z.coerce.number().nullable(),
   lineTotal: z.coerce.number(),

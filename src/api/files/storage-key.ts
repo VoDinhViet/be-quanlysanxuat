@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
 
-/** `YYYY/MM/DD/<uuid>.<ext>`: thư mục theo ngày giữ mỗi thư mục nhỏ và backup theo ngày được. */
 export function buildStorageKey(extension: string): string {
   const now = new Date();
   const year = now.getFullYear();

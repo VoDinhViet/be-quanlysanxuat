@@ -33,9 +33,6 @@ type CreateNcrFromOqcInput = {
   userId: string;
 };
 
-/** Sinh NCR-NB cho phần NG của một lô OQC sàng lọc — chạy trong transaction của `confirmOqc`.
- * Plain function nhận `tx`, không qua DI: `OqcModule` cố ý không import `NcrsModule` (cùng lý do
- * `createProductionReceiptForJob`). `orderId` lấy từ LSX gốc của Job để sau này tạo được LSX phụ. */
 export async function createNcrFromOqc(
   tx: DbTransaction,
   input: CreateNcrFromOqcInput,
@@ -56,7 +53,6 @@ export async function createNcrFromOqc(
     return;
   }
 
-  // Lô OQC lại của một NCR cũ mà vẫn có hàng NG → NCR mới nối vào NCR cũ (vòng lặp kiểm lại).
   const [inspection] = await tx
     .select({ parentNcrId: qualityInspections.ncrId })
     .from(qualityInspections)
@@ -97,9 +93,6 @@ type CreateNcrFromReceiptShortageInput = {
   userId: string;
 };
 
-/** Sinh NCR-NB cho SL kho đếm thiếu so với số OQC đạt khi ghi sổ phiếu nhập thành phẩm — chạy trong
- * transaction của `postInventoryReceipt`. Plain function nhận `tx` cùng lý do `createNcrFromOqc`.
- * `orderId` lấy từ LSX gốc của Job để Giám đốc duyệt xong tạo được LSX làm lại cho đủ PO. */
 export async function createNcrFromReceiptShortage(
   tx: DbTransaction,
   input: CreateNcrFromReceiptShortageInput,
@@ -155,7 +148,6 @@ export async function generateNcrCode(
   return generateDocumentCode(tx, DocumentType.NCR, year);
 }
 
-/** Đóng NCR nếu nó còn ở `fromStatus`; chỉ ghi log khi thực sự đóng. */
 async function closeNcr(
   tx: DbTransaction,
   ncrId: string,
@@ -179,8 +171,6 @@ async function closeNcr(
   }
 }
 
-/** OQC lại của NCR đã xong (`COMPLETED`, đạt hay sàng lọc) → NCR chờ OQC được đóng. Hàng NG còn lại
- * (nếu có) đã được `createNcrFromOqc` nối sang NCR mới. */
 export async function closeNcrAfterOqc(
   tx: DbTransaction,
   qualityInspectionId: string,
@@ -202,8 +192,6 @@ export async function closeNcrAfterOqc(
   }
 }
 
-/** LSX phụ của NCR hoàn thành: đóng NCR khi mọi hướng xử lý có SL (sửa chữa / làm mới) đều đã có
- * LSX phụ `COMPLETED`. `userId` null khi Job làm mới cụm tự hoàn thành. */
 export async function closeNcrIfProductionOrdersDone(
   tx: DbTransaction,
   ncrId: string,
@@ -236,7 +224,6 @@ export async function closeNcrIfProductionOrdersDone(
     return;
   }
 
-  // Job làm mới đóng tay khi còn thiếu SL: NCR vẫn đóng, nhật ký ghi rõ phần đã trả về Job gốc.
   let content = 'LSX phụ đã hoàn thành — đóng NCR';
   if (ncr.remakeQty > 0 && ncr.returnedQty < ncr.remakeQty) {
     content = `${content} (làm mới mới trả ${ncr.returnedQty} / ${ncr.remakeQty})`;
@@ -245,17 +232,6 @@ export async function closeNcrIfProductionOrdersDone(
   await closeNcr(tx, ncrId, NcrStatus.IN_PROGRESS, content, userId);
 }
 
-/**
- * Job làm mới cụm của NCR công đoạn báo đạt ở bước cuối: `quantity` cụm trả về Job gốc, chuyển từ NG
- * sang đạt ở công đoạn NG (như chấp nhận đặc biệt) và cộng vào `ncrs.returnedQty`.
- *
- * Rules:
- * - Job của LSX khác (thường, sửa chữa, làm mới cả thành phẩm) thì bỏ qua.
- * - Không vượt `remakeQty` nhờ `chk_ncrs_quantities`; Job phụ cũng không báo đạt quá SL kế hoạch.
- * - SL đạt của bước cuối không vượt SL đạt của bước đứng trước: Job không theo ngưỡng NG không
- *   chặn thứ tự các bước FG, nên không có kiểm này thì trả về cụm chưa làm (`E376`).
- * - NG còn lại của công đoạn ít hơn `quantity` thì `E379`.
- */
 export async function returnRemadeQuantity(
   tx: DbTransaction,
   operation: { id: string; productionJobId: string },

@@ -23,10 +23,6 @@ import {
 } from './production-job-snapshot.query.js';
 import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
 
-/** Ghi vật tư riêng của Job `PENDING` (`production_job_issues`) — chạy trong transaction của
- * `ProductionJobsService`, sau `getProductionJobForUpdate` + `ensureStatus(PENDING)`. Mỗi lần ghi
- * đóng dấu `snapshotEditedAt` và ghi một dòng log `ITEMS_EDITED`. */
-
 export async function addJobIssues(
   tx: DbTransaction,
   params: {
@@ -160,11 +156,6 @@ const suppliedByLabels: Record<SuppliedByParty, string> = {
   [SuppliedByParty.PARTNER]: 'Khách cấp',
 };
 
-/**
- * Đổi nguồn cấp của một node vật tư: tính lại SL kế hoạch của node theo NG% của Job rồi cộng phần
- * chênh vào `requiredQty` của vật tư đó. Cộng chênh thay vì ghi đè vì dòng vật tư có thể đã bị sửa
- * tay hoặc gộp nhiều node cùng mã.
- */
 export async function updateJobNodeSuppliedBy(
   tx: DbTransaction,
   params: {
@@ -202,7 +193,6 @@ export async function updateJobNodeSuppliedBy(
     return;
   }
 
-  // Node cha là sản phẩm con thì SL của nó chưa cộng NG%; không có cha thì dùng SL Job.
   const [parent] = node.parentId
     ? await tx
         .select({ plannedQuantity: productionJobBomItems.plannedQuantity })
@@ -223,7 +213,6 @@ export async function updateJobNodeSuppliedBy(
   await tx
     .update(productionJobIssues)
     .set({
-      // `greatest`: dòng đã bị sửa tay thấp hơn phần chênh thì giữ trên 0 (CHECK `required_qty > 0`).
       requiredQty: sql`greatest(round(${productionJobIssues.requiredQty} + ${plannedQuantity - node.plannedQuantity}, 6), 0.000001)`,
     })
     .where(

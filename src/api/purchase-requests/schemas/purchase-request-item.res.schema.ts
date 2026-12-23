@@ -14,7 +14,6 @@ export const purchaseRequestItemResSchema = z
     note: z.string().nullable(),
     cancelledAt: z.coerce.date().nullable(),
   })
-  // `requiresPurchase` suy ra từ `cancelledAt`: true là mua hàng, false là đã đánh dấu không mua.
   .transform((item) => ({ ...item, requiresPurchase: !item.cancelledAt }));
 
 export type PurchaseRequestItemRes = z.infer<

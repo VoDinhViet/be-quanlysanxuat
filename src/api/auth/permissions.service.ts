@@ -6,10 +6,6 @@ import type { PermissionCode } from '../../constants/permission.constant.js';
 import type { Database } from '../../database/database.type.js';
 import { credentials, roles } from '../../database/schemas/index.js';
 
-/**
- * Resolves the effective permission set for an authenticated identity (the JWT `sub`, which is
- * a credential id) with one query, joining straight to the assigned role's `permissions` column.
- */
 @Injectable()
 export class PermissionsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}

@@ -12,7 +12,6 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -23,7 +22,6 @@ const storedRequisition = (overrides: Record<string, unknown> = {}) => ({
   id: requisitionId,
   code: 'MR-2026-0001',
   type: InventoryRequisitionType.PRODUCTION,
-  // 22:30 UTC ngày 05/12 đã là 06/12 theo giờ Việt Nam.
   requisitionDate: new Date('2026-12-05T22:30:00Z'),
   reason: 'Sửa máy',
   note: 'Lãnh trong ca sáng',

@@ -30,11 +30,6 @@ export const inventoryIssueTypeEnum = pgEnum('inventory_issue_type', [
   InventoryIssueType.RETURN,
 ]);
 
-/**
- * Phiếu xuất kho — header, cùng khuôn `inventory_receipts` (status/postedBy/postedAt/createdBy)
- * nhưng vòng đời ngắn hơn: chỉ `DRAFT`/`POSTED`/`CANCELLED`, không có nhánh IQC
- * (`docs/CODEMAPS/inventory.md`).
- */
 export const inventoryIssues = pgTable(
   'inventory_issues',
   {
@@ -45,8 +40,6 @@ export const inventoryIssues = pgTable(
       .notNull()
       .default(InventoryDocumentStatus.DRAFT),
     issueDate: date('issue_date', { mode: 'date' }).notNull(),
-    // `set null` cho cả hai: LSX/Job có thể bị hard-delete (huỷ SO,
-    // `ProductionOrdersService.seedPlan`); phiếu đã post phải sống sót qua việc đó.
     productionOrderId: uuid('production_order_id').references(
       () => productionOrders.id,
       { onDelete: 'set null' },
@@ -55,9 +48,6 @@ export const inventoryIssues = pgTable(
       () => productionJobs.id,
       { onDelete: 'set null' },
     ),
-    // Chỉ `OutboundOrdersService.approveOutboundOrder` (`issueType = SALES`) ghi cột này: phiếu xuất
-    // nháp tự sinh lúc duyệt DO, ghi sổ thì DO mới giao xong. `set null`, không backfill phiếu cũ
-    // (`docs/CODEMAPS/sales.md`).
     outboundOrderId: uuid('outbound_order_id').references(
       () => outboundOrders.id,
       { onDelete: 'set null' },
@@ -73,7 +63,6 @@ export const inventoryIssues = pgTable(
       onDelete: 'set null',
     }),
     postedAt: timestamp('posted_at'),
-    // Ghi chú kho nhập lúc xác nhận xuất, kèm ảnh ở `inventory_issue_files`.
     postNote: varchar('post_note', { length: 500 }),
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',

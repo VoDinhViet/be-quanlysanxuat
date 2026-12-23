@@ -14,7 +14,6 @@ import { UsersService } from '../users/users.service.js';
 import { createJobSnapshot } from './production-job-snapshot.query.js';
 import { ProductionJobsService } from './production-jobs.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -57,7 +56,6 @@ describe('ProductionJobsService createJobs', () => {
     jobValues = vi.fn(() => ({ returning: returningJobs }));
     logValues = vi.fn();
     tx = {
-      // NG% của dòng LSX: không có dòng nào thì mọi Job về 0.
       select: vi.fn(() => chainable([]) as object),
       insert: vi.fn((table: unknown) => ({
         values: table === productionJobs ? jobValues : logValues,
@@ -123,7 +121,6 @@ describe('ProductionJobsService createJobs', () => {
         quantity: 3.5,
       }),
     ]);
-    // Trạng thái lấy từ mặc định của cột, service không tự đặt.
     expect(insertedJobs()[0]).not.toHaveProperty('status');
   });
 

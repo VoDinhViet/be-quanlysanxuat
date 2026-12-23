@@ -20,12 +20,10 @@ import {
   getReservedQuantities,
 } from './inventory-requisitions.query.js';
 
-// Số mã phiếu lấy từ bảng đếm trong DB nên thay bằng mã cố định.
 vi.mock('../../common/utils/document-sequence.js', async () => ({
   ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
   generateDocumentCode: vi.fn(),
 }));
-// Hai hàm này là SQL tổng hợp (đã giữ, đã lãnh) nên ở đây chỉ cấp số liệu đầu vào.
 vi.mock('./inventory-requisitions.query.js', async () => ({
   ...(await vi.importActual<object>('./inventory-requisitions.query.js')),
   getReservedQuantities: vi.fn(),

@@ -68,13 +68,10 @@ import { UsersModule } from './api/users/users.module.js';
       isGlobal: true,
     }),
 
-    // Drives FilesCleanupService and AuthSessionsCleanupService. Timer trong bộ nhớ của tiến trình.
     ScheduleModule.forRoot(),
 
     DatabaseModule,
     RedisModule,
-    // Một disk cục bộ cho mọi file tải lên: `uploadToDisk` ghi vào đây, `FileContentController` đọc
-    // ra qua `serveFile`. `LocalDisk` tạo thư mục gốc khi khởi động.
     StorageModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService<Env, true>) => ({
@@ -137,9 +134,6 @@ import { UsersModule } from './api/users/users.module.js';
   controllers: [AppController],
   providers: [
     AppService,
-    // Mặc định mọi route phải đăng nhập (`AuthenticationGuard`) rồi mới kiểm quyền
-    // (`PermissionsGuard`); `@Public()` mở route. Đăng ký tay tại đây (`globalGuard: false` ở
-    // `AuthModule`) để xác thực luôn chạy trước phân quyền, không phụ thuộc thứ tự quét module.
     { provide: APP_GUARD, useExisting: AuthenticationGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

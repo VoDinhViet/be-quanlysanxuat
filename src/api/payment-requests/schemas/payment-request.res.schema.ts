@@ -22,11 +22,8 @@ export const paymentRequestResSchema = purchaseOrderAmountsResSchema.extend({
   items: z.array(paymentRequestItemResSchema),
   files: z.array(fileResSchema),
   note: z.string().nullable(),
-  /** Số hóa đơn của NCC do người dùng nhập. */
   supplierInvoiceNo: z.string().nullable(),
-  /** Đánh dấu yêu cầu thanh toán gấp (PH-133). */
   isUrgent: z.boolean(),
-  /** Ghi chú của các đơn mua trong phiếu, đọc trực tiếp từ PO nên đổi theo khi PO sửa ghi chú. */
   purchaseOrderNote: z.string().nullable(),
   createdBy: userRefResSchema.nullable(),
   createdAt: z.coerce.date(),

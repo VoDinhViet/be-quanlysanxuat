@@ -19,7 +19,6 @@ import { units } from '../units/units.js';
 import { users } from '../identity-access/users.js';
 import { itemCategories } from './item-categories.js';
 
-/** FG: sản phẩm, có BOM và công đoạn, dùng được làm sản phẩm con. SUPPLY: vật tư, không có BOM. */
 export enum ItemType {
   FG = 'FG',
   SUPPLY = 'SUPPLY',
@@ -37,22 +36,6 @@ export const itemStatusEnum = pgEnum('item_status', [
   ItemStatus.INACTIVE,
 ]);
 
-/**
- * Danh mục hàng hoá dùng chung cho cả FG/SUPPLY — gộp `products`+`materials` cũ, một bảng, một
- * module `/items`.
- *
- * Rules:
- * - `supplierId`/`minStock`/8 cột mở rộng bên dưới chỉ có ý nghĩa với SUPPLY — luôn
- *   nullable/mặc định trên FG, không tách bảng phụ.
- * - `itemCategoryId` là nhóm vật tư do người dùng tự quản, tuỳ chọn, chỉ dùng cho SUPPLY; `type`
- *   vẫn là thứ phân loại FG/SUPPLY.
- * - Cặp `(code, revision)` unique theo partial index (chỉ dòng còn sống) chứ không phải
- *   `.unique()` toàn bảng — khác quy ước chung của `.claude/rules/database.md`'s "Soft delete"
- *   (cố tình, đã bàn với người yêu cầu): một mã bị xoá mềm phải dùng lại được, vì `code` còn tự
- *   sinh (`VTxxxx`/`SPxxxx`) nên giữ mã chết vĩnh viễn sẽ làm hụt dải số một cách vô ích.
- *   `revision` cho phép cùng một `code` tồn tại ở nhiều phiên bản
- *   (`docs/CODEMAPS/product-structure.md`).
- */
 export const items = pgTable(
   'items',
   {
@@ -64,9 +47,6 @@ export const items = pgTable(
     imageFileId: uuid('image_file_id').references(() => files.id, {
       onDelete: 'restrict',
     }),
-    // Self-referencing forward reference — needs the explicit `AnyPgColumn` return type to break
-    // TypeScript's circular inference within the same table. Lineage only ("Sao chép từ"); a clone
-    // is a fully independent item.
     clonedFromItemId: uuid('cloned_from_item_id').references(
       (): AnyPgColumn => items.id,
       { onDelete: 'set null' },
@@ -80,7 +60,6 @@ export const items = pgTable(
       .notNull()
       .references(() => units.id, { onDelete: 'restrict' }),
 
-    // Chỉ SUPPLY dùng — nullable/mặc định trên FG.
     supplierId: uuid('supplier_id').references(() => suppliers.id, {
       onDelete: 'set null',
     }),
@@ -91,7 +70,6 @@ export const items = pgTable(
     minStock: numeric('min_stock', { precision: 18, scale: 4, mode: 'number' })
       .notNull()
       .default(0),
-    // Thuế suất VAT mặc định, chép xuống dòng PO khi sinh đơn (VĐ10).
     vatPercent: numeric('vat_percent', {
       precision: 7,
       scale: 4,
@@ -137,9 +115,6 @@ export const items = pgTable(
     index('idx_items_image_file_id').on(table.imageFileId),
     index('idx_items_type').on(table.type),
     index('idx_items_status').on(table.status),
-    // Partial unique index — thật sự enforce (khác partial index chỉ để tăng tốc,
-    // `.claude/rules/database.md`) — chặn trùng cặp `(code, revision)` giữa các dòng còn sống,
-    // không phải `code` riêng lẻ (cùng `code` được phép ở nhiều `revision` khác nhau).
     uniqueIndex('uq_items_code_revision_active')
       .on(table.code, table.revision)
       .where(sql`deleted_at IS NULL`),

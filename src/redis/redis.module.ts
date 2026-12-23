@@ -15,8 +15,8 @@ import type { Env } from '../config/env.schema.js';
         const redisUrl = configService.getOrThrow('REDIS_URL', { infer: true });
         return {
           stores: [new KeyvRedis(redisUrl)],
-          ttl: 60 * 60 * 24 * 7, // 1 week
-          max: 100000, // Max items
+          ttl: 60 * 60 * 24 * 7,
+          max: 100000,
         };
       },
     }),

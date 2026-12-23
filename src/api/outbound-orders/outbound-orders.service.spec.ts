@@ -51,7 +51,6 @@ const lineOf = (quantity: number, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// Dòng chi tiết DO đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedOutboundOrder = () => ({
   id: outboundOrderId,
   code: 'DO-1',
@@ -105,7 +104,6 @@ describe('OutboundOrdersService', () => {
   const lockBalances = vi.mocked(getInventoryBalancesForUpdate);
   const heldByOthers = vi.mocked(getOutboundHeldQuantities);
 
-  // `tx.select` lần lượt trả: dòng DO bị khoá (nếu có), rồi các dòng của `ensureOutboundLinesIssuable`.
   let queuedSelects: unknown[];
   const queueSelects = (...selectResults: unknown[]) => {
     queuedSelects.push(...selectResults);
@@ -171,8 +169,6 @@ describe('OutboundOrdersService', () => {
       ),
     };
     queuedSelects = [];
-    // Các truy vấn của `ensureOutboundLinesFulfillable` (khoá dòng đơn, kiểm SL) có cột riêng; còn
-    // lại trả theo thứ tự đã xếp hàng.
     tx.select.mockImplementation((fields?: object): unknown => {
       const columns = Object.keys(fields ?? {}).join();
       if (
@@ -248,7 +244,6 @@ describe('OutboundOrdersService', () => {
     });
 
     it('numbers the document by the Vietnam day it is created, not the fulfillment date', async () => {
-      // 20:00 UTC ngày 01/12 đã là 03:00 ngày 02/12 ở Việt Nam.
       vi.useFakeTimers({
         now: new Date('2026-12-01T20:00:00Z'),
         toFake: ['Date'],

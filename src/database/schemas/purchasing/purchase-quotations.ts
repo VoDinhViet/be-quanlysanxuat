@@ -25,13 +25,6 @@ export const purchaseQuotationStatusEnum = pgEnum('purchase_quotation_status', [
   PurchaseQuotationStatus.CANCELLED,
 ]);
 
-/**
- * Báo giá (RFQ) — header cho một nhóm dòng vật tư, mỗi vật tư mang danh sách NCC được hỏi giá
- * (`purchase_quotation_items` → `purchase_quotation_item_suppliers`, `docs/CODEMAPS/purchasing.md`).
- * `DRAFT → PENDING_APPROVAL → APPROVED`, hoặc `REJECTED` (không duyệt) từ `PENDING_APPROVAL`, rồi sửa
- * về `DRAFT` hoặc gửi duyệt lại; `APPROVED` huỷ
- * (`CANCELLED`) được thẳng (`cancel`) hoặc về `DRAFT` khi huỷ PO kèm `reopenQuotation` (`docs/CODEMAPS/purchasing.md`).
- */
 export const purchaseQuotations = pgTable(
   'purchase_quotations',
   {
@@ -41,7 +34,6 @@ export const purchaseQuotations = pgTable(
       .notNull()
       .default(PurchaseQuotationStatus.DRAFT),
     note: varchar('note', { length: 1000 }),
-    // VND cho 1 USD, dùng chung mọi giá USD của phiếu; null khi phiếu không có giá USD.
     exchangeRate: numeric('exchange_rate', {
       precision: 18,
       scale: 6,

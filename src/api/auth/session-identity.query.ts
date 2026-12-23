@@ -9,8 +9,6 @@ import {
 } from '../../database/schemas/index.js';
 import type { JwtPayloadType } from './types/jwt-payload.type.js';
 
-/** Người đăng nhập của một phiên còn hiệu lực; `null` khi phiên đã thu hồi hoặc quá hạn, tài khoản
- * bị tắt hay nhân sự nghỉ việc, để đăng xuất và khoá tài khoản có hiệu lực ngay. */
 export async function findSessionIdentity(
   db: Database,
   credentialId: string,

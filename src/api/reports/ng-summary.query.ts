@@ -17,20 +17,6 @@ import {
   type NgSummaryRes,
 } from './schemas/ng-summary.res.schema.js';
 
-/**
- * Mọi nguồn NG gộp ở một chỗ, mỗi dòng là một sự kiện: (ngày VN, nguồn, Job, SL NG, SL đã chuyển NCR).
- *
- * Rules:
- * - NG công đoạn = từng lần báo (`rejected_quantity_delta`), ngày = `completed_date`.
- * - NG OQC chỉ lấy lô kiểm lần đầu (`ncr_id IS NULL`) đã hoàn thành: lô OQC lại của NCR kiểm lại
- *   chính hàng đã tính NG. Ngày = `requested_at` ("Ngày kiểm" trên màn OQC, QC chỉnh được lúc xác
- *   nhận); `completed_at` không còn code nào ghi nên không dùng.
- * - NCR chỉ để đối chiếu: nguồn công đoạn và OQC. NCR khách khiếu nại (`MANUAL`) và kho đếm thiếu
- *   (`RECEIPT`) không phải NG sản xuất nên không vào đây. NCR con (`parent_ncr_id`) sinh từ lô OQC
- *   lại có `ng_qty` đã nằm trong NCR cha, bỏ để khỏi đếm hai lần.
- * - Job của LSX phụ sửa lại (`ncr_action = 'REWORK'`) bị loại ở truy vấn chính, cho cả NG lẫn cột
- *   NCR: nó báo NG trên chính những cái đã NG.
- */
 const NG_FACTS = sql`
   select r.completed_date as ng_date, 'OPERATION' as source, jo.production_job_id as job_id,
     r.rejected_quantity_delta as operation_ng, 0::numeric as oqc_ng, 0::numeric as ncr_ng
@@ -82,8 +68,6 @@ const GROUP_EXPRESSIONS: Record<NgSummaryGroupBy, GroupExpression> = {
 };
 
 function buildFilters(query: GetNgSummaryReq): SQL {
-  // `startDate`/`endDate` đã parse thành 00:00 UTC của đúng ngày lịch người dùng chọn; `ng_date` là
-  // `date` (giờ VN) nên so thẳng, không cần `exclusiveEndOfDay`.
   const conditions = [
     sql`(po.source_type = 'ORDER' or (po.source_type = 'NCR' and po.ncr_action = 'REMAKE'))`,
   ];
@@ -115,7 +99,6 @@ function buildFilters(query: GetNgSummaryReq): SQL {
   return sql.join(conditions, sql` and `);
 }
 
-/** Báo cáo hàng NG theo một kiểu nhóm. Vượt `EXPORT_ROW_LIMIT` nhóm thì báo `E336` như export. */
 export async function getNgSummary(
   db: Database,
   query: GetNgSummaryReq,

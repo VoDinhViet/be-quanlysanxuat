@@ -40,7 +40,6 @@ import {
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 import { OrderBy } from '../../constants/app.constant.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -72,7 +71,6 @@ vi.mock('../payment-requests/payment-requests.billing.query.js', async () => ({
 vi.mock('../supplier-returns/supplier-returns.query.js', () => ({
   getReturnedQuantityByReceiptItemId: vi.fn(),
 }));
-// Các truy vấn con tồn kho là SQL, chỉ cần đưa ra cột thật để phần `join` dựng được.
 vi.mock('../inventory/item-stock.query.js', async () => {
   const { items } = await vi.importActual<{ items: { id: unknown } }>(
     '../../database/schemas/index.js',
@@ -110,7 +108,6 @@ const errorOf = async (promise: Promise<unknown>) => {
   throw new Error('expected the call to throw');
 };
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const fullFile = (id: string) => ({
   id,
   storageKey: `uploads/${id}.png`,
@@ -123,7 +120,6 @@ const fullFile = (id: string) => ({
   createdAt: new Date('2026-11-28T03:00:00Z'),
 });
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const fullItem = (overrides: Record<string, unknown> = {}) => ({
   id: 'item-1',
   code: 'VT01',
@@ -177,7 +173,6 @@ describe('InventoryReceiptsService reading', () => {
   const returnedQuantity = vi.mocked(getReturnedQuantityByReceiptItemId);
   const buildXlsx = vi.mocked(buildXlsxBuffer);
 
-  // Các `db.select` theo thứ tự service gọi.
   const queueSelects = (...selectResults: unknown[]) => {
     mockDb.select.mockReset();
     mockDb.select.mockReturnValue(chainable([]));
@@ -280,7 +275,6 @@ describe('InventoryReceiptsService reading', () => {
           ['receipt-2', ['po-gone']],
         ]),
       );
-      // Thứ tự select: đếm tổng, rồi tên các đơn mua.
       queueSelects(
         [{ total: 2 }],
         [
@@ -463,7 +457,6 @@ describe('InventoryReceiptsService reading', () => {
   });
 
   describe('getInventoryReceipt', () => {
-    // Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
     const lineRow = (overrides: Record<string, unknown> = {}) => ({
       id: 'line-1',
       quantity: 10,
@@ -524,7 +517,6 @@ describe('InventoryReceiptsService reading', () => {
       ).toEqual([
         [3, 7],
         [0, 4],
-        // Trả nhiều hơn đã nhập thì thực nhập không âm.
         [9, 0],
       ]);
     });
@@ -631,7 +623,6 @@ describe('InventoryReceiptsService reading', () => {
     });
 
     it('pages the lines, nests the image under the item and reports the total', async () => {
-      // Thứ tự select: kiểm tra phiếu, các dòng, tổng số dòng.
       queueSelects([{ id: receiptId }], [itemRow()], [{ total: 12 }]);
 
       const page = await listItems();
@@ -704,7 +695,6 @@ describe('InventoryReceiptsService reading', () => {
     it('prints the header: date in Vietnam time, supplier block and the three signatures', async () => {
       mockDb.query.inventoryReceipts.findFirst.mockResolvedValue(
         receiptEntity({
-          // 20:00 UTC ngày 28/11 là 03:00 ngày 29/11 giờ VN.
           receiptDate: new Date('2026-11-28T20:00:00Z'),
         }),
       );

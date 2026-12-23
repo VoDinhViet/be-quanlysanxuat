@@ -111,9 +111,6 @@ import {
 
 type ReportDateRange = { startDate?: Date; endDate?: Date };
 
-// Cột `timestamp` (có giờ) — cận trên dùng `exclusiveEndOfDay`, không `lte endDate` (sẽ loại sai
-// bản ghi xảy ra sau nửa đêm của ngày cuối). Dùng cho cả 3 mốc `approvedAt`/`startedAt`/`createdAt`
-// bên dưới; cột `date` (`orders.dueDate`) khác bản chất — không cần +1 ngày — dùng `dateRangeFilter`.
 function timestampRangeFilter<TColumn extends Column>(
   column: TColumn,
   range: ReportDateRange,
@@ -124,8 +121,6 @@ function timestampRangeFilter<TColumn extends Column>(
   );
 }
 
-// Cột `date` (không giờ, vd `orders.dueDate`) — `lte(column, endDate)` là đủ, không cần +1 ngày
-// như `timestampRangeFilter`.
 function dateRangeFilter<TColumn extends Column>(
   column: TColumn,
   range: ReportDateRange,
@@ -136,13 +131,8 @@ function dateRangeFilter<TColumn extends Column>(
   );
 }
 
-// Server có thể chạy UTC còn nghiệp vụ tính theo giờ VN — `current_date` trần sẽ khiến "hôm nay"
-// bắt đầu lúc 07:00 giờ VN. Mọi mốc ngày trong file này đi qua hằng này.
 const VN_TODAY = sql`(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
 
-// `${days}` bơm vào như bound param kiểu `unknown` — Postgres không tự chọn được overload
-// `date + integer` giữa `date + integer`/`date + interval`, ném "could not choose a best candidate
-// operator" (42725). `::int` ép kiểu tường minh cho tham số.
 function withinDaysFromToday<TColumn extends Column>(
   column: TColumn,
   days: number,
@@ -153,22 +143,12 @@ function withinDaysFromToday<TColumn extends Column>(
   )!;
 }
 
-// "Job trễ hạn" — jobDueDate (orders.dueDate của đơn hàng gốc, qua productionOrders) đã qua hôm
-// nay và Job chưa COMPLETED. Dùng chung cho getJobDueDateCount lẫn getJobDueDate — không khai lại
-// rule ở 2 nơi. Xem `docs/CODEMAPS/production.md` (mục jobDueDate).
 const JOB_DUE_DATE_PASSED = and(
   isNull(orders.deletedAt),
   ne(productionJobs.status, ProductionJobStatus.COMPLETED),
   lt(orders.dueDate, VN_TODAY),
 )!;
 
-/** Gộp KPI của 3 domain (`orders`/`production`/`quality`) cho trang Bảng điều khiển — không sở hữu
- * business rule nào, chỉ đọc lại rule đã có ở domain gốc. Không filter → mọi số + trend tính đến
- * hiện tại. Có `startDate`/`endDate` → mỗi nhóm lọc thêm theo đúng 1 cột mốc ngày của domain nó
- * (giao với điều kiện trạng thái sẵn có, không thay thế), và mọi field trend/window trả `null` —
- * so với "hôm qua"/"tuần trước" không còn nghĩa khi đang xem một khoảng ngày tuỳ ý. Trend không
- * filter tính lúc đọc, không có bảng lịch sử trạng thái nên chỉ ra delta ≥ 0.
- */
 @Injectable()
 export class ReportsService {
   private static readonly UPCOMING_DUE_DAYS = 3;
@@ -232,8 +212,6 @@ export class ReportsService {
     });
   }
 
-  // Top JOB_DUE_DATE_LIMIT Job trễ hạn nhất (jobDueDate xa hôm nay nhất trước), cho widget "Job trễ
-  // hạn" ở Bảng điều khiển — không phân trang, cùng khuôn `getProductionProgress`/`getAlerts`.
   async getJobDueDate(): Promise<JobDueDateRes[]> {
     const rows = await this.db
       .select({
@@ -256,8 +234,6 @@ export class ReportsService {
     return z.array(jobDueDateResSchema).parse(rows);
   }
 
-  // Top OUTSOURCING_ORDER_DUE_DATE_LIMIT OS-OUT trễ hạn nhất, cho widget "Gia công ngoài trễ hạn"
-  // ở Bảng điều khiển — không phân trang, cùng khuôn `getJobDueDate`.
   async getOutsourcingOrderDueDate(): Promise<OutsourcingOrderDueDateRes[]> {
     const rows = await this.db
       .select({
@@ -275,12 +251,6 @@ export class ReportsService {
     return z.array(outsourcingOrderDueDateResSchema).parse(rows);
   }
 
-  // Duy nhất trong module đọc `qc_inspections` (append-only, mỗi lần kiểm 1 dòng) thay vì
-  // `qc_requests` (chỉ giữ trạng thái mới nhất) — cách duy nhất dựng lại tỷ lệ đạt theo TỪNG NGÀY
-  // trong quá khứ mà không cần bảng snapshot, cùng tiền lệ `openNcrTrendCount`.
-  // `generate_series` đảm bảo đủ
-  // QC_PASS_RATE_WINDOW_DAYS điểm kể cả ngày không có lần kiểm nào (LEFT JOIN, null khi ngày đó
-  // không có lần kiểm nào của kind tương ứng).
   async getQcPassRate(): Promise<QcPassRateRes[]> {
     const inspectionDay = sql`${vnTimestamp(qualityInspectionResults.createdAt)}::date`;
     const windowStart = sql`${VN_TODAY} - ${ReportsService.QC_PASS_RATE_WINDOW_DAYS - 1}::int`;
@@ -311,13 +281,6 @@ export class ReportsService {
     return z.array(qcPassRateResSchema).parse(rows);
   }
 
-  // Lọc theo `orders.deletedAt` dù `ProductionJobsService.getProductionJobs` không lọc (đơn đã xoá
-  // mềm vẫn giữ LSX/Job) — cố ý đi theo `.claude/rules/database.md`, có thể khiến `total` ở đây nhỏ
-  // hơn `pagination.totalRecords` của `GET /production-jobs` khi tồn tại đơn đã xoá.
-  //
-  // Một dòng, `count(*) filter` cho từng status (cùng khuôn `getOrdersStats`/`getQcStats`) thay vì
-  // `GROUP BY` + gộp lại 5 status ở tầng JS — Postgres trả đủ 5 cột luôn, kể cả status không có Job
-  // nào, không cần `Map`/`reduce` dựng `total` phía TS.
   async getProductionProgress(
     query: GetProductionProgressReq,
   ): Promise<ProductionProgressRes> {
@@ -377,8 +340,6 @@ export class ReportsService {
   private async getOrdersStats(query: GetReportStatsReq) {
     const isFiltered = Boolean(query.startDate || query.endDate);
 
-    // Neo `approvedAt`, không `createdAt` — đơn chỉ thực sự "chạy" từ lúc duyệt
-    // (`OrdersService.approveOrder`), đơn tạo lâu mới duyệt không nên tính là đã chạy từ đó.
     const running = and(
       inArray(orders.status, [
         OrderStatus.AWAITING_PRODUCTION,
@@ -388,13 +349,6 @@ export class ReportsService {
     )!;
 
     const dueDateInRange = dateRangeFilter(orders.dueDate, query);
-    // `dueDate` là cột `date` — so bằng `VN_TODAY` (không `now()`) để không tính nhầm đơn đến hạn
-    // hôm nay là trễ. `dueDate IS NULL` tự rớt khỏi mọi filter dưới đây (`NULL < x` → NULL).
-    //
-    // `dueDatePassed` cố ý HẸP HƠN `OrdersService.getOrderStats.expired`: `running` chỉ gồm
-    // AWAITING_PRODUCTION/IN_PROGRESS, còn `expired` tính cả DRAFT/PENDING_CONFIRMATION/REJECTED.
-    // Hai con số phục vụ 2 mục đích khác nhau (Dashboard chỉ quan tâm đơn đang thực thi) — không
-    // dùng thay nhau được, đây là quyết định có chủ đích, không phải lệch sót.
     const dueDatePassed = and(
       running,
       dueDateInRange,
@@ -405,8 +359,6 @@ export class ReportsService {
       dueDateInRange,
       lt(orders.dueDate, sql`${VN_TODAY} - 1`),
     )!;
-    // Có filter → `endDate` (đã nằm trong `dueDateInRange`) là cận trên duy nhất, bỏ cửa sổ 3 ngày
-    // cố định. Không filter → giữ nguyên cửa sổ mặc định như cũ.
     const upcomingDue = isFiltered
       ? and(running, dueDateInRange, gte(orders.dueDate, VN_TODAY))!
       : and(
@@ -465,8 +417,6 @@ export class ReportsService {
       ]),
       timestampRangeFilter(productionJobs.startedAt, query),
     )!;
-    // CHECK `chk_production_jobs_status_fields` ràng `IN_PROGRESS ⟺ started_at IS NOT NULL`, nên
-    // filter theo `startedAt` không cần lặp lại điều kiện status.
     const jobStartedWithin24h = gte(
       productionJobs.startedAt,
       sql`now() - interval '1 day'`,
@@ -534,10 +484,6 @@ export class ReportsService {
     return row.count;
   }
 
-  // "Còn hàng chưa về đủ" giờ đọc thẳng từ `status` (đã gộp tiến độ — SENT/PARTIAL nghĩa là còn
-  // treo, WAITING_QC/COMPLETED nghĩa là đã nhận đủ)
-  // — không cần JOIN thêm subquery SL gửi/nhận như trước. Dùng chung cho
-  // getOutsourcingOrderDueDateCount lẫn getOutsourcingOrderDueDate — không khai lại rule ở 2 nơi.
   private outsourcingOrderDuePassed() {
     return and(
       inArray(outsourcingOrders.status, [
@@ -574,9 +520,6 @@ export class ReportsService {
     return row.count;
   }
 
-  // Mỗi field chỉ tính khi user có quyền xử lý module đó (approve; riêng việc chờ tạo là create) —
-  // không có quyền thì trả 0 mà không chạy query đếm, cho badge sidebar
-  // (`GET /reports/pending-approvals`).
   async getPendingApprovals(
     payload: JwtPayloadType,
   ): Promise<PendingApprovalsRes> {
@@ -635,10 +578,8 @@ export class ReportsService {
         ? this.getInventoryRequisitionsPendingCount()
         : 0,
       canApprove('outbound:approve') ? this.getOutboundOrdersPendingCount() : 0,
-      // Việc chờ của Kho — theo yêu cầu khách mọi người dùng đều thấy, không gate theo quyền.
       this.getInventoryReceiptsToPostCount(ReceiptStockKind.MATERIAL),
       this.getInventoryReceiptsToPostCount(ReceiptStockKind.FINISHED_GOODS),
-      // YCTT: cả số xanh lẫn số đỏ đều cho mọi người dùng thấy; menu tự ẩn với người không vào được màn.
       this.getPaymentRequestsToSubmitCount(),
       this.getPaymentRequestsPendingCount(),
       canApprove('ncr:approve') ? this.getNcrsPendingCount() : 0,
@@ -649,15 +590,10 @@ export class ReportsService {
       canApprove('outsourcing:update')
         ? this.getOutsourcingOrdersToProcessCount()
         : 0,
-      // Việc chờ của Kho khi IQC xác nhận hàng NG cần trả NCC — cũng mọi người dùng đều thấy.
       this.getSupplierReturnsToPostCount(),
-      // Việc chờ của Kho khi phiếu lãnh vật tư được duyệt — cũng mọi người dùng đều thấy.
       this.getDraftInventoryIssueCount(false),
-      // Việc chờ của Kho khi DO được duyệt (phiếu xuất thành phẩm) — cũng mọi người dùng đều thấy.
       this.getDraftInventoryIssueCount(true),
-      // Việc chờ của IQC khi kho gửi hàng vào kiểm — cũng mọi người dùng đều thấy.
       this.getIqcToInspectCount(),
-      // Việc chờ của QC khi sản xuất yêu cầu OQC — cũng mọi người dùng đều thấy.
       this.getOqcToInspectCount(),
       this.getProductionOperationsWaitingCount(payload),
       canApprove('purchasing:update')
@@ -693,8 +629,6 @@ export class ReportsService {
     });
   }
 
-  // Phạm vi công đoạn theo phân công (`OperationAccessService`): ai cũng gọi được, người chưa được
-  // phân công thì ra 0.
   private async getProductionOperationsWaitingCount(
     payload: JwtPayloadType,
   ): Promise<number> {
@@ -711,8 +645,6 @@ export class ReportsService {
     );
   }
 
-  // Phiếu nhập chờ kho ghi sổ: `IQC_COMPLETED` (đã xong IQC) và `PENDING_RECEIPT` (đã xác nhận, không
-  // qua IQC). `PENDING_IQC` còn nằm ở IQC nên không tính.
   private async getInventoryReceiptsToPostCount(
     stockKind: ReceiptStockKind,
   ): Promise<number> {
@@ -732,8 +664,6 @@ export class ReportsService {
     return row.count;
   }
 
-  // Dòng IQC cần IQC xử lý: `DRAFT` (kho đã gửi hàng vào kiểm, chưa nhập kết quả) và `PENDING` (kiểm
-  // FAIL, chờ chọn hướng xử lý). `IN_PROGRESS` (chờ trả NCC) là việc của Kho, không tính.
   private async getIqcToInspectCount(): Promise<number> {
     const [row] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -751,8 +681,6 @@ export class ReportsService {
     return row.count;
   }
 
-  // Dòng OQC cần QC xử lý: `DRAFT` (sản xuất đã yêu cầu QC, chưa nhập kết quả) và `PENDING` (kiểm
-  // FAIL, chờ chọn hướng xử lý).
   private async getOqcToInspectCount(): Promise<number> {
     const [oqcCount] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -770,8 +698,6 @@ export class ReportsService {
     return oqcCount.count;
   }
 
-  // Phiếu xuất kho nháp chờ kho ghi sổ xuất: phiếu `SALES` tự sinh khi DO được duyệt, hoặc các
-  // loại còn lại (sinh khi phiếu lãnh vật tư được duyệt).
   private async getDraftInventoryIssueCount(isSales: boolean): Promise<number> {
     const [draftIssues] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -788,8 +714,6 @@ export class ReportsService {
     return draftIssues.count;
   }
 
-  // Phiếu trả NCC nháp — tự sinh khi IQC xác nhận hàng NG cần trả (SORT/RETURN), chờ kho xác nhận
-  // xuất trả (`post`).
   private async getSupplierReturnsToPostCount(): Promise<number> {
     const [row] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -817,8 +741,6 @@ export class ReportsService {
     return count;
   }
 
-  // Yêu cầu thanh toán nháp/bị từ chối — việc của người mua hàng. Giảm khi người mua gửi đề nghị
-  // thanh toán.
   private async getPaymentRequestsToSubmitCount(): Promise<number> {
     const [{ count }] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -833,7 +755,6 @@ export class ReportsService {
     return count;
   }
 
-  // Yêu cầu thanh toán đã gửi, chờ kế toán duyệt.
   private async getPaymentRequestsPendingCount(): Promise<number> {
     const [{ count }] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -852,8 +773,6 @@ export class ReportsService {
     return count;
   }
 
-  // NCR cần người xử lý động tay: mới tạo (`OPEN`), bị từ chối (`REJECTED`) hoặc đã duyệt nhưng chưa
-  // chọn cách xử lý (`APPROVED`). `PENDING_QC` đã được đếm ở OQC nên không tính lại.
   private async getNcrsToProcessCount(): Promise<number> {
     const [{ count }] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -880,8 +799,6 @@ export class ReportsService {
     return count;
   }
 
-  // Phiếu gia công ngoài cần người lập động tay: nháp, bị từ chối cần sửa gửi lại, hoặc đã duyệt
-  // đang chờ xác nhận xuất.
   private async getOutsourcingOrdersToProcessCount(): Promise<number> {
     const [{ count }] = await this.db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -908,8 +825,6 @@ export class ReportsService {
     return row.count;
   }
 
-  // Việc chờ của người tạo: đề xuất Nháp/Bị từ chối do chính họ tạo; lọc theo `users.id` (`createdBy`),
-  // không phải credential id.
   private async getPurchaseRequestsToSubmitCount(
     userId: string,
   ): Promise<number> {
@@ -941,7 +856,6 @@ export class ReportsService {
     return row.count;
   }
 
-  // Dòng ĐXMH đã duyệt còn SL chưa lên báo giá — cùng điều kiện `hasRemainingQuotation` của sổ cái.
   private async getPurchaseQuotationsToQuoteCount(): Promise<number> {
     const quotedAgg = quotedQuantitySubquery(this.db);
     const [row] = await this.db

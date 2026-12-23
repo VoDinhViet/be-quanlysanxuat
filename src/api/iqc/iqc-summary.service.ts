@@ -34,8 +34,6 @@ import type { IqcInspectionRateRes } from './schemas/iqc-inspection-rate.res.sch
 import type { IqcSupplierFailRateRes } from './schemas/iqc-supplier-fail-rate.res.schema.js';
 import type { OpenIqcFailureRes } from './schemas/open-iqc-failure.res.schema.js';
 
-// `completed_at` chưa được ghi ở dữ liệu thật của ERP, nên thời điểm phiếu kiểm xong lấy lần cập
-// nhật cuối của phiếu
 const INSPECTION_DONE_AT = vnTimestamp(
   sql`COALESCE(${qualityInspections.completedAt}, ${qualityInspections.updatedAt})`,
 );
@@ -52,9 +50,6 @@ type InspectionRateDimension = {
 const INSPECTION_DAY = sql`to_char(date_trunc('day', ${INSPECTION_DONE_AT}), 'YYYY-MM-DD')`;
 const SUPPLIER_GROUP = sql`${suppliers.id}, ${suppliers.name}`;
 
-// Cột nhóm thêm vào `decision`; `decision` thì không cần cột nào. Theo ngày xếp mới nhất trước để
-// trần `INSPECTION_RATE_MAX_ROWS` cắt các ngày cũ nhất. Nhóm theo `suppliers.id` để hai nhà cung
-// cấp trùng tên không bị gộp.
 const INSPECTION_RATE_DIMENSIONS: Partial<
   Record<IqcInspectionRateGroupBy, InspectionRateDimension>
 > = {
@@ -130,10 +125,6 @@ export class IqcSummaryService {
       .limit(limitOf(query));
   }
 
-  /**
-   * Phiếu IQC không đạt chưa xong, hoặc xong nhưng chưa có cách xử lý. Đọc thẳng
-   * `quality_inspections`, khác bảng `ncrs` của `GET /ncrs`.
-   */
   getOpenIqcFailures(
     query: GetOpenIqcFailuresReq,
   ): Promise<OpenIqcFailureRes[]> {

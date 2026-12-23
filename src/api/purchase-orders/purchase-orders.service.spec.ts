@@ -39,7 +39,6 @@ type StoredLine = {
   quotationQuantity: number | null;
 };
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedLine = (overrides: Partial<StoredLine> = {}) => ({
   id: purchaseOrderItemId,
   quantity: 10,
@@ -628,7 +627,6 @@ describe('PurchaseOrdersService reads and edits', () => {
       paymentTerm: PaymentTerm.NET_30,
     };
 
-    // Lần đọc đầu là kiểm trạng thái, lần hai là đọc ngày giao và điều khoản.
     const stubReads = (status: PurchaseOrderStatus, order: unknown) => {
       findPurchaseOrder
         .mockResolvedValueOnce({ id: purchaseOrderId, status })
@@ -725,7 +723,6 @@ describe('PurchaseOrdersService reads and edits', () => {
         orderedBy: userId,
         orderedAt: expect.any(Date) as Date,
       });
-      // Người phụ trách chỉ lấy người xác nhận khi chưa ai được giao.
       expect(values.assignedUserId).toBeDefined();
     });
   });

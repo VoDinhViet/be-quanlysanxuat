@@ -18,9 +18,6 @@ vi.mock('./traces.order.query.js');
 vi.mock('./traces.purchase.query.js');
 vi.mock('./traces.supplier.query.js');
 
-// Chỉ kiểm cách service nối các truy vấn (thứ tự, tham số truyền tiếp, thoát sớm, gộp kết quả).
-// Nội dung từng câu SQL (join, lọc, giới hạn) cần DB nên không nằm trong spec này.
-
 const itemMock = vi.mocked(itemQuery);
 const orderMock = vi.mocked(orderQuery);
 const purchaseMock = vi.mocked(purchaseQuery);
@@ -58,7 +55,6 @@ describe('TracesService', () => {
     mockDb.transaction.mockImplementation(
       (collect: (transaction: unknown) => Promise<unknown>) => collect(tx),
     );
-    // Mọi truy vấn mặc định không có kết quả; từng ca tự đặt phần cần dùng
     for (const queryModule of [
       itemMock,
       orderMock,
@@ -72,7 +68,6 @@ describe('TracesService', () => {
         }
       }
     }
-    // Hai hàm này trả một truy vấn con (không phải Promise) làm điều kiện cho findPurchase*
     itemMock.openPurchaseRequestIdsOfItems.mockReturnValue(
       sql`open-requests-subquery` as never,
     );
@@ -352,7 +347,6 @@ describe('TracesService', () => {
       expect(purchaseMock.findPurchaseDownstream).toHaveBeenCalledWith(tx, [
         'po-id',
       ]);
-      // Chiều ngược (đề nghị) đứng trước đơn mua, rồi tới chứng từ phía sau
       expect(stepCodes(stepNodes)).toEqual(['DN-1', 'PO-1', 'RC-1', 'IQC-1']);
 
       const rendered = renderSql(

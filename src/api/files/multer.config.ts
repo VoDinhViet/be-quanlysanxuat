@@ -11,20 +11,6 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { buildStorageKey } from './storage-key.js';
 import { FILE_TYPES_BY_KIND, uploadPolicies } from './upload-policy.js';
 
-/**
- * Ghi thẳng từng upload xuống disk mặc định (`StorageModule` trong `app.module.ts`) theo dòng, không
- * giữ cả file trong RAM. Loại file nhận diện từ byte thật trước khi ghi byte nào, không tin
- * `mimetype` client khai (đổi tên file là giả mạo được).
- *
- * Rules:
- * - Engine chỉ biết một allowlist chung: hợp của mọi định dạng (cap theo `EVIDENCE`). Allowlist hẹp
- *   theo `FileKind` của `?type=` và cap dung lượng theo kind kiểm tiếp trong `FilesService.upload`,
- *   vì `contentTypes` ở đây cố định cho cả route.
- * - Trần dung lượng ở đây chỉ là trần thô (Multer trả `PayloadTooLargeException`, filter map thành
- *   `ErrorCode.E017`); cap thật theo kind kiểm ở `FilesService.upload`.
- */
-// Multer dựng option một lần lúc nạp module, trước khi có injector nên không dùng `ConfigService`;
-// đọc thẳng `process.env` qua cùng schema để giữ một nguồn mặc định.
 const { UPLOAD_MAX_IMAGE_SIZE, UPLOAD_MAX_DOCUMENT_SIZE } = envSchema
   .pick({ UPLOAD_MAX_IMAGE_SIZE: true, UPLOAD_MAX_DOCUMENT_SIZE: true })
   .parse(process.env);
@@ -34,8 +20,6 @@ const acceptedFileTypes = FILE_TYPES_BY_KIND[FileKind.EVIDENCE];
 export const multerOptions: MulterOptions = {
   storage: uploadToDisk({
     contentTypes: Object.keys(acceptedFileTypes),
-    // `uploadToDisk` tự nhận JPEG, PNG, GIF, WebP, PDF...; mọi loại còn lại (Office, bản vẽ, file
-    // nén, video) nhận bằng `file-type` trên 64 KiB đầu, đủ cho cả file Office có phần lớn đứng trước.
     contentTypeSampleBytes: 64 * 1024,
     detectContentType: async (bytes) => {
       if (bytes.length === 0)
@@ -50,8 +34,6 @@ export const multerOptions: MulterOptions = {
       return detected.mime;
     },
     key: (file, req: Request) => {
-      // Interceptor multer chạy trước pipe validate của `@Query()`: `?type=` sai mà không chặn ở
-      // đây thì byte đã nằm trên đĩa, không có dòng `files` nào để bộ dọn orphan xoá.
       if (
         typeof req.query.type !== 'string' ||
         !Object.hasOwn(uploadPolicies, req.query.type)
@@ -63,7 +45,6 @@ export const multerOptions: MulterOptions = {
       );
     },
   }),
-  // Multer giải mã tên file theo `latin1` mặc định, làm tên tiếng Việt vỡ dấu.
   defParamCharset: 'utf8',
   limits: {
     fileSize: Math.max(UPLOAD_MAX_IMAGE_SIZE, UPLOAD_MAX_DOCUMENT_SIZE),

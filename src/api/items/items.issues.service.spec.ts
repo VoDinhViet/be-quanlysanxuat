@@ -46,7 +46,6 @@ describe('ItemsService.getItemIssues', () => {
   let service: ItemsService;
   let mockDb: { select: Mock; query: { items: { findFirst: Mock } } };
 
-  /** `db.select` theo thứ tự service gọi: dòng BOM từng cấp sản phẩm con, rồi thông tin vật tư. */
   const stubBom = (
     linesPerLevel: unknown[][],
     materialRows: unknown[] = [],
@@ -179,7 +178,6 @@ describe('ItemsService.getItemIssues', () => {
 
     const issues = await service.getItemIssues(itemId, page);
 
-    // 3 x 0.1 + 3 x 0.2 cộng thô ra 0.9000000000000001.
     expect(issues.data[0].requiredQty).toBe(0.9);
   });
 

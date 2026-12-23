@@ -56,7 +56,6 @@ export class SuppliersController {
     return this.suppliersService.getSuppliers(query);
   }
 
-  // Khai trước ':supplierId' để 'export', 'options' và 'stats' không bị bắt nhầm thành id.
   @Get('export')
   @Permissions('suppliers:read')
   @ApiAuth({

@@ -37,7 +37,6 @@ export const paymentTermEnum = pgEnum('payment_term', [
   PaymentTerm.NET_90,
 ]);
 
-/** 1-1 with suppliers: always created alongside the supplier row (see SuppliersService.createSupplier). */
 export const supplierPaymentInfo = pgTable(
   'supplier_payment_info',
   {
@@ -52,10 +51,6 @@ export const supplierPaymentInfo = pgTable(
     bankBranch: varchar('bank_branch', { length: 255 }),
     defaultPaymentMethod: paymentMethodEnum('default_payment_method'),
     defaultPaymentTerm: paymentTermEnum('default_payment_term'),
-    // VND — không có đơn vị phụ (không phải cent), khớp `int: true` trên
-    // `SupplierPaymentReqDto.creditLimit`. `numeric` thay `bigint` cho đồng nhất với mọi cột tiền
-    // khác trong repo (`unitPrice`, `requestedAmount`...) — vẫn scale 2 dù app luôn ghi số nguyên, để
-    // không phải một loại kiểu cột riêng.
     creditLimit: numeric('credit_limit', {
       precision: 18,
       scale: 2,

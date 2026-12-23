@@ -12,11 +12,6 @@ import {
 import { purchaseRequestItems } from '../purchase-requests/purchase-request-items.js';
 import { purchaseQuotationItems } from './purchase-quotation-items.js';
 
-/**
- * SL báo giá của một vật tư, phân bổ về từng dòng ĐXMH nguồn đã gộp vào đó — nguồn duy nhất của SL
- * báo giá: sổ cái mua hàng (`quotedQuantitySubquery`) đọc thẳng ở đây, và duyệt báo giá fan-out mỗi
- * phân bổ thành một dòng PO (`docs/CODEMAPS/purchasing.md`).
- */
 export const purchaseQuotationItemAllocations = pgTable(
   'purchase_quotation_item_allocations',
   {
@@ -32,7 +27,6 @@ export const purchaseQuotationItemAllocations = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
-    // Lý do khi SL phân bổ khác SL đề xuất gốc của dòng ĐXMH này — text tự do.
     quantityAdjustmentReason: varchar('quantity_adjustment_reason', {
       length: 500,
     }),

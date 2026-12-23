@@ -6,7 +6,6 @@ import {
   PurchaseOrderStatus,
 } from '../../database/schemas/index.js';
 
-/** Đơn mua còn mở: đã đặt hàng và chưa đóng. */
 export function isOpenPurchaseOrder() {
   return and(
     eq(purchaseOrders.status, PurchaseOrderStatus.ORDERED),
@@ -14,8 +13,6 @@ export function isOpenPurchaseOrder() {
   );
 }
 
-/** Đơn mua trễ hạn giao: còn mở, ngày giao dự kiến trước hôm nay (giờ VN) và chưa nhận đủ. SL nhận
- * truyền vào đã trừ hàng trả NCC. */
 export function isOverduePurchaseOrder(
   orderedQuantity: SQLWrapper,
   receivedQuantity: SQLWrapper,

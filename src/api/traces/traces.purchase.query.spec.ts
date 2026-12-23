@@ -32,13 +32,9 @@ import {
 } from './traces.purchase.query.js';
 import type { TraceStepRow } from './traces.shared.query.js';
 
-// Chỉ phần JS quanh câu SQL: thoát sớm khi danh sách id rỗng, chọn điều kiện where, gộp và loại
-// trùng id, thứ tự nối các bước. Join, group by, string_agg, đếm dòng và lọc cần DB.
-
 const renderSql = (query: SQL | undefined) =>
   new PgDialect().sqlToQuery(query as SQL);
 
-// Chuỗi truy vấn ghi lại đối số từng mắt xích; await ở bất kỳ mắt xích nào ra `result`
 function recordedQuery(result: unknown) {
   const calls: Record<string, unknown[]> = {};
   const chain: unknown = new Proxy(
@@ -58,7 +54,6 @@ function recordedQuery(result: unknown) {
   return { chain, calls };
 }
 
-// Giả `tx.select/selectDistinct`: kết quả chọn theo cột đầu tiên được select (khoá `field`)
 function buildTx(
   field: 'id' | 'purchaseOrderId' | 'purchaseRequestId',
   resultByColumn: Map<unknown, unknown[]> = new Map(),

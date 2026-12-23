@@ -32,8 +32,6 @@ import {
 import { getCorrectionRangeByReceiptItemId } from './inventory-receipt-corrections.query.js';
 import type { CorrectReceiptItemReq } from './schemas/correct-receipt-item.req.schema.js';
 
-/** Kho sửa SL gõ sai trên dòng phiếu nhập mua đã ghi sổ: dòng mang SL đúng, sổ kho ghi phần chênh,
- * lịch sử nằm ở `inventory_receipt_corrections`. */
 @Injectable()
 export class InventoryReceiptCorrectionsService {
   constructor(
@@ -42,13 +40,6 @@ export class InventoryReceiptCorrectionsService {
     private readonly paymentRequestItemsService: PaymentRequestItemsService,
   ) {}
 
-  /**
-   * Rules:
-   * - Chỉ phiếu mua `POSTED`, dòng gắn PO còn `ORDERED` (`E389`).
-   * - SL đúng không nhỏ hơn SL trả NCC (kể cả phiếu trả còn nháp), và cộng các phiếu khác không vượt SL đặt (`E390`).
-   * - Dòng đã vào YCTT chờ duyệt hoặc đã thanh toán thì chặn (`E391`); ở YCTT nháp / bị từ chối
-   *   phần giảm trừ vào dòng YCTT, phần tăng thành SL chưa đề nghị.
-   */
   async correctReceiptItem(
     receiptId: string,
     receiptItemId: string,
@@ -61,7 +52,6 @@ export class InventoryReceiptCorrectionsService {
         receiptId,
         receiptItemId,
       );
-      // Khoá PO trước rồi mới đọc lại dòng: cùng thứ tự khoá với các lệnh ghi YCTT.
       await this.paymentRequestItemsService.lockOrder(tx, purchaseOrderId);
       const line = await this.findCorrectableLine(tx, receiptId, receiptItemId);
       await this.ensurePaymentNotLocked(tx, receiptItemId);
@@ -198,8 +188,6 @@ export class InventoryReceiptCorrectionsService {
     return { ...line, purchaseOrderId, purchaseOrderItemId, orderedQuantity };
   }
 
-  /** Khoá các YCTT đang chứa dòng rồi mới đọc trạng thái: gửi duyệt và thanh toán không khoá PO, nên
-   * không khoá ở đây thì chúng chen vào giữa lúc kiểm và lúc sửa. */
   private async ensurePaymentNotLocked(
     tx: DbTransaction,
     receiptItemId: string,
@@ -231,14 +219,6 @@ export class InventoryReceiptCorrectionsService {
     }
   }
 
-  /**
-   * Đóng sớm chốt SL đặt bằng SL đã nhận, nên điều chỉnh sau đó kéo dòng PO theo cả hai chiều, đơn
-   * vẫn đóng.
-   *
-   * Rules:
-   * - Giữ SL trước lần hạ đầu tiên ở `original_quantity` để còn sửa tăng lại được.
-   * - Không nhận gì thì giữ nguyên dòng (`quantity > 0`), giống lúc đóng.
-   */
   private async syncClosedOrderLine(
     tx: DbTransaction,
     purchaseOrderItemId: string,

@@ -31,7 +31,6 @@ import { ProductionJobsService } from '../production-jobs/production-jobs.servic
 import { getNcrRequestedReinspectionQty } from './ncrs.query.js';
 import { NcrsService } from './ncrs.service.js';
 
-// `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
@@ -106,7 +105,6 @@ describe('NcrsService secondary production order and re-OQC', () => {
     inserts = [];
     updates = [];
     findNcr = vi.fn();
-    // Thứ tự `tx.select`: khoá dòng NCR, rồi (chỉ ở `createProductionOrder`) kiểm LSX trùng.
     txSelectResults = [];
     createJobs = vi.fn().mockResolvedValue(undefined);
     tx = {

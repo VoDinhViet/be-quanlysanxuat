@@ -18,7 +18,6 @@ const storedItemCategory = {
   updatedAt: new Date('2026-01-02'),
 };
 
-// Kiểu khai báo của `postgres` chỉ nhận `message`, nhưng lớp thật nhận cả object trường lỗi.
 const PostgresErrorWithFields =
   postgres.PostgresError as unknown as new (fields: {
     message: string;
@@ -42,7 +41,6 @@ describe('ItemCategoriesService', () => {
     query: { itemCategories: { findMany: Mock; findFirst: Mock } };
   };
 
-  // `select` chỉ còn dùng cho kiểm tra vật tư đang dùng nhóm; mỗi lần gọi trả kết quả kế tiếp.
   const selectReturns = (...results: unknown[][]) => {
     mockDb.select = vi.fn();
     results.forEach((result) =>

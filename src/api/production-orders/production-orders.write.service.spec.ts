@@ -21,7 +21,6 @@ import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionOrdersService } from './production-orders.service.js';
 
-// `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
@@ -29,7 +28,6 @@ vi.mock('../production-jobs/production-jobs.service.js', () => ({
 const productionOrderId = 'production-order-id';
 const editorId = 'editor-user-id';
 
-// Hai dòng PO: dòng 1 đặt 10 (tồn đủ 6), dòng 2 đặt 4.
 const editableProductionOrder = (overrides: Record<string, unknown> = {}) => ({
   id: productionOrderId,
   status: ProductionOrderStatus.PENDING,
@@ -53,7 +51,6 @@ const editableProductionOrder = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// Dòng đơn hàng và khách đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedPartner = {
   id: 'partner-id',
   code: 'KH01',
@@ -181,7 +178,6 @@ describe('ProductionOrdersService edit flows', () => {
   });
 
   describe('updateProductionOrder', () => {
-    // Lần `findFirst` đầu đọc LSX để kiểm, lần hai là chi tiết trả về.
     const stubProductionOrder = (
       productionOrder: Record<string, unknown> | undefined,
     ) => {

@@ -50,7 +50,6 @@ describe('AuthService', () => {
     mockDb.query.users.findFirst.mockResolvedValue({ status: userStatus });
   };
 
-  // Giả lập `TokenService.refresh`: thư viện gọi hàm nạp claims trước khi đánh dấu token đã dùng.
   const refreshRunningMapper = (
     _refreshToken: string,
     options: Required<RefreshTokenMapOptions>,
@@ -125,8 +124,6 @@ describe('AuthService', () => {
         status: HttpStatus.UNAUTHORIZED,
         response: { errorCode: ErrorCode.E004 },
       });
-      // Không có tài khoản vẫn phải tốn một lần bcrypt, nếu không thời gian phản hồi lộ ra
-      // username nào tồn tại.
       expect(compareSpy).toHaveBeenCalledTimes(1);
       expect(tokenService.issue).not.toHaveBeenCalled();
     });
@@ -173,7 +170,6 @@ describe('AuthService', () => {
 
   describe('refresh', () => {
     it('returns the rotated pair and reloads the identity claims from the database', async () => {
-      // Mapper của thư viện chạy trong `refresh`, rồi test gọi lại lần hai để xem claims trả về.
       mockDb.query.credentials.findFirst.mockResolvedValue(credential);
       mockDb.query.users.findFirst.mockResolvedValue({
         status: UserStatus.WORKING,

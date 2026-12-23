@@ -46,7 +46,6 @@ const newPartner = {
   partnerGroupId: 'group-id',
 };
 
-// postgres.PostgresError có constructor riêng; dựng bằng prototype để khỏi cần kết nối thật.
 const uniqueViolation = () => {
   const cause = Object.assign(Object.create(postgres.PostgresError.prototype), {
     code: '23505',

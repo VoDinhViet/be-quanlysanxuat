@@ -7,7 +7,6 @@ import {
   OrderBy,
 } from '../../constants/app.constant.js';
 
-/** Phân trang của mọi danh sách; route cần thêm bộ lọc thì `pageOptionsSchema.extend({...})`. */
 export const pageOptionsSchema = z.object({
   limit: z.coerce
     .number()

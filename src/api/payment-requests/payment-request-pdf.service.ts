@@ -18,7 +18,6 @@ function formatDate(date: Date): string {
   return format(date, 'dd/MM/yyyy', { in: vnZone });
 }
 
-/** In phiếu đề nghị thanh toán, cùng khung với đơn đặt hàng NCC. */
 @Injectable()
 export class PaymentRequestPdfService {
   constructor(
@@ -27,9 +26,6 @@ export class PaymentRequestPdfService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** Số liệu lấy nguyên từ chi tiết yêu cầu (`getPaymentRequest`) nên phiếu in luôn khớp màn hình;
-   * mã số thuế và tài khoản ngân hàng của NCC đọc thêm vì chi tiết yêu cầu không trả.
-   * Ô "Người lập phiếu" ghi người tạo yêu cầu; các ô còn lại để trống cho ký tay. */
   async exportPaymentRequestPdf(
     paymentRequestId: string,
   ): Promise<StreamableFile> {
@@ -82,7 +78,6 @@ export class PaymentRequestPdfService {
         ? ''
         : `${formatDecimal(paymentRequest.exchangeRate, 6)} VNĐ/${currencyUnit}`,
       note: paymentRequest.note ?? paymentRequest.purchaseOrderNote ?? '',
-      // Chi phí khác và tạm ứng in ở chân bảng, không phải dòng hàng.
       request_items: paymentRequest.items
         .filter((item) => item.inventoryReceiptItemId !== null)
         .map((item, index) => ({

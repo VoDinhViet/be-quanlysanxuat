@@ -12,14 +12,6 @@ import {
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { CONFIRMED_RECEIPT_STATUSES } from './inventory-receipts.write.js';
 
-/**
- * Khoảng SL đúng được phép nhập khi điều chỉnh, theo `inventory_receipt_items.id`. Lệnh điều chỉnh và
- * chi tiết phiếu dùng chung để màn hình không hứa số mà server từ chối.
- *
- * Rules:
- * - `min`: SL trả NCC của dòng, tính cả phiếu trả còn nháp vì lúc ghi sổ phiếu trả không kiểm lại.
- * - `max`: SL đang ghi cộng phần dòng PO còn thiếu; PO đã nhận đủ thì không tăng được.
- */
 export async function getCorrectionRangeByReceiptItemId(
   db: Database | DbTransaction,
   lines: {
@@ -77,7 +69,6 @@ export async function getCorrectionRangeByReceiptItemId(
   );
 }
 
-/** Dòng phiếu nhập đã nằm trong YCTT chờ duyệt hoặc đã thanh toán thì không điều chỉnh được nữa. */
 export async function getPaymentLockedReceiptItemIds(
   db: Database | DbTransaction,
   receiptItemIds: string[],

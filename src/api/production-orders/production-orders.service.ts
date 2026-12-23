@@ -77,10 +77,6 @@ interface PlanItem {
   fromStockQty: number;
 }
 
-/** "LSX": kế hoạch sản xuất của một PO đã duyệt, gồm `production_orders` (header) và
- * `production_order_items` (quyết định sản xuất, 1 dòng/dòng PO). Mỗi đơn có đúng 1 LSX thường
- * (`sourceType = ORDER`); LSX phụ sinh từ NCR do `NcrsService` tạo. Vòng đời và business rule:
- * `docs/CODEMAPS/production.md`. */
 @Injectable()
 export class ProductionOrdersService {
   private static readonly MAX_EXPORT_ROWS = 10_000;
@@ -96,8 +92,6 @@ export class ProductionOrdersService {
     query: GetProductionOrdersReq,
   ): Promise<OffsetPaginatedDto<ProductionOrderRes>> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
-    // Base table là `production_orders`: mọi LSX đều có `orderId`, nên inner join `orders` không bỏ
-    // sót dòng nào. Một đơn có thể hiện nhiều dòng (LSX thường + LSX phụ NCR).
     const where = and(
       isNull(orders.deletedAt),
       keyword
@@ -150,8 +144,6 @@ export class ProductionOrdersService {
     );
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc viết riêng, không dùng
-   * chung với `getProductionOrders`, để sửa filter route nào chỉ route đó đổi. */
   async exportProductionOrders(
     query: ExportProductionOrdersReq,
   ): Promise<StreamableFile> {
@@ -204,8 +196,6 @@ export class ProductionOrdersService {
     });
   }
 
-  /** Đọc kế hoạch đã lưu lúc duyệt PO, khoá theo `id` của `production_orders` (không qua `orders`);
-   * không tính lại live qua `InventoryService`. */
   async getProductionOrdersById(
     productionOrdersId: string,
   ): Promise<ProductionOrderDetailRes> {
@@ -235,7 +225,6 @@ export class ProductionOrdersService {
 
     return productionOrderDetailResSchema.parse({
       ...productionOrder,
-      // LSX chưa duyệt sẽ sinh Job theo luật ngưỡng NG; LSX phụ của NCR sinh Job làm lại, luật cũ.
       usesNgThreshold:
         productionOrder.sourceType !== ProductionOrderSourceType.NCR &&
         productionOrder.jobs.every((job) => job.usesNgThreshold),
@@ -248,14 +237,6 @@ export class ProductionOrdersService {
     });
   }
 
-  /** Sửa tay số lượng sản xuất từng dòng, chỉ khi LSX còn `PENDING` (`E084`).
-   *
-   * Rules:
-   * - Partial: chỉ dòng gửi lên bị ghi.
-   * - Chỉ tính lại `fromStockQty`, không refresh tồn kho (`docs/CODEMAPS/production.md`).
-   * - NG (`ngPercent` hoặc `ngQuantity`, chỉ một) chỉ ảnh hưởng Job tạo sau khi duyệt, nên khoá
-   *   cùng SL khi LSX hết `PENDING`; không gửi thì giữ giá trị cũ.
-   */
   async updateProductionOrder(
     productionOrdersId: string,
     body: UpdateProductionOrderReq,
@@ -313,7 +294,6 @@ export class ProductionOrdersService {
     });
 
     if (updates.length) {
-      // Tên item chỉ để dựng nội dung log; 1 query gộp thay vì mỗi dòng một query.
       const itemIds = [...new Set(updates.map((update) => update.itemId))];
       const itemRows = await this.db
         .select({ id: itemsTable.id, name: itemsTable.name })
@@ -362,13 +342,6 @@ export class ProductionOrdersService {
     return this.getProductionOrdersById(productionOrdersId);
   }
 
-  /** Chỉ hợp lệ khi LSX đang `PENDING` và PO gốc vẫn `AWAITING_PRODUCTION`.
-   *
-   * Rules:
-   * - Cùng transaction: đẩy PO gốc sang `IN_PROGRESS`, sinh Job cho mỗi item có SL > 0; không có
-   *   dòng nào thì LSX `COMPLETED` luôn (`docs/CODEMAPS/production.md`, State flows).
-   * - Không lập phiếu xuất kho, không kiểm lại tồn kho lúc duyệt.
-   */
   async approveProductionOrder(
     productionOrdersId: string,
     userId: string,
@@ -399,16 +372,12 @@ export class ProductionOrdersService {
     }
 
     await this.db.transaction(async (tx) => {
-      // Khoá dòng LSX rồi mới đọc kế hoạch: hai lần duyệt đồng thời không sinh Job hai lần, và một
-      // lần sửa SL xen giữa không làm Job lệch số liệu đã duyệt.
       await this.lockPendingProductionOrder(
         tx,
         productionOrdersId,
         ErrorCode.E083,
       );
 
-      // Gộp SL theo item cho Job — chỉ giữ SL > 0 (khớp `chk_production_jobs_quantity`), theo số
-      // liệu đã lưu (kể cả đã sửa tay qua `updateProductionOrder`).
       const planRows = await tx
         .select({
           itemId: productionOrderItems.itemId,
@@ -432,7 +401,6 @@ export class ProductionOrdersService {
           ? ProductionOrderStatus.APPROVED
           : ProductionOrderStatus.COMPLETED;
 
-      // Mã đã cấp từ `seedPlan`; chỉ sinh ở đây cho dòng PENDING cũ chưa có mã.
       const code =
         productionOrder.code ??
         (await generateDocumentCode(tx, DocumentType.PRODUCTION_ORDER));
@@ -485,10 +453,7 @@ export class ProductionOrdersService {
     return this.getProductionOrdersById(productionOrdersId);
   }
 
-  /** Đề xuất SX ban đầu cho mọi dòng `NORMAL` của một PO tại lúc duyệt. Chỉ đọc: gọi trước khi
-   * `OrdersService.approveOrder` mở transaction, rồi kết quả mới được `seedPlan` ghi. */
   async getInitialPlanItems(orderId: string): Promise<PlanItem[]> {
-    // Chỉ dòng `NORMAL`; dòng `CANCELLED` không cần sản xuất.
     const normalOrderItems = await this.db
       .select({
         id: orderItems.id,
@@ -507,22 +472,17 @@ export class ProductionOrdersService {
     }
 
     const itemIds = [...new Set(normalOrderItems.map((item) => item.itemId))];
-    // Truyền `orderId` làm `excludeOrderId`: PO đang xét đã tự giữ chỗ trong `reserved`, phải loại
-    // chính nó ra để không trừ nhu cầu của nó hai lần.
     const stockByItem = await this.inventoryService.getStockLevels(
       itemIds,
       orderId,
     );
 
     return normalOrderItems.map((item) => {
-      // Item chưa từng có phiếu kho nào → coi như tồn 0, không phải lỗi.
       const stock = stockByItem.get(item.itemId) ?? {
         onHand: 0,
         reserved: 0,
       };
-      // Khả dụng = Tồn TP − đã giữ chỗ (của các đơn khác).
       const available = stock.onHand - stock.reserved;
-      // Đề xuất SX: Khả dụng đủ thì chỉ SX phần thiếu; Khả dụng âm (đã hụt sẵn) thì SX đủ cả SL PO.
       const suggested =
         available >= 0 ? Math.max(0, item.quantity - available) : item.quantity;
 
@@ -533,13 +493,11 @@ export class ProductionOrdersService {
         orderQty: item.quantity,
         onHandQty: stock.onHand,
         availableQty: available,
-        // Lấy từ tồn: phần SL PO không nằm trong Đề xuất SX, coi như đáp ứng bằng tồn có sẵn.
         fromStockQty: Math.max(0, item.quantity - suggested),
       };
     });
   }
 
-  /** LSX thường của một đơn — loại trừ LSX phụ sinh từ NCR cùng `orderId`. */
   private orderLsxCondition(orderId: string) {
     return and(
       eq(productionOrders.orderId, orderId),
@@ -547,9 +505,6 @@ export class ProductionOrdersService {
     );
   }
 
-  /** Ghi header (`PENDING`) và các dòng quyết định sản xuất, replace-all theo `orderId` (chỉ LSX
-   * thường): duyệt lại một PO ghi đè kế hoạch cũ mà không đụng unique constraint. Chạy trong
-   * transaction của `OrdersService.approveOrder`. */
   async seedPlan(
     tx: DbTransaction,
     orderId: string,
@@ -562,7 +517,6 @@ export class ProductionOrdersService {
       .where(this.orderLsxCondition(orderId));
     await tx.delete(productionOrders).where(this.orderLsxCondition(orderId));
 
-    // Mã LSX cấp ngay khi sinh kế hoạch; duyệt lại giữ nguyên mã cũ.
     const code =
       previous?.code ??
       (await generateDocumentCode(tx, DocumentType.PRODUCTION_ORDER));
@@ -595,7 +549,6 @@ export class ProductionOrdersService {
     );
   }
 
-  /** `performedBy` null nếu user đã bị xoá (FK `ON DELETE SET NULL`); `E081` nếu không có LSX. */
   async getProductionOrderLogs(
     productionOrdersId: string,
     query: GetProductionOrderLogsReq,
@@ -628,7 +581,6 @@ export class ProductionOrdersService {
     );
   }
 
-  /** Cập nhật hoặc xoá file LSX đã ký (scan/PDF); cho phép ở mọi trạng thái LSX. */
   async updateProductionOrderSignedFile(
     productionOrdersId: string,
     body: UpdateProductionOrderSignedFileReq,
@@ -668,8 +620,6 @@ export class ProductionOrdersService {
     return this.getProductionOrdersById(productionOrdersId);
   }
 
-  /** Sửa được ở mọi trạng thái LSX (khác `updateProductionOrder`, chỉ `PENDING`): ghi chú nội bộ,
-   * không đụng số liệu sản xuất. */
   async updateProductionOrderNote(
     productionOrdersId: string,
     body: UpdateProductionOrderNoteReq,
@@ -738,7 +688,6 @@ export class ProductionOrdersService {
     });
   }
 
-  /** Khoá dòng LSX (`FOR UPDATE`) và đòi còn `PENDING`; trạng thái khác thì ném `notPendingError`. */
   private async lockPendingProductionOrder(
     tx: DbTransaction,
     productionOrderId: string,
@@ -758,8 +707,6 @@ export class ProductionOrdersService {
     }
   }
 
-  /** Luôn gọi trong transaction của hành động đang log, để log và hành động cùng commit hoặc cùng
-   * rollback. */
   private async logAction(
     tx: DbTransaction,
     productionOrderId: string,
@@ -770,7 +717,6 @@ export class ProductionOrdersService {
     await tx.insert(productionOrderLogs).values({
       productionOrderId,
       action,
-      // Phòng vượt varchar(1000) — Postgres throw thay vì tự cắt bớt.
       content: content.slice(0, 1000),
       performedBy: userId,
     });
@@ -793,8 +739,6 @@ function describeNgAllowance({
 
 type AcceptedNg = { ngPercent: number; ngQuantity: number | null };
 
-/** NG mới của dòng: gửi `ngPercent` hoặc `ngQuantity` thì ghi cái đó và xoá cái kia; không gửi thì
- * giữ nguyên. */
 function resolveAcceptedNg(
   item: UpdateProductionOrderReq['items'][number],
   current: AcceptedNg,

@@ -31,7 +31,6 @@ export const pageInventoryReceiptResSchema = z.object({
   productionOrder: productionOrderRefResSchema.nullable(),
   productionJob: productionJobRefResSchema.nullable(),
   purchaseOrders: z.array(purchaseOrderRefResSchema),
-  // `null` khi phiếu không có dòng mua nào tính tiền (chưa ghi sổ, phiếu khác, đã trả hết).
   billingStatus: z.enum(ReceiptBillingStatus).nullable(),
   note: z.string().nullable(),
   reason: z.string().nullable(),

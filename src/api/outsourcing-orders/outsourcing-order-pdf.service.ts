@@ -20,7 +20,6 @@ import {
 } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
-/** Chỉ đọc phiếu OS-OUT và in biểu mẫu BM 09-06. */
 @Injectable()
 export class OutsourcingOrderPdfService {
   constructor(
@@ -28,8 +27,6 @@ export class OutsourcingOrderPdfService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** Ô "Lập phiếu" và "Phê duyệt" lấy người và thời điểm tạo/duyệt thật của phiếu; ba ô Bảo vệ, Tài xế,
-   * Khách hàng ký nhận để trống cho ký tay. */
   async exportOutsourcingOrderPdf(
     outsourcingOrderId: string,
   ): Promise<StreamableFile> {
@@ -92,7 +89,6 @@ export class OutsourcingOrderPdfService {
         item_name: line.itemName,
         unit_name: line.unitName ?? '',
         quantity: formatDecimal(line.quantity),
-        // `weight` là SL quy đổi theo kg.
         converted_quantity: line.weight
           ? `${formatDecimal(line.weight)} kg`
           : '-',

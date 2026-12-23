@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** Đặt tối đa một trong hai mức; cả hai `null` = xoá mức NG cho phép. */
 export const updateProductionOrderNgAllowanceReqSchema = z.object({
   percent: z
     .number()

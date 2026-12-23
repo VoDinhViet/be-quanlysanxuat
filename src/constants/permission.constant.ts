@@ -1,14 +1,3 @@
-/**
- * The authoritative catalogue of permission codes, written as `resource:action`. The single
- * source of truth for *what actions exist* in the system.
- *
- * Rules:
- * - It's a runtime array (not just a type) so it can be used both for compile-time typing
- *   (`PermissionCode`) and at runtime — to validate the permission codes assigned to a role and
- *   to build the grouped catalogue the frontend renders in the role editor.
- * - Roles (stored in the DB) reference these codes; permissions themselves are never created at
- *   runtime — adding a new capability means adding a code here and deploying.
- */
 export const PERMISSION_CODES = [
   'system:manage',
   'users:create',
@@ -109,13 +98,8 @@ export const PERMISSION_CODES = [
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
-/**
- * The "god-mode" permission: a role holding this code passes every authorization check,
- * regardless of the specific permission a route requires. Assigned to the Super Admin role.
- */
 export const SUPER_PERMISSION: PermissionCode = 'system:manage';
 
-/** Runtime `Set` for O(1) membership checks when validating role permission payloads. */
 export const PERMISSION_CODE_SET: ReadonlySet<string> = new Set(
   PERMISSION_CODES,
 );
@@ -123,7 +107,6 @@ export const PERMISSION_CODE_SET: ReadonlySet<string> = new Set(
 export const isPermissionCode = (value: string): value is PermissionCode =>
   PERMISSION_CODE_SET.has(value);
 
-/** Vietnamese label for every permission code */
 export const PERMISSION_LABELS: Record<PermissionCode, string> = {
   'system:manage': 'Toàn quyền hệ thống (Super Admin)',
   'users:create': 'Tạo nhân sự',
@@ -245,10 +228,6 @@ export type PermissionCatalogueAction = {
   description?: string;
 };
 
-/**
- * Khối nghiệp vụ mà một resource thuộc về trong ma trận quyền của màn sửa vai trò — frontend
- * vẽ một tiêu đề dính cho mỗi khối, theo đúng thứ tự của danh sách này.
- */
 export const PERMISSION_BLOCK_KEYS = [
   'system',
   'catalog',
@@ -291,12 +270,6 @@ type PermissionResourceDef = {
   codes: PermissionCode[];
 };
 
-/**
- * Source rows for the permission catalogue below — one entry per resource, already
- * ordered by business block so the frontend can bucket consecutive rows sharing the same
- * `block` without keeping its own resource → block mapping in sync with this file.
- * Excludes superadmin system:manage since it is reserved for system admin only.
- */
 const PERMISSION_RESOURCE_DEFS: PermissionResourceDef[] = [
   {
     resource: 'users',
@@ -569,14 +542,6 @@ const PERMISSION_RESOURCE_DEFS: PermissionResourceDef[] = [
   },
 ];
 
-/**
- * Permission catalogue for the role configuration matrix in the frontend. Sorted by block —
- * stably, so relative order within a block matches `PERMISSION_RESOURCE_DEFS` — so resources
- * sharing a block always come out contiguous. The frontend's `buildPermissionBlocks` buckets
- * consecutive same-block entries into one section; without this sort that would only hold by
- * the accident of `PERMISSION_RESOURCE_DEFS`'s own literal order, silently breaking (splitting one
- * block into two sections) if a future resource were inserted out of block order above.
- */
 export const PERMISSION_CATALOGUE_RESOURCES: PermissionCatalogueResource[] = [
   ...PERMISSION_RESOURCE_DEFS,
 ]

@@ -32,7 +32,6 @@ const exportedItem: ItemExport = {
   description: null,
   note: null,
   creatorName: 'Người tạo',
-  // 17:30 UTC ngày 1 là 00:30 ngày 2 giờ Việt Nam.
   createdAt: new Date('2026-01-01T17:30:00Z'),
 };
 

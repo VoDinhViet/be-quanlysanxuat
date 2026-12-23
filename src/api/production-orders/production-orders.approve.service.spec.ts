@@ -25,7 +25,6 @@ import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionOrdersService } from './production-orders.service.js';
 
-// `ProductionJobsService` kéo theo `PdfRendererService` và puppeteer (chỉ có bản ESM).
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
@@ -48,7 +47,6 @@ const headerOf = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// Dòng đơn hàng và khách đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedPartner = {
   id: 'partner-id',
   code: 'KH01',
@@ -103,7 +101,6 @@ describe('ProductionOrdersService approveProductionOrder', () => {
   let txSelects: unknown[][];
   let updatedRows: { id: string }[];
 
-  // Header (kèm đơn) đọc ngoài transaction; trong transaction là khoá dòng LSX rồi các dòng kế hoạch.
   const queueSelects = (
     header: Record<string, unknown> | undefined,
     planLines: { itemId: string; quantity: number }[] = [],
@@ -199,7 +196,6 @@ describe('ProductionOrdersService approveProductionOrder', () => {
 
       await service.approveProductionOrder(productionOrderId, approverId);
 
-      // Khoá LSX rồi đọc kế hoạch.
       expect(tx.select).toHaveBeenCalledTimes(2);
     });
 

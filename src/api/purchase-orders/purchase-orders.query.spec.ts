@@ -75,9 +75,7 @@ describe('purchase-orders.query', () => {
         statuses: [InventoryDocumentStatus.POSTED],
       });
 
-      // poi-1: 100 received - 30 returned = 70 net
       expect(result.get('poi-1')).toBe(70);
-      // poi-2: 50 received - 0 returned = 50 net
       expect(result.get('poi-2')).toBe(50);
     });
 

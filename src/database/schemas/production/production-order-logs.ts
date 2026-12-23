@@ -33,20 +33,6 @@ export const productionOrderLogActionEnum = pgEnum(
   ],
 );
 
-/**
- * Lịch sử thao tác trên một LSX, append-only (không `updatedAt`). `content` là câu tiếng Việt
- * sinh sẵn lúc ghi, không tính lại lúc đọc.
- *
- * Rules:
- * - Ghi trong cùng transaction với hành động đang log; không có route ghi log trực tiếp.
- *   `ProductionOrdersService.logAction` (private) ghi `CREATED` (`seedPlan`), `QUANTITY_UPDATED`,
- *   `APPROVED`/`COMPLETED` (`approveProductionOrder`; `COMPLETED` khi mọi dòng SL 0),
- *   `SIGNED_FILE_UPDATED` và `NOTE_UPDATED`.
- * - Hai nơi `tx.insert` thẳng: `NcrsService.createProductionOrder` (`CREATED` cho LSX phụ) và
- *   `InventoryReceiptsService.closeJobIfFullyReceived` (`COMPLETED` khi Job cuối nhận đủ hàng).
- * - `onDelete: 'cascade'`: LSX `PENDING` bị xoá để `seedPlan` ghi đè hoặc khi huỷ SO thì log đi
- *   theo, cùng hành vi với `production_order_items`.
- */
 export const productionOrderLogs = pgTable(
   'production_order_logs',
   {

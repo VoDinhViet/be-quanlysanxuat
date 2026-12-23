@@ -50,7 +50,6 @@ describe('RolesService', () => {
       },
       insert: vi.fn(() => ({ values: insertedValues })),
       update: vi.fn(() => ({ set: updatedValues })),
-      // Truy vấn con `NOT EXISTS` của `deleteRole` chỉ được dựng, không chạy riêng.
       select: vi.fn(() => ({ from: () => ({ where: () => ({}) }) })),
     };
     permissionsService = { getPermissionCodes: vi.fn() };

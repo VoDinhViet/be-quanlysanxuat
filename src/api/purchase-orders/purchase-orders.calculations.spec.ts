@@ -172,7 +172,6 @@ describe('getBilledQuotationQuantityByPurchaseOrderItemId', () => {
   });
 
   it('derives the quotation quantity from the ordered ratio when the receipt line has none', async () => {
-    // Nhận 5 trên 10 đặt, SL báo giá đặt là 2: 5 x 2 / 10 = 1.
     const db = stubSelects([receiptLine({ quantity: 5 })]);
 
     const billed = await getBilledQuotationQuantityByPurchaseOrderItemId(db, [
@@ -192,7 +191,6 @@ describe('getBilledQuotationQuantityByPurchaseOrderItemId', () => {
       'order-line-1',
     ]);
 
-    // Trả 4 trên 10 nhận: còn 60% của 2.
     expect(billed.get('order-line-1')).toBe(1.2);
   });
 

@@ -19,10 +19,6 @@ import { items } from '../items/items.js';
 import { productionJobOperations } from './production-job-operations.js';
 import { productionJobs } from './production-jobs.js';
 
-/**
- * Loại node trong snapshot BOM của Job: `FG` là chính sản phẩm của Job, `PRODUCT` là sản phẩm con,
- * `SUPPLY` là vật tư. `COMPONENT` chỉ còn ở Job tạo trước VĐ05, bỏ ở migration thu gọn.
- */
 export enum ProductionJobBomItemType {
   FG = 'FG',
   PRODUCT = 'PRODUCT',
@@ -40,19 +36,6 @@ export const productionJobBomItemTypeEnum = pgEnum(
   ],
 );
 
-/**
- * Snapshot cấu trúc sản phẩm của Job, chụp lúc tạo Job hoặc `reloadSnapshot`; sửa BOM sau đó không
- * ảnh hưởng Job.
- *
- * Rules:
- * - `code`/`name`/`revision` là bản chụp để hiển thị; `itemId` chỉ để tham khảo.
- * - Node `FG` (nếu sản phẩm có công đoạn) và các dòng BOM của chính sản phẩm có `parentId = null`;
- *   `FG` đứng cuối theo `sortOrder`.
- * - `level` là độ sâu: `0` với node `FG`, `1` với dòng của chính sản phẩm.
- * - `plannedQuantity` nhân dồn định mức qua các cấp; không CHECK `> 0` vì có thể tròn về 0.
- * - `imageFileId` giữ liên kết sống (khác `code`/`name`) vì `files` chỉ ghi một lần.
- * - Không `updatedAt`: tiến độ nằm ở `production_job_operations`.
- */
 export const productionJobBomItems = pgTable(
   'production_job_bom_items',
   {
@@ -86,8 +69,6 @@ export const productionJobBomItems = pgTable(
     imageFileId: uuid('image_file_id').references(() => files.id, {
       onDelete: 'restrict',
     }),
-    // Công đoạn của node cha nơi node này được dùng hoặc lắp, chụp từ `bom_lines`.
-    // Tên FK đặt tay: tên tự sinh vượt 63 ký tự.
     productionJobOperationId: uuid('production_job_operation_id').references(
       (): AnyPgColumn => productionJobOperations.id,
       {
@@ -95,7 +76,6 @@ export const productionJobBomItems = pgTable(
         onDelete: 'set null',
       },
     ),
-    // Bản chụp `bom_lines.supplied_by`, chỉ node SUPPLY có.
     suppliedBy: suppliedByPartyEnum('supplied_by'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
@@ -110,7 +90,6 @@ export const productionJobBomItems = pgTable(
       table.productionJobOperationId,
     ),
     check('chk_production_job_bom_items_quantity_positive', sql`quantity > 0`),
-    // Mỗi Job nhiều nhất một node FG. Viết literal: predicate của partial index không nhận tham số.
     uniqueIndex('uq_production_job_bom_items_final_assembly')
       .on(table.productionJobId)
       .where(sql`item_type = 'FG'`),

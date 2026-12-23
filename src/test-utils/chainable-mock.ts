@@ -1,34 +1,5 @@
 import { vi, type Mock } from 'vitest';
 
-/**
- * Mocks a single link of Drizzle's fluent query builder (`.from()`, `.where()`, `.values()`,
- * `.returning()`, `.set()`, `.groupBy()`, `.orderBy()`, `.limit()`, `.offset()`, ...).
- *
- * Drizzle's builders are chainable AND themselves awaitable (thenable) — a real call like
- * `db.select({...}).from(table).where(where)` can be awaited directly, or chained further
- * first. `chainable(result)` mirrors that: every property access returns a `vi.fn()` that,
- * when called with any arguments, returns another `chainable(result)` — so any sequence of
- * chained calls a given Drizzle statement happens to use keeps working — while `await`-ing
- * (or `.then()`-ing) the object at any point in the chain resolves to `result`.
- *
- * Usage in a service spec — prefer `chainableMock()` (below) over calling `chainable()`
- * directly from a spec file:
- * ```ts
- * const mockDb = {
- *   select: chainableMock([{ total: 1 }]),
- *   insert: chainableMock([insertedRow]),
- *   update: chainableMock(undefined),
- *   delete: chainableMock(undefined),
- *   query: {
- *     businessPartners: { findMany: vi.fn(), findFirst: vi.fn() },
- *   },
- * };
- * ```
- *
- * The Proxy trap necessarily returns `any` (there's no way to type an infinitely-chainable
- * mock statically) — `no-unsafe-return` is disabled for that one line rather than for every
- * spec file that imports this.
- */
 export function chainable<T>(result: T): any {
   return new Proxy(
     {},
@@ -43,25 +14,10 @@ export function chainable<T>(result: T): any {
   );
 }
 
-/**
- * `vi.fn(() => chainable(result))`, wrapped so spec files get a properly-typed `Mock`
- * back instead of needing to reason about `chainable()`'s inherent `any`. Use this in a
- * `mockDb` object (`select: chainableMock([{ total: 0 }])`) or to swap a mock mid-test
- * (`mockDb.select = chainableMock([{ total: 1 }])`).
- */
 export function chainableMock<T>(result: T): Mock {
   return vi.fn(() => chainable(result));
 }
 
-/**
- * Loose shape of the options object Drizzle's relational `findMany`/`findFirst` accept — cast
- * `mock.calls[0][0]` to this in a spec instead of leaving it (and everything read off it)
- * typed `any`:
- * ```ts
- * const callArgs = mockDb.query.businessPartners.findMany.mock.calls[0][0] as QueryMockArgs;
- * expect(callArgs.limit).toBe(10);
- * ```
- */
 export type QueryMockArgs = {
   where?: unknown;
   limit?: number;

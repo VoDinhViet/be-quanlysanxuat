@@ -16,7 +16,6 @@ import {
   supplierReturns,
 } from '../../database/schemas/index.js';
 
-/** Trạng thái phiếu đã xuất đi, tức là có thể nhận hàng về. */
 export const RECEIVING_STATUSES: readonly OutsourcingOrderStatus[] = [
   OutsourcingOrderStatus.SENT,
   OutsourcingOrderStatus.PARTIAL,
@@ -24,9 +23,6 @@ export const RECEIVING_STATUSES: readonly OutsourcingOrderStatus[] = [
   OutsourcingOrderStatus.COMPLETED,
 ];
 
-/** Σ SL đã gửi theo từng công đoạn Job, LEFT JOIN thẳng vào popup `getOutsourceableOperations`.
- * Tính mọi phiếu chưa `CANCELLED`, kể cả nháp/chờ duyệt/bị từ chối vì phiếu đó vẫn giữ chỗ định mức
- * (`OutsourcingOrdersService.assertWithinPlannedQuantity` tính cùng cách). */
 export function sentQuantityByJobOperationSubquery(db: Database) {
   return db
     .select({
@@ -46,8 +42,6 @@ export function sentQuantityByJobOperationSubquery(db: Database) {
     .as('sent_quantity_by_job_operation');
 }
 
-/** Như `sentQuantityByJobOperationSubquery` nhưng bỏ phiếu `excludedOutsourcingOrderId`: phần "đã
- * gửi ở phiếu khác" khi sửa một phiếu, để trừ khỏi định mức còn lại mà không trừ lặp chính nó. */
 export function sentQuantityByOtherOrdersSubquery(
   db: Database,
   excludedOutsourcingOrderId: string,
@@ -75,8 +69,6 @@ export function sentQuantityByOtherOrdersSubquery(
     .as('sent_quantity_by_other_orders');
 }
 
-/** Σ SL gửi theo từng phiếu OS-OUT (`totalQuantity`) cho list và detail. Không lọc `status`, nên
- * phiếu `CANCELLED` vẫn hiện đủ SL (khác bản theo công đoạn Job ở trên, bỏ phiếu `CANCELLED`). */
 export function sentQuantityByOrderIdSubquery(db: Database) {
   return db
     .select({
@@ -90,14 +82,6 @@ export function sentQuantityByOrderIdSubquery(db: Database) {
     .as('sent_quantity_by_order');
 }
 
-/** Σ SL đã nhận theo từng phiếu OS-OUT (`receivedQuantity`) cho list và detail.
- *
- * Rules:
- * - Chỉ cộng OS-IN `POSTED`, trừ SL `supplier_returns` `POSTED` nối qua `outsourcingReceiptItemId`,
- *   sàn 0.
- * - Cùng cách tính với `getReceivedQuantityByOrderItemIds` (`outsourcing-receipts.query.ts`), chỉ
- *   khác gom theo phiếu thay vì theo dòng.
- */
 export function receivedQuantityByOrderIdSubquery(db: Database) {
   const receipts = db
     .select({
@@ -167,9 +151,6 @@ export function receivedQuantityByOrderIdSubquery(db: Database) {
     .as('received_quantity_by_order');
 }
 
-/** Còn IQC chưa `COMPLETED` nào sinh từ OS-IN `POSTED` của phiếu này không;
- * `recomputeOutsourcingOrderStatus` dùng để chọn `WAITING_QC` hay `COMPLETED`. Nối qua
- * `quality_inspections.originId = outsourcing_receipt_items.id` (`originType` polymorphic). */
 async function hasPendingIqcForOrder(
   tx: DbTransaction,
   outsourcingOrderId: string,
@@ -212,19 +193,6 @@ async function hasPendingIqcForOrder(
   return !!row;
 }
 
-/**
- * Tính lại `status` (= tiến độ nhận hàng) của một phiếu OS-OUT từ SL gửi/nhận và IQC còn treo, rồi
- * `UPDATE`. Nguồn ghi duy nhất cho `PARTIAL`/`WAITING_QC`/`COMPLETED`.
- *
- * Rules:
- * - SL nhận đã trừ `supplier_returns` `POSTED`, nên trả hàng lỗi có thể lùi status về
- *   `PARTIAL`/`SENT` và mở lại hạn mức cho NCC giao bù (`docs/CODEMAPS/inventory.md`, State flows).
- * - Gọi trong cùng `tx` với thao tác làm đổi dữ liệu: `OutsourcingReceiptsService`
- *   (`createOutsourcingReceipt`, `cancelOutsourcingReceipt`), `IqcService.confirmIqc`,
- *   `SupplierReturnsService.postSupplierReturn`.
- * - Phiếu chưa xuất (`DRAFT`, `PENDING_APPROVAL`, `APPROVED`, `REJECTED`) và `CANCELLED` bị bỏ qua,
- *   không ghi đè.
- */
 export async function recomputeOutsourcingOrderStatus(
   tx: DbTransaction,
   outsourcingOrderId: string,
@@ -239,9 +207,6 @@ export async function recomputeOutsourcingOrderStatus(
     return;
   }
 
-  // Không tái dùng `sentQuantityByOrderIdSubquery`/`receivedQuantityByOrderIdSubquery`: chúng GROUP
-  // BY cả bảng, còn ở đây chỉ cần một phiếu nên lọc WHERE trước khi SUM rẻ hơn. SL trả NCC được
-  // trừ để hàng QC fail bị trả không tính là "đã nhận".
   const [
     [{ sentQuantity }],
     [{ receivedQuantity: rawReceivedQuantity }],
@@ -333,8 +298,6 @@ export async function recomputeOutsourcingOrderStatus(
     .where(eq(outsourcingOrders.id, outsourcingOrderId));
 }
 
-/** Còn OS-IN chưa `CANCELLED` nào trỏ tới dòng của phiếu không; `cancelOutsourcingOrder` chặn huỷ
- * (`E169`) cho tới khi huỷ hết OS-IN con. */
 export async function hasActiveReceiptsForOrder(
   db: Database | DbTransaction,
   outsourcingOrderId: string,

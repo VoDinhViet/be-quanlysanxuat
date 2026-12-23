@@ -13,10 +13,6 @@ import { OrdersSummaryService } from './orders-summary.service.js';
 
 type Call = { method: string; args: unknown[] };
 
-/**
- * Giả chuỗi truy vấn của Drizzle và ghi lại mọi lệnh gọi để assert câu `where`, `limit`... mà
- * service dựng, vì câu SQL thật chỉ chạy được ở e2e.
- */
 function recordingQuery(queryRecords: unknown[], calls: Call[]): unknown {
   return new Proxy(
     {},
@@ -223,7 +219,6 @@ describe('OrdersSummaryService', () => {
         (where) => dialect.sqlToQuery(where as SQL).params,
       );
       expect(byDefault).toContain(OrderStatus.REJECTED);
-      // Lọc đúng REJECTED thì tham số REJECTED đến từ `eq(status)`, không có điều kiện loại trừ.
       expect(
         byStatus.filter((param) => param === OrderStatus.REJECTED),
       ).toHaveLength(1);

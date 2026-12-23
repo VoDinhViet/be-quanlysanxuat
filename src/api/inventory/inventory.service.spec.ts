@@ -20,8 +20,6 @@ import {
   openOrderDemandByItemSubquery,
 } from './inventory.query.js';
 
-// Các truy vấn con đọc tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
-// `select` chỉ còn truy vấn chính rồi đến truy vấn đếm.
 vi.mock('./inventory.query.js', () => ({
   balanceByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
@@ -45,7 +43,6 @@ vi.mock('../outbound-orders/outbound-orders.query.js', () => ({
   })),
 }));
 
-// Bộ lọc của truy vấn quan hệ nằm trong `where.RAW`, gọi với bảng thật để lấy SQL.
 const rawWhere = (where: unknown) =>
   (
     where as {
@@ -224,7 +221,6 @@ describe('InventoryService', () => {
     it('filters by the type of the item through a subquery on items', async () => {
       await service.getInventoryTransactions(pageOf({ itemType: ItemType.FG }));
 
-      // Truy vấn con là chuỗi giả của `select` nên chỉ kiểm có điều kiện và truy vấn con được dựng.
       expect(findOptions().where).toBeDefined();
       expect(mockDb.select).toHaveBeenCalledTimes(2);
     });

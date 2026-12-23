@@ -15,16 +15,6 @@ import {
 } from '../core/operations.js';
 import { users } from '../identity-access/users.js';
 
-/**
- * Công đoạn as-used của Cấp 0 (chính sản phẩm gốc, không phải một node `bom_items`) — gắn thẳng
- * vào `boms.id`, tách khỏi `bom_operations` (node COMPONENT) vì Cấp 0 không phải một node `bom_items`.
- *
- *
- * Rules: cùng `bom_operations` — `operationId` bất biến sau khi thêm (đổi = xoá + thêm lại);
- * không unique trên `(bomId, operationId)` (một chuỗi được lặp lại cùng công đoạn); `type` chép
- * từ `operations.type` lúc thêm.
- *
- */
 export const routingOperations = pgTable(
   'routing_operations',
   {
@@ -32,8 +22,6 @@ export const routingOperations = pgTable(
     bomId: uuid('bom_id')
       .notNull()
       .references(() => boms.id, { onDelete: 'cascade' }),
-    // restrict: một công đoạn đang được routing tham chiếu không thể bị xoá cứng ra khỏi dưới chân
-    // nó — `operations` tự soft-delete được, không cần hard-delete.
     operationId: uuid('operation_id')
       .notNull()
       .references(() => operations.id, { onDelete: 'restrict' }),

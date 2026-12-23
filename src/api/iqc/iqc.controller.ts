@@ -73,7 +73,6 @@ export class IqcController {
     return this.iqcService.getIqcs(query);
   }
 
-  // Khai trước ':iqcId' để 'stats' không bị bắt nhầm thành id — cùng khuôn `orders.controller.ts`.
   @Get('stats')
   @Permissions('iqc:read')
   @ApiAuth({
@@ -84,7 +83,6 @@ export class IqcController {
     return this.iqcService.getIqcStats();
   }
 
-  // Ba route thống kê dưới đây khai trước ':iqcId' để không bị bắt nhầm thành id.
   @Get('inspection-rate')
   @Permissions('iqc:read')
   @ApiAuth({
@@ -124,7 +122,6 @@ export class IqcController {
     return this.iqcSummaryService.getOpenIqcFailures(query);
   }
 
-  // Khai trước ':iqcId' để 'export' không bị bắt nhầm thành id — cùng lý do 'stats' ở trên.
   @Get('export')
   @Permissions('iqc:read')
   @ApiAuth({

@@ -84,7 +84,6 @@ export class PurchaseRequestsController {
     return this.purchaseRequestsService.getPurchaseRequests(query);
   }
 
-  // Khai trước ':purchaseRequestId' để 'stuck' không bị bắt nhầm thành id.
   @Get('stuck')
   @Permissions('purchase-requests:read')
   @ApiAuth({

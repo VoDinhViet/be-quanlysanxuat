@@ -20,7 +20,6 @@ const storedUnit = {
   updatedAt: new Date('2026-01-02'),
 };
 
-// Kiểu khai báo của `postgres` chỉ nhận `message`, nhưng lớp thật nhận cả object trường lỗi.
 const PostgresErrorWithFields =
   postgres.PostgresError as unknown as new (fields: {
     message: string;
@@ -50,7 +49,6 @@ describe('UnitsService', () => {
     updatedValues = vi.fn(() => ({ where: updateWhere }));
     deleteWhere = vi.fn().mockResolvedValue(undefined);
     mockDb = {
-      // Mặc định không có đơn vị trùng mã và không có chứng từ nào dùng đơn vị.
       select: chainableMock([]),
       insert: vi.fn(() => ({ values: insertedValues })),
       update: vi.fn(() => ({ set: updatedValues })),
@@ -258,7 +256,6 @@ describe('UnitsService', () => {
       expect(deleteWhere).toHaveBeenCalledTimes(1);
     });
 
-    // Ba bảng được kiểm theo thứ tự: items, production_job_units, outsourcing_order_items.
     it.each([
       ['an item', 0],
       ['a production job unit', 1],

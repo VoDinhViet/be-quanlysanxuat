@@ -26,9 +26,6 @@ vi.mock('../boms/product-structure.query.js', async () => ({
 
 const chain = (result: unknown): object => chainable(result) as object;
 
-// Chỉ phần tính trên bộ nhớ (node, con trỏ bước kế tiếp, liên kết công đoạn, lọc Job sửa chữa).
-// Câu SQL đọc dòng BOM/công đoạn và `ON CONFLICT` cần DB.
-
 const job = { id: 'job-1', itemId: 'p-root', quantity: 10, ngPercent: 0 };
 
 const catalogItem = (id: string, overrides: Record<string, unknown> = {}) => ({
@@ -68,10 +65,6 @@ type PlanData = {
   operations?: ProductOperation[];
 };
 
-/**
- * Select theo thứ tự `createJobSnapshot` gọi: item, công đoạn sản phẩm, đơn vị, (bảng chiều item,
- * bảng chiều đơn vị khi có vật tư). `extraSelects` nối thêm sau cùng.
- */
 function buildDb(
   { lines = [], operations = [] }: PlanData,
   extraSelects: unknown[][] = [],
@@ -112,7 +105,6 @@ function buildDb(
   ]);
 }
 
-/** Db giả: `select` trả lần lượt `selects`, ghi lại insert, update, delete. */
 function mockDb(selects: unknown[][]) {
   const queue = [...selects];
 
@@ -158,7 +150,6 @@ function mockDb(selects: unknown[][]) {
 
 describe('production-job-snapshot.query', () => {
   describe('createJobSnapshot', () => {
-    // Sản phẩm gốc (Lắp ráp, Đóng gói) dùng sản phẩm con A (Cắt, Hàn), A dùng A1 (Tiện).
     const treeData = (links: { a?: string; a1?: string } = {}): PlanData => ({
       lines: [
         { productId: 'p-root', itemId: 'p-a', productOperationId: links.a },
@@ -371,7 +362,6 @@ describe('production-job-snapshot.query', () => {
         ]);
         expect(insertedInto(productionJobIssues)).toBeUndefined();
         expect(insertedInto(productionJobBomItems)).toHaveLength(4);
-        // Không ghi bảng chiều vật tư của Job sửa chữa.
         expect(dbMock.insert).not.toHaveBeenCalledWith(productionJobItems);
       });
 

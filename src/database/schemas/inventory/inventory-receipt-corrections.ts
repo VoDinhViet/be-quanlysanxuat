@@ -10,8 +10,6 @@ import {
 import { inventoryReceiptItems } from './inventory-receipt-items.js';
 import { users } from '../identity-access/users.js';
 
-/** Một lần kho sửa SL dòng phiếu nhập đã ghi sổ; chỉ thêm, không sửa. Dòng phiếu mang SL đúng, bảng
- * này giữ phần chênh để dựng lại lịch sử. */
 export const inventoryReceiptCorrections = pgTable(
   'inventory_receipt_corrections',
   {
@@ -24,7 +22,6 @@ export const inventoryReceiptCorrections = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
-    // Chỉ có khi dòng PO có ĐVBG.
     quotationQuantityDelta: numeric('quotation_quantity_delta', {
       precision: 18,
       scale: 4,

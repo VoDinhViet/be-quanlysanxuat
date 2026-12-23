@@ -9,8 +9,6 @@ import {
 
 import { suppliers } from './suppliers.js';
 
-/** 1-many with suppliers: a supplier can have multiple representatives, replace-all on update —
- * no `updatedAt`, a row is deleted and reinserted rather than mutated. */
 export const supplierRepresentatives = pgTable(
   'supplier_representatives',
   {

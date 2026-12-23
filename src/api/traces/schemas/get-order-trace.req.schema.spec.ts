@@ -1,7 +1,6 @@
 import { DOCUMENT_CODE_MAX_LENGTH } from '../../../common/summary/summary.constant.js';
 import { getOrderTraceReqSchema } from './get-order-trace.req.schema.js';
 
-// Mã truy vết: chỉ chữ, số, . _ / - và tối đa 40 ký tự
 describe('getOrderTraceReqSchema', () => {
   const parse = (code: unknown) =>
     getOrderTraceReqSchema.safeParse({ orderCode: code });

@@ -20,7 +20,6 @@ import { chainable } from '../../test-utils/chainable-mock.js';
 import { BomsService } from '../boms/boms.service.js';
 import { ProductOperationsService } from './product-operations.service.js';
 
-// `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
 
 const itemId = 'item-id';
@@ -195,7 +194,6 @@ describe('ProductOperationsService', () => {
 
   describe('getProductOperations keyword filter', () => {
     it('matches the operation through an uncorrelated subquery, not a column findMany cannot see', async () => {
-      // `findMany` chỉ nạp `operation` qua `with`, nên `where` không được tham chiếu cột `operations`.
       const queryBuilderDb = drizzle.mock();
       mockDb.select.mockImplementation((fields: SelectedFields): unknown =>
         'total' in fields

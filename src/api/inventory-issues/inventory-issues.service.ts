@@ -75,7 +75,6 @@ import {
   type PageInventoryIssueRes,
 } from './schemas/page-inventory-issue.res.schema.js';
 
-/** Loại phiếu → loại bút toán lúc `post` — bảng đầy đủ ở `docs/CODEMAPS/inventory.md`. */
 const issueTypeTransactionType: Record<
   InventoryIssueType,
   InventoryTransactionType
@@ -92,8 +91,6 @@ type RequisitionOfIssue = {
   reason: string | null;
 };
 
-/** Cột "PO / Lý do" của danh sách phiếu xuất, theo phiếu lãnh sinh ra phiếu: lãnh từ LSX → số PO của
- * đơn hàng; lãnh khác → lý do lãnh. Phiếu không có phiếu lãnh (tạo tay) → ghi chú phiếu. */
 function resolvePoOrReason(
   requisition: RequisitionOfIssue | null,
   buyerPoNo: string | null,
@@ -121,9 +118,6 @@ export class InventoryIssuesService {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryIssues) =>
       and(
-        // Tìm theo mã phiếu, lý do/PO (note), mã LSX/Job hoặc mã/tên vật tư trong dòng phiếu. Dùng
-        // `inArray` + subquery độc lập: relational query đặt alias cho bảng chính nên `exists` tương
-        // quan sẽ vỡ SQL.
         keyword
           ? or(
               unaccentILike(table.code, keyword),
@@ -172,7 +166,6 @@ export class InventoryIssuesService {
           ? eq(table.departmentId, query.departmentId)
           : undefined,
         query.startDate ? gte(table.issueDate, query.startDate) : undefined,
-        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
         query.endDate
           ? lt(
               table.issueDate,
@@ -292,7 +285,6 @@ export class InventoryIssuesService {
       query.startDate
         ? gte(inventoryIssues.issueDate, query.startDate)
         : undefined,
-      // Cùng cận ngày kế tiếp (loại trừ) như danh sách: `endDate` là 0h UTC nên `lte` mất phiếu cùng ngày.
       query.endDate
         ? lt(
             inventoryIssues.issueDate,
@@ -432,9 +424,6 @@ export class InventoryIssuesService {
     });
   }
 
-  /** "PO / Lý do" dùng chung quy tắc với cột của danh sách (`resolvePoOrReason`); người lãnh in ra
-   * là `requesterBy` của phiếu lãnh sinh ra phiếu xuất. Phê duyệt là người duyệt phiếu lãnh đó (phiếu
-   * xuất không có bước duyệt riêng), Xác nhận xuất kho là người ghi sổ phiếu xuất. */
   async exportInventoryIssuePdf(issueId: string): Promise<StreamableFile> {
     const [inventoryIssue, requisition] = await Promise.all([
       this.db.query.inventoryIssues.findFirst({
@@ -556,7 +545,6 @@ export class InventoryIssuesService {
     if (draftIssue.outboundOrderId) {
       throw new AppException(ErrorCode.E319, HttpStatus.CONFLICT);
     }
-    // Phiếu sinh từ phiếu lãnh: sửa dòng thì "đã lãnh" lệch với hàng thực xuất.
     if (draftIssue.issueType === InventoryIssueType.PRODUCTION) {
       throw new AppException(ErrorCode.E235, HttpStatus.CONFLICT);
     }
@@ -568,7 +556,6 @@ export class InventoryIssuesService {
     const { items: itemsToReplace, ...issueFields } = body;
 
     await this.db.transaction(async (tx) => {
-      // Body chỉ có `items` thì không còn cột nào để set.
       if (hasFields(issueFields)) {
         await tx
           .update(inventoryIssues)
@@ -585,10 +572,6 @@ export class InventoryIssuesService {
     });
   }
 
-  /** Phiếu do phiếu lãnh sinh ra (`inventoryRequisitions.inventoryIssueId`) bị chặn xoá (`E235`):
-   * FK `set null` sẽ âm thầm gỡ liên kết, để phiếu lãnh kẹt `APPROVED` mà không còn PXK. Đường đúng
-   * là `InventoryRequisitionsService.cancelInventoryRequisition`. Phiếu sinh từ DO bị chặn `E319`
-   * vì lý do tương tự: huỷ phiếu để huỷ DO. */
   async deleteInventoryIssue(issueId: string): Promise<void> {
     const draftIssue = await this.ensureIssueDraft(issueId);
     if (draftIssue.outboundOrderId) {
@@ -609,22 +592,11 @@ export class InventoryIssuesService {
       .where(eq(inventoryIssues.id, issueId));
   }
 
-  /** `DRAFT → POSTED` — ghi sổ qua `InventoryPostingService`, sau đó phiếu bất biến.
-   *
-   * Rules:
-   * - `issueType = PRODUCTION` bị chặn (`E203`) khi vật tư còn IQC chưa xử lý xong.
-   * - Phiếu do phiếu lãnh sinh ra (`inventoryRequisitions.inventoryIssueId`) thì phiếu lãnh đó
-   *   chuyển sang `ISSUED` cùng transaction.
-   * - Phiếu sinh từ DO (`outboundOrderId`) thì DO phải đang `PENDING_DELIVERY` (`E237`), chuyển
-   *   `DELIVERED` cùng transaction và đóng đơn hàng đã giao đủ.
-   *
-   * See `docs/CODEMAPS/inventory.md`. */
   async postInventoryIssue(
     issueId: string,
     body: PostInventoryIssueReq,
     userId: string,
   ): Promise<void> {
-    // Kiểm file tồn tại và đánh dấu đã dùng trước transaction, cùng khuôn `postSupplierReturn`.
     if (body.fileIds?.length) {
       await this.filesService.linkFiles(body.fileIds);
     }
@@ -660,8 +632,6 @@ export class InventoryIssuesService {
         }
       }
 
-      // Phiếu sinh từ DO được tạo lúc duyệt, kho có thể ghi sổ nhiều ngày sau: bút toán phải mang
-      // ngày xuất thật, không phải ngày duyệt.
       const issueDate = lockedOutboundOrder
         ? new Date()
         : inventoryIssue.issueDate;
@@ -724,11 +694,6 @@ export class InventoryIssuesService {
     });
   }
 
-  /** `DRAFT → CANCELLED`. `POSTED` bất biến, không có đường đảo bút toán như `inventory-adjustments`
-   * (`docs/CODEMAPS/inventory.md`). Phiếu do phiếu lãnh sinh ra thì huỷ luôn phiếu lãnh đó — ngược
-   * chiều với `InventoryRequisitionsService.cancelInventoryRequisition`. Phiếu sinh từ DO huỷ luôn
-   * DO đó (giải phóng giữ chỗ), nên người huỷ cũng phải có quyền sửa DO (`canCancelOutboundOrder`,
-   * `E033`). See `docs/CODEMAPS/sales.md`. */
   async cancelInventoryIssue(
     issueId: string,
     canCancelOutboundOrder: boolean,
@@ -802,10 +767,6 @@ export class InventoryIssuesService {
     await this.createIssueItems(tx, issueId, items, baseUnitByItemId);
   }
 
-  /** Mặt hàng của mỗi dòng phải tồn tại (`E100`), và `orderItemId` (nếu có) chỉ hợp lệ trên dòng
-   * item FG + phải khớp đúng `itemId` của dòng đơn hàng đó (`E107`). Không kiểm loại kho ↔ loại
-   * hàng — cố ý. Trả về `itemId → unitId gốc` để mặc định `unitId` hiển thị khi payload không gửi,
-   * tránh round-trip kiểm tồn tại item lần hai. */
   private async ensureItemsValid(
     itemsToValidate: InventoryIssueItemReq[],
   ): Promise<Map<string, string>> {
@@ -892,9 +853,6 @@ export class InventoryIssuesService {
     }
   }
 
-  /** Khoá dòng phiếu (`FOR UPDATE`) rồi trả về — chỉ gọi bên trong transaction, bằng chính `tx`,
-   * vì khoá nhả ngay khi transaction kết thúc. Nhờ đó hai lệnh `post`/`cancel` gọi trùng lên cùng
-   * phiếu không cùng lọt qua kiểm trạng thái và trừ tồn hai lần. */
   private async getInventoryIssueForUpdate(tx: DbTransaction, issueId: string) {
     const [inventoryIssue] = await tx
       .select()
@@ -909,8 +867,6 @@ export class InventoryIssuesService {
     return inventoryIssue;
   }
 
-  /** Khoá DO của phiếu (nếu có) trước khi khoá phiếu, cùng thứ tự với `cancelOutboundOrder` (khoá
-   * DO rồi mới sửa phiếu) để hai đường huỷ/ghi sổ đồng thời không khoá chéo nhau. */
   private async lockOutboundOrderOfIssue(tx: DbTransaction, issueId: string) {
     const [linkedIssue] = await tx
       .select({ outboundOrderId: inventoryIssues.outboundOrderId })
@@ -940,9 +896,6 @@ export class InventoryIssuesService {
     return existing;
   }
 
-  /** `issueType = PRODUCTION` chỉ được sinh khi duyệt phiếu lãnh
-   * (`POST /inventory-requisitions/:requisitionId/approve`); lập/sửa tay ở đây bị chặn (`E234`).
-   * See `docs/CODEMAPS/inventory.md`, mục "State flows" (Requisition). */
   private ensureNotDirectProductionIssue(
     issueType: InventoryIssueType | undefined,
   ): void {

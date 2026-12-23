@@ -21,7 +21,6 @@ import {
 } from '../../templates/form-templates.registry.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
-/** Chỉ đọc phiếu giao hàng và in biểu mẫu BM 09-04. */
 @Injectable()
 export class OutboundOrderPdfService {
   constructor(
@@ -29,14 +28,6 @@ export class OutboundOrderPdfService {
     private readonly pdfRendererService: PdfRendererService,
   ) {}
 
-  /** Ô "Lập phiếu" và "Phê duyệt" lấy người và ngày tạo/duyệt của phiếu; "Người giao hàng" và
-   * "Người nhận hàng" để trống cho ký tay.
-   *
-   * Rules:
-   * - Cột "Mã đơn hàng" chỉ in số PO của khách (`buyerPoNo`); đơn chưa nhập PO thì để trống, không in
-   *   mã đơn nội bộ (SO...).
-   * - Địa chỉ giao lấy từ phiếu; phiếu khách tự đến lấy (không có địa chỉ) dùng địa chỉ nhận hàng
-   *   của đơn hàng ở dòng đầu tiên. */
   async exportOutboundOrderPdf(
     outboundOrderId: string,
   ): Promise<StreamableFile> {

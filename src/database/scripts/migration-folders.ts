@@ -10,7 +10,6 @@ export interface LocalMigration {
 
 const MIGRATIONS_DIR = join(import.meta.dirname, '../../../drizzle');
 
-/** Mỗi thư mục `<yyyyMMddHHmmss>_<tên>` chứa `migration.sql`; `hash` là sha256 của file đó. */
 export function readLocalMigrations(): LocalMigration[] {
   return readdirSync(MIGRATIONS_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && /^\d{14}_/.test(entry.name))
@@ -24,10 +23,6 @@ export function readLocalMigrations(): LocalMigration[] {
     .sort((first, second) => first.timestamp.localeCompare(second.timestamp));
 }
 
-/**
- * `created_at` trong `drizzle.__drizzle_migrations` là mốc `when` (mili giây, UTC) của migration;
- * tên thư mục giữ đúng mốc đó nhưng cắt tới giây.
- */
 export function timestampOf(createdAt: string | number): string {
   return new Date(Number(createdAt))
     .toISOString()

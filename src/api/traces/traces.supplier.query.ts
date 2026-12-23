@@ -36,18 +36,14 @@ import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query.js';
 import type { TraceStepRow } from './traces.shared.query.js';
 import { containsPattern } from '../../common/utils/search.js';
 
-// Số nhà cung cấp tối đa một lần truy vết, khi từ khoá tên khớp nhiều nhà cung cấp
 const MAX_MATCHED_SUPPLIERS = 3;
-// Phiếu kiểm không đạt trong ngần này ngày gần đây mới tính là rủi ro hiện tại
 const RECENT_FAILURE_DAYS = 90;
-// Đơn bán đã xong, huỷ hoặc bị từ chối thì không còn chờ vật tư
 const CLOSED_ORDER_STATUSES = [
   OrderStatus.COMPLETED,
   OrderStatus.CANCELLED,
   OrderStatus.REJECTED,
 ];
 
-/** Nhà cung cấp khớp mã chính xác hoặc một phần tên (không phân biệt hoa thường). */
 export function findSuppliersByKeyword(
   tx: DbTransaction,
   keyword: string,
@@ -77,7 +73,6 @@ export function findSuppliersByKeyword(
     .limit(MAX_MATCHED_SUPPLIERS);
 }
 
-/** Điều kiện đơn mua còn mở của các nhà cung cấp: đã đặt và chưa đóng. */
 export function openPurchaseOrdersOf(supplierIds: string[]) {
   return and(
     inArray(purchaseOrders.supplierId, supplierIds),
@@ -85,7 +80,6 @@ export function openPurchaseOrdersOf(supplierIds: string[]) {
   );
 }
 
-/** Phiếu kiểm không đạt gần đây của nhà cung cấp, gắn với đơn mua bị ảnh hưởng. */
 export function findRecentFailedInspections(
   tx: DbTransaction,
   supplierIds: string[],
@@ -119,7 +113,6 @@ export function findRecentFailedInspections(
     .limit(TRACE_STEP_LIMIT);
 }
 
-/** Phiếu trả nhà cung cấp còn nháp, tức hàng trả chưa xuất kho. */
 export function findPendingSupplierReturns(
   tx: DbTransaction,
   supplierIds: string[],
@@ -176,10 +169,6 @@ export function findOpenOutsourcingOrders(
     .limit(TRACE_STEP_LIMIT);
 }
 
-/**
- * Đơn bán đang chờ vật tư từ các đơn mua đã cho (đề nghị mua thiếu vật tư của job, lệnh sản xuất).
- * `parentCode` liệt kê đơn mua gây ảnh hưởng, `note` là khách hàng.
- */
 export function findOrdersWaitingOnPurchaseOrders(
   tx: DbTransaction,
   purchaseOrderIds: string[],

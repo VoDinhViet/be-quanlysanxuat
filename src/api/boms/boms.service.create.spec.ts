@@ -12,7 +12,6 @@ import {
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { BomsService } from './boms.service.js';
 
-// `chainable` trả `any` vì chuỗi Drizzle không có kiểu tĩnh; ép về `unknown` để không rò `any` vào mock.
 const chained = (resolvedValue: unknown): unknown => chainable(resolvedValue);
 
 const productId = 'product-id';
@@ -30,7 +29,6 @@ describe('BomsService.createBomLine', () => {
   let mockDb: { query: { items: { findFirst: Mock } }; transaction: Mock };
   let tx: { select: Mock; execute: Mock; insert: Mock };
 
-  // Lần đọc `items` đầu là sản phẩm của URL, lần hai là item của dòng.
   const stubItems = (product: unknown, lineItem: unknown) =>
     mockDb.query.items.findFirst
       .mockResolvedValueOnce(product)

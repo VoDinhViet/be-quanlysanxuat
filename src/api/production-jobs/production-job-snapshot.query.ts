@@ -36,7 +36,6 @@ type SnapshotJob = Pick<
   'id' | 'itemId' | 'quantity' | 'ngPercent'
 >;
 
-/** `normQuantity` là SL theo định mức, chưa cộng NG%; `plannedQuantity` là SL kế hoạch. */
 type JobPlanBomItem = typeof productionJobBomItems.$inferInsert & {
   id: string;
   normQuantity: number;
@@ -81,7 +80,6 @@ type ProductStructure = {
   operationsByProductId: Map<string, ProductOperation[]>;
 };
 
-/** Node sở hữu các dòng đang bung: `nodeId` null với dòng của chính sản phẩm Job. */
 type LineOwner = {
   nodeId: string | null;
   plannedQuantity: number;
@@ -89,19 +87,12 @@ type LineOwner = {
   jobOperationIdByProductOperationId: Map<string, string>;
 };
 
-/** Job sửa chữa từ NCR: chỉ chạy lại các công đoạn đã chọn, không cấp vật tư mới. */
 export type ReworkSnapshotOptions = { operationIds: string[] };
 
-/** Job làm mới cụm từ NCR công đoạn: chạy các bước của cụm tới bước BOM bị NG. */
 export type RemakeSnapshotOptions = { ngProductOperationId: string };
 
 export type SnapshotOptions = ReworkSnapshotOptions | RemakeSnapshotOptions;
 
-/**
- * Kế hoạch của Job từ BOM hiện tại × SL Job, chỉ trên bộ nhớ: node (sản phẩm con bung đệ quy),
- * công đoạn và nhu cầu vật tư gộp. `options` cắt bớt kế hoạch cho Job sửa chữa hoặc làm mới cụm.
- * `createJobSnapshot` ghi đúng kết quả này, `NcrsService.getNcrOperations` dùng để xem trước.
- */
 export async function buildJobPlan(
   db: Database | DbTransaction,
   job: SnapshotJob,
@@ -125,7 +116,6 @@ export async function buildJobPlan(
   return { ...nodes, issues: buildPlanIssues(job, structure, nodes.bomItems) };
 }
 
-/** Dòng BOM, item và công đoạn của sản phẩm cùng mọi sản phẩm con lồng trong nó. */
 async function loadProductStructure(
   db: Database | DbTransaction,
   productId: string,
@@ -183,24 +173,12 @@ async function loadProductStructure(
   };
 }
 
-/**
- * Bung cấu trúc thành node Job theo chiều sâu, mỗi lần xuất hiện của một dòng là một node mới.
- *
- * Rules:
- * - Dòng sản phẩm con thành node `PRODUCT` mang công đoạn của sản phẩm con, dòng của nó nằm dưới.
- * - Node `FG` chỉ có khi sản phẩm có công đoạn; nó và công đoạn của nó đứng cuối.
- * - `sortOrder` là thứ tự lắp: node con trước node cha, `FG` cuối; anh em theo công đoạn mà dòng
- *   lắp vào rồi theo mã. Các màn công đoạn, thực hiện sản xuất và PDF đọc theo nó.
- * - `plannedQuantity` nhân dồn từ node cha, chưa làm tròn; riêng vật tư mua đã cộng NG% và làm tròn
- *   xuống theo từng node (`buildLineBomItem`), `buildPlanIssues` chỉ cộng lại.
- */
 function buildPlanNodes(
   job: SnapshotJob,
   structure: ProductStructure,
 ): Pick<JobPlan, 'bomItems' | 'operations'> {
   const bomItems: JobPlanBomItem[] = [];
   const planOperations: JobPlanOperation[] = [];
-  // `bomItems` giữ cha trước con cho khoá ngoại `parent_id`, nên thứ tự lắp ghi riêng ở đây.
   const assemblyOrderById = new Map<string, number>();
   const markAssembled = (nodeId: string) =>
     assemblyOrderById.set(nodeId, assemblyOrderById.size);
@@ -209,7 +187,6 @@ function buildPlanNodes(
       .flat()
       .map((operation) => [operation.id, operation.sortOrder]),
   );
-  // Dòng cũ chưa gán công đoạn đứng sau cùng trong nhóm anh em.
   const assemblyOperationSortOrder = ({
     productOperationId,
   }: StructureLine): number =>
@@ -300,9 +277,6 @@ function buildPlanNodes(
   };
 }
 
-/** Node Job của một dòng BOM. `productionJobOperationId` là công đoạn Job ứng với
- * `productOperationId` của dòng, trên node sở hữu dòng. Chỉ vật tư (`SUPPLY`) cộng NG%; node sản
- * phẩm giữ SL gốc vì nó là trần báo sản lượng. */
 function buildLineBomItem(
   job: SnapshotJob,
   line: StructureLine,
@@ -348,8 +322,6 @@ function buildLineBomItem(
   };
 }
 
-/** Công đoạn của sản phẩm chép thành công đoạn Job của node, kèm map id công đoạn sản phẩm → id
- * công đoạn Job để nối dòng BOM vào. */
 function toNodeOperations(
   nodeId: string,
   productOperationsOfNode: ProductOperation[] = [],
@@ -377,15 +349,6 @@ function toNodeOperations(
   };
 }
 
-/**
- * Job làm mới cụm: sản phẩm của Job là cụm, chỉ chạy các bước của node `FG` tới bước NG.
- *
- * Rules:
- * - Node (vật tư, cụm con) gắn vào bước sau bước NG bị bỏ; cụm con còn giữ thì giữ cả cây, vì dùng
- *   cụm dư của Job trước chưa có.
- * - Dòng của cụm chưa gán công đoạn được lắp sau cùng, nên chỉ giữ khi bước NG là bước cuối.
- * - BOM cụm không còn bước NG thì `E382`: NCR chỉ chấp nhận đặc biệt được.
- */
 function keepRemakeOperations(
   plan: Pick<JobPlan, 'bomItems' | 'operations'>,
   ngProductOperationId: string,
@@ -406,7 +369,6 @@ function keepRemakeOperations(
   const droppedOperationIds = new Set(
     finalOperations.slice(ngIndex + 1).map(({ id }) => id),
   );
-  // `bomItems` giữ cha trước con nên một lượt là đủ để biết cha còn hay đã bỏ.
   const keptNodeIds = new Set<string>();
   for (const bomItem of plan.bomItems) {
     const isParentKept = !bomItem.parentId || keptNodeIds.has(bomItem.parentId);
@@ -432,7 +394,6 @@ function keepRemakeOperations(
   };
 }
 
-/** Job sửa chữa: các công đoạn đã chọn cộng công đoạn cuối của node FG để Job vẫn xin OQC được. */
 function keepReworkOperations(
   plan: Pick<JobPlan, 'bomItems' | 'operations'>,
   operationIds: string[],
@@ -455,16 +416,6 @@ function keepReworkOperations(
   );
 }
 
-/**
- * Bước kế tiếp của từng công đoạn trong Job; `plan.operations` đã theo thứ tự chạy của từng node.
- *
- * Rules:
- * - Còn bước sau trong cùng node thì lấy bước đó.
- * - Hết bước thì lấy công đoạn cha mà node được gắn vào (`productionJobOperationId`), nếu bước đó
- *   còn trong kế hoạch; không thì lấy bước đầu của node cha gần nhất có công đoạn.
- * - Node gốc có `parentId` null nhưng vẫn lắp vào thành phẩm nên cấp trên của nó là node `FG`.
- * - Bước cuối của node `FG` không có bước kế tiếp.
- */
 function buildSuccessorIdByJobOperationId(
   plan: Pick<JobPlan, 'bomItems' | 'operations'>,
 ): Map<string, string | null> {
@@ -513,10 +464,6 @@ function buildSuccessorIdByJobOperationId(
   );
 }
 
-/**
- * Ghi kế hoạch vào các bảng `production_job_*` và đóng dấu `snapshotLoadedAt`. Gọi trong
- * transaction tạo Job (`createJobs`) hoặc tải lại (`reloadSnapshot`, sau `clearJobSnapshot`).
- */
 export async function createJobSnapshot(
   tx: DbTransaction,
   job: SnapshotJob,
@@ -525,7 +472,6 @@ export async function createJobSnapshot(
   const plan = await buildJobPlan(tx, job, options);
 
   if (plan.bomItems.length) {
-    // Liên kết công đoạn ghi sau, khi công đoạn (vốn trỏ về node) đã có.
     await tx.insert(productionJobBomItems).values(
       plan.bomItems.map(({ normQuantity: _, ...bomItem }) => ({
         ...bomItem,
@@ -535,7 +481,6 @@ export async function createJobSnapshot(
   }
 
   if (plan.operations.length) {
-    // Tính trên danh sách đã lọc của Job sửa chữa / làm mới để con trỏ không trỏ vào bước đã bỏ.
     const successorIdByJobOperationId = buildSuccessorIdByJobOperationId(plan);
 
     await tx.insert(productionJobOperations).values(
@@ -564,7 +509,6 @@ export async function createJobSnapshot(
     .where(eq(productionJobs.id, job.id));
 }
 
-/** Ghi `productionJobOperationId` của node; liên kết tới bước mà Job sửa chữa đã bỏ thì để NULL. */
 async function linkBomItemsToOperations(
   tx: DbTransaction,
   plan: Pick<JobPlan, 'bomItems' | 'operations'>,
@@ -595,8 +539,6 @@ async function linkBomItemsToOperations(
   }
 }
 
-/** Xoá snapshot của Job trước khi chụp lại — chỉ an toàn khi Job còn `PENDING` (chưa có báo cáo,
- * phiếu lãnh nào tham chiếu). */
 export async function clearJobSnapshot(
   tx: DbTransaction,
   jobId: string,
@@ -612,11 +554,6 @@ export async function clearJobSnapshot(
     .where(eq(productionJobBomItems.productionJobId, jobId));
 }
 
-/**
- * Nhu cầu vật tư đã bung: Σ `plannedQuantity` các node SUPPLY theo `itemId`, làm tròn scale 6 một
- * lần ở tổng; bỏ dòng tròn về 0 (`production_job_issues.required_qty` có CHECK `> 0`). `unitQty` là
- * định mức, tính từ SL gốc chưa cộng NG%.
- */
 function buildPlanIssues(
   job: SnapshotJob,
   structure: ProductStructure,
@@ -656,7 +593,6 @@ function buildPlanIssues(
     .sort((a, b) => a.item.code.localeCompare(b.item.code));
 }
 
-/** Ghi nhu cầu vật tư, get-or-create hai bảng chiều `production_job_items`/`_units`. */
 async function snapshotJobIssues(
   tx: DbTransaction,
   job: SnapshotJob,
@@ -686,9 +622,6 @@ async function snapshotJobIssues(
   );
 }
 
-/** Get-or-create `production_job_items`, trả map `dimensionKey → id`. `ON CONFLICT DO NOTHING`
- * không trả dòng đã có nên đọc lại theo `itemId`; đọc lại thấy đủ dòng nhờ READ COMMITTED (mặc định
- * Postgres, đừng nâng isolation của `tx`). */
 export async function getOrCreateJobItemIds(
   tx: DbTransaction,
   materialNeeds: { item: Pick<ItemSelect, 'id' | 'code' | 'name'> }[],
@@ -736,7 +669,6 @@ export async function getOrCreateJobItemIds(
   );
 }
 
-/** Như `getOrCreateJobItemIds` (cùng ràng buộc READ COMMITTED), cho `production_job_units`. */
 export async function getOrCreateJobUnitIds(
   tx: DbTransaction,
   materialNeeds: { unit: Pick<UnitSelect, 'id' | 'code' | 'name'> }[],
@@ -784,8 +716,6 @@ export async function getOrCreateJobUnitIds(
   );
 }
 
-/** Khoá bộ ba của hai bảng chiều; `JSON.stringify` vì `code`/`name` là text tự do, không có dấu
- * phân cách an toàn. */
 export function dimensionKey(id: string, code: string, name: string): string {
   return JSON.stringify([id, code, name]);
 }

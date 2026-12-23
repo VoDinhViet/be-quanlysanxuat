@@ -23,17 +23,11 @@ import {
 } from './quality-enums.js';
 import { qualityInspections } from './quality-inspections.js';
 
-/**
- * Một lần kiểm (attempt) của `quality_inspections`, append-only; unique (`qualityInspectionId`,
- * `attemptNo`). `disposition` là cột enum, không FK (xem `quality-inspections.ts`).
- */
 export const qualityInspectionResults = pgTable(
   'quality_inspection_results',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    // Không dùng `.references()` — composite FK khai tường minh dưới constraint.
     qualityInspectionId: uuid('quality_inspection_id').notNull(),
-    // Mirror của cha — không phải snapshot độc lập, composite FK dưới đảm bảo luôn khớp.
     inspectionType: qualityInspectionTypeEnum('inspection_type').notNull(),
     quantity: numeric('quantity', {
       precision: 18,
@@ -62,8 +56,6 @@ export const qualityInspectionResults = pgTable(
       mode: 'number',
     }),
 
-    // `status` mà quality_inspections nhận NGAY SAU attempt này — thuần audit, không phải nguồn cho
-    // gate nào (gate đọc quality_inspections.status).
     resultingStatus: qualityInspectionStatusEnum('resulting_status').notNull(),
 
     inspectedBy: uuid('inspected_by').references(() => users.id, {
@@ -92,7 +84,6 @@ export const qualityInspectionResults = pgTable(
       table.qualityInspectionId,
       table.attemptNo,
     ),
-    // (id, inspection_type) — cho supplier_returns.qualityInspectionResultId.
     uniqueIndex('uq_quality_inspection_results_id_type').on(
       table.id,
       table.inspectionType,

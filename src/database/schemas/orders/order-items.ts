@@ -14,7 +14,6 @@ import {
 import { orders } from './orders.js';
 import { items } from '../items/items.js';
 
-/** "Bình thường" / "Đã hủy" on a single order line — a cancelled line is excluded from `subtotal`. */
 export enum OrderItemStatus {
   NORMAL = 'NORMAL',
   CANCELLED = 'CANCELLED',
@@ -25,16 +24,6 @@ export const orderItemStatusEnum = pgEnum('order_item_status', [
   OrderItemStatus.CANCELLED,
 ]);
 
-/**
- * One line of an order.
- *
- * Rules:
- * - `lineTotal` is server-computed (see `orders` doc comment) — written by
- *   `OrdersService.recalculateTotals`, never by the request DTO.
- * - Item name/image/unit are read through the `item` relation, not snapshotted: `items` is
- *   soft-deleted and referenced here with `onDelete: 'restrict'`, so a line's item row always
- *   exists to join against.
- */
 export const orderItems = pgTable(
   'order_items',
   {
@@ -75,8 +64,6 @@ export const orderItems = pgTable(
     status: orderItemStatusEnum('status')
       .notNull()
       .default(OrderItemStatus.NORMAL),
-    // STT — sibling order for drag-and-drop reordering on the UI; client-assigned, never
-    // renumbered by the service.
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')

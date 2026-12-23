@@ -56,7 +56,6 @@ export class SupplierReturnsController {
     return this.supplierReturnsService.getSupplierReturns(query);
   }
 
-  // Khai trước ':supplierReturnId' để 'summary' không bị bắt nhầm thành id.
   @Get('summary')
   @Permissions('inventory:read')
   @ApiAuth({

@@ -20,8 +20,6 @@ import { OrderBy } from '../../constants/app.constant.js';
 import { InventoryProductsService } from './inventory-products.service.js';
 import { productLedgerSubquery } from './product-ledger.query.js';
 
-// Các truy vấn con tồn dùng chung `db.select` với truy vấn chính, thay bằng bảng giả để thứ tự
-// `select` chỉ còn các truy vấn của chính service.
 vi.mock('../inventory/inventory.query.js', () => ({
   balanceByItemSubquery: vi.fn(() => ({
     itemId: 'item_id',
@@ -49,7 +47,6 @@ vi.mock('./product-ledger.query.js', async () => ({
   productLedgerSubquery: vi.fn(),
 }));
 
-// Dòng sổ kho đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const ledgerRow = (overrides: Record<string, unknown>) => ({
   id: 'transaction-id',
   transactionDate: new Date('2026-11-20T00:00:00.000Z'),
@@ -78,7 +75,6 @@ describe('InventoryProductsService', () => {
   let service: InventoryProductsService;
   let mockDb: { select: Mock };
 
-  // `select` theo thứ tự service gọi, mỗi lượt là một kết quả đã chọn trước.
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
       mockDb.select.mockReturnValueOnce(chainable(selectResult));

@@ -9,10 +9,6 @@ import {
   findProductsUsingItems,
 } from './traces.item.query.js';
 
-// Chỉ phần JS quanh câu SQL: giới hạn số dòng và trả nguyên kết quả. Join BOM, cây theo level,
-// tồn kho và lọc đề nghị/đơn mua còn mở cần DB.
-
-// Chuỗi truy vấn ghi lại đối số từng mắt xích; await ở bất kỳ mắt xích nào ra `result`
 function recordedQuery(result: unknown) {
   const calls: Record<string, unknown[]> = {};
   const chain: unknown = new Proxy(

@@ -60,8 +60,6 @@ export const users = pgTable(
     hireDate: date('hire_date', { mode: 'date' }).notNull(),
     note: varchar('note', { length: 1000 }),
     status: userStatusEnum('status').notNull().default(UserStatus.WORKING),
-    // Self-reference — "ai đã tạo user này" (cùng khuôn `bomItems.parentId`), NULL cho user gốc
-    // tạo bằng seed hoặc không rõ người tạo.
     createdBy: uuid('created_by').references((): AnyPgColumn => users.id, {
       onDelete: 'set null',
     }),

@@ -15,18 +15,12 @@ import {
 } from '../../database/schemas/index.js';
 import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query.js';
 
-// Ba trạng thái DO đang giữ chỗ thành phẩm — giữ ngay từ lúc tạo (`DRAFT`);
-// `DELIVERED`/`REJECTED`/`CANCELLED` hết giữ.
 export const HOLDING_STATUSES = [
   OutboundOrderStatus.DRAFT,
   OutboundOrderStatus.PENDING_APPROVAL,
   OutboundOrderStatus.PENDING_DELIVERY,
 ];
 
-/** Σ SL mọi dòng DO đang giữ chỗ, theo `itemId` — "Đã giữ" của thành phẩm bởi chứng từ giao hàng
- * (cùng khuôn `reservedQuantitySubquery`, `inventory-requisitions.query.ts`).
- * `excludeOutboundOrderId` (trang Chi tiết/Sửa) loại chính phiếu đang xem, để phiếu không trừ nhu
- * cầu của chính mình. */
 export function outboundHeldQuantityByItemSubquery(
   db: Database,
   excludeOutboundOrderId?: string,
@@ -56,10 +50,6 @@ export function outboundHeldQuantityByItemSubquery(
     .as('outbound_held_by_item');
 }
 
-/** Bản `Map` của "Đã giữ" FG, tách theo ngăn tồn (OK / NG) — dùng để validate (`send`/`approve`),
- * cùng khuôn `getReservedQuantities` (`inventory-requisitions.query.ts`). `excludeOutboundOrderId`
- * loại chính phiếu đang duyệt: nó đã nằm trong "Đã giữ" lúc `PENDING_APPROVAL`, không được trừ
- * nhu cầu của mình hai lần. */
 export async function getOutboundHeldQuantities(
   db: Database | DbTransaction,
   params: { itemIds: string[]; excludeOutboundOrderId?: string },
@@ -93,9 +83,6 @@ export async function getOutboundHeldQuantities(
   return new Map(heldQuantities.map(({ itemId, ...held }) => [itemId, held]));
 }
 
-/** Σ SL + danh sách mã đơn hàng (SO) và số PO khách nguồn của từng phiếu, cho list. Tính mọi dòng,
- * không lọc trạng thái (khác `outboundHeldQuantityByItemSubquery` chỉ tính phiếu đang giữ chỗ).
- * `orderCodes` là mảng vì 1 phiếu gộp được nhiều dòng PO khác đơn. */
 export function outboundOrderSummarySubquery(db: Database) {
   return db
     .select({
@@ -107,7 +94,6 @@ export function outboundOrderSummarySubquery(db: Database) {
       orderCodes: sql<string[]>`array_agg(distinct ${orders.code})`.as(
         'order_codes',
       ),
-      // Số PO của khách (`orders.buyerPoNo`) — đơn chưa nhập PO thì không có phần tử.
       buyerPoNos: sql<
         string[]
       >`array_agg(distinct ${orders.buyerPoNo}) filter (where ${orders.buyerPoNo} is not null)`.as(
@@ -121,8 +107,6 @@ export function outboundOrderSummarySubquery(db: Database) {
     .as('outbound_order_summary');
 }
 
-/** PO của khách hoặc mã đơn hàng (SO) khớp `poNo` — dùng chung cho bộ lọc danh sách DO và bộ chọn
- * dòng đơn hàng chưa giao, để hai nơi cùng một luật khớp. */
 export function orderPoNoMatch(poNo: string) {
   return or(
     unaccentILike(orders.buyerPoNo, containsPattern(poNo)),
@@ -130,10 +114,6 @@ export function orderPoNoMatch(poNo: string) {
   );
 }
 
-/** Điều kiện `EXISTS` cho bộ lọc danh sách DO theo dòng: PO của khách / mã SO (`poNo`), mã hoặc tên
- * thành phẩm (`itemCode`/`itemName`) — cả ba phải khớp trên CÙNG một dòng. Lọc ở cấp phiếu bằng
- * `EXISTS` (không `JOIN`) nên không nhân bản phiếu và `count` vẫn đúng. Không có tiêu chí nào thì
- * trả `undefined` để bỏ vào `and(...)` như các điều kiện tuỳ chọn khác. */
 export function outboundOrderLineMatchExists(
   db: Database,
   filter: { poNo?: string; itemCode?: string; itemName?: string },
@@ -164,9 +144,6 @@ export function outboundOrderLineMatchExists(
   );
 }
 
-/** Với mỗi đơn bị đụng bởi lô hàng vừa giao (1 DO có thể gộp nhiều đơn cùng khách): mọi dòng
- * `order_items` còn `NORMAL` đã `issuedQty >= targetQuantity` (tính lại trong transaction, đọc
- * đúng bút toán vừa ghi) → đơn chuyển `COMPLETED`. Chỉ đóng đơn đang `IN_PROGRESS`. */
 export async function closeOrdersIfFullyDelivered(
   tx: DbTransaction,
   deliveredOrderItemIds: string[],

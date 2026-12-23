@@ -18,7 +18,6 @@ const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
   [StockStatus.SHORTAGE]: 'Thiếu',
 };
 
-// Cùng ngưỡng với `stockStatusCondition` và `resolveInventoryStatus` của FE (xem `StockStatus`).
 function resolveStockStatus(
   inventorySupply: InventorySupplyExport,
 ): StockStatus {

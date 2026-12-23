@@ -108,10 +108,8 @@ import {
   type PageItemRes,
 } from './schemas/page-item.res.schema.js';
 
-/** Thao tác bị chứng từ đang giữ item chặn lại. */
 type BlockedAction = 'delete' | 'update';
 
-/** Một lần chép BOM và công đoạn từ sản phẩm nguồn sang sản phẩm vừa tạo. */
 type ProductStructureCopy = {
   sourceProductId: string;
   sourceProductCode: string;
@@ -188,8 +186,6 @@ export class ItemsService {
     );
   }
 
-  /** Cắt im lặng ở `MAX_EXPORT_ROWS`, không báo lỗi khi vượt trần. Bộ lọc tách riêng khỏi
-   * `getItems` dù trông giống nhau — hai route độc lập, sửa filter route nào chỉ route đó đổi. */
   async exportItems(query: ExportItemsReq): Promise<StreamableFile> {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
@@ -271,10 +267,7 @@ export class ItemsService {
             : EmptyFilter,
         type: query.type || EmptyFilter,
       },
-      // Alphabetical, because this list is rendered straight into a dropdown.
       orderBy: { name: 'asc' },
-      // Trần cứng: `items` là dữ liệu người dùng tự tạo (thêm cả nhân bản qua `POST /:id/copy`),
-      // không phải catalogue nhỏ cố định như units/countries.
       limit: 100,
     });
 
@@ -306,7 +299,6 @@ export class ItemsService {
   async createItem(body: CreateItemReq, userId: string): Promise<void> {
     const type = body.type ?? ItemType.FG;
 
-    // Mã vật tư do người dùng tự đặt; chỉ FG mới tự sinh `SPxxxx` khi bỏ trống.
     if (type === ItemType.SUPPLY && !body.code) {
       throw new AppException(ErrorCode.E276, HttpStatus.BAD_REQUEST);
     }
@@ -334,16 +326,13 @@ export class ItemsService {
     }
     await this.linkSuppliedFiles(body);
 
-    // `fileIds` sống ở bảng riêng `item_files` — tách khỏi phần spread thẳng vào `items`.
     const { fileIds, ...itemFields } = body;
 
     try {
       await this.db.transaction(async (tx) => {
-        // Chỉ FG tự sinh mã `SPxxxx`; vật tư luôn do người dùng nhập (`E276` nếu thiếu).
         const code =
           body.code ?? (await generateDocumentCode(tx, DocumentType.ITEM_FG));
 
-        // `type`/`status`/`minStock` đều có default ở cột schema, bỏ trống là DB tự điền.
         const [item] = await tx
           .insert(items)
           .values({
@@ -358,8 +347,6 @@ export class ItemsService {
         }
       });
     } catch (error) {
-      // Mã client tự gửi vẫn còn TOCTOU giữa `validateCodeUniqueness` và `INSERT` — bắt ở đây
-      // thay vì để lỗi Postgres thô 500 lọt ra ngoài.
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E008, HttpStatus.CONFLICT);
       }
@@ -367,7 +354,6 @@ export class ItemsService {
     }
   }
 
-  /** File mẫu lưu sẵn trong repo (`templates/`), không sinh lại mỗi lần gọi. */
   async downloadImportTemplate(): Promise<StreamableFile> {
     const buffer = await readFile(
       join(import.meta.dirname, 'templates', ITEM_IMPORT_TEMPLATE_FILE),
@@ -379,7 +365,6 @@ export class ItemsService {
     });
   }
 
-  /** Nhập vật tư (SUPPLY) từ Excel — tất cả hoặc không: gom lỗi mọi dòng, chỉ ghi khi sạch lỗi. */
   async importItems(file: Express.Multer.File, userId: string): Promise<void> {
     const rows = await this.readImportRows(file);
     const { parsed, errors } = parseImportRows(rows);
@@ -498,7 +483,6 @@ export class ItemsService {
 
       if (!rowValid || !unitId) continue;
 
-      // `status`/`minStock`/`revision` bỏ trống thì DB tự điền default ở cột.
       values.push({
         code: row.code,
         revision: row.revision,
@@ -535,7 +519,6 @@ export class ItemsService {
     try {
       await this.db.insert(items).values(values);
     } catch (error) {
-      // Race với `POST /items` cùng lúc giữa lần kiểm trùng và `INSERT`.
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E008, HttpStatus.CONFLICT);
       }
@@ -613,8 +596,6 @@ export class ItemsService {
 
     try {
       await this.db.transaction(async (tx) => {
-        // `updated_at` do `$onUpdate` của cột tự cập nhật. Bỏ qua `UPDATE` khi request chỉ gửi
-        // `fileIds`, kẻo drizzle báo "No values to set".
         if (Object.keys(itemFields).length > 0) {
           await tx.update(items).set(itemFields).where(eq(items.id, itemId));
         }
@@ -624,8 +605,6 @@ export class ItemsService {
         }
       });
     } catch (error) {
-      // Cùng backstop TOCTOU với `createItem` — trùng cặp `(code, revision)` sinh ra giữa lúc
-      // kiểm tra và lúc `UPDATE` thật sự chạy.
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E008, HttpStatus.CONFLICT);
       }
@@ -654,8 +633,6 @@ export class ItemsService {
       .where(eq(items.id, itemId));
   }
 
-  /** Mã và đơn vị tính không đổi được khi vật tư đã nằm trong phiếu nhập, phiếu xuất hoặc đề xuất
-   * mua (kéo theo PO, IQC và tồn kho): số lượng cũ sẽ đổi nghĩa theo đơn vị mới (`E255`). */
   private async ensureItemHasNoStockDocuments(itemId: string): Promise<void> {
     const [receiptLine, issueLine, purchaseRequestLine] = await Promise.all([
       this.db
@@ -680,8 +657,6 @@ export class ItemsService {
     }
   }
 
-  /** Chặn xoá hoặc đổi mã/ĐVT khi item còn nằm trong Đơn hàng, Lệnh sản xuất hoặc Job (`E255`,
-   * `details` liệt kê mã chứng từ). Không xét BOM: đổi mã hay ĐVT không làm hỏng BOM sản phẩm cha. */
   private async ensureItemNotInUse(
     itemId: string,
     purpose: BlockedAction,
@@ -706,8 +681,6 @@ export class ItemsService {
     }
   }
 
-  /** Sản phẩm con và vật tư là item thật trong BOM của sản phẩm cha, nên xoá chúng làm hỏng BOM đó
-   * (`E255`, liệt kê mã sản phẩm cha kèm revision). Chặn từ 17/12/2026 (VĐ05). */
   private async ensureItemNotInOtherBoms(itemId: string): Promise<void> {
     const parentProducts = await this.findParentProducts(itemId);
 
@@ -724,15 +697,6 @@ export class ItemsService {
     }
   }
 
-  /**
-   * Đơn hàng, LSX và Job đang giữ item, mỗi loại tối đa `MAX_BLOCKERS_PER_KIND` mã.
-   *
-   * Rules:
-   * - Đơn hàng đã xoá mềm không chặn; đơn đã huỷ vẫn chặn. LSX và Job không có xoá mềm nên luôn chặn.
-   * - Job chặn khi làm chính item. Khi xoá, Job có item trong bản chụp BOM
-   *   (`production_job_bom_items`) cũng chặn: gỡ item khỏi BOM không gỡ khỏi Job đã chụp. Đổi mã
-   *   hay ĐVT thì không, vì bản chụp đã chép mã, tên và ĐVT.
-   */
   private async findBlockingDocuments(itemId: string, purpose: BlockedAction) {
     const inJobSnapshot = sql`exists (select 1 from ${productionJobBomItems} where ${productionJobBomItems.productionJobId} = ${productionJobs.id} and ${productionJobBomItems.itemId} = ${itemId})`;
     const [blockingOrders, blockingProductionOrders, blockingProductionJobs] =
@@ -798,10 +762,6 @@ export class ItemsService {
       .limit(ItemsService.MAX_BLOCKERS_PER_KIND);
   }
 
-  /**
-   * Validates every file id the request carries and marks them linked, so the orphan sweeper
-   * leaves them alone. Runs **before** the transaction on purpose — see `FilesService.linkFiles`.
-   */
   private async linkSuppliedFiles(
     body: CreateItemReq | UpdateItemReq,
   ): Promise<void> {
@@ -812,7 +772,6 @@ export class ItemsService {
     await this.filesService.linkFiles(fileIds);
   }
 
-  /** Replace-all. `tx` is required so a caller cannot accidentally write outside the transaction. */
   private async replaceFiles(
     tx: DbTransaction,
     itemId: string,
@@ -827,9 +786,6 @@ export class ItemsService {
     }
   }
 
-  /** "Thành phần vật tư": định mức vật tư đã bung qua mọi cấp sản phẩm con cho một sản phẩm, gộp
-   * theo vật tư (`sumSupplyQuantities`): mỗi vật tư một dòng, định mức tách phần mua và phần khách
-   * cấp. Phân trang trên mảng đã gộp vì BOM nhỏ. */
   async getItemIssues(
     itemId: string,
     query: GetItemIssuesReq,
@@ -892,9 +848,6 @@ export class ItemsService {
     );
   }
 
-  /** Clone một item. FG: giữ nguyên `code`, mang `revision` người dùng nhập, chép BOM và công đoạn.
-   * SUPPLY: "tạo vật tư tương tự" — `code` mới bắt buộc (`E276`), `revision` giữ mặc định,
-   * `name` tuỳ chọn, không có BOM. Cả hai giữ `clonedFromItemId` và `item_files`. */
   async copyItem(
     itemId: string,
     body: CopyItemReq,
@@ -950,8 +903,6 @@ export class ItemsService {
         }
       });
     } catch (error) {
-      // Cùng backstop TOCTOU với `createItem`/`updateItem` — trùng cặp `(code, revision)` sinh ra
-      // giữa lúc kiểm tra và lúc `INSERT` thật sự chạy.
       if (extractPostgresError(error)?.code === '23505') {
         throw new AppException(ErrorCode.E008, HttpStatus.CONFLICT);
       }
@@ -984,8 +935,6 @@ export class ItemsService {
     };
   }
 
-  /** Chép công đoạn rồi dòng BOM của sản phẩm nguồn; sản phẩm con được dùng lại, không chép. Dòng
-   * gắn công đoạn nào thì bản chép gắn công đoạn tương ứng của sản phẩm mới. */
   private async copyProductStructure(
     tx: DbTransaction,
     params: ProductStructureCopy,

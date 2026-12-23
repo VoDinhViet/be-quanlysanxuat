@@ -29,16 +29,12 @@ import { OperationAccessService } from '../operations/operation-access.service.j
 import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
 import { ReportsService } from './reports.service.js';
 
-// `ProductionExecutionService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../production-execution/production-execution.service.js', () => ({
   ProductionExecutionService: class {},
 }));
 
 type CountQuery = { table: string; params: unknown[]; isNegated: boolean };
 
-// Khoá một câu đếm: bảng + tham số của where (+ `<>` để tách phiếu xuất SALES với không-SALES).
-// `purchase_request_items` có subquery không render được nên chỉ khoá theo bảng.
-// Câu đếm đơn trễ hạn có tham số là cột của subquery giả nên cũng chỉ khoá theo trạng thái.
 const queryKey = ({ table, params, isNegated }: CountQuery) => {
   if (table === 'purchase_request_items') return table;
   if (
@@ -50,7 +46,6 @@ const queryKey = ({ table, params, isNegated }: CountQuery) => {
   return `${table}|${params.join(',')}${isNegated ? '|not' : ''}`;
 };
 
-// Mọi câu đếm là `select ... from <bảng> where ...`: ghi lại bảng + where rồi trả `[{ count }]`.
 function countingDb(countOf: (query: CountQuery) => number) {
   const queries: CountQuery[] = [];
   const select = vi.fn(() => {
@@ -177,7 +172,6 @@ describe('ReportsService.getPendingApprovals', () => {
 
         expect(pendingApprovals[field]).toBe(7);
         for (const [otherPermission, otherField] of GATED_FIELDS) {
-          // Một quyền có thể mở nhiều số (`purchasing:update`).
           if (otherPermission !== permission) {
             expect(pendingApprovals[otherField]).toBe(0);
           }
@@ -245,7 +239,6 @@ describe('ReportsService.getPendingApprovals', () => {
   });
 
   describe('what each count reads', () => {
-    // Mỗi câu đếm trả một số riêng theo khoá để thấy field nào lấy từ câu nào.
     const countByKey: Record<string, number> = {
       [`purchase_requests|${PurchaseRequestStatus.PENDING_APPROVAL}`]: 1,
       [`purchase_requests|${PurchaseRequestStatus.DRAFT},${PurchaseRequestStatus.REJECTED},caller-user-id`]: 2,

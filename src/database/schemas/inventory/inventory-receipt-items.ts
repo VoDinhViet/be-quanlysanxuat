@@ -18,11 +18,6 @@ import { items } from '../items/items.js';
 import { purchaseOrderItems } from '../purchasing/purchase-order-items.js';
 import { units } from '../units/units.js';
 
-/** Một dòng phiếu nhập. `quantity` nhập vào luôn dương (chỉ điều chỉnh SL nhập đưa được về 0) — dấu chỉ có ở
- * bút toán sinh ra lúc `post`.
- * `purchaseOrderItemId` là nguồn để tính "SL đã nhập" theo từng dòng đơn mua (chặn vượt lúc
- * `confirm`; hiển thị trên PO chỉ tính phiếu `POSTED`, `docs/CODEMAPS/purchasing.md`). `unitId`
- * chỉ để hiển thị, không quy đổi: mọi bút toán/so sánh định mức đọc thẳng `quantity`. */
 export const inventoryReceiptItems = pgTable(
   'inventory_receipt_items',
   {
@@ -53,8 +48,6 @@ export const inventoryReceiptItems = pgTable(
       scale: 4,
       mode: 'number',
     }),
-    // SL thực tế theo ĐVBG của dòng PO: kho cân/đếm lại theo đơn vị NCC báo giá. Chỉ có khi dòng PO có
-    // ĐVBG; YCTT tính tiền theo số này, `quantity` vẫn là SL đơn vị chính.
     quotationQuantity: numeric('quotation_quantity', {
       precision: 18,
       scale: 4,

@@ -52,7 +52,6 @@ const validRow = (code: string, extra: ImportCells = {}): ImportCells => ({
   ...extra,
 });
 
-// Kiểu khai báo của `postgres` chỉ nhận chuỗi, còn lúc chạy constructor nhận cả object trường lỗi.
 const PostgresErrorFromFields =
   postgres.PostgresError as unknown as new (fields: {
     message: string;
@@ -67,7 +66,6 @@ describe('ItemsService import', () => {
   let insertValues: Mock;
   let mockDb: { select: Mock; insert: Mock };
 
-  /** Năm lần `db.select` theo thứ tự service gọi: đơn vị, NCC, khách, nhóm vật tư, rồi vật tư đã có. */
   const stubReferenceData = ({
     unitRows = [{ id: 'unit-id', code: 'CAI' }],
     supplierRows = [{ id: 'supplier-id', code: 'NCC1' }],

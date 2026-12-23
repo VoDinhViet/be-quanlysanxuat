@@ -132,8 +132,6 @@ export class PaymentRequestsController {
     );
   }
 
-  // Khai trước ':paymentRequestId' để 'billable-items', 'export', 'overdue' và 'value-summary' không
-  // bị bắt nhầm thành id.
   @Get('billable-receipts')
   @Permissions('purchasing:read')
   @ApiAuth({ summary: 'Phiếu nhập còn hàng chưa đề nghị thanh toán' })

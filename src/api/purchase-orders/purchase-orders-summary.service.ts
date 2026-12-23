@@ -35,7 +35,6 @@ export class PurchaseOrdersSummaryService {
     query: GetPurchaseOrderSupplierValueSummaryReq,
   ): Promise<PurchaseOrderSupplierValueRes[]> {
     const orderedAgg = orderAggregateSubquery(this.db);
-    // Gộp nhiều PO khác tiền tệ nên quy từng đơn về VND rồi mới cộng.
     const totalValue = sql<number>`sum(${toVndSql(orderedAgg.totalAmount, purchaseOrders.exchangeRate)})::float8`;
 
     return this.db
@@ -62,7 +61,6 @@ export class PurchaseOrdersSummaryService {
       .limit(limitOf(query));
   }
 
-  // Nhận hàng tính từ phiếu nhập đã ghi sổ trừ hàng trả NCC, cùng nguồn với tiến độ PO.
   getOverduePurchaseOrders(
     query: GetOverduePurchaseOrdersReq,
   ): Promise<OverduePurchaseOrderRes[]> {

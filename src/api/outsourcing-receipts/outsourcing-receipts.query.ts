@@ -9,9 +9,6 @@ import {
   supplierReturns,
 } from '../../database/schemas/index.js';
 
-/** Σ SL đã nhận theo từng dòng OS-OUT (`outsourcingOrderItemId`), dùng để validate `E172` khi tạo
- * OS-IN. Chỉ cộng phiếu `POSTED`, trừ SL `supplier_returns` `POSTED` nối qua
- * `supplierReturns.outsourcingReceiptItemId`, sàn 0. */
 export async function getReceivedQuantityByOrderItemIds(
   db: Database | DbTransaction,
   orderItemIds: string[],
@@ -86,9 +83,6 @@ export async function getReceivedQuantityByOrderItemIds(
   );
 }
 
-/** Bản subquery của `getReceivedQuantityByOrderItemIds` (cùng cách tính) để LEFT JOIN thẳng vào
- * SELECT hiển thị: `OutsourcingOrdersService.getOrderItems` và
- * `OutsourcingReceiptsService.getPendingOrderItems`. */
 export function receivedQuantityByOrderItemIdSubquery(db: Database) {
   const receipts = db
     .select({
@@ -139,8 +133,6 @@ export function receivedQuantityByOrderItemIdSubquery(db: Database) {
     .as('received_quantity_by_order_item');
 }
 
-/** Σ SL theo từng phiếu OS-IN (`totalQuantity`) cho `getOutsourcingReceipts`. Không lọc `status`,
- * nên phiếu `CANCELLED` vẫn hiện đủ SL (giống `sentQuantityByOrderIdSubquery` bên OS-OUT). */
 export function totalQuantityByReceiptIdSubquery(db: Database) {
   return db
     .select({
@@ -154,7 +146,6 @@ export function totalQuantityByReceiptIdSubquery(db: Database) {
     .as('total_quantity_by_receipt');
 }
 
-/** Σ SL đã trả NCC (`supplier_returns` `POSTED`) theo từng phiếu OS-IN cho `getOutsourcingReceipts`. */
 export function returnedQuantityByReceiptIdSubquery(db: Database) {
   return db
     .select({
@@ -173,7 +164,6 @@ export function returnedQuantityByReceiptIdSubquery(db: Database) {
     .as('returned_quantity_by_receipt');
 }
 
-/** Như `returnedQuantityByReceiptIdSubquery` nhưng theo từng dòng OS-IN, cho `getReceiptItems`. */
 export function returnedQuantityByReceiptItemIdSubquery(db: Database) {
   return db
     .select({

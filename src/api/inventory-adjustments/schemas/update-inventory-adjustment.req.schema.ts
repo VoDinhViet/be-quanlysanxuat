@@ -6,7 +6,6 @@ import {
 } from '../../../database/schemas/index.js';
 import { inventoryAdjustmentItemReqSchema } from './inventory-adjustment-item.req.schema.js';
 
-/** Chỉ hợp lệ khi phiếu còn `DRAFT` (`E098`). */
 export const updateInventoryAdjustmentReqSchema = z.object({
   adjustmentType: z.enum(InventoryAdjustmentType).optional(),
   reason: z.enum(InventoryAdjustmentReason).optional(),

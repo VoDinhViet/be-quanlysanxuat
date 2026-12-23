@@ -9,21 +9,6 @@ interface AppliedMigration {
   createdAt: string;
 }
 
-/**
- * Tìm dòng trong `drizzle.__drizzle_migrations` không còn migration tương ứng trong `drizzle/`.
- * `drizzle-kit migrate` bản 1.0 dừng ở lần nâng cấp bảng lịch sử đầu tiên nếu còn dòng như vậy.
- *
- * Rules:
- * - Một dòng khớp khi trùng mốc thời gian (tới giây) hoặc trùng hash với một migration trong `drizzle/`,
- *   giống cách `drizzle-kit` ghép.
- * - Mặc định chỉ đọc. `--apply` chép các dòng mồ côi sang `drizzle.__drizzle_migrations_orphans` rồi mới
- *   xoá khỏi bảng lịch sử, trong một transaction; không xoá dòng nào mà chưa sao lưu.
- * - Dòng có mốc thời gian mới hơn mọi thư mục trong `drizzle/` không bị xoá: nhiều khả năng checkout đang
- *   cũ hơn database, và xoá dòng đó khiến `migrate` chạy lại migration đã áp dụng.
- * - Migration cục bộ cũ hơn dòng mới nhất mà chưa có dòng nào trong database sẽ được in ra: bản 1.0 chạy
- *   chúng ở lần `migrate` đầu tiên, bản 0.45 thì bỏ qua.
- * - Chỉ dùng `DATABASE_URL` của môi trường hiện tại, không duyệt qua nhiều môi trường.
- */
 async function main(): Promise<void> {
   loadEnvFiles();
   const databaseUrl = process.env.DATABASE_URL;

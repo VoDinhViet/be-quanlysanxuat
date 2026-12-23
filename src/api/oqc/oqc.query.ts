@@ -23,24 +23,13 @@ import {
 import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
 import { countPendingJobOperations } from '../production-jobs/production-jobs.query.js';
 
-/** Dòng `disposition = SCRAP` không tính vào SL đã xin QC của một công đoạn — hàng đã loại bỏ hẳn,
- * giải phóng lại quota lô để xưởng làm bù (`docs/CODEMAPS/quality.md`). Chỉ cần lọc trên
- * `disposition` vì nó khác `null` chỉ khi `decision = FAIL`
- * (`chk_quality_inspections_disposition_requires_fail`), và case row mirror attempt mới nhất nên
- * không cần join sang attempt. */
 const notScrapped = or(
   isNull(qualityInspections.disposition),
   ne(qualityInspections.disposition, OqcDisposition.SCRAP),
 );
 
-/** OQC lại của NCR (`ncrId` khác `null`) kiểm lại phần NG mà lô sàng lọc gốc đã tính trong quota
- * (hoặc hàng ngoài quota của Job, với NCR tạo tay), nên không cộng thêm vào SL đã xin QC — nếu
- * không, lô một phần sẽ làm quota bị thổi lên và `isFinalQuantityInspected` coi là đủ khi còn
- * hàng chưa kiểm. */
 const notNcrReinspection = isNull(qualityInspections.ncrId);
 
-/** Σ `quantity` mọi OQC (trừ `SCRAP` và OQC lại của NCR) của riêng một công đoạn — dùng để validate
- * `E198` khi tạo OQC mới (`OqcService.createOqcForJob`). */
 export async function getInspectedQuantityByOperationId(
   db: Database | DbTransaction,
   productionJobOperationId: string,
@@ -68,9 +57,6 @@ export async function getInspectedQuantityByOperationId(
   return inspectedTotal?.total ?? 0;
 }
 
-/** Σ `quantity` mọi OQC (trừ `SCRAP` và OQC lại của NCR) của MỌI công đoạn thuộc cùng một node BOM — dùng
- * để validate `E176`: một node có nhiều công đoạn nhưng là một hàng vật lý, nên trần SL kế hoạch
- * tính gộp theo node (còn trần theo từng công đoạn là `E198`). */
 export async function getInspectedQuantityByBomItemId(
   db: Database | DbTransaction,
   productionJobBomItemId: string,
@@ -105,13 +91,6 @@ export async function getInspectedQuantityByBomItemId(
   return inspectedTotal?.total ?? 0;
 }
 
-/** Công đoạn cuối (`sortOrder` cao nhất, kể cả `OUTSOURCE`) của node FG của Job, kèm trạng
- * thái Job và SL đã hoàn thành lũy kế của công đoạn đó. Công đoạn gia công ngoài cuối vẫn phải qua
- * OQC thành phẩm vì IQC ở OS-IN là tuỳ chọn (`requiresIqc`); SL hoàn thành của nó là SL nhận trừ SL
- * trả NCC (`recomputeOutsourcedOperationProgress`). Hai `LEFT JOIN`
- * (không phải `INNER`) để phân biệt "Job không tồn tại" (`undefined`) khỏi "Job tồn tại nhưng thiếu
- * node/công đoạn hợp lệ" (các cột công đoạn `null`). `uq_production_job_bom_items_final_assembly`
- * đảm bảo tối đa 1 node FG/Job; SL hoàn thành của bước cuối là SL thành phẩm. */
 export async function getJobFinalOperation(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -148,9 +127,6 @@ export async function getJobFinalOperation(
   return finalOperation;
 }
 
-/** SL thành phẩm đã hoàn thành ở công đoạn cuối mà chưa được xin OQC (trừ lô `SCRAP`, trả SL về) —
- * trần của một lô OQC mới. Dùng chung cho `OqcService.createOqcForJob` và chi tiết Job
- * (`oqcRequestableQuantity`) để nút và bước ghi không lệch nhau. */
 export async function getOqcRequestableQuantity(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -168,10 +144,6 @@ export async function getOqcRequestableQuantity(
   return Math.max(0, (finalOperation.completedQuantity ?? 0) - inspected);
 }
 
-/** SL OQC được phép nhập kho của Job, tách theo ngăn tồn — chỉ tính lô `COMPLETED` không `SCRAP`:
- * - `okQty`: lô đạt tính cả `quantity`; lô tách OK/NG (`SORT`, `ACCEPT`) chỉ tính `ok_qty`;
- * - `ngQty`: `ng_qty` của lô `ACCEPT` (nhập ngăn NG). Phần NG của `SORT` sang NCR nên không
- *   nằm ở đây. Lô `ACCEPT` cũ chưa tách (`ok_qty` NULL) tính cả lô là OK như đã ghi sổ. */
 export async function getReceivableOqcQuantitiesByJobId(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -203,23 +175,6 @@ export async function getReceivableOqcQuantitiesByJobId(
   };
 }
 
-/** Thống kê dòng QC của một Job cho gate nhập kho TP (`E196`/`E209`), gate giao hàng (`E205`) và
- * `closeJobIfQcCovered`. Gộp IQC lẫn OQC qua neo chung `productionJobOperationId`: công đoạn
- * `INHOUSE` chỉ có dòng OQC, công đoạn `OUTSOURCE` có dòng IQC sinh từ OS-IN (xem
- * `IqcService.createInspectionsFromOutsourcingReceipt`) và, nếu là công đoạn cuối của node FG,
- * cả dòng OQC thành phẩm.
- *
- * Rules:
- * - `total` và `finalCompleted` loại dòng `disposition = SCRAP` (cùng điều kiện `notScrapped`, viết
- *   dạng `filter`): lô đã loại bỏ tuy khoá ở `COMPLETED` nhưng không chứng minh gì về hàng còn lại.
- * - `open` là dòng chưa `COMPLETED`, `openIqc` là phần IQC của nó. Không cần loại SCRAP vì dòng
- *   SCRAP luôn đã `COMPLETED`.
- * - Công đoạn `OUTSOURCE` không phải công đoạn cuối mà OS-IN không `requiresIqc` không có dòng
- *   nào, đóng góp `(0, 0)` và tự nó không chặn gate.
- * - `finalCompleted`/`hasFinalAssembly`: dòng OQC `COMPLETED` gắn với công đoạn của node FG; IQC
- *   của OS-IN không tính, vì nó không thay cho OQC thành phẩm.
- *
- * See `docs/CODEMAPS/quality.md`. */
 export async function getJobQcCoverage(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -275,15 +230,6 @@ export async function getJobQcCoverage(
   };
 }
 
-/** Chuyển Job sang `WAITING_DELIVERY` khi mọi dòng QC (IQC lẫn OQC, qua `getJobQcCoverage`) đã
- * xong, không còn công đoạn nào dở (`countPendingJobOperations`) **và** mọi SL thành phẩm đã hoàn
- * thành đều đã được xin OQC — OQC theo lô một phần nên "mọi dòng QC đã xong" chưa đủ: lô cuối có
- * thể chưa từng được xin.
- *
- * Gọi từ **mọi** nơi có thể đưa một dòng `quality_inspections` về `COMPLETED`: `confirmOqc`,
- * `confirmIqc`, `completeIqcAfterSupplierReturn`; thiếu chỗ nào thì Job kẹt ở `WAITING_QC`. Đóng
- * được Job thì bù luôn phiếu nhập TP còn thiếu (`createProductionReceiptForJob`,
- * `docs/CODEMAPS/inventory.md`). */
 export async function closeJobIfQcCovered(
   tx: DbTransaction,
   productionJobId: string,
@@ -318,14 +264,10 @@ export async function closeJobIfQcCovered(
     )
     .returning({ id: productionJobs.id });
 
-  // Hàm bị gọi lại mỗi lần confirm một dòng QC và điều kiện vẫn đúng sau đó; chỉ lần UPDATE đầu
-  // khớp trạng thái nên log chỉ ghi một lần.
   if (!closedJob) {
     return;
   }
 
-  // `performedBy` NULL: `userId` ở đây là người xác nhận 1 dòng QC, không phải actor trực tiếp
-  // trên Job — lý lẽ đầy đủ ở doc bảng `production_job_logs`.
   await tx.insert(productionJobLogs).values({
     productionJobId,
     action: ProductionJobLogAction.WAITING_DELIVERY,
@@ -333,8 +275,6 @@ export async function closeJobIfQcCovered(
     performedBy: null,
   });
 
-  // Job có OQC thành phẩm: phiếu nhập đã sinh theo từng lô lúc confirm OQC, chỉ bù phần còn thiếu.
-  // Job không có công đoạn OQC (node FG không khai routing): phiếu theo SL của Job.
   let receivableQuantities: QualityQuantities | undefined;
   if (finalOperation?.operationId) {
     receivableQuantities = await getReceivableOqcQuantitiesByJobId(
@@ -350,8 +290,6 @@ export async function closeJobIfQcCovered(
   );
 }
 
-/** Công đoạn cuối đã được xin OQC đủ SL hoàn thành (lô `SCRAP` không tính). Job không có công đoạn
- * cuối (node FG không khai routing) coi như đủ. */
 async function isFinalQuantityInspected(
   tx: DbTransaction,
   finalOperation: Awaited<ReturnType<typeof getJobFinalOperation>>,
@@ -368,7 +306,6 @@ async function isFinalQuantityInspected(
   return inspected >= (finalOperation.completedQuantity ?? 0);
 }
 
-/** Mã phiếu OQC, đánh số theo năm của ngày kiểm. */
 export async function generateOqcCode(
   tx: DbTransaction,
   inspectionDate: Date,

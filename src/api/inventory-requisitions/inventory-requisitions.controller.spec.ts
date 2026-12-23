@@ -8,7 +8,6 @@ import { InventoryRequisitionPdfService } from './inventory-requisition-pdf.serv
 import { InventoryRequisitionsController } from './inventory-requisitions.controller.js';
 import { InventoryRequisitionsService } from './inventory-requisitions.service.js';
 
-// `InventoryRequisitionPdfService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('./inventory-requisition-pdf.service.js', () => ({
   InventoryRequisitionPdfService: class {},
 }));

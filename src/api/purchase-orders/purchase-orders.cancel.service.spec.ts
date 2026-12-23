@@ -21,7 +21,6 @@ import { PaymentRequestItemsService } from '../payment-requests/payment-request-
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 
-// Truy vấn con chọn phiếu nhập của PO dùng cùng `select` với các truy vấn khác nên thay bằng SQL cố định.
 vi.mock('../inventory-receipts/inventory-receipts.query.js', async () => ({
   ...(await vi.importActual<object>(
     '../inventory-receipts/inventory-receipts.query.js',
@@ -63,7 +62,6 @@ describe('PurchaseOrdersService cancel', () => {
   };
   let releaseOrder: Mock;
 
-  // Các `tx.select` theo thứ tự service gọi: phiếu nhập nháp, rồi PO ORDERED khác hoặc PO còn hoạt động.
   const queueTxSelects = (...selectResults: unknown[]) => {
     tx.select.mockReset();
     tx.select.mockReturnValue(chainable([]));
@@ -103,7 +101,6 @@ describe('PurchaseOrdersService cancel', () => {
       update: vi.fn(() => ({ set: setValues })),
       delete: vi.fn((): unknown => chainable(undefined)),
     };
-    // Mặc định: không có phiếu nhập nháp, RFQ không còn PO hoạt động nào khác.
     tx.select
       .mockReturnValueOnce(chainable([]))
       .mockReturnValueOnce(chainable([{ total: 0 }]))
@@ -214,7 +211,6 @@ describe('PurchaseOrdersService cancel', () => {
 
   describe('draft receipts of the order', () => {
     it('drops the lines of the order and cancels a receipt left with no line', async () => {
-      // Sau phiếu nháp là hai truy vấn con (xoá dòng, kiểm phiếu hết dòng), rồi mới đếm PO hoạt động.
       queueTxSelects([{ id: 'draft-receipt-id' }], [], [], [{ total: 0 }]);
 
       await service.cancelPurchaseOrder(

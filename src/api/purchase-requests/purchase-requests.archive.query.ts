@@ -19,12 +19,6 @@ import {
   type BlockingDocument,
 } from './types/purchase-request-archive.type.js';
 
-/** Đơn đặt hàng NCC còn hiệu lực (chưa huỷ, chưa đóng sớm) mà dòng trỏ vào đề xuất còn thiếu hàng.
- *
- * Rules:
- * - Cùng điều kiện với việc chặn "Không mua" (`E125`), trừ dòng đã nhận đủ.
- * - Đơn nhận đủ vẫn `ORDERED`, không đóng (`E286`) hay huỷ (`E124`) được; nếu tính là mở thì đề
- *   xuất đã mua xong không bao giờ lưu trữ được. */
 function openOrdersOfRequests(db: Database | DbTransaction) {
   return db
     .selectDistinct({
@@ -51,8 +45,6 @@ function openOrdersOfRequests(db: Database | DbTransaction) {
     .as('open_orders_of_requests');
 }
 
-/** Báo giá Nháp / Chờ duyệt có dòng phân bổ vào đề xuất — cùng điều kiện với `E299`: duyệt báo
- * giá đó vẫn sinh đơn đặt hàng cho dòng này. */
 function pendingQuotationsOfRequests(db: Database | DbTransaction) {
   return db
     .selectDistinct({
@@ -88,7 +80,6 @@ function pendingQuotationsOfRequests(db: Database | DbTransaction) {
     .as('pending_quotations_of_requests');
 }
 
-/** Tài liệu đang giữ dòng của đề xuất, khiến đề xuất `APPROVED` chưa lưu trữ được. */
 export async function findBlockingDocuments(
   db: Database | DbTransaction,
   purchaseRequestId: string,
@@ -119,9 +110,6 @@ export async function findBlockingDocuments(
   ];
 }
 
-/** Đề xuất lưu trữ được ngay: Nháp / Từ chối, hoặc Đã duyệt không còn dòng trong báo giá / đơn
- * đặt hàng mở. Cùng luật với `findBlockingDocuments`, viết dạng điều kiện để lọc danh sách.
- * `table` là bảng gốc của truy vấn gọi (RQB đặt bí danh cho bảng gốc). */
 export function archivablePurchaseRequestCondition(
   db: Database,
   table: typeof purchaseRequests,

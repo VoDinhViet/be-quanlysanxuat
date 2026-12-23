@@ -16,11 +16,6 @@ import type { LoginRes } from './schemas/login.res.schema.js';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  /**
-   * Giới hạn theo tài khoản đang bị thử, không theo IP: FE gọi từ server SSR nên BE thấy mọi người
-   * dùng cùng một IP. Hạn mức (số lần, cửa sổ) đặt ở `ThrottlerModule` trong `AuthModule`.
-   * `refresh` không giới hạn vì refresh token là chuỗi ngẫu nhiên, dùng một lần, không đoán được.
-   */
   @Post('login')
   @UseGuards(ThrottlerGuard)
   @Throttle({

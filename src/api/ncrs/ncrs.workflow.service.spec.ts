@@ -27,7 +27,6 @@ import type { CreateNcrReq } from './schemas/create-ncr.req.schema.js';
 import type { UpdateNcrReq } from './schemas/update-ncr.req.schema.js';
 import { NcrsService } from './ncrs.service.js';
 
-// `ProductionJobsService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
@@ -536,7 +535,6 @@ describe('NcrsService workflow', () => {
   });
 
   describe('status changed between the check and the write', () => {
-    // Các thao tác đọc NCR ngoài transaction; bên thua đua không khớp được dòng nào khi ghi.
     it.each([
       [
         'updateNcr',

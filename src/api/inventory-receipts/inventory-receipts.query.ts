@@ -10,8 +10,6 @@ import {
   purchaseRequests,
 } from '../../database/schemas/index.js';
 
-/** Nguồn hiển thị của một đề xuất mua hàng: số PO của khách (qua LSX), không có thì lý do người lập
- * (`note`) — không bao giờ hiện cả hai, cùng luật cột "PO liên quan / Lý do" của Đề xuất mua hàng. */
 export function purchaseRequestSource(request: {
   note: string | null;
   productionOrder?: { order: { buyerPoNo: string | null } | null } | null;
@@ -19,9 +17,6 @@ export function purchaseRequestSource(request: {
   return request.productionOrder?.order?.buyerPoNo || request.note || null;
 }
 
-/** Nguồn (PO khách / lý do mua) của từng phiếu nhập mua hàng, đi từ dòng phiếu nhập -> dòng đơn mua
- * -> dòng đề xuất -> đề xuất mua hàng. Một phiếu gom nhiều đề xuất thì có nhiều nguồn (đã khử
- * trùng); phiếu không có dòng nào gắn đơn mua không xuất hiện trong kết quả. */
 export async function getPurchaseSourcesByReceiptId(
   db: Database,
   receiptIds: string[],
@@ -75,8 +70,6 @@ export async function getPurchaseSourcesByReceiptId(
   return sourcesByReceiptId;
 }
 
-/** PO của từng phiếu nhập = PO của các dòng phiếu (`purchase_order_items.purchase_order_id`), đã khử
- * trùng. Phiếu không có dòng nào gắn đơn mua không xuất hiện trong kết quả. */
 export async function getPurchaseOrderIdsByReceiptIds(
   db: Database | DbTransaction,
   receiptIds: string[],
@@ -111,7 +104,6 @@ export async function getPurchaseOrderIdsByReceiptIds(
   return purchaseOrderIdsByReceiptId;
 }
 
-/** Subquery các phiếu nhập có ít nhất một dòng thuộc `purchaseOrderId`, dùng cho `inArray`. */
 export function receiptIdsOfPurchaseOrder(
   db: Database | DbTransaction,
   purchaseOrderId: string,

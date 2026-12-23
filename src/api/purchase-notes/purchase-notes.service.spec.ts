@@ -7,8 +7,6 @@ import { PurchaseNotesService } from './purchase-notes.service.js';
 
 type NoteRow = { id: string; code: string; note: string | null };
 
-// Mỗi `select` nhận kết quả kế tiếp trong hàng đợi, đúng thứ tự service gọi (kể cả hai truy vấn
-// song song trong `Promise.all`, được gọi theo thứ tự khai báo).
 describe('PurchaseNotesService', () => {
   let service: PurchaseNotesService;
   let queuedResults: unknown[];
@@ -54,11 +52,7 @@ describe('PurchaseNotesService', () => {
 
   describe('getChainNotesFromRequest', () => {
     it('reads only the notes of the request itself when nothing is linked to it', async () => {
-      queuedResults = [
-        [], // dòng đề xuất
-        [], // phiếu nhập gắn thẳng đề xuất
-        [noteRow('PR-1', 'Cần gấp')],
-      ];
+      queuedResults = [[], [], [noteRow('PR-1', 'Cần gấp')]];
 
       const chainNotes = await service.getChainNotesFromRequest('request-1');
 
@@ -135,9 +129,9 @@ describe('PurchaseNotesService', () => {
           { itemId: 'line-1', requestId: 'request-1' },
           { itemId: 'line-2', requestId: 'request-2' },
         ],
-        [{ orderId: 'order-1', quotationId: 'quotation-1' }], // DMH sinh từ báo giá
-        [], // DMH chọn NCC đã báo giá
-        [], // phiếu nhập gắn thẳng đề xuất
+        [{ orderId: 'order-1', quotationId: 'quotation-1' }],
+        [],
+        [],
         [{ receiptId: 'receipt-1', orderId: 'order-1' }],
         [noteRow('PR-1'), noteRow('PR-2')],
         [noteRow('RFQ-1')],
@@ -162,7 +156,6 @@ describe('PurchaseNotesService', () => {
       const chainNotes =
         await service.getChainNotesFromQuotation('quotation-1');
 
-      // Không có dòng nào: bỏ truy vấn đề xuất, hai nguồn đơn mua vẫn chạy vì đã biết báo giá.
       expect(mockDb.select).toHaveBeenCalledTimes(4);
       expect(chainNotes.quotations).toEqual([noteRow('RFQ-1')]);
       expect(chainNotes.purchaseRequests).toEqual([]);
@@ -218,16 +211,15 @@ describe('PurchaseNotesService', () => {
   describe('getChainNotesFromOrder without a request behind it', () => {
     it('never selects from inventory_receipts without a receipt or request id to filter by', async () => {
       queuedResults = [
-        [], // dòng đơn mua không gắn dòng đề xuất nào
+        [],
         [{ orderId: 'order-1', quotationId: null }],
         [],
-        [], // phiếu nhập qua dòng đơn mua
+        [],
         [noteRow('DMH-1')],
       ];
 
       const chainNotes = await service.getChainNotesFromOrder('order-1');
 
-      // Không có id phiếu nhập hay đề xuất, `or(undefined, undefined)` bỏ cả WHERE và trả mọi phiếu nhập.
       expect(selectedTables).not.toContain(inventoryReceipts);
       expect(chainNotes.inventoryReceipts).toEqual([]);
       expect(chainNotes.purchaseOrders).toEqual([noteRow('DMH-1')]);

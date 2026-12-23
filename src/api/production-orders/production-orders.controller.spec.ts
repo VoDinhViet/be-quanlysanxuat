@@ -7,8 +7,6 @@ import { ProductionOrdersSummaryService } from './production-orders-summary.serv
 import { ProductionOrdersController } from './production-orders.controller.js';
 import { ProductionOrdersService } from './production-orders.service.js';
 
-// `ProductionOrdersService` kéo theo `ProductionJobsService`, `PdfRendererService` và puppeteer
-// (chỉ có bản ESM).
 vi.mock('./production-orders.service.js', () => ({
   ProductionOrdersService: class {},
 }));

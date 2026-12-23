@@ -156,7 +156,6 @@ describe('OutsourcingOrdersService create', () => {
   describe('createOutsourcingOrder', () => {
     const create = (body: unknown) =>
       service.createOutsourcingOrder(body as never, userId);
-    // Chỉ tiêu BOM của công đoạn và SL đã gửi ở các phiếu khác, theo thứ tự service đọc.
     const queueQuota = (plannedQuantity: number, sentQuantity?: number) =>
       queueTxSelects(
         [

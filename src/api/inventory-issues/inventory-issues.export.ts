@@ -28,8 +28,6 @@ const ISSUE_TYPE_LABELS: Record<InventoryIssueType, string> = {
   [InventoryIssueType.RETURN]: 'Trả hàng',
 };
 
-// Phiếu xuất chỉ đi qua Nháp, Đã xuất kho và Đã huỷ; các trạng thái chờ IQC/nhập kho chỉ có để
-// `Record` phủ đủ enum dùng chung của chứng từ kho.
 const ISSUE_STATUS_LABELS: Record<InventoryDocumentStatus, string> = {
   [InventoryDocumentStatus.DRAFT]: 'Nháp',
   [InventoryDocumentStatus.PENDING_IQC]: 'Chờ IQC',

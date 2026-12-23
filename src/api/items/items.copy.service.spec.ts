@@ -64,7 +64,6 @@ const sourceStep = {
   operationName: 'Hàn',
 };
 
-// Kiểu khai báo của `postgres` chỉ nhận chuỗi, còn lúc chạy constructor nhận cả object trường lỗi.
 const PostgresErrorFromFields =
   postgres.PostgresError as unknown as new (fields: {
     message: string;
@@ -93,12 +92,10 @@ describe('ItemsService.copyItem', () => {
   const insertedRows = (table: unknown) =>
     (insertValuesByTable.get(table)?.mock.calls[0] as unknown[])?.[0];
 
-  /** `db.select` ngoài transaction chỉ còn đọc `item_files`. */
   const stubItemFiles = (itemFileRows: { fileId: string }[]) => {
     mockDb.select.mockReturnValueOnce(chainable(itemFileRows));
   };
 
-  /** Trong transaction: `tx.select` đọc công đoạn, `tx.query.bomLines` đọc dòng BOM. */
   const stubSourceStructure = (steps: unknown[], lines: unknown[]) => {
     transactionSelect.mockReturnValueOnce(chainable(steps));
     mockTx.query.bomLines.findMany.mockResolvedValue(lines);
@@ -136,7 +133,6 @@ describe('ItemsService.copyItem', () => {
       ),
       query: { items: { findFirst: vi.fn() } },
     };
-    // Mặc định: item gốc tồn tại, mã và phiên bản mới còn trống, không có BOM, không có tệp.
     mockDb.query.items.findFirst
       .mockResolvedValueOnce(sourceFinishedGood)
       .mockResolvedValue(undefined);

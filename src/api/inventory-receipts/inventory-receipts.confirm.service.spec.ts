@@ -28,7 +28,6 @@ import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/pur
 import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -119,7 +118,6 @@ describe('InventoryReceiptsService confirm', () => {
   const passedOqcQuantity = vi.mocked(getReceivableOqcQuantitiesByJobId);
   const shortageQuantity = vi.mocked(getReceiptShortageQtyByJobId);
 
-  // Các `tx.select` theo thứ tự service gọi: khoá phiếu, rồi các truy vấn con của từng bước.
   const queueTxSelects = (...selectResults: unknown[]) => {
     tx.select.mockReset();
     tx.select.mockReturnValue(chainable([]));
@@ -408,7 +406,6 @@ describe('InventoryReceiptsService confirm', () => {
           receiptLine({ id: 'line-2', purchaseOrderItemId: 'po-line-2' }),
           receiptLine({ id: 'line-3' }),
         ],
-        // Trạng thái hai đơn mua, rồi đơn mua của từng dòng phiếu.
         [
           { status: PurchaseOrderStatus.ORDERED },
           { status: PurchaseOrderStatus.ORDERED },
@@ -527,7 +524,6 @@ describe('InventoryReceiptsService confirm', () => {
       });
     const fgLine = (quantity: number) =>
       receiptLine({ itemId: 'item-fg', quantity });
-    // `tx.select`: khoá phiếu, rồi tổng SL các phiếu PRODUCTION đã confirm của Job.
     const arrangeProduction = (options: {
       receiptQuantity: number;
       receivedSoFar?: number;

@@ -24,8 +24,6 @@ import {
 export class PositionsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  // Nhân sự theo chức vụ, gộp nhóm — LEFT JOIN vào `positions` để `employeeCount` ra ngay trong
-  // cùng một `.select()`, cùng khuôn với `DepartmentsService.departmentsWithCounts`.
   private employeeCountSubquery() {
     return this.db
       .select({ positionId: users.positionId, total: count().as('total') })
@@ -145,10 +143,6 @@ export class PositionsService {
     }
   }
 
-  /**
-   * `users.positionId` phải thuộc đúng `users.departmentId` của người đó (xem `positions.ts`), nên
-   * chỉ đổi phòng ban của chức vụ khi chưa ai giữ chức vụ này.
-   */
   private async ensureDepartmentChangeAllowed(
     positionId: string,
   ): Promise<void> {

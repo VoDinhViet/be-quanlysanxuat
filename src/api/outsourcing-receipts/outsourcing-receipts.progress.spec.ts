@@ -17,8 +17,6 @@ const operationId = 'job-operation-1';
 const jobId = 'job-1';
 const now = new Date('2026-11-30T05:00:00Z');
 
-// Hàm này là nguồn ghi duy nhất tiến độ công đoạn gia công ngoài; OS-IN tạo/huỷ và phiếu trả
-// NCC sinh từ OS-IN đều gọi nó, nên spec đặt cạnh phiếu nhận.
 describe('recomputeOutsourcedOperationProgress', () => {
   let tx: { select: Mock; update: Mock; insert: Mock };
   let setValues: Mock;
@@ -31,8 +29,6 @@ describe('recomputeOutsourcedOperationProgress', () => {
     plannedQuantity: 10,
     ...overrides,
   });
-  // Thứ tự đọc: công đoạn, rồi SL nhận và SL trả NCC (song song), rồi (nếu là FG hoàn tất) số công
-  // đoạn FG còn dở của Job.
   const queueReads = (
     storedOperation: unknown,
     quantities?: { received: number; returned?: number },
@@ -56,7 +52,6 @@ describe('recomputeOutsourcedOperationProgress', () => {
       );
     }
     if (pendingFinalAssemblyCount === 0) {
-      // Job của LSX thường, không phải Job làm mới cụm.
       tx.select.mockReturnValueOnce(
         chainable([{ ncrAction: null, ncrOriginType: null }]),
       );

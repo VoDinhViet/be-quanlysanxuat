@@ -63,13 +63,11 @@ const PAYMENT_TERM_DAYS: Record<PaymentTerm, number> = {
   [PaymentTerm.NET_90]: 90,
 };
 
-/** Trạng thái người mua còn được sửa dòng, sửa phát sinh và (re)gửi đề nghị thanh toán (PH-134). */
 export const EDITABLE_PAYMENT_REQUEST_STATUSES: PaymentRequestStatus[] = [
   PaymentRequestStatus.DRAFT,
   PaymentRequestStatus.REJECTED,
 ];
 
-/** Dòng suy ra từ các dòng hàng, được tính lại mỗi lần dòng hàng đổi. */
 const ORDER_ADJUSTMENT_TYPES: PaymentRequestItemType[] = [
   PaymentRequestItemType.OTHER_COST,
   PaymentRequestItemType.ADVANCE_PAYMENT,
@@ -81,20 +79,10 @@ interface EditablePaymentRequest {
   currency: Currency;
 }
 
-/**
- * Ghi các dòng của yêu cầu thanh toán.
- *
- * Rules:
- * - Mọi lệnh ghi khoá PO trước (theo NCC hoặc theo một PO) rồi mới đọc SL còn lại, để hai lượt đồng
- *   thời không đề nghị cùng một số hàng hay cùng trừ một khoản tạm ứng.
- * - Sau mỗi thay đổi gọi `refreshTotals`: nó là chỗ duy nhất tính lại chi phí khác, tạm ứng, số đề
- *   nghị chi và hạn thanh toán.
- */
 @Injectable()
 export class PaymentRequestItemsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Phiếu nhập còn hàng chưa đề nghị, cũ nhất trước; phiếu chỉ còn khoản trừ không hiện ở đây. */
   async getBillableReceipts(
     query: PageOptions,
   ): Promise<OffsetPaginatedDto<BillableReceiptRes>> {
@@ -333,7 +321,6 @@ export class PaymentRequestItemsService {
         tx,
         paymentRequestId,
       );
-      // Xoá rồi ghi lại cùng `id` để SL còn lại đã gồm phần dòng này đang giữ.
       const { inventoryReceiptItemId, purchaseOrderId } =
         await this.deleteReceiptLine(
           tx,
@@ -375,12 +362,6 @@ export class PaymentRequestItemsService {
     });
   }
 
-  /**
-   * Trừ phần SL dòng phiếu vừa giảm (trả NCC đã `POSTED`, hoặc kho điều chỉnh SL nhập) khỏi phần đã
-   * đề nghị — gọi trong transaction, sau khi dữ liệu dòng đã ghi. Phần chưa đề nghị tự hết trước;
-   * còn lại giảm dòng ở YCTT nháp / bị từ chối; dòng đang chờ duyệt thì chặn (`E387`); phần đã chi
-   * thành khoản trừ ở YCTT kế tiếp.
-   */
   async absorbReceiptLineDecrease(
     tx: DbTransaction,
     inventoryReceiptItemId: string,
@@ -494,8 +475,6 @@ export class PaymentRequestItemsService {
     }
   }
 
-  /** YCTT không còn dòng hàng nhập nào sau khi SL dòng phiếu giảm thì huỷ luôn, không để lại phiếu rỗng; khoản
-   * trừ trong phiếu (nếu có) quay về YCTT kế tiếp. */
   private async cancelIfEmptied(
     tx: DbTransaction,
     paymentRequestId: string,
@@ -535,8 +514,6 @@ export class PaymentRequestItemsService {
     return true;
   }
 
-  /** Đưa tiền tạm ứng mới của PO vào các YCTT còn sửa được — gọi sau khi PO đã ghi số mới. Đã chi
-   * khoản tạm ứng thì chặn (`E284`), YCTT của PO đang chờ duyệt thì chặn (`E317`). */
   async refreshOrderAdvance(
     tx: DbTransaction,
     purchaseOrderId: string,
@@ -593,7 +570,6 @@ export class PaymentRequestItemsService {
     }
   }
 
-  /** Khoá các PO của một YCTT trước khi huỷ nó: cùng thứ tự khoá (PO rồi YCTT) với các lệnh sửa dòng. */
   async lockRequestOrders(
     tx: DbTransaction,
     paymentRequestId: string,
@@ -616,8 +592,6 @@ export class PaymentRequestItemsService {
     return orders.map((order) => order.id);
   }
 
-  /** Phần tạm ứng và chi phí khác một YCTT vừa nhả ra phải chuyển sang YCTT còn sửa được cùng PO;
-   * nếu không, YCTT đó chi thừa tiền. Khoá YCTT trước khi tính để nó không kịp được gửi duyệt giữa chừng. */
   async refreshOtherRequests(
     tx: DbTransaction,
     purchaseOrderIds: string[],
@@ -653,15 +627,6 @@ export class PaymentRequestItemsService {
     }
   }
 
-  /**
-   * Tính lại phần suy ra của một YCTT từ các dòng hàng.
-   *
-   * Rules:
-   * - Chi phí khác của PO vào YCTT đầu tiên có hàng của PO đó.
-   * - Tạm ứng trừ dần, tối đa bằng giá trị hàng của PO trong YCTT.
-   * - Hạn thanh toán = ngày ghi sổ phiếu + kỳ hạn PO, lấy hạn sớm nhất; tỷ giá theo phiếu sớm nhất.
-   * - Số đề nghị chi âm thì chặn (`E328`).
-   */
   async refreshTotals(
     tx: DbTransaction,
     paymentRequestId: string,
@@ -793,7 +758,6 @@ export class PaymentRequestItemsService {
       .where(eq(paymentRequests.id, paymentRequestId));
   }
 
-  /** Chi phí khác và tạm ứng của PO đang nằm trong YCTT chưa huỷ. */
   private async getClaimedAmounts(
     executor: Database | DbTransaction,
     purchaseOrderIds: string[],
@@ -881,7 +845,6 @@ export class PaymentRequestItemsService {
     }
   }
 
-  /** Khoản phải trừ (trả hàng, điều chỉnh giảm) sau khi đã đề nghị của cùng NCC và loại tiền luôn được trừ vào YCTT đang lập. */
   private async insertSupplierReturnCredits(
     tx: DbTransaction,
     paymentRequest: EditablePaymentRequest,
@@ -923,7 +886,6 @@ export class PaymentRequestItemsService {
     };
   }
 
-  /** Chỉ dòng hàng nhập bỏ được; khoản trừ và khoản theo PO do hệ thống quản. */
   private async deleteReceiptLine(
     tx: DbTransaction,
     paymentRequestId: string,

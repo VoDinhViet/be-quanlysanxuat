@@ -12,11 +12,6 @@ import { purchaseRequestItems } from '../purchase-requests/purchase-request-item
 import { purchaseOrders } from './purchase-orders.js';
 import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppliers.js';
 
-/**
- * Một dòng đơn mua — SL/giá đặt mua cho một dòng đề xuất. `quotationItemSupplierId` tuỳ chọn, trỏ
- * **dòng NCC** đã chốt (không phải dòng vật tư) — đó là nơi giữ đồng thời NCC + giá đã thoả thuận
- * (`docs/CODEMAPS/purchasing.md`). Đơn mua có thể lập thẳng, không qua báo giá.
- */
 export const purchaseOrderItems = pgTable(
   'purchase_order_items',
   {
@@ -36,7 +31,6 @@ export const purchaseOrderItems = pgTable(
       scale: 4,
       mode: 'number',
     }).notNull(),
-    // SL đặt trước khi đóng sớm hạ `quantity` về số đã nhận; trần khi kho điều chỉnh tăng SL nhập.
     originalQuantity: numeric('original_quantity', {
       precision: 18,
       scale: 4,
@@ -47,24 +41,17 @@ export const purchaseOrderItems = pgTable(
       scale: 4,
       mode: 'number',
     }),
-    // Thuế suất của riêng dòng (VĐ10), chép từ `items.vat_percent` khi sinh PO.
     vatPercent: numeric('vat_percent', {
       precision: 7,
       scale: 4,
       mode: 'number',
     }).notNull(),
-    // ĐVBG + SL báo giá chép từ NCC trúng thầu (PH-135). `quantity` vẫn là SL theo đơn vị chính
-    // (tồn kho, tiến độ); thành tiền ước tính = đơn giá × (quotationQuantity ?? quantity).
     quotationUnit: varchar('quotation_unit', { length: 50 }),
     quotationQuantity: numeric('quotation_quantity', {
       precision: 18,
       scale: 4,
       mode: 'number',
     }),
-    // Lý do khi SL đặt khác SL báo giá RFQ (vd mua gộp, tồn tối thiểu NCC) — text tự do. Khi PO
-    // sinh từ duyệt RFQ, copy 1:1 từ `purchase_quotation_item_allocations.quantityAdjustmentReason`
-    // của đúng phân bổ đó (`PurchaseOrdersService.createPendingOrdersFromQuotation`); PO lập thẳng
-    // hoặc sửa sau thì nhập tay qua `PATCH .../items/:id`.
     quantityAdjustmentReason: varchar('quantity_adjustment_reason', {
       length: 500,
     }),

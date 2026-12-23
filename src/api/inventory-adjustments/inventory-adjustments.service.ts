@@ -63,7 +63,6 @@ export type PostedAdjustmentInput = {
   lines: (AdjustmentLine & { unitId: string; note?: string })[];
 };
 
-/** Số lượng dòng phiếu luôn dương; dấu bút toán suy từ `adjustmentType` của header. */
 function toPostingLines(
   adjustmentType: InventoryAdjustmentType,
   lines: AdjustmentLine[],
@@ -99,7 +98,6 @@ export class InventoryAdjustmentsService {
         query.startDate
           ? gte(table.adjustmentDate, query.startDate)
           : undefined,
-        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
         query.endDate
           ? lt(
               table.adjustmentDate,
@@ -192,7 +190,6 @@ export class InventoryAdjustmentsService {
     const { items: itemsToReplace, ...adjustmentFields } = body;
 
     await this.db.transaction(async (tx) => {
-      // Khoá phiếu rồi kiểm lại: phiếu vừa được ghi sổ giữa hai bước thì không được thay dòng.
       const lockedAdjustment = await this.getInventoryAdjustmentForUpdate(
         tx,
         adjustmentId,
@@ -201,7 +198,6 @@ export class InventoryAdjustmentsService {
         throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
       }
 
-      // Body chỉ có `items` thì không còn cột nào để set.
       if (hasFields(adjustmentFields)) {
         await tx
           .update(inventoryAdjustments)
@@ -221,8 +217,6 @@ export class InventoryAdjustmentsService {
   async deleteInventoryAdjustment(adjustmentId: string): Promise<void> {
     await this.ensureAdjustmentDraft(adjustmentId);
 
-    // Điều kiện trạng thái nằm trong chính câu DELETE: phiếu vừa được ghi sổ giữa hai bước thì
-    // không bị xoá.
     const deletedAdjustments = await this.db
       .delete(inventoryAdjustments)
       .where(
@@ -237,9 +231,6 @@ export class InventoryAdjustmentsService {
     }
   }
 
-  /** `DRAFT → POSTED` — sinh bút toán + cập nhật tồn qua `InventoryPostingService`, sau đó phiếu
-   * bất biến. Phiếu rỗng dòng báo `E151`, dùng lại mã của `inventory_receipts confirm` vì phiếu
-   * điều chỉnh không có bước `confirm` riêng. Xem `docs/CODEMAPS/inventory.md`. */
   async postInventoryAdjustment(
     adjustmentId: string,
     userId: string,
@@ -281,8 +272,6 @@ export class InventoryAdjustmentsService {
     });
   }
 
-  /** Tạo phiếu đã `POSTED` ngay trong transaction của nơi gọi, bỏ qua bước `DRAFT` — dùng cho nhập
-   * tồn kho từ Excel, nơi người dùng đã xem trước chênh lệch. Nơi gọi tự kiểm item và khoá tồn. */
   async createPostedAdjustment(
     tx: DbTransaction,
     input: PostedAdjustmentInput,
@@ -329,7 +318,6 @@ export class InventoryAdjustmentsService {
     return inventoryAdjustment;
   }
 
-  /** `DRAFT`/`POSTED → CANCELLED`. Từ `POSTED` thì đảo bút toán trước (`reverseDocument`). */
   async cancelInventoryAdjustment(
     adjustmentId: string,
     userId: string,
@@ -393,10 +381,6 @@ export class InventoryAdjustmentsService {
     );
   }
 
-  /** Không trùng `itemId` + ngăn tồn trong cùng payload (`E261`), mọi item tồn tại (`E100`), ngăn NG
-   * chỉ cho thành phẩm (`E383`). Trả về
-   * `itemId → unitId gốc` để mặc định `unitId` hiển thị khi payload không gửi, cùng khuôn
-   * `InventoryIssuesService.ensureItemsValid`. */
   private async ensureItemsValid(
     itemsToValidate: InventoryAdjustmentItemReq[],
   ): Promise<Map<string, string>> {
@@ -433,8 +417,6 @@ export class InventoryAdjustmentsService {
     return new Map(found.map((item) => [item.id, item.unitId]));
   }
 
-  /** Khoá phiếu (`FOR UPDATE`) rồi trả về — chỉ gọi bên trong transaction, cùng khuôn
-   * `InventoryIssuesService.getInventoryIssueForUpdate`. */
   private async getInventoryAdjustmentForUpdate(
     tx: DbTransaction,
     adjustmentId: string,

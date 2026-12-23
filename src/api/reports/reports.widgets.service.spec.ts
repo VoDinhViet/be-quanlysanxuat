@@ -16,14 +16,12 @@ import { OperationAccessService } from '../operations/operation-access.service.j
 import { ProductionExecutionService } from '../production-execution/production-execution.service.js';
 import { ReportsService } from './reports.service.js';
 
-// `ProductionExecutionService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../production-execution/production-execution.service.js', () => ({
   ProductionExecutionService: class {},
 }));
 
 const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
 
-// Ghi lại đối số từng mắt xích của chuỗi select; chuỗi await được ở bất kỳ mắt xích nào.
 function recordedSelect(queryResult: unknown) {
   const calls: Record<string, unknown[]> = {};
   const chain: unknown = new Proxy(

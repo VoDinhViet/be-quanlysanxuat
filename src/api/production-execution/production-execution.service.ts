@@ -89,14 +89,6 @@ import {
   type SupplyStatusRes,
 } from './schemas/supply-status.res.schema.js';
 
-/**
- * Màn "Thực hiện sản xuất" (góc nhìn tổ sản xuất, đi từ công đoạn xuống): đọc snapshot của
- * `production-jobs`, header và cấu trúc công đoạn ủy quyền `ProductionJobsService` sau khi kiểm
- * phạm vi công đoạn (`OperationAccessService`).
- *
- * `createJobOperationReport` là đường duy nhất ghi tiến độ tay; công đoạn `OUTSOURCE` do OS-IN
- * ghi. Xem `docs/CODEMAPS/production.md`.
- */
 @Injectable()
 export class ProductionExecutionService {
   constructor(
@@ -106,13 +98,6 @@ export class ProductionExecutionService {
     private readonly productionJobsService: ProductionJobsService,
   ) {}
 
-  /**
-   * Một dòng mỗi công đoạn (`operations`) có ít nhất 1 Job khớp từ khóa, khách hàng và khoảng ngày,
-   * nhóm theo `operations.id`. Không lọc theo trạng thái: thẻ là tổng quan, lọc thì thẻ đang chọn
-   * có thể biến mất.
-   * `type` trả về là giá trị danh mục (`operations.type`, chỉ là gợi ý mặc định) nên có thể khác
-   * `type` thật của từng dòng `production_job_operations` đã chọn lúc gắn vào BOM/routing.
-   */
   async getOperations(
     query: GetProductionExecutionOperationsReq,
     payload: JwtPayloadType,
@@ -126,8 +111,6 @@ export class ProductionExecutionService {
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const today = vnToday().toISOString().slice(0, 10);
 
-    // Trạng thái công đoạn tính theo từng cặp Job × công đoạn (gộp qua mọi node), cùng luật với
-    // `operationStatus` ở `getJobs` — để số trên thẻ khớp đúng badge "Trạng thái" của từng dòng.
     const isDoneExpr = sql`count(*) filter (where ${productionJobOperations.completedDate} is not null) = count(*)`;
     const jobOperationStatus = this.db
       .select({
@@ -231,13 +214,6 @@ export class ProductionExecutionService {
     );
   }
 
-  /**
-   * Số node đã sẵn sàng làm ở từng công đoạn (luật ở `readyPartCondition`).
-   *
-   * Rules:
-   * - Không lọc theo từ khóa, khách hàng hay ngày như `getOperations`: số này là việc đang chờ của
-   *   công đoạn, giống số trên menu.
-   */
   async getWaitingPartCountByOperationId(
     allowedOperationIds: string[] | null,
   ): Promise<Map<string, number>> {
@@ -272,18 +248,10 @@ export class ProductionExecutionService {
     );
   }
 
-  /**
-   * `.select()` thủ công vì `q`/`orderBy` chạm bảng join (cùng khuôn `getProductionJobs`). Gộp theo
-   * Job trên các dòng `production_job_operations` khớp `operationId`: hạn hoàn thành là
-   * `MAX(due_date)` qua mọi node, từ đó suy ra `operationStatus` và `operationEvaluation`.
-   */
   async getJobs(
     query: GetProductionExecutionJobsReq,
     payload: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<PageProductionExecutionJobRes>> {
-    // Một công đoạn cụ thể: kiểm quyền vào đúng công đoạn đó. Không truyền = "Tất cả công đoạn" —
-    // giới hạn trong các công đoạn người dùng được phép (null = không giới hạn, [] = không
-    // được vào công đoạn nào), mỗi dòng là một cặp Job × công đoạn.
     let allowedOperationIds: string[] | null = null;
     if (query.operationId) {
       await this.operationAccess.assertCanAccess(payload, query.operationId);
@@ -319,7 +287,6 @@ export class ProductionExecutionService {
 
     const today = vnToday().toISOString().slice(0, 10);
     const completedQuantitySumExpr = sql`coalesce(sum(${productionJobOperations.completedQuantity}), 0)`;
-    // Hạn / ngày xong của Job = muộn nhất qua các node: công đoạn chỉ xong khi node cuối xong.
     const operationDueDateExpr = sql<Date | null>`max(${productionJobOperations.dueDate})`;
     const operationCompletedDateExpr = sql`max(${productionJobOperations.completedDate})`;
     const isDoneExpr = sql`count(*) filter (where ${productionJobOperations.completedDate} is not null) = count(*)`;
@@ -339,15 +306,12 @@ export class ProductionExecutionService {
       end
     `;
     const waitingPartCountExpr = sql<number>`(count(*) filter (where ${readyPartCondition()}))::int`;
-    // `operationStatus` và số node sẵn sàng là giá trị gộp nên chỉ lọc được bằng HAVING, không đặt
-    // trong `where`.
     const groupFilter = and(
       query.operationStatus
         ? sql`${operationStatusExpr} = ${query.operationStatus}`
         : undefined,
       query.ready ? sql`${waitingPartCountExpr} > 0` : undefined,
     );
-    // Đếm trên subquery vì tổng phải tính sau HAVING; `count(distinct ...)` không làm được.
     const matchingJobOperations = this.db
       .select({ jobId: productionJobs.id })
       .from(productionJobs)
@@ -423,8 +387,6 @@ export class ProductionExecutionService {
         )
         .having(groupFilter)
         .orderBy(
-          // Job mới (mã lớn) lên trước; cùng mã thì hạn hoàn thành gần nhất trước, chưa đặt hạn
-          // xuống cuối. Mã Job cố định độ rộng (YY-NNNNN-NNN) nên so chuỗi giảm dần = mới nhất.
           desc(productionJobs.code),
           sql`${operationDueDateExpr} asc nulls last`,
           asc(operations.code),
@@ -440,8 +402,6 @@ export class ProductionExecutionService {
     );
   }
 
-  /** Header của Job cho màn "Thực hiện sản xuất" — chỉ khi Job có công đoạn `operationId` và người
-   * dùng được phép làm việc ở công đoạn đó. */
   async getJob(
     productionJobId: string,
     operationId: string,
@@ -596,7 +556,6 @@ export class ProductionExecutionService {
     return supplyStatusResSchema.parse({ shortages });
   }
 
-  /** Báo cáo sản lượng cộng dồn (không ghi đè). Xem `docs/CODEMAPS/production.md`. */
   async createJobOperationReport(
     jobOperationId: string,
     body: CreateJobOperationReportReq,
@@ -613,8 +572,6 @@ export class ProductionExecutionService {
 
     await this.operationAccess.assertCanAccess(payload, operation.operationId);
 
-    // `completedQuantity`/`completedDate` của công đoạn OUTSOURCE chỉ do OS-IN ghi
-    // (`recomputeOutsourcedOperationProgress`) — không cho báo cáo tay.
     if (operation.type === OperationType.OUTSOURCE) {
       throw new AppException(ErrorCode.E260, HttpStatus.CONFLICT);
     }
@@ -631,8 +588,6 @@ export class ProductionExecutionService {
       throw new AppException(ErrorCode.E346, HttpStatus.BAD_REQUEST);
     }
 
-    // Bước Lắp ráp (node `itemType = 'FG'`) chỉ mở khi mọi node khác của Job đã báo hoàn thành đủ
-    // (`E210`). Job theo luật ngưỡng NG không dùng cổng này: mức đầu vào chặn thay (xem bên dưới).
     if (
       !operation.productionJob.usesNgThreshold &&
       operation.bomItem.itemType === ProductionJobBomItemType.FG
@@ -655,7 +610,6 @@ export class ProductionExecutionService {
     const plannedQuantity = operation.bomItem.plannedQuantity;
 
     await this.db.transaction(async (tx) => {
-      // Trước khi khoá dòng công đoạn: khoá theo JOB của phép kiểm vật tư.
       await assertSupplyIssued(tx, operation.productionJobId, [jobOperationId]);
 
       const lockedOperation = await this.getProductionJobOperationForUpdate(
@@ -663,7 +617,6 @@ export class ProductionExecutionService {
         jobOperationId,
       );
 
-      // Đóng tay có thể xảy ra giữa lúc đọc ngoài transaction và lúc khoá dòng.
       if (lockedOperation.manualClosedAt) {
         throw new AppException(ErrorCode.E364, HttpStatus.CONFLICT);
       }
@@ -690,11 +643,8 @@ export class ProductionExecutionService {
           );
         }
 
-        // Không tự hoàn thành: người báo xác nhận đóng công đoạn khi SL đạt chạm mức yêu cầu.
         isCompleted = false;
       } else {
-        // Chỉ trần SL đạt: SL NG cộng dồn không bị giới hạn bởi `plannedQuantity`, để công đoạn
-        // đã có NG vẫn báo bù được cho đến khi SL đạt chạm đủ kế hoạch.
         const roundedPlanned = roundDecimal(plannedQuantity);
 
         if (roundedNewCompleted > roundedPlanned) {
@@ -735,8 +685,6 @@ export class ProductionExecutionService {
           completedQuantity: newCompletedQuantity,
           rejectedQuantity: newRejectedQuantity,
           lastReportedAt: new Date(),
-          // Giữ ngày hoàn thành đầu tiên: báo thêm NG sau khi đã đủ SL đạt không được dời ngày, vì
-          // `operationEvaluation` (đúng/trễ hạn) tính theo ngày này.
           completedDate: isCompleted
             ? (lockedOperation.completedDate ?? vnToday())
             : null,
@@ -744,7 +692,6 @@ export class ProductionExecutionService {
         .where(eq(productionJobOperations.id, jobOperationId));
 
       if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
-        // Bước cuối của Job làm mới cụm: cụm đạt trả về công đoạn NG của Job gốc.
         if (!operation.successorId && body.completedQuantityDelta > 0) {
           await returnRemadeQuantity(
             tx,
@@ -753,22 +700,15 @@ export class ProductionExecutionService {
             payload.userId,
           );
         }
-        // Node FG có thể có nhiều công đoạn: chỉ chuyển `WAITING_QC` khi không còn công đoạn
-        // FG nào dở, đếm lại trong `tx` sau khi ghi.
         await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
       }
 
-      // NG vừa báo có thể làm node vượt mức: Job theo ngưỡng NG sang `SUSPENDED` chờ NCR.
       if (operation.productionJob.usesNgThreshold) {
         await syncJobSuspension(tx, operation.productionJobId, payload.userId);
       }
     });
   }
 
-  /**
-   * Mức đầu vào còn dùng được của công đoạn (Job theo luật ngưỡng NG). Chỉ báo được khi mọi bước
-   * đứng trước đã xong (`E210`), nên mức đầu vào không còn tăng sau lần báo này.
-   */
   private async getInputQuantity(
     tx: DbTransaction,
     operation: { id: string; productionJob: { id: string; ngPercent: number } },
@@ -795,7 +735,6 @@ export class ProductionExecutionService {
     return roundDecimal(inputQuantities.get(operation.id) ?? 0);
   }
 
-  /** Đếm công đoạn của Job chưa `completedDate`, phía node FG hoặc non-FG; dùng cho gate `E210`. */
   private async getProductionJobOperationForUpdate(
     tx: DbTransaction,
     jobOperationId: string,

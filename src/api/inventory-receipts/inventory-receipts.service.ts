@@ -149,7 +149,6 @@ import {
   type PageInventoryReceiptRes,
 } from './schemas/page-inventory-receipt.res.schema.js';
 
-/** Loại phiếu → loại bút toán lúc `post` — bảng đầy đủ ở `docs/CODEMAPS/inventory.md`. */
 const receiptTypeTransactionType: Record<
   InventoryReceiptType,
   InventoryTransactionType
@@ -160,14 +159,11 @@ const receiptTypeTransactionType: Record<
   [InventoryReceiptType.OTHER]: InventoryTransactionType.RECEIPT,
 };
 
-/** Loại phiếu có `reason` ("PO / Lý do" do Kho ghi tay), xem `effectiveReason` và
- * `resolvePoOrReason`. */
 const RECEIPT_TYPES_WITH_REASON: ReadonlySet<InventoryReceiptType> = new Set([
   InventoryReceiptType.OTHER,
   InventoryReceiptType.RETURN,
 ]);
 
-/** Số ngày được lùi ngày chứng từ của phiếu nhập so với hôm nay (giờ VN). */
 const MAX_RECEIPT_BACKDATE_DAYS = 7;
 
 type ReceiptParty = {
@@ -176,7 +172,6 @@ type ReceiptParty = {
   taxCode: string | null;
 };
 
-/** Khối "đơn vị giao" trên phiếu in: NCC với phiếu mua, khách hàng với phiếu trả hàng. */
 function resolveReceiptParty(receipt: {
   supplier: ReceiptParty | null;
   partner: ReceiptParty | null;
@@ -219,8 +214,6 @@ export class InventoryReceiptsService {
     const filtersOf = (table: typeof inventoryReceipts) =>
       and(
         eq(table.stockKind, stockKind),
-        // Tìm theo mã phiếu hoặc mã/tên vật tư trong các dòng của phiếu. `inArray` + subquery độc lập
-        // (không tương quan) vì relational query đặt alias cho bảng chính, `exists` tương quan sẽ vỡ.
         keyword
           ? or(
               unaccentILike(table.code, keyword),
@@ -264,7 +257,6 @@ export class InventoryReceiptsService {
             )
           : undefined,
         query.startDate ? gte(table.receiptDate, query.startDate) : undefined,
-        // Exclusive next-day boundary — `endDate` parses to midnight UTC, `lte` would drop same-day rows.
         query.endDate
           ? lt(
               table.receiptDate,
@@ -331,7 +323,6 @@ export class InventoryReceiptsService {
     );
   }
 
-  /** `stockKind` do route gọi truyền vào nên phiếu thành phẩm không lọt vào file của vật tư. */
   async exportInventoryReceipts(
     query: ExportInventoryReceiptsReq,
     stockKind: ReceiptStockKind,
@@ -454,7 +445,6 @@ export class InventoryReceiptsService {
     );
   }
 
-  /** PO (id, mã) của từng phiếu, suy từ các dòng phiếu và sắp theo id PO để thứ tự ổn định. */
   private async getPurchaseOrdersByReceiptId(
     receiptIds: string[],
   ): Promise<Map<string, { id: string; code: string }[]>> {
@@ -488,9 +478,6 @@ export class InventoryReceiptsService {
     );
   }
 
-  /** Cột "PO / Lý do" của danh sách phiếu nhập ("hàng này nhập về cho cái gì"). Thứ tự ưu tiên:
-   * `reason` do Kho ghi (`OTHER`/`RETURN`) -> nguồn từ các đề xuất mua hàng của những dòng đã nhập
-   * (nhiều nguồn nối bằng ", ") -> đề xuất gắn trên phiếu -> PO của đơn hàng qua LSX. */
   private resolvePoOrReason(
     receipt: {
       receiptType: InventoryReceiptType;
@@ -514,10 +501,6 @@ export class InventoryReceiptsService {
       : (receipt.productionOrder?.order?.buyerPoNo ?? null);
   }
 
-  /** Ba ô ký lấy từ dữ liệu thật: Người lập = người tạo phiếu, QC = người kiểm của phiếu IQC đầu
-   * tiên chưa huỷ, Xác nhận nhập kho = người ghi sổ (`post`). "PO / Lý do" dùng chung quy tắc với
-   * cột của danh sách (`resolvePoOrReason`). Phiếu không có NCC/khách (nhập thành phẩm) thì ẩn khối
-   * đơn vị giao. */
   async exportInventoryReceiptPdf(
     receiptId: string,
     stockKind: ReceiptStockKind,
@@ -583,7 +566,6 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E096, HttpStatus.NOT_FOUND);
     }
 
-    // Một phiếu có thể gom dòng của nhiều đơn mua.
     const purchaseOrderCodes = [
       ...new Set(
         receiptLines
@@ -696,8 +678,6 @@ export class InventoryReceiptsService {
     });
   }
 
-  /** Dòng của một phiếu thành phẩm, phân trang theo mã thành phẩm (cùng thứ tự `getInventoryReceipt`).
-   * `q` khớp mã hoặc tên thành phẩm. Dialog xác nhận nhập kho dùng route này để không phải nạp cả phiếu. */
   async getFinishedGoodsReceiptItems(
     receiptId: string,
     query: PageOptions,
@@ -765,9 +745,6 @@ export class InventoryReceiptsService {
     );
   }
 
-  /** `.select()` + join thay vì `with: { items }` vì `onHand`/`bomDemand`/`fromStock`/`available`
-   * không phải cột thật. Ba cột đầu ở `item-stock.query.ts` (dùng chung với
-   * `PurchaseRequestsService`); `available` từ `availableQuantityByItemSubquery`. */
   private async getReceiptLines(
     receiptId: string,
     scope: {
@@ -778,7 +755,6 @@ export class InventoryReceiptsService {
   ) {
     const balance = onHandQuantityByItemSubquery(this.db);
     const demand = jobIssueDemandSubquery(this.db, scope);
-    // "Khả dụng" cùng nguồn màn Tồn kho vật tư, không phải `onHand − bomDemand` của riêng Job này.
     const available = availableQuantityByItemSubquery(this.db);
 
     const [rows, returnedByReceiptItemId, billingLines, corrections] =
@@ -1036,14 +1012,6 @@ export class InventoryReceiptsService {
     return this.getInventoryReceipt(receiptId, stockKind);
   }
 
-  /**
-   * Thay danh sách file đính kèm của phiếu nhập kho.
-   *
-   * Rules:
-   * - Chỉ xoá file bị bỏ và thêm file mới, không xoá hết rồi ghi lại, để file cũ giữ `createdAt` và
-   *   danh sách không đổi thứ tự.
-   * - Phiếu `POSTED` vẫn đính kèm được vì file không ảnh hưởng tồn kho.
-   */
   async updateInventoryReceiptFiles(
     receiptId: string,
     body: UpdateDocumentFilesReq,
@@ -1092,8 +1060,6 @@ export class InventoryReceiptsService {
       .where(eq(inventoryReceipts.id, receiptId));
   }
 
-  /** `DRAFT -> PENDING_RECEIPT`/`PENDING_IQC`, chưa đụng tồn kho. `requiresIqc` sinh một phiếu IQC
-   * (`NOT_INSPECTED`) cho mỗi dòng, cùng transaction. See `docs/CODEMAPS/inventory.md`. */
   async confirmInventoryReceipt(
     receiptId: string,
     userId: string,
@@ -1118,8 +1084,6 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E151, HttpStatus.BAD_REQUEST);
       }
 
-      // PO có thể bị huỷ sau khi phiếu nháp được tạo: `create`/`update` đã kiểm, `confirm`/`post`
-      // phải kiểm lại.
       const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
         tx,
         [receiptId],
@@ -1198,18 +1162,6 @@ export class InventoryReceiptsService {
     });
   }
 
-  /** `PENDING_RECEIPT`/`PENDING_IQC`/`IQC_COMPLETED -> POSTED` — ghi sổ qua
-   * `InventoryPostingService`, sau đó phiếu bất biến.
-   *
-   * Rules:
-   * - `PENDING_IQC`/`IQC_COMPLETED` bị chặn (`E153`) nếu còn phiếu IQC chưa `COMPLETED`;
-   *   `IQC_COMPLETED` vẫn kiểm lại để chống lệch.
-   * - `buildReceiptPostingLines` trừ SL đã trả NCC (`POSTED`) khỏi từng dòng: hàng NG chưa từng
-   *   thật sự vào tồn thì không được cộng.
-   * - Phiếu `PRODUCTION` nhận `countedLines`: SL thực đếm từng dòng (không vượt SL trên phiếu,
-   *   `applyCountedQuantities`); phiếu khác bỏ qua tham số này.
-   *
-   * See `docs/CODEMAPS/inventory.md`. */
   async postInventoryReceipt(
     receiptId: string,
     userId: string,
@@ -1287,13 +1239,6 @@ export class InventoryReceiptsService {
     });
   }
 
-  /** Kho nhập SL thực đếm cho phiếu `PRODUCTION` (sau OQC): ghi đè SL dòng phiếu bằng SL thực đếm,
-   * phần thiếu tự thành NCR (`createNcrFromReceiptShortage`) để Giám đốc duyệt rồi làm lại.
-   *
-   * Rules:
-   * - Chỉ phiếu `PRODUCTION` gắn Job; dòng không có trong `countedLines` giữ nguyên SL.
-   * - SL thực đếm lớn hơn SL trên phiếu -> `E332`; thiếu mà không có ghi chú -> `E333`.
-   * - Đủ SL thì không đổi gì, chạy như trước. */
   private async applyCountedQuantities(
     tx: DbTransaction,
     inventoryReceipt: {
@@ -1331,7 +1276,6 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E100, HttpStatus.NOT_FOUND);
       }
 
-      // Làm tròn theo scale của cột SL để so sánh không dính sai số dấu phẩy động.
       const shortageQuantity = roundDecimal(
         receiptItem.quantity - countedLine.actualQuantity,
       );
@@ -1363,10 +1307,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** Job đứng ở `WAITING_DELIVERY` cho tới khi nhập kho đủ SL kế hoạch (có thể qua nhiều phiếu
-   * nhỏ). `confirm` đã chặn (`E197`) tổng vượt `job.quantity` nên chỉ cần so `>=`. Đóng Job xong
-   * mới xét đóng LSX (mọi Job anh em phải `COMPLETED`) rồi NCR gốc nếu có; Job chưa đủ không chặn
-   * các Job khác của cùng LSX. */
   private async closeJobIfFullyReceived(
     tx: DbTransaction,
     productionJobId: string,
@@ -1391,14 +1331,10 @@ export class InventoryReceiptsService {
     );
     const receivedTotal = received.okQty + received.ngQty;
 
-    // Phần NG đã chuyển sang NCR (sàng lọc OQC) chưa nhập kho TP của Job này (chỉ nhập khi OQC lại
-    // đạt) — tính vào SL "đã xử lý" để Job gốc không kẹt `WAITING_DELIVERY`.
     const transferredToNcr = await getNcrTransferredQtyByJobId(
       tx,
       productionJobId,
     );
-    // Công đoạn cuối thành phẩm đã đóng tay (thiếu SL có lý do) thì đích là SL đạt của nó, không
-    // phải SL kế hoạch của Job — nếu không Job kẹt `WAITING_DELIVERY` vì hàng không bao giờ đủ.
     const finalOperation = await getJobFinalOperation(tx, productionJobId);
     const completionTarget = finalOperation?.manualClosedAt
       ? (finalOperation.completedQuantity ?? 0)
@@ -1422,9 +1358,6 @@ export class InventoryReceiptsService {
       )
       .returning({ id: productionJobs.id });
 
-    // Guard bắt buộc, không cosmetic — 2 phiếu nhập gần như đồng thời cùng qua được check
-    // `job.status !== WAITING_DELIVERY` ở đầu hàm trước khi UPDATE trên thật sự chốt; thiếu nó,
-    // lượt thua vẫn chạy tiếp và ghi trùng dòng log COMPLETED (cả Job lẫn LSX ở cascade dưới).
     if (!closedJob) {
       return;
     }
@@ -1438,19 +1371,9 @@ export class InventoryReceiptsService {
       performedBy: userId,
     });
 
-    // Job vừa đóng ở trên đã UPDATE trong cùng transaction nên đọc lại đã thấy `COMPLETED`.
     await completeProductionOrderIfJobsDone(tx, job.productionOrderId, userId);
   }
 
-  /** Trừ SL đã trả NCC (`supplier_returns` `POSTED`) khỏi từng dòng trước khi ghi bút toán, vì hàng
-   * NG bị trả không được cộng vào tồn.
-   *
-   * Rules:
-   * - Dòng bị trừ về 0 thì bỏ hẳn (`chk_inventory_transactions_quantity_sign` cấm dòng 0/âm).
-   * - Số đã trả tính theo đúng dòng phiếu (`supplier_returns.inventory_receipt_item_id`), nên cùng
-   *   một vật tư ở hai dòng (hai PO) không trừ lẫn nhau.
-   *
-   * See `docs/CODEMAPS/inventory.md`. */
   private async buildReceiptPostingLines(
     tx: DbTransaction,
     inventoryReceipt: Pick<InventoryReceiptSelect, 'id' | 'receiptType'>,
@@ -1487,8 +1410,6 @@ export class InventoryReceiptsService {
     return lines;
   }
 
-  /** Phiếu chưa ghi sổ -> `CANCELLED`, kéo theo huỷ các phiếu IQC (và phiếu trả NCC nháp) sinh từ
-   * phiếu này (`cancelReceiptInspections`). Chưa chạm kho nên không có bút toán nào để đảo. */
   async cancelInventoryReceipt(
     receiptId: string,
     stockKind: ReceiptStockKind,
@@ -1504,7 +1425,6 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
       }
 
-      // Phiếu `POSTED` bất biến; muốn đảo hàng đã nhập thì dùng phiếu trả NCC.
       if (inventoryReceipt.status === InventoryDocumentStatus.POSTED) {
         throw new AppException(ErrorCode.E289, HttpStatus.CONFLICT);
       }
@@ -1518,9 +1438,6 @@ export class InventoryReceiptsService {
     });
   }
 
-  /** Mặt hàng của mỗi dòng phải tồn tại (`E100`) và đúng loại kho của phiếu (`E331`): phiếu thành
-   * phẩm chỉ chứa mặt hàng `FG`; phiếu vật tư không chứa `FG` và không phải loại `PRODUCTION`. Trả
-   * về `itemId -> unitId gốc` để mặc định `unitId` khi payload không gửi. */
   private async ensureItemsValid(
     itemsToValidate: InventoryReceiptItemReq[],
     receiptType: InventoryReceiptType,
@@ -1628,7 +1545,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** `reason` chỉ có nghĩa với loại trong `RECEIPT_TYPES_WITH_REASON`; loại khác luôn lưu `null`. */
   private effectiveReason(
     receiptType: InventoryReceiptType,
     reason: string | null | undefined,
@@ -1638,13 +1554,6 @@ export class InventoryReceiptsService {
       : null;
   }
 
-  /**
-   * Ngày chứng từ chỉ nằm trong `MAX_RECEIPT_BACKDATE_DAYS` ngày gần nhất tính đến hôm nay (giờ VN).
-   *
-   * Rules:
-   * - Khi sửa, chỉ kiểm tra lúc ngày bị đổi để phiếu nháp cũ vẫn lưu được các thay đổi khác.
-   * - Phiếu PRODUCTION tự tạo (`createProductionReceiptForJob`) không đi qua đây.
-   */
   private ensureReceiptDateAllowed(receiptDate: Date): void {
     const receiptDay = Date.UTC(
       receiptDate.getUTCFullYear(),
@@ -1658,9 +1567,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** `receiptType = OTHER` ("Nhập từ khác"): bắt buộc `reason` (`E293`); không có đối tác nên cấm
-   * gắn NCC / khách hàng / dòng PO / Job (`E294`). `update` truyền giá trị hiệu lực (payload
-   * mới nếu có, không thì giá trị cũ). */
   private ensureOtherReceiptShape(
     receipt: {
       receiptType: InventoryReceiptType;
@@ -1697,9 +1603,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** `receiptType = PRODUCTION` bắt buộc gắn `productionJobId` (`E179`), nếu không gate nhập kho
-   * thành phẩm theo OQC (`docs/CODEMAPS/inventory.md`) bị bỏ qua hoàn toàn. `update` truyền giá trị
-   * hiệu lực (payload mới nếu có, không thì giá trị cũ); hàm này không tự suy. */
   private ensureProductionJobRequired(
     receiptType: InventoryReceiptType,
     productionJobId: string | null | undefined,
@@ -1709,8 +1612,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** PO của dòng phiếu phải còn `ORDERED` (`E145`). `create`/`update` kiểm lúc lưu nháp, `confirm`/
-   * `post` kiểm lại vì PO có thể bị huỷ sau đó. */
   private async ensurePurchaseOrdersOrdered(
     purchaseOrderIds: string[],
     executor: Database | DbTransaction = this.db,
@@ -1742,9 +1643,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** Dòng có `purchaseOrderItemId` phải thuộc PO còn `ORDERED` (`E145`), mọi PO của một phiếu phải
-   * cùng nhà cung cấp (`E334`) và là NCC của phiếu (`E342`), còn vật tư của dòng phiếu phải đúng vật
-   * tư của dòng PO (`E343`). Dòng PO không tồn tại là `E123`. */
   private async ensurePurchaseOrderItemsValid(
     itemsToValidate: InventoryReceiptItemReq[],
     receiptSupplierId: string | null | undefined,
@@ -1813,7 +1711,6 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E343, HttpStatus.BAD_REQUEST);
     }
 
-    // Dòng PO có ĐVBG thì dòng phiếu nhập phải ghi SL thực tế theo ĐVBG (`E315`).
     const quotationUnitPurchaseOrderItemIds = new Set(
       found.filter((item) => item.quotationUnit).map((item) => item.id),
     );
@@ -1830,10 +1727,6 @@ export class InventoryReceiptsService {
     return quotationUnitPurchaseOrderItemIds;
   }
 
-  /** SL cộng dồn của mọi phiếu đã `confirm` trỏ cùng một dòng PO, cộng SL của payload đang xét,
-   * không được vượt SL đặt của dòng đó (`E154`). `DRAFT` không tính vì nháp có thể không bao giờ
-   * được xác nhận. Nhận `Database | DbTransaction` vì đây là đọc thuần, gọi từ cả `create`/`update`
-   * (ngoài transaction) lẫn `confirm` (trong transaction). */
   private async ensureReceiptQuantitiesWithinOrdered(
     db: Database | DbTransaction,
     itemsToValidate: {
@@ -1882,22 +1775,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** Gate nhập kho thành phẩm theo QC, chỉ chạy khi `receiptType = PRODUCTION`.
-   *
-   * Rules:
-   * - Thiếu `productionJobId` thì chặn `E179` (phiếu cũ từ trước ràng buộc; cột không `NOT NULL`
-   *   ở DB, chỉ service-enforced).
-   * - Mọi dòng phải cùng `itemId` với Job (`E107`).
-   * - Job phải có >= 1 dòng QC (OQC công đoạn cuối + IQC công đoạn `OUTSOURCE`, hợp nhất qua
-   *   `getJobQcCoverage`) và không còn IQC chưa `COMPLETED` (`E196`).
-   * - Job có node FG phải có >= 1 phiếu OQC `COMPLETED` (`E209`).
-   * - Công đoạn cuối đi qua OQC: SL nhập (cộng dồn các phiếu `PRODUCTION` khác đã `confirm` và phiếu
-   *   này) không vượt Σ SL các lô OQC đã đạt (`E196`); lô OQC khác đang dở không chặn phần đã đạt.
-   * - Job không có OQC (sản phẩm không có công đoạn — lỗ hổng đã biết): còn dòng QC nào chưa
-   *   `COMPLETED` là chặn (`E196`).
-   * - SL nhập không vượt `production_jobs.quantity` (`E197`).
-   *
-   * See `docs/CODEMAPS/inventory.md` ("Production receipt and job closure"), `quality.md`. */
   private async ensureProductionReceiptOqcCleared(
     tx: DbTransaction,
     inventoryReceipt: Pick<InventoryReceiptSelect, 'id' | 'productionJobId'>,
@@ -1952,10 +1829,8 @@ export class InventoryReceiptsService {
     if (finalOperation?.operationId) {
       const [receivable, shortage] = await Promise.all([
         getReceivableOqcQuantitiesByJobId(tx, inventoryReceipt.productionJobId),
-        // SL kho đã đếm thiếu do NCR `RECEIPT` xử lý, không nhập lại qua phiếu tay.
         getReceiptShortageQtyByJobId(tx, inventoryReceipt.productionJobId),
       ]);
-      // Từng ngăn so với phần OQC đạt của ngăn đó: phần NG không nhập lại thành OK qua phiếu tay.
       const isOkOver =
         receivedSoFar.okQty + shortage.okQty + thisReceipt.okQty >
         receivable.okQty;
@@ -1980,10 +1855,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** Σ SL theo ngăn OK / NG các phiếu nhập `PRODUCTION` đã `confirm` (`CONFIRMED_STATUSES`) của
-   * Job. `excludeReceiptId` dùng ở gate lúc confirm (`ensureProductionReceiptOqcCleared`) để loại
-   * chính phiếu đang xét; bỏ trống ở `closeJobIfFullyReceived` vì phiếu đang post đã nằm trong
-   * `CONFIRMED_STATUSES`. */
   private async getConfirmedProductionQuantitiesByJobId(
     tx: DbTransaction,
     productionJobId: string,
@@ -2021,9 +1892,6 @@ export class InventoryReceiptsService {
     return row ?? { okQty: 0, ngQty: 0 };
   }
 
-  /** Nguồn (NCC/khách hàng) của phiếu IQC sinh ra khi `confirm`: ưu tiên `supplierId`, rồi `partnerId`
-   * (phiếu `RETURN` gắn khách hàng), rồi NCC của PO ở các dòng phiếu (cùng một NCC, `E334`).
-   * Không suy được nguồn nào thì `E152`; riêng `OTHER` (không đối tác) trả cả hai `null`. */
   private async resolveIqcSourceIds(
     tx: DbTransaction,
     inventoryReceipt: Pick<
@@ -2032,7 +1900,6 @@ export class InventoryReceiptsService {
     >,
     purchaseOrderIds: string[],
   ): Promise<IqcSourceIds> {
-    // "Nhập từ khác" không có đối tác — phiếu IQC không gắn NCC/khách (cột nullable), thay vì `E152`.
     if (inventoryReceipt.receiptType === InventoryReceiptType.OTHER) {
       return { supplierId: null, partnerId: null };
     }
@@ -2065,8 +1932,6 @@ export class InventoryReceiptsService {
     throw new AppException(ErrorCode.E152, HttpStatus.BAD_REQUEST);
   }
 
-  /** `post` phiếu `PENDING_IQC`/`IQC_COMPLETED` chỉ chạy khi mọi phiếu IQC gắn với nó đã `COMPLETED`;
-   * chưa có phiếu IQC nào cũng là `E153`. */
   private async ensureReceiptIqcCompleted(
     tx: DbTransaction,
     receiptId: string,
@@ -2078,9 +1943,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  /** Khoá dòng phiếu (`FOR UPDATE`) rồi trả về — chỉ gọi bên trong transaction, bằng chính `tx`,
-   * vì khoá nhả ngay khi transaction kết thúc. Nhờ đó hai lệnh `post`/`cancel` gọi trùng lên cùng
-   * phiếu không cùng lọt qua kiểm trạng thái và cộng tồn hai lần. */
   private async getInventoryReceiptForUpdate(
     tx: DbTransaction,
     receiptId: string,

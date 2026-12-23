@@ -128,7 +128,6 @@ describe('singleItemQuantity', () => {
     expect(rendered.sql).toContain(
       'then sum("purchase_order_items"."quantity")::float8',
     );
-    // Không có nhánh else: nhiều mặt hàng thì ra null
     expect(rendered.sql).not.toContain('else');
   });
 });

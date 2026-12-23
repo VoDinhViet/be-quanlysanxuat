@@ -60,7 +60,6 @@ export class OperationsController {
     return this.operationsService.getOperations(query);
   }
 
-  // Declared before `:operationId` so "options" isn't parsed as an id.
   @Get('options')
   @Permissions('operations:read')
   @ApiAuth({

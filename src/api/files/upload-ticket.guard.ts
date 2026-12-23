@@ -20,7 +20,6 @@ import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 export const UPLOAD_TICKET_HEADER = 'X-Upload-Ticket';
 export const UPLOAD_TICKET_TTL_MS = 10 * 60 * 1000;
 
-/** Nội dung một phiếu tải file lưu trong Redis. */
 export type UploadTicket = {
   credentialId: string;
   sessionId: string;
@@ -30,15 +29,6 @@ export type UploadTicket = {
 export const uploadTicketCacheKey = (ticket: string): string =>
   `upload-ticket:${ticket}`;
 
-/**
- * Xác thực `POST /files` bằng phiếu tải file thay cho JWT: trình duyệt gửi file thẳng tới API mà
- * không cầm access token (token nằm trong cookie httpOnly của server web).
- *
- * Rules:
- * - Phải là guard: chạy trước interceptor Multer nên phiếu sai thì chưa byte nào được ghi.
- * - Phiếu chỉ dùng cho đúng `?type=` đã xin, dùng lại được tới khi hết hạn.
- * - Phiên đã đăng xuất hay tài khoản bị khoá thì phiếu mất hiệu lực ngay.
- */
 @Injectable()
 export class UploadTicketGuard implements CanActivate {
   constructor(

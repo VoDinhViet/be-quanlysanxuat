@@ -14,9 +14,6 @@ export interface InventoryImportTemplateRow {
   onHand: number;
 }
 
-/** Thứ tự và tiêu đề cột phải khớp `inventoryImportHeaders` bên web — web dùng header để nhận
- * diện file mẫu. Cột "Tồn thực tế" để trống, không gắn `numFmt` để ô người dùng gõ không bị
- * định dạng thành chuỗi có dấu phân cách hàng nghìn. */
 export const INVENTORY_IMPORT_TEMPLATE_COLUMNS: ExcelColumn<InventoryImportTemplateRow>[] =
   [
     {
@@ -47,8 +44,6 @@ export const INVENTORY_IMPORT_TEMPLATE_COLUMNS: ExcelColumn<InventoryImportTempl
 
 const actualQuantityPattern = /^\d{1,12}([.,]\d{1,4})?$/;
 
-/** Không nhận dấu phân cách hàng nghìn: "1.000" là 1 chứ không phải một nghìn, nên chỉ cho phép
- * một dấu thập phân và tối đa 4 số lẻ (khớp `numeric(18,4)`). */
 export function parseActualQuantity(raw: string): number | null {
   const value = raw.trim();
   if (!actualQuantityPattern.test(value)) return null;

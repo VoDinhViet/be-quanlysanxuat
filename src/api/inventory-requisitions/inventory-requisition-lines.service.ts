@@ -44,16 +44,10 @@ import {
   type RequisitionLineRes,
 } from './schemas/requisition-line.res.schema.js';
 
-/** Phần đọc thuần của phiếu lãnh, tách khỏi `InventoryRequisitionsService` vì cùng một bộ join tính
- * "6 số" (SL BOM/Đã lãnh/Tồn/Đã giữ/Có thể lãnh/Khả dụng). Không method nào ghi.
- * See `docs/CODEMAPS/inventory.md`. */
 @Injectable()
 export class InventoryRequisitionLinesService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Tab "Chi tiết vật tư lãnh" của phiếu đã lưu, cùng khuôn `PurchaseRequestsService`
-   * (`.select()` thủ công vì mọi cột số đều là cột tính). `bomQuantity`/`issuedQuantity` là `null`
-   * khi phiếu không gắn Job (`type = OTHER`). */
   async getRequisitionLines(
     requisitionId: string,
     scope: { productionJobId: string | null },
@@ -64,8 +58,6 @@ export class InventoryRequisitionLinesService {
     const issued = issuedQuantityByJobItemSubquery(this.db);
     const awaiting = awaitingIssueQuantityByJobItemSubquery(this.db);
     const reserved = reservedQuantitySubquery(this.db);
-    // "Khả dụng" cùng nguồn màn Tồn kho vật tư; khác "Có thể lãnh" (`issuableQuantity`, tồn − đã
-    // giữ) là số dùng để chặn thao tác.
     const available = availableQuantityByItemSubquery(this.db);
 
     const rows = await this.db
@@ -117,24 +109,12 @@ export class InventoryRequisitionLinesService {
     return rows;
   }
 
-  /** Popup chọn vật tư, dùng chung cho "Lãnh từ LSX" và "Lãnh thủ công".
-   *
-   * Rules:
-   * - Có `productionJobId`: chỉ trả vật tư thuộc `production_job_issues` của Job đó (cùng ràng buộc
-   *   `E230` ở `InventoryRequisitionsService.validateRequisitionLines`; dùng `inArray` để `q` vẫn
-   *   lọc được ở cả hai nhánh).
-   * - Không Job: mọi vật tư SUPPLY chưa xoá; `bomQuantity`/`issuedQuantity`/`awaitingIssueQuantity`/
-   *   `suggestedQuantity` luôn `null`.
-   * - Có `productionJobOperationId`: chỉ còn vật tư có node SUPPLY gắn công đoạn đó;
-   *   `operationQuantity` là Σ định mức đã bung ở đó và gợi ý không vượt số này. */
   async getRequisitionPickerLines(
     query: GetRequisitionLinesReq,
   ): Promise<OffsetPaginatedDto<RequisitionLineRes>> {
     const issued = issuedQuantityByJobItemSubquery(this.db);
     const awaiting = awaitingIssueQuantityByJobItemSubquery(this.db);
     const reserved = reservedQuantitySubquery(this.db);
-    // "Khả dụng" cùng nguồn màn Tồn kho vật tư; khác "Có thể lãnh" (`issuableQuantity`, tồn − đã
-    // giữ) là số dùng để chặn thao tác.
     const available = availableQuantityByItemSubquery(this.db);
     const keyword = query.q ? containsPattern(query.q) : undefined;
     const { productionJobId, productionJobOperationId } = query;
@@ -248,8 +228,6 @@ export class InventoryRequisitionLinesService {
     ]);
 
     const lines = rows.map((row) => {
-      // `bomQuantity` null khi và chỉ khi không có `productionJobId`: có Job thì `where` đã giới hạn
-      // vật tư thuộc BOM và join khớp đúng `(productionJobId, itemId)`.
       if (row.bomQuantity === null) {
         return {
           ...row,

@@ -28,7 +28,6 @@ import { INVENTORY_ISSUE_EXPORT_COLUMNS } from './inventory-issues.export.js';
 import { InventoryIssuesService } from './inventory-issues.service.js';
 import { OrderBy } from '../../constants/app.constant.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -39,7 +38,6 @@ vi.mock('../../common/utils/excel.js', async () => ({
 
 const issueId = 'issue-id';
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedIssue = (overrides: Record<string, unknown> = {}) => ({
   id: issueId,
   code: 'PXK-2026-0001',
@@ -63,14 +61,12 @@ const storedIssue = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// Lệnh sản xuất kèm đơn bán, đủ field cho ref của schema response.
 const productionOrderWithBuyerPo = {
   id: 'production-order-id',
   code: 'LSX-1',
   order: { buyerPoNo: 'PO-77' },
 };
 
-// File bằng chứng thô, đủ field trước khi schema suy ra `url`.
 const storedFile = (id: string) => ({
   id,
   storageKey: `files/${id}.pdf`,
@@ -100,7 +96,6 @@ describe('InventoryIssuesService read and export', () => {
     select: Mock;
   };
 
-  // Các `db.select` theo thứ tự service gọi (đếm tổng hoặc danh sách trước, phiếu lãnh sau).
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
       mockDb.select.mockReturnValueOnce(chainableMock(selectResult)());
@@ -475,7 +470,6 @@ describe('InventoryIssuesService read and export', () => {
         department_name: 'Xưởng 1',
         requester_name: 'Người lãnh',
         creator_name: 'Người lập',
-        // 20h UTC ngày 01/12 đã sang ngày 02/12 giờ Việt Nam.
         creator_date: '02/12/2026',
         approver_name: 'Người duyệt',
         approver_date: '02/12/2026',
@@ -530,7 +524,6 @@ describe('InventoryIssuesService read and export', () => {
           poster_name: '',
           poster_date: '',
           job_code: '',
-          // Không có phiếu lãnh thì nguồn là ghi chú của phiếu.
           source: 'Ghi chú phiếu',
         }),
       );

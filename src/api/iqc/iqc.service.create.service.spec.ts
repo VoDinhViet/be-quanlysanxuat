@@ -305,7 +305,6 @@ describe('IqcService create', () => {
       );
 
       it('numbers the code by the Vietnam year of the inspection date', async () => {
-        // 18:00 UTC ngày 31/12 đã là 01/01 năm sau theo giờ Việt Nam.
         await service.createIqc(
           {
             ...baseRequest,

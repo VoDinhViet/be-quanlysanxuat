@@ -18,16 +18,6 @@ import { productionJobOperations } from '../production/production-job-operations
 import { productionJobs } from '../production/production-jobs.js';
 import { units } from '../units/units.js';
 
-/**
- * Dòng phiếu gửi gia công ngoài (OS-OUT) — client gửi đủ cột snapshot (`productionJobBomItemId`,
- * `itemCode`/`itemName`, `productionJobId`, `operationCode`...) lấy từ popup
- * `GET .../outsourceable-operations`, server không resolve lại. Xem `docs/CODEMAPS/production.md`.
- *
- * Không unique DB trên `(outsourcingOrderId, productionJobOperationId)`: gửi cùng một công đoạn ở
- * nhiều phiếu qua nhiều đợt là luồng thật (`sentQuantity` cộng dồn qua mọi phiếu, so với
- * `plannedQuantity`). Trùng công đoạn trong cùng một phiếu bị chặn ở service (`E183`); unique DB
- * cũng mất hiệu lực khi `productionJobOperationId` về NULL (Postgres coi NULL là distinct).
- */
 export const outsourcingOrderItems = pgTable(
   'outsourcing_order_items',
   {
@@ -35,8 +25,6 @@ export const outsourcingOrderItems = pgTable(
     outsourcingOrderId: uuid('outsourcing_order_id')
       .notNull()
       .references(() => outsourcingOrders.id, { onDelete: 'cascade' }),
-    // `set null` cho cả ba: Job có thể bị hard-delete (huỷ SO, `ProductionOrdersService.seedPlan`);
-    // phiếu phải sống sót, xem `inventory_issues.productionJobId`.
     productionJobId: uuid('production_job_id').references(
       () => productionJobs.id,
       { onDelete: 'set null' },
@@ -48,24 +36,17 @@ export const outsourcingOrderItems = pgTable(
     operationId: uuid('operation_id').references(() => operations.id, {
       onDelete: 'set null',
     }),
-    // Snapshot bắt buộc: `productionJobOperationId` có thể về null (Job bị hard-delete), khi đó
-    // `operationCode`/`operationName` là nguồn hiển thị chính.
     operationCode: varchar('operation_code', { length: 50 }).notNull(),
     operationName: varchar('operation_name', { length: 255 }).notNull(),
-    // Node Job cụ thể được gửi đi; `set null` cùng lý do `productionJobId`, `itemCode`/`itemName` là
-    // snapshot bắt buộc thay thế.
     productionJobBomItemId: uuid('production_job_bom_item_id').references(
       () => productionJobBomItems.id,
       { onDelete: 'set null' },
     ),
     itemCode: varchar('item_code', { length: 50 }).notNull(),
     itemName: varchar('item_name', { length: 255 }).notNull(),
-    // Item tham khảo của node; NULL với node `COMPONENT` của Job cũ (không có item).
     itemId: uuid('item_id').references(() => items.id, {
       onDelete: 'set null',
     }),
-    // Đơn vị người dùng chọn ở phiếu thủ công; dòng từ Job lấy đơn vị theo `itemId`. `restrict`
-    // vì dòng thủ công không có item để suy ra lại đơn vị đã mất, xem `UnitsService.ensureUnitNotInUse`.
     unitId: uuid('unit_id').references(() => units.id, {
       onDelete: 'restrict',
     }),

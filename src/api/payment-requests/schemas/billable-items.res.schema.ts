@@ -15,11 +15,9 @@ export const billableLineResSchema = z.object({
   unit: z.string(),
   quotationUnit: z.string().nullable(),
   receivedQuantity: z.coerce.number(),
-  // Âm là khoản phải trừ (hàng trả NCC sau khi đã đề nghị); luôn được đưa vào YCTT.
   unbilledQuantity: z.coerce.number(),
   unitPrice: z.coerce.number(),
   vatPercent: z.coerce.number(),
-  // Tiền của đúng `unbilledQuantity`.
   subtotal: z.coerce.number(),
   vatAmount: z.coerce.number(),
   amount: z.coerce.number(),
@@ -28,7 +26,6 @@ export const billableLineResSchema = z.object({
 export const billableOrderResSchema = z.object({
   id: z.string(),
   code: z.string(),
-  // Chi phí khác và tạm ứng còn chưa đưa vào YCTT nào.
   otherCost: z.coerce.number(),
   advancePaymentAmount: z.coerce.number(),
 });

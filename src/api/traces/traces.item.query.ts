@@ -28,7 +28,6 @@ import {
 import { NO_NUMBER, NO_TEXT, toStep } from './traces.shared.query.js';
 import type { TraceStepRow } from './traces.shared.query.js';
 
-// Một mã có thể có nhiều revision; truy vết chỉ lấy vài revision mới nhất
 const MAX_MATCHED_ITEMS = 3;
 const OPEN_REQUEST_STATUSES = [
   PurchaseRequestStatus.DRAFT,
@@ -38,7 +37,6 @@ const OPEN_REQUEST_STATUSES = [
 
 const productItems = alias(items, 'product_item');
 
-/** Vật tư hoặc sản phẩm theo mã; `quantity` là tồn kho hiện tại, `note` ghi tên và tồn tối thiểu. */
 export function findItemsByCode(
   tx: DbTransaction,
   itemCode: string,
@@ -50,7 +48,6 @@ export function findItemsByCode(
       code: items.code,
       status: asText(items.status),
       dueDate: NO_TEXT,
-      // Tồn cộng cả hai ngăn OK/NG; chỉ tra vài mã nên cộng theo mã thay vì gộp cả bảng tồn.
       quantity: asNumber(
         sql<number>`coalesce((select sum(${inventoryBalances.quantity}) from ${inventoryBalances} where ${inventoryBalances.itemId} = ${items.id}), 0)`,
       ),
@@ -65,8 +62,6 @@ export function findItemsByCode(
     .limit(MAX_MATCHED_ITEMS);
 }
 
-/** Sản phẩm có item trong BOM, trực tiếp hoặc qua sản phẩm con: mỗi dòng là một sản phẩm cha,
- * `parentCode` là mã item hay sản phẩm con nó chứa, `quantity` là định mức trên một sản phẩm. */
 export function findProductsUsingItems(
   tx: DbTransaction,
   itemIds: string[],
@@ -97,7 +92,6 @@ export function findProductsUsingItems(
     .limit(TRACE_STEP_LIMIT);
 }
 
-/** Đề nghị mua còn đang xử lý có chứa vật tư: id đề nghị, dùng làm điều kiện cho `findPurchaseRequests`. */
 export function openPurchaseRequestIdsOfItems(
   tx: DbTransaction,
   itemIds: string[],
@@ -119,7 +113,6 @@ export function openPurchaseRequestIdsOfItems(
     );
 }
 
-/** Đơn mua còn mở có chứa vật tư: id đơn mua, dùng làm điều kiện cho `findPurchaseOrders`. */
 export function openPurchaseOrderIdsOfItems(
   tx: DbTransaction,
   itemIds: string[],
@@ -140,44 +133,38 @@ export function openPurchaseOrderIdsOfItems(
     );
 }
 
-/** Dòng BOM của sản phẩm và mọi sản phẩm con lồng trong nó. `parentCode` là mã sản phẩm sở hữu
- * dòng; `status` là loại item (FG là sản phẩm con). */
 export function findBomTree(
   tx: DbTransaction,
   productIds: string[],
 ): Promise<TraceStepRow[]> {
-  return (
-    tx
-      .select({
-        id: bomLines.id,
-        step: toStep(TraceStep.BOM),
-        code: items.code,
-        status: asText(items.type),
-        dueDate: NO_TEXT,
-        quantity: asNumber(bomLines.quantity),
-        parentCode: productItems.code,
-        note: items.name,
-      })
-      .from(bomLines)
-      .innerJoin(productItems, eq(productItems.id, bomLines.productId))
-      .innerJoin(items, eq(items.id, bomLines.itemId))
-      .where(
-        and(
-          sql`${bomLines.productId} in ${productTreeIdsQuery(productIds)}`,
-          isNull(bomLines.deletedAt),
-        ),
-      )
-      // Dòng của chính sản phẩm được tra đứng trước để không bị `BOM_TREE_LIMIT` cắt mất.
-      .orderBy(
-        desc(inArray(bomLines.productId, productIds)),
-        asc(productItems.code),
-        asc(bomLines.createdAt),
-      )
-      .limit(BOM_TREE_LIMIT)
-  );
+  return tx
+    .select({
+      id: bomLines.id,
+      step: toStep(TraceStep.BOM),
+      code: items.code,
+      status: asText(items.type),
+      dueDate: NO_TEXT,
+      quantity: asNumber(bomLines.quantity),
+      parentCode: productItems.code,
+      note: items.name,
+    })
+    .from(bomLines)
+    .innerJoin(productItems, eq(productItems.id, bomLines.productId))
+    .innerJoin(items, eq(items.id, bomLines.itemId))
+    .where(
+      and(
+        sql`${bomLines.productId} in ${productTreeIdsQuery(productIds)}`,
+        isNull(bomLines.deletedAt),
+      ),
+    )
+    .orderBy(
+      desc(inArray(bomLines.productId, productIds)),
+      asc(productItems.code),
+      asc(bomLines.createdAt),
+    )
+    .limit(BOM_TREE_LIMIT);
 }
 
-/** Công đoạn của sản phẩm và mọi sản phẩm con lồng trong nó; `parentCode` là mã sản phẩm. */
 export function findBomOperations(
   tx: DbTransaction,
   productIds: string[],

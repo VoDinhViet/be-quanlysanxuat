@@ -5,7 +5,6 @@ export enum SummaryMetric {
   COUNT = 'count',
 }
 
-/** Khoảng ngày `YYYY-MM-DD`, gồm cả hai đầu; thiếu đầu nào thì không giới hạn phía đó. */
 export type DateRange = { startDate?: string; endDate?: string };
 
 export function limitOf(

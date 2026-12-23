@@ -27,11 +27,6 @@ export const purchaseRequestStatusEnum = pgEnum('purchase_request_status', [
   PurchaseRequestStatus.REJECTED,
 ]);
 
-/**
- * Đề xuất mua hàng — phiếu xin duyệt nội bộ, không phải procurement. Hai đường sinh (lập tay
- * `POST /purchase-requests`, tự động từ `startJob`), vòng đời và quyền: xem
- * `docs/CODEMAPS/purchasing.md`
- */
 export const purchaseRequests = pgTable(
   'purchase_requests',
   {
@@ -45,8 +40,6 @@ export const purchaseRequests = pgTable(
       () => productionOrders.id,
       { onDelete: 'set null' },
     ),
-    // Job bị hard-delete khi LSX được duyệt lại (`ProductionOrdersService.seedPlan`) — `restrict`
-    // sẽ chặn luồng đó, `cascade` sẽ xoá mất chứng từ đề xuất đã sinh.
     productionJobId: uuid('production_job_id').references(
       () => productionJobs.id,
       { onDelete: 'set null' },
@@ -71,8 +64,6 @@ export const purchaseRequests = pgTable(
     }),
     rejectedAt: timestamp('rejected_at'),
     rejectionReason: varchar('rejection_reason', { length: 1000 }),
-    // Lưu trữ không đổi `status`: phiếu giữ nguyên trạng thái lúc lưu trữ, chỉ ẩn khỏi các màn
-    // đang dùng. Dòng chưa xong được đánh "Không mua" (`cancelled*` của dòng) cùng lúc.
     archivedAt: timestamp('archived_at'),
     archivedBy: uuid('archived_by').references(() => users.id, {
       onDelete: 'set null',

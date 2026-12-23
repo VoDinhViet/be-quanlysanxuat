@@ -129,8 +129,6 @@ describe('OutboundOrdersService status transitions', () => {
       ),
     };
     queuedSelects = [];
-    // Các truy vấn của `ensureOutboundLinesFulfillable` (khoá dòng đơn, kiểm SL) có cột riêng; còn
-    // lại trả theo thứ tự đã xếp hàng.
     tx.select.mockImplementation((fields?: object): unknown => {
       const columns = Object.keys(fields ?? {}).join();
       if (
@@ -524,7 +522,6 @@ describe('OutboundOrdersService status transitions', () => {
     });
 
     it('numbers the issue by the Vietnam year and dates it with the Vietnam day', async () => {
-      // 20:00 UTC ngày 31/12 đã là 03:00 ngày 01/01 năm sau ở Việt Nam.
       vi.useFakeTimers({
         now: new Date('2026-12-31T20:00:00Z'),
         toFake: ['Date'],

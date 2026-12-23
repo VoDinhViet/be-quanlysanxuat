@@ -16,8 +16,6 @@ import { users } from '../identity-access/users.js';
 import { items } from './items.js';
 import { productOperations } from './product-operations.js';
 
-/** Nguồn hàng: PURCHASED là hàng công ty (mua), PARTNER là khách cấp. Dùng chung cho dòng BOM,
- * nút Job và phiếu nhập kho. */
 export enum SuppliedByParty {
   PURCHASED = 'PURCHASED',
   PARTNER = 'PARTNER',
@@ -28,16 +26,6 @@ export const suppliedByPartyEnum = pgEnum('supplied_by_party', [
   SuppliedByParty.PARTNER,
 ]);
 
-/**
- * Một dòng BOM phẳng của sản phẩm `productId`: vật tư hoặc sản phẩm con `itemId` với định mức
- * `quantity`; cấu trúc nhiều cấp đến từ BOM của chính sản phẩm con. Loại dòng suy từ `items.type`.
- *
- * Rules:
- * - Sản phẩm không chứa chính nó (`chk_bom_lines_not_self`; gián tiếp thì kiểm ở service).
- * - `productOperationId` là công đoạn của chính `productId` nơi dòng được dùng, ép bằng FK kép.
- * - Cùng item không lặp trong cùng một công đoạn: hai partial unique tách theo NULL.
- * - `suppliedBy` chỉ có ở dòng vật tư; dòng sản phẩm để null.
- */
 export const bomLines = pgTable(
   'bom_lines',
   {
@@ -45,7 +33,6 @@ export const bomLines = pgTable(
     productId: uuid('product_id')
       .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
-    // restrict: một item đang có trong BOM không thể bị xoá cứng.
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),
@@ -76,8 +63,6 @@ export const bomLines = pgTable(
     index('idx_bom_lines_item_id').on(table.itemId),
     index('idx_bom_lines_product_operation_id').on(table.productOperationId),
     index('idx_bom_lines_created_by').on(table.createdBy),
-    // NO ACTION (không phải RESTRICT): xoá cứng sản phẩm cascade cả công đoạn lẫn dòng BOM trong
-    // cùng câu lệnh, ràng buộc chỉ được kiểm ở cuối câu.
     foreignKey({
       columns: [table.productOperationId, table.productId],
       foreignColumns: [productOperations.id, productOperations.productId],

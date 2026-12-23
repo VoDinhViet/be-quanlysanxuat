@@ -19,8 +19,6 @@ import type { RefreshTokenReq } from './schemas/refresh-token.req.schema.js';
 import { JwtPayloadType } from './types/jwt-payload.type.js';
 import { loginResSchema, type LoginRes } from './schemas/login.res.schema.js';
 
-// Hash bcrypt cost 10 (như mọi credential hiện có) của một mật khẩu bỏ đi, để so sánh khi không có
-// tài khoản: thời gian phản hồi của username không tồn tại và của sai mật khẩu phải như nhau.
 const DUMMY_PASSWORD_HASH =
   '$2b$10$sDH46QgAGlQvE9T2VwQPrOJ/gE340LF9KWNITu8dW8SrKqOXkhNWm';
 
@@ -61,13 +59,7 @@ export class AuthService {
     return this.buildLoginResDto(credential.userId, issued);
   }
 
-  /**
-   * Refresh token dùng một lần; dùng lại token đã dùng thu hồi cả phiên (thư viện ném
-   * `RefreshTokenError`, interceptor của thư viện trả 401). Claims nạp lại từ DB mỗi lần làm mới
-   * và việc tắt tài khoản bị chặn ở đây trước khi token cũ bị đánh dấu đã dùng.
-   */
   async refresh(body: RefreshTokenReq): Promise<LoginRes> {
-    // Thư viện chỉ trả token; `userId` lấy từ credential đã nạp trong mapper bên dưới.
     let userId = '';
     const refreshed = await this.tokenService.refresh(body.refreshToken, {
       claims: async (currentClaims, credentialId) => {
@@ -101,15 +93,10 @@ export class AuthService {
       );
   }
 
-  /**
-   * Vô hiệu hóa ngay mọi phiên của một tài khoản vừa bị tắt đăng nhập hoặc nghỉ việc: access token
-   * mang `sid` của phiên đã thu hồi nên bị từ chối ở request kế tiếp.
-   */
   async revokeCredentialSessions(credentialId: string): Promise<void> {
     await this.tokenService.revokeAll(credentialId);
   }
 
-  /** Từ chối đăng nhập và làm mới token bằng E018 khi tài khoản bị tắt, nhân sự nghỉ việc hoặc đã xoá. */
   private async ensureCredentialEnabled(
     credential: Pick<
       typeof credentials.$inferSelect,

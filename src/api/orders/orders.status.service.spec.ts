@@ -16,10 +16,8 @@ import { ProductionOrdersService } from '../production-orders/production-orders.
 import { OrdersService } from './orders.service.js';
 import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 
-// `chainable` trả `any` vì không thể kiểu hoá chuỗi vô hạn; ép về `unknown` để lint không báo rò.
 const chain = (queryRecords: unknown): unknown => chainable(queryRecords);
 
-// puppeteer chỉ có bản ESM nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class PdfRendererService {},
 }));
@@ -124,7 +122,6 @@ describe('OrdersService (status flow)', () => {
   });
 
   describe('updateOrder status transitions', () => {
-    // Nguồn hợp lệ của từng trạng thái đích mà PATCH được đặt (đã trừ những nguồn bị khoá sửa).
     const allowedSources: Partial<Record<OrderStatus, OrderStatus[]>> = {
       [OrderStatus.PENDING_CONFIRMATION]: [
         OrderStatus.DRAFT,

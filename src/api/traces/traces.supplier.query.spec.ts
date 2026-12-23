@@ -13,12 +13,8 @@ import {
   openPurchaseOrdersOf,
 } from './traces.supplier.query.js';
 
-// Chỉ phần JS quanh câu SQL: thoát sớm khi rỗng, thoát ký tự LIKE, giới hạn số dòng. Lọc đơn mua
-// còn mở, IQC không đạt trong 90 ngày, phiếu trả nháp, đơn bán chưa đóng và các join cần DB.
-
 const renderSql = (query: SQL) => new PgDialect().sqlToQuery(query);
 
-// Chuỗi truy vấn ghi lại đối số từng mắt xích; await ở bất kỳ mắt xích nào ra `result`
 function recordedQuery(result: unknown) {
   const calls: Record<string, unknown[]> = {};
   const chain: unknown = new Proxy(

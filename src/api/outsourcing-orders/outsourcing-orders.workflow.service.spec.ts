@@ -50,7 +50,6 @@ describe('OutsourcingOrdersService workflow', () => {
   let tx: { select: Mock; update: Mock };
   let setValues: Mock;
   let whereOfUpdate: Mock;
-  // Số dòng UPDATE có điều kiện trả về; rỗng nghĩa là bên kia đã đổi trạng thái trước.
   let updatedOrders: { id: string }[];
 
   const queueTxSelects = (...selectResults: unknown[]) => {
@@ -101,7 +100,6 @@ describe('OutsourcingOrdersService workflow', () => {
     const jobItems = [
       { productionJobOperationId: 'job-operation-1', quantity: 10 },
     ];
-    // Thứ tự đọc: khoá phiếu, dòng phiếu, rồi chỉ tiêu BOM và SL đã gửi ở phiếu khác.
     const queueSubmittable = (
       status: OutsourcingOrderStatus,
       plannedQuantity: number,

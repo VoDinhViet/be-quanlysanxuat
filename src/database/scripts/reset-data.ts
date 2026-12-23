@@ -7,14 +7,6 @@ import { loadEnvFiles } from '../../config/env-files.js';
 
 loadEnvFiles();
 
-/**
- * Wipe dữ liệu nghiệp vụ ở DB dev (orders, production, inventory, QC, purchasing...), giữ lại một
- * tài khoản đăng nhập (mặc định `admin`) cùng role/department/position của nó, và toàn bộ master
- * data (`items`, `units`, `operations`, `suppliers`, `businessPartners`, `qc_aql_plans`...). Công cụ vận
- * hành một lần, không phải seed (`.claude/rules/seeds.md` chỉ áp cho `src/database/seeds/`).
- *
- * Mặc định dry-run — chỉ in ra sẽ xoá gì, không ghi. Cần `--yes` để chạy thật.
- */
 const KEEP_TABLES = [
   'users',
   'credentials',
@@ -114,8 +106,6 @@ function uploadDirSizeLabel(dir: string): string {
 function clearUploadDir(dir: string): void {
   const cwd = resolve(process.cwd());
   const target = resolve(dir);
-  // Chỉ xoá khi chắc chắn đường dẫn nằm trong repo và tên thư mục đúng là "uploads" — tránh
-  // rm nhầm khi UPLOAD_DIR bị set thành một đường dẫn bất thường.
   if (
     target !== join(cwd, 'uploads') ||
     !target.startsWith(cwd) ||
@@ -204,7 +194,6 @@ async function main() {
         );
       }
 
-      // FK tới `files` là `restrict`: gỡ tham chiếu ở các bảng được giữ trước khi xoá `files`.
       await tx`UPDATE users SET avatar_file_id = NULL`;
       await tx`UPDATE items SET image_file_id = NULL`;
       await tx`UPDATE suppliers SET logo_file_id = NULL`;

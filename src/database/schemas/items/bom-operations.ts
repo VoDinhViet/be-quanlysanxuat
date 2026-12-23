@@ -15,19 +15,6 @@ import {
 } from '../core/operations.js';
 import { users } from '../identity-access/users.js';
 
-/**
- * Công đoạn as-used gắn thẳng vào một node `bom_items` COMPONENT (node SUPPLY là lá, không
- * gắn được). Công đoạn Cấp 0 (chính sản phẩm gốc) sống ở bảng riêng `routing_operations`, neo
- * `boms.id`.
- *
- * Rules:
- * - `operationId` bất biến sau khi thêm — đổi công đoạn là xoá dòng rồi thêm lại.
- * - Không unique trên `(bomItemId, operationId)` — một chuỗi được phép lặp lại cùng công đoạn (vd.
- *   Kiểm tra → Gia công → Kiểm tra).
- * - `type` chép từ `operations.type` lúc thêm: đổi loại trong danh mục sau đó không đổi các bước đã
- *   có, vì LSX và JOB đang chạy dựa trên giá trị này.
- *
- */
 export const bomOperations = pgTable(
   'bom_operations',
   {
@@ -35,8 +22,6 @@ export const bomOperations = pgTable(
     bomItemId: uuid('bom_item_id')
       .notNull()
       .references(() => bomItems.id, { onDelete: 'cascade' }),
-    // restrict: một công đoạn đang được routing tham chiếu không thể bị xoá cứng ra khỏi dưới chân
-    // nó — `operations` tự soft-delete được, không cần hard-delete.
     operationId: uuid('operation_id')
       .notNull()
       .references(() => operations.id, { onDelete: 'restrict' }),

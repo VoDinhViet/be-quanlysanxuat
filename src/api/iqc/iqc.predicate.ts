@@ -6,7 +6,6 @@ import {
   QualityInspectionStatus,
 } from '../../database/schemas/index.js';
 
-/** Phiếu kiểm không đạt và chưa bị huỷ. */
 export function isActiveFailedInspection() {
   return and(
     eq(qualityInspections.decision, QualityInspectionDecision.FAIL),

@@ -43,7 +43,6 @@ const fileRow = (id: string) => ({
   createdAt: new Date('2026-01-01T00:00:00Z'),
 });
 
-// Dòng đủ field: schema response bắt buộc đủ, thiếu field là lỗi 500.
 const storedReturn = (overrides: Record<string, unknown> = {}) => ({
   id: supplierReturnId,
   code: 'PTNCC-2026-0001',

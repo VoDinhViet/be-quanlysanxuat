@@ -28,7 +28,6 @@ describe('recomputeOutsourcingOrderStatus', () => {
   let tx: { select: Mock; update: Mock };
   let setValues: Mock;
 
-  // Thứ tự đọc của hàm: phiếu, rồi SL gửi, SL nhận, SL trả (song song), cuối cùng IQC còn treo.
   const queueReads = (
     status: OutsourcingOrderStatus | null,
     quantities?: {
@@ -186,7 +185,6 @@ describe('recomputeOutsourcingOrderStatus', () => {
 
       await recompute();
 
-      // Phiếu, 3 tổng SL, không có truy vấn IQC thứ năm.
       expect(tx.select).toHaveBeenCalledTimes(4);
       expect(writtenStatus()).toBe(OutsourcingOrderStatus.PARTIAL);
     });

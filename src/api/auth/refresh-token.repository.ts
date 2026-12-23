@@ -10,16 +10,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Database } from '../../database/database.type.js';
 import { authSessions, refreshTokens } from '../../database/schemas/index.js';
 
-/**
- * Kho refresh token của `@nestjs/authentication` trên PostgreSQL: một "họ" token là một dòng
- * `auth_sessions`, mỗi token là một dòng `refresh_tokens`.
- *
- * Rules:
- * - Mỗi token mang claim `sid` (mã phiên do `AuthService` sinh lúc đăng nhập); dòng phiên được tạo
- *   ở token đầu tiên của họ với `id = sid`.
- * - "Dùng một lần" là một câu UPDATE có điều kiện nên đúng khi nhiều request làm mới song song.
- * - `userId` của thư viện chính là id credential (claim `sub`).
- */
 @Injectable()
 export class RefreshTokenRepository implements RefreshTokenStore {
   constructor(

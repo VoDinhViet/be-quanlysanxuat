@@ -19,7 +19,6 @@ import { IqcSummaryService } from './iqc-summary.service.js';
 
 const renderSql = (query: unknown) => new PgDialect().sqlToQuery(query as SQL);
 
-// Ghi lại đối số từng mắt xích của chuỗi select; `limit` là mắt xích cuối nên trả `result`.
 function recordedSelect(result: unknown) {
   const calls: Record<string, unknown[]> = {};
   const chain: unknown = new Proxy(

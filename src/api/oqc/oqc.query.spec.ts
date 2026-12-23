@@ -34,7 +34,6 @@ const jobId = 'job-id';
 const userId = 'user-id';
 const operationId = 'operation-id';
 
-// Mỗi lần `select` trả về kết quả kế tiếp: thứ tự khớp thứ tự các câu truy vấn trong hàm.
 const dbSelecting = (...queryResults: unknown[][]) => {
   const select = vi.fn();
   queryResults.forEach((queryResult) =>
@@ -209,8 +208,6 @@ describe('closeJobIfQcCovered', () => {
   let insertValues: Mock;
   let closedJobs: { id: string }[];
 
-  // Thứ tự select trong hàm: bao phủ QC, công đoạn cuối, SL đã xin QC của công đoạn cuối,
-  // rồi SL đạt cho phiếu nhập kho.
   const arrangeTx = (...queryResults: unknown[][]) => {
     tx = {
       ...dbSelecting(...queryResults),

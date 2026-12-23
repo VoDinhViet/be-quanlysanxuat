@@ -6,7 +6,6 @@ import { chainable } from '../../test-utils/chainable-mock.js';
 import { jobIssueDemandSubquery } from '../inventory/item-stock.query.js';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 
-// Các truy vấn con tổng hợp là SQL; ở đây thay bằng bản giả để chỉ còn lại phần tính trong service.
 vi.mock('../inventory/available-quantity.query.js', () => ({
   availableQuantityByItemSubquery: vi.fn(() => ({
     itemId: 'available.itemId',
@@ -55,8 +54,6 @@ describe('InventoryRequisitionLinesService', () => {
   let service: InventoryRequisitionLinesService;
   let selectMock: Mock;
 
-  // Truy vấn con "Chờ xuất" và vật tư theo công đoạn luôn được dựng trước; có `productionJobId` thì
-  // `where` dựng thêm một truy vấn con BOM. Mỗi cái tiêu thụ một lần `select` trước truy vấn trang.
   const givenPickerRows = (
     pickerRows: unknown[],
     total = pickerRows.length,

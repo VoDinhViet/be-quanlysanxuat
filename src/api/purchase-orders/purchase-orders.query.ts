@@ -12,8 +12,6 @@ import {
   supplierReturns,
 } from '../../database/schemas/index.js';
 
-/** Tổng tiền PO = tiền hàng + VAT theo từng dòng + chi phí khác, từ `orderAggregateSubquery`; truy
- * vấn gọi phải có bảng `purchase_orders`. */
 export function purchaseOrderGrandTotalSql(
   orderedAgg: ReturnType<typeof orderAggregateSubquery>,
 ) {
@@ -22,7 +20,6 @@ export function purchaseOrderGrandTotalSql(
   );
 }
 
-/** Quy đổi một số tiền sang tiền tệ còn lại theo tỷ giá VND cho 1 USD, làm tròn theo tiền đích. */
 export function convertAmount(
   amount: number,
   targetCurrency: Currency,
@@ -43,8 +40,6 @@ type PurchaseOrderAmountLine = {
   vatPercent: number;
 };
 
-/** Thành tiền và VAT của một dòng, làm tròn theo số lẻ của tiền tệ. `quotationQuantity` (SL ĐVBG) có
- * thì là SL tính tiền, ngược lại là `quantity`. */
 function calculateLineAmounts<TLine extends PurchaseOrderAmountLine>(
   line: TLine,
   decimals: number,
@@ -63,7 +58,6 @@ function calculateLineAmounts<TLine extends PurchaseOrderAmountLine>(
   };
 }
 
-/** Tiền VAT cộng theo từng thuế suất, thuế suất tăng dần — để đối chiếu hoá đơn GTGT. */
 function sumVatByRate(
   lines: { vatPercent: number; vatAmount: number }[],
   decimals: number,
@@ -84,8 +78,6 @@ function sumVatByRate(
     }));
 }
 
-/** Cách tính tiền PO cho màn chi tiết, PDF và YCTT; `orderAggregateSubquery` là bản SQL của cùng công
- * thức: làm tròn **từng dòng** theo tiền tệ của đơn (`moneyDecimals`) rồi mới cộng. */
 export function calculatePurchaseOrderAmounts<
   TLine extends PurchaseOrderAmountLine,
 >(purchaseOrder: {
@@ -117,7 +109,6 @@ export function calculatePurchaseOrderAmounts<
     vatAmount,
     vatByRate: sumVatByRate(items, decimals),
     totalAmount,
-    // Còn lại phải thanh toán sau khi trừ tạm ứng — kẹp 0 (đóng sớm PO làm tổng giảm dưới tạm ứng).
     balanceDue: Math.max(
       roundDecimal(totalAmount - purchaseOrder.advancePaymentAmount, decimals),
       0,
@@ -125,9 +116,6 @@ export function calculatePurchaseOrderAmounts<
   };
 }
 
-/** Aggregate theo PO — Σ số dòng, Σ tiền hàng, Σ VAT (cùng cách làm tròn từng dòng với
- * `calculatePurchaseOrderAmounts`), Σ SL đặt của mọi dòng. Dùng cho cả lọc theo tiến độ
- * (`orderedQuantity`) lẫn hiển thị (`itemCount`/`totalAmount`). */
 export function orderAggregateSubquery(db: Database | DbTransaction) {
   const decimals = sql`case ${purchaseOrders.currency} when ${Currency.VND} then ${moneyDecimals(Currency.VND)}::int else ${moneyDecimals(Currency.USD)}::int end`;
   const lineTotal = sql`round(coalesce(${purchaseOrderItems.quotationQuantity}, ${purchaseOrderItems.quantity}) * coalesce(${purchaseOrderItems.unitPrice}, 0), ${decimals})`;
@@ -156,9 +144,6 @@ export function orderAggregateSubquery(db: Database | DbTransaction) {
     .as('order_aggregate');
 }
 
-/** SL đã nhập thật của một dòng đơn đặt hàng NCC (phiếu nhập `POSTED` trừ hàng đã trả NCC), tương
- * quan với `purchase_order_items` của truy vấn gọi. Cùng cách tính với
- * `getReceivedQuantityByPurchaseOrderItemId`. */
 export function receivedQuantityOfOrderLine(db: Database | DbTransaction) {
   const received = db
     .select({
@@ -195,15 +180,10 @@ export function receivedQuantityOfOrderLine(db: Database | DbTransaction) {
   return sql<number>`greatest((${received}) - (${returned}), 0)`;
 }
 
-/** SL đặt còn hiệu lực của một dòng đơn mua. PO đã đóng sớm không nhận bù được (`E388`) nên chỉ tính
- * phần đã nhận; phần trả NCC quay về sổ cái để mua lại. Truy vấn gọi phải nối `purchase_orders`. */
 export function orderedQuantityOfOrderLine(db: Database | DbTransaction) {
   return sql<number>`case when ${purchaseOrders.closedAt} is null then ${purchaseOrderItems.quantity} else least(${purchaseOrderItems.quantity}, ${receivedQuantityOfOrderLine(db)}) end`;
 }
 
-/** SL đã nhập kho theo PO — chỉ phiếu nhập `POSTED`, nối qua `purchase_order_items` (một dòng
- * phiếu nhập trace về đúng một dòng đơn mua), tự động khấu trừ số lượng hàng lỗi đã xuất trả NCC
- * (`supplier_returns` đã `POSTED`). */
 export function orderReceivedQuantitySubquery(db: Database | DbTransaction) {
   const receipts = db
     .select({
@@ -256,10 +236,6 @@ export function orderReceivedQuantitySubquery(db: Database | DbTransaction) {
     .as('order_received_quantity_aggregate');
 }
 
-/** SL đã nhận theo từng dòng đơn mua, gộp theo `purchaseOrderItemId` — dùng chung bởi
- * `InventoryReceiptsService` (chặn SL vượt, tính trên các trạng thái đã `confirm`) và
- * `PurchaseOrdersService` (hiển thị SL đã nhập trên dòng PO, chỉ tính `POSTED`).
- * Tự động khấu trừ số lượng hàng lỗi đã xuất trả NCC (`supplier_returns` đã `POSTED`). */
 export async function getReceivedQuantityByPurchaseOrderItemId(
   db: Database | DbTransaction,
   params: {
@@ -342,10 +318,6 @@ export async function getReceivedQuantityByPurchaseOrderItemId(
   );
 }
 
-/** SL theo ĐVBG đã nhập kho theo từng dòng đơn mua (PH-135) — cơ sở tính tiền YCTT. Mỗi dòng phiếu
- * nhập `POSTED` đóng góp `quotationQuantity` đã trừ phần hàng trả NCC theo tỉ lệ
- * (SL đã trừ trả / SL nhập). Dòng phiếu thiếu `quotationQuantity` thì suy ra theo tỉ lệ SL báo giá
- * của dòng PO (SL nhập × SL báo giá / SL đặt). Dòng PO không có ĐVBG không xuất hiện trong kết quả. */
 export async function getBilledQuotationQuantityByPurchaseOrderItemId(
   db: Database | DbTransaction,
   purchaseOrderItemIds: string[],

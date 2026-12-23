@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { FulfillmentType } from '../../../database/schemas/index.js';
 
-// Bộ lọc chung của danh sách DO, không có trạng thái và hóa đơn: mỗi thẻ thống kê tự đếm theo
-// trạng thái của nó.
 export const getOutboundOrderStatsReqSchema = z.object({
   q: z.string().trim().min(1).optional(),
   partnerId: z.uuid().optional(),

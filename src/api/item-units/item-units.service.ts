@@ -14,8 +14,6 @@ import {
   type ItemUnitRes,
 } from './schemas/item-unit.res.schema.js';
 
-/** Đơn vị phụ khai báo riêng theo từng item — thuần thông tin tham khảo, không module nào đọc lại để
- * tính toán. */
 @Injectable()
 export class ItemUnitsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
@@ -86,8 +84,6 @@ export class ItemUnitsService {
     return item;
   }
 
-  /** Trùng check tồn tại với `UnitsService` — cố ý không inject qua DI để module này đứng độc lập,
-   * cùng khuôn `RoutingsService.ensureOperationExists`. */
   private async ensureUnitExists(unitId: string): Promise<void> {
     const unit = await this.db.query.units.findFirst({
       columns: { id: true },

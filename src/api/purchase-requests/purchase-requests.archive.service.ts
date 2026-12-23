@@ -17,19 +17,10 @@ import {
 import type { ArchivePurchaseRequestReq } from './schemas/archive-purchase-request.req.schema.js';
 import { findBlockingDocuments } from './purchase-requests.archive.query.js';
 
-/** Lưu trữ đề xuất mua hàng: ẩn phiếu khỏi các màn đang dùng mà không đổi `status`. Đề xuất
- * `APPROVED` còn dòng chưa xong thì các dòng đó bị đánh "Không mua" cùng lúc, nên sổ mua hàng,
- * báo giá và danh sách PR treo (đều bỏ dòng `cancelledAt`) tự đúng mà không phải sửa. */
 @Injectable()
 export class PurchaseRequestsArchiveService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  /** Rules:
-   * - Chờ duyệt không lưu trữ được (`E361`); phiếu đã lưu trữ rồi thì `E360`.
-   * - Đã duyệt chỉ lưu trữ khi không còn dòng trong báo giá Nháp/Chờ duyệt hoặc đơn đặt hàng chưa
-   *   huỷ, chưa đóng sớm (`E362`).
-   * - Dòng Hoàn thành (đặt đủ và nhận đủ) giữ nguyên, các dòng còn lại bị đánh "Không mua" với
-   *   lý do lưu trữ. */
   async archivePurchaseRequest(
     purchaseRequestId: string,
     body: ArchivePurchaseRequestReq,
@@ -78,8 +69,6 @@ export class PurchaseRequestsArchiveService {
     });
   }
 
-  /** Chỉ xoá thông tin lưu trữ. Dòng đã "Không mua" giữ nguyên; muốn mua lại thì bỏ "Không mua"
-   * từng dòng như thường. */
   async unarchivePurchaseRequest(purchaseRequestId: string): Promise<void> {
     const [unarchivedPurchaseRequest] = await this.db
       .update(purchaseRequests)
@@ -124,7 +113,6 @@ export class PurchaseRequestsArchiveService {
     const orderedAgg = orderedQuantitySubquery(tx);
     const receivedAgg = receivedQuantitySubquery(tx);
 
-    // Cùng định nghĩa "Hoàn thành" với sổ mua hàng (`PurchaseLedgerService.buildLedgerStatus`).
     const unfinishedLines = await tx
       .select({ id: purchaseRequestItems.id })
       .from(purchaseRequestItems)

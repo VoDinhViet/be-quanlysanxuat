@@ -31,7 +31,6 @@ import {
 } from './schemas/product-operation.res.schema.js';
 import type { UpdateProductOperationReq } from './schemas/update-product-operation.req.schema.js';
 
-/** Công đoạn của một sản phẩm (`product_operations`), mỗi thay đổi ghi `item_operation_logs`. */
 @Injectable()
 export class ProductOperationsService {
   constructor(
@@ -50,7 +49,6 @@ export class ProductOperationsService {
       and(
         eq(table.productId, productId),
         isNull(table.deletedAt),
-        // `findMany` không join `operations` (chỉ nạp qua `with`), nên lọc bằng truy vấn con trả về id.
         keyword
           ? inArray(
               table.operationId,
@@ -127,7 +125,6 @@ export class ProductOperationsService {
     });
   }
 
-  /** Chỉ sửa loại, STT, ghi chú: `operationId` bất biến, đổi thì xoá rồi thêm lại. */
   async updateProductOperation(
     productId: string,
     productOperationId: string,
@@ -190,8 +187,6 @@ export class ProductOperationsService {
     });
   }
 
-  /** Khoá dòng để hai request đồng thời không cùng ghi log cho một lần sửa hay xoá (request đến sau
-   * đọc lại thấy `deletedAt` và nhận `E109`), và để dòng BOM không gắn thêm vào công đoạn đang xoá. */
   private async lockActiveProductOperation(
     tx: DbTransaction,
     productId: string,
@@ -226,8 +221,6 @@ export class ProductOperationsService {
     return productOperation;
   }
 
-  /** FK kép từ `bom_lines` không chặn xoá mềm, nên tự kiểm: người dùng gỡ hoặc chuyển dòng sang
-   * công đoạn khác trước. */
   private async ensureNoBomLineUses(
     tx: DbTransaction,
     productOperationId: string,

@@ -25,7 +25,6 @@ import { PdfRendererService } from '../../templates/pdf-renderer.service.js';
 import { generateReceiptCode } from './inventory-receipts.write.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 
-// `PdfRendererService` kéo theo puppeteer (chỉ có bản ESM) nên spec mock nó thay vì nạp bản thật.
 vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
@@ -110,7 +109,6 @@ describe('InventoryReceiptsService create', () => {
   let writeOrder: string[];
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
 
-  // Các `db.select` theo thứ tự service gọi (tham chiếu tồn tại, rồi dòng đơn mua).
   const queueSelects = (...selectResults: unknown[]) => {
     for (const selectResult of selectResults) {
       mockDb.select.mockReturnValueOnce(chainable(selectResult));
@@ -459,7 +457,6 @@ describe('InventoryReceiptsService create', () => {
         });
 
       it('rejects an unknown purchase order line with 404 E123', async () => {
-        // Thứ tự select: NCC tồn tại, rồi dòng đơn mua (không thấy dòng nào).
         queueSelects([{ id: supplierId }], []);
 
         expect(await errorOf(create(withPurchaseOrderLine()))).toEqual({
@@ -758,7 +755,6 @@ describe('InventoryReceiptsService create', () => {
     });
 
     describe('receipt date window', () => {
-      // Hôm nay 30/11/2026 giờ VN, cho lùi 7 ngày: 23/11 đến 30/11.
       it.each(['2026-11-23', '2026-11-30'])(
         'accepts %s, the edge of the window',
         async (day) => {
@@ -788,7 +784,6 @@ describe('InventoryReceiptsService create', () => {
       );
 
       it('counts today in Vietnam time, not UTC', async () => {
-        // 18:00 UTC ngày 30/11 đã là 01:00 ngày 01/12 giờ VN.
         vi.setSystemTime(new Date('2026-11-30T18:00:00Z'));
 
         await create(

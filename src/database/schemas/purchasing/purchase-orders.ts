@@ -29,12 +29,6 @@ export const purchaseOrderStatusEnum = pgEnum('purchase_order_status', [
   PurchaseOrderStatus.CANCELLED,
 ]);
 
-/**
- * Đơn mua (PO) — đặt mua với **một** NCC cho một nhóm dòng đề xuất mua hàng đã duyệt
- * (`docs/CODEMAPS/purchasing.md`). Chỉ 3 trạng thái lưu cột; "Đang nhận"/"Hoàn tất" ở sổ cái tính
- * lúc đọc từ phiếu nhập nối qua `purchase_order_items`, không lưu ở đây. `quotationId` tuỳ chọn —
- * chỉ có giá trị cho PO tự sinh từ duyệt RFQ (`docs/CODEMAPS/purchasing.md`).
- */
 export const purchaseOrders = pgTable(
   'purchase_orders',
   {
@@ -56,8 +50,6 @@ export const purchaseOrders = pgTable(
     }),
     paymentTerm: paymentTermEnum('payment_term'),
     note: varchar('note', { length: 1000 }),
-    // Tiền tệ của cả đơn: đơn giá dòng, chi phí khác, tạm ứng và YCTT đều theo đây (VĐ17). Tiền VAT
-    // và tổng tiền tính lúc đọc (`purchase-orders.query.ts`).
     currency: currencyEnum('currency').notNull().default(Currency.VND),
     exchangeRate: numeric('exchange_rate', {
       precision: 18,
@@ -74,8 +66,6 @@ export const purchaseOrders = pgTable(
       .notNull()
       .default(0),
     otherCostNote: varchar('other_cost_note', { length: 255 }),
-    // Tiền đã tạm ứng/thanh toán trước cho NCC (PH-128) — trừ vào tổng tiền khi ra số phải thanh
-    // toán ("còn lại"); sửa được tới khi yêu cầu thanh toán của PO đã chi.
     advancePaymentAmount: numeric('advance_payment_amount', {
       precision: 18,
       scale: 4,
@@ -93,8 +83,6 @@ export const purchaseOrders = pgTable(
     }),
     cancelledAt: timestamp('cancelled_at'),
     cancellationReason: varchar('cancellation_reason', { length: 1000 }),
-    // Đóng sớm: PO nhận một phần, phần còn lại không về nữa — SL dòng bị hạ về số đã nhận (xem
-    // `PurchaseOrdersService.closePurchaseOrder`). `closedAt != null` là dấu hiệu duy nhất, `status` vẫn `ORDERED`.
     closedBy: uuid('closed_by').references(() => users.id, {
       onDelete: 'set null',
     }),

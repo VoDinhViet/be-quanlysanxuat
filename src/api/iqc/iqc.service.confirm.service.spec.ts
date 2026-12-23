@@ -69,7 +69,6 @@ describe('IqcService confirmIqc', () => {
   const userId = 'caller-user-id';
   const requestedAt = new Date('2026-03-01T03:00:00.000Z');
 
-  // Dòng IQC nhập tay trên một phiếu nhập: có NCC, chưa kiểm.
   const savableInspection = {
     quantity: 10,
     status: QualityInspectionStatus.DRAFT,
@@ -84,7 +83,6 @@ describe('IqcService confirmIqc', () => {
     itemName: 'Vật tư 1',
     productionJobId: null as string | null,
   };
-  // Hàng bị khoá FOR UPDATE trong transaction: chưa confirm lần nào.
   const freshLock = {
     startedAt: null as Date | null,
     approvedAt: null as Date | null,

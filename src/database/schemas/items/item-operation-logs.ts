@@ -12,8 +12,6 @@ import { items } from './items.js';
 import { operations } from '../core/operations.js';
 import { users } from '../identity-access/users.js';
 
-/** `DELETED_WITH_PART` tách khỏi `DELETED` vì công đoạn mất theo Part (cascade), không phải do
- * người dùng bấm xoá chính nó. */
 export enum ItemOperationLogAction {
   CREATED = 'CREATED',
   COPIED = 'COPIED',
@@ -30,7 +28,6 @@ export const itemOperationLogActionEnum = pgEnum('item_operation_log_action', [
   ItemOperationLogAction.DELETED_WITH_PART,
 ]);
 
-/** `ROUTING` là công đoạn Cấp 0 (`routing_operations`), `PART` là công đoạn của Part (`bom_operations`). */
 export enum ItemOperationStepLevel {
   ROUTING = 'ROUTING',
   PART = 'PART',
@@ -41,17 +38,6 @@ export const itemOperationStepLevelEnum = pgEnum('item_operation_step_level', [
   ItemOperationStepLevel.PART,
 ]);
 
-/**
- * Lịch sử công đoạn của một sản phẩm (Cấp 0 lẫn Part) — cùng khuôn `production_job_logs`,
- * append-only (không `updatedAt`), ghi bằng `tx.insert` thẳng trong transaction của thao tác; dòng
- * log dựng ở `buildItemOperationLog`.
- *
- * Rules:
- * - Bổ sung cho xoá mềm: `deletedAt`/`deletedBy` chỉ giữ lần xoá, còn đây giữ cả thêm, sao chép, sửa.
- * - Các cột phân loại để lọc theo công đoạn hoặc Part mà không phải dò trong `content`.
- * - `stepId` không có FK vì trỏ tới một trong hai bảng, tuỳ `stepLevel`.
- * - `content` là `text` vì chứa nguyên ghi chú trước và sau khi sửa, mỗi ghi chú tới 1000 ký tự.
- */
 export const itemOperationLogs = pgTable(
   'item_operation_logs',
   {

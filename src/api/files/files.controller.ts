@@ -50,7 +50,6 @@ export class FilesController {
     return this.filesService.createUploadTicket(body.type, payload);
   }
 
-  // `@Public()` chỉ bỏ qua JWT: `UploadTicketGuard` xác thực route này.
   @Post()
   @Public()
   @UseGuards(UploadTicketGuard)

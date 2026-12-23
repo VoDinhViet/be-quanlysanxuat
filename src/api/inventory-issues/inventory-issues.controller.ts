@@ -59,7 +59,6 @@ export class InventoryIssuesController {
     return this.inventoryIssuesService.getInventoryIssues(query);
   }
 
-  // Khai trước ':issueId' để 'export' không bị bắt nhầm thành id.
   @Get('export')
   @Permissions('inventory:read')
   @ApiAuth({

@@ -23,7 +23,6 @@ export class InventorySummaryService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getStockRanking(query: GetStockRankingReq): Promise<StockRankingRes[]> {
-    // Tồn cộng cả hai ngăn OK/NG: một mã chỉ xuất hiện một lần trong xếp hạng.
     const stock = balanceByItemSubquery(this.db);
     const rankedBalances = await this.db
       .select({
@@ -47,7 +46,6 @@ export class InventorySummaryService {
     stock: ReturnType<typeof balanceByItemSubquery>,
   ): SQL[] {
     const conditions: SQL[] = [isNull(items.deletedAt)];
-    // Dưới mức tối thiểu gồm cả vật tư hết hàng nên không áp bộ lọc còn hàng
     if (query.belowMinStock) {
       return [
         ...conditions,
@@ -55,7 +53,6 @@ export class InventorySummaryService {
         lt(stock.onHand, items.minStock),
       ];
     }
-    // Xếp thấp nhất mà không loại dòng hết hàng thì toàn dòng tồn bằng 0, vô nghĩa
     if (query.inStockOnly || query.order === StockRankingOrder.LOWEST) {
       return [...conditions, gt(stock.onHand, 0)];
     }

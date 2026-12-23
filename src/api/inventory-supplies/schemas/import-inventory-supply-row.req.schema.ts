@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-/** Mã và số lượng giữ dạng chuỗi thô để ô sai được báo lỗi theo dòng ở service. Ô trống phải bỏ
- * hẳn key: field tuỳ chọn vẫn từ chối chuỗi rỗng. */
 export const importInventorySupplyRowReqSchema = z.object({
   rowNumber: z.number().int().positive().describe('Số dòng trong file Excel'),
   itemCode: z.string().trim().min(1).max(255).optional().describe('Mã vật tư'),
