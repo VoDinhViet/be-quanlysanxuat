@@ -1,13 +1,12 @@
 # CLAUDE.md
 
-NestJS 12 modular monolith: Drizzle + Postgres, Redis, BullMQ. pnpm, Node >= 26. Reply in Vietnamese; code and commits in English. Workspace-wide rules (commits, remote DBs, tests) are in `../CLAUDE.md`; conventions for this repo load from `.claude/rules/`.
+NestJS 12 modular monolith: Drizzle + Postgres, Redis, BullMQ. Reply in Vietnamese; code and commits in English. Workspace-wide rules (commits, remote DBs, tests) are in `../CLAUDE.md`; conventions for this repo load from `.claude/rules/`.
 
 ## Commands that differ from the obvious
 
 - Verify with `npx tsc --noEmit`, `npx oxlint --type-aware <changed files>` and `npx prettier --check <changed files>`. `pnpm lint:fix` and `pnpm format` rewrite many files, so run neither.
 - The project is ESM (`"type": "module"`): relative imports end in `.js`, there is no `__dirname` (use `import.meta.dirname`), and tests run on Vitest (`pnpm test src/api/<domain>`).
 - `pnpm db:generate` is safe. `pnpm db:migrate` and `pnpm db:check-drift` connect to whatever `.env.<NODE_ENV>` points at (`check-drift` reaches every remote environment), so each needs the user's approval before it touches a remote database.
-- `pnpm start:dev` serves the API at `:$PORT/api`.
 
 ## Architecture
 
