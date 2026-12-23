@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ItemType, SuppliedByParty } from '../../../database/schemas/index.js';
+import { ItemType } from '../../../database/schemas/index.js';
 import { fileResSchema } from '../../files/schemas/file.res.schema.js';
 import { unitRefResSchema } from '../../units/schemas/unit-ref.res.schema.js';
 
@@ -15,10 +15,6 @@ export const bomLineResSchema = z.object({
   image: fileResSchema.nullable(),
   quantity: z.coerce.number(),
   productOperationId: z.string().nullable(),
-  suppliedBy: z
-    .enum(SuppliedByParty)
-    .nullable()
-    .describe('Null ở dòng sản phẩm'),
   note: z.string().nullable(),
   hasBom: z.boolean().describe('Sản phẩm con đã có dòng BOM, để bung tiếp'),
 });

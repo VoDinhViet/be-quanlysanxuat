@@ -245,7 +245,7 @@ export class NcrsService {
     ncr: NcrSelect,
   ): Promise<RemakeSnapshotOptions> {
     const ngOperation = await this.db.query.productionJobOperations.findFirst({
-      columns: { productOperationId: true },
+      columns: { productOperationId: true, productionJobId: true },
       where: { id: ncr.productionJobOperationId! },
     });
     if (!ngOperation?.productOperationId) {
@@ -267,11 +267,15 @@ export class NcrsService {
     if (lastSteps.at(-1)?.type === OperationType.OUTSOURCE) {
       throw new AppException(ErrorCode.E382, HttpStatus.BAD_REQUEST);
     }
-    if (
-      plan.bomItems.some(
-        (bomItem) => bomItem.suppliedBy === SuppliedByParty.PARTNER,
-      )
-    ) {
+    const partnerSupply = await this.db.query.productionJobBomItems.findFirst({
+      columns: { id: true },
+      where: {
+        productionJobId: ngOperation.productionJobId,
+        suppliedBy: SuppliedByParty.PARTNER,
+        itemId: { in: plan.bomItems.map((bomItem) => bomItem.itemId!) },
+      },
+    });
+    if (partnerSupply) {
       throw new AppException(ErrorCode.E381, HttpStatus.BAD_REQUEST);
     }
 

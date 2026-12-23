@@ -21,7 +21,6 @@ import {
   items,
   ItemType,
   productOperations,
-  SuppliedByParty,
   units,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -57,7 +56,6 @@ export class BomsService {
         image: getTableColumns(files),
         quantity: bomLines.quantity,
         productOperationId: bomLines.productOperationId,
-        suppliedBy: bomLines.suppliedBy,
         note: bomLines.note,
         hasBom: exists(
           this.db
@@ -135,10 +133,6 @@ export class BomsService {
         .values({
           ...body,
           productId,
-          suppliedBy:
-            item.type === ItemType.SUPPLY
-              ? (body.suppliedBy ?? SuppliedByParty.PURCHASED)
-              : null,
           createdBy: userId,
         })
         .onConflictDoNothing()
@@ -170,11 +164,7 @@ export class BomsService {
         });
       }
 
-      const changes =
-        line.itemType === ItemType.FG
-          ? { ...body, suppliedBy: undefined }
-          : body;
-      await tx.update(bomLines).set(changes).where(eq(bomLines.id, bomLineId));
+      await tx.update(bomLines).set(body).where(eq(bomLines.id, bomLineId));
     });
   }
 

@@ -20,6 +20,7 @@ import {
   ProductionJobSelect,
   productionJobUnits,
   productOperations,
+  SuppliedByParty,
   units,
   UnitSelect,
 } from '../../database/schemas/index.js';
@@ -289,7 +290,8 @@ function buildLineBomItem(
     level: owner.level,
     itemId: item.id,
     imageFileId: item.imageFileId,
-    suppliedBy: line.suppliedBy,
+    suppliedBy:
+      line.itemType === ItemType.FG ? null : SuppliedByParty.PURCHASED,
     productionJobOperationId:
       (line.productOperationId &&
         owner.jobOperationIdByProductOperationId.get(

@@ -26,7 +26,6 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
-import { roundDecimal } from '../../common/utils/decimal.js';
 import type { ErrorDetailDto } from '../../common/dto/error-detail.dto.js';
 import {
   buildXlsxBuffer,
@@ -824,15 +823,10 @@ export class ItemsService {
       )
       .orderBy(asc(items.code));
 
-    const issues = supplies.map((supply) => {
-      const totals = totalsByItemId.get(supply.itemId)!;
-      return {
-        ...supply,
-        purchasedQty: totals.PURCHASED,
-        partnerSuppliedQty: totals.PARTNER,
-        requiredQty: roundDecimal(totals.PURCHASED + totals.PARTNER, 6),
-      };
-    });
+    const issues = supplies.map((supply) => ({
+      ...supply,
+      requiredQty: totalsByItemId.get(supply.itemId)!,
+    }));
 
     const paged = issues.slice(
       getOffset(query),
@@ -944,7 +938,6 @@ export class ItemsService {
         itemId: true,
         quantity: true,
         productOperationId: true,
-        suppliedBy: true,
         note: true,
       },
       where: { productId: sourceProductId, deletedAt: { isNull: true } },

@@ -3,12 +3,7 @@ import { and, asc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
-import {
-  bomLines,
-  items,
-  ItemType,
-  SuppliedByParty,
-} from '../../database/schemas/index.js';
+import { bomLines, items, ItemType } from '../../database/schemas/index.js';
 
 export type StructureLine = {
   id: string;
@@ -17,7 +12,6 @@ export type StructureLine = {
   itemType: ItemType;
   quantity: number;
   productOperationId: string | null;
-  suppliedBy: SuppliedByParty | null;
 };
 
 export async function loadBomLinesByProductId(
@@ -36,7 +30,6 @@ export async function loadBomLinesByProductId(
         itemType: items.type,
         quantity: bomLines.quantity,
         productOperationId: bomLines.productOperationId,
-        suppliedBy: bomLines.suppliedBy,
       })
       .from(bomLines)
       .innerJoin(items, eq(items.id, bomLines.itemId))
@@ -73,8 +66,8 @@ export function ensureNotOnPath(path: string[], productId: string): void {
 export function sumSupplyQuantities(
   linesByProductId: Map<string, StructureLine[]>,
   rootProductId: string,
-): Map<string, Record<SuppliedByParty, number>> {
-  const totalsByItemId = new Map<string, Record<SuppliedByParty, number>>();
+): Map<string, number> {
+  const totalsByItemId = new Map<string, number>();
 
   const addLinesOf = (
     productId: string,
@@ -87,13 +80,10 @@ export function sumSupplyQuantities(
       if (line.itemType === ItemType.FG) {
         addLinesOf(line.itemId, quantity, [...path, productId]);
       } else {
-        const suppliedBy = line.suppliedBy ?? SuppliedByParty.PURCHASED;
-        const totals = totalsByItemId.get(line.itemId) ?? {
-          [SuppliedByParty.PURCHASED]: 0,
-          [SuppliedByParty.PARTNER]: 0,
-        };
-        totals[suppliedBy] = roundDecimal(totals[suppliedBy] + quantity, 6);
-        totalsByItemId.set(line.itemId, totals);
+        totalsByItemId.set(
+          line.itemId,
+          roundDecimal((totalsByItemId.get(line.itemId) ?? 0) + quantity, 6),
+        );
       }
     }
   };

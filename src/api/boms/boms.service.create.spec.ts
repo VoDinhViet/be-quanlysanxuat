@@ -4,11 +4,7 @@ import { Test } from '@nestjs/testing';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
-import {
-  bomLines,
-  ItemType,
-  SuppliedByParty,
-} from '../../database/schemas/index.js';
+import { bomLines, ItemType } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { BomsService } from './boms.service.js';
 
@@ -159,7 +155,6 @@ describe('BomsService.createBomLine', () => {
             quantity: 1.5,
             productOperationId,
             productId,
-            suppliedBy: SuppliedByParty.PURCHASED,
             createdBy: userId,
           },
         },
