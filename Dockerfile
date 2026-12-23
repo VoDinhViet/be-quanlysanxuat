@@ -5,7 +5,7 @@
 
 FROM node:26-bookworm-slim AS base
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g pnpm@12.29.0
 ENV PUPPETEER_SKIP_DOWNLOAD=true
 
 # Chỉ phụ thuộc vào file khai báo package nên được cache cho tới khi pnpm-lock.yaml đổi.
