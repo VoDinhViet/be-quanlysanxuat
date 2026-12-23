@@ -421,26 +421,6 @@ describe('InventoryReceiptsService create', () => {
         });
         expect(mockDb.transaction).not.toHaveBeenCalled();
       });
-
-      it('rejects a PRODUCTION receipt without a job with 400 E179', async () => {
-        mockDb.query.items.findMany.mockResolvedValue([finishedGood]);
-
-        expect(
-          await errorOf(
-            create(
-              {
-                receiptType: InventoryReceiptType.PRODUCTION,
-                receiptDate: new Date('2026-11-30T00:00:00Z'),
-                items: [{ itemId: 'item-fg', quantity: 1 }],
-              },
-              ReceiptStockKind.FINISHED_GOODS,
-            ),
-          ),
-        ).toEqual({
-          status: HttpStatus.BAD_REQUEST,
-          errorCode: ErrorCode.E179,
-        });
-      });
     });
 
     describe('purchase order lines', () => {

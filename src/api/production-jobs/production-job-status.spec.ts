@@ -18,7 +18,7 @@ import {
   productionOrders,
   ProductionOrderStatus,
 } from '../../database/schemas/index.js';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/production-receipts.write.js';
 import { getNcrTransferredQtyByJobId } from '../ncrs/ncrs.query.js';
 import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
 import {
@@ -37,7 +37,7 @@ import {
   countOpenOperations,
 } from './production-jobs.query.js';
 
-vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
+vi.mock('../inventory-receipts/production-receipts.write.js', () => ({
   createProductionReceiptForJob: vi.fn(),
 }));
 vi.mock('../ncrs/ncrs.query.js', () => ({

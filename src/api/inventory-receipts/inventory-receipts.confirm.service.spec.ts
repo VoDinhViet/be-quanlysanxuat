@@ -17,12 +17,6 @@ import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { IqcService } from '../iqc/iqc.service.js';
-import {
-  getJobLastStep,
-  getJobQcCoverage,
-  getReceivableOqcQuantitiesByJobId,
-} from '../oqc/oqc.query.js';
-import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query.js';
@@ -49,20 +43,10 @@ vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
   )),
   getReceivedQuantityByPurchaseOrderItemId: vi.fn(),
 }));
-vi.mock('../oqc/oqc.query.js', () => ({
-  getJobQcCoverage: vi.fn(),
-  getJobLastStep: vi.fn(),
-  getReceivableOqcQuantitiesByJobId: vi.fn(),
-}));
-vi.mock('../ncrs/ncrs.query.js', () => ({
-  getReceiptShortageQtyByJobId: vi.fn(),
-  getNcrTransferredQtyByJobId: vi.fn(),
-}));
 
 const receiptId = 'receipt-id';
 const userId = 'user-id';
 const supplierId = 'supplier-id';
-const jobId = 'job-id';
 const purchaseOrderLineId = 'po-line-id';
 const now = new Date('2026-11-30T05:00:00Z');
 
@@ -113,10 +97,6 @@ describe('InventoryReceiptsService confirm', () => {
     getPurchaseOrderIdsByReceiptIds,
   );
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
-  const qcCoverage = vi.mocked(getJobQcCoverage);
-  const lastStep = vi.mocked(getJobLastStep);
-  const passedOqcQuantity = vi.mocked(getReceivableOqcQuantitiesByJobId);
-  const shortageQuantity = vi.mocked(getReceiptShortageQtyByJobId);
 
   const queueTxSelects = (...selectResults: unknown[]) => {
     tx.select.mockReset();
@@ -150,7 +130,6 @@ describe('InventoryReceiptsService confirm', () => {
       query: {
         inventoryReceiptItems: { findMany: vi.fn() },
         purchaseOrderItems: { findMany: vi.fn().mockResolvedValue([]) },
-        productionJobs: { findFirst: vi.fn() },
       },
     };
     mockDb = {
@@ -160,16 +139,6 @@ describe('InventoryReceiptsService confirm', () => {
     };
     purchaseOrderIdsByReceiptId.mockResolvedValue(new Map());
     receivedByLine.mockResolvedValue(new Map());
-    qcCoverage.mockResolvedValue({
-      total: 1,
-      open: 0,
-      openIqc: 0,
-      lastStepInspectedCount: 1,
-      hasFinishedGoodStep: false,
-    });
-    lastStep.mockResolvedValue(undefined as never);
-    passedOqcQuantity.mockResolvedValue({ okQty: 0, ngQty: 0 });
-    shortageQuantity.mockResolvedValue({ okQty: 0, ngQty: 0 });
     arrange(receiptRow());
 
     const moduleRef = await Test.createTestingModule({
@@ -511,191 +480,6 @@ describe('InventoryReceiptsService confirm', () => {
       expect(await errorOf(confirm())).toMatchObject({
         errorCode: ErrorCode.E152,
       });
-    });
-  });
-
-  describe('PRODUCTION receipts', () => {
-    const productionReceipt = (overrides: Record<string, unknown> = {}) =>
-      receiptRow({
-        receiptType: InventoryReceiptType.PRODUCTION,
-        supplierId: null,
-        productionJobId: jobId,
-        ...overrides,
-      });
-    const fgLine = (quantity: number) =>
-      receiptLine({ itemId: 'item-fg', quantity });
-    const arrangeProduction = (options: {
-      receiptQuantity: number;
-      receivedSoFar?: number;
-      receipt?: Record<string, unknown>;
-    }) =>
-      arrange(
-        productionReceipt(options.receipt),
-        [fgLine(options.receiptQuantity)],
-        [{ okQty: options.receivedSoFar ?? 0, ngQty: 0 }],
-      );
-
-    beforeEach(() => {
-      tx.query.productionJobs.findFirst.mockResolvedValue({
-        itemId: 'item-fg',
-        quantity: 100,
-      });
-      lastStep.mockResolvedValue({ operationId: 'op-id' } as never);
-      passedOqcQuantity.mockResolvedValue({ okQty: 60, ngQty: 0 });
-    });
-
-    it('rejects a PRODUCTION receipt without a job with 400 E179', async () => {
-      arrange(productionReceipt({ productionJobId: null }), [fgLine(10)]);
-
-      expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
-        status: HttpStatus.BAD_REQUEST,
-        errorCode: ErrorCode.E179,
-      });
-    });
-
-    it('rejects a missing job with 404 E082', async () => {
-      tx.query.productionJobs.findFirst.mockResolvedValue(undefined);
-      arrangeProduction({ receiptQuantity: 10 });
-
-      expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
-        status: HttpStatus.NOT_FOUND,
-        errorCode: ErrorCode.E082,
-      });
-    });
-
-    it('rejects a line of another item than the job with 400 E107', async () => {
-      arrange(productionReceipt(), [
-        receiptLine({ itemId: 'other-item', quantity: 10 }),
-      ]);
-
-      expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
-        status: HttpStatus.BAD_REQUEST,
-        errorCode: ErrorCode.E107,
-      });
-    });
-
-    it.each([
-      ['no QC line at all', { total: 0 }],
-      ['an IQC still open', { openIqc: 1, open: 1 }],
-    ])('rejects a job with %s with 400 E196', async (_, coverage) => {
-      qcCoverage.mockResolvedValue({
-        total: 1,
-        open: 0,
-        openIqc: 0,
-        lastStepInspectedCount: 1,
-        hasFinishedGoodStep: false,
-        ...coverage,
-      });
-      arrangeProduction({ receiptQuantity: 10 });
-
-      expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
-        status: HttpStatus.BAD_REQUEST,
-        errorCode: ErrorCode.E196,
-      });
-      expect(tx.update).not.toHaveBeenCalled();
-    });
-
-    it('rejects a job with a final assembly but no completed final QC with 400 E209', async () => {
-      qcCoverage.mockResolvedValue({
-        total: 2,
-        open: 0,
-        openIqc: 0,
-        lastStepInspectedCount: 0,
-        hasFinishedGoodStep: true,
-      });
-      arrangeProduction({ receiptQuantity: 10 });
-
-      expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
-        status: HttpStatus.BAD_REQUEST,
-        errorCode: ErrorCode.E209,
-      });
-    });
-
-    it('accepts receiving exactly the passed OQC quantity', async () => {
-      arrangeProduction({ receiptQuantity: 40, receivedSoFar: 20 });
-
-      await confirm(ReceiptStockKind.FINISHED_GOODS);
-
-      expect(passedOqcQuantity).toHaveBeenCalledWith(tx, jobId);
-      expect(setValues).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: InventoryDocumentStatus.PENDING_RECEIPT,
-        }),
-      );
-    });
-
-    it('rejects receiving more than the passed OQC quantity with 400 E196', async () => {
-      arrangeProduction({ receiptQuantity: 41, receivedSoFar: 20 });
-
-      expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
-        status: HttpStatus.BAD_REQUEST,
-        errorCode: ErrorCode.E196,
-      });
-    });
-
-    it('counts the quantity already counted short by the warehouse against the passed OQC quantity', async () => {
-      shortageQuantity.mockResolvedValue({ okQty: 10, ngQty: 0 });
-      arrangeProduction({ receiptQuantity: 31, receivedSoFar: 20 });
-
-      expect(
-        await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS)),
-      ).toMatchObject({ errorCode: ErrorCode.E196 });
-      expect(shortageQuantity).toHaveBeenCalledWith(tx, jobId);
-    });
-
-    it('rejects a job with an open QC line and no final operation with 400 E196', async () => {
-      lastStep.mockResolvedValue(undefined as never);
-      qcCoverage.mockResolvedValue({
-        total: 2,
-        open: 1,
-        openIqc: 0,
-        lastStepInspectedCount: 1,
-        hasFinishedGoodStep: false,
-      });
-      arrangeProduction({ receiptQuantity: 10 });
-
-      expect(
-        await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS)),
-      ).toMatchObject({ errorCode: ErrorCode.E196 });
-      expect(passedOqcQuantity).not.toHaveBeenCalled();
-    });
-
-    it('accepts a job with no final operation when every QC line is completed', async () => {
-      lastStep.mockResolvedValue(undefined as never);
-      arrangeProduction({ receiptQuantity: 10 });
-
-      await confirm(ReceiptStockKind.FINISHED_GOODS);
-
-      expect(setValues).toHaveBeenCalledTimes(1);
-    });
-
-    it('rejects receiving more than the planned job quantity with 400 E197', async () => {
-      passedOqcQuantity.mockResolvedValue({ okQty: 500, ngQty: 0 });
-      arrangeProduction({ receiptQuantity: 31, receivedSoFar: 70 });
-
-      expect(await errorOf(confirm(ReceiptStockKind.FINISHED_GOODS))).toEqual({
-        status: HttpStatus.BAD_REQUEST,
-        errorCode: ErrorCode.E197,
-      });
-      expect(tx.update).not.toHaveBeenCalled();
-    });
-
-    it('accepts receiving exactly the planned job quantity', async () => {
-      passedOqcQuantity.mockResolvedValue({ okQty: 500, ngQty: 0 });
-      arrangeProduction({ receiptQuantity: 30, receivedSoFar: 70 });
-
-      await confirm(ReceiptStockKind.FINISHED_GOODS);
-
-      expect(setValues).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not run the OQC gate for a non-PRODUCTION receipt', async () => {
-      arrange(receiptRow());
-
-      await confirm();
-
-      expect(qcCoverage).not.toHaveBeenCalled();
-      expect(tx.query.productionJobs.findFirst).not.toHaveBeenCalled();
     });
   });
 });

@@ -26,12 +26,7 @@ export const createInventoryReceiptReqSchema = z.object({
     .optional()
     .describe('Đề xuất mua hàng đã sinh ra nhu cầu nhập'),
   productionOrderId: z.uuid().optional().describe('LSX liên quan (tuỳ chọn)'),
-  productionJobId: z
-    .uuid()
-    .optional()
-    .describe(
-      'Job liên quan — bắt buộc khi receiptType=PRODUCTION (E179), dùng để gate nhập kho theo OQC PASS',
-    ),
+  productionJobId: z.uuid().optional().describe('Job liên quan (tuỳ chọn)'),
   requiresIqc: z
     .boolean()
     .optional()

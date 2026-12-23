@@ -25,7 +25,7 @@ export const updateInventoryReceiptReqSchema = z.object({
     .uuid()
     .nullable()
     .optional()
-    .describe('Job liên quan — bắt buộc khi receiptType=PRODUCTION (E179)'),
+    .describe('Job liên quan (tuỳ chọn)'),
   requiresIqc: z
     .boolean()
     .optional()

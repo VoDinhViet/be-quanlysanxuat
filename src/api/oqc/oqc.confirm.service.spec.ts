@@ -15,7 +15,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/production-receipts.write.js';
 import { linkQcFiles } from '../iqc/iqc.write.js';
 import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write.js';
 import type { ConfirmOqcReq } from './schemas/confirm-oqc.req.schema.js';
@@ -27,7 +27,7 @@ vi.mock('./oqc.query.js');
 vi.mock('../production-jobs/production-job-status.js', () => ({
   syncJobStatus: vi.fn(),
 }));
-vi.mock('../inventory-receipts/inventory-receipts.write.js');
+vi.mock('../inventory-receipts/production-receipts.write.js');
 vi.mock('../iqc/iqc.write.js');
 vi.mock('../ncrs/ncrs.query.js');
 vi.mock('../ncrs/ncrs.write.js');

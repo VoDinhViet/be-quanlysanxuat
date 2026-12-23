@@ -287,22 +287,6 @@ describe('InventoryReceiptsService update, delete and files', () => {
       expect(mockDb.transaction).not.toHaveBeenCalled();
     });
 
-    it('rejects switching to PRODUCTION without a job, stored or new, with 400 E179', async () => {
-      mockDb.query.items.findMany.mockResolvedValue([finishedGood]);
-
-      expect(
-        await errorOf(
-          update(
-            updateBody({
-              receiptType: InventoryReceiptType.PRODUCTION,
-              items: [{ itemId: 'item-fg', quantity: 1 }],
-            }),
-            ReceiptStockKind.FINISHED_GOODS,
-          ),
-        ),
-      ).toEqual({ status: HttpStatus.BAD_REQUEST, errorCode: ErrorCode.E179 });
-    });
-
     it('accepts PRODUCTION when the stored receipt already has a job', async () => {
       mockDb.query.items.findMany.mockResolvedValue([finishedGood]);
       mockDb.query.inventoryReceipts.findFirst.mockResolvedValue(

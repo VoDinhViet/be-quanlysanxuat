@@ -11,10 +11,8 @@ import {
   inArray,
   isNull,
   lt,
-  ne,
   notInArray,
   or,
-  sql,
 } from 'drizzle-orm';
 import {
   getReceiptBillingStatuses,
@@ -38,8 +36,7 @@ import {
   XLSX_MIME,
 } from '../../common/utils/excel.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
-import { formatDecimal, roundDecimal } from '../../common/utils/decimal.js';
-import type { QualityQuantities } from '../../common/utils/quality-quantities.js';
+import { formatDecimal } from '../../common/utils/decimal.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -69,7 +66,6 @@ import {
   QualityInspectionStatus,
   QualityInspectionType,
   ReceiptStockKind,
-  StockQualityStatus,
   SuppliedByParty,
   suppliers,
   units,
@@ -95,13 +91,6 @@ import { availableQuantityByItemSubquery } from '../inventory/available-quantity
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
 import { cancelReceiptInspections } from '../iqc/iqc.write.js';
 import { IqcService } from '../iqc/iqc.service.js';
-import {
-  getJobLastStep,
-  getJobQcCoverage,
-  getReceivableOqcQuantitiesByJobId,
-} from '../oqc/oqc.query.js';
-import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
-import { createNcrFromReceiptShortage } from '../ncrs/ncrs.write.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import {
@@ -128,6 +117,7 @@ import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
 } from './inventory-receipts.write.js';
+import { applyCountedQuantities } from './production-receipts.write.js';
 import { z } from 'zod';
 import {
   inventoryReceiptResSchema,
@@ -878,7 +868,6 @@ export class InventoryReceiptsService {
     );
     await this.ensureReferencesValid(body);
     this.ensureSupplierPartnerExclusive(body);
-    this.ensureProductionJobRequired(body.receiptType, body.productionJobId);
     const quotationUnitPurchaseOrderItemIds =
       await this.ensurePurchaseOrderItemsValid(body.items, body.supplierId);
     this.ensureOtherReceiptShape(body, body.items);
@@ -944,10 +933,6 @@ export class InventoryReceiptsService {
       supplierId: body.supplierId ?? inventoryReceipt.supplierId,
       partnerId: body.partnerId ?? inventoryReceipt.partnerId,
     });
-    this.ensureProductionJobRequired(
-      body.receiptType ?? inventoryReceipt.receiptType,
-      body.productionJobId ?? inventoryReceipt.productionJobId,
-    );
     const quotationUnitPurchaseOrderItemIds =
       await this.ensurePurchaseOrderItemsValid(
         body.items,
@@ -1089,14 +1074,6 @@ export class InventoryReceiptsService {
 
       await this.ensureReceiptQuantitiesWithinOrdered(tx, itemsToConfirm);
 
-      if (inventoryReceipt.receiptType === InventoryReceiptType.PRODUCTION) {
-        await this.ensureProductionReceiptOqcCleared(
-          tx,
-          inventoryReceipt,
-          itemsToConfirm,
-        );
-      }
-
       let status = InventoryDocumentStatus.PENDING_RECEIPT;
 
       if (inventoryReceipt.requiresIqc) {
@@ -1188,12 +1165,7 @@ export class InventoryReceiptsService {
         purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
       await this.ensurePurchaseOrdersOrdered(receiptPurchaseOrderIds, tx);
 
-      await this.applyCountedQuantities(
-        tx,
-        inventoryReceipt,
-        countedLines,
-        userId,
-      );
+      await applyCountedQuantities(tx, inventoryReceipt, countedLines, userId);
 
       const itemsToPost = await tx.query.inventoryReceiptItems.findMany({
         where: { receiptId },
@@ -1227,74 +1199,6 @@ export class InventoryReceiptsService {
         await syncJobStatus(tx, inventoryReceipt.productionJobId, userId);
       }
     });
-  }
-
-  private async applyCountedQuantities(
-    tx: DbTransaction,
-    inventoryReceipt: {
-      id: string;
-      receiptType: InventoryReceiptType;
-      productionJobId: string | null;
-    },
-    countedLines: PostFinishedGoodsReceiptLineReq[] | undefined,
-    userId: string,
-  ): Promise<void> {
-    if (
-      !countedLines?.length ||
-      inventoryReceipt.receiptType !== InventoryReceiptType.PRODUCTION ||
-      !inventoryReceipt.productionJobId
-    ) {
-      return;
-    }
-
-    const receiptItems = await tx.query.inventoryReceiptItems.findMany({
-      where: { receiptId: inventoryReceipt.id },
-    });
-    const receiptItemById = new Map(
-      receiptItems.map((receiptItem) => [receiptItem.id, receiptItem]),
-    );
-    const countedItemIds = new Set(
-      countedLines.map((countedLine) => countedLine.receiptItemId),
-    );
-    if (countedItemIds.size !== countedLines.length) {
-      throw new AppException(ErrorCode.E100, HttpStatus.NOT_FOUND);
-    }
-
-    for (const countedLine of countedLines) {
-      const receiptItem = receiptItemById.get(countedLine.receiptItemId);
-      if (!receiptItem) {
-        throw new AppException(ErrorCode.E100, HttpStatus.NOT_FOUND);
-      }
-
-      const shortageQuantity = roundDecimal(
-        receiptItem.quantity - countedLine.actualQuantity,
-      );
-      if (shortageQuantity < 0) {
-        throw new AppException(ErrorCode.E332, HttpStatus.BAD_REQUEST);
-      }
-      if (shortageQuantity === 0) {
-        continue;
-      }
-
-      const shortageNote = countedLine.note?.trim();
-      if (!shortageNote) {
-        throw new AppException(ErrorCode.E333, HttpStatus.BAD_REQUEST);
-      }
-
-      await tx
-        .update(inventoryReceiptItems)
-        .set({ quantity: countedLine.actualQuantity, note: shortageNote })
-        .where(eq(inventoryReceiptItems.id, receiptItem.id));
-
-      await createNcrFromReceiptShortage(tx, {
-        inventoryReceiptId: inventoryReceipt.id,
-        productionJobId: inventoryReceipt.productionJobId,
-        shortageQty: shortageQuantity,
-        qualityStatus: receiptItem.qualityStatus,
-        defectDescription: shortageNote,
-        userId,
-      });
-    }
   }
 
   private async buildReceiptPostingLines(
@@ -1533,15 +1437,6 @@ export class InventoryReceiptsService {
     }
   }
 
-  private ensureProductionJobRequired(
-    receiptType: InventoryReceiptType,
-    productionJobId: string | null | undefined,
-  ): void {
-    if (receiptType === InventoryReceiptType.PRODUCTION && !productionJobId) {
-      throw new AppException(ErrorCode.E179, HttpStatus.BAD_REQUEST);
-    }
-  }
-
   private async ensurePurchaseOrdersOrdered(
     purchaseOrderIds: string[],
     executor: Database | DbTransaction = this.db,
@@ -1703,123 +1598,6 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E154, HttpStatus.BAD_REQUEST);
       }
     }
-  }
-
-  private async ensureProductionReceiptOqcCleared(
-    tx: DbTransaction,
-    inventoryReceipt: Pick<InventoryReceiptSelect, 'id' | 'productionJobId'>,
-    itemsToValidate: Pick<
-      InventoryReceiptItemSelect,
-      'itemId' | 'quantity' | 'qualityStatus'
-    >[],
-  ): Promise<void> {
-    if (!inventoryReceipt.productionJobId) {
-      throw new AppException(ErrorCode.E179, HttpStatus.BAD_REQUEST);
-    }
-
-    const job = await tx.query.productionJobs.findFirst({
-      columns: { itemId: true, quantity: true },
-      where: { id: inventoryReceipt.productionJobId },
-    });
-
-    if (!job) {
-      throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
-    }
-
-    const thisReceipt: QualityQuantities = { okQty: 0, ngQty: 0 };
-    for (const item of itemsToValidate) {
-      if (item.itemId !== job.itemId) {
-        throw new AppException(ErrorCode.E107, HttpStatus.BAD_REQUEST);
-      }
-      if (item.qualityStatus === StockQualityStatus.NG) {
-        thisReceipt.ngQty += item.quantity;
-      } else {
-        thisReceipt.okQty += item.quantity;
-      }
-    }
-
-    const [coverage, lastStep, receivedSoFar] = await Promise.all([
-      getJobQcCoverage(tx, inventoryReceipt.productionJobId),
-      getJobLastStep(tx, inventoryReceipt.productionJobId),
-      this.getConfirmedProductionQuantitiesByJobId(
-        tx,
-        inventoryReceipt.productionJobId,
-        inventoryReceipt.id,
-      ),
-    ]);
-
-    if (coverage.total === 0 || coverage.openIqc > 0) {
-      throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
-    }
-
-    if (coverage.hasFinishedGoodStep && coverage.lastStepInspectedCount === 0) {
-      throw new AppException(ErrorCode.E209, HttpStatus.BAD_REQUEST);
-    }
-
-    if (lastStep?.operationId) {
-      const [receivable, shortage] = await Promise.all([
-        getReceivableOqcQuantitiesByJobId(tx, inventoryReceipt.productionJobId),
-        getReceiptShortageQtyByJobId(tx, inventoryReceipt.productionJobId),
-      ]);
-      const isOkOver =
-        receivedSoFar.okQty + shortage.okQty + thisReceipt.okQty >
-        receivable.okQty;
-      const isNgOver =
-        receivedSoFar.ngQty + shortage.ngQty + thisReceipt.ngQty >
-        receivable.ngQty;
-      if (isOkOver || isNgOver) {
-        throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
-      }
-    } else if (coverage.open > 0) {
-      throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
-    }
-
-    if (
-      receivedSoFar.okQty +
-        receivedSoFar.ngQty +
-        thisReceipt.okQty +
-        thisReceipt.ngQty >
-      job.quantity
-    ) {
-      throw new AppException(ErrorCode.E197, HttpStatus.BAD_REQUEST);
-    }
-  }
-
-  private async getConfirmedProductionQuantitiesByJobId(
-    tx: DbTransaction,
-    productionJobId: string,
-    excludeReceiptId?: string,
-  ): Promise<QualityQuantities> {
-    const [row] = await tx
-      .select({
-        okQty:
-          sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}) filter (where ${inventoryReceiptItems.qualityStatus} = ${StockQualityStatus.OK}), 0)`.mapWith(
-            Number,
-          ),
-        ngQty:
-          sql<number>`coalesce(sum(${inventoryReceiptItems.quantity}) filter (where ${inventoryReceiptItems.qualityStatus} = ${StockQualityStatus.NG}), 0)`.mapWith(
-            Number,
-          ),
-      })
-      .from(inventoryReceiptItems)
-      .innerJoin(
-        inventoryReceipts,
-        eq(inventoryReceipts.id, inventoryReceiptItems.receiptId),
-      )
-      .where(
-        and(
-          eq(inventoryReceipts.productionJobId, productionJobId),
-          inArray(
-            inventoryReceipts.status,
-            InventoryReceiptsService.CONFIRMED_STATUSES,
-          ),
-          excludeReceiptId
-            ? ne(inventoryReceipts.id, excludeReceiptId)
-            : undefined,
-        ),
-      );
-
-    return row ?? { okQty: 0, ngQty: 0 };
   }
 
   private async resolveIqcSourceIds(

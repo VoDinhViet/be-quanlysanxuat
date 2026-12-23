@@ -26,7 +26,7 @@ import { OQC_EXPORT_COLUMNS } from './oqc.export.js';
 import { OqcService } from './oqc.service.js';
 
 vi.mock('./oqc.query.js');
-vi.mock('../inventory-receipts/inventory-receipts.write.js');
+vi.mock('../inventory-receipts/production-receipts.write.js');
 vi.mock('../iqc/iqc.write.js');
 vi.mock('../ncrs/ncrs.query.js');
 vi.mock('../ncrs/ncrs.write.js');

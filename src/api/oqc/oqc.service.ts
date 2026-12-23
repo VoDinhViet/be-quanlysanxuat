@@ -48,7 +48,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/production-receipts.write.js';
 import { linkQcFiles } from '../iqc/iqc.write.js';
 import {
   getNcrRefById,

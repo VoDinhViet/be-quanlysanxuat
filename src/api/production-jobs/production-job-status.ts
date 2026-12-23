@@ -23,7 +23,7 @@ import {
   productionOrders,
   ProductionOrderStatus,
 } from '../../database/schemas/index.js';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
+import { createProductionReceiptForJob } from '../inventory-receipts/production-receipts.write.js';
 import { getNcrTransferredQtyByJobId } from '../ncrs/ncrs.query.js';
 import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
 import {
