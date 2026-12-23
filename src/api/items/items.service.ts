@@ -14,6 +14,7 @@ import {
   isNull,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { EmptyFilter } from 'drizzle-orm/relations';
@@ -129,25 +130,8 @@ export class ItemsService {
   ) {}
 
   async getItems(query: GetItemsReq): Promise<OffsetPaginatedDto<PageItemRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof items) =>
-      and(
-        isNull(table.deletedAt),
-        keyword
-          ? or(
-              unaccentILike(table.code, keyword),
-              unaccentILike(table.revision, keyword),
-              unaccentILike(table.name, keyword),
-            )
-          : undefined,
-        query.type?.length ? inArray(table.type, query.type) : undefined,
-        query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
-        query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
-        query.itemCategoryId
-          ? eq(table.itemCategoryId, query.itemCategoryId)
-          : undefined,
-        query.status ? eq(table.status, query.status) : undefined,
-      );
+      this.buildItemFilter(table, query);
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.items.findMany({
@@ -187,24 +171,7 @@ export class ItemsService {
   }
 
   async exportItems(query: ExportItemsReq): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const where = and(
-      isNull(items.deletedAt),
-      keyword
-        ? or(
-            unaccentILike(items.code, keyword),
-            unaccentILike(items.revision, keyword),
-            unaccentILike(items.name, keyword),
-          )
-        : undefined,
-      query.type?.length ? inArray(items.type, query.type) : undefined,
-      query.partnerId ? eq(items.partnerId, query.partnerId) : undefined,
-      query.supplierId ? eq(items.supplierId, query.supplierId) : undefined,
-      query.itemCategoryId
-        ? eq(items.itemCategoryId, query.itemCategoryId)
-        : undefined,
-      query.status ? eq(items.status, query.status) : undefined,
-    );
+    const where = this.buildItemFilter(items, query);
 
     const rows = await this.db
       .select({
@@ -524,6 +491,30 @@ export class ItemsService {
       }
       throw error;
     }
+  }
+
+  private buildItemFilter(
+    table: typeof items,
+    filters: ExportItemsReq,
+  ): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+    return and(
+      isNull(table.deletedAt),
+      keyword
+        ? or(
+            unaccentILike(table.code, keyword),
+            unaccentILike(table.revision, keyword),
+            unaccentILike(table.name, keyword),
+          )
+        : undefined,
+      filters.type?.length ? inArray(table.type, filters.type) : undefined,
+      filters.partnerId ? eq(table.partnerId, filters.partnerId) : undefined,
+      filters.supplierId ? eq(table.supplierId, filters.supplierId) : undefined,
+      filters.itemCategoryId
+        ? eq(table.itemCategoryId, filters.itemCategoryId)
+        : undefined,
+      filters.status ? eq(table.status, filters.status) : undefined,
+    );
   }
 
   private async readImportRows(file: Express.Multer.File) {

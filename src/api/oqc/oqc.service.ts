@@ -10,6 +10,7 @@ import {
   gte,
   lt,
   or,
+  type SQL,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -93,47 +94,7 @@ export class OqcService {
   ) {}
 
   async getOqcs(query: GetOqcsReq): Promise<OffsetPaginatedDto<PageOqcRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-
-    const where = and(
-      eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
-      keyword
-        ? or(
-            unaccentILike(qualityInspections.inspectionNo, keyword),
-            unaccentILike(items.code, keyword),
-            unaccentILike(productionJobs.itemRevision, keyword),
-            unaccentILike(items.name, keyword),
-            unaccentILike(orders.code, keyword),
-            unaccentILike(orders.buyerPoNo, keyword),
-          )
-        : undefined,
-      query.productionJobId
-        ? eq(qualityInspections.productionJobId, query.productionJobId)
-        : undefined,
-      query.productionJobOperationId
-        ? eq(
-            qualityInspections.productionJobOperationId,
-            query.productionJobOperationId,
-          )
-        : undefined,
-      query.itemId ? eq(qualityInspections.itemId, query.itemId) : undefined,
-      query.result
-        ? eq(
-            qualityInspections.decision,
-            query.result as string as QualityInspectionDecision,
-          )
-        : undefined,
-      query.status ? eq(qualityInspections.status, query.status) : undefined,
-      query.disposition
-        ? eq(qualityInspections.disposition, query.disposition)
-        : undefined,
-      query.startDate
-        ? gte(qualityInspections.requestedAt, startOfVnDay(query.startDate))
-        : undefined,
-      query.endDate
-        ? lt(qualityInspections.requestedAt, exclusiveEndOfDay(query.endDate))
-        : undefined,
-    );
+    const where = this.buildOqcFilter(query);
 
     const [rows, [{ total }]] = await Promise.all([
       this.db
@@ -219,47 +180,7 @@ export class OqcService {
   }
 
   async exportOqc(query: ExportOqcReq): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-
-    const where = and(
-      eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
-      keyword
-        ? or(
-            unaccentILike(qualityInspections.inspectionNo, keyword),
-            unaccentILike(items.code, keyword),
-            unaccentILike(productionJobs.itemRevision, keyword),
-            unaccentILike(items.name, keyword),
-            unaccentILike(orders.code, keyword),
-            unaccentILike(orders.buyerPoNo, keyword),
-          )
-        : undefined,
-      query.productionJobId
-        ? eq(qualityInspections.productionJobId, query.productionJobId)
-        : undefined,
-      query.productionJobOperationId
-        ? eq(
-            qualityInspections.productionJobOperationId,
-            query.productionJobOperationId,
-          )
-        : undefined,
-      query.itemId ? eq(qualityInspections.itemId, query.itemId) : undefined,
-      query.result
-        ? eq(
-            qualityInspections.decision,
-            query.result as string as QualityInspectionDecision,
-          )
-        : undefined,
-      query.status ? eq(qualityInspections.status, query.status) : undefined,
-      query.disposition
-        ? eq(qualityInspections.disposition, query.disposition)
-        : undefined,
-      query.startDate
-        ? gte(qualityInspections.requestedAt, startOfVnDay(query.startDate))
-        : undefined,
-      query.endDate
-        ? lt(qualityInspections.requestedAt, exclusiveEndOfDay(query.endDate))
-        : undefined,
-    );
+    const where = this.buildOqcFilter(query);
 
     const rows = await this.db
       .select({
@@ -435,6 +356,54 @@ export class OqcService {
       spawnedNcrs,
       files: latestEvidences,
     });
+  }
+
+  private buildOqcFilter(filters: ExportOqcReq): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+
+    return and(
+      eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
+      keyword
+        ? or(
+            unaccentILike(qualityInspections.inspectionNo, keyword),
+            unaccentILike(items.code, keyword),
+            unaccentILike(productionJobs.itemRevision, keyword),
+            unaccentILike(items.name, keyword),
+            unaccentILike(orders.code, keyword),
+            unaccentILike(orders.buyerPoNo, keyword),
+          )
+        : undefined,
+      filters.productionJobId
+        ? eq(qualityInspections.productionJobId, filters.productionJobId)
+        : undefined,
+      filters.productionJobOperationId
+        ? eq(
+            qualityInspections.productionJobOperationId,
+            filters.productionJobOperationId,
+          )
+        : undefined,
+      filters.itemId
+        ? eq(qualityInspections.itemId, filters.itemId)
+        : undefined,
+      filters.result
+        ? eq(
+            qualityInspections.decision,
+            filters.result as string as QualityInspectionDecision,
+          )
+        : undefined,
+      filters.status
+        ? eq(qualityInspections.status, filters.status)
+        : undefined,
+      filters.disposition
+        ? eq(qualityInspections.disposition, filters.disposition)
+        : undefined,
+      filters.startDate
+        ? gte(qualityInspections.requestedAt, startOfVnDay(filters.startDate))
+        : undefined,
+      filters.endDate
+        ? lt(qualityInspections.requestedAt, exclusiveEndOfDay(filters.endDate))
+        : undefined,
+    );
   }
 
   private async getLatestAttemptEvidences(qualityInspectionId: string) {

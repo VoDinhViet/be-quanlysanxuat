@@ -36,6 +36,10 @@ import {
 import { containsPattern, unaccentILike } from '../../common/utils/search.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import {
+  lockPurchaseOrders,
+  lockSupplierPurchaseOrders,
+} from '../purchase-orders/purchase-order-lock.js';
+import {
   getReceiptLineBillings,
   priceQuantity,
   priceReceiptPortion,
@@ -248,7 +252,7 @@ export class PaymentRequestItemsService {
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
-      await this.lockSupplierOrders(tx, body.supplierId);
+      await lockSupplierPurchaseOrders(tx, body.supplierId);
 
       const [firstLine] = await getReceiptLineBillings(tx, {
         receiptItemIds: [body.items[0].inventoryReceiptItemId],
@@ -379,7 +383,7 @@ export class PaymentRequestItemsService {
     if (!receiptItem) {
       return;
     }
-    await this.lockOrder(tx, receiptItem.purchaseOrderId);
+    await lockPurchaseOrders(tx, [receiptItem.purchaseOrderId]);
 
     const [receiptLine] = await getReceiptLineBillings(tx, {
       receiptItemIds: [inventoryReceiptItemId],
@@ -574,22 +578,13 @@ export class PaymentRequestItemsService {
     tx: DbTransaction,
     paymentRequestId: string,
   ): Promise<string[]> {
-    const orders = await tx
-      .select({ id: purchaseOrders.id })
-      .from(purchaseOrders)
-      .where(
-        inArray(
-          purchaseOrders.id,
-          tx
-            .select({ id: paymentRequestItems.purchaseOrderId })
-            .from(paymentRequestItems)
-            .where(eq(paymentRequestItems.paymentRequestId, paymentRequestId)),
-        ),
-      )
-      .orderBy(asc(purchaseOrders.id))
-      .for('update');
-
-    return orders.map((order) => order.id);
+    return lockPurchaseOrders(
+      tx,
+      tx
+        .select({ id: paymentRequestItems.purchaseOrderId })
+        .from(paymentRequestItems)
+        .where(eq(paymentRequestItems.paymentRequestId, paymentRequestId)),
+    );
   }
 
   async refreshOtherRequests(
@@ -926,7 +921,7 @@ export class PaymentRequestItemsService {
     if (!supplierId) {
       throw new AppException(ErrorCode.E157, HttpStatus.NOT_FOUND);
     }
-    await this.lockSupplierOrders(tx, supplierId);
+    await lockSupplierPurchaseOrders(tx, supplierId);
 
     const [paymentRequest] = await tx
       .select({
@@ -945,26 +940,6 @@ export class PaymentRequestItemsService {
       supplierId,
       currency: paymentRequest.currency,
     };
-  }
-
-  private async lockSupplierOrders(
-    tx: DbTransaction,
-    supplierId: string,
-  ): Promise<void> {
-    await tx
-      .select({ id: purchaseOrders.id })
-      .from(purchaseOrders)
-      .where(eq(purchaseOrders.supplierId, supplierId))
-      .orderBy(asc(purchaseOrders.id))
-      .for('update');
-  }
-
-  async lockOrder(tx: DbTransaction, purchaseOrderId: string): Promise<void> {
-    await tx
-      .select({ id: purchaseOrders.id })
-      .from(purchaseOrders)
-      .where(eq(purchaseOrders.id, purchaseOrderId))
-      .for('update');
   }
 
   private async logItemsChanged(

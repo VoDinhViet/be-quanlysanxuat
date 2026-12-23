@@ -14,6 +14,7 @@ import {
   lte,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 
 import { getOffset } from '../../common/schemas/page-options.schema.js';
@@ -117,28 +118,7 @@ export class OutboundOrdersService {
   async getOutboundOrders(
     query: GetOutboundOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOutboundOrderRes>> {
-    const where = and(
-      query.q
-        ? unaccentILike(outboundOrders.code, containsPattern(query.q))
-        : undefined,
-      query.partnerId
-        ? eq(outboundOrders.partnerId, query.partnerId)
-        : undefined,
-      query.status ? eq(outboundOrders.status, query.status) : undefined,
-      query.fulfillmentType
-        ? eq(outboundOrders.fulfillmentType, query.fulfillmentType)
-        : undefined,
-      query.startDate
-        ? gte(outboundOrders.fulfillmentDate, query.startDate)
-        : undefined,
-      query.endDate
-        ? lte(outboundOrders.fulfillmentDate, query.endDate)
-        : undefined,
-      query.invoiceStatus
-        ? eq(outboundOrders.invoiceStatus, query.invoiceStatus)
-        : undefined,
-      outboundOrderLineMatchExists(this.db, query),
-    );
+    const where = this.buildOutboundOrderFilter(query);
 
     const summary = outboundOrderSummarySubquery(this.db);
 
@@ -176,24 +156,7 @@ export class OutboundOrdersService {
   async getOutboundOrderStats(
     query: GetOutboundOrderStatsReq,
   ): Promise<OutboundOrderStatsRes> {
-    const where = and(
-      query.q
-        ? unaccentILike(outboundOrders.code, containsPattern(query.q))
-        : undefined,
-      query.partnerId
-        ? eq(outboundOrders.partnerId, query.partnerId)
-        : undefined,
-      query.fulfillmentType
-        ? eq(outboundOrders.fulfillmentType, query.fulfillmentType)
-        : undefined,
-      query.startDate
-        ? gte(outboundOrders.fulfillmentDate, query.startDate)
-        : undefined,
-      query.endDate
-        ? lte(outboundOrders.fulfillmentDate, query.endDate)
-        : undefined,
-      outboundOrderLineMatchExists(this.db, query),
-    );
+    const where = this.buildOutboundOrderFilter(query);
 
     const [stats] = await this.db
       .select({
@@ -212,28 +175,7 @@ export class OutboundOrdersService {
   async exportOutboundOrders(
     query: ExportOutboundOrdersReq,
   ): Promise<StreamableFile> {
-    const where = and(
-      query.q
-        ? unaccentILike(outboundOrders.code, containsPattern(query.q))
-        : undefined,
-      query.partnerId
-        ? eq(outboundOrders.partnerId, query.partnerId)
-        : undefined,
-      query.status ? eq(outboundOrders.status, query.status) : undefined,
-      query.fulfillmentType
-        ? eq(outboundOrders.fulfillmentType, query.fulfillmentType)
-        : undefined,
-      query.startDate
-        ? gte(outboundOrders.fulfillmentDate, query.startDate)
-        : undefined,
-      query.endDate
-        ? lte(outboundOrders.fulfillmentDate, query.endDate)
-        : undefined,
-      query.invoiceStatus
-        ? eq(outboundOrders.invoiceStatus, query.invoiceStatus)
-        : undefined,
-      outboundOrderLineMatchExists(this.db, query),
-    );
+    const where = this.buildOutboundOrderFilter(query);
 
     const summary = outboundOrderSummarySubquery(this.db);
 
@@ -609,6 +551,33 @@ export class OutboundOrdersService {
     if (!deletedOutboundOrders.length) {
       throw new AppException(ErrorCode.E258, HttpStatus.CONFLICT);
     }
+  }
+
+  private buildOutboundOrderFilter(
+    filters: ExportOutboundOrdersReq,
+  ): SQL | undefined {
+    return and(
+      filters.q
+        ? unaccentILike(outboundOrders.code, containsPattern(filters.q))
+        : undefined,
+      filters.partnerId
+        ? eq(outboundOrders.partnerId, filters.partnerId)
+        : undefined,
+      filters.status ? eq(outboundOrders.status, filters.status) : undefined,
+      filters.fulfillmentType
+        ? eq(outboundOrders.fulfillmentType, filters.fulfillmentType)
+        : undefined,
+      filters.startDate
+        ? gte(outboundOrders.fulfillmentDate, filters.startDate)
+        : undefined,
+      filters.endDate
+        ? lte(outboundOrders.fulfillmentDate, filters.endDate)
+        : undefined,
+      filters.invoiceStatus
+        ? eq(outboundOrders.invoiceStatus, filters.invoiceStatus)
+        : undefined,
+      outboundOrderLineMatchExists(this.db, filters),
+    );
   }
 
   private ensureFulfillmentDateNotPast(fulfillmentDate: Date): void {

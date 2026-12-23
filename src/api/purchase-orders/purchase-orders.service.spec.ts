@@ -167,14 +167,7 @@ describe('PurchaseOrdersService reads and edits', () => {
         PurchaseOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PaymentRequestItemsService, useValue: {} },
-        {
-          provide: PaymentRequestsService,
-          useValue: {
-            calculateSettledAmounts: vi
-              .fn()
-              .mockResolvedValue({ items: [], totalAmount: 0 }),
-          },
-        },
+        { provide: PaymentRequestsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(PurchaseOrdersService);

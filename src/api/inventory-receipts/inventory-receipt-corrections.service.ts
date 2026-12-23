@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { vnToday } from '../../common/utils/time.js';
@@ -25,7 +25,9 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
+import { lockPurchaseOrders } from '../purchase-orders/purchase-order-lock.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
+import { setClosedLineToReceived } from '../purchase-orders/purchase-order-settlement.js';
 import { getBilledQuotationQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { getCorrectionRangeByReceiptItemId } from './inventory-receipt-corrections.query.js';
 import type { CorrectReceiptItemReq } from './schemas/correct-receipt-item.req.schema.js';
@@ -50,7 +52,7 @@ export class InventoryReceiptCorrectionsService {
         receiptId,
         receiptItemId,
       );
-      await this.paymentRequestItemsService.lockOrder(tx, purchaseOrderId);
+      await lockPurchaseOrders(tx, [purchaseOrderId]);
       const line = await this.findCorrectableLine(tx, receiptId, receiptItemId);
       await this.ensurePaymentNotLocked(tx, receiptItemId);
 
@@ -234,21 +236,13 @@ export class InventoryReceiptCorrectionsService {
     const received = receivedByPoItemId.get(purchaseOrderItemId) ?? 0;
     if (received <= 0) return;
 
-    const billedQuotationQuantity =
-      billedQuotationByPoItemId.get(purchaseOrderItemId);
-    const note = `Đóng sớm, điều chỉnh SL nhập: nhận ${received}. ${reason}`;
-
-    await tx
-      .update(purchaseOrderItems)
-      .set({
-        originalQuantity: sql`coalesce(${purchaseOrderItems.originalQuantity}, ${purchaseOrderItems.quantity})`,
-        quantity: received,
-        ...(billedQuotationQuantity
-          ? { quotationQuantity: billedQuotationQuantity }
-          : {}),
-        quantityAdjustmentReason: note.slice(0, 500),
-      })
-      .where(eq(purchaseOrderItems.id, purchaseOrderItemId));
+    await setClosedLineToReceived(tx, {
+      purchaseOrderItemId,
+      receivedQuantity: received,
+      billedQuotationQuantity:
+        billedQuotationByPoItemId.get(purchaseOrderItemId),
+      adjustmentReason: `Đóng sớm, điều chỉnh SL nhập: nhận ${received}. ${reason}`,
+    });
   }
 
   private async ensureQuantityInRange(

@@ -1,6 +1,14 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, count, desc, eq, getTableColumns, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -103,30 +111,7 @@ export class IqcService {
   ) {}
 
   async getIqcs(query: GetIqcsReq): Promise<OffsetPaginatedDto<PageIqcRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-
-    const where = and(
-      eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
-      keyword
-        ? unaccentILike(qualityInspections.inspectionNo, keyword)
-        : undefined,
-      query.supplierId
-        ? eq(qualityInspections.supplierId, query.supplierId)
-        : undefined,
-      query.partnerId
-        ? eq(qualityInspections.partnerId, query.partnerId)
-        : undefined,
-      query.result
-        ? eq(
-            qualityInspections.decision,
-            query.result as string as QualityInspectionDecision,
-          )
-        : undefined,
-      query.disposition
-        ? eq(qualityInspections.disposition, query.disposition)
-        : undefined,
-      query.status ? eq(qualityInspections.status, query.status) : undefined,
-    );
+    const where = this.buildIqcFilter(query);
 
     const [rows, [{ total }]] = await Promise.all([
       this.db
@@ -210,30 +195,7 @@ export class IqcService {
   }
 
   async exportIqc(query: ExportIqcReq): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-
-    const where = and(
-      eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
-      keyword
-        ? unaccentILike(qualityInspections.inspectionNo, keyword)
-        : undefined,
-      query.supplierId
-        ? eq(qualityInspections.supplierId, query.supplierId)
-        : undefined,
-      query.partnerId
-        ? eq(qualityInspections.partnerId, query.partnerId)
-        : undefined,
-      query.result
-        ? eq(
-            qualityInspections.decision,
-            query.result as string as QualityInspectionDecision,
-          )
-        : undefined,
-      query.disposition
-        ? eq(qualityInspections.disposition, query.disposition)
-        : undefined,
-      query.status ? eq(qualityInspections.status, query.status) : undefined,
-    );
+    const where = this.buildIqcFilter(query);
 
     const rows = await this.db
       .select({
@@ -631,6 +593,35 @@ export class IqcService {
       ),
       supplierReturn: supplierReturn ?? null,
     });
+  }
+
+  private buildIqcFilter(filters: ExportIqcReq): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+
+    return and(
+      eq(qualityInspections.inspectionType, QualityInspectionType.IQC),
+      keyword
+        ? unaccentILike(qualityInspections.inspectionNo, keyword)
+        : undefined,
+      filters.supplierId
+        ? eq(qualityInspections.supplierId, filters.supplierId)
+        : undefined,
+      filters.partnerId
+        ? eq(qualityInspections.partnerId, filters.partnerId)
+        : undefined,
+      filters.result
+        ? eq(
+            qualityInspections.decision,
+            filters.result as string as QualityInspectionDecision,
+          )
+        : undefined,
+      filters.disposition
+        ? eq(qualityInspections.disposition, filters.disposition)
+        : undefined,
+      filters.status
+        ? eq(qualityInspections.status, filters.status)
+        : undefined,
+    );
   }
 
   private async getLatestAttempt(qualityInspectionId: string) {

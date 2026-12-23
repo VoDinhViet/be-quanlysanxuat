@@ -11,6 +11,7 @@ import {
   isNull,
   lte,
   or,
+  type SQL,
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -91,20 +92,7 @@ export class ProductionOrdersService {
   async getProductionOrders(
     query: GetProductionOrdersReq,
   ): Promise<OffsetPaginatedDto<ProductionOrderRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const where = and(
-      isNull(orders.deletedAt),
-      keyword
-        ? or(
-            unaccentILike(orders.code, keyword),
-            unaccentILike(productionOrders.code, keyword),
-          )
-        : undefined,
-      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
-      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
-      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-      query.status ? eq(productionOrders.status, query.status) : undefined,
-    );
+    const where = this.buildProductionOrderFilter(query);
 
     const [entities, [{ total }]] = await Promise.all([
       this.db
@@ -147,20 +135,7 @@ export class ProductionOrdersService {
   async exportProductionOrders(
     query: ExportProductionOrdersReq,
   ): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const where = and(
-      isNull(orders.deletedAt),
-      keyword
-        ? or(
-            unaccentILike(orders.code, keyword),
-            unaccentILike(productionOrders.code, keyword),
-          )
-        : undefined,
-      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
-      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
-      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-      query.status ? eq(productionOrders.status, query.status) : undefined,
-    );
+    const where = this.buildProductionOrderFilter(query);
 
     const rows = await this.db
       .select({
@@ -496,6 +471,25 @@ export class ProductionOrdersService {
         fromStockQty: Math.max(0, item.quantity - suggested),
       };
     });
+  }
+
+  private buildProductionOrderFilter(
+    filters: ExportProductionOrdersReq,
+  ): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+    return and(
+      isNull(orders.deletedAt),
+      keyword
+        ? or(
+            unaccentILike(orders.code, keyword),
+            unaccentILike(productionOrders.code, keyword),
+          )
+        : undefined,
+      filters.partnerId ? eq(orders.partnerId, filters.partnerId) : undefined,
+      filters.startDate ? gte(orders.dueDate, filters.startDate) : undefined,
+      filters.endDate ? lte(orders.dueDate, filters.endDate) : undefined,
+      filters.status ? eq(productionOrders.status, filters.status) : undefined,
+    );
   }
 
   private orderLsxCondition(orderId: string) {

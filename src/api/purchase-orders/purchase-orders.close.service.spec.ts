@@ -1,7 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { vi, type Mock } from 'vitest';
 
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -211,9 +212,14 @@ describe('PurchaseOrdersService close early and advance payment', () => {
       const [lineUpdate] = updatesOf(purchaseOrderItems) as [
         Record<string, unknown>,
       ];
+      expect(
+        new PgDialect().sqlToQuery(lineUpdate.originalQuantity as SQL).sql,
+      ).toBe(
+        'coalesce("purchase_order_items"."original_quantity", "purchase_order_items"."quantity")',
+      );
       expect(lineUpdate).toEqual({
         quantity: 4,
-        originalQuantity: 10,
+        originalQuantity: expect.anything() as unknown,
         quantityAdjustmentReason:
           'Đóng sớm: đặt 10, nhận 4. NCC không giao thêm',
       });

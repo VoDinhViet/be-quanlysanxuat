@@ -14,6 +14,7 @@ import {
   notInArray,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -35,7 +36,6 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
   Currency,
-  InventoryDocumentStatus,
   PaymentRequestLogAction,
   paymentRequestLogs,
   PaymentRequestItemType,
@@ -51,11 +51,6 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import type { UpdateDocumentFilesReq } from '../files/schemas/update-document-files.req.schema.js';
 import { FilesService } from '../files/files.service.js';
-import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
-import {
-  calculatePurchaseOrderAmounts,
-  getBilledQuotationQuantityByPurchaseOrderItemId,
-} from '../purchase-orders/purchase-orders.query.js';
 import type { CancelPaymentRequestReq } from './schemas/cancel-payment-request.req.schema.js';
 import type { ExportPaymentRequestsReq } from './schemas/export-payment-requests.req.schema.js';
 import type { GetPaymentRequestLogsReq } from './schemas/get-payment-request-logs.req.schema.js';
@@ -162,35 +157,7 @@ export class PaymentRequestsService {
   async getPaymentRequests(
     query: GetPaymentRequestsReq,
   ): Promise<OffsetPaginatedDto<PagePaymentRequestRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const poCodeKeyword = query.poCode
-      ? containsPattern(query.poCode)
-      : undefined;
-
-    const where = and(
-      keyword
-        ? or(
-            unaccentILike(paymentRequests.code, keyword),
-            this.hasPurchaseOrderCode(keyword),
-            unaccentILike(paymentRequests.supplierInvoiceNo, keyword),
-          )
-        : undefined,
-      poCodeKeyword ? this.hasPurchaseOrderCode(poCodeKeyword) : undefined,
-      query.supplierId
-        ? eq(paymentRequests.supplierId, query.supplierId)
-        : undefined,
-      query.status ? eq(paymentRequests.status, query.status) : undefined,
-      query.isUrgent !== undefined
-        ? eq(paymentRequests.isUrgent, query.isUrgent)
-        : undefined,
-      query.isStaleRejection ? staleRejectionCondition() : undefined,
-      query.startDate
-        ? gte(paymentRequests.createdAt, startOfVnDay(query.startDate))
-        : undefined,
-      query.endDate
-        ? lt(paymentRequests.createdAt, exclusiveEndOfDay(query.endDate))
-        : undefined,
-    );
+    const where = this.buildPaymentRequestFilter(query);
 
     const [pagePaymentRequests, [{ total }]] = await Promise.all([
       this.db
@@ -243,35 +210,7 @@ export class PaymentRequestsService {
   async exportPaymentRequests(
     query: ExportPaymentRequestsReq,
   ): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const poCodeKeyword = query.poCode
-      ? containsPattern(query.poCode)
-      : undefined;
-
-    const where = and(
-      keyword
-        ? or(
-            unaccentILike(paymentRequests.code, keyword),
-            this.hasPurchaseOrderCode(keyword),
-            unaccentILike(paymentRequests.supplierInvoiceNo, keyword),
-          )
-        : undefined,
-      poCodeKeyword ? this.hasPurchaseOrderCode(poCodeKeyword) : undefined,
-      query.supplierId
-        ? eq(paymentRequests.supplierId, query.supplierId)
-        : undefined,
-      query.status ? eq(paymentRequests.status, query.status) : undefined,
-      query.isUrgent !== undefined
-        ? eq(paymentRequests.isUrgent, query.isUrgent)
-        : undefined,
-      query.isStaleRejection ? staleRejectionCondition() : undefined,
-      query.startDate
-        ? gte(paymentRequests.createdAt, startOfVnDay(query.startDate))
-        : undefined,
-      query.endDate
-        ? lt(paymentRequests.createdAt, exclusiveEndOfDay(query.endDate))
-        : undefined,
-    );
+    const where = this.buildPaymentRequestFilter(query);
 
     const exportedPaymentRequests = await this.db
       .select({
@@ -739,47 +678,6 @@ export class PaymentRequestsService {
     );
   }
 
-  async calculateSettledAmounts(
-    executor: Database | DbTransaction,
-    purchaseOrder: {
-      currency: Currency;
-      otherCost: number;
-      advancePaymentAmount: number;
-      items: {
-        id: string;
-        quantity: number;
-        unitPrice: number | null;
-        quotationUnit: string | null;
-        vatPercent: number;
-      }[];
-    },
-  ) {
-    const purchaseOrderItemIds = purchaseOrder.items.map((item) => item.id);
-    const [billedQuotationQuantityByItemId, receivedQuantityByItemId] =
-      await Promise.all([
-        getBilledQuotationQuantityByPurchaseOrderItemId(
-          executor,
-          purchaseOrderItemIds,
-        ),
-        getReceivedQuantityByPurchaseOrderItemId(executor, {
-          purchaseOrderItemIds,
-          statuses: [InventoryDocumentStatus.POSTED],
-        }),
-      ]);
-
-    return calculatePurchaseOrderAmounts({
-      ...purchaseOrder,
-      items: purchaseOrder.items.map((item) => ({
-        id: item.id,
-        quantity: item.quotationUnit
-          ? (billedQuotationQuantityByItemId.get(item.id) ?? 0)
-          : (receivedQuantityByItemId.get(item.id) ?? 0),
-        unitPrice: item.unitPrice,
-        vatPercent: item.vatPercent,
-      })),
-    });
-  }
-
   async releaseOrder(
     tx: DbTransaction,
     purchaseOrderId: string,
@@ -847,6 +745,40 @@ export class PaymentRequestsService {
         performedBy: userId,
       });
     }
+  }
+
+  private buildPaymentRequestFilter(
+    filters: ExportPaymentRequestsReq,
+  ): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+    const poCodeKeyword = filters.poCode
+      ? containsPattern(filters.poCode)
+      : undefined;
+
+    return and(
+      keyword
+        ? or(
+            unaccentILike(paymentRequests.code, keyword),
+            this.hasPurchaseOrderCode(keyword),
+            unaccentILike(paymentRequests.supplierInvoiceNo, keyword),
+          )
+        : undefined,
+      poCodeKeyword ? this.hasPurchaseOrderCode(poCodeKeyword) : undefined,
+      filters.supplierId
+        ? eq(paymentRequests.supplierId, filters.supplierId)
+        : undefined,
+      filters.status ? eq(paymentRequests.status, filters.status) : undefined,
+      filters.isUrgent !== undefined
+        ? eq(paymentRequests.isUrgent, filters.isUrgent)
+        : undefined,
+      filters.isStaleRejection ? staleRejectionCondition() : undefined,
+      filters.startDate
+        ? gte(paymentRequests.createdAt, startOfVnDay(filters.startDate))
+        : undefined,
+      filters.endDate
+        ? lt(paymentRequests.createdAt, exclusiveEndOfDay(filters.endDate))
+        : undefined,
+    );
   }
 
   private async markCancelled(

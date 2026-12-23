@@ -1,7 +1,18 @@
 import { HttpStatus, Injectable, StreamableFile } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { format } from 'date-fns';
-import { and, count, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  ne,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -115,64 +126,8 @@ export class InventoryIssuesService {
   async getInventoryIssues(
     query: GetInventoryIssuesReq,
   ): Promise<OffsetPaginatedDto<PageInventoryIssueRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryIssues) =>
-      and(
-        keyword
-          ? or(
-              unaccentILike(table.code, keyword),
-              unaccentILike(table.note, keyword),
-              inArray(
-                table.productionOrderId,
-                this.db
-                  .select({ id: productionOrders.id })
-                  .from(productionOrders)
-                  .where(unaccentILike(productionOrders.code, keyword)),
-              ),
-              inArray(
-                table.productionJobId,
-                this.db
-                  .select({ id: productionJobs.id })
-                  .from(productionJobs)
-                  .where(unaccentILike(productionJobs.code, keyword)),
-              ),
-              inArray(
-                table.id,
-                this.db
-                  .select({ issueId: inventoryIssueItems.issueId })
-                  .from(inventoryIssueItems)
-                  .innerJoin(items, eq(items.id, inventoryIssueItems.itemId))
-                  .where(
-                    or(
-                      unaccentILike(items.code, keyword),
-                      unaccentILike(items.name, keyword),
-                    ),
-                  ),
-              ),
-            )
-          : undefined,
-        query.issueType ? eq(table.issueType, query.issueType) : undefined,
-        query.excludeIssueType
-          ? ne(table.issueType, query.excludeIssueType)
-          : undefined,
-        query.status ? eq(table.status, query.status) : undefined,
-        query.productionOrderId
-          ? eq(table.productionOrderId, query.productionOrderId)
-          : undefined,
-        query.productionJobId
-          ? eq(table.productionJobId, query.productionJobId)
-          : undefined,
-        query.departmentId
-          ? eq(table.departmentId, query.departmentId)
-          : undefined,
-        query.startDate ? gte(table.issueDate, query.startDate) : undefined,
-        query.endDate
-          ? lt(
-              table.issueDate,
-              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
-            )
-          : undefined,
-      );
+      this.buildInventoryIssueFilter(table, query);
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryIssues.findMany({
@@ -231,67 +186,7 @@ export class InventoryIssuesService {
   async exportInventoryIssues(
     query: ExportInventoryIssuesReq,
   ): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const where = and(
-      keyword
-        ? or(
-            unaccentILike(inventoryIssues.code, keyword),
-            unaccentILike(inventoryIssues.note, keyword),
-            inArray(
-              inventoryIssues.productionOrderId,
-              this.db
-                .select({ id: productionOrders.id })
-                .from(productionOrders)
-                .where(unaccentILike(productionOrders.code, keyword)),
-            ),
-            inArray(
-              inventoryIssues.productionJobId,
-              this.db
-                .select({ id: productionJobs.id })
-                .from(productionJobs)
-                .where(unaccentILike(productionJobs.code, keyword)),
-            ),
-            inArray(
-              inventoryIssues.id,
-              this.db
-                .select({ issueId: inventoryIssueItems.issueId })
-                .from(inventoryIssueItems)
-                .innerJoin(items, eq(items.id, inventoryIssueItems.itemId))
-                .where(
-                  or(
-                    unaccentILike(items.code, keyword),
-                    unaccentILike(items.name, keyword),
-                  ),
-                ),
-            ),
-          )
-        : undefined,
-      query.issueType
-        ? eq(inventoryIssues.issueType, query.issueType)
-        : undefined,
-      query.excludeIssueType
-        ? ne(inventoryIssues.issueType, query.excludeIssueType)
-        : undefined,
-      query.status ? eq(inventoryIssues.status, query.status) : undefined,
-      query.productionOrderId
-        ? eq(inventoryIssues.productionOrderId, query.productionOrderId)
-        : undefined,
-      query.productionJobId
-        ? eq(inventoryIssues.productionJobId, query.productionJobId)
-        : undefined,
-      query.departmentId
-        ? eq(inventoryIssues.departmentId, query.departmentId)
-        : undefined,
-      query.startDate
-        ? gte(inventoryIssues.issueDate, query.startDate)
-        : undefined,
-      query.endDate
-        ? lt(
-            inventoryIssues.issueDate,
-            new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
-          )
-        : undefined,
-    );
+    const where = this.buildInventoryIssueFilter(inventoryIssues, query);
 
     const listedIssues = await this.db
       .select({
@@ -362,6 +257,69 @@ export class InventoryIssuesService {
       type: XLSX_MIME,
       disposition: `attachment; filename="inventory-issues-${getFileTimestamp()}.xlsx"`,
     });
+  }
+
+  private buildInventoryIssueFilter(
+    table: typeof inventoryIssues,
+    filters: ExportInventoryIssuesReq,
+  ): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+    return and(
+      keyword
+        ? or(
+            unaccentILike(table.code, keyword),
+            unaccentILike(table.note, keyword),
+            inArray(
+              table.productionOrderId,
+              this.db
+                .select({ id: productionOrders.id })
+                .from(productionOrders)
+                .where(unaccentILike(productionOrders.code, keyword)),
+            ),
+            inArray(
+              table.productionJobId,
+              this.db
+                .select({ id: productionJobs.id })
+                .from(productionJobs)
+                .where(unaccentILike(productionJobs.code, keyword)),
+            ),
+            inArray(
+              table.id,
+              this.db
+                .select({ issueId: inventoryIssueItems.issueId })
+                .from(inventoryIssueItems)
+                .innerJoin(items, eq(items.id, inventoryIssueItems.itemId))
+                .where(
+                  or(
+                    unaccentILike(items.code, keyword),
+                    unaccentILike(items.name, keyword),
+                  ),
+                ),
+            ),
+          )
+        : undefined,
+      filters.issueType ? eq(table.issueType, filters.issueType) : undefined,
+      filters.excludeIssueType
+        ? ne(table.issueType, filters.excludeIssueType)
+        : undefined,
+      filters.status ? eq(table.status, filters.status) : undefined,
+      filters.productionOrderId
+        ? eq(table.productionOrderId, filters.productionOrderId)
+        : undefined,
+      filters.productionJobId
+        ? eq(table.productionJobId, filters.productionJobId)
+        : undefined,
+      filters.departmentId
+        ? eq(table.departmentId, filters.departmentId)
+        : undefined,
+      filters.startDate ? gte(table.issueDate, filters.startDate) : undefined,
+      filters.endDate
+        ? lt(
+            table.issueDate,
+            new Date(filters.endDate.getTime() + 24 * 60 * 60 * 1000),
+          )
+        : undefined,
+    );
   }
 
   private async getRequisitionsByIssueIds(

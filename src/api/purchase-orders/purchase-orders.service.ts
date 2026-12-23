@@ -58,10 +58,15 @@ import type { UpdatePurchaseOrderAdvancePaymentReq } from './schemas/update-purc
 import type { UpdatePurchaseOrderItemReq } from './schemas/update-purchase-order-item.req.schema.js';
 import type { UpdatePurchaseOrderReq } from './schemas/update-purchase-order.req.schema.js';
 import { PurchaseOrderProgress } from './purchase-orders.constant.js';
+import { lockPurchaseOrders } from './purchase-order-lock.js';
 import {
   getReceivedQuantityByPurchaseOrderItemId,
   orderReceivedQuantitySubquery,
 } from './purchase-order-received-quantity.query.js';
+import {
+  calculateSettledAmounts,
+  setClosedLineToReceived,
+} from './purchase-order-settlement.js';
 import {
   calculatePurchaseOrderAmounts,
   convertAmount,
@@ -468,10 +473,7 @@ export class PurchaseOrdersService {
   }
 
   private async previewEarlyCloseAmounts(order: PurchaseOrderDetailRow) {
-    const settled = await this.paymentRequestsService.calculateSettledAmounts(
-      this.db,
-      order,
-    );
+    const settled = await calculateSettledAmounts(this.db, order);
 
     return {
       totalAmount: settled.totalAmount,
@@ -920,7 +922,7 @@ export class PurchaseOrdersService {
     const order = await this.ensurePurchaseOrderCancellable(purchaseOrderId);
 
     await this.db.transaction(async (tx) => {
-      await this.paymentRequestItemsService.lockOrder(tx, purchaseOrderId);
+      await lockPurchaseOrders(tx, [purchaseOrderId]);
       await this.ensureNoGoodsArrived(tx, purchaseOrderId);
 
       await this.cancelLinkedDocuments(tx, order, userId);
@@ -1250,21 +1252,12 @@ export class PurchaseOrdersService {
       const received = receivedQuantityByItemId.get(line.id);
       if (!received) continue;
 
-      const note = `Đóng sớm: đặt ${line.quantity}, nhận ${received}. ${reason}`;
-      const billedQuotationQuantity = billedQuotationQuantityByItemId.get(
-        line.id,
-      );
-      await tx
-        .update(purchaseOrderItems)
-        .set({
-          quantity: received,
-          originalQuantity: line.quantity,
-          ...(billedQuotationQuantity
-            ? { quotationQuantity: billedQuotationQuantity }
-            : {}),
-          quantityAdjustmentReason: note.slice(0, 500),
-        })
-        .where(eq(purchaseOrderItems.id, line.id));
+      await setClosedLineToReceived(tx, {
+        purchaseOrderItemId: line.id,
+        receivedQuantity: received,
+        billedQuotationQuantity: billedQuotationQuantityByItemId.get(line.id),
+        adjustmentReason: `Đóng sớm: đặt ${line.quantity}, nhận ${received}. ${reason}`,
+      });
     }
   }
 

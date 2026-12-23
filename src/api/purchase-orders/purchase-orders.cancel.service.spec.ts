@@ -19,8 +19,10 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
+import { lockPurchaseOrders } from './purchase-order-lock.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
 
+vi.mock('./purchase-order-lock.js', () => ({ lockPurchaseOrders: vi.fn() }));
 vi.mock('../inventory-receipts/inventory-receipts.query.js', async () => ({
   ...(await vi.importActual<object>(
     '../inventory-receipts/inventory-receipts.query.js',
@@ -70,7 +72,7 @@ describe('PurchaseOrdersService cancel', () => {
     delete: Mock;
   };
   let releaseOrder: Mock;
-  let lockOrder: Mock;
+  const lockOrders = vi.mocked(lockPurchaseOrders);
 
   const queueTxSelects = (...selectResults: unknown[]) => {
     tx.select.mockReset();
@@ -105,7 +107,7 @@ describe('PurchaseOrdersService cancel', () => {
     findPurchaseOrder = vi.fn().mockResolvedValue(cancellableOrder());
     setValues = chainableMock([{ id: purchaseOrderId }]);
     releaseOrder = vi.fn().mockResolvedValue(undefined);
-    lockOrder = vi.fn().mockResolvedValue(undefined);
+    lockOrders.mockReset().mockResolvedValue([purchaseOrderId]);
     tx = {
       select: vi.fn(),
       update: vi.fn(() => ({ set: setValues })),
@@ -125,7 +127,7 @@ describe('PurchaseOrdersService cancel', () => {
         PurchaseOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: PaymentRequestsService, useValue: { releaseOrder } },
-        { provide: PaymentRequestItemsService, useValue: { lockOrder } },
+        { provide: PaymentRequestItemsService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(PurchaseOrdersService);
@@ -179,7 +181,7 @@ describe('PurchaseOrdersService cancel', () => {
         service.cancelPurchaseOrder(purchaseOrderId, { reason: 'x' }, userId),
       ),
     ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E285 });
-    expect(lockOrder).toHaveBeenCalledWith(tx, purchaseOrderId);
+    expect(lockOrders).toHaveBeenCalledWith(tx, [purchaseOrderId]);
     expect(releaseOrder).not.toHaveBeenCalled();
     expect(tx.update).not.toHaveBeenCalled();
     expect(tx.delete).not.toHaveBeenCalled();
@@ -224,8 +226,8 @@ describe('PurchaseOrdersService cancel', () => {
   it('locks the order before its payment requests and receipts', async () => {
     await service.cancelPurchaseOrder(purchaseOrderId, { reason: 'x' }, userId);
 
-    expect(lockOrder).toHaveBeenCalledWith(tx, purchaseOrderId);
-    const [locked] = lockOrder.mock.invocationCallOrder;
+    expect(lockOrders).toHaveBeenCalledWith(tx, [purchaseOrderId]);
+    const [locked] = lockOrders.mock.invocationCallOrder;
     expect(locked).toBeLessThan(releaseOrder.mock.invocationCallOrder[0]);
     expect(locked).toBeLessThan(tx.select.mock.invocationCallOrder[0]);
   });

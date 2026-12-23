@@ -118,52 +118,7 @@ export class OrdersService {
   async getOrders(
     query: GetOrdersReq,
   ): Promise<OffsetPaginatedDto<PageOrderRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const where = and(
-      isNull(orders.deletedAt),
-      keyword
-        ? or(
-            unaccentILike(orders.code, keyword),
-            unaccentILike(orders.buyerPoNo, keyword),
-            exists(
-              this.db
-                .select({ one: sql`1` })
-                .from(businessPartners)
-                .where(
-                  and(
-                    eq(businessPartners.id, orders.partnerId),
-                    or(
-                      unaccentILike(businessPartners.name, keyword),
-                      unaccentILike(businessPartners.code, keyword),
-                    ),
-                  ),
-                ),
-            ),
-            exists(
-              this.db
-                .select({ one: sql`1` })
-                .from(orderItems)
-                .innerJoin(items, eq(items.id, orderItems.itemId))
-                .where(
-                  and(
-                    eq(orderItems.orderId, orders.id),
-                    or(
-                      unaccentILike(items.name, keyword),
-                      unaccentILike(items.code, keyword),
-                    ),
-                  ),
-                ),
-            ),
-          )
-        : undefined,
-      query.status ? eq(orders.status, query.status) : undefined,
-      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
-      query.assignedUserId
-        ? eq(orders.assignedUserId, query.assignedUserId)
-        : undefined,
-      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
-      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-    );
+    const where = and(isNull(orders.deletedAt), this.buildOrderFilter(query));
     const orderBy = desc(orders.createdAt);
 
     const assignedUserAlias = alias(users, 'assigned_user');
@@ -208,53 +163,9 @@ export class OrdersService {
   }
 
   async exportOrdersExcel(query: ExportOrdersReq): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
     const exportedOrders = query.orderIds
       ? inArray(orders.id, query.orderIds)
-      : and(
-          keyword
-            ? or(
-                unaccentILike(orders.code, keyword),
-                unaccentILike(orders.buyerPoNo, keyword),
-                exists(
-                  this.db
-                    .select({ one: sql`1` })
-                    .from(businessPartners)
-                    .where(
-                      and(
-                        eq(businessPartners.id, orders.partnerId),
-                        or(
-                          unaccentILike(businessPartners.name, keyword),
-                          unaccentILike(businessPartners.code, keyword),
-                        ),
-                      ),
-                    ),
-                ),
-                exists(
-                  this.db
-                    .select({ one: sql`1` })
-                    .from(orderItems)
-                    .innerJoin(items, eq(items.id, orderItems.itemId))
-                    .where(
-                      and(
-                        eq(orderItems.orderId, orders.id),
-                        or(
-                          unaccentILike(items.name, keyword),
-                          unaccentILike(items.code, keyword),
-                        ),
-                      ),
-                    ),
-                ),
-              )
-            : undefined,
-          query.status ? eq(orders.status, query.status) : undefined,
-          query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
-          query.assignedUserId
-            ? eq(orders.assignedUserId, query.assignedUserId)
-            : undefined,
-          query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
-          query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-        );
+      : this.buildOrderFilter(query);
     const orderItemTrackings =
       await this.findOrderItemTrackings(exportedOrders);
 
@@ -270,6 +181,54 @@ export class OrdersService {
       type: XLSX_MIME,
       disposition: `attachment; filename="${fileName}"`,
     });
+  }
+
+  private buildOrderFilter(filters: ExportOrdersReq): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+    return and(
+      keyword
+        ? or(
+            unaccentILike(orders.code, keyword),
+            unaccentILike(orders.buyerPoNo, keyword),
+            exists(
+              this.db
+                .select({ one: sql`1` })
+                .from(businessPartners)
+                .where(
+                  and(
+                    eq(businessPartners.id, orders.partnerId),
+                    or(
+                      unaccentILike(businessPartners.name, keyword),
+                      unaccentILike(businessPartners.code, keyword),
+                    ),
+                  ),
+                ),
+            ),
+            exists(
+              this.db
+                .select({ one: sql`1` })
+                .from(orderItems)
+                .innerJoin(items, eq(items.id, orderItems.itemId))
+                .where(
+                  and(
+                    eq(orderItems.orderId, orders.id),
+                    or(
+                      unaccentILike(items.name, keyword),
+                      unaccentILike(items.code, keyword),
+                    ),
+                  ),
+                ),
+            ),
+          )
+        : undefined,
+      filters.status ? eq(orders.status, filters.status) : undefined,
+      filters.partnerId ? eq(orders.partnerId, filters.partnerId) : undefined,
+      filters.assignedUserId
+        ? eq(orders.assignedUserId, filters.assignedUserId)
+        : undefined,
+      filters.startDate ? gte(orders.dueDate, filters.startDate) : undefined,
+      filters.endDate ? lte(orders.dueDate, filters.endDate) : undefined,
+    );
   }
 
   private async findOrderItemTrackings(
@@ -557,53 +516,9 @@ export class OrdersService {
     query: ExportOrdersReq,
     userId: string,
   ): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
     const exportedOrders = query.orderIds
       ? inArray(orders.id, query.orderIds)
-      : and(
-          keyword
-            ? or(
-                unaccentILike(orders.code, keyword),
-                unaccentILike(orders.buyerPoNo, keyword),
-                exists(
-                  this.db
-                    .select({ one: sql`1` })
-                    .from(businessPartners)
-                    .where(
-                      and(
-                        eq(businessPartners.id, orders.partnerId),
-                        or(
-                          unaccentILike(businessPartners.name, keyword),
-                          unaccentILike(businessPartners.code, keyword),
-                        ),
-                      ),
-                    ),
-                ),
-                exists(
-                  this.db
-                    .select({ one: sql`1` })
-                    .from(orderItems)
-                    .innerJoin(items, eq(items.id, orderItems.itemId))
-                    .where(
-                      and(
-                        eq(orderItems.orderId, orders.id),
-                        or(
-                          unaccentILike(items.name, keyword),
-                          unaccentILike(items.code, keyword),
-                        ),
-                      ),
-                    ),
-                ),
-              )
-            : undefined,
-          query.status ? eq(orders.status, query.status) : undefined,
-          query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
-          query.assignedUserId
-            ? eq(orders.assignedUserId, query.assignedUserId)
-            : undefined,
-          query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
-          query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-        );
+      : this.buildOrderFilter(query);
 
     const orderRows = await this.db
       .select({

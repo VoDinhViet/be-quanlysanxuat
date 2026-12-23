@@ -13,6 +13,7 @@ import {
   lt,
   notInArray,
   or,
+  type SQL,
 } from 'drizzle-orm';
 import {
   getReceiptBillingStatuses,
@@ -91,6 +92,7 @@ import { availableQuantityByItemSubquery } from '../inventory/available-quantity
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
 import { cancelReceiptInspections } from '../iqc/iqc.write.js';
 import { IqcService } from '../iqc/iqc.service.js';
+import { lockPurchaseOrders } from '../purchase-orders/purchase-order-lock.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-order-received-quantity.query.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import {
@@ -194,60 +196,8 @@ export class InventoryReceiptsService {
     query: GetInventoryReceiptsReq,
     stockKind: ReceiptStockKind,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptRes>> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
     const filtersOf = (table: typeof inventoryReceipts) =>
-      and(
-        eq(table.stockKind, stockKind),
-        keyword
-          ? or(
-              unaccentILike(table.code, keyword),
-              inArray(
-                table.id,
-                this.db
-                  .select({ receiptId: inventoryReceiptItems.receiptId })
-                  .from(inventoryReceiptItems)
-                  .innerJoin(
-                    itemsTable,
-                    eq(itemsTable.id, inventoryReceiptItems.itemId),
-                  )
-                  .where(
-                    or(
-                      unaccentILike(itemsTable.code, keyword),
-                      unaccentILike(itemsTable.name, keyword),
-                    ),
-                  ),
-              ),
-            )
-          : undefined,
-        query.receiptType
-          ? eq(table.receiptType, query.receiptType)
-          : undefined,
-        query.status ? eq(table.status, query.status) : undefined,
-        query.billingStatus
-          ? this.hasBillingStatus(table.id, query.billingStatus)
-          : undefined,
-        query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
-        query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
-        query.productionOrderId
-          ? eq(table.productionOrderId, query.productionOrderId)
-          : undefined,
-        query.productionJobId
-          ? eq(table.productionJobId, query.productionJobId)
-          : undefined,
-        query.purchaseOrderId
-          ? inArray(
-              table.id,
-              receiptIdsOfPurchaseOrder(this.db, query.purchaseOrderId),
-            )
-          : undefined,
-        query.startDate ? gte(table.receiptDate, query.startDate) : undefined,
-        query.endDate
-          ? lt(
-              table.receiptDate,
-              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
-            )
-          : undefined,
-      );
+      this.buildInventoryReceiptFilter(table, query, stockKind);
 
     const [entities, [{ total }]] = await Promise.all([
       this.db.query.inventoryReceipts.findMany({
@@ -311,63 +261,12 @@ export class InventoryReceiptsService {
     query: ExportInventoryReceiptsReq,
     stockKind: ReceiptStockKind,
   ): Promise<StreamableFile> {
-    const keyword = query.q ? containsPattern(query.q) : undefined;
-    const filtersOf = (table: typeof inventoryReceipts) =>
-      and(
-        eq(table.stockKind, stockKind),
-        keyword
-          ? or(
-              unaccentILike(table.code, keyword),
-              inArray(
-                table.id,
-                this.db
-                  .select({ receiptId: inventoryReceiptItems.receiptId })
-                  .from(inventoryReceiptItems)
-                  .innerJoin(
-                    itemsTable,
-                    eq(itemsTable.id, inventoryReceiptItems.itemId),
-                  )
-                  .where(
-                    or(
-                      unaccentILike(itemsTable.code, keyword),
-                      unaccentILike(itemsTable.name, keyword),
-                    ),
-                  ),
-              ),
-            )
-          : undefined,
-        query.receiptType
-          ? eq(table.receiptType, query.receiptType)
-          : undefined,
-        query.status ? eq(table.status, query.status) : undefined,
-        query.billingStatus
-          ? this.hasBillingStatus(table.id, query.billingStatus)
-          : undefined,
-        query.supplierId ? eq(table.supplierId, query.supplierId) : undefined,
-        query.partnerId ? eq(table.partnerId, query.partnerId) : undefined,
-        query.productionOrderId
-          ? eq(table.productionOrderId, query.productionOrderId)
-          : undefined,
-        query.productionJobId
-          ? eq(table.productionJobId, query.productionJobId)
-          : undefined,
-        query.purchaseOrderId
-          ? inArray(
-              table.id,
-              receiptIdsOfPurchaseOrder(this.db, query.purchaseOrderId),
-            )
-          : undefined,
-        query.startDate ? gte(table.receiptDate, query.startDate) : undefined,
-        query.endDate
-          ? lt(
-              table.receiptDate,
-              new Date(query.endDate.getTime() + 24 * 60 * 60 * 1000),
-            )
-          : undefined,
-      );
-
     const receipts = await this.db.query.inventoryReceipts.findMany({
-      where: { RAW: (table) => filtersOf(table) ?? EmptyFilter },
+      where: {
+        RAW: (table) =>
+          this.buildInventoryReceiptFilter(table, query, stockKind) ??
+          EmptyFilter,
+      },
       limit: EXPORT_ROW_LIMIT + 1,
       orderBy: { receiptDate: 'desc', createdAt: 'desc' },
       with: {
@@ -413,6 +312,66 @@ export class InventoryReceiptsService {
       type: XLSX_MIME,
       disposition: `attachment; filename="inventory-receipts-${getFileTimestamp()}.xlsx"`,
     });
+  }
+
+  private buildInventoryReceiptFilter(
+    table: typeof inventoryReceipts,
+    filters: ExportInventoryReceiptsReq,
+    stockKind: ReceiptStockKind,
+  ): SQL | undefined {
+    const keyword = filters.q ? containsPattern(filters.q) : undefined;
+    return and(
+      eq(table.stockKind, stockKind),
+      keyword
+        ? or(
+            unaccentILike(table.code, keyword),
+            inArray(
+              table.id,
+              this.db
+                .select({ receiptId: inventoryReceiptItems.receiptId })
+                .from(inventoryReceiptItems)
+                .innerJoin(
+                  itemsTable,
+                  eq(itemsTable.id, inventoryReceiptItems.itemId),
+                )
+                .where(
+                  or(
+                    unaccentILike(itemsTable.code, keyword),
+                    unaccentILike(itemsTable.name, keyword),
+                  ),
+                ),
+            ),
+          )
+        : undefined,
+      filters.receiptType
+        ? eq(table.receiptType, filters.receiptType)
+        : undefined,
+      filters.status ? eq(table.status, filters.status) : undefined,
+      filters.billingStatus
+        ? this.hasBillingStatus(table.id, filters.billingStatus)
+        : undefined,
+      filters.supplierId ? eq(table.supplierId, filters.supplierId) : undefined,
+      filters.partnerId ? eq(table.partnerId, filters.partnerId) : undefined,
+      filters.productionOrderId
+        ? eq(table.productionOrderId, filters.productionOrderId)
+        : undefined,
+      filters.productionJobId
+        ? eq(table.productionJobId, filters.productionJobId)
+        : undefined,
+      filters.purchaseOrderId
+        ? inArray(
+            table.id,
+            receiptIdsOfPurchaseOrder(this.db, filters.purchaseOrderId),
+          )
+        : undefined,
+      filters.startDate ? gte(table.receiptDate, filters.startDate) : undefined,
+      filters.endDate
+        ? lt(
+            table.receiptDate,
+            new Date(filters.endDate.getTime() + 24 * 60 * 60 * 1000),
+          )
+        : undefined,
+    );
   }
 
   private hasBillingStatus(
@@ -1085,17 +1044,12 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E151, HttpStatus.BAD_REQUEST);
       }
 
-      const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
-        tx,
-        [receiptId],
-      );
       const receiptPurchaseOrderIds =
-        purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
-      this.ensurePurchaseOrdersLocked(
-        receiptPurchaseOrderIds,
-        lockedPurchaseOrderIds,
-      );
-      await this.ensurePurchaseOrdersOrdered(receiptPurchaseOrderIds, tx);
+        await this.ensureLockedPurchaseOrdersOrdered(
+          tx,
+          receiptId,
+          lockedPurchaseOrderIds,
+        );
 
       await this.ensureReceiptQuantitiesWithinOrdered(tx, itemsToConfirm);
 
@@ -1184,17 +1138,11 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
       }
 
-      const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
+      await this.ensureLockedPurchaseOrdersOrdered(
         tx,
-        [receiptId],
-      );
-      const receiptPurchaseOrderIds =
-        purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
-      this.ensurePurchaseOrdersLocked(
-        receiptPurchaseOrderIds,
+        receiptId,
         lockedPurchaseOrderIds,
       );
-      await this.ensurePurchaseOrdersOrdered(receiptPurchaseOrderIds, tx);
 
       await applyCountedQuantities(tx, inventoryReceipt, countedLines, userId);
 
@@ -1695,23 +1643,28 @@ export class InventoryReceiptsService {
       return [];
     }
 
-    await tx
-      .select({ id: purchaseOrders.id })
-      .from(purchaseOrders)
-      .where(inArray(purchaseOrders.id, purchaseOrderIds))
-      .orderBy(asc(purchaseOrders.id))
-      .for('no key update');
+    await lockPurchaseOrders(tx, purchaseOrderIds, 'no key update');
 
     return purchaseOrderIds;
   }
 
-  private ensurePurchaseOrdersLocked(
-    purchaseOrderIds: string[],
+  private async ensureLockedPurchaseOrdersOrdered(
+    tx: DbTransaction,
+    receiptId: string,
     lockedPurchaseOrderIds: string[],
-  ): void {
+  ): Promise<string[]> {
+    const purchaseOrderIdsByReceiptId = await getPurchaseOrderIdsByReceiptIds(
+      tx,
+      [receiptId],
+    );
+    const purchaseOrderIds = purchaseOrderIdsByReceiptId.get(receiptId) ?? [];
     if (purchaseOrderIds.some((id) => !lockedPurchaseOrderIds.includes(id))) {
       throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
     }
+
+    await this.ensurePurchaseOrdersOrdered(purchaseOrderIds, tx);
+
+    return purchaseOrderIds;
   }
 
   private async getInventoryReceiptForUpdate(
