@@ -183,7 +183,7 @@ describe('ProductionExecutionService reads', () => {
 
       await service.getOperations({}, payload);
 
-      expect(waitingSpy).toHaveBeenCalledWith(['cutting']);
+      expect(waitingSpy).toHaveBeenCalledWith(['cutting'], undefined);
     });
   });
 

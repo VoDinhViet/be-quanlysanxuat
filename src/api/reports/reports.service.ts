@@ -67,6 +67,7 @@ import {
   suppliers,
 } from '../../database/schemas/index.js';
 import { PermissionsService } from '../auth/permissions.service.js';
+import { RUNNING_ORDER_STATUSES } from '../orders/orders.query.js';
 import { quotedQuantitySubquery } from '../purchase-ledger/purchase-ledger.query.js';
 import type { GetProductionProgressReq } from './schemas/get-production-progress.req.schema.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
@@ -339,10 +340,7 @@ export class ReportsService {
     const isFiltered = Boolean(query.startDate || query.endDate);
 
     const running = and(
-      inArray(orders.status, [
-        OrderStatus.AWAITING_PRODUCTION,
-        OrderStatus.IN_PROGRESS,
-      ]),
+      inArray(orders.status, RUNNING_ORDER_STATUSES),
       timestampRangeFilter(orders.approvedAt, query),
     )!;
 

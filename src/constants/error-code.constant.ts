@@ -359,6 +359,7 @@ export enum ErrorCode {
   E396 = 'iqc_inspection.error.sort_requires_ng',
   E397 = 'iqc_inspection.error.disposition_requires_confirm',
   E398 = 'iqc_inspection.error.receipt_item_not_unique',
+  E399 = 'ncr.error.operation_rejected_quantity_required',
   V003 = 'common.error.too_many_requests',
   V004 = 'common.error.empty_update_payload',
 }

@@ -360,6 +360,9 @@ export class NcrsService {
     );
     const ngQty = body.ngQty ?? uncoveredQty;
 
+    if (roundDecimal(ngQty) <= 0) {
+      throw new AppException(ErrorCode.E399, HttpStatus.BAD_REQUEST);
+    }
     if (ngQty > uncoveredQty) {
       throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
     }

@@ -1,17 +1,16 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
+  type SQL,
   and,
   asc,
   count,
   desc,
   eq,
   getTableColumns,
-  gte,
   inArray,
   isNotNull,
   isNull,
-  lte,
   sql,
 } from 'drizzle-orm';
 import lodash from 'lodash';
@@ -20,7 +19,6 @@ import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -65,8 +63,8 @@ import {
   ProductionExecutionOperationSort,
 } from './production-execution.constant.js';
 import {
-  jobSearchCondition,
   readyPartCondition,
+  jobFilterCondition,
 } from './production-execution.query.js';
 import type { ProductionJobBomItemRes } from '../production-jobs/schemas/production-job-bom-operation.res.schema.js';
 import { z } from 'zod';
@@ -112,7 +110,7 @@ export class ProductionExecutionService {
       return [];
     }
 
-    const keyword = query.q ? containsPattern(query.q) : undefined;
+    const jobFilter = jobFilterCondition(query);
     const today = vnToday().toISOString().slice(0, 10);
 
     const isDoneExpr = sql`count(*) filter (where ${productionJobOperations.completedDate} is not null) = count(*)`;
@@ -144,10 +142,7 @@ export class ProductionExecutionService {
           allowedOperationIds
             ? inArray(productionJobOperations.operationId, allowedOperationIds)
             : undefined,
-          query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
-          query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
-          query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-          keyword ? jobSearchCondition(keyword) : undefined,
+          jobFilter,
         ),
       )
       .groupBy(
@@ -192,7 +187,10 @@ export class ProductionExecutionService {
       );
 
     const waitingPartCountByOperationId =
-      await this.getWaitingPartCountByOperationId(allowedOperationIds);
+      await this.getWaitingPartCountByOperationId(
+        allowedOperationIds,
+        jobFilter,
+      );
 
     const waitingTiles = operationTiles.map((operationTile) => ({
       ...operationTile,
@@ -212,6 +210,7 @@ export class ProductionExecutionService {
 
   async getWaitingPartCountByOperationId(
     allowedOperationIds: string[] | null,
+    jobFilter?: SQL,
   ): Promise<Map<string, number>> {
     if (allowedOperationIds?.length === 0) {
       return new Map();
@@ -227,12 +226,19 @@ export class ProductionExecutionService {
         productionJobs,
         eq(productionJobs.id, productionJobOperations.productionJobId),
       )
+      .leftJoin(
+        productionOrders,
+        eq(productionOrders.id, productionJobs.productionOrderId),
+      )
+      .leftJoin(orders, eq(orders.id, productionOrders.orderId))
+      .leftJoin(items, eq(items.id, productionJobs.itemId))
       .where(
         and(
           readyPartCondition(),
           allowedOperationIds
             ? inArray(productionJobOperations.operationId, allowedOperationIds)
             : isNotNull(productionJobOperations.operationId),
+          jobFilter,
         ),
       )
       .groupBy(productionJobOperations.operationId);
@@ -259,17 +265,13 @@ export class ProductionExecutionService {
       }
     }
 
-    const keyword = query.q ? containsPattern(query.q) : undefined;
     const where = and(
       query.operationId
         ? eq(productionJobOperations.operationId, query.operationId)
         : allowedOperationIds
           ? inArray(productionJobOperations.operationId, allowedOperationIds)
           : undefined,
-      query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
-      query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
-      query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-      keyword ? jobSearchCondition(keyword) : undefined,
+      jobFilterCondition(query),
     );
 
     const today = vnToday().toISOString().slice(0, 10);

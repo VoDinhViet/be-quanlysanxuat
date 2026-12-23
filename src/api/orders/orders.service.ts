@@ -88,6 +88,7 @@ import {
   invoicesByOrderItemIdSubquery,
   issuedQuantityByOrderItemIdSubquery,
   toVndSql,
+  RUNNING_ORDER_STATUSES,
 } from './orders.query.js';
 import { z } from 'zod';
 import {
@@ -104,8 +105,8 @@ import {
   type PageOrderRes,
 } from './schemas/page-order.res.schema.js';
 
-function overdueOrderCondition(dueBefore: SQL = TODAY): SQL {
-  return sql`${orders.dueDate} < ${dueBefore} and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED})`;
+function pastDueRunningOrderCondition(dueBefore: SQL = TODAY): SQL {
+  return sql`${orders.dueDate} < ${dueBefore} and ${inArray(orders.status, RUNNING_ORDER_STATUSES)}`;
 }
 
 @Injectable()
@@ -333,12 +334,12 @@ export class OrdersService {
             else count(*) filter (where ${orders.status} = ${OrderStatus.IN_PROGRESS})::numeric / count(*) * 100
           end, 1)`.mapWith(Number),
         expired:
-          sql<number>`count(*) filter (where ${overdueOrderCondition()})`.mapWith(
+          sql<number>`count(*) filter (where ${pastDueRunningOrderCondition()})`.mapWith(
             Number,
           ),
         expiredTrendCount: sql<number>`
-          count(*) filter (where ${overdueOrderCondition()})
-          - count(*) filter (where ${overdueOrderCondition(sql`${TODAY} - 7`)})
+          count(*) filter (where ${pastDueRunningOrderCondition()})
+          - count(*) filter (where ${pastDueRunningOrderCondition(sql`${TODAY} - 7`)})
         `.mapWith(Number),
         completed:
           sql<number>`count(*) filter (where ${orders.status} = ${OrderStatus.COMPLETED})`.mapWith(
@@ -908,7 +909,8 @@ export class OrdersService {
 
   private expiredSql() {
     return sql<boolean>`${orders.dueDate} is not null
-      and ${overdueOrderCondition()}`.as('expired');
+      and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED})
+      and ${orders.dueDate} < ${TODAY}`.as('expired');
   }
 
   private enforceExchangeRate(

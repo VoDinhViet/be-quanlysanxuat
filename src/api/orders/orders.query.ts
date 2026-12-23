@@ -16,6 +16,7 @@ import {
   outboundOrderItems,
   outboundOrders,
   OutboundOrderStatus,
+  OrderStatus,
 } from '../../database/schemas/index.js';
 
 export function issuedQuantityByOrderItemIdSubquery(
@@ -72,3 +73,8 @@ export function toVndSql(
 ): SQL<number> {
   return sql<number>`round(${column} * ${exchangeRate}, 2)`;
 }
+
+export const RUNNING_ORDER_STATUSES = [
+  OrderStatus.AWAITING_PRODUCTION,
+  OrderStatus.IN_PROGRESS,
+];

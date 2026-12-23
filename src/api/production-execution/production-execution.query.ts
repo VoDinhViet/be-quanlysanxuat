@@ -1,7 +1,17 @@
-import { and, eq, isNull, notExists, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  gte,
+  isNull,
+  lte,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import { alias, QueryBuilder } from 'drizzle-orm/pg-core';
 
-import { unaccentILike } from '../../common/utils/search.js';
+import { containsPattern, unaccentILike } from '../../common/utils/search.js';
 import {
   items,
   orders,
@@ -18,6 +28,20 @@ export function jobSearchCondition(keyword: string): SQL | undefined {
     unaccentILike(items.code, keyword),
     unaccentILike(productionJobs.itemRevision, keyword),
     unaccentILike(items.name, keyword),
+  );
+}
+
+export function jobFilterCondition(filter: {
+  partnerId?: string;
+  startDate?: Date;
+  endDate?: Date;
+  q?: string;
+}): SQL | undefined {
+  return and(
+    filter.partnerId ? eq(orders.partnerId, filter.partnerId) : undefined,
+    filter.startDate ? gte(orders.dueDate, filter.startDate) : undefined,
+    filter.endDate ? lte(orders.dueDate, filter.endDate) : undefined,
+    filter.q ? jobSearchCondition(containsPattern(filter.q)) : undefined,
   );
 }
 
