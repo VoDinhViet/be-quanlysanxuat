@@ -19,7 +19,8 @@ paths:
 - `@ApiAuth({ summary, statusCode })` and `@ApiPublic(...)` (`src/decorators/http.decorators.ts`) set the success status (default 200); `@ApiPublic` also marks the route `@Public()`. There is no Swagger: `summary` is documentation for the reader of the code.
 - Throw `AppException` with an `ErrorCode` from `src/constants/error-code.constant.ts`. Validation errors are 422.
 - Create and update return nothing (204); the client refetches, so the handler does not re-read the row.
-- Read routes (list, detail, options) use `@ApiAuth` without `@Permissions`, so any signed-in user reads reference data. `@ApiPublic` is for a route that must work before login, with the reason stated in the controller.
+- A read route of business data declares `@Permissions('<resource>:read')` like any other. Only reference data that many screens need (countries, units, departments, positions, item categories, partner and supplier groups, user options) and the caller's own data (`users/me`) use `@ApiAuth` alone, so any signed-in user reads them.
+- `@ApiPublic` and `@Public()` are for a route that must work without a login (health, file content).
 
 ## DTOs
 

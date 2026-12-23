@@ -13,4 +13,4 @@ paths:
 - `src/config/env-files.ts` is the single place that picks env files. `ConfigModule` calls `getEnvFilePaths()`; scripts outside Nest (drizzle config, reset, seed) call `loadEnvFiles()`. `check-migration-drift.ts` loads each `.env.<env>` with `override` on purpose.
 - The listen port is `PORT`, read once in `main.ts`.
 - `RedisModule` provides a global Keyv-backed cache and the BullMQ queues from the single `REDIS_URL`.
-- Uploads go to local disk (`UPLOAD_DRIVER=local`, `uploads/`) and `ServeStaticModule` serves them at the domain root; the storage key is the public path.
+- Uploads go to local disk (`UPLOAD_DRIVER=local`, `uploads/`) through `StorageModule` of `@nestjs/storage`. `FileContentController` serves them publicly at the domain root; the storage key `yyyy/mm/dd/<uuid>.<ext>` is the public path.
