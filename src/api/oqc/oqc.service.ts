@@ -459,7 +459,7 @@ export class OqcService {
         .select({ id: productionJobs.id })
         .from(productionJobs)
         .where(eq(productionJobs.id, jobId))
-        .for('update');
+        .for('no key update');
 
       const finalOperation = await getJobFinalOperation(tx, jobId);
 

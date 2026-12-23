@@ -355,6 +355,7 @@ export enum ErrorCode {
   E392 = 'production_execution.error.supply_not_issued',
   E393 = 'production_execution.error.operation_ncr_pending',
   E394 = 'inventory_receipt.error.production_receipt_not_cancellable',
+  E395 = 'production_execution.error.outsourced_goods_pending',
   V003 = 'common.error.too_many_requests',
   V004 = 'common.error.empty_update_payload',
 }

@@ -6,7 +6,7 @@ const postFinishedGoodsReceiptLineReqSchema = z.object({
     .describe('Id dòng phiếu nhập (inventory_receipt_items)'),
   actualQuantity: z
     .number()
-    .positive()
+    .nonnegative()
     .describe(
       'SL thực đếm — không lớn hơn SL trên phiếu (E332); thiếu thì phải ghi chú (E333)',
     ),

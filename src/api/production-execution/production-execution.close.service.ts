@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, notInArray } from 'drizzle-orm';
+import { and, eq, ne, notInArray } from 'drizzle-orm';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { vnToday } from '../../common/utils/time.js';
@@ -10,6 +10,9 @@ import {
   NcrStatus,
   ncrs,
   OperationType,
+  outsourcingOrderItems,
+  outsourcingOrders,
+  OutsourcingOrderStatus,
   productionJobLogs,
   ProductionJobLogAction,
   productionJobOperations,
@@ -60,6 +63,7 @@ export class ProductionExecutionCloseService {
       if (isShort) {
         this.assertReasonGiven(body.reason, usesNgThreshold);
         await this.assertNoPendingNcr(tx, jobOperationId);
+        await this.assertOutsourcedGoodsReceived(tx, lockedOperation);
       }
 
       const isFinalAssembly =
@@ -244,6 +248,37 @@ export class ProductionExecutionCloseService {
 
     if (pendingNcr) {
       throw new AppException(ErrorCode.E393, HttpStatus.CONFLICT);
+    }
+  }
+
+  private async assertOutsourcedGoodsReceived(
+    tx: DbTransaction,
+    operation: { id: string; type: OperationType; completedQuantity: number },
+  ): Promise<void> {
+    if (
+      operation.type !== OperationType.OUTSOURCE ||
+      roundDecimal(operation.completedQuantity) > 0
+    ) {
+      return;
+    }
+
+    const [pendingItem] = await tx
+      .select({ id: outsourcingOrderItems.id })
+      .from(outsourcingOrderItems)
+      .innerJoin(
+        outsourcingOrders,
+        eq(outsourcingOrders.id, outsourcingOrderItems.outsourcingOrderId),
+      )
+      .where(
+        and(
+          eq(outsourcingOrderItems.productionJobOperationId, operation.id),
+          ne(outsourcingOrders.status, OutsourcingOrderStatus.CANCELLED),
+        ),
+      )
+      .limit(1);
+
+    if (pendingItem) {
+      throw new AppException(ErrorCode.E395, HttpStatus.CONFLICT);
     }
   }
 
