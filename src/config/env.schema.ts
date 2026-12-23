@@ -23,7 +23,7 @@ export const envSchema = z.object({
     .transform((origins) => (origins ? origins.split(',') : true)),
 
   DATABASE_URL: z.string().min(1),
-  DATABASE_MAX_CONNECTIONS: z.coerce.number().int().min(1).optional(),
+  DATABASE_MAX_CONNECTIONS: z.coerce.number().int().min(1).default(10),
   DATABASE_SSL_MODE: z
     .enum(['false', 'true', 'require', 'allow', 'prefer', 'verify-full'])
     .default('false')
