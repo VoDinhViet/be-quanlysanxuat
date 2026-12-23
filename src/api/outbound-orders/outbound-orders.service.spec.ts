@@ -86,6 +86,7 @@ describe('OutboundOrdersService', () => {
   let updatedValues: Mock;
   let tx: {
     select: Mock;
+    selectDistinct: Mock;
     insert: Mock;
     update: Mock;
     delete: Mock;
@@ -145,6 +146,7 @@ describe('OutboundOrdersService', () => {
     updatedValues = chainableMock(undefined);
     tx = {
       select: vi.fn(),
+      selectDistinct: chainableMock([]),
       insert: vi.fn(() => ({ values: insertedValues })),
       update: vi.fn(() => ({ set: updatedValues })),
       delete: chainableMock(undefined),
@@ -632,6 +634,8 @@ describe('OutboundOrdersService', () => {
         ]),
       );
 
+      queueSelects([]);
+
       const detail = await service.getOutboundOrder(outboundOrderId);
 
       expect(detail.inventoryIssue).toEqual({
@@ -646,6 +650,8 @@ describe('OutboundOrdersService', () => {
         storedOutboundOrder(),
       );
       mockDb.select.mockReturnValue(chainable([]));
+
+      queueSelects([]);
 
       const detail = await service.getOutboundOrder(outboundOrderId);
 

@@ -109,6 +109,11 @@ import {
   unfulfilledOrderItemResSchema,
 } from './schemas/unfulfilled-order-item.res.schema.js';
 
+const SENDABLE_STATUSES: OutboundOrderStatus[] = [
+  OutboundOrderStatus.DRAFT,
+  OutboundOrderStatus.REJECTED,
+];
+
 @Injectable()
 export class OutboundOrdersService {
   private static readonly UNFULFILLED_ORDER_STATUSES = [
@@ -164,6 +169,14 @@ export class OutboundOrdersService {
     const [stats] = await this.db
       .select({
         total: count(),
+        pendingApproval:
+          sql<number>`count(*) filter (where ${outboundOrders.status} = ${OutboundOrderStatus.PENDING_APPROVAL})`.mapWith(
+            Number,
+          ),
+        pendingDelivery:
+          sql<number>`count(*) filter (where ${outboundOrders.status} = ${OutboundOrderStatus.PENDING_DELIVERY})`.mapWith(
+            Number,
+          ),
         notInvoiced:
           sql<number>`count(*) filter (where ${outboundOrders.status} = ${OutboundOrderStatus.DELIVERED} and ${outboundOrders.invoiceStatus} = ${OutboundOrderInvoiceStatus.NOT_ISSUED})`.mapWith(
             Number,
@@ -253,10 +266,43 @@ export class OutboundOrdersService {
       .where(eq(inventoryIssues.outboundOrderId, outboundOrderId))
       .limit(1);
 
+    const blockedReason = await this.findBlockedReason(
+      outboundOrderId,
+      outboundOrder.status,
+    );
+
     return outboundOrderResSchema.parse({
       ...outboundOrder,
       inventoryIssue: inventoryIssue ?? null,
+      blockedReason,
     });
+  }
+
+  private async findBlockedReason(
+    outboundOrderId: string,
+    status: OutboundOrderStatus,
+  ): Promise<ErrorCode | null> {
+    const isSendable = SENDABLE_STATUSES.includes(status);
+    if (!isSendable && status !== OutboundOrderStatus.PENDING_APPROVAL) {
+      return null;
+    }
+
+    try {
+      await this.db.transaction(async (tx) => {
+        if (isSendable) {
+          await this.ensureAllJobsQcCompleted(tx, outboundOrderId);
+        }
+        await this.ensureOutboundLinesFulfillable(tx, outboundOrderId);
+        await this.ensureOutboundLinesIssuable(tx, outboundOrderId);
+      });
+    } catch (error) {
+      if (error instanceof AppException) {
+        return (error.getResponse() as { errorCode: ErrorCode }).errorCode;
+      }
+      throw error;
+    }
+
+    return null;
   }
 
   async getOutboundOrderItems(
@@ -664,11 +710,7 @@ export class OutboundOrdersService {
         outboundOrderId,
       );
 
-      const editableStatuses: OutboundOrderStatus[] = [
-        OutboundOrderStatus.DRAFT,
-        OutboundOrderStatus.REJECTED,
-      ];
-      if (!editableStatuses.includes(outboundOrder.status)) {
+      if (!SENDABLE_STATUSES.includes(outboundOrder.status)) {
         throw new AppException(ErrorCode.E239, HttpStatus.CONFLICT);
       }
 

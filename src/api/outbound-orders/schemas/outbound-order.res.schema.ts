@@ -35,6 +35,7 @@ export const outboundOrderResSchema = z.object({
   invoicerBy: userRefResSchema.nullable(),
   invoicedAt: z.coerce.date().nullable(),
   inventoryIssue: outboundOrderIssueRefResSchema.nullable(),
+  blockedReason: z.string().nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 });
