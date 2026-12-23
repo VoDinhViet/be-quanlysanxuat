@@ -1,12 +1,15 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq } from 'drizzle-orm';
+import { and, eq, notInArray } from 'drizzle-orm';
 
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { vnToday } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  NcrStatus,
+  ncrs,
+  OperationType,
   productionJobLogs,
   ProductionJobLogAction,
   productionJobOperations,
@@ -49,15 +52,14 @@ export class ProductionExecutionCloseService {
       }
 
       const { usesNgThreshold } = operation.productionJob;
+      const isShort = !(
+        usesNgThreshold &&
+        (await this.isRequiredQuantityReached(tx, operation, lockedOperation))
+      );
 
-      if (usesNgThreshold) {
-        await this.assertThresholdReached(tx, operation, lockedOperation);
-      } else if (!body.reason) {
-        throw new AppException(
-          ErrorCode.V000,
-          HttpStatus.UNPROCESSABLE_ENTITY,
-          'Cần nhập lý do đóng công đoạn.',
-        );
+      if (isShort) {
+        this.assertReasonGiven(body.reason, usesNgThreshold);
+        await this.assertNoPendingNcr(tx, jobOperationId);
       }
 
       const isFinalAssembly =
@@ -65,7 +67,7 @@ export class ProductionExecutionCloseService {
 
       if (
         isFinalAssembly &&
-        !usesNgThreshold &&
+        isShort &&
         (await countPendingOperations(tx, operation.productionJobId, false)) > 0
       ) {
         throw new AppException(ErrorCode.E210, HttpStatus.BAD_REQUEST);
@@ -128,12 +130,12 @@ export class ProductionExecutionCloseService {
       );
 
       const plannedQuantity = operation.bomItem.plannedQuantity;
-      const isFullyReported = operation.productionJob.usesNgThreshold
-        ? roundDecimal(
-            lockedOperation.completedQuantity +
-              lockedOperation.rejectedQuantity,
-          ) >= (await this.getInputQuantity(tx, operation))
-        : roundDecimal(lockedOperation.completedQuantity) >=
+      const completesByQuantity =
+        !operation.productionJob.usesNgThreshold ||
+        lockedOperation.type === OperationType.OUTSOURCE;
+      const isFullyReported =
+        completesByQuantity &&
+        roundDecimal(lockedOperation.completedQuantity) >=
           roundDecimal(plannedQuantity);
 
       await tx
@@ -184,7 +186,7 @@ export class ProductionExecutionCloseService {
     return roundDecimal(inputQuantities.get(operation.id) ?? 0);
   }
 
-  private async assertThresholdReached(
+  private async isRequiredQuantityReached(
     tx: DbTransaction,
     operation: {
       id: string;
@@ -192,19 +194,56 @@ export class ProductionExecutionCloseService {
       productionJob: { id: string; ngPercent: number };
     },
     lockedOperation: { completedQuantity: number },
-  ): Promise<void> {
+  ): Promise<boolean> {
     const requiredQuantity = Math.min(
       roundDecimal(operation.bomItem.plannedQuantity),
       await this.getInputQuantity(tx, operation),
     );
     const completedQuantity = roundDecimal(lockedOperation.completedQuantity);
 
-    if (completedQuantity <= 0 || completedQuantity < requiredQuantity) {
+    return completedQuantity > 0 && completedQuantity >= requiredQuantity;
+  }
+
+  private assertReasonGiven(
+    reason: string | undefined,
+    usesNgThreshold: boolean,
+  ): void {
+    if (reason) {
+      return;
+    }
+
+    if (usesNgThreshold) {
       throw new AppException(
         ErrorCode.E377,
         HttpStatus.CONFLICT,
-        `SL đạt chưa chạm mức yêu cầu ${requiredQuantity} để đóng công đoạn.`,
+        'SL đạt chưa chạm mức yêu cầu, cần nhập lý do đóng công đoạn.',
       );
+    }
+
+    throw new AppException(
+      ErrorCode.V000,
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      'Cần nhập lý do đóng công đoạn.',
+    );
+  }
+
+  private async assertNoPendingNcr(
+    tx: DbTransaction,
+    jobOperationId: string,
+  ): Promise<void> {
+    const [pendingNcr] = await tx
+      .select({ id: ncrs.id })
+      .from(ncrs)
+      .where(
+        and(
+          eq(ncrs.productionJobOperationId, jobOperationId),
+          notInArray(ncrs.status, [NcrStatus.CLOSED, NcrStatus.PENDING_QC]),
+        ),
+      )
+      .limit(1);
+
+    if (pendingNcr) {
+      throw new AppException(ErrorCode.E393, HttpStatus.CONFLICT);
     }
   }
 

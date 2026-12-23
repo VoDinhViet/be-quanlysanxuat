@@ -48,7 +48,7 @@ const finalOperation = (overrides: Record<string, unknown> = {}) => ({
 describe('OqcService createOqcForJob', () => {
   let service: OqcService;
   let mockDb: { transaction: Mock };
-  let tx: { insert: Mock };
+  let tx: { insert: Mock; select: Mock };
   let insertValues: Mock;
 
   const errorOf = async (promise: Promise<unknown>) => {
@@ -65,13 +65,17 @@ describe('OqcService createOqcForJob', () => {
     throw new Error('expected the call to throw');
   };
   const expectNothingWritten = () => {
-    expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(tx.insert).not.toHaveBeenCalled();
   };
 
   beforeEach(async () => {
     insertValues = vi.fn().mockResolvedValue(undefined);
-    tx = { insert: vi.fn(() => ({ values: insertValues })) };
+    tx = {
+      insert: vi.fn(() => ({ values: insertValues })),
+      select: vi.fn(() => ({
+        from: () => ({ where: () => ({ for: () => Promise.resolve([]) }) }),
+      })),
+    };
     mockDb = {
       transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
@@ -111,7 +115,7 @@ describe('OqcService createOqcForJob', () => {
     it('looks the final operation up by the job id', async () => {
       await service.createOqcForJob(jobId, {}, userId);
 
-      expect(getJobFinalOperation).toHaveBeenCalledWith(mockDb, jobId);
+      expect(getJobFinalOperation).toHaveBeenCalledWith(tx, jobId);
     });
 
     it.each([
@@ -210,11 +214,11 @@ describe('OqcService createOqcForJob', () => {
       await service.createOqcForJob(jobId, { quantity: 10 }, userId);
 
       expect(getInspectedQuantityByOperationId).toHaveBeenCalledWith(
-        mockDb,
+        tx,
         operationId,
       );
       expect(getInspectedQuantityByBomItemId).toHaveBeenCalledWith(
-        mockDb,
+        tx,
         bomItemId,
       );
     });

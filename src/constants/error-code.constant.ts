@@ -353,6 +353,8 @@ export enum ErrorCode {
   E390 = 'inventory_receipt.error.corrected_quantity_out_of_range',
   E391 = 'inventory_receipt.error.receipt_line_payment_locked',
   E392 = 'production_execution.error.supply_not_issued',
+  E393 = 'production_execution.error.operation_ncr_pending',
+  E394 = 'inventory_receipt.error.production_receipt_not_cancellable',
   V003 = 'common.error.too_many_requests',
   V004 = 'common.error.empty_update_payload',
 }

@@ -1429,6 +1429,13 @@ export class InventoryReceiptsService {
         throw new AppException(ErrorCode.E289, HttpStatus.CONFLICT);
       }
 
+      if (
+        inventoryReceipt.receiptType === InventoryReceiptType.PRODUCTION &&
+        inventoryReceipt.status !== InventoryDocumentStatus.DRAFT
+      ) {
+        throw new AppException(ErrorCode.E394, HttpStatus.CONFLICT);
+      }
+
       await cancelReceiptInspections(tx, receiptId);
 
       await tx

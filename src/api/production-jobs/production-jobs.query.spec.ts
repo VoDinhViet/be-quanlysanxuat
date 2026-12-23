@@ -71,6 +71,7 @@ describe('production-jobs.query', () => {
             ncrOriginType: null,
           },
         ],
+        [{ completedQuantity: 10 }],
         [{ id: jobId }],
       ]);
 
@@ -106,6 +107,7 @@ describe('production-jobs.query', () => {
             ncrOriginType: null,
           },
         ],
+        [{ completedQuantity: 10 }],
         [],
       ]);
 
@@ -259,6 +261,7 @@ describe('production-jobs.query', () => {
             ncrOriginType: null,
           },
         ],
+        [{ completedQuantity: 10 }],
         [{ id: jobId }],
       ]);
 

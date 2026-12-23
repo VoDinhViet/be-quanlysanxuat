@@ -55,6 +55,7 @@ describe('recomputeOutsourcedOperationProgress', () => {
       tx.select.mockReturnValueOnce(
         chainable([{ ncrAction: null, ncrOriginType: null }]),
       );
+      tx.select.mockReturnValueOnce(chainable([{ completedQuantity: 10 }]));
     }
   };
   const progressWritten = () =>

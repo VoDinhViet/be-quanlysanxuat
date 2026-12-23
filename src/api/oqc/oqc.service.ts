@@ -454,48 +454,54 @@ export class OqcService {
     body: RequestJobOqcReq,
     userId: string,
   ): Promise<void> {
-    const finalOperation = await getJobFinalOperation(this.db, jobId);
-
-    if (!finalOperation) {
-      throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
-    }
-
-    const allowedJobStatuses: ProductionJobStatus[] = [
-      ProductionJobStatus.IN_PROGRESS,
-      ProductionJobStatus.WAITING_QC,
-    ];
-    if (!allowedJobStatuses.includes(finalOperation.jobStatus)) {
-      throw new AppException(ErrorCode.E175, HttpStatus.CONFLICT);
-    }
-
-    if (!finalOperation.operationId) {
-      throw new AppException(ErrorCode.E213, HttpStatus.BAD_REQUEST);
-    }
-
-    if (!finalOperation.itemId) {
-      throw new AppException(ErrorCode.E199, HttpStatus.CONFLICT);
-    }
-
-    const operationId = finalOperation.operationId;
-    const itemId = finalOperation.itemId;
-
-    const [inspectedByBomItem, inspectedByOperation] = await Promise.all([
-      getInspectedQuantityByBomItemId(this.db, finalOperation.bomItemId!),
-      getInspectedQuantityByOperationId(this.db, operationId),
-    ]);
-
-    const requestableQuantity =
-      finalOperation.completedQuantity! - inspectedByOperation;
-    const quantity = body.quantity ?? requestableQuantity;
-    if (quantity <= 0 || quantity > requestableQuantity) {
-      throw new AppException(ErrorCode.E198, HttpStatus.BAD_REQUEST);
-    }
-
-    if (inspectedByBomItem + quantity > finalOperation.plannedQuantity!) {
-      throw new AppException(ErrorCode.E176, HttpStatus.BAD_REQUEST);
-    }
-
     await this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: productionJobs.id })
+        .from(productionJobs)
+        .where(eq(productionJobs.id, jobId))
+        .for('update');
+
+      const finalOperation = await getJobFinalOperation(tx, jobId);
+
+      if (!finalOperation) {
+        throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
+      }
+
+      const allowedJobStatuses: ProductionJobStatus[] = [
+        ProductionJobStatus.IN_PROGRESS,
+        ProductionJobStatus.WAITING_QC,
+      ];
+      if (!allowedJobStatuses.includes(finalOperation.jobStatus)) {
+        throw new AppException(ErrorCode.E175, HttpStatus.CONFLICT);
+      }
+
+      if (!finalOperation.operationId) {
+        throw new AppException(ErrorCode.E213, HttpStatus.BAD_REQUEST);
+      }
+
+      if (!finalOperation.itemId) {
+        throw new AppException(ErrorCode.E199, HttpStatus.CONFLICT);
+      }
+
+      const operationId = finalOperation.operationId;
+      const itemId = finalOperation.itemId;
+
+      const [inspectedByBomItem, inspectedByOperation] = await Promise.all([
+        getInspectedQuantityByBomItemId(tx, finalOperation.bomItemId!),
+        getInspectedQuantityByOperationId(tx, operationId),
+      ]);
+
+      const requestableQuantity =
+        finalOperation.completedQuantity! - inspectedByOperation;
+      const quantity = body.quantity ?? requestableQuantity;
+      if (quantity <= 0 || quantity > requestableQuantity) {
+        throw new AppException(ErrorCode.E198, HttpStatus.BAD_REQUEST);
+      }
+
+      if (inspectedByBomItem + quantity > finalOperation.plannedQuantity!) {
+        throw new AppException(ErrorCode.E176, HttpStatus.BAD_REQUEST);
+      }
+
       const inspectionDate = new Date();
       const code = await generateOqcCode(tx, inspectionDate);
 

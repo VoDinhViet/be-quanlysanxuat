@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { and, count, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
@@ -95,10 +95,33 @@ export async function closeJobIfFinalAssemblyDone(
     job?.ncrAction === ProductionOrderNcrAction.REMAKE &&
     job.ncrOriginType === NcrOriginType.OPERATION;
 
+  const [finalOperation] = await tx
+    .select({
+      completedQuantity: productionJobOperations.completedQuantity,
+    })
+    .from(productionJobOperations)
+    .innerJoin(
+      productionJobBomItems,
+      eq(
+        productionJobBomItems.id,
+        productionJobOperations.productionJobBomItemId,
+      ),
+    )
+    .where(
+      and(
+        eq(productionJobOperations.productionJobId, productionJobId),
+        eq(productionJobBomItems.itemType, ProductionJobBomItemType.FG),
+      ),
+    )
+    .orderBy(desc(productionJobOperations.sortOrder))
+    .limit(1);
+  const hasNoOutput = finalOperation?.completedQuantity === 0;
+  const isCompleted = isOperationRemake || hasNoOutput;
+
   const [closedJob] = await tx
     .update(productionJobs)
     .set(
-      isOperationRemake
+      isCompleted
         ? { status: ProductionJobStatus.COMPLETED, completedAt: new Date() }
         : { status: ProductionJobStatus.WAITING_QC },
     )
@@ -113,18 +136,25 @@ export async function closeJobIfFinalAssemblyDone(
     return;
   }
 
+  let content =
+    'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC';
+  if (isOperationRemake) {
+    content = 'Hoàn thành Job làm mới cụm — cụm đã trả về Job gốc';
+  } else if (hasNoOutput) {
+    content =
+      'Công đoạn cuối đóng với SL đạt 0 — hoàn thành Job, không có thành phẩm';
+  }
+
   await tx.insert(productionJobLogs).values({
     productionJobId,
-    action: isOperationRemake
+    action: isCompleted
       ? ProductionJobLogAction.COMPLETED
       : ProductionJobLogAction.WAITING_QC,
-    content: isOperationRemake
-      ? 'Hoàn thành Job làm mới cụm — cụm đã trả về Job gốc'
-      : 'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC',
+    content,
     performedBy: null,
   });
 
-  if (isOperationRemake) {
+  if (isCompleted) {
     await completeProductionOrderIfJobsDone(tx, job.productionOrderId, null);
   }
 }
