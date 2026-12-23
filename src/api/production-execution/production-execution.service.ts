@@ -628,7 +628,6 @@ export class ProductionExecutionService {
         lockedOperation.rejectedQuantity + rejectedQuantityDelta;
 
       const roundedNewCompleted = roundDecimal(newCompletedQuantity);
-      let isCompleted: boolean;
 
       if (operation.productionJob.usesNgThreshold) {
         const inputQuantity = await this.getInputQuantity(tx, operation);
@@ -640,20 +639,12 @@ export class ProductionExecutionService {
             `SL đạt + NG không được vượt mức đầu vào ${inputQuantity}.`,
           );
         }
-
-        isCompleted = false;
-      } else {
-        const roundedPlanned = roundDecimal(plannedQuantity);
-
-        if (roundedNewCompleted > roundedPlanned) {
-          throw new AppException(
-            ErrorCode.E256,
-            HttpStatus.BAD_REQUEST,
-            'SL hoàn thành không được vượt quá SL kế hoạch.',
-          );
-        }
-
-        isCompleted = roundedNewCompleted >= roundedPlanned;
+      } else if (roundedNewCompleted > roundDecimal(plannedQuantity)) {
+        throw new AppException(
+          ErrorCode.E256,
+          HttpStatus.BAD_REQUEST,
+          'SL hoàn thành không được vượt quá SL kế hoạch.',
+        );
       }
 
       const [report] = await tx
@@ -685,16 +676,6 @@ export class ProductionExecutionService {
         reportId: report.id,
         userId: payload.userId,
       });
-
-      await tx
-        .update(productionJobOperations)
-        .set({
-          lastReportedAt: new Date(),
-          completedDate: isCompleted
-            ? (lockedOperation.completedDate ?? vnToday())
-            : null,
-        })
-        .where(eq(productionJobOperations.id, jobOperationId));
 
       const returnsToOriginalJob =
         operation.bomItem.itemType === ProductionJobBomItemType.FG &&

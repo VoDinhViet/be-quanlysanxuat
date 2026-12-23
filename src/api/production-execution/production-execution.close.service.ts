@@ -27,6 +27,7 @@ import {
   getOperationInputQuantities,
 } from '../production-jobs/production-jobs.query.js';
 import type { CloseJobOperationReq } from './schemas/close-job-operation.req.schema.js';
+import { isCompletedByQuantity } from '../production-jobs/production-job-operation-quantity.js';
 import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 @Injectable()
@@ -126,13 +127,12 @@ export class ProductionExecutionCloseService {
       );
 
       const plannedQuantity = operation.bomItem.plannedQuantity;
-      const completesByQuantity =
-        !operation.productionJob.usesNgThreshold ||
-        lockedOperation.type === OperationType.OUTSOURCE;
-      const isFullyReported =
-        completesByQuantity &&
-        roundDecimal(lockedOperation.completedQuantity) >=
-          roundDecimal(plannedQuantity);
+      const isFullyReported = isCompletedByQuantity({
+        type: lockedOperation.type,
+        usesNgThreshold: operation.productionJob.usesNgThreshold,
+        completedQuantity: lockedOperation.completedQuantity,
+        plannedQuantity,
+      });
 
       await tx
         .update(productionJobOperations)

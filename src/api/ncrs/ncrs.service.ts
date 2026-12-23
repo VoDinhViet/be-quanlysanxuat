@@ -544,7 +544,7 @@ export class NcrsService {
       return;
     }
 
-    const isRecorded = await recordOperationQuantity(tx, {
+    await recordOperationQuantity(tx, {
       productionJobOperationId: ncr.productionJobOperationId!,
       completedQuantityDelta: ncr.specialAcceptQty,
       rejectedQuantityDelta: -ncr.specialAcceptQty,
@@ -552,10 +552,6 @@ export class NcrsService {
       ncrId: ncr.id,
       userId,
     });
-
-    if (!isRecorded) {
-      throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
-    }
   }
 
   private async syncOperationJob(

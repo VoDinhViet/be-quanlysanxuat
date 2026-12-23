@@ -12,10 +12,15 @@ import {
   productionJobLogs,
   productionJobs,
   ProductionJobStatus,
+  ProductionOrderLogAction,
+  productionOrderLogs,
   ProductionOrderNcrAction,
+  productionOrders,
+  ProductionOrderStatus,
 } from '../../database/schemas/index.js';
 import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
 import { getNcrTransferredQtyByJobId } from '../ncrs/ncrs.query.js';
+import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
 import {
   getInspectedQuantityByOperationId,
   getJobLastStep,
@@ -28,7 +33,6 @@ import {
   type JobStatusFacts,
 } from './production-job-status.js';
 import {
-  completeProductionOrderIfJobsDone,
   countOpenJobOperations,
   countOpenOperations,
 } from './production-jobs.query.js';
@@ -39,6 +43,9 @@ vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
 vi.mock('../ncrs/ncrs.query.js', () => ({
   getNcrTransferredQtyByJobId: vi.fn(),
 }));
+vi.mock('../ncrs/ncrs.write.js', () => ({
+  closeNcrIfProductionOrdersDone: vi.fn(),
+}));
 vi.mock('../oqc/oqc.query.js', () => ({
   getInspectedQuantityByOperationId: vi.fn(),
   getJobLastStep: vi.fn(),
@@ -47,7 +54,6 @@ vi.mock('../oqc/oqc.query.js', () => ({
 }));
 vi.mock('./production-jobs.query.js', async () => ({
   ...(await vi.importActual<object>('./production-jobs.query.js')),
-  completeProductionOrderIfJobsDone: vi.fn(),
   countOpenJobOperations: vi.fn(),
   countOpenOperations: vi.fn(),
 }));
@@ -233,11 +239,15 @@ describe('syncJobStatus', () => {
     remake: boolean;
     ncrRows: unknown[];
     operationRows: unknown[];
+    siblingStatuses: ProductionJobStatus[];
+    sourceNcrId: string | null;
   };
 
   let world: World;
   let updates: Record<string, unknown>[];
   let logs: Record<string, unknown>[];
+  let orderUpdates: Record<string, unknown>[];
+  let orderLogs: Record<string, unknown>[];
   let lockModes: unknown[];
   let receivedConditions: SQL[];
 
@@ -272,6 +282,9 @@ describe('syncJobStatus', () => {
               ]
             : [{ ncrAction: null, ncrOriginType: null }];
         }
+        if ('status' in fields) {
+          return world.siblingStatuses.map((status) => ({ status }));
+        }
         return [{ total: world.received }];
       };
       const chain = {
@@ -292,15 +305,27 @@ describe('syncJobStatus', () => {
       };
       return chain;
     }),
-    update: vi.fn(() => ({
+    update: vi.fn((table: unknown) => ({
       set: (values: Record<string, unknown>) => {
+        if (table === productionOrders) {
+          orderUpdates.push(values);
+          return {
+            where: () => ({
+              returning: () => Promise.resolve([{ ncrId: world.sourceNcrId }]),
+            }),
+          };
+        }
         updates.push(values);
         world.status = values.status as ProductionJobStatus;
         return { where: () => Promise.resolve() };
       },
     })),
-    insert: vi.fn(() => ({
+    insert: vi.fn((table: unknown) => ({
       values: (values: Record<string, unknown>) => {
+        if (table === productionOrderLogs) {
+          orderLogs.push(values);
+          return Promise.resolve();
+        }
         logs.push(values);
         return Promise.resolve();
       },
@@ -309,6 +334,16 @@ describe('syncJobStatus', () => {
 
   const sync = (actor: string | null = userId) =>
     syncJobStatus(tx as never as DbTransaction, jobId, actor);
+  const expectProductionOrderCompleted = (actor: string | null) => {
+    expect(orderUpdates).toEqual([{ status: ProductionOrderStatus.COMPLETED }]);
+    expect(orderLogs).toEqual([
+      expect.objectContaining({
+        productionOrderId,
+        action: ProductionOrderLogAction.COMPLETED,
+        performedBy: actor,
+      }),
+    ]);
+  };
   const statuses = () => updates.map((update) => update.status);
 
   beforeEach(() => {
@@ -326,9 +361,13 @@ describe('syncJobStatus', () => {
       remake: false,
       ncrRows: [],
       operationRows: [],
+      siblingStatuses: [COMPLETED],
+      sourceNcrId: null,
     };
     updates = [];
     logs = [];
+    orderUpdates = [];
+    orderLogs = [];
     lockModes = [];
     receivedConditions = [];
     vi.mocked(getJobLastStep).mockImplementation(
@@ -416,7 +455,7 @@ describe('syncJobStatus', () => {
       userId,
       { okQty: 88, ngQty: 2 },
     );
-    expect(completeProductionOrderIfJobsDone).not.toHaveBeenCalled();
+    expect(orderUpdates).toEqual([]);
   });
 
   it('lets the receipt follow the job quantity when there is no last step', async () => {
@@ -445,11 +484,7 @@ describe('syncJobStatus', () => {
 
     expect(statuses()).toEqual([WAITING_DELIVERY, COMPLETED]);
     expect(createProductionReceiptForJob).toHaveBeenCalledTimes(1);
-    expect(completeProductionOrderIfJobsDone).toHaveBeenCalledWith(
-      tx,
-      productionOrderId,
-      userId,
-    );
+    expectProductionOrderCompleted(userId);
   });
 
   it.each([
@@ -484,11 +519,7 @@ describe('syncJobStatus', () => {
           performedBy: userId,
         },
       ]);
-      expect(completeProductionOrderIfJobsDone).toHaveBeenCalledWith(
-        tx,
-        productionOrderId,
-        userId,
-      );
+      expectProductionOrderCompleted(userId);
     },
   );
 
@@ -533,11 +564,7 @@ describe('syncJobStatus', () => {
         },
       ]);
       expect(createProductionReceiptForJob).not.toHaveBeenCalled();
-      expect(completeProductionOrderIfJobsDone).toHaveBeenCalledWith(
-        tx,
-        productionOrderId,
-        null,
-      );
+      expectProductionOrderCompleted(null);
     },
   );
 
@@ -601,4 +628,37 @@ describe('syncJobStatus', () => {
       performedBy: userId,
     });
   });
+
+  it('keeps the production order open while a sibling job is not COMPLETED', async () => {
+    world.status = WAITING_DELIVERY;
+    world.received = 100;
+    world.sourceNcrId = 'ncr-1';
+    world.siblingStatuses = [COMPLETED, WAITING_DELIVERY];
+
+    await sync();
+
+    expect(statuses()).toEqual([COMPLETED]);
+    expect(orderUpdates).toEqual([]);
+    expect(orderLogs).toEqual([]);
+    expect(closeNcrIfProductionOrdersDone).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null, []],
+    ['ncr-1', [[tx, 'ncr-1', userId]]],
+  ])(
+    'tries to close the source NCR of the production order (%s)',
+    async (sourceNcrId, expected) => {
+      world.status = WAITING_DELIVERY;
+      world.received = 100;
+      world.sourceNcrId = sourceNcrId;
+
+      await sync();
+
+      expectProductionOrderCompleted(userId);
+      expect(vi.mocked(closeNcrIfProductionOrdersDone).mock.calls).toEqual(
+        expected,
+      );
+    },
+  );
 });

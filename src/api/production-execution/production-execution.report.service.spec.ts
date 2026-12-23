@@ -9,7 +9,6 @@ import {
   OperationType,
   productionJobOperationReportFiles,
   productionJobOperationReports,
-  productionJobOperations,
   ProductionJobBomItemType,
   ProductionJobStatus,
   OperationQuantitySource,
@@ -160,7 +159,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     vi.mocked(recordOperationQuantity).mockReset();
     vi.mocked(recordOperationQuantity).mockImplementation(() => {
       callOrder.push('record');
-      return Promise.resolve(true);
+      return Promise.resolve();
     });
     (syncJobStatus as Mock).mockReset();
     (syncJobStatus as Mock).mockImplementation(() => {
@@ -379,7 +378,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
           productionJobId,
           payload.userId,
         );
-        expect(callOrder).toEqual(['record', 'update', 'syncJobStatus']);
+        expect(callOrder).toEqual(['record', 'syncJobStatus']);
       },
     );
 
@@ -494,16 +493,6 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       expectRecorded(3, 2);
     });
 
-    it('judges completion on the locked quantities, not on the earlier read', async () => {
-      lockedRows = [lockedOperation({ completedQuantity: 6 })];
-
-      await submit();
-
-      expect(operationUpdateSet).toHaveBeenCalledWith(
-        expect.objectContaining({ completedDate: vnToday() }),
-      );
-    });
-
     it('records the report with its own deltas, the VN date and the caller user id', async () => {
       await submit({
         completedQuantityDelta: 4,
@@ -533,17 +522,6 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       expectRecorded(4, 0);
     });
 
-    it('updates the job operation row and stamps lastReportedAt', async () => {
-      await submit();
-
-      expect(tx.update).toHaveBeenCalledWith(productionJobOperations);
-      expect(operationUpdateSet).toHaveBeenCalledWith(
-        expect.objectContaining({
-          lastReportedAt: new Date('2026-12-01T03:00:00Z'),
-        }),
-      );
-    });
-
     it('accepts a report that only adds rejected quantity', async () => {
       await submit({ completedQuantityDelta: 0, rejectedQuantityDelta: 2 });
 
@@ -565,31 +543,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       expectRecorded(1, 2);
     });
 
-    describe('completion', () => {
-      it('leaves completedDate empty while the passed quantity is below the plan', async () => {
-        lockedRows = [lockedOperation({ completedQuantity: 3 })];
-
-        await submit({ completedQuantityDelta: 6 });
-
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({
-            completedDate: null,
-          }),
-        );
-      });
-
-      it('sets completedDate to the VN date when the plan is reached exactly', async () => {
-        lockedRows = [lockedOperation({ completedQuantity: 6 })];
-
-        await submit({ completedQuantityDelta: 4 });
-
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({
-            completedDate: vnToday(),
-          }),
-        );
-      });
-
+    describe('limit of the planned quantity', () => {
       it('rejects a passed quantity above the plan with E256 (400) and writes nothing', async () => {
         lockedRows = [lockedOperation({ completedQuantity: 8 })];
 
@@ -603,21 +557,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
         expect(tx.update).not.toHaveBeenCalled();
       });
 
-      it('takes the planned quantity from the part of the job operation', async () => {
-        findOperation.mockResolvedValue(
-          storedOperation({ plannedQuantity: 100 }),
-        );
-
-        await submit({ completedQuantityDelta: 60 });
-
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({
-            completedDate: null,
-          }),
-        );
-      });
-
-      it('absorbs float noise: 0.1 + 0.2 reaches a plan of 0.3', async () => {
+      it('absorbs float noise: 0.1 + 0.2 stays within a plan of 0.3', async () => {
         findOperation.mockResolvedValue(
           storedOperation({ plannedQuantity: 0.3 }),
         );
@@ -625,19 +565,15 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
         await submit({ completedQuantityDelta: 0.2 });
 
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({ completedDate: vnToday() }),
-        );
+        expectRecorded(0.2, 0);
       });
 
-      it('rounds to 4 decimals: 10.00004 still counts as reaching a plan of 10', async () => {
+      it('rounds to 4 decimals: 10.00004 stays within a plan of 10', async () => {
         lockedRows = [lockedOperation({ completedQuantity: 5 })];
 
         await submit({ completedQuantityDelta: 5.00004 });
 
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({ completedDate: vnToday() }),
-        );
+        expectRecorded(5.00004, 0);
       });
 
       it('rounds to 4 decimals: 10.00006 is above the plan of 10', async () => {
@@ -650,14 +586,12 @@ describe('ProductionExecutionService createJobOperationReport', () => {
         );
       });
 
-      it('rounds to 4 decimals: 9.99996 reaches a plan of 10', async () => {
+      it('rounds to 4 decimals: 9.99996 stays within a plan of 10', async () => {
         lockedRows = [lockedOperation({ completedQuantity: 5 })];
 
         await submit({ completedQuantityDelta: 4.99996 });
 
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({ completedDate: vnToday() }),
-        );
+        expectRecorded(4.99996, 0);
       });
 
       it('accepts a later report that only adds rejected quantity at the full plan', async () => {
@@ -665,36 +599,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
         await submit({ completedQuantityDelta: 0, rejectedQuantityDelta: 1 });
 
-        expect(tx.update).toHaveBeenCalled();
-      });
-
-      it('keeps the first completedDate when only rejected quantity is added at the full plan', async () => {
-        lockedRows = [
-          lockedOperation({
-            completedQuantity: 10,
-            completedDate: '2026-11-20',
-          }),
-        ];
-
-        await submit({ completedQuantityDelta: 0, rejectedQuantityDelta: 1 });
-
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({
-            completedDate: '2026-11-20',
-          }),
-        );
-      });
-
-      it('stamps today when the plan is reached and no completedDate was set yet', async () => {
-        lockedRows = [
-          lockedOperation({ completedQuantity: 6, completedDate: null }),
-        ];
-
-        await submit({ completedQuantityDelta: 4 });
-
-        expect(operationUpdateSet).toHaveBeenCalledWith(
-          expect.objectContaining({ completedDate: vnToday() }),
-        );
+        expectRecorded(0, 1);
       });
     });
   });

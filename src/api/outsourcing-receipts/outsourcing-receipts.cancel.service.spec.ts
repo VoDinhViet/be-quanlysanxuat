@@ -12,8 +12,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
-import { syncJobStatus } from '../production-jobs/production-job-status.js';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { syncOutsourcedOperations } from '../production-jobs/production-job-outsourced-operations.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
 vi.mock('../iqc/iqc.service.js', () => ({ IqcService: class {} }));
@@ -23,11 +22,8 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
   )),
   recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-vi.mock('../production-jobs/production-job-status.js', () => ({
-  syncJobStatus: vi.fn(),
-}));
-vi.mock('../production-jobs/production-jobs.query.js', () => ({
-  recomputeOutsourcedOperationProgress: vi.fn(),
+vi.mock('../production-jobs/production-job-outsourced-operations.js', () => ({
+  syncOutsourcedOperations: vi.fn(),
 }));
 
 const receiptId = 'outsourcing-receipt-id';
@@ -98,9 +94,9 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
       callOrder.push('recompute order');
       return Promise.resolve();
     });
-    vi.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
-      callOrder.push('recompute progress');
-      return Promise.resolve(undefined);
+    vi.mocked(syncOutsourcedOperations).mockImplementation(() => {
+      callOrder.push('sync operations');
+      return Promise.resolve();
     });
 
     const moduleRef = await Test.createTestingModule({
@@ -145,7 +141,7 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
     expect(tx.update).not.toHaveBeenCalled();
     expect(tx.selectDistinct).not.toHaveBeenCalled();
     expect(recomputeOutsourcingOrderStatus).not.toHaveBeenCalled();
-    expect(recomputeOutsourcedOperationProgress).not.toHaveBeenCalled();
+    expect(syncOutsourcedOperations).not.toHaveBeenCalled();
   });
 
   it('cancels a POSTED receipt that has no IQC', async () => {
@@ -159,7 +155,7 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
     });
   });
 
-  it('recomputes every affected OS-OUT once and every affected operation once, after the cancel', async () => {
+  it('recomputes every affected OS-OUT once and hands over the affected operations, after the cancel', async () => {
     queueReads(OutsourcingReceiptStatus.POSTED, {
       affected: [
         { outsourcingOrderId: 'order-1', productionJobOperationId: 'op-1' },
@@ -174,45 +170,14 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
       'cancel receipt',
       'recompute order',
       'recompute order',
-      'recompute progress',
-      'recompute progress',
+      'sync operations',
     ]);
     expect(vi.mocked(recomputeOutsourcingOrderStatus).mock.calls).toEqual([
       [tx, 'order-1'],
       [tx, 'order-2'],
     ]);
-    expect(vi.mocked(recomputeOutsourcedOperationProgress).mock.calls).toEqual([
-      [tx, 'op-1', null],
-      [tx, 'op-2', null],
+    expect(vi.mocked(syncOutsourcedOperations).mock.calls).toEqual([
+      [tx, ['op-1', 'op-2', 'op-1'], null],
     ]);
-  });
-
-  it('syncs the status of each job whose operation progress was recomputed', async () => {
-    vi.mocked(recomputeOutsourcedOperationProgress)
-      .mockResolvedValueOnce('job-1')
-      .mockResolvedValueOnce(undefined);
-    queueReads(OutsourcingReceiptStatus.POSTED, {
-      affected: [
-        { outsourcingOrderId: 'order-1', productionJobOperationId: 'op-1' },
-        { outsourcingOrderId: 'order-1', productionJobOperationId: 'op-2' },
-      ],
-    });
-
-    await cancel();
-
-    expect(vi.mocked(syncJobStatus).mock.calls).toEqual([[tx, 'job-1', null]]);
-  });
-
-  it('skips the progress recompute for source lines with no job operation', async () => {
-    queueReads(OutsourcingReceiptStatus.POSTED, {
-      affected: [
-        { outsourcingOrderId: 'order-1', productionJobOperationId: null },
-      ],
-    });
-
-    await cancel();
-
-    expect(recomputeOutsourcingOrderStatus).toHaveBeenCalledWith(tx, 'order-1');
-    expect(recomputeOutsourcedOperationProgress).not.toHaveBeenCalled();
   });
 });

@@ -17,8 +17,7 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
-import { syncJobStatus } from '../production-jobs/production-job-status.js';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { syncOutsourcedOperations } from '../production-jobs/production-job-outsourced-operations.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 
@@ -32,14 +31,8 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
   )),
   recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-vi.mock('../production-jobs/production-job-status.js', () => ({
-  syncJobStatus: vi.fn(),
-}));
-vi.mock('../production-jobs/production-jobs.query.js', async () => ({
-  ...(await vi.importActual<object>(
-    '../production-jobs/production-jobs.query.js',
-  )),
-  recomputeOutsourcedOperationProgress: vi.fn(),
+vi.mock('../production-jobs/production-job-outsourced-operations.js', () => ({
+  syncOutsourcedOperations: vi.fn(),
 }));
 
 const supplierReturnId = 'supplier-return-id';
@@ -80,6 +73,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
   let service: SupplierReturnsService;
   let postDocument: Mock;
   let linkFiles: Mock;
+  let absorbReceiptLineDecrease: Mock;
   let findReceipt: Mock;
   let setValues: Mock;
   let insertValues: Mock;
@@ -105,6 +99,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
     vi.clearAllMocks();
     postDocument = vi.fn().mockResolvedValue(undefined);
     linkFiles = vi.fn().mockResolvedValue(undefined);
+    absorbReceiptLineDecrease = vi.fn().mockResolvedValue(undefined);
     findReceipt = vi.fn();
     setValues = chainableMock(undefined);
     insertValues = chainableMock(undefined);
@@ -127,7 +122,10 @@ describe('SupplierReturnsService postSupplierReturn', () => {
         { provide: getDrizzleToken(), useValue: mockDb },
         { provide: InventoryPostingService, useValue: { postDocument } },
         { provide: FilesService, useValue: { linkFiles } },
-        { provide: PaymentRequestItemsService, useValue: {} },
+        {
+          provide: PaymentRequestItemsService,
+          useValue: { absorbReceiptLineDecrease },
+        },
       ],
     }).compile();
     service = moduleRef.get(SupplierReturnsService);
@@ -240,7 +238,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
       expect(findReceipt).not.toHaveBeenCalled();
     });
 
-    it('stops with the ledger error and leaves the return DRAFT when stock is short', async () => {
+    it('fails the whole transaction with the ledger error when stock is short', async () => {
       postDocument.mockRejectedValue(
         new AppException(ErrorCode.E106, HttpStatus.CONFLICT),
       );
@@ -250,9 +248,21 @@ describe('SupplierReturnsService postSupplierReturn', () => {
         status: HttpStatus.CONFLICT,
         errorCode: ErrorCode.E106,
       });
-      expect(tx.update).not.toHaveBeenCalled();
       expect(tx.insert).not.toHaveBeenCalled();
       expect(completeIqcAfterSupplierReturn).not.toHaveBeenCalled();
+    });
+
+    it('locks the purchase order through its payment requests before the stock balance', async () => {
+      queueSelects([
+        draftReturn({ inventoryReceiptItemId: 'receipt-item-id' }),
+      ]);
+
+      await post();
+
+      expect(postDocument).toHaveBeenCalledTimes(1);
+      expect(
+        absorbReceiptLineDecrease.mock.invocationCallOrder[0],
+      ).toBeLessThan(postDocument.mock.invocationCallOrder[0]);
     });
   });
 
@@ -356,7 +366,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
       outsourcingReceiptItemId: receiptItemId,
     });
 
-    it('recomputes each affected OS-OUT once and each operation progress once', async () => {
+    it('recomputes each affected OS-OUT once and hands over the affected operations', async () => {
       queueSelects(
         [osReturn],
         [
@@ -381,48 +391,9 @@ describe('SupplierReturnsService postSupplierReturn', () => {
         [tx, 'os-order-1'],
         [tx, 'os-order-2'],
       ]);
-      expect((recomputeOutsourcedOperationProgress as Mock).mock.calls).toEqual(
-        [
-          [tx, 'op-1', userId],
-          [tx, 'op-2', userId],
-        ],
-      );
-    });
-
-    it('syncs the status of the job whose operation progress was recomputed', async () => {
-      (recomputeOutsourcedOperationProgress as Mock).mockResolvedValueOnce(
-        'job-1',
-      );
-      queueSelects(
-        [osReturn],
-        [
-          {
-            outsourcingOrderId: 'os-order-1',
-            productionJobOperationId: 'op-1',
-          },
-        ],
-      );
-
-      await post();
-
-      expect((syncJobStatus as Mock).mock.calls).toEqual([
-        [tx, 'job-1', userId],
+      expect((syncOutsourcedOperations as Mock).mock.calls).toEqual([
+        [tx, ['op-1', 'op-1', 'op-2'], userId],
       ]);
-    });
-
-    it('skips the operation progress for an operation that was hard-deleted', async () => {
-      queueSelects(
-        [osReturn],
-        [{ outsourcingOrderId: 'os-order-1', productionJobOperationId: null }],
-      );
-
-      await post();
-
-      expect(recomputeOutsourcingOrderStatus).toHaveBeenCalledWith(
-        tx,
-        'os-order-1',
-      );
-      expect(recomputeOutsourcedOperationProgress).not.toHaveBeenCalled();
     });
 
     it('recomputes only after the return is marked POSTED', async () => {
@@ -448,7 +419,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
 
       expect(tx.select).toHaveBeenCalledTimes(1);
       expect(recomputeOutsourcingOrderStatus).not.toHaveBeenCalled();
-      expect(recomputeOutsourcedOperationProgress).not.toHaveBeenCalled();
+      expect(syncOutsourcedOperations).not.toHaveBeenCalled();
     });
   });
 });

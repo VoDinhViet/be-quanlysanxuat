@@ -19,8 +19,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
-import { syncJobStatus } from '../production-jobs/production-job-status.js';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { syncOutsourcedOperations } from '../production-jobs/production-job-outsourced-operations.js';
 import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
@@ -35,11 +34,8 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
   )),
   recomputeOutsourcingOrderStatus: vi.fn(),
 }));
-vi.mock('../production-jobs/production-job-status.js', () => ({
-  syncJobStatus: vi.fn(),
-}));
-vi.mock('../production-jobs/production-jobs.query.js', () => ({
-  recomputeOutsourcedOperationProgress: vi.fn(),
+vi.mock('../production-jobs/production-job-outsourced-operations.js', () => ({
+  syncOutsourcedOperations: vi.fn(),
 }));
 vi.mock('./outsourcing-receipts.query.js', async () => ({
   ...(await vi.importActual<object>('./outsourcing-receipts.query.js')),
@@ -200,9 +196,9 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       callOrder.push('recompute order');
       return Promise.resolve();
     });
-    vi.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
-      callOrder.push('recompute progress');
-      return Promise.resolve(undefined);
+    vi.mocked(syncOutsourcedOperations).mockImplementation(() => {
+      callOrder.push('sync operations');
+      return Promise.resolve();
     });
 
     const moduleRef = await Test.createTestingModule({
@@ -626,7 +622,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       );
     });
 
-    it('recomputes the progress of each distinct job operation and skips lines with none', async () => {
+    it('hands over the job operation of every line', async () => {
       sourceItems(
         orderItem(),
         orderItem({ id: 'order-item-2', productionJobOperationId: null }),
@@ -641,32 +637,9 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
         ]),
       );
 
-      expect(
-        vi
-          .mocked(recomputeOutsourcedOperationProgress)
-          .mock.calls.map((call) => call[1]),
-      ).toEqual(['job-operation-1']);
-      expect(recomputeOutsourcedOperationProgress).toHaveBeenCalledWith(
-        tx,
-        'job-operation-1',
-        expect.any(String),
-      );
-    });
-
-    it('syncs the job status with the caller after recomputing the progress', async () => {
-      vi.mocked(recomputeOutsourcedOperationProgress).mockResolvedValue(
-        'job-1',
-      );
-      sourceItems(orderItem());
-
-      await create(receiptBody([receiptLine()]));
-
-      expect(syncJobStatus).toHaveBeenCalledTimes(1);
-      expect(syncJobStatus).toHaveBeenCalledWith(
-        tx,
-        'job-1',
-        expect.any(String),
-      );
+      expect(vi.mocked(syncOutsourcedOperations).mock.calls).toEqual([
+        [tx, ['job-operation-1', null, 'job-operation-1'], userId],
+      ]);
     });
 
     it('writes the lines first, then the IQC, then the order status, then the operation progress', async () => {
@@ -698,7 +671,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
         'insert items',
         'create inspections',
         'recompute order',
-        'recompute progress',
+        'sync operations',
       ]);
     });
 
@@ -715,7 +688,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       await errorOf(create(receiptBody()));
 
       expect(recomputeOutsourcingOrderStatus).not.toHaveBeenCalled();
-      expect(recomputeOutsourcedOperationProgress).not.toHaveBeenCalled();
+      expect(syncOutsourcedOperations).not.toHaveBeenCalled();
       expect(createInspections).not.toHaveBeenCalled();
     });
   });

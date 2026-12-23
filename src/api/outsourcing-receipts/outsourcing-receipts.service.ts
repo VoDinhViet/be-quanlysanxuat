@@ -22,6 +22,7 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
+import { roundDecimal } from '../../common/utils/decimal.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
@@ -49,7 +50,7 @@ import {
   RECEIVING_STATUSES,
   recomputeOutsourcingOrderStatus,
 } from '../outsourcing-orders/outsourcing-orders.query.js';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { syncOutsourcedOperations } from '../production-jobs/production-job-outsourced-operations.js';
 import type { CreateOutsourcingReceiptReq } from './schemas/create-outsourcing-receipt.req.schema.js';
 import type { GetOutsourcingReceiptsReq } from './schemas/get-outsourcing-receipts.req.schema.js';
 import type { GetPendingOrderItemsReq } from './schemas/get-pending-order-items.req.schema.js';
@@ -78,7 +79,6 @@ import {
   pendingOrderItemResSchema,
   type PendingOrderItemRes,
 } from './schemas/pending-order-item.res.schema.js';
-import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 type ResolvedReceiptItem = {
   outsourcingOrderItemId: string;
@@ -476,25 +476,11 @@ export class OutsourcingReceiptsService {
         await recomputeOutsourcingOrderStatus(tx, outsourcingOrderId);
       }
 
-      const affectedOperationIds = new Set(
-        resolvedItems
-          .map((item) => item.productionJobOperationId)
-          .filter((id): id is string => id !== null),
+      await syncOutsourcedOperations(
+        tx,
+        resolvedItems.map((item) => item.productionJobOperationId),
+        userId,
       );
-      const productionJobIds = new Set<string>();
-      for (const productionJobOperationId of affectedOperationIds) {
-        const productionJobId = await recomputeOutsourcedOperationProgress(
-          tx,
-          productionJobOperationId,
-          userId,
-        );
-        if (productionJobId) {
-          productionJobIds.add(productionJobId);
-        }
-      }
-      for (const productionJobId of [...productionJobIds].sort()) {
-        await syncJobStatus(tx, productionJobId, userId);
-      }
     });
   }
 
@@ -529,20 +515,11 @@ export class OutsourcingReceiptsService {
       for (const outsourcingOrderId of affectedTargets.outsourcingOrderIds) {
         await recomputeOutsourcingOrderStatus(tx, outsourcingOrderId);
       }
-      const productionJobIds = new Set<string>();
-      for (const productionJobOperationId of affectedTargets.productionJobOperationIds) {
-        const productionJobId = await recomputeOutsourcedOperationProgress(
-          tx,
-          productionJobOperationId,
-          null,
-        );
-        if (productionJobId) {
-          productionJobIds.add(productionJobId);
-        }
-      }
-      for (const productionJobId of [...productionJobIds].sort()) {
-        await syncJobStatus(tx, productionJobId, null);
-      }
+      await syncOutsourcedOperations(
+        tx,
+        affectedTargets.productionJobOperationIds,
+        null,
+      );
     });
   }
 
@@ -551,7 +528,7 @@ export class OutsourcingReceiptsService {
     outsourcingReceiptId: string,
   ): Promise<{
     outsourcingOrderIds: Set<string>;
-    productionJobOperationIds: Set<string>;
+    productionJobOperationIds: (string | null)[];
   }> {
     const rows = await tx
       .selectDistinct({
@@ -573,10 +550,8 @@ export class OutsourcingReceiptsService {
 
     return {
       outsourcingOrderIds: new Set(rows.map((row) => row.outsourcingOrderId)),
-      productionJobOperationIds: new Set(
-        rows
-          .map((row) => row.productionJobOperationId)
-          .filter((id): id is string => id !== null),
+      productionJobOperationIds: rows.map(
+        (row) => row.productionJobOperationId,
       ),
     };
   }
@@ -692,7 +667,7 @@ export class OutsourcingReceiptsService {
         receivedQuantityByOrderItemId.get(item.outsourcingOrderItemId) ?? 0;
       const orderedQuantity =
         orderedQuantityByOrderItemId.get(item.outsourcingOrderItemId) ?? 0;
-      if (receivedSoFar + item.quantity > orderedQuantity) {
+      if (roundDecimal(receivedSoFar + item.quantity) > orderedQuantity) {
         throw new AppException(ErrorCode.E172, HttpStatus.BAD_REQUEST);
       }
     }

@@ -36,7 +36,7 @@ import { InventoryPostingService } from '../inventory/inventory-posting.service.
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
-import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
+import { syncOutsourcedOperations } from '../production-jobs/production-job-outsourced-operations.js';
 import type { GetSupplierReturnsReq } from './schemas/get-supplier-returns.req.schema.js';
 import type { PostSupplierReturnReq } from './schemas/post-supplier-return.req.schema.js';
 import type { UpdateSupplierReturnReq } from './schemas/update-supplier-return.req.schema.js';
@@ -49,7 +49,6 @@ import {
   supplierReturnResSchema,
   type SupplierReturnRes,
 } from './schemas/supplier-return.res.schema.js';
-import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 @Injectable()
 export class SupplierReturnsService {
@@ -337,22 +336,6 @@ export class SupplierReturnsService {
         throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
       }
 
-      if (await this.shouldPostStock(tx, supplierReturn)) {
-        await this.inventoryPostingService.postDocument(tx, {
-          referenceType: InventoryReferenceType.SUPPLIER_RETURN,
-          referenceId: supplierReturn.id,
-          transactionDate: supplierReturn.returnDate,
-          createdBy: userId,
-          lines: [
-            {
-              itemId: supplierReturn.itemId!,
-              signedQuantity: -supplierReturn.quantity,
-              type: InventoryTransactionType.ISSUE,
-            },
-          ],
-        });
-      }
-
       await tx
         .update(supplierReturns)
         .set({
@@ -370,6 +353,22 @@ export class SupplierReturnsService {
           userId,
           'Giảm SL do trả hàng NCC',
         );
+      }
+
+      if (await this.shouldPostStock(tx, supplierReturn)) {
+        await this.inventoryPostingService.postDocument(tx, {
+          referenceType: InventoryReferenceType.SUPPLIER_RETURN,
+          referenceId: supplierReturn.id,
+          transactionDate: supplierReturn.returnDate,
+          createdBy: userId,
+          lines: [
+            {
+              itemId: supplierReturn.itemId!,
+              signedQuantity: -supplierReturn.quantity,
+              type: InventoryTransactionType.ISSUE,
+            },
+          ],
+        });
       }
 
       if (body.fileIds?.length) {
@@ -427,27 +426,11 @@ export class SupplierReturnsService {
       await recomputeOutsourcingOrderStatus(tx, outsourcingOrderId);
     }
 
-    const productionJobOperationIds = [
-      ...new Set(
-        affectedOrderItems
-          .map((row) => row.productionJobOperationId)
-          .filter((id): id is string => id !== null),
-      ),
-    ];
-    const productionJobIds = new Set<string>();
-    for (const productionJobOperationId of productionJobOperationIds) {
-      const productionJobId = await recomputeOutsourcedOperationProgress(
-        tx,
-        productionJobOperationId,
-        userId,
-      );
-      if (productionJobId) {
-        productionJobIds.add(productionJobId);
-      }
-    }
-    for (const productionJobId of [...productionJobIds].sort()) {
-      await syncJobStatus(tx, productionJobId, userId);
-    }
+    await syncOutsourcedOperations(
+      tx,
+      affectedOrderItems.map((item) => item.productionJobOperationId),
+      userId,
+    );
   }
 
   private async shouldPostStock(

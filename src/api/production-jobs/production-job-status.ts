@@ -17,11 +17,15 @@ import {
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
+  ProductionOrderLogAction,
+  productionOrderLogs,
   ProductionOrderNcrAction,
   productionOrders,
+  ProductionOrderStatus,
 } from '../../database/schemas/index.js';
 import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
 import { getNcrTransferredQtyByJobId } from '../ncrs/ncrs.query.js';
+import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
 import {
   getInspectedQuantityByOperationId,
   getJobLastStep,
@@ -29,7 +33,6 @@ import {
   getReceivableOqcQuantitiesByJobId,
 } from '../oqc/oqc.query.js';
 import {
-  completeProductionOrderIfJobsDone,
   countOpenJobOperations,
   countOpenOperations,
   getAllowedNgQuantity,
@@ -357,6 +360,45 @@ async function applyJobStatus(
       tx,
       job.productionOrderId,
       isReceiptCompletion ? userId : null,
+    );
+  }
+}
+
+async function completeProductionOrderIfJobsDone(
+  tx: DbTransaction,
+  productionOrderId: string,
+  userId: string | null,
+): Promise<void> {
+  const siblingJobs = await tx
+    .select({ status: productionJobs.status })
+    .from(productionJobs)
+    .where(eq(productionJobs.productionOrderId, productionOrderId));
+  if (
+    siblingJobs.some(
+      (siblingJob) => siblingJob.status !== ProductionJobStatus.COMPLETED,
+    )
+  ) {
+    return;
+  }
+
+  const [completedProductionOrder] = await tx
+    .update(productionOrders)
+    .set({ status: ProductionOrderStatus.COMPLETED })
+    .where(eq(productionOrders.id, productionOrderId))
+    .returning({ ncrId: productionOrders.ncrId });
+
+  await tx.insert(productionOrderLogs).values({
+    productionOrderId,
+    action: ProductionOrderLogAction.COMPLETED,
+    content: 'Tất cả Job đã hoàn thành — tự động đóng LSX.',
+    performedBy: userId,
+  });
+
+  if (completedProductionOrder?.ncrId) {
+    await closeNcrIfProductionOrdersDone(
+      tx,
+      completedProductionOrder.ncrId,
+      userId,
     );
   }
 }

@@ -4,35 +4,19 @@ import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
 import { plannedSupplyQuantity } from '../../common/utils/supply-quantity.js';
-import { vnToday } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
-  OperationQuantitySource,
-  InventoryDocumentStatus,
   items,
   ncrs,
-  OperationType,
-  OutsourcingReceiptStatus,
-  outsourcingOrderItems,
-  outsourcingReceiptItems,
-  outsourcingReceipts,
   productionJobBomItems,
   ProductionJobBomItemType,
   productionJobOperations,
-  productionJobs,
   ProductionJobStatus,
-  ProductionOrderLogAction,
-  productionOrderLogs,
-  productionOrders,
-  ProductionOrderStatus,
-  supplierReturns,
   units,
   UnitType,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
-import { recordOperationQuantity } from './production-job-operation-quantity.js';
 
 export async function countOpenOperations(
   executor: Database | DbTransaction,
@@ -62,45 +46,6 @@ export async function countOpenOperations(
   return total;
 }
 
-export async function completeProductionOrderIfJobsDone(
-  tx: DbTransaction,
-  productionOrderId: string,
-  userId: string | null,
-): Promise<void> {
-  const siblingJobs = await tx
-    .select({ status: productionJobs.status })
-    .from(productionJobs)
-    .where(eq(productionJobs.productionOrderId, productionOrderId));
-  if (
-    siblingJobs.some(
-      (siblingJob) => siblingJob.status !== ProductionJobStatus.COMPLETED,
-    )
-  ) {
-    return;
-  }
-
-  const [completedProductionOrder] = await tx
-    .update(productionOrders)
-    .set({ status: ProductionOrderStatus.COMPLETED })
-    .where(eq(productionOrders.id, productionOrderId))
-    .returning({ ncrId: productionOrders.ncrId });
-
-  await tx.insert(productionOrderLogs).values({
-    productionOrderId,
-    action: ProductionOrderLogAction.COMPLETED,
-    content: 'Tất cả Job đã hoàn thành — tự động đóng LSX.',
-    performedBy: userId,
-  });
-
-  if (completedProductionOrder?.ncrId) {
-    await closeNcrIfProductionOrdersDone(
-      tx,
-      completedProductionOrder.ncrId,
-      userId,
-    );
-  }
-}
-
 export async function countOpenJobOperations(
   db: Database | DbTransaction,
   productionJobId: string,
@@ -116,133 +61,6 @@ export async function countOpenJobOperations(
     );
 
   return total;
-}
-
-export async function recomputeOutsourcedOperationProgress(
-  tx: DbTransaction,
-  productionJobOperationId: string,
-  userId: string | null,
-): Promise<string | undefined> {
-  const [operation] = await tx
-    .select({
-      type: productionJobOperations.type,
-      productionJobId: productionJobOperations.productionJobId,
-      manualClosedAt: productionJobOperations.manualClosedAt,
-      completedQuantity: productionJobOperations.completedQuantity,
-      itemType: productionJobBomItems.itemType,
-      plannedQuantity: productionJobBomItems.plannedQuantity,
-    })
-    .from(productionJobOperations)
-    .innerJoin(
-      productionJobBomItems,
-      eq(
-        productionJobBomItems.id,
-        productionJobOperations.productionJobBomItemId,
-      ),
-    )
-    .where(eq(productionJobOperations.id, productionJobOperationId))
-    .for('no key update');
-
-  if (!operation || operation.type !== OperationType.OUTSOURCE) {
-    return;
-  }
-
-  const [[{ receivedQuantity: rawReceivedQuantity }], [{ returnedQuantity }]] =
-    await Promise.all([
-      tx
-        .select({
-          receivedQuantity:
-            sql<number>`coalesce(sum(${outsourcingReceiptItems.quantity}), 0)`.mapWith(
-              Number,
-            ),
-        })
-        .from(outsourcingOrderItems)
-        .innerJoin(
-          outsourcingReceiptItems,
-          eq(
-            outsourcingReceiptItems.outsourcingOrderItemId,
-            outsourcingOrderItems.id,
-          ),
-        )
-        .innerJoin(
-          outsourcingReceipts,
-          and(
-            eq(
-              outsourcingReceipts.id,
-              outsourcingReceiptItems.outsourcingReceiptId,
-            ),
-            eq(outsourcingReceipts.status, OutsourcingReceiptStatus.POSTED),
-          ),
-        )
-        .where(
-          eq(
-            outsourcingOrderItems.productionJobOperationId,
-            productionJobOperationId,
-          ),
-        ),
-      tx
-        .select({
-          returnedQuantity:
-            sql<number>`coalesce(sum(${supplierReturns.quantity}), 0)`.mapWith(
-              Number,
-            ),
-        })
-        .from(outsourcingOrderItems)
-        .innerJoin(
-          outsourcingReceiptItems,
-          eq(
-            outsourcingReceiptItems.outsourcingOrderItemId,
-            outsourcingOrderItems.id,
-          ),
-        )
-        .innerJoin(
-          supplierReturns,
-          eq(
-            supplierReturns.outsourcingReceiptItemId,
-            outsourcingReceiptItems.id,
-          ),
-        )
-        .where(
-          and(
-            eq(
-              outsourcingOrderItems.productionJobOperationId,
-              productionJobOperationId,
-            ),
-            eq(supplierReturns.status, InventoryDocumentStatus.POSTED),
-          ),
-        ),
-    ]);
-
-  const receivedQuantity = Math.max(rawReceivedQuantity - returnedQuantity, 0);
-
-  const isCompleted = receivedQuantity >= operation.plannedQuantity;
-
-  const completedQuantityDelta = roundDecimal(
-    receivedQuantity - operation.completedQuantity,
-  );
-  if (completedQuantityDelta !== 0) {
-    await recordOperationQuantity(tx, {
-      productionJobOperationId,
-      completedQuantityDelta,
-      rejectedQuantityDelta: 0,
-      source: OperationQuantitySource.OUTSOURCING_RECEIPT,
-      userId,
-    });
-  }
-
-  await tx
-    .update(productionJobOperations)
-    .set({
-      completedDate: operation.manualClosedAt
-        ? undefined
-        : isCompleted
-          ? vnToday()
-          : null,
-      lastReportedAt: new Date(),
-    })
-    .where(eq(productionJobOperations.id, productionJobOperationId));
-
-  return operation.productionJobId;
 }
 
 export interface NgAllowance {

@@ -283,7 +283,7 @@ export async function returnRemadeQuantity(
     );
   }
 
-  const isRecorded = await recordOperationQuantity(tx, {
+  await recordOperationQuantity(tx, {
     productionJobOperationId: ncr.ngOperationId,
     completedQuantityDelta: quantity,
     rejectedQuantityDelta: -quantity,
@@ -291,9 +291,6 @@ export async function returnRemadeQuantity(
     ncrId: ncr.id,
     userId,
   });
-  if (!isRecorded) {
-    throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
-  }
 
   const [updatedNcr] = await tx
     .update(ncrs)
