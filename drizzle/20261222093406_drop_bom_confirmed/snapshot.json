@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "de32c21e-7e0f-41b1-89db-d989bdc6e0dd",
+  "prevIds": [
+    "a03b09bc-0222-47af-982c-db01e8be6dd5"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "is_bom_confirmed"
+      ],
+      "writes": [
+        "s|col|public.items.is_bom_confirmed",
+        "n|col|public.items.is_bom_confirmed",
+        "e|col|public.items.is_bom_confirmed"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"items\",\"is_bom_confirmed\"]"
+    }
+  ]
+}

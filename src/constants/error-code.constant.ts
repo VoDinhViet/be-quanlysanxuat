@@ -774,13 +774,8 @@ export enum ErrorCode {
   E371 = 'bom_line.error.product_cycle',
   // Xoá công đoạn sản phẩm khi còn dòng BOM gắn vào nó.
   E372 = 'product_operation.error.in_use',
-  // Duyệt LSX khi sản phẩm hoặc sản phẩm lồng trong BOM chưa được xác nhận BOM; `details` nêu các mã.
-  E373 = 'production_order.error.bom_not_confirmed',
   // Phiếu lãnh gắn công đoạn không thuộc Job của phiếu, hoặc phiếu không lãnh cho Job.
   E374 = 'inventory_requisition.error.operation_not_in_job',
-  // Xác nhận kế hoạch Job khi bản chụp có sản phẩm chưa có công đoạn hoặc dòng BOM chưa gán công
-  // đoạn; `details` nêu các mã.
-  E375 = 'production_job.error.product_without_operations',
   // Job theo luật ngưỡng NG: báo cáo làm OK + NG của công đoạn vượt mức đầu vào (SL đạt của bước
   // đứng trước, hoặc SL kế hoạch cộng NG% với công đoạn đầu).
   E376 = 'production_execution.error.report_exceeds_input',

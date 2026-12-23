@@ -214,15 +214,6 @@ export class BomsService {
     }
   }
 
-  /** Người dùng đã rà BOM chuyển từ Part, LSX chứa sản phẩm duyệt được từ đây. */
-  async confirmBom(productId: string): Promise<void> {
-    await this.ensureProductExists(productId);
-    await this.db
-      .update(items)
-      .set({ isBomConfirmed: true })
-      .where(eq(items.id, productId));
-  }
-
   /** Dùng chung với `ProductOperationsService`. */
   async ensureItemExists(
     itemId: string,

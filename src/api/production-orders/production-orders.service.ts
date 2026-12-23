@@ -11,7 +11,6 @@ import {
   isNull,
   lte,
   or,
-  sql,
 } from 'drizzle-orm';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -43,7 +42,6 @@ import {
   users,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import { productTreeIdsQuery } from '../boms/product-structure.query.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import type { ExportProductionOrdersReq } from './schemas/export-production-orders.req.schema.js';
@@ -370,7 +368,6 @@ export class ProductionOrdersService {
    * - Cùng transaction: đẩy PO gốc sang `IN_PROGRESS`, sinh Job cho mỗi item có SL > 0; không có
    *   dòng nào thì LSX `COMPLETED` luôn (`docs/CODEMAPS/production.md`, State flows).
    * - Không lập phiếu xuất kho, không kiểm lại tồn kho lúc duyệt.
-   * - Sản phẩm sinh Job hoặc lồng trong BOM của nó chưa xác nhận BOM thì chặn (`E373`).
    */
   async approveProductionOrder(
     productionOrdersId: string,
@@ -428,8 +425,6 @@ export class ProductionOrdersService {
           );
         }
       }
-
-      await this.ensureBomsConfirmed(tx, [...quantityByItem.keys()]);
 
       const jobCount = quantityByItem.size;
       const targetStatus =
@@ -741,40 +736,6 @@ export class ProductionOrdersService {
         userId,
       );
     });
-  }
-
-  /** BOM chuyển từ Part chưa được rà thì vật tư còn tạm ở công đoạn 1, Job sinh ra sẽ lãnh sai
-   * công đoạn. `details` liệt kê mã kèm revision như `E255`. */
-  private async ensureBomsConfirmed(
-    tx: DbTransaction,
-    productIds: string[],
-  ): Promise<void> {
-    if (!productIds.length) return;
-
-    const unconfirmedProducts = await tx
-      .select({
-        label: sql<string>`${itemsTable.code} || ' ' || ${itemsTable.revision}`,
-      })
-      .from(itemsTable)
-      .where(
-        and(
-          sql`${itemsTable.id} IN ${productTreeIdsQuery(productIds)}`,
-          eq(itemsTable.isBomConfirmed, false),
-        ),
-      )
-      .orderBy(itemsTable.code, itemsTable.revision);
-
-    if (unconfirmedProducts.length) {
-      throw new AppException(ErrorCode.E373, HttpStatus.CONFLICT, undefined, [
-        {
-          property: 'products',
-          code: ErrorCode.E373,
-          message: unconfirmedProducts
-            .map((product) => product.label)
-            .join(', '),
-        },
-      ]);
-    }
   }
 
   /** Khoá dòng LSX (`FOR UPDATE`) và đòi còn `PENDING`; trạng thái khác thì ném `notPendingError`. */

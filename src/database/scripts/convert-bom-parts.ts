@@ -18,9 +18,10 @@ import { ItemStatus, ItemType } from '../schemas/items/items.js';
  * Rules:
  * - Một transaction, khoá bảng cũ; đã có dữ liệu ở bảng mới thì bỏ qua.
  * - Dòng và công đoạn giữ nguyên `id`; mọi dòng gắn công đoạn đầu của sản phẩm sở hữu nó.
- * - Sản phẩm có dòng BOM mang `is_bom_confirmed = false` (Cần rà) vì vật tư đang tạm ở công đoạn
- *   đầu; dòng vật tư nhận PURCHASED.
- * - Part cùng mã và cùng nội dung gộp làm một; xung đột thì dừng và liệt kê.
+ * - Dòng vật tư nhận PURCHASED.
+ * - Part cùng mã và cùng nội dung gộp làm một. Cùng mã khác nội dung, hoặc trùng mã item đang có,
+ *   thì thêm hậu tố `~2`, `~3` và liệt kê để đổi tên sau.
+ * - Định mức Part không nguyên thì dừng và liệt kê.
  * - So cấu trúc cũ và mới của từng sản phẩm trước khi commit; lệch thì rollback.
  */
 loadEnvFiles();
@@ -75,7 +76,9 @@ type LegacyBoms = {
 };
 
 type PartGroup = {
+  // Mã của sản phẩm mới; khác `originalCode` khi phải thêm hậu tố.
   code: string;
+  originalCode: string;
   partIds: string[];
   representative: LegacyNode;
   root: RootProduct;
@@ -83,6 +86,13 @@ type PartGroup = {
 };
 
 type Conflict = { code: string; reason: string; partIds: string[] };
+
+type RenamedPart = {
+  code: string;
+  newCode: string;
+  reason: string;
+  partIds: string[];
+};
 
 type BomOwner = { ownerId: string; productId: string };
 
@@ -110,10 +120,9 @@ type ConversionReport = {
   partsConverted: number;
   items: { code: string; itemId: string; partIds: string[] }[];
   mergedLines: MergedLine[];
+  renamedParts: RenamedPart[];
   conflicts: Conflict[];
   mismatchedRoots: string[];
-  // Mã sản phẩm phải rà lại BOM trước khi duyệt LSX.
-  unconfirmedProducts: string[];
 };
 
 class DryRunRollback extends Error {}
@@ -285,30 +294,25 @@ function createLegacyIndex(legacy: LegacyBoms) {
 
 type LegacyIndex = ReturnType<typeof createLegacyIndex>;
 
-function findGroupConflict(
-  sameCodeParts: LegacyNode[],
-  codeTakenByItem: boolean,
-  index: LegacyIndex,
-): string | null {
-  if (new Set(sameCodeParts.map(index.fingerprintPart)).size > 1) {
-    return 'Cùng mã nhưng khác nội dung';
-  }
-  if (codeTakenByItem) return 'Trùng mã một item đang có';
-  if (sameCodeParts.some((part) => !Number.isInteger(part.quantity))) {
-    return 'Định mức Part không nguyên';
-  }
-  return null;
+/** Trả mã `<code>~n` đầu tiên chưa dùng và giữ chỗ mã đó trong `usedCodes` (chữ thường). */
+function claimSuffixedCode(code: string, usedCodes: Set<string>): string {
+  let suffix = 2;
+  while (usedCodes.has(`${code}~${suffix}`.toLowerCase())) suffix++;
+  const suffixedCode = `${code}~${suffix}`;
+  usedCodes.add(suffixedCode.toLowerCase());
+  return suffixedCode;
 }
 
 /**
- * Gom Part theo mã (không phân biệt hoa thường). Part đại diện là Part đầu tiên theo thứ tự sản
- * phẩm gốc (cũ nhất trước): khách và ghi chú của sản phẩm con lấy theo sản phẩm gốc của nó.
+ * Gom Part theo mã (không phân biệt hoa thường) rồi theo nội dung: mỗi nội dung thành một sản
+ * phẩm con. Part đại diện là Part đầu tiên theo thứ tự sản phẩm gốc (cũ nhất trước): khách và ghi
+ * chú của sản phẩm con lấy theo sản phẩm gốc của nó, và nội dung cũ nhất được giữ mã gốc.
  */
 async function groupParts(
   sql: Sql,
   legacy: LegacyBoms,
   index: LegacyIndex,
-): Promise<{ groups: PartGroup[]; conflicts: Conflict[] }> {
+): Promise<PartGroup[]> {
   const parts = legacy.nodes.filter((node) => node.type === 'COMPONENT');
   const partsByCode = groupBy(parts, (part) => part.code!.trim().toLowerCase());
   const takenCodes = new Set(
@@ -318,33 +322,74 @@ async function groupParts(
       `
     ).map(({ code }) => code),
   );
+  // Hậu tố không được đè lên item đang có lẫn mã của một Part khác.
+  const usedCodes = new Set([...takenCodes, ...partsByCode.keys()]);
 
-  const groups = [...partsByCode].map(([codeKey, sameCodeParts]) => {
-    const [representative] = sameCodeParts;
-    return {
-      group: {
-        code: representative.code!.trim(),
-        partIds: sameCodeParts.map((part) => part.id),
+  return [...partsByCode].flatMap(([codeKey, sameCodeParts]) => {
+    const originalCode = sameCodeParts[0].code!.trim();
+    const variants = [
+      ...groupBy(sameCodeParts, index.fingerprintPart).values(),
+    ];
+    return variants.map((variantParts, variantIndex) => {
+      const [representative] = variantParts;
+      let code = originalCode;
+      if (variantIndex > 0 || takenCodes.has(codeKey)) {
+        code = claimSuffixedCode(originalCode, usedCodes);
+      }
+      return {
+        code,
+        originalCode,
+        partIds: variantParts.map((part) => part.id),
         representative,
         root: index.rootByBomId.get(representative.bomId)!,
         newItemId: randomUUID(),
-      },
-      conflictReason: findGroupConflict(
-        sameCodeParts,
-        takenCodes.has(codeKey),
-        index,
-      ),
-    };
+      };
+    });
   });
+}
 
-  return {
-    groups: groups.map(({ group }) => group),
-    conflicts: groups.flatMap(({ group, conflictReason }) =>
-      conflictReason
-        ? [{ code: group.code, reason: conflictReason, partIds: group.partIds }]
-        : [],
-    ),
-  };
+function describeRenamedParts(groups: PartGroup[]): RenamedPart[] {
+  const variantCountByCode = new Map<string, number>();
+  for (const group of groups) {
+    const count = variantCountByCode.get(group.originalCode) ?? 0;
+    variantCountByCode.set(group.originalCode, count + 1);
+  }
+  return groups
+    .filter((group) => group.code !== group.originalCode)
+    .map((group) => {
+      let reason = 'Trùng mã một item đang có';
+      if (variantCountByCode.get(group.originalCode)! > 1) {
+        reason = 'Cùng mã nhưng khác nội dung';
+      }
+      return {
+        code: group.originalCode,
+        newCode: group.code,
+        reason,
+        partIds: group.partIds,
+      };
+    });
+}
+
+function findQuantityConflicts(
+  groups: PartGroup[],
+  legacy: LegacyBoms,
+): Conflict[] {
+  const fractionalPartIds = new Set(
+    legacy.nodes
+      .filter(
+        (node) => node.type === 'COMPONENT' && !Number.isInteger(node.quantity),
+      )
+      .map((node) => node.id),
+  );
+  return groups
+    .filter((group) =>
+      group.partIds.some((partId) => fractionalPartIds.has(partId)),
+    )
+    .map((group) => ({
+      code: group.originalCode,
+      reason: 'Định mức Part không nguyên',
+      partIds: group.partIds,
+    }));
 }
 
 async function insertSubProductItems(
@@ -453,6 +498,8 @@ async function findMismatchedRoots(
   sql: Sql,
   legacy: LegacyBoms,
   index: LegacyIndex,
+  // Cây cũ so theo mã gốc, nên mã có hậu tố không bị tính là lệch.
+  originalCodeByItemId: Map<string, string>,
 ): Promise<string[]> {
   const lines = await sql<
     {
@@ -507,7 +554,7 @@ async function findMismatchedRoots(
               ? { supplyItemId: line.itemId }
               : {
                   subProductFingerprint: fingerprintSubProduct(
-                    subProduct.code,
+                    originalCodeByItemId.get(line.itemId) ?? subProduct.code,
                     subProduct.name,
                     subProduct.unitId,
                     fingerprintProduct(line.itemId),
@@ -541,16 +588,17 @@ async function convert(sql: Sql, dryRun: boolean): Promise<ConversionReport> {
     partsConverted: 0,
     items: [],
     mergedLines: [],
+    renamedParts: [],
     conflicts: [],
     mismatchedRoots: [],
-    unconfirmedProducts: [],
   };
   await lockLegacyTables(sql);
   if (await isAlreadyConverted(sql)) return { ...emptyReport, skipped: true };
 
   const legacy = await loadLegacyBoms(sql);
   const index = createLegacyIndex(legacy);
-  const { groups, conflicts } = await groupParts(sql, legacy, index);
+  const groups = await groupParts(sql, legacy, index);
+  const conflicts = findQuantityConflicts(groups, legacy);
   const plannedReport: ConversionReport = {
     ...emptyReport,
     roots: legacy.roots.length,
@@ -562,6 +610,7 @@ async function convert(sql: Sql, dryRun: boolean): Promise<ConversionReport> {
       itemId: newItemId,
       partIds,
     })),
+    renamedParts: describeRenamedParts(groups),
     conflicts,
   };
   if (conflicts.length) return plannedReport;
@@ -593,24 +642,13 @@ async function convert(sql: Sql, dryRun: boolean): Promise<ConversionReport> {
   return {
     ...plannedReport,
     mergedLines,
-    mismatchedRoots: await findMismatchedRoots(sql, legacy, index),
-    unconfirmedProducts: await markBomsUnconfirmed(sql, lines),
+    mismatchedRoots: await findMismatchedRoots(
+      sql,
+      legacy,
+      index,
+      new Map(groups.map((group) => [group.newItemId, group.originalCode])),
+    ),
   };
-}
-
-async function markBomsUnconfirmed(
-  sql: Sql,
-  lines: NewLine[],
-): Promise<string[]> {
-  if (!lines.length) return [];
-  const productIds = [...new Set(lines.map((line) => line.product_id))];
-  const products = await sql<{ code: string; revision: string }[]>`
-    UPDATE items SET is_bom_confirmed = false WHERE id IN ${sql(productIds)}
-    RETURNING code, revision
-  `;
-  return products
-    .map((product) => `${product.code} ${product.revision}`)
-    .sort();
 }
 
 function printReport(
@@ -630,11 +668,16 @@ function printReport(
       `${report.unreachableNodeIds.length} node không thuộc sản phẩm còn sống bị bỏ qua`,
       `${report.partsConverted} Part → ${report.items.length} sản phẩm con`,
       `${report.mergedLines.length} dòng gộp`,
+      `${report.renamedParts.length} mã đổi tên`,
       `${report.conflicts.length} xung đột`,
       `${report.mismatchedRoots.length} sản phẩm lệch cấu trúc`,
-      `${report.unconfirmedProducts.length} sản phẩm cần rà BOM`,
     ].join('\n'),
   );
+  for (const renamed of report.renamedParts) {
+    console.log(
+      `  Đổi mã "${renamed.code}" → "${renamed.newCode}": ${renamed.reason}`,
+    );
+  }
   for (const conflict of report.conflicts) {
     console.log(`  Xung đột mã "${conflict.code}": ${conflict.reason}`);
   }

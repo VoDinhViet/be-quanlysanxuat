@@ -61,7 +61,6 @@ const storedItem = {
   description: null,
   origin: null,
   leadTime: null,
-  isBomConfirmed: true,
   creatorBy: null,
   createdAt: new Date('2026-01-01'),
   updatedAt: new Date('2026-01-02'),
