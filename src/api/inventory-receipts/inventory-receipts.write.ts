@@ -75,7 +75,7 @@ async function getProductionReceiptQuantitiesForJob(
 export async function createProductionReceiptForJob(
   tx: DbTransaction,
   productionJobId: string,
-  userId: string,
+  userId: string | null,
   targetQuantities?: QualityQuantities,
 ): Promise<void> {
   const [job] = await tx

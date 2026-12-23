@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { and, count, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { groupBy } from '../../common/utils/array.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
@@ -8,11 +8,10 @@ import { vnToday } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  OperationQuantitySource,
   InventoryDocumentStatus,
   items,
-  NcrOriginType,
   ncrs,
-  NcrStatus,
   OperationType,
   OutsourcingReceiptStatus,
   outsourcingOrderItems,
@@ -20,14 +19,11 @@ import {
   outsourcingReceipts,
   productionJobBomItems,
   ProductionJobBomItemType,
-  ProductionJobLogAction,
-  productionJobLogs,
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
   ProductionOrderLogAction,
   productionOrderLogs,
-  ProductionOrderNcrAction,
   productionOrders,
   ProductionOrderStatus,
   supplierReturns,
@@ -36,11 +32,12 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
+import { recordOperationQuantity } from './production-job-operation-quantity.js';
 
-export async function countPendingOperations(
+export async function countOpenOperations(
   executor: Database | DbTransaction,
   productionJobId: string,
-  isFinalAssembly: boolean,
+  isFinishedGoodStep: boolean,
 ): Promise<number> {
   const [{ total }] = await executor
     .select({ total: count() })
@@ -55,7 +52,7 @@ export async function countPendingOperations(
     .where(
       and(
         eq(productionJobOperations.productionJobId, productionJobId),
-        isFinalAssembly
+        isFinishedGoodStep
           ? eq(productionJobBomItems.itemType, ProductionJobBomItemType.FG)
           : ne(productionJobBomItems.itemType, ProductionJobBomItemType.FG),
         isNull(productionJobOperations.completedDate),
@@ -63,100 +60,6 @@ export async function countPendingOperations(
     );
 
   return total;
-}
-
-export async function closeJobIfFinalAssemblyDone(
-  tx: DbTransaction,
-  productionJobId: string,
-): Promise<void> {
-  const pendingFinalAssemblyCount = await countPendingOperations(
-    tx,
-    productionJobId,
-    true,
-  );
-  if (pendingFinalAssemblyCount > 0) {
-    return;
-  }
-
-  const [job] = await tx
-    .select({
-      productionOrderId: productionJobs.productionOrderId,
-      ncrAction: productionOrders.ncrAction,
-      ncrOriginType: ncrs.originType,
-    })
-    .from(productionJobs)
-    .innerJoin(
-      productionOrders,
-      eq(productionOrders.id, productionJobs.productionOrderId),
-    )
-    .leftJoin(ncrs, eq(ncrs.id, productionOrders.ncrId))
-    .where(eq(productionJobs.id, productionJobId));
-  const isOperationRemake =
-    job?.ncrAction === ProductionOrderNcrAction.REMAKE &&
-    job.ncrOriginType === NcrOriginType.OPERATION;
-
-  const [finalOperation] = await tx
-    .select({
-      completedQuantity: productionJobOperations.completedQuantity,
-    })
-    .from(productionJobOperations)
-    .innerJoin(
-      productionJobBomItems,
-      eq(
-        productionJobBomItems.id,
-        productionJobOperations.productionJobBomItemId,
-      ),
-    )
-    .where(
-      and(
-        eq(productionJobOperations.productionJobId, productionJobId),
-        eq(productionJobBomItems.itemType, ProductionJobBomItemType.FG),
-      ),
-    )
-    .orderBy(desc(productionJobOperations.sortOrder))
-    .limit(1);
-  const hasNoOutput = finalOperation?.completedQuantity === 0;
-  const isCompleted = isOperationRemake || hasNoOutput;
-
-  const [closedJob] = await tx
-    .update(productionJobs)
-    .set(
-      isCompleted
-        ? { status: ProductionJobStatus.COMPLETED, completedAt: new Date() }
-        : { status: ProductionJobStatus.WAITING_QC },
-    )
-    .where(
-      and(
-        eq(productionJobs.id, productionJobId),
-        eq(productionJobs.status, ProductionJobStatus.IN_PROGRESS),
-      ),
-    )
-    .returning({ id: productionJobs.id });
-  if (!closedJob) {
-    return;
-  }
-
-  let content =
-    'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC';
-  if (isOperationRemake) {
-    content = 'Hoàn thành Job làm mới cụm — cụm đã trả về Job gốc';
-  } else if (hasNoOutput) {
-    content =
-      'Công đoạn cuối đóng với SL đạt 0 — hoàn thành Job, không có thành phẩm';
-  }
-
-  await tx.insert(productionJobLogs).values({
-    productionJobId,
-    action: isCompleted
-      ? ProductionJobLogAction.COMPLETED
-      : ProductionJobLogAction.WAITING_QC,
-    content,
-    performedBy: null,
-  });
-
-  if (isCompleted) {
-    await completeProductionOrderIfJobsDone(tx, job.productionOrderId, null);
-  }
 }
 
 export async function completeProductionOrderIfJobsDone(
@@ -198,7 +101,7 @@ export async function completeProductionOrderIfJobsDone(
   }
 }
 
-export async function countPendingJobOperations(
+export async function countOpenJobOperations(
   db: Database | DbTransaction,
   productionJobId: string,
 ): Promise<number> {
@@ -218,12 +121,14 @@ export async function countPendingJobOperations(
 export async function recomputeOutsourcedOperationProgress(
   tx: DbTransaction,
   productionJobOperationId: string,
-): Promise<void> {
+  userId: string | null,
+): Promise<string | undefined> {
   const [operation] = await tx
     .select({
       type: productionJobOperations.type,
       productionJobId: productionJobOperations.productionJobId,
       manualClosedAt: productionJobOperations.manualClosedAt,
+      completedQuantity: productionJobOperations.completedQuantity,
       itemType: productionJobBomItems.itemType,
       plannedQuantity: productionJobBomItems.plannedQuantity,
     })
@@ -236,7 +141,7 @@ export async function recomputeOutsourcedOperationProgress(
       ),
     )
     .where(eq(productionJobOperations.id, productionJobOperationId))
-    .for('update');
+    .for('no key update');
 
   if (!operation || operation.type !== OperationType.OUTSOURCE) {
     return;
@@ -312,10 +217,22 @@ export async function recomputeOutsourcedOperationProgress(
 
   const isCompleted = receivedQuantity >= operation.plannedQuantity;
 
+  const completedQuantityDelta = roundDecimal(
+    receivedQuantity - operation.completedQuantity,
+  );
+  if (completedQuantityDelta !== 0) {
+    await recordOperationQuantity(tx, {
+      productionJobOperationId,
+      completedQuantityDelta,
+      rejectedQuantityDelta: 0,
+      source: OperationQuantitySource.OUTSOURCING_RECEIPT,
+      userId,
+    });
+  }
+
   await tx
     .update(productionJobOperations)
     .set({
-      completedQuantity: receivedQuantity,
       completedDate: operation.manualClosedAt
         ? undefined
         : isCompleted
@@ -325,9 +242,7 @@ export async function recomputeOutsourcedOperationProgress(
     })
     .where(eq(productionJobOperations.id, productionJobOperationId));
 
-  if (isCompleted && operation.itemType === ProductionJobBomItemType.FG) {
-    await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
-  }
+  return operation.productionJobId;
 }
 
 export interface NgAllowance {
@@ -335,7 +250,7 @@ export interface NgAllowance {
   allowedNgQuantity: number | null;
 }
 
-export function getAllowedRejectedQuantity(
+export function getAllowedNgQuantity(
   allowance: NgAllowance | undefined,
   plannedQuantity: number,
 ): number | null {
@@ -412,48 +327,10 @@ export async function getOperationInputQuantities(
   );
 }
 
-export const ncrCoveredRejectedQuantity =
+export const ncrCoveredNgQuantity =
   sql<number>`${ncrs.ngQty} - CASE WHEN ${ncrs.approvedAt} IS NOT NULL THEN ${ncrs.specialAcceptQty} ELSE 0 END - ${ncrs.returnedQty}`.mapWith(
     Number,
   );
-
-type SuspensionOperation = {
-  id: string;
-  productionJobBomItemId: string;
-  rejectedQuantity: number;
-  plannedQuantity: number;
-};
-
-function hasUncoveredRejectedQuantity(
-  operations: SuspensionOperation[],
-  coveredQuantityByOperationId: Map<string, number>,
-  ngPercent: number | null,
-): boolean {
-  return [
-    ...groupBy(operations, (operation) => operation.productionJobBomItemId),
-  ].some(([, nodeOperations]) => {
-    const allowedQuantity = getAllowedRejectedQuantity(
-      { allowedNgPercent: ngPercent, allowedNgQuantity: null },
-      nodeOperations[0].plannedQuantity,
-    );
-    const nodeRejectedQuantity = roundDecimal(
-      nodeOperations.reduce(
-        (total, operation) => total + operation.rejectedQuantity,
-        0,
-      ),
-    );
-
-    return (
-      allowedQuantity !== null &&
-      nodeRejectedQuantity > allowedQuantity &&
-      nodeOperations.some(
-        (operation) =>
-          roundDecimal(operation.rejectedQuantity) >
-          roundDecimal(coveredQuantityByOperationId.get(operation.id) ?? 0),
-      )
-    );
-  });
-}
 
 export function assertJobInProgress(status: ProductionJobStatus): void {
   if (status === ProductionJobStatus.SUSPENDED) {
@@ -462,121 +339,5 @@ export function assertJobInProgress(status: ProductionJobStatus): void {
 
   if (status !== ProductionJobStatus.IN_PROGRESS) {
     throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
-  }
-}
-
-export async function syncJobSuspension(
-  tx: DbTransaction,
-  productionJobId: string,
-  performedBy: string | null,
-): Promise<void> {
-  const [job] = await tx
-    .select({
-      status: productionJobs.status,
-      ngPercent: productionJobs.ngPercent,
-      usesNgThreshold: productionJobs.usesNgThreshold,
-    })
-    .from(productionJobs)
-    .where(eq(productionJobs.id, productionJobId));
-
-  if (
-    !job ||
-    (job.status !== ProductionJobStatus.IN_PROGRESS &&
-      job.status !== ProductionJobStatus.SUSPENDED)
-  ) {
-    return;
-  }
-
-  const [operations, operationNcrs] = await Promise.all([
-    job.usesNgThreshold
-      ? tx
-          .select({
-            id: productionJobOperations.id,
-            productionJobBomItemId:
-              productionJobOperations.productionJobBomItemId,
-            rejectedQuantity: productionJobOperations.rejectedQuantity,
-            plannedQuantity: productionJobBomItems.plannedQuantity,
-          })
-          .from(productionJobOperations)
-          .innerJoin(
-            productionJobBomItems,
-            eq(
-              productionJobBomItems.id,
-              productionJobOperations.productionJobBomItemId,
-            ),
-          )
-          .where(eq(productionJobOperations.productionJobId, productionJobId))
-      : Promise.resolve<SuspensionOperation[]>([]),
-    tx
-      .select({
-        productionJobOperationId: ncrs.productionJobOperationId,
-        status: ncrs.status,
-        coveredQty: ncrCoveredRejectedQuantity,
-      })
-      .from(ncrs)
-      .where(
-        and(
-          eq(ncrs.productionJobId, productionJobId),
-          isNotNull(ncrs.productionJobOperationId),
-        ),
-      ),
-  ]);
-
-  const undecidedStatuses: NcrStatus[] = [
-    NcrStatus.OPEN,
-    NcrStatus.PENDING_APPROVAL,
-    NcrStatus.REJECTED,
-  ];
-  const hasUndecidedNcr = operationNcrs.some((ncr) =>
-    undecidedStatuses.includes(ncr.status),
-  );
-
-  const coveredQuantityByOperationId = new Map<string, number>();
-  for (const ncr of operationNcrs) {
-    const operationId = ncr.productionJobOperationId!;
-    coveredQuantityByOperationId.set(
-      operationId,
-      (coveredQuantityByOperationId.get(operationId) ?? 0) + ncr.coveredQty,
-    );
-  }
-
-  const hasUncoveredRejected =
-    job.usesNgThreshold &&
-    hasUncoveredRejectedQuantity(
-      operations,
-      coveredQuantityByOperationId,
-      job.ngPercent,
-    );
-
-  const shouldSuspend = hasUndecidedNcr || hasUncoveredRejected;
-  const from = shouldSuspend
-    ? ProductionJobStatus.IN_PROGRESS
-    : ProductionJobStatus.SUSPENDED;
-  const to = shouldSuspend
-    ? ProductionJobStatus.SUSPENDED
-    : ProductionJobStatus.IN_PROGRESS;
-
-  const [changedJob] = await tx
-    .update(productionJobs)
-    .set({ status: to })
-    .where(
-      and(
-        eq(productionJobs.id, productionJobId),
-        eq(productionJobs.status, from),
-      ),
-    )
-    .returning({ id: productionJobs.id });
-
-  if (changedJob) {
-    await tx.insert(productionJobLogs).values({
-      productionJobId,
-      action: shouldSuspend
-        ? ProductionJobLogAction.SUSPENDED
-        : ProductionJobLogAction.RESUMED,
-      content: shouldSuspend
-        ? 'NG vượt mức hoặc NCR công đoạn chưa quyết — Job bị treo'
-        : 'NCR công đoạn đã quyết — Job chạy tiếp',
-      performedBy,
-    });
   }
 }

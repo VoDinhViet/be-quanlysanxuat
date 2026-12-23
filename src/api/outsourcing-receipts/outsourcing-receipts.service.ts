@@ -78,6 +78,7 @@ import {
   pendingOrderItemResSchema,
   type PendingOrderItemRes,
 } from './schemas/pending-order-item.res.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 type ResolvedReceiptItem = {
   outsourcingOrderItemId: string;
@@ -480,11 +481,19 @@ export class OutsourcingReceiptsService {
           .map((item) => item.productionJobOperationId)
           .filter((id): id is string => id !== null),
       );
+      const productionJobIds = new Set<string>();
       for (const productionJobOperationId of affectedOperationIds) {
-        await recomputeOutsourcedOperationProgress(
+        const productionJobId = await recomputeOutsourcedOperationProgress(
           tx,
           productionJobOperationId,
+          userId,
         );
+        if (productionJobId) {
+          productionJobIds.add(productionJobId);
+        }
+      }
+      for (const productionJobId of [...productionJobIds].sort()) {
+        await syncJobStatus(tx, productionJobId, userId);
       }
     });
   }
@@ -520,11 +529,19 @@ export class OutsourcingReceiptsService {
       for (const outsourcingOrderId of affectedTargets.outsourcingOrderIds) {
         await recomputeOutsourcingOrderStatus(tx, outsourcingOrderId);
       }
+      const productionJobIds = new Set<string>();
       for (const productionJobOperationId of affectedTargets.productionJobOperationIds) {
-        await recomputeOutsourcedOperationProgress(
+        const productionJobId = await recomputeOutsourcedOperationProgress(
           tx,
           productionJobOperationId,
+          null,
         );
+        if (productionJobId) {
+          productionJobIds.add(productionJobId);
+        }
+      }
+      for (const productionJobId of [...productionJobIds].sort()) {
+        await syncJobStatus(tx, productionJobId, null);
       }
     });
   }

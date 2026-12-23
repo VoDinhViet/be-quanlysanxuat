@@ -61,7 +61,7 @@ import {
   getInventoryBalancesForUpdate,
   onHandQuantityByItemSubquery,
 } from '../inventory/item-stock.query.js';
-import { getJobFinalOperation, getJobQcCoverage } from '../oqc/oqc.query.js';
+import { getJobLastStep, getJobQcCoverage } from '../oqc/oqc.query.js';
 import { issuedQuantityByOrderItemIdSubquery } from '../orders/orders.query.js';
 import type { CreateOutboundOrderReq } from './schemas/create-outbound-order.req.schema.js';
 import type { ExportOutboundOrdersReq } from './schemas/export-outbound-orders.req.schema.js';
@@ -905,12 +905,12 @@ export class OutboundOrdersService {
       .filter((jobId): jobId is string => jobId !== null);
 
     for (const jobId of jobIds) {
-      const [coverage, finalOperation] = await Promise.all([
+      const [coverage, lastStep] = await Promise.all([
         getJobQcCoverage(tx, jobId),
-        getJobFinalOperation(tx, jobId),
+        getJobLastStep(tx, jobId),
       ]);
-      const hasPassedLot = finalOperation?.operationId
-        ? coverage.finalCompleted > 0
+      const hasPassedLot = lastStep?.operationId
+        ? coverage.lastStepInspectedCount > 0
         : coverage.open === 0;
       if (coverage.total === 0 || coverage.openIqc > 0 || !hasPassedLot) {
         throw new AppException(ErrorCode.E205, HttpStatus.CONFLICT);

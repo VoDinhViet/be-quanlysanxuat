@@ -19,6 +19,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
 import { getReceivedQuantityByOrderItemIds } from './outsourcing-receipts.query.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
@@ -33,6 +34,9 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
     '../outsourcing-orders/outsourcing-orders.query.js',
   )),
   recomputeOutsourcingOrderStatus: vi.fn(),
+}));
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
 }));
 vi.mock('../production-jobs/production-jobs.query.js', () => ({
   recomputeOutsourcedOperationProgress: vi.fn(),
@@ -198,7 +202,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
     });
     vi.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
       callOrder.push('recompute progress');
-      return Promise.resolve();
+      return Promise.resolve(undefined);
     });
 
     const moduleRef = await Test.createTestingModule({
@@ -645,6 +649,23 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       expect(recomputeOutsourcedOperationProgress).toHaveBeenCalledWith(
         tx,
         'job-operation-1',
+        expect.any(String),
+      );
+    });
+
+    it('syncs the job status with the caller after recomputing the progress', async () => {
+      vi.mocked(recomputeOutsourcedOperationProgress).mockResolvedValue(
+        'job-1',
+      );
+      sourceItems(orderItem());
+
+      await create(receiptBody([receiptLine()]));
+
+      expect(syncJobStatus).toHaveBeenCalledTimes(1);
+      expect(syncJobStatus).toHaveBeenCalledWith(
+        tx,
+        'job-1',
+        expect.any(String),
       );
     });
 

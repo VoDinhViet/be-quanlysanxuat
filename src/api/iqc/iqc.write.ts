@@ -15,7 +15,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
-import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 export async function completeIqcAfterSupplierReturn(
   tx: DbTransaction,
@@ -57,7 +57,7 @@ export async function completeIqcAfterSupplierReturn(
   await syncReceiptIqcStatus(tx, inspection);
 
   if (inspection.productionJobId) {
-    await closeJobIfQcCovered(tx, inspection.productionJobId, userId);
+    await syncJobStatus(tx, inspection.productionJobId, userId);
   }
 }
 

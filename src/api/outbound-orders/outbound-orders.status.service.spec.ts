@@ -20,7 +20,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
-import { getJobFinalOperation, getJobQcCoverage } from '../oqc/oqc.query.js';
+import { getJobLastStep, getJobQcCoverage } from '../oqc/oqc.query.js';
 import { getOutboundHeldQuantities } from './outbound-orders.query.js';
 import { OutboundOrdersService } from './outbound-orders.service.js';
 
@@ -39,7 +39,7 @@ vi.mock('./outbound-orders.query.js', async () => ({
 vi.mock('../oqc/oqc.query.js', async () => ({
   ...(await vi.importActual<object>('../oqc/oqc.query.js')),
   getJobQcCoverage: vi.fn(),
-  getJobFinalOperation: vi.fn(),
+  getJobLastStep: vi.fn(),
 }));
 
 vi.mock('../orders/orders.query.js', async () => ({
@@ -51,7 +51,7 @@ const outboundOrderId = 'outbound-order-id';
 const userId = 'user-id';
 const itemId = 'item-id';
 const jobId = 'job-id';
-const noQcLots = { total: 0, open: 0, openIqc: 0, finalCompleted: 0 };
+const noQcLots = { total: 0, open: 0, openIqc: 0, lastStepInspectedCount: 0 };
 
 describe('OutboundOrdersService status transitions', () => {
   let service: OutboundOrdersService;
@@ -67,7 +67,7 @@ describe('OutboundOrdersService status transitions', () => {
   const lockBalances = vi.mocked(getInventoryBalancesForUpdate);
   const heldByOthers = vi.mocked(getOutboundHeldQuantities);
   const qcCoverage = vi.mocked(getJobQcCoverage);
-  const finalOperation = vi.mocked(getJobFinalOperation);
+  const lastStep = vi.mocked(getJobLastStep);
 
   let queuedSelects: unknown[];
   const queueSelects = (...selectResults: unknown[]) => {
@@ -143,9 +143,9 @@ describe('OutboundOrdersService status transitions', () => {
     setJobLines(null);
     qcCoverage.mockResolvedValue({
       ...noQcLots,
-      hasFinalAssembly: false,
+      hasFinishedGoodStep: false,
     });
-    finalOperation.mockResolvedValue(undefined as never);
+    lastStep.mockResolvedValue(undefined as never);
     generateCode.mockResolvedValue('PXK-2026-00001');
 
     const moduleRef = await Test.createTestingModule({
@@ -295,9 +295,9 @@ describe('OutboundOrdersService status transitions', () => {
       qcCoverage.mockResolvedValue({
         ...noQcLots,
         ...coverage,
-        hasFinalAssembly: hasFinalOperation,
+        hasFinishedGoodStep: hasFinalOperation,
       });
-      finalOperation.mockResolvedValue(
+      lastStep.mockResolvedValue(
         hasFinalOperation
           ? ({ operationId: 'final-operation-id' } as never)
           : (undefined as never),
@@ -325,7 +325,10 @@ describe('OutboundOrdersService status transitions', () => {
     });
 
     it('rejects a job that still has an open IQC lot', async () => {
-      setCoverage({ total: 2, open: 1, openIqc: 1, finalCompleted: 1 }, true);
+      setCoverage(
+        { total: 2, open: 1, openIqc: 1, lastStepInspectedCount: 1 },
+        true,
+      );
 
       const error = await errorOf(sendWithJob());
 
@@ -333,7 +336,7 @@ describe('OutboundOrdersService status transitions', () => {
     });
 
     it('rejects a job with a final OQC operation but no completed final lot', async () => {
-      setCoverage({ total: 1, open: 0, finalCompleted: 0 }, true);
+      setCoverage({ total: 1, open: 0, lastStepInspectedCount: 0 }, true);
 
       const error = await errorOf(sendWithJob());
 
@@ -341,7 +344,10 @@ describe('OutboundOrdersService status transitions', () => {
     });
 
     it('lets a job with one completed final lot through even when another lot is open', async () => {
-      setCoverage({ total: 2, open: 1, openIqc: 0, finalCompleted: 1 }, true);
+      setCoverage(
+        { total: 2, open: 1, openIqc: 0, lastStepInspectedCount: 1 },
+        true,
+      );
 
       await expect(sendWithJob()).resolves.toBeUndefined();
     });
@@ -366,11 +372,11 @@ describe('OutboundOrdersService status transitions', () => {
         .mockResolvedValueOnce({
           ...noQcLots,
           total: 1,
-          finalCompleted: 1,
-          hasFinalAssembly: true,
+          lastStepInspectedCount: 1,
+          hasFinishedGoodStep: true,
         })
-        .mockResolvedValueOnce({ ...noQcLots, hasFinalAssembly: true });
-      finalOperation.mockResolvedValue({
+        .mockResolvedValueOnce({ ...noQcLots, hasFinishedGoodStep: true });
+      lastStep.mockResolvedValue({
         operationId: 'operation-id',
       } as never);
       queueSelects(lockedOutboundOrder(OutboundOrderStatus.DRAFT), lines(1));

@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import {
   DocumentType,
@@ -9,6 +9,7 @@ import { vnZone } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { DbTransaction } from '../../database/database.type.js';
 import {
+  OperationQuantitySource,
   ncrLogs,
   NcrLogAction,
   NcrOriginType,
@@ -24,6 +25,7 @@ import {
   StockQualityStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
+import { recordOperationQuantity } from '../production-jobs/production-job-operation-quantity.js';
 
 type CreateNcrFromOqcInput = {
   qualityInspectionId: string;
@@ -237,11 +239,12 @@ export async function returnRemadeQuantity(
   operation: { id: string; productionJobId: string },
   quantity: number,
   userId: string,
-): Promise<void> {
+): Promise<string | null | undefined> {
   const [ncr] = await tx
     .select({
       id: ncrs.id,
       ngOperationId: ncrs.productionJobOperationId,
+      originalJobId: ncrs.productionJobId,
     })
     .from(productionJobs)
     .innerJoin(
@@ -280,20 +283,15 @@ export async function returnRemadeQuantity(
     );
   }
 
-  const returnedOperations = await tx
-    .update(productionJobOperations)
-    .set({
-      completedQuantity: sql`${productionJobOperations.completedQuantity} + ${quantity}`,
-      rejectedQuantity: sql`${productionJobOperations.rejectedQuantity} - ${quantity}`,
-    })
-    .where(
-      and(
-        eq(productionJobOperations.id, ncr.ngOperationId),
-        gte(productionJobOperations.rejectedQuantity, quantity),
-      ),
-    )
-    .returning({ id: productionJobOperations.id });
-  if (!returnedOperations.length) {
+  const isRecorded = await recordOperationQuantity(tx, {
+    productionJobOperationId: ncr.ngOperationId,
+    completedQuantityDelta: quantity,
+    rejectedQuantityDelta: -quantity,
+    source: OperationQuantitySource.REMAKE_RETURN,
+    ncrId: ncr.id,
+    userId,
+  });
+  if (!isRecorded) {
     throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
   }
 
@@ -309,4 +307,6 @@ export async function returnRemadeQuantity(
     content: `Cộng lại Job gốc ${quantity} cụm làm mới (đã trả ${updatedNcr.returnedQty} / ${updatedNcr.remakeQty})`,
     performedBy: userId,
   });
+
+  return ncr.originalJobId;
 }

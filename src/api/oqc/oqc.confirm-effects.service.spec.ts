@@ -12,12 +12,13 @@ import { createProductionReceiptForJob } from '../inventory-receipts/inventory-r
 import { closeNcrAfterOqc, createNcrFromOqc } from '../ncrs/ncrs.write.js';
 import type { ConfirmOqcReq } from './schemas/confirm-oqc.req.schema.js';
 import { OqcService } from './oqc.service.js';
-import {
-  closeJobIfQcCovered,
-  getReceivableOqcQuantitiesByJobId,
-} from './oqc.query.js';
+import { getReceivableOqcQuantitiesByJobId } from './oqc.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 vi.mock('./oqc.query.js');
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
+}));
 vi.mock('../inventory-receipts/inventory-receipts.write.js');
 vi.mock('../iqc/iqc.write.js');
 vi.mock('../ncrs/ncrs.query.js');
@@ -68,7 +69,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
 
   const expectNoDownstreamEffect = () => {
     expect(createProductionReceiptForJob).not.toHaveBeenCalled();
-    expect(closeJobIfQcCovered).not.toHaveBeenCalled();
+    expect(syncJobStatus).not.toHaveBeenCalled();
     expect(closeNcrAfterOqc).not.toHaveBeenCalled();
     expect(createNcrFromOqc).not.toHaveBeenCalled();
   };
@@ -112,7 +113,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
       callOrder.push('receipt');
       return Promise.resolve();
     });
-    vi.mocked(closeJobIfQcCovered).mockImplementation(() => {
+    vi.mocked(syncJobStatus).mockImplementation(() => {
       callOrder.push('closeJob');
       return Promise.resolve();
     });
@@ -148,7 +149,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
         userId,
         { okQty: 8, ngQty: 0 },
       );
-      expect(closeJobIfQcCovered).toHaveBeenCalledWith(tx, jobId, userId);
+      expect(syncJobStatus).toHaveBeenCalledWith(tx, jobId, userId);
       expect(closeNcrAfterOqc).toHaveBeenCalledWith(tx, oqcId, userId);
       expect(callOrder).toEqual(['receipt', 'closeJob', 'closeNcr']);
       expect(createNcrFromOqc).not.toHaveBeenCalled();
@@ -171,7 +172,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
         );
 
         expect(createProductionReceiptForJob).toHaveBeenCalledTimes(1);
-        expect(closeJobIfQcCovered).toHaveBeenCalledTimes(1);
+        expect(syncJobStatus).toHaveBeenCalledTimes(1);
         expect(closeNcrAfterOqc).toHaveBeenCalledTimes(1);
       },
     );
@@ -183,7 +184,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
 
       expect(getReceivableOqcQuantitiesByJobId).not.toHaveBeenCalled();
       expect(createProductionReceiptForJob).not.toHaveBeenCalled();
-      expect(closeJobIfQcCovered).not.toHaveBeenCalled();
+      expect(syncJobStatus).not.toHaveBeenCalled();
       expect(closeNcrAfterOqc).toHaveBeenCalledWith(tx, oqcId, userId);
     });
 

@@ -17,6 +17,7 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
@@ -30,6 +31,9 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
     '../outsourcing-orders/outsourcing-orders.query.js',
   )),
   recomputeOutsourcingOrderStatus: vi.fn(),
+}));
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
 }));
 vi.mock('../production-jobs/production-jobs.query.js', async () => ({
   ...(await vi.importActual<object>(
@@ -379,10 +383,31 @@ describe('SupplierReturnsService postSupplierReturn', () => {
       ]);
       expect((recomputeOutsourcedOperationProgress as Mock).mock.calls).toEqual(
         [
-          [tx, 'op-1'],
-          [tx, 'op-2'],
+          [tx, 'op-1', userId],
+          [tx, 'op-2', userId],
         ],
       );
+    });
+
+    it('syncs the status of the job whose operation progress was recomputed', async () => {
+      (recomputeOutsourcedOperationProgress as Mock).mockResolvedValueOnce(
+        'job-1',
+      );
+      queueSelects(
+        [osReturn],
+        [
+          {
+            outsourcingOrderId: 'os-order-1',
+            productionJobOperationId: 'op-1',
+          },
+        ],
+      );
+
+      await post();
+
+      expect((syncJobStatus as Mock).mock.calls).toEqual([
+        [tx, 'job-1', userId],
+      ]);
     });
 
     it('skips the operation progress for an operation that was hard-deleted', async () => {

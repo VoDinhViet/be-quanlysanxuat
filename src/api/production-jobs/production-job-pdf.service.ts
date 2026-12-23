@@ -120,7 +120,7 @@ function buildBomOutline(
       nodeOperations.map((operation) => operation.name).join(' -> '),
     ]),
   );
-  const finalBomItem = jobBomItems.find(
+  const finishedGoodBomItem = jobBomItems.find(
     (bomItem) => bomItem.itemType === ProductionJobBomItemType.FG,
   );
   const componentBomItems = jobBomItems.filter(
@@ -142,8 +142,8 @@ function buildBomOutline(
       name: finishedProduct.name,
       quantity_per_set: formatDecimal(1),
       quantity_per_order: formatDecimal(finishedProduct.quantity),
-      stage_chain: finalBomItem
-        ? (stageChainByBomItemId.get(finalBomItem.id) ?? '')
+      stage_chain: finishedGoodBomItem
+        ? (stageChainByBomItemId.get(finishedGoodBomItem.id) ?? '')
         : '',
     },
   ];

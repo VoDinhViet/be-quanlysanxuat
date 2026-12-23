@@ -12,7 +12,7 @@ import {
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
 import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
-import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service.js';
 import { IqcService } from './iqc.service.js';
@@ -29,7 +29,9 @@ vi.mock('../../common/utils/time.js', async () => ({
 vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
   syncReceiptIqcStatus: vi.fn(),
 }));
-vi.mock('../oqc/oqc.query.js', () => ({ closeJobIfQcCovered: vi.fn() }));
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
+}));
 vi.mock('../outsourcing-orders/outsourcing-orders.query.js', () => ({
   recomputeOutsourcingOrderStatus: vi.fn(),
 }));
@@ -124,7 +126,7 @@ describe('IqcService confirmIqc downstream effects', () => {
         return Promise.resolve();
       }),
     };
-    vi.mocked(closeJobIfQcCovered).mockImplementation(() => {
+    vi.mocked(syncJobStatus).mockImplementation(() => {
       callOrder.push('close job');
       return Promise.resolve();
     });
@@ -343,7 +345,7 @@ describe('IqcService confirmIqc downstream effects', () => {
 
         await service.confirmIqc(iqcId, request, userId);
 
-        expect(closeJobIfQcCovered).toHaveBeenCalledWith(tx, 'job-id', userId);
+        expect(syncJobStatus).toHaveBeenCalledWith(tx, 'job-id', userId);
       },
     );
 
@@ -362,7 +364,7 @@ describe('IqcService confirmIqc downstream effects', () => {
 
         await service.confirmIqc(iqcId, request, userId);
 
-        expect(closeJobIfQcCovered).not.toHaveBeenCalled();
+        expect(syncJobStatus).not.toHaveBeenCalled();
       },
     );
 
@@ -371,7 +373,7 @@ describe('IqcService confirmIqc downstream effects', () => {
 
       await service.confirmIqc(iqcId, { result: IqcResult.PASS }, userId);
 
-      expect(closeJobIfQcCovered).not.toHaveBeenCalled();
+      expect(syncJobStatus).not.toHaveBeenCalled();
     });
   });
 

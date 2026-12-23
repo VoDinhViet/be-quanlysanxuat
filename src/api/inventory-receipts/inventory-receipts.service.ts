@@ -59,9 +59,6 @@ import {
   items as itemsTable,
   ItemType,
   productionJobs,
-  ProductionJobLogAction,
-  productionJobLogs,
-  ProductionJobStatus,
   productionOrders,
   purchaseOrderItems,
   purchaseOrders,
@@ -99,16 +96,12 @@ import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
 import { cancelReceiptInspections } from '../iqc/iqc.write.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import {
-  getJobFinalOperation,
+  getJobLastStep,
   getJobQcCoverage,
   getReceivableOqcQuantitiesByJobId,
 } from '../oqc/oqc.query.js';
-import {
-  getNcrTransferredQtyByJobId,
-  getReceiptShortageQtyByJobId,
-} from '../ncrs/ncrs.query.js';
+import { getReceiptShortageQtyByJobId } from '../ncrs/ncrs.query.js';
 import { createNcrFromReceiptShortage } from '../ncrs/ncrs.write.js';
-import { completeProductionOrderIfJobsDone } from '../production-jobs/production-jobs.query.js';
 import { getReceivedQuantityByPurchaseOrderItemId } from '../purchase-orders/purchase-orders.query.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import {
@@ -148,6 +141,7 @@ import {
   pageInventoryReceiptResSchema,
   type PageInventoryReceiptRes,
 } from './schemas/page-inventory-receipt.res.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 const receiptTypeTransactionType: Record<
   InventoryReceiptType,
@@ -1230,11 +1224,7 @@ export class InventoryReceiptsService {
         inventoryReceipt.receiptType === InventoryReceiptType.PRODUCTION &&
         inventoryReceipt.productionJobId
       ) {
-        await this.closeJobIfFullyReceived(
-          tx,
-          inventoryReceipt.productionJobId,
-          userId,
-        );
+        await syncJobStatus(tx, inventoryReceipt.productionJobId, userId);
       }
     });
   }
@@ -1305,73 +1295,6 @@ export class InventoryReceiptsService {
         userId,
       });
     }
-  }
-
-  private async closeJobIfFullyReceived(
-    tx: DbTransaction,
-    productionJobId: string,
-    userId: string,
-  ): Promise<void> {
-    const [job] = await tx
-      .select({
-        quantity: productionJobs.quantity,
-        status: productionJobs.status,
-        productionOrderId: productionJobs.productionOrderId,
-      })
-      .from(productionJobs)
-      .where(eq(productionJobs.id, productionJobId));
-
-    if (!job || job.status !== ProductionJobStatus.WAITING_DELIVERY) {
-      return;
-    }
-
-    const received = await this.getConfirmedProductionQuantitiesByJobId(
-      tx,
-      productionJobId,
-    );
-    const receivedTotal = received.okQty + received.ngQty;
-
-    const transferredToNcr = await getNcrTransferredQtyByJobId(
-      tx,
-      productionJobId,
-    );
-    const finalOperation = await getJobFinalOperation(tx, productionJobId);
-    const completionTarget = finalOperation?.manualClosedAt
-      ? (finalOperation.completedQuantity ?? 0)
-      : job.quantity;
-    if (receivedTotal + transferredToNcr < completionTarget) {
-      return;
-    }
-
-    const [closedJob] = await tx
-      .update(productionJobs)
-      .set({
-        status: ProductionJobStatus.COMPLETED,
-        completedBy: userId,
-        completedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(productionJobs.id, productionJobId),
-          eq(productionJobs.status, ProductionJobStatus.WAITING_DELIVERY),
-        ),
-      )
-      .returning({ id: productionJobs.id });
-
-    if (!closedJob) {
-      return;
-    }
-
-    await tx.insert(productionJobLogs).values({
-      productionJobId,
-      action: ProductionJobLogAction.COMPLETED,
-      content: finalOperation?.manualClosedAt
-        ? 'Đã nhập kho đủ SL đạt của công đoạn cuối đóng tay — hoàn thành Job'
-        : 'Đã nhập kho đủ SL kế hoạch — hoàn thành Job',
-      performedBy: userId,
-    });
-
-    await completeProductionOrderIfJobsDone(tx, job.productionOrderId, userId);
   }
 
   private async buildReceiptPostingLines(
@@ -1815,9 +1738,9 @@ export class InventoryReceiptsService {
       }
     }
 
-    const [coverage, finalOperation, receivedSoFar] = await Promise.all([
+    const [coverage, lastStep, receivedSoFar] = await Promise.all([
       getJobQcCoverage(tx, inventoryReceipt.productionJobId),
-      getJobFinalOperation(tx, inventoryReceipt.productionJobId),
+      getJobLastStep(tx, inventoryReceipt.productionJobId),
       this.getConfirmedProductionQuantitiesByJobId(
         tx,
         inventoryReceipt.productionJobId,
@@ -1829,11 +1752,11 @@ export class InventoryReceiptsService {
       throw new AppException(ErrorCode.E196, HttpStatus.BAD_REQUEST);
     }
 
-    if (coverage.hasFinalAssembly && coverage.finalCompleted === 0) {
+    if (coverage.hasFinishedGoodStep && coverage.lastStepInspectedCount === 0) {
       throw new AppException(ErrorCode.E209, HttpStatus.BAD_REQUEST);
     }
 
-    if (finalOperation?.operationId) {
+    if (lastStep?.operationId) {
       const [receivable, shortage] = await Promise.all([
         getReceivableOqcQuantitiesByJobId(tx, inventoryReceipt.productionJobId),
         getReceiptShortageQtyByJobId(tx, inventoryReceipt.productionJobId),

@@ -62,11 +62,10 @@ import type { GetOqcsReq } from './schemas/get-oqcs.req.schema.js';
 import type { RequestJobOqcReq } from './schemas/request-job-oqc.req.schema.js';
 import { OQC_EXPORT_COLUMNS, type OqcExport } from './oqc.export.js';
 import {
-  closeJobIfQcCovered,
   generateOqcCode,
   getInspectedQuantityByBomItemId,
   getInspectedQuantityByOperationId,
-  getJobFinalOperation,
+  getJobLastStep,
   getReceivableOqcQuantitiesByJobId,
 } from './oqc.query.js';
 import { roundDecimal } from '../../common/utils/decimal.js';
@@ -76,6 +75,7 @@ import {
   pageOqcResSchema,
   type PageOqcRes,
 } from './schemas/page-oqc.res.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 const creatorUsers = alias(users, 'oqc_creator');
 const confirmerUsers = alias(users, 'oqc_confirmer');
@@ -461,9 +461,9 @@ export class OqcService {
         .where(eq(productionJobs.id, jobId))
         .for('no key update');
 
-      const finalOperation = await getJobFinalOperation(tx, jobId);
+      const lastStep = await getJobLastStep(tx, jobId);
 
-      if (!finalOperation) {
+      if (!lastStep) {
         throw new AppException(ErrorCode.E082, HttpStatus.NOT_FOUND);
       }
 
@@ -471,34 +471,34 @@ export class OqcService {
         ProductionJobStatus.IN_PROGRESS,
         ProductionJobStatus.WAITING_QC,
       ];
-      if (!allowedJobStatuses.includes(finalOperation.jobStatus)) {
+      if (!allowedJobStatuses.includes(lastStep.jobStatus)) {
         throw new AppException(ErrorCode.E175, HttpStatus.CONFLICT);
       }
 
-      if (!finalOperation.operationId) {
+      if (!lastStep.operationId) {
         throw new AppException(ErrorCode.E213, HttpStatus.BAD_REQUEST);
       }
 
-      if (!finalOperation.itemId) {
+      if (!lastStep.itemId) {
         throw new AppException(ErrorCode.E199, HttpStatus.CONFLICT);
       }
 
-      const operationId = finalOperation.operationId;
-      const itemId = finalOperation.itemId;
+      const operationId = lastStep.operationId;
+      const itemId = lastStep.itemId;
 
       const [inspectedByBomItem, inspectedByOperation] = await Promise.all([
-        getInspectedQuantityByBomItemId(tx, finalOperation.bomItemId!),
+        getInspectedQuantityByBomItemId(tx, lastStep.bomItemId!),
         getInspectedQuantityByOperationId(tx, operationId),
       ]);
 
       const requestableQuantity =
-        finalOperation.completedQuantity! - inspectedByOperation;
+        lastStep.completedQuantity! - inspectedByOperation;
       const quantity = body.quantity ?? requestableQuantity;
       if (quantity <= 0 || quantity > requestableQuantity) {
         throw new AppException(ErrorCode.E198, HttpStatus.BAD_REQUEST);
       }
 
-      if (inspectedByBomItem + quantity > finalOperation.plannedQuantity!) {
+      if (inspectedByBomItem + quantity > lastStep.plannedQuantity!) {
         throw new AppException(ErrorCode.E176, HttpStatus.BAD_REQUEST);
       }
 
@@ -613,11 +613,7 @@ export class OqcService {
             lockedOqcInspection.productionJobId,
           ),
         );
-        await closeJobIfQcCovered(
-          tx,
-          lockedOqcInspection.productionJobId,
-          userId,
-        );
+        await syncJobStatus(tx, lockedOqcInspection.productionJobId, userId);
       }
 
       if (status === OqcStatus.COMPLETED) {
@@ -726,7 +722,7 @@ export class OqcService {
 
   async deleteOqc(oqcId: string): Promise<void> {
     const oqcInspection = await this.db.query.qualityInspections.findFirst({
-      columns: { status: true },
+      columns: { status: true, productionJobId: true },
       where: { inspectionType: QualityInspectionType.OQC, id: oqcId },
     });
 
@@ -737,9 +733,15 @@ export class OqcService {
       throw new AppException(ErrorCode.E178, HttpStatus.CONFLICT);
     }
 
-    await this.db
-      .delete(qualityInspections)
-      .where(eq(qualityInspections.id, oqcId));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .delete(qualityInspections)
+        .where(eq(qualityInspections.id, oqcId));
+
+      if (oqcInspection.productionJobId) {
+        await syncJobStatus(tx, oqcInspection.productionJobId, null);
+      }
+    });
   }
 
   private validateOkNgSplit(body: ConfirmOqcReq, quantity: number): void {

@@ -17,7 +17,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
-import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 import {
   cancelReceiptInspections,
   completeIqcAfterSupplierReturn,
@@ -27,10 +27,12 @@ import {
 vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
   syncReceiptIqcStatus: vi.fn(),
 }));
-vi.mock('../oqc/oqc.query.js', () => ({ closeJobIfQcCovered: vi.fn() }));
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
+}));
 
 const syncReceiptIqcStatusMock = vi.mocked(syncReceiptIqcStatus);
-const closeJobIfQcCoveredMock = vi.mocked(closeJobIfQcCovered);
+const syncJobStatusMock = vi.mocked(syncJobStatus);
 
 const iqcId = 'iqc-id';
 const receiptId = 'receipt-id';
@@ -127,9 +129,9 @@ describe('completeIqcAfterSupplierReturn', () => {
       events.push('syncReceiptIqcStatus');
       return Promise.resolve();
     });
-    closeJobIfQcCoveredMock.mockReset();
-    closeJobIfQcCoveredMock.mockImplementation(() => {
-      events.push('closeJobIfQcCovered');
+    syncJobStatusMock.mockReset();
+    syncJobStatusMock.mockImplementation(() => {
+      events.push('syncJobStatus');
       return Promise.resolve();
     });
   });
@@ -158,7 +160,7 @@ describe('completeIqcAfterSupplierReturn', () => {
     ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E138 });
     expect(updates).toEqual([]);
     expect(syncReceiptIqcStatusMock).not.toHaveBeenCalled();
-    expect(closeJobIfQcCoveredMock).not.toHaveBeenCalled();
+    expect(syncJobStatusMock).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -188,7 +190,7 @@ describe('completeIqcAfterSupplierReturn', () => {
       ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E164 });
       expect(updates).toEqual([]);
       expect(syncReceiptIqcStatusMock).not.toHaveBeenCalled();
-      expect(closeJobIfQcCoveredMock).not.toHaveBeenCalled();
+      expect(syncJobStatusMock).not.toHaveBeenCalled();
     },
   );
 
@@ -281,10 +283,10 @@ describe('completeIqcAfterSupplierReturn', () => {
       userId,
     );
 
-    expect(closeJobIfQcCoveredMock).not.toHaveBeenCalled();
+    expect(syncJobStatusMock).not.toHaveBeenCalled();
   });
 
-  it('tries to close the job last when the inspection is anchored to one', async () => {
+  it('syncs the job status last when the inspection is anchored to one', async () => {
     const { tx } = buildTransaction({
       inspection: waitingReturnInspection({ productionJobId }),
       events,
@@ -296,15 +298,11 @@ describe('completeIqcAfterSupplierReturn', () => {
       userId,
     );
 
-    expect(closeJobIfQcCoveredMock).toHaveBeenCalledWith(
-      tx,
-      productionJobId,
-      userId,
-    );
+    expect(syncJobStatusMock).toHaveBeenCalledWith(tx, productionJobId, userId);
     expect(events).toEqual([
       'update:quality_inspections',
       'syncReceiptIqcStatus',
-      'closeJobIfQcCovered',
+      'syncJobStatus',
     ]);
   });
 });

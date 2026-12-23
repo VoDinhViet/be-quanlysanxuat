@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 
 import {
   DocumentType,
@@ -11,17 +11,12 @@ import {
   OqcDisposition,
   productionJobBomItems,
   ProductionJobBomItemType,
-  ProductionJobLogAction,
-  productionJobLogs,
   productionJobOperations,
   productionJobs,
-  ProductionJobStatus,
   QualityInspectionStatus,
   QualityInspectionType,
   qualityInspections,
 } from '../../database/schemas/index.js';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
-import { countPendingJobOperations } from '../production-jobs/production-jobs.query.js';
 
 const notScrapped = or(
   isNull(qualityInspections.disposition),
@@ -91,11 +86,11 @@ export async function getInspectedQuantityByBomItemId(
   return inspectedTotal?.total ?? 0;
 }
 
-export async function getJobFinalOperation(
+export async function getJobLastStep(
   db: Database | DbTransaction,
   productionJobId: string,
 ) {
-  const [finalOperation] = await db
+  const [lastStep] = await db
     .select({
       jobStatus: productionJobs.status,
       operationId: productionJobOperations.id,
@@ -124,24 +119,24 @@ export async function getJobFinalOperation(
     .orderBy(desc(productionJobOperations.sortOrder))
     .limit(1);
 
-  return finalOperation;
+  return lastStep;
 }
 
 export async function getOqcRequestableQuantity(
   db: Database | DbTransaction,
   productionJobId: string,
 ): Promise<number> {
-  const finalOperation = await getJobFinalOperation(db, productionJobId);
-  if (!finalOperation?.operationId) {
+  const lastStep = await getJobLastStep(db, productionJobId);
+  if (!lastStep?.operationId) {
     return 0;
   }
 
   const inspected = await getInspectedQuantityByOperationId(
     db,
-    finalOperation.operationId,
+    lastStep.operationId,
   );
 
-  return Math.max(0, (finalOperation.completedQuantity ?? 0) - inspected);
+  return Math.max(0, (lastStep.completedQuantity ?? 0) - inspected);
 }
 
 export async function getReceivableOqcQuantitiesByJobId(
@@ -182,8 +177,8 @@ export async function getJobQcCoverage(
   total: number;
   open: number;
   openIqc: number;
-  finalCompleted: number;
-  hasFinalAssembly: boolean;
+  lastStepInspectedCount: number;
+  hasFinishedGoodStep: boolean;
 }> {
   const [row] = await db
     .select({
@@ -198,11 +193,11 @@ export async function getJobQcCoverage(
         sql<number>`count(${qualityInspections.id}) filter (where ${qualityInspections.status} <> 'COMPLETED' and ${qualityInspections.inspectionType} = 'IQC')`.mapWith(
           Number,
         ),
-      finalCompleted:
+      lastStepInspectedCount:
         sql<number>`count(${qualityInspections.id}) filter (where ${productionJobBomItems.itemType} = 'FG' and ${qualityInspections.inspectionType} = 'OQC' and ${qualityInspections.status} = 'COMPLETED' and ${qualityInspections.disposition} is distinct from ${OqcDisposition.SCRAP})`.mapWith(
           Number,
         ),
-      hasFinalAssembly: sql<boolean>`bool_or(${productionJobBomItems.itemType} = 'FG')`,
+      hasFinishedGoodStep: sql<boolean>`bool_or(${productionJobBomItems.itemType} = 'FG')`,
     })
     .from(productionJobOperations)
     .innerJoin(
@@ -225,85 +220,9 @@ export async function getJobQcCoverage(
     total: row?.total ?? 0,
     open: row?.open ?? 0,
     openIqc: row?.openIqc ?? 0,
-    finalCompleted: row?.finalCompleted ?? 0,
-    hasFinalAssembly: row?.hasFinalAssembly ?? false,
+    lastStepInspectedCount: row?.lastStepInspectedCount ?? 0,
+    hasFinishedGoodStep: row?.hasFinishedGoodStep ?? false,
   };
-}
-
-export async function closeJobIfQcCovered(
-  tx: DbTransaction,
-  productionJobId: string,
-  userId: string,
-): Promise<void> {
-  const [coverage, pendingOperations, finalOperation] = await Promise.all([
-    getJobQcCoverage(tx, productionJobId),
-    countPendingJobOperations(tx, productionJobId),
-    getJobFinalOperation(tx, productionJobId),
-  ]);
-
-  if (
-    coverage.total === 0 ||
-    coverage.open > 0 ||
-    pendingOperations > 0 ||
-    !(await isFinalQuantityInspected(tx, finalOperation))
-  ) {
-    return;
-  }
-
-  const [closedJob] = await tx
-    .update(productionJobs)
-    .set({ status: ProductionJobStatus.WAITING_DELIVERY })
-    .where(
-      and(
-        eq(productionJobs.id, productionJobId),
-        inArray(productionJobs.status, [
-          ProductionJobStatus.IN_PROGRESS,
-          ProductionJobStatus.WAITING_QC,
-        ]),
-      ),
-    )
-    .returning({ id: productionJobs.id });
-
-  if (!closedJob) {
-    return;
-  }
-
-  await tx.insert(productionJobLogs).values({
-    productionJobId,
-    action: ProductionJobLogAction.WAITING_DELIVERY,
-    content: 'Đã qua toàn bộ QC — chuyển sang chờ giao hàng',
-    performedBy: null,
-  });
-
-  let receivableQuantities: QualityQuantities | undefined;
-  if (finalOperation?.operationId) {
-    receivableQuantities = await getReceivableOqcQuantitiesByJobId(
-      tx,
-      productionJobId,
-    );
-  }
-  await createProductionReceiptForJob(
-    tx,
-    productionJobId,
-    userId,
-    receivableQuantities,
-  );
-}
-
-async function isFinalQuantityInspected(
-  tx: DbTransaction,
-  finalOperation: Awaited<ReturnType<typeof getJobFinalOperation>>,
-): Promise<boolean> {
-  if (!finalOperation?.operationId) {
-    return true;
-  }
-
-  const inspected = await getInspectedQuantityByOperationId(
-    tx,
-    finalOperation.operationId,
-  );
-
-  return inspected >= (finalOperation.completedQuantity ?? 0);
 }
 
 export async function generateOqcCode(

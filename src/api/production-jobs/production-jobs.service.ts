@@ -53,7 +53,7 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { getOqcRequestableQuantity } from '../oqc/oqc.query.js';
 import {
-  getAllowedRejectedQuantity,
+  getAllowedNgQuantity,
   getOperationInputQuantities,
 } from './production-jobs.query.js';
 import {
@@ -544,13 +544,13 @@ export class ProductionJobsService {
     const groups = bomItems
       .map((bomItem) => {
         const nodeOperations = operationsByBomItemId.get(bomItem.id) ?? [];
-        const allowedRejectedQuantity = getAllowedRejectedQuantity(
+        const allowedNgQuantity = getAllowedNgQuantity(
           job.usesNgThreshold
             ? { allowedNgPercent: job.ngPercent, allowedNgQuantity: null }
             : ngAllowance,
           bomItem.plannedQuantity,
         );
-        const nodeRejectedQuantity = roundDecimal(
+        const nodeNgQuantity = roundDecimal(
           nodeOperations.reduce(
             (total, operation) => total + operation.rejectedQuantity,
             0,
@@ -568,14 +568,13 @@ export class ProductionJobsService {
             manualClosedBy:
               manualClosers.get(operation.manualClosedBy ?? '') ?? null,
             inputQuantity: inputQuantities?.get(operation.id) ?? null,
-            allowedRejectedQuantity,
+            allowedRejectedQuantity: allowedNgQuantity,
             isRejectedOverAllowance:
-              allowedRejectedQuantity !== null &&
+              allowedNgQuantity !== null &&
               (job.usesNgThreshold
                 ? operation.rejectedQuantity > 0 &&
-                  nodeRejectedQuantity > allowedRejectedQuantity
-                : roundDecimal(operation.rejectedQuantity) >
-                  allowedRejectedQuantity),
+                  nodeNgQuantity > allowedNgQuantity
+                : roundDecimal(operation.rejectedQuantity) > allowedNgQuantity),
             nextOperationName: operation.successorId
               ? (jobOperationNameById.get(operation.successorId) ?? null)
               : null,

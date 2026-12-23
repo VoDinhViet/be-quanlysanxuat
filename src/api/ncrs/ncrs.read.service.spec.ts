@@ -37,7 +37,7 @@ vi.mock('./ncrs.query.js', () => ({
 }));
 vi.mock('../oqc/oqc.query.js', () => ({
   generateOqcCode: vi.fn(),
-  getJobFinalOperation: vi.fn(),
+  getJobLastStep: vi.fn(),
 }));
 
 const emptyQuery: GetNcrsReq = { limit: 10, page: 1, order: OrderBy.ASC };

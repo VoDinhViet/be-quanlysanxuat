@@ -17,7 +17,7 @@ import {
   generateOqcCode,
   getInspectedQuantityByBomItemId,
   getInspectedQuantityByOperationId,
-  getJobFinalOperation,
+  getJobLastStep,
 } from './oqc.query.js';
 
 vi.mock('./oqc.query.js');
@@ -34,7 +34,7 @@ const bomItemId = 'bom-item-id';
 const itemId = 'finished-good-id';
 const oqcCode = 'OQC-2026-00001';
 
-const finalOperation = (overrides: Record<string, unknown> = {}) => ({
+const lastStep = (overrides: Record<string, unknown> = {}) => ({
   jobStatus: ProductionJobStatus.IN_PROGRESS,
   operationId,
   completedQuantity: 100,
@@ -81,7 +81,7 @@ describe('OqcService createOqcForJob', () => {
         callback(tx),
       ),
     };
-    vi.mocked(getJobFinalOperation).mockResolvedValue(finalOperation());
+    vi.mocked(getJobLastStep).mockResolvedValue(lastStep());
     vi.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(0);
     vi.mocked(getInspectedQuantityByOperationId).mockResolvedValue(0);
     vi.mocked(generateOqcCode).mockResolvedValue(oqcCode);
@@ -100,7 +100,7 @@ describe('OqcService createOqcForJob', () => {
 
   describe('job and operation checks', () => {
     it('rejects an unknown job with E082 and 404', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(undefined as never);
+      vi.mocked(getJobLastStep).mockResolvedValue(undefined as never);
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -115,7 +115,7 @@ describe('OqcService createOqcForJob', () => {
     it('looks the final operation up by the job id', async () => {
       await service.createOqcForJob(jobId, {}, userId);
 
-      expect(getJobFinalOperation).toHaveBeenCalledWith(tx, jobId);
+      expect(getJobLastStep).toHaveBeenCalledWith(tx, jobId);
     });
 
     it.each([
@@ -123,9 +123,7 @@ describe('OqcService createOqcForJob', () => {
       ProductionJobStatus.WAITING_DELIVERY,
       ProductionJobStatus.COMPLETED,
     ])('rejects a job in %s with E175 and 409', async (jobStatus) => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ jobStatus }),
-      );
+      vi.mocked(getJobLastStep).mockResolvedValue(lastStep({ jobStatus }));
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -139,9 +137,7 @@ describe('OqcService createOqcForJob', () => {
     it.each([ProductionJobStatus.IN_PROGRESS, ProductionJobStatus.WAITING_QC])(
       'accepts a job in %s',
       async (jobStatus) => {
-        vi.mocked(getJobFinalOperation).mockResolvedValue(
-          finalOperation({ jobStatus }),
-        );
+        vi.mocked(getJobLastStep).mockResolvedValue(lastStep({ jobStatus }));
 
         await service.createOqcForJob(jobId, {}, userId);
 
@@ -150,8 +146,8 @@ describe('OqcService createOqcForJob', () => {
     );
 
     it('rejects a job without a usable final operation with E213 and 400', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ operationId: null }),
+      vi.mocked(getJobLastStep).mockResolvedValue(
+        lastStep({ operationId: null }),
       );
 
       await expect(
@@ -165,9 +161,7 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('rejects a final node without an item with E199 and 409', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ itemId: null }),
-      );
+      vi.mocked(getJobLastStep).mockResolvedValue(lastStep({ itemId: null }));
 
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -179,8 +173,8 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('checks the job status before the operation, and the operation before the item', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({
+      vi.mocked(getJobLastStep).mockResolvedValue(
+        lastStep({
           jobStatus: ProductionJobStatus.COMPLETED,
           operationId: null,
           itemId: null,
@@ -190,8 +184,8 @@ describe('OqcService createOqcForJob', () => {
         errorOf(service.createOqcForJob(jobId, {}, userId)),
       ).resolves.toMatchObject({ errorCode: ErrorCode.E175 });
 
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ operationId: null, itemId: null }),
+      vi.mocked(getJobLastStep).mockResolvedValue(
+        lastStep({ operationId: null, itemId: null }),
       );
       await expect(
         errorOf(service.createOqcForJob(jobId, {}, userId)),
@@ -263,8 +257,8 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('rejects a request when the operation has completed nothing', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ completedQuantity: 0 }),
+      vi.mocked(getJobLastStep).mockResolvedValue(
+        lastStep({ completedQuantity: 0 }),
       );
 
       await expect(
@@ -282,8 +276,8 @@ describe('OqcService createOqcForJob', () => {
 
   describe('planned quantity of the BOM node', () => {
     it('rejects a lot that pushes the node total over the plan with E176 and 400', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ completedQuantity: 100, plannedQuantity: 50 }),
+      vi.mocked(getJobLastStep).mockResolvedValue(
+        lastStep({ completedQuantity: 100, plannedQuantity: 50 }),
       );
       vi.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(30);
 
@@ -297,8 +291,8 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('accepts a lot that brings the node total exactly to the plan', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ completedQuantity: 100, plannedQuantity: 50 }),
+      vi.mocked(getJobLastStep).mockResolvedValue(
+        lastStep({ completedQuantity: 100, plannedQuantity: 50 }),
       );
       vi.mocked(getInspectedQuantityByBomItemId).mockResolvedValue(30);
 
@@ -308,8 +302,8 @@ describe('OqcService createOqcForJob', () => {
     });
 
     it('checks the operation quantity (E198) before the node plan (E176)', async () => {
-      vi.mocked(getJobFinalOperation).mockResolvedValue(
-        finalOperation({ completedQuantity: 10, plannedQuantity: 5 }),
+      vi.mocked(getJobLastStep).mockResolvedValue(
+        lastStep({ completedQuantity: 10, plannedQuantity: 5 }),
       );
 
       await expect(

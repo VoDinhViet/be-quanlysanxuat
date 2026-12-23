@@ -18,7 +18,7 @@ import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import {
-  getJobFinalOperation,
+  getJobLastStep,
   getJobQcCoverage,
   getReceivableOqcQuantitiesByJobId,
 } from '../oqc/oqc.query.js';
@@ -51,7 +51,7 @@ vi.mock('../purchase-orders/purchase-orders.query.js', async () => ({
 }));
 vi.mock('../oqc/oqc.query.js', () => ({
   getJobQcCoverage: vi.fn(),
-  getJobFinalOperation: vi.fn(),
+  getJobLastStep: vi.fn(),
   getReceivableOqcQuantitiesByJobId: vi.fn(),
 }));
 vi.mock('../ncrs/ncrs.query.js', () => ({
@@ -114,7 +114,7 @@ describe('InventoryReceiptsService confirm', () => {
   );
   const receivedByLine = vi.mocked(getReceivedQuantityByPurchaseOrderItemId);
   const qcCoverage = vi.mocked(getJobQcCoverage);
-  const finalOperation = vi.mocked(getJobFinalOperation);
+  const lastStep = vi.mocked(getJobLastStep);
   const passedOqcQuantity = vi.mocked(getReceivableOqcQuantitiesByJobId);
   const shortageQuantity = vi.mocked(getReceiptShortageQtyByJobId);
 
@@ -164,10 +164,10 @@ describe('InventoryReceiptsService confirm', () => {
       total: 1,
       open: 0,
       openIqc: 0,
-      finalCompleted: 1,
-      hasFinalAssembly: false,
+      lastStepInspectedCount: 1,
+      hasFinishedGoodStep: false,
     });
-    finalOperation.mockResolvedValue(undefined as never);
+    lastStep.mockResolvedValue(undefined as never);
     passedOqcQuantity.mockResolvedValue({ okQty: 0, ngQty: 0 });
     shortageQuantity.mockResolvedValue({ okQty: 0, ngQty: 0 });
     arrange(receiptRow());
@@ -540,7 +540,7 @@ describe('InventoryReceiptsService confirm', () => {
         itemId: 'item-fg',
         quantity: 100,
       });
-      finalOperation.mockResolvedValue({ operationId: 'op-id' } as never);
+      lastStep.mockResolvedValue({ operationId: 'op-id' } as never);
       passedOqcQuantity.mockResolvedValue({ okQty: 60, ngQty: 0 });
     });
 
@@ -582,8 +582,8 @@ describe('InventoryReceiptsService confirm', () => {
         total: 1,
         open: 0,
         openIqc: 0,
-        finalCompleted: 1,
-        hasFinalAssembly: false,
+        lastStepInspectedCount: 1,
+        hasFinishedGoodStep: false,
         ...coverage,
       });
       arrangeProduction({ receiptQuantity: 10 });
@@ -600,8 +600,8 @@ describe('InventoryReceiptsService confirm', () => {
         total: 2,
         open: 0,
         openIqc: 0,
-        finalCompleted: 0,
-        hasFinalAssembly: true,
+        lastStepInspectedCount: 0,
+        hasFinishedGoodStep: true,
       });
       arrangeProduction({ receiptQuantity: 10 });
 
@@ -644,13 +644,13 @@ describe('InventoryReceiptsService confirm', () => {
     });
 
     it('rejects a job with an open QC line and no final operation with 400 E196', async () => {
-      finalOperation.mockResolvedValue(undefined as never);
+      lastStep.mockResolvedValue(undefined as never);
       qcCoverage.mockResolvedValue({
         total: 2,
         open: 1,
         openIqc: 0,
-        finalCompleted: 1,
-        hasFinalAssembly: false,
+        lastStepInspectedCount: 1,
+        hasFinishedGoodStep: false,
       });
       arrangeProduction({ receiptQuantity: 10 });
 
@@ -661,7 +661,7 @@ describe('InventoryReceiptsService confirm', () => {
     });
 
     it('accepts a job with no final operation when every QC line is completed', async () => {
-      finalOperation.mockResolvedValue(undefined as never);
+      lastStep.mockResolvedValue(undefined as never);
       arrangeProduction({ receiptQuantity: 10 });
 
       await confirm(ReceiptStockKind.FINISHED_GOODS);

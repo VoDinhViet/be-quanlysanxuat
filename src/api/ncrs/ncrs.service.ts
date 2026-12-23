@@ -1,16 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import {
-  and,
-  count,
-  eq,
-  gte,
-  inArray,
-  lt,
-  notInArray,
-  sql,
-  sum,
-} from 'drizzle-orm';
+import { and, count, eq, gte, inArray, lt, notInArray, sum } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
@@ -27,6 +17,7 @@ import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  OperationQuantitySource,
   ncrCostLines,
   ncrFiles,
   ncrLogs,
@@ -38,7 +29,6 @@ import {
   NcrType,
   OperationType,
   ProductionJobBomItemType,
-  productionJobOperations,
   productionJobs,
   ProductionJobStatus,
   ProductionOrderLogAction,
@@ -55,15 +45,12 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import type { UpdateDocumentFilesReq } from '../files/schemas/update-document-files.req.schema.js';
 import { FilesService } from '../files/files.service.js';
-import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
+import { generateOqcCode, getJobLastStep } from '../oqc/oqc.query.js';
 import {
   buildJobPlan,
   type RemakeSnapshotOptions,
 } from '../production-jobs/production-job-snapshot.query.js';
-import {
-  ncrCoveredRejectedQuantity,
-  syncJobSuspension,
-} from '../production-jobs/production-jobs.query.js';
+import { ncrCoveredNgQuantity } from '../production-jobs/production-jobs.query.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import type { CreateNcrProductionOrderReq } from './schemas/create-ncr-production-order.req.schema.js';
 import type { CreateNcrReq } from './schemas/create-ncr.req.schema.js';
@@ -88,6 +75,8 @@ import {
   type NcrSummaryRes,
 } from './schemas/ncr-summary.res.schema.js';
 import { ncrResSchema, type NcrRes } from './schemas/ncr.res.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
+import { recordOperationQuantity } from '../production-jobs/production-job-operation-quantity.js';
 
 const ncrListRelations = {
   item: true,
@@ -259,13 +248,13 @@ export class NcrsService {
       { id: randomUUID(), itemId: ncr.itemId, quantity: 1, ngPercent: 0 },
       options,
     );
-    const finalNode = plan.bomItems.find(
+    const finishedGoodNode = plan.bomItems.find(
       (bomItem) => bomItem.itemType === ProductionJobBomItemType.FG,
     );
-    const finalOperations = plan.operations.filter(
-      (operation) => operation.productionJobBomItemId === finalNode?.id,
+    const lastSteps = plan.operations.filter(
+      (operation) => operation.productionJobBomItemId === finishedGoodNode?.id,
     );
-    if (finalOperations.at(-1)?.type === OperationType.OUTSOURCE) {
+    if (lastSteps.at(-1)?.type === OperationType.OUTSOURCE) {
       throw new AppException(ErrorCode.E382, HttpStatus.BAD_REQUEST);
     }
     if (
@@ -324,7 +313,7 @@ export class NcrsService {
       await this.log(tx, ncr.id, NcrLogAction.CREATED, 'Tạo NCR', userId);
 
       if (operationOrigin) {
-        await syncJobSuspension(tx, operationOrigin.productionJobId, userId);
+        await syncJobStatus(tx, operationOrigin.productionJobId, userId);
       }
     });
   }
@@ -351,7 +340,7 @@ export class NcrsService {
     }
 
     const [{ coveredQty }] = await tx
-      .select({ coveredQty: sum(ncrCoveredRejectedQuantity).mapWith(Number) })
+      .select({ coveredQty: sum(ncrCoveredNgQuantity).mapWith(Number) })
       .from(ncrs)
       .where(eq(ncrs.productionJobOperationId, operation.id));
     const uncoveredQty = roundDecimal(
@@ -540,7 +529,7 @@ export class NcrsService {
       );
 
       if (isOperationNcr) {
-        await this.acceptSpecially(tx, ncr);
+        await this.acceptSpecially(tx, ncr, userId);
         await this.syncOperationJob(tx, ncr, userId);
       }
     });
@@ -549,26 +538,22 @@ export class NcrsService {
   private async acceptSpecially(
     tx: DbTransaction,
     ncr: NcrSelect,
+    userId: string,
   ): Promise<void> {
     if (ncr.specialAcceptQty <= 0) {
       return;
     }
 
-    const updated = await tx
-      .update(productionJobOperations)
-      .set({
-        completedQuantity: sql`${productionJobOperations.completedQuantity} + ${ncr.specialAcceptQty}`,
-        rejectedQuantity: sql`${productionJobOperations.rejectedQuantity} - ${ncr.specialAcceptQty}`,
-      })
-      .where(
-        and(
-          eq(productionJobOperations.id, ncr.productionJobOperationId!),
-          gte(productionJobOperations.rejectedQuantity, ncr.specialAcceptQty),
-        ),
-      )
-      .returning({ id: productionJobOperations.id });
+    const isRecorded = await recordOperationQuantity(tx, {
+      productionJobOperationId: ncr.productionJobOperationId!,
+      completedQuantityDelta: ncr.specialAcceptQty,
+      rejectedQuantityDelta: -ncr.specialAcceptQty,
+      source: OperationQuantitySource.SPECIAL_ACCEPTANCE,
+      ncrId: ncr.id,
+      userId,
+    });
 
-    if (updated.length === 0) {
+    if (!isRecorded) {
       throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
     }
   }
@@ -579,7 +564,7 @@ export class NcrsService {
     userId: string,
   ): Promise<void> {
     if (ncr.productionJobOperationId) {
-      await syncJobSuspension(tx, ncr.productionJobId!, userId);
+      await syncJobStatus(tx, ncr.productionJobId!, userId);
     }
   }
 
@@ -765,14 +750,11 @@ export class NcrsService {
       throw new AppException(ErrorCode.E311, HttpStatus.BAD_REQUEST);
     }
 
-    const finalOperation = await getJobFinalOperation(
-      this.db,
-      ncr.productionJobId,
-    );
-    if (!finalOperation?.operationId) {
+    const lastStep = await getJobLastStep(this.db, ncr.productionJobId);
+    if (!lastStep?.operationId) {
       throw new AppException(ErrorCode.E213, HttpStatus.BAD_REQUEST);
     }
-    const operationId = finalOperation.operationId;
+    const operationId = lastStep.operationId;
 
     await this.db.transaction(async (tx) => {
       await tx

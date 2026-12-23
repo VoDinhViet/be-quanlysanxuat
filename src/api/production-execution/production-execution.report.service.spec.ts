@@ -12,13 +12,15 @@ import {
   productionJobOperations,
   ProductionJobBomItemType,
   ProductionJobStatus,
+  OperationQuantitySource,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainableMock } from '../../test-utils/chainable-mock.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { FilesService } from '../files/files.service.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
-import { closeJobIfFinalAssemblyDone } from '../production-jobs/production-jobs.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
+import { recordOperationQuantity } from '../production-jobs/production-job-operation-quantity.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionExecutionService } from './production-execution.service.js';
 
@@ -28,11 +30,11 @@ vi.mock('./production-execution.supply-check.query.js', () => ({
 vi.mock('../production-jobs/production-jobs.service.js', () => ({
   ProductionJobsService: class {},
 }));
-vi.mock('../production-jobs/production-jobs.query.js', async () => ({
-  ...(await vi.importActual<object>(
-    '../production-jobs/production-jobs.query.js',
-  )),
-  closeJobIfFinalAssemblyDone: vi.fn(),
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
+}));
+vi.mock('../production-jobs/production-job-operation-quantity.js', () => ({
+  recordOperationQuantity: vi.fn(),
 }));
 vi.mock('../ncrs/ncrs.write.js', () => ({
   returnRemadeQuantity: vi.fn(),
@@ -155,9 +157,14 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       assertCanAccess: vi.fn().mockResolvedValue(undefined),
     };
     filesService = { linkFiles: vi.fn().mockResolvedValue(undefined) };
-    (closeJobIfFinalAssemblyDone as Mock).mockReset();
-    (closeJobIfFinalAssemblyDone as Mock).mockImplementation(() => {
-      callOrder.push('closeJob');
+    vi.mocked(recordOperationQuantity).mockReset();
+    vi.mocked(recordOperationQuantity).mockImplementation(() => {
+      callOrder.push('record');
+      return Promise.resolve(true);
+    });
+    (syncJobStatus as Mock).mockReset();
+    (syncJobStatus as Mock).mockImplementation(() => {
+      callOrder.push('syncJobStatus');
       return Promise.resolve();
     });
 
@@ -206,7 +213,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     expect(mockDb.transaction).not.toHaveBeenCalled();
     expect(tx.insert).not.toHaveBeenCalled();
     expect(tx.update).not.toHaveBeenCalled();
-    expect(closeJobIfFinalAssemblyDone).not.toHaveBeenCalled();
+    expect(syncJobStatus).not.toHaveBeenCalled();
   };
 
   describe('checks before the transaction', () => {
@@ -359,26 +366,24 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       expect(tx.insert).toHaveBeenCalled();
     });
 
-    it('closes the job through closeJobIfFinalAssemblyDone inside the transaction, after the update', async () => {
-      findOperation.mockResolvedValue(finalAssembly());
+    it.each([ProductionJobBomItemType.FG, ProductionJobBomItemType.COMPONENT])(
+      'syncs the job status of a %s report inside the transaction, after the update',
+      async (itemType) => {
+        findOperation.mockResolvedValue(storedOperation({ itemType }));
 
-      await submit();
+        await submit();
 
-      expect(closeJobIfFinalAssemblyDone).toHaveBeenCalledTimes(1);
-      expect(closeJobIfFinalAssemblyDone).toHaveBeenCalledWith(
-        tx,
-        productionJobId,
-      );
-      expect(callOrder).toEqual(['update', 'closeJob']);
-    });
+        expect(syncJobStatus).toHaveBeenCalledTimes(1);
+        expect(syncJobStatus).toHaveBeenCalledWith(
+          tx,
+          productionJobId,
+          payload.userId,
+        );
+        expect(callOrder).toEqual(['record', 'update', 'syncJobStatus']);
+      },
+    );
 
-    it('does not try to close the job for a non-FG part', async () => {
-      await submit();
-
-      expect(closeJobIfFinalAssemblyDone).not.toHaveBeenCalled();
-    });
-
-    it('does not close the job when the transaction rejects the quantity', async () => {
+    it('does not sync the job when the transaction rejects the quantity', async () => {
       findOperation.mockResolvedValue(finalAssembly());
       lockedRows = [lockedOperation({ completedQuantity: 8 })];
 
@@ -388,7 +393,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
         HttpStatus.BAD_REQUEST,
       );
 
-      expect(closeJobIfFinalAssemblyDone).not.toHaveBeenCalled();
+      expect(syncJobStatus).not.toHaveBeenCalled();
     });
   });
 
@@ -447,6 +452,19 @@ describe('ProductionExecutionService createJobOperationReport', () => {
   });
 
   describe('accumulating the quantities', () => {
+    const expectRecorded = (
+      completedQuantityDelta: number,
+      rejectedQuantityDelta: number,
+    ) =>
+      expect(recordOperationQuantity).toHaveBeenCalledWith(tx, {
+        productionJobOperationId: jobOperationId,
+        completedQuantityDelta,
+        rejectedQuantityDelta,
+        source: OperationQuantitySource.WORKER_REPORT,
+        reportId: 'report-id',
+        userId: payload.userId,
+      });
+
     beforeEach(() => {
       vi.useFakeTimers().setSystemTime(new Date('2026-12-01T03:00:00Z'));
     });
@@ -458,7 +476,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
     it('locks the job operation row for update', async () => {
       await submit();
 
-      expect(lockModes).toEqual(['update']);
+      expect(lockModes).toEqual(['no key update']);
     });
 
     it('rejects with E091 (404) when the row is gone by the time it is locked', async () => {
@@ -470,15 +488,19 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       expect(tx.update).not.toHaveBeenCalled();
     });
 
-    it('adds the deltas to the locked quantities, not to the earlier read', async () => {
-      lockedRows = [
-        lockedOperation({ completedQuantity: 2, rejectedQuantity: 1 }),
-      ];
-
+    it('records the deltas of the report against the operation', async () => {
       await submit({ completedQuantityDelta: 3, rejectedQuantityDelta: 2 });
 
+      expectRecorded(3, 2);
+    });
+
+    it('judges completion on the locked quantities, not on the earlier read', async () => {
+      lockedRows = [lockedOperation({ completedQuantity: 6 })];
+
+      await submit();
+
       expect(operationUpdateSet).toHaveBeenCalledWith(
-        expect.objectContaining({ completedQuantity: 5, rejectedQuantity: 3 }),
+        expect.objectContaining({ completedDate: vnToday() }),
       );
     });
 
@@ -508,9 +530,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       expect(reportInsertValues).toHaveBeenCalledWith(
         expect.objectContaining({ rejectedQuantityDelta: 0 }),
       );
-      expect(operationUpdateSet).toHaveBeenCalledWith(
-        expect.objectContaining({ rejectedQuantity: 3 }),
-      );
+      expectRecorded(4, 0);
     });
 
     it('updates the job operation row and stamps lastReportedAt', async () => {
@@ -533,9 +553,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
           rejectedQuantityDelta: 2,
         }),
       );
-      expect(operationUpdateSet).toHaveBeenCalledWith(
-        expect.objectContaining({ completedQuantity: 0, rejectedQuantity: 2 }),
-      );
+      expectRecorded(0, 2);
     });
 
     it('does not cap the rejected quantity by the planned quantity', async () => {
@@ -544,9 +562,7 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
       await submit({ completedQuantityDelta: 1, rejectedQuantityDelta: 2 });
 
-      expect(operationUpdateSet).toHaveBeenCalledWith(
-        expect.objectContaining({ rejectedQuantity: 7 }),
-      );
+      expectRecorded(1, 2);
     });
 
     describe('completion', () => {
@@ -557,7 +573,6 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
         expect(operationUpdateSet).toHaveBeenCalledWith(
           expect.objectContaining({
-            completedQuantity: 9,
             completedDate: null,
           }),
         );
@@ -570,7 +585,6 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
         expect(operationUpdateSet).toHaveBeenCalledWith(
           expect.objectContaining({
-            completedQuantity: 10,
             completedDate: vnToday(),
           }),
         );
@@ -598,7 +612,6 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
         expect(operationUpdateSet).toHaveBeenCalledWith(
           expect.objectContaining({
-            completedQuantity: 60,
             completedDate: null,
           }),
         );
@@ -667,8 +680,6 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
         expect(operationUpdateSet).toHaveBeenCalledWith(
           expect.objectContaining({
-            completedQuantity: 10,
-            rejectedQuantity: 1,
             completedDate: '2026-11-20',
           }),
         );

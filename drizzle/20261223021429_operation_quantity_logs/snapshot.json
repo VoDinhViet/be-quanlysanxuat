@@ -1,0 +1,575 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "28dce581-9399-4107-90d4-146a179df619",
+  "prevIds": [
+    "de32c21e-7e0f-41b1-89db-d989bdc6e0dd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "production_job_operation_quantity_source"
+      ],
+      "writes": [
+        "s|enum|public.production_job_operation_quantity_source",
+        "n|enum|public.production_job_operation_quantity_source",
+        "e|enum|public.production_job_operation_quantity_source",
+        "n|type|public.production_job_operation_quantity_source"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operation_quantity_logs"
+      ],
+      "writes": [
+        "s|tbl|public.production_job_operation_quantity_logs",
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "e|tbl|public.production_job_operation_quantity_logs",
+        "n|rel|public.production_job_operation_quantity_logs",
+        "n|type|public.production_job_operation_quantity_logs",
+        "n|rel|public.production_job_operation_quantity_logs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.production_job_operation_quantity_source"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_operation_quantity_logs",
+        "idx_production_job_operation_quantity_logs_operation_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_operation_quantity_logs_operation_id",
+        "n|idx|public.idx_production_job_operation_quantity_logs_operation_id",
+        "e|idx|public.idx_production_job_operation_quantity_logs_operation_id",
+        "n|rel|public.idx_production_job_operation_quantity_logs_operation_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.production_job_operation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_operation_quantity_logs",
+        "idx_production_job_operation_quantity_logs_report_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_operation_quantity_logs_report_id",
+        "n|idx|public.idx_production_job_operation_quantity_logs_report_id",
+        "e|idx|public.idx_production_job_operation_quantity_logs_report_id",
+        "n|rel|public.idx_production_job_operation_quantity_logs_report_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.report_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_operation_quantity_logs",
+        "idx_production_job_operation_quantity_logs_ncr_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_operation_quantity_logs_ncr_id",
+        "n|idx|public.idx_production_job_operation_quantity_logs_ncr_id",
+        "e|idx|public.idx_production_job_operation_quantity_logs_ncr_id",
+        "n|rel|public.idx_production_job_operation_quantity_logs_ncr_id"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.ncr_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "production_job_operation_quantity_logs",
+        "idx_production_job_operation_quantity_logs_created_by"
+      ],
+      "writes": [
+        "s|idx|public.idx_production_job_operation_quantity_logs_created_by",
+        "n|idx|public.idx_production_job_operation_quantity_logs_created_by",
+        "e|idx|public.idx_production_job_operation_quantity_logs_created_by",
+        "n|rel|public.idx_production_job_operation_quantity_logs_created_by"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operation_quantity_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_oFptubVbNyEE_fkey",
+        "n|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_oFptubVbNyEE_fkey",
+        "e|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_oFptubVbNyEE_fkey",
+        "n|con|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_oFptubVbNyEE_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.production_job_operation_id",
+        "n|col|public.production_job_operations.id",
+        "e|uniqueness|public.production_job_operations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operation_quantity_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_5IEJUBj2rJP4_fkey",
+        "n|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_5IEJUBj2rJP4_fkey",
+        "e|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_5IEJUBj2rJP4_fkey",
+        "n|con|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_5IEJUBj2rJP4_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|tbl|public.production_job_operation_reports",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.report_id",
+        "n|col|public.production_job_operation_reports.id",
+        "e|uniqueness|public.production_job_operation_reports.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operation_quantity_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_ncr_id_ncrs_id_fkey",
+        "n|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_ncr_id_ncrs_id_fkey",
+        "e|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_ncr_id_ncrs_id_fkey",
+        "n|con|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_ncr_id_ncrs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.ncr_id",
+        "n|col|public.ncrs.id",
+        "e|uniqueness|public.ncrs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "production_job_operation_quantity_logs"
+      ],
+      "writes": [
+        "s|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_created_by_users_id_fkey",
+        "n|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_created_by_users_id_fkey",
+        "e|fk|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_created_by_users_id_fkey",
+        "n|con|public.production_job_operation_quantity_logs.production_job_operation_quantity_logs_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_operation_quantity_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "production_job_operation_quantity_source",
+        "values": [
+          "WORKER_REPORT",
+          "OUTSOURCING_RECEIPT",
+          "SPECIAL_ACCEPTANCE",
+          "REMAKE_RETURN",
+          "OPENING_BALANCE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "production_job_operation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "completed_quantity_delta",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "rejected_quantity_delta",
+        "type": "numeric(18,4)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "source",
+        "type": "production_job_operation_quantity_source",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "report_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "ncr_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "idx_production_job_operation_quantity_logs_operation_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "production_job_operation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "idx_production_job_operation_quantity_logs_report_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "report_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "idx_production_job_operation_quantity_logs_ncr_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ncr_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "idx_production_job_operation_quantity_logs_created_by",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "production_job_operation_quantity_logs_oFptubVbNyEE_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "production_job_operation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_operations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "production_job_operation_quantity_logs_5IEJUBj2rJP4_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "report_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "production_job_operation_reports",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "production_job_operation_quantity_logs_ncr_id_ncrs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ncr_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ncrs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "production_job_operation_quantity_logs_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "production_job_operation_quantity_logs",
+        "name": "production_job_operation_quantity_logs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

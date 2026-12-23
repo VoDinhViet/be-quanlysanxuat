@@ -25,6 +25,7 @@ import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  OperationQuantitySource,
   files,
   items,
   operations,
@@ -47,10 +48,8 @@ import { OperationAccessService } from '../operations/operation-access.service.j
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import {
   assertJobInProgress,
-  closeJobIfFinalAssemblyDone,
-  countPendingOperations,
+  countOpenOperations,
   getOperationInputQuantities,
-  syncJobSuspension,
 } from '../production-jobs/production-jobs.query.js';
 import {
   assertSupplyIssued,
@@ -88,6 +87,8 @@ import {
   supplyStatusResSchema,
   type SupplyStatusRes,
 } from './schemas/supply-status.res.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
+import { recordOperationQuantity } from '../production-jobs/production-job-operation-quantity.js';
 
 @Injectable()
 export class ProductionExecutionService {
@@ -592,13 +593,13 @@ export class ProductionExecutionService {
       !operation.productionJob.usesNgThreshold &&
       operation.bomItem.itemType === ProductionJobBomItemType.FG
     ) {
-      const pendingCount = await countPendingOperations(
+      const openCount = await countOpenOperations(
         this.db,
         operation.productionJobId,
         false,
       );
 
-      if (pendingCount > 0) {
+      if (openCount > 0) {
         throw new AppException(ErrorCode.E210, HttpStatus.BAD_REQUEST);
       }
     }
@@ -623,7 +624,7 @@ export class ProductionExecutionService {
 
       const newCompletedQuantity =
         lockedOperation.completedQuantity + body.completedQuantityDelta;
-      const newRejectedQuantity =
+      const newNgQuantity =
         lockedOperation.rejectedQuantity + rejectedQuantityDelta;
 
       const roundedNewCompleted = roundDecimal(newCompletedQuantity);
@@ -632,10 +633,7 @@ export class ProductionExecutionService {
       if (operation.productionJob.usesNgThreshold) {
         const inputQuantity = await this.getInputQuantity(tx, operation);
 
-        if (
-          roundedNewCompleted + roundDecimal(newRejectedQuantity) >
-          inputQuantity
-        ) {
+        if (roundedNewCompleted + roundDecimal(newNgQuantity) > inputQuantity) {
           throw new AppException(
             ErrorCode.E376,
             HttpStatus.BAD_REQUEST,
@@ -679,11 +677,18 @@ export class ProductionExecutionService {
         );
       }
 
+      await recordOperationQuantity(tx, {
+        productionJobOperationId: jobOperationId,
+        completedQuantityDelta: body.completedQuantityDelta,
+        rejectedQuantityDelta,
+        source: OperationQuantitySource.WORKER_REPORT,
+        reportId: report.id,
+        userId: payload.userId,
+      });
+
       await tx
         .update(productionJobOperations)
         .set({
-          completedQuantity: newCompletedQuantity,
-          rejectedQuantity: newRejectedQuantity,
           lastReportedAt: new Date(),
           completedDate: isCompleted
             ? (lockedOperation.completedDate ?? vnToday())
@@ -691,20 +696,22 @@ export class ProductionExecutionService {
         })
         .where(eq(productionJobOperations.id, jobOperationId));
 
-      if (operation.bomItem.itemType === ProductionJobBomItemType.FG) {
-        if (!operation.successorId && body.completedQuantityDelta > 0) {
-          await returnRemadeQuantity(
+      const returnsToOriginalJob =
+        operation.bomItem.itemType === ProductionJobBomItemType.FG &&
+        !operation.successorId &&
+        body.completedQuantityDelta > 0;
+      const originalJobId = returnsToOriginalJob
+        ? await returnRemadeQuantity(
             tx,
             operation,
             body.completedQuantityDelta,
             payload.userId,
-          );
-        }
-        await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
-      }
+          )
+        : null;
 
-      if (operation.productionJob.usesNgThreshold) {
-        await syncJobSuspension(tx, operation.productionJobId, payload.userId);
+      await syncJobStatus(tx, operation.productionJobId, payload.userId);
+      if (originalJobId) {
+        await syncJobStatus(tx, originalJobId, payload.userId);
       }
     });
   }
@@ -713,8 +720,8 @@ export class ProductionExecutionService {
     tx: DbTransaction,
     operation: { id: string; productionJob: { id: string; ngPercent: number } },
   ): Promise<number> {
-    const [{ pendingPredecessors }] = await tx
-      .select({ pendingPredecessors: count() })
+    const [{ openPredecessors }] = await tx
+      .select({ openPredecessors: count() })
       .from(productionJobOperations)
       .where(
         and(
@@ -723,7 +730,7 @@ export class ProductionExecutionService {
         ),
       );
 
-    if (pendingPredecessors > 0) {
+    if (openPredecessors > 0) {
       throw new AppException(ErrorCode.E210, HttpStatus.BAD_REQUEST);
     }
 
@@ -743,7 +750,7 @@ export class ProductionExecutionService {
       .select()
       .from(productionJobOperations)
       .where(eq(productionJobOperations.id, jobOperationId))
-      .for('update');
+      .for('no key update');
 
     if (!operation) {
       throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);

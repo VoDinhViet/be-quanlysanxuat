@@ -3,18 +3,26 @@ import { vi } from 'vitest';
 import {
   OperationType,
   ProductionJobBomItemType,
-  ProductionJobLogAction,
-  productionJobLogs,
   productionJobOperations,
-  productionJobs,
   ProductionJobStatus,
+  ProductionOrderLogAction,
+  productionOrderLogs,
+  productionOrders,
+  ProductionOrderStatus,
+  OperationQuantitySource,
 } from '../../database/schemas/index.js';
+import { recordOperationQuantity } from './production-job-operation-quantity.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
+import { closeNcrIfProductionOrdersDone } from '../ncrs/ncrs.write.js';
 import {
-  closeJobIfFinalAssemblyDone,
-  countPendingJobOperations,
+  completeProductionOrderIfJobsDone,
+  countOpenJobOperations,
   recomputeOutsourcedOperationProgress,
 } from './production-jobs.query.js';
+
+vi.mock('./production-job-operation-quantity.js', () => ({
+  recordOperationQuantity: vi.fn(),
+}));
 
 const chain = (result: unknown): object => chainable(result) as object;
 
@@ -23,8 +31,13 @@ vi.mock('../../common/utils/time.js', async () => ({
   vnToday: vi.fn(() => new Date('2026-12-06T00:00:00Z')),
 }));
 
+vi.mock('../ncrs/ncrs.write.js', () => ({
+  closeNcrIfProductionOrdersDone: vi.fn(),
+}));
+
 const jobId = 'job-1';
 const operationId = 'operation-1';
+const userId = 'user-1';
 
 function buildTx(selectResults: unknown[]) {
   const queue = [...selectResults];
@@ -51,85 +64,29 @@ function buildTx(selectResults: unknown[]) {
 }
 
 describe('production-jobs.query', () => {
-  describe('closeJobIfFinalAssemblyDone', () => {
-    it('does nothing while an FG operation is still open', async () => {
-      const { tx, txMock } = buildTx([[{ total: 2 }]]);
-
-      await closeJobIfFinalAssemblyDone(tx, jobId);
-
-      expect(txMock.update).not.toHaveBeenCalled();
-      expect(txMock.insert).not.toHaveBeenCalled();
-    });
-
-    it('moves the job to WAITING_QC and logs it without an actor once every FG operation is done', async () => {
-      const { tx, inserts, updates } = buildTx([
-        [{ total: 0 }],
-        [
-          {
-            productionOrderId: 'production-order-1',
-            ncrAction: null,
-            ncrOriginType: null,
-          },
-        ],
-        [{ completedQuantity: 10 }],
-        [{ id: jobId }],
-      ]);
-
-      await closeJobIfFinalAssemblyDone(tx, jobId);
-
-      expect(updates).toEqual([
-        {
-          table: productionJobs,
-          values: { status: ProductionJobStatus.WAITING_QC },
-        },
-      ]);
-      expect(inserts).toEqual([
-        {
-          table: productionJobLogs,
-          values: {
-            productionJobId: jobId,
-            action: ProductionJobLogAction.WAITING_QC,
-            content:
-              'Hoàn thành toàn bộ công đoạn thành phẩm — chuyển sang Yêu cầu QC',
-            performedBy: null,
-          },
-        },
-      ]);
-    });
-
-    it('writes no log when the conditional update matches no job (not IN_PROGRESS any more)', async () => {
-      const { tx, txMock, updates } = buildTx([
-        [{ total: 0 }],
-        [
-          {
-            productionOrderId: 'production-order-1',
-            ncrAction: null,
-            ncrOriginType: null,
-          },
-        ],
-        [{ completedQuantity: 10 }],
-        [],
-      ]);
-
-      await closeJobIfFinalAssemblyDone(tx, jobId);
-
-      expect(updates).toHaveLength(1);
-      expect(txMock.insert).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('countPendingJobOperations', () => {
+  describe('countOpenJobOperations', () => {
     it('answers the number of operations without a completed date', async () => {
       const { tx } = buildTx([[{ total: 3 }]]);
 
-      await expect(countPendingJobOperations(tx, jobId)).resolves.toBe(3);
+      await expect(countOpenJobOperations(tx, jobId)).resolves.toBe(3);
     });
   });
 
   describe('recomputeOutsourcedOperationProgress', () => {
+    beforeEach(() => vi.mocked(recordOperationQuantity).mockReset());
+
+    const recordedChange = (completedQuantityDelta: number) => ({
+      productionJobOperationId: operationId,
+      completedQuantityDelta,
+      rejectedQuantityDelta: 0,
+      source: OperationQuantitySource.OUTSOURCING_RECEIPT,
+      userId,
+    });
+
     const outsourcedOperation = (overrides: Record<string, unknown> = {}) => ({
       type: OperationType.OUTSOURCE,
       productionJobId: jobId,
+      completedQuantity: 0,
       itemType: ProductionJobBomItemType.COMPONENT,
       plannedQuantity: 10,
       ...overrides,
@@ -144,7 +101,7 @@ describe('production-jobs.query', () => {
     it('does nothing when the operation no longer exists', async () => {
       const { tx, txMock } = buildTx([[]]);
 
-      await recomputeOutsourcedOperationProgress(tx, operationId);
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
 
       expect(txMock.select).toHaveBeenCalledTimes(1);
       expect(txMock.update).not.toHaveBeenCalled();
@@ -155,7 +112,7 @@ describe('production-jobs.query', () => {
         [outsourcedOperation({ type: OperationType.INHOUSE })],
       ]);
 
-      await recomputeOutsourcedOperationProgress(tx, operationId);
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
 
       expect(txMock.select).toHaveBeenCalledTimes(1);
       expect(txMock.update).not.toHaveBeenCalled();
@@ -166,18 +123,52 @@ describe('production-jobs.query', () => {
         progressSelects(outsourcedOperation(), 12, 2),
       );
 
-      await recomputeOutsourcedOperationProgress(tx, operationId);
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
 
       expect(updates).toEqual([
         {
           table: productionJobOperations,
           values: {
-            completedQuantity: 10,
             completedDate: new Date('2026-12-06T00:00:00Z'),
             lastReportedAt: expect.any(Date) as Date,
           },
         },
       ]);
+      expect(recordOperationQuantity).toHaveBeenCalledWith(
+        tx,
+        recordedChange(10),
+      );
+    });
+
+    it.each([
+      ['only what changed since last time', 4, 10, 6],
+      ['a negative change after a return', 10, 7, -3],
+      ['a change free of float noise', 0.1, 0.3, 0.2],
+    ])('records %s', async (_, completedQuantity, received, delta) => {
+      const { tx } = buildTx(
+        progressSelects(
+          outsourcedOperation({ completedQuantity }),
+          received,
+          0,
+        ),
+      );
+
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
+
+      expect(recordOperationQuantity).toHaveBeenCalledWith(
+        tx,
+        recordedChange(delta),
+      );
+    });
+
+    it('records nothing when the received quantity did not move', async () => {
+      const { tx } = buildTx(
+        progressSelects(outsourcedOperation({ completedQuantity: 10 }), 10, 0),
+      );
+
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
+
+      expect(recordOperationQuantity).not.toHaveBeenCalled();
     });
 
     it('subtracts what went back to the supplier and keeps the operation open when short', async () => {
@@ -185,12 +176,16 @@ describe('production-jobs.query', () => {
         progressSelects(outsourcedOperation(), 10, 4),
       );
 
-      await recomputeOutsourcedOperationProgress(tx, operationId);
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
 
       expect(updates[0].values).toMatchObject({
-        completedQuantity: 6,
         completedDate: null,
       });
+
+      expect(recordOperationQuantity).toHaveBeenCalledWith(
+        tx,
+        recordedChange(6),
+      );
     });
 
     it('never goes below 0 when more was returned than received', async () => {
@@ -198,12 +193,13 @@ describe('production-jobs.query', () => {
         progressSelects(outsourcedOperation(), 3, 5),
       );
 
-      await recomputeOutsourcedOperationProgress(tx, operationId);
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
 
       expect(updates[0].values).toMatchObject({
-        completedQuantity: 0,
         completedDate: null,
       });
+
+      expect(recordOperationQuantity).not.toHaveBeenCalled();
     });
 
     it('reopens a completed operation when a return drops the net quantity below the plan', async () => {
@@ -211,87 +207,98 @@ describe('production-jobs.query', () => {
         progressSelects(outsourcedOperation(), 10, 1),
       );
 
-      await recomputeOutsourcedOperationProgress(tx, operationId);
+      await recomputeOutsourcedOperationProgress(tx, operationId, userId);
 
       expect(updates[0].values).toMatchObject({
-        completedQuantity: 9,
         completedDate: null,
       });
-    });
 
-    it('does not look at the job when a completed operation belongs to a component node', async () => {
-      const { tx, txMock } = buildTx(
-        progressSelects(outsourcedOperation(), 10, 0),
+      expect(recordOperationQuantity).toHaveBeenCalledWith(
+        tx,
+        recordedChange(9),
       );
-
-      await recomputeOutsourcedOperationProgress(tx, operationId);
-
-      expect(txMock.select).toHaveBeenCalledTimes(3);
-      expect(txMock.update).toHaveBeenCalledTimes(1);
     });
 
-    it('does not look at the job when an FG operation is still short', async () => {
-      const { tx, txMock } = buildTx(
-        progressSelects(
-          outsourcedOperation({ itemType: ProductionJobBomItemType.FG }),
-          4,
-          0,
+    it.each([ProductionJobBomItemType.COMPONENT, ProductionJobBomItemType.FG])(
+      'answers the job id of a %s operation and leaves the job to the caller',
+      async (itemType) => {
+        const { tx, txMock } = buildTx(
+          progressSelects(outsourcedOperation({ itemType }), 10, 0),
+        );
+
+        await expect(
+          recomputeOutsourcedOperationProgress(tx, operationId, userId),
+        ).resolves.toBe(jobId);
+        expect(txMock.select).toHaveBeenCalledTimes(3);
+        expect(txMock.update).toHaveBeenCalledTimes(1);
+        expect(txMock.insert).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('completeProductionOrderIfJobsDone', () => {
+    const productionOrderId = 'production-order-1';
+
+    beforeEach(() => vi.mocked(closeNcrIfProductionOrdersDone).mockReset());
+
+    const jobsIn = (...statuses: ProductionJobStatus[]) =>
+      statuses.map((status) => ({ status }));
+
+    it('keeps the production order open while a sibling job is not COMPLETED', async () => {
+      const { tx, txMock } = buildTx([
+        jobsIn(
+          ProductionJobStatus.COMPLETED,
+          ProductionJobStatus.WAITING_DELIVERY,
         ),
+      ]);
+
+      await completeProductionOrderIfJobsDone(tx, productionOrderId, userId);
+
+      expect(txMock.update).not.toHaveBeenCalled();
+      expect(txMock.insert).not.toHaveBeenCalled();
+      expect(closeNcrIfProductionOrdersDone).not.toHaveBeenCalled();
+    });
+
+    it('completes the production order with a log when every job is COMPLETED', async () => {
+      const { tx, updates, inserts } = buildTx([
+        jobsIn(ProductionJobStatus.COMPLETED),
+        [{ ncrId: null }],
+      ]);
+
+      await completeProductionOrderIfJobsDone(tx, productionOrderId, userId);
+
+      expect(updates).toEqual([
+        {
+          table: productionOrders,
+          values: { status: ProductionOrderStatus.COMPLETED },
+        },
+      ]);
+      expect(inserts).toEqual([
+        {
+          table: productionOrderLogs,
+          values: expect.objectContaining({
+            productionOrderId,
+            action: ProductionOrderLogAction.COMPLETED,
+            performedBy: userId,
+          }) as unknown,
+        },
+      ]);
+      expect(closeNcrIfProductionOrdersDone).not.toHaveBeenCalled();
+    });
+
+    it('also tries to close the source NCR when the production order came from one', async () => {
+      const { tx } = buildTx([
+        jobsIn(ProductionJobStatus.COMPLETED),
+        [{ ncrId: 'ncr-1' }],
+      ]);
+
+      await completeProductionOrderIfJobsDone(tx, productionOrderId, userId);
+
+      expect(closeNcrIfProductionOrdersDone).toHaveBeenCalledWith(
+        tx,
+        'ncr-1',
+        userId,
       );
-
-      await recomputeOutsourcedOperationProgress(tx, operationId);
-
-      expect(txMock.select).toHaveBeenCalledTimes(3);
-      expect(txMock.update).toHaveBeenCalledTimes(1);
-    });
-
-    it('closes the job to WAITING_QC when a completed FG operation was the last one open', async () => {
-      const { tx, updates, inserts } = buildTx([
-        ...progressSelects(
-          outsourcedOperation({ itemType: ProductionJobBomItemType.FG }),
-          10,
-          0,
-        ),
-        undefined,
-        [{ total: 0 }],
-        [
-          {
-            productionOrderId: 'production-order-1',
-            ncrAction: null,
-            ncrOriginType: null,
-          },
-        ],
-        [{ completedQuantity: 10 }],
-        [{ id: jobId }],
-      ]);
-
-      await recomputeOutsourcedOperationProgress(tx, operationId);
-
-      expect(updates.map((update) => update.table)).toEqual([
-        productionJobOperations,
-        productionJobs,
-      ]);
-      expect(updates[1].values).toEqual({
-        status: ProductionJobStatus.WAITING_QC,
-      });
-      expect(inserts).toHaveLength(1);
-    });
-
-    it('keeps the job open when a completed FG operation leaves another FG operation open', async () => {
-      const { tx, updates, inserts } = buildTx([
-        ...progressSelects(
-          outsourcedOperation({ itemType: ProductionJobBomItemType.FG }),
-          10,
-          0,
-        ),
-        undefined,
-        [{ total: 1 }],
-      ]);
-
-      await recomputeOutsourcedOperationProgress(tx, operationId);
-
-      expect(updates).toHaveLength(1);
-      expect(inserts).toEqual([]);
     });
   });
 });

@@ -4,6 +4,7 @@ export * from './production-job-items.js';
 export * from './production-job-logs.js';
 export * from './production-job-notes.js';
 export * from './production-job-operation-report-files.js';
+export * from './production-job-operation-quantity-logs.js';
 export * from './production-job-operation-reports.js';
 export * from './production-job-operations.js';
 export * from './production-job-units.js';

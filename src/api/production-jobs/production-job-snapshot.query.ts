@@ -353,13 +353,13 @@ function keepRemakeOperations(
   plan: Pick<JobPlan, 'bomItems' | 'operations'>,
   ngProductOperationId: string,
 ): Pick<JobPlan, 'bomItems' | 'operations'> {
-  const finalNode = plan.bomItems.find(
+  const finishedGoodNode = plan.bomItems.find(
     (bomItem) => bomItem.itemType === ProductionJobBomItemType.FG,
   );
-  const finalOperations = plan.operations.filter(
-    (operation) => operation.productionJobBomItemId === finalNode?.id,
+  const lastSteps = plan.operations.filter(
+    (operation) => operation.productionJobBomItemId === finishedGoodNode?.id,
   );
-  const ngIndex = finalOperations.findIndex(
+  const ngIndex = lastSteps.findIndex(
     (operation) => operation.productOperationId === ngProductOperationId,
   );
   if (ngIndex < 0) {
@@ -367,13 +367,13 @@ function keepRemakeOperations(
   }
 
   const droppedOperationIds = new Set(
-    finalOperations.slice(ngIndex + 1).map(({ id }) => id),
+    lastSteps.slice(ngIndex + 1).map(({ id }) => id),
   );
   const keptNodeIds = new Set<string>();
   for (const bomItem of plan.bomItems) {
     const isParentKept = !bomItem.parentId || keptNodeIds.has(bomItem.parentId);
     const isAssembledLast =
-      bomItem.id !== finalNode?.id &&
+      bomItem.id !== finishedGoodNode?.id &&
       !bomItem.parentId &&
       !bomItem.productionJobOperationId;
     const isStepDropped = bomItem.productionJobOperationId
@@ -398,21 +398,21 @@ function keepReworkOperations(
   plan: Pick<JobPlan, 'bomItems' | 'operations'>,
   operationIds: string[],
 ): JobPlanOperation[] {
-  const finalBomItemIds = new Set(
+  const finishedGoodBomItemIds = new Set(
     plan.bomItems
       .filter((bomItem) => bomItem.itemType === ProductionJobBomItemType.FG)
       .map((bomItem) => bomItem.id),
   );
-  const finalOperation = plan.operations
+  const lastStep = plan.operations
     .filter((operation) =>
-      finalBomItemIds.has(operation.productionJobBomItemId),
+      finishedGoodBomItemIds.has(operation.productionJobBomItemId),
     )
     .sort((a, b) => b.sortOrder - a.sortOrder)[0];
 
   return plan.operations.filter(
     (operation) =>
       operationIds.includes(operation.operationId) ||
-      operation.id === finalOperation?.id,
+      operation.id === lastStep?.id,
   );
 }
 

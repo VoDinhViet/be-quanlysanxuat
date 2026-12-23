@@ -30,7 +30,9 @@ vi.mock('../files/files.service.js', () => ({ FilesService: class {} }));
 vi.mock('../inventory-receipts/inventory-receipts.write.js', () => ({
   syncReceiptIqcStatus: vi.fn(),
 }));
-vi.mock('../oqc/oqc.query.js', () => ({ closeJobIfQcCovered: vi.fn() }));
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
+}));
 vi.mock('../outsourcing-orders/outsourcing-orders.query.js', () => ({
   recomputeOutsourcingOrderStatus: vi.fn(),
 }));

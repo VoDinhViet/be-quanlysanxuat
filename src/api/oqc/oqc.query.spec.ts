@@ -1,28 +1,18 @@
-import { vi, type Mock } from 'vitest';
+import { vi } from 'vitest';
 
 import { DocumentType } from '../../common/utils/document-sequence.js';
-import {
-  ProductionJobLogAction,
-  ProductionJobStatus,
-  productionJobLogs,
-  productionJobs,
-} from '../../database/schemas/index.js';
+import { ProductionJobStatus } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
-import { createProductionReceiptForJob } from '../inventory-receipts/inventory-receipts.write.js';
-import { countPendingJobOperations } from '../production-jobs/production-jobs.query.js';
 import {
-  closeJobIfQcCovered,
   generateOqcCode,
   getInspectedQuantityByBomItemId,
   getInspectedQuantityByOperationId,
-  getJobFinalOperation,
+  getJobLastStep,
   getJobQcCoverage,
   getOqcRequestableQuantity,
   getReceivableOqcQuantitiesByJobId,
 } from './oqc.query.js';
 
-vi.mock('../inventory-receipts/inventory-receipts.write.js');
-vi.mock('../production-jobs/production-jobs.query.js');
 vi.mock('../../common/utils/document-sequence.js', async () => ({
   ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
   generateDocumentCode: vi.fn(),
@@ -31,7 +21,6 @@ vi.mock('../../common/utils/document-sequence.js', async () => ({
 import { generateDocumentCode } from '../../common/utils/document-sequence.js';
 
 const jobId = 'job-id';
-const userId = 'user-id';
 const operationId = 'operation-id';
 
 const dbSelecting = (...queryResults: unknown[][]) => {
@@ -42,7 +31,7 @@ const dbSelecting = (...queryResults: unknown[][]) => {
   return { select };
 };
 
-const finalOperation = (overrides: Record<string, unknown> = {}) => ({
+const lastStep = (overrides: Record<string, unknown> = {}) => ({
   jobStatus: ProductionJobStatus.WAITING_QC,
   operationId,
   completedQuantity: 100,
@@ -56,8 +45,8 @@ const coverage = (overrides: Record<string, unknown> = {}) => ({
   total: 2,
   open: 0,
   openIqc: 0,
-  finalCompleted: 1,
-  hasFinalAssembly: true,
+  lastStepInspectedCount: 1,
+  hasFinishedGoodStep: true,
   ...overrides,
 });
 
@@ -83,27 +72,25 @@ describe('inspected quantity helpers', () => {
   });
 });
 
-describe('getJobFinalOperation', () => {
+describe('getJobLastStep', () => {
   it('returns the first row of the query', async () => {
-    const db = dbSelecting([finalOperation()]);
+    const db = dbSelecting([lastStep()]);
 
-    await expect(getJobFinalOperation(db as never, jobId)).resolves.toEqual(
-      finalOperation(),
+    await expect(getJobLastStep(db as never, jobId)).resolves.toEqual(
+      lastStep(),
     );
   });
 
   it('returns undefined for an unknown job', async () => {
     const db = dbSelecting([]);
 
-    await expect(
-      getJobFinalOperation(db as never, jobId),
-    ).resolves.toBeUndefined();
+    await expect(getJobLastStep(db as never, jobId)).resolves.toBeUndefined();
   });
 });
 
 describe('getOqcRequestableQuantity', () => {
   it('is completed quantity minus inspected quantity of the final operation', async () => {
-    const db = dbSelecting([finalOperation()], [{ total: 30 }]);
+    const db = dbSelecting([lastStep()], [{ total: 30 }]);
 
     await expect(getOqcRequestableQuantity(db as never, jobId)).resolves.toBe(
       70,
@@ -120,7 +107,7 @@ describe('getOqcRequestableQuantity', () => {
   });
 
   it('is 0 for a job without a usable final operation, without a second query', async () => {
-    const db = dbSelecting([finalOperation({ operationId: null })]);
+    const db = dbSelecting([lastStep({ operationId: null })]);
 
     await expect(getOqcRequestableQuantity(db as never, jobId)).resolves.toBe(
       0,
@@ -129,7 +116,7 @@ describe('getOqcRequestableQuantity', () => {
   });
 
   it('never goes below 0 when more is inspected than completed', async () => {
-    const db = dbSelecting([finalOperation()], [{ total: 120 }]);
+    const db = dbSelecting([lastStep()], [{ total: 120 }]);
 
     await expect(getOqcRequestableQuantity(db as never, jobId)).resolves.toBe(
       0,
@@ -138,7 +125,7 @@ describe('getOqcRequestableQuantity', () => {
 
   it('treats a null completed quantity as 0', async () => {
     const db = dbSelecting(
-      [finalOperation({ completedQuantity: null })],
+      [lastStep({ completedQuantity: null })],
       [{ total: 0 }],
     );
 
@@ -169,15 +156,15 @@ describe('getReceivableOqcQuantitiesByJobId', () => {
 describe('getJobQcCoverage', () => {
   it('passes the counts of the query through', async () => {
     const db = dbSelecting([
-      coverage({ total: 5, open: 2, openIqc: 1, finalCompleted: 3 }),
+      coverage({ total: 5, open: 2, openIqc: 1, lastStepInspectedCount: 3 }),
     ]);
 
     await expect(getJobQcCoverage(db as never, jobId)).resolves.toEqual({
       total: 5,
       open: 2,
       openIqc: 1,
-      finalCompleted: 3,
-      hasFinalAssembly: true,
+      lastStepInspectedCount: 3,
+      hasFinishedGoodStep: true,
     });
   });
 
@@ -188,152 +175,17 @@ describe('getJobQcCoverage', () => {
       total: 0,
       open: 0,
       openIqc: 0,
-      finalCompleted: 0,
-      hasFinalAssembly: false,
+      lastStepInspectedCount: 0,
+      hasFinishedGoodStep: false,
     });
   });
 
   it('treats a null bool_or (job without operations) as no final assembly', async () => {
-    const db = dbSelecting([coverage({ hasFinalAssembly: null })]);
+    const db = dbSelecting([coverage({ hasFinishedGoodStep: null })]);
 
     await expect(getJobQcCoverage(db as never, jobId)).resolves.toMatchObject({
-      hasFinalAssembly: false,
+      hasFinishedGoodStep: false,
     });
-  });
-});
-
-describe('closeJobIfQcCovered', () => {
-  let tx: { select: Mock; update: Mock; insert: Mock };
-  let setValues: Mock;
-  let insertValues: Mock;
-  let closedJobs: { id: string }[];
-
-  const arrangeTx = (...queryResults: unknown[][]) => {
-    tx = {
-      ...dbSelecting(...queryResults),
-      update: vi.fn(() => ({ set: setValues })),
-      insert: vi.fn(() => ({ values: insertValues })),
-    };
-  };
-
-  beforeEach(() => {
-    closedJobs = [{ id: jobId }];
-    setValues = vi.fn(() => ({
-      where: () => ({ returning: () => Promise.resolve(closedJobs) }),
-    }));
-    insertValues = vi.fn().mockResolvedValue(undefined);
-    vi.mocked(countPendingJobOperations).mockResolvedValue(0);
-    vi.mocked(createProductionReceiptForJob).mockResolvedValue(undefined);
-  });
-
-  const expectJobUntouched = () => {
-    expect(tx.update).not.toHaveBeenCalled();
-    expect(tx.insert).not.toHaveBeenCalled();
-    expect(createProductionReceiptForJob).not.toHaveBeenCalled();
-  };
-
-  it('moves a fully covered job to WAITING_DELIVERY and logs it once', async () => {
-    arrangeTx(
-      [coverage()],
-      [finalOperation({ completedQuantity: 100 })],
-      [{ total: 100 }],
-      [{ total: 90 }],
-    );
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expect(tx.update).toHaveBeenCalledWith(productionJobs);
-    expect(setValues).toHaveBeenCalledWith({
-      status: ProductionJobStatus.WAITING_DELIVERY,
-    });
-    expect(tx.insert).toHaveBeenCalledWith(productionJobLogs);
-    expect(insertValues).toHaveBeenCalledWith({
-      productionJobId: jobId,
-      action: ProductionJobLogAction.WAITING_DELIVERY,
-      content: expect.any(String) as string,
-      performedBy: null,
-    });
-  });
-
-  it('tops up the receipt with the passed OQC quantity when the job has an OQC operation', async () => {
-    arrangeTx(
-      [coverage()],
-      [finalOperation()],
-      [{ total: 100 }],
-      [{ okQty: 88, ngQty: 2 }],
-    );
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expect(createProductionReceiptForJob).toHaveBeenCalledWith(
-      tx,
-      jobId,
-      userId,
-      { okQty: 88, ngQty: 2 },
-    );
-  });
-
-  it('lets the receipt follow the job quantity when the job has no OQC operation', async () => {
-    arrangeTx([coverage()], [finalOperation({ operationId: null })]);
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expect(createProductionReceiptForJob).toHaveBeenCalledWith(
-      tx,
-      jobId,
-      userId,
-      undefined,
-    );
-    expect(tx.select).toHaveBeenCalledTimes(2);
-  });
-
-  it('does nothing when no QC row exists', async () => {
-    arrangeTx([coverage({ total: 0 })], [finalOperation()]);
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expectJobUntouched();
-  });
-
-  it('does nothing while a QC row is still open', async () => {
-    arrangeTx([coverage({ open: 1 })], [finalOperation()]);
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expectJobUntouched();
-  });
-
-  it('does nothing while an operation is still pending', async () => {
-    arrangeTx([coverage()], [finalOperation()]);
-    vi.mocked(countPendingJobOperations).mockResolvedValue(1);
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expect(countPendingJobOperations).toHaveBeenCalledWith(tx, jobId);
-    expectJobUntouched();
-  });
-
-  it('does nothing while completed units have not all been requested for OQC', async () => {
-    arrangeTx(
-      [coverage()],
-      [finalOperation({ completedQuantity: 100 })],
-      [{ total: 60 }],
-    );
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expectJobUntouched();
-  });
-
-  it('writes nothing more when the job was already moved on by an earlier call', async () => {
-    closedJobs = [];
-    arrangeTx([coverage()], [finalOperation()], [{ total: 100 }]);
-
-    await closeJobIfQcCovered(tx as never, jobId, userId);
-
-    expect(tx.update).toHaveBeenCalledTimes(1);
-    expect(tx.insert).not.toHaveBeenCalled();
-    expect(createProductionReceiptForJob).not.toHaveBeenCalled();
   });
 });
 

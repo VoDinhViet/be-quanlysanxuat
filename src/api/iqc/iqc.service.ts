@@ -46,7 +46,6 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
 import { syncReceiptIqcStatus } from '../inventory-receipts/inventory-receipts.write.js';
-import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { SupplierReturnsService } from '../supplier-returns/supplier-returns.service.js';
 import type { ConfirmIqcReq } from './schemas/confirm-iqc.req.schema.js';
@@ -68,6 +67,7 @@ import {
   pageIqcResSchema,
   type PageIqcRes,
 } from './schemas/page-iqc.res.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 type IqcSavableInspection = Pick<
   QualityInspectionSelect,
@@ -776,7 +776,7 @@ export class IqcService {
         .where(eq(qualityInspections.id, iqcId));
 
       if (status === IqcStatus.COMPLETED && inspection.productionJobId) {
-        await closeJobIfQcCovered(tx, inspection.productionJobId, userId);
+        await syncJobStatus(tx, inspection.productionJobId, userId);
       }
 
       await linkQcFiles(
@@ -928,7 +928,12 @@ export class IqcService {
 
   async deleteIqc(iqcId: string): Promise<void> {
     const inspection = await this.db.query.qualityInspections.findFirst({
-      columns: { status: true, originType: true, originId: true },
+      columns: {
+        status: true,
+        originType: true,
+        originId: true,
+        productionJobId: true,
+      },
       where: { inspectionType: QualityInspectionType.IQC, id: iqcId },
     });
 
@@ -945,6 +950,10 @@ export class IqcService {
         .where(eq(qualityInspections.id, iqcId));
 
       await syncReceiptIqcStatus(tx, inspection);
+
+      if (inspection.productionJobId) {
+        await syncJobStatus(tx, inspection.productionJobId, null);
+      }
     });
   }
 

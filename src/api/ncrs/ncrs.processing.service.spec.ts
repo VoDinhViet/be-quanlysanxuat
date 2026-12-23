@@ -25,7 +25,7 @@ import {
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
-import { generateOqcCode, getJobFinalOperation } from '../oqc/oqc.query.js';
+import { generateOqcCode, getJobLastStep } from '../oqc/oqc.query.js';
 import { FilesService } from '../files/files.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { getNcrRequestedReinspectionQty } from './ncrs.query.js';
@@ -40,7 +40,7 @@ vi.mock('../../common/utils/document-sequence.js', async () => ({
 }));
 vi.mock('../oqc/oqc.query.js', () => ({
   generateOqcCode: vi.fn(),
-  getJobFinalOperation: vi.fn(),
+  getJobLastStep: vi.fn(),
 }));
 vi.mock('./ncrs.query.js', () => ({
   getNcrTrace: vi.fn(),
@@ -133,7 +133,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
     (generateDocumentCode as Mock).mockResolvedValue('LSX-2026-00042');
     (generateOqcCode as Mock).mockResolvedValue('OQC-2026-00007');
     (getNcrRequestedReinspectionQty as Mock).mockResolvedValue(0);
-    (getJobFinalOperation as Mock).mockResolvedValue({
+    (getJobLastStep as Mock).mockResolvedValue({
       operationId: 'final-operation-id',
     });
 
@@ -472,9 +472,9 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it.each([undefined, null])(
       'rejects a job whose final operation is missing (%s) with 400 E213',
-      async (finalOperation) => {
+      async (lastStep) => {
         findNcr.mockResolvedValue(ncrRow());
-        (getJobFinalOperation as Mock).mockResolvedValue(finalOperation);
+        (getJobLastStep as Mock).mockResolvedValue(lastStep);
 
         expect(await errorOf(request())).toEqual({
           status: HttpStatus.BAD_REQUEST,
@@ -486,7 +486,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
 
     it('rejects a job whose final operation has no valid operation row with 400 E213', async () => {
       findNcr.mockResolvedValue(ncrRow());
-      (getJobFinalOperation as Mock).mockResolvedValue({
+      (getJobLastStep as Mock).mockResolvedValue({
         operationId: null,
       });
 
@@ -522,7 +522,7 @@ describe('NcrsService secondary production order and re-OQC', () => {
         await request(5);
 
         expect(getNcrRequestedReinspectionQty).toHaveBeenCalledWith(tx, ncrId);
-        expect(getJobFinalOperation).toHaveBeenCalledWith(mockDb, jobId);
+        expect(getJobLastStep).toHaveBeenCalledWith(mockDb, jobId);
         expect(generateOqcCode).toHaveBeenCalledWith(tx, expect.any(Date));
         expect(insertedInto(qualityInspections)).toEqual([
           {

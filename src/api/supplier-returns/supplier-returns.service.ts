@@ -49,6 +49,7 @@ import {
   supplierReturnResSchema,
   type SupplierReturnRes,
 } from './schemas/supplier-return.res.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 @Injectable()
 export class SupplierReturnsService {
@@ -384,6 +385,7 @@ export class SupplierReturnsService {
         await this.recomputeAffectedOutsourcing(
           tx,
           supplierReturn.outsourcingReceiptItemId,
+          userId,
         );
       }
 
@@ -400,6 +402,7 @@ export class SupplierReturnsService {
   private async recomputeAffectedOutsourcing(
     tx: DbTransaction,
     outsourcingReceiptItemId: string,
+    userId: string,
   ): Promise<void> {
     const affectedOrderItems = await tx
       .select({
@@ -431,8 +434,19 @@ export class SupplierReturnsService {
           .filter((id): id is string => id !== null),
       ),
     ];
+    const productionJobIds = new Set<string>();
     for (const productionJobOperationId of productionJobOperationIds) {
-      await recomputeOutsourcedOperationProgress(tx, productionJobOperationId);
+      const productionJobId = await recomputeOutsourcedOperationProgress(
+        tx,
+        productionJobOperationId,
+        userId,
+      );
+      if (productionJobId) {
+        productionJobIds.add(productionJobId);
+      }
+    }
+    for (const productionJobId of [...productionJobIds].sort()) {
+      await syncJobStatus(tx, productionJobId, userId);
     }
   }
 

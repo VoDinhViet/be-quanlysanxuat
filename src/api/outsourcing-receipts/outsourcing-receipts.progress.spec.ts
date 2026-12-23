@@ -4,17 +4,20 @@ import { vnToday } from '../../common/utils/time.js';
 import {
   OperationType,
   ProductionJobBomItemType,
-  ProductionJobLogAction,
-  productionJobLogs,
   productionJobOperations,
-  productionJobs,
-  ProductionJobStatus,
+  OperationQuantitySource,
 } from '../../database/schemas/index.js';
+import { recordOperationQuantity } from '../production-jobs/production-job-operation-quantity.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
 
+vi.mock('../production-jobs/production-job-operation-quantity.js', () => ({
+  recordOperationQuantity: vi.fn(),
+}));
+
 const operationId = 'job-operation-1';
 const jobId = 'job-1';
+const userId = 'user-1';
 const now = new Date('2026-11-30T05:00:00Z');
 
 describe('recomputeOutsourcedOperationProgress', () => {
@@ -25,6 +28,7 @@ describe('recomputeOutsourcedOperationProgress', () => {
   const operation = (overrides: Record<string, unknown> = {}) => ({
     type: OperationType.OUTSOURCE,
     productionJobId: jobId,
+    completedQuantity: 0,
     itemType: ProductionJobBomItemType.COMPONENT,
     plannedQuantity: 10,
     ...overrides,
@@ -32,7 +36,6 @@ describe('recomputeOutsourcedOperationProgress', () => {
   const queueReads = (
     storedOperation: unknown,
     quantities?: { received: number; returned?: number },
-    pendingFinalAssemblyCount?: number,
   ) => {
     tx.select.mockReturnValueOnce(
       chainable(storedOperation ? [storedOperation] : []),
@@ -46,24 +49,23 @@ describe('recomputeOutsourcedOperationProgress', () => {
           chainable([{ returnedQuantity: quantities.returned ?? 0 }]),
         );
     }
-    if (pendingFinalAssemblyCount !== undefined) {
-      tx.select.mockReturnValueOnce(
-        chainable([{ total: pendingFinalAssemblyCount }]),
-      );
-    }
-    if (pendingFinalAssemblyCount === 0) {
-      tx.select.mockReturnValueOnce(
-        chainable([{ ncrAction: null, ncrOriginType: null }]),
-      );
-      tx.select.mockReturnValueOnce(chainable([{ completedQuantity: 10 }]));
-    }
   };
   const progressWritten = () =>
     (setValues.mock.calls[0] as Record<string, unknown>[])[0];
   const recompute = () =>
-    recomputeOutsourcedOperationProgress(tx as never, operationId);
+    recomputeOutsourcedOperationProgress(tx as never, operationId, userId);
+
+  const expectRecorded = (completedQuantityDelta: number) =>
+    expect(recordOperationQuantity).toHaveBeenCalledWith(tx, {
+      productionJobOperationId: operationId,
+      completedQuantityDelta,
+      rejectedQuantityDelta: 0,
+      source: OperationQuantitySource.OUTSOURCING_RECEIPT,
+      userId,
+    });
 
   beforeEach(() => {
+    vi.mocked(recordOperationQuantity).mockReset();
     vi.useFakeTimers({
       now,
       toFake: ['Date'],
@@ -106,21 +108,24 @@ describe('recomputeOutsourcedOperationProgress', () => {
 
     expect(tx.update).toHaveBeenCalledWith(productionJobOperations);
     expect(progressWritten()).toEqual({
-      completedQuantity: 6,
       completedDate: null,
       lastReportedAt: now,
     });
+    expectRecorded(6);
   });
 
   it('clears a completion date that a cancelled receipt or a return took back', async () => {
-    queueReads(operation(), { received: 4, returned: 4 });
+    queueReads(operation({ completedQuantity: 4 }), {
+      received: 4,
+      returned: 4,
+    });
 
     await recompute();
 
     expect(progressWritten()).toMatchObject({
-      completedQuantity: 0,
       completedDate: null,
     });
+    expectRecorded(-4);
   });
 
   it('subtracts the quantity returned to the supplier', async () => {
@@ -129,17 +134,19 @@ describe('recomputeOutsourcedOperationProgress', () => {
     await recompute();
 
     expect(progressWritten()).toMatchObject({
-      completedQuantity: 7,
       completedDate: null,
     });
+    expectRecorded(7);
   });
 
   it('floors the completed quantity at zero when more was returned than received', async () => {
-    queueReads(operation(), { received: 2, returned: 5 });
+    queueReads(operation({ completedQuantity: 3 }), {
+      received: 2,
+      returned: 5,
+    });
 
     await recompute();
-
-    expect(progressWritten()).toMatchObject({ completedQuantity: 0 });
+    expectRecorded(-3);
   });
 
   it('sets the completion date to today in Vietnam once the planned quantity is reached', async () => {
@@ -148,70 +155,20 @@ describe('recomputeOutsourcedOperationProgress', () => {
     await recompute();
 
     expect(progressWritten()).toMatchObject({
-      completedQuantity: 10,
       completedDate: vnToday(),
     });
+    expectRecorded(10);
   });
 
-  it('does not close the job when a component operation completes', async () => {
-    queueReads(operation(), { received: 10 });
+  it.each([ProductionJobBomItemType.COMPONENT, ProductionJobBomItemType.FG])(
+    'answers the job id of a %s operation and leaves the job to the caller',
+    async (itemType) => {
+      queueReads(operation({ itemType }), { received: 10 });
 
-    await recompute();
-
-    expect(tx.select).toHaveBeenCalledTimes(3);
-    expect(tx.update).toHaveBeenCalledTimes(1);
-  });
-
-  describe('operation of the final assembly node', () => {
-    const finalAssembly = () =>
-      operation({ itemType: ProductionJobBomItemType.FG });
-
-    it('does not look at the job while the planned quantity is not reached', async () => {
-      queueReads(finalAssembly(), { received: 9 });
-
-      await recompute();
-
+      await expect(recompute()).resolves.toBe(jobId);
       expect(tx.select).toHaveBeenCalledTimes(3);
       expect(tx.update).toHaveBeenCalledTimes(1);
-    });
-
-    it('leaves the job in progress while another final assembly operation is open', async () => {
-      queueReads(finalAssembly(), { received: 10 }, 1);
-
-      await recompute();
-
-      expect(tx.update).toHaveBeenCalledTimes(1);
       expect(tx.insert).not.toHaveBeenCalled();
-    });
-
-    it('moves the job to WAITING_QC and logs it when this was the last open operation', async () => {
-      queueReads(finalAssembly(), { received: 10 }, 0);
-
-      await recompute();
-
-      expect(tx.update).toHaveBeenNthCalledWith(2, productionJobs);
-      expect(setValues).toHaveBeenNthCalledWith(2, {
-        status: ProductionJobStatus.WAITING_QC,
-      });
-      expect(tx.insert).toHaveBeenCalledWith(productionJobLogs);
-      expect(insertValues).toHaveBeenCalledWith({
-        productionJobId: jobId,
-        action: ProductionJobLogAction.WAITING_QC,
-        content: expect.any(String) as string,
-        performedBy: null,
-      });
-    });
-
-    it('writes no log when the job was no longer IN_PROGRESS', async () => {
-      queueReads(finalAssembly(), { received: 10 }, 0);
-      setValues
-        .mockReturnValueOnce(chainable(undefined))
-        .mockReturnValueOnce(chainable([]));
-
-      await recompute();
-
-      expect(tx.update).toHaveBeenCalledTimes(2);
-      expect(tx.insert).not.toHaveBeenCalled();
-    });
-  });
+    },
+  );
 });

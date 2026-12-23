@@ -26,6 +26,7 @@ describe('OqcService deleteOqc', () => {
   let mockDb: {
     query: { qualityInspections: { findFirst: Mock } };
     delete: Mock;
+    transaction: Mock;
   };
   let deleteWhere: Mock;
 
@@ -54,6 +55,9 @@ describe('OqcService deleteOqc', () => {
         },
       },
       delete: vi.fn(() => ({ where: deleteWhere })),
+      transaction: vi.fn((callback: (tx: unknown) => unknown) =>
+        callback(mockDb),
+      ),
     };
 
     const moduleRef = await Test.createTestingModule({

@@ -21,14 +21,13 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import type { JwtPayloadType } from '../auth/types/jwt-payload.type.js';
 import { OperationAccessService } from '../operations/operation-access.service.js';
-import { closeJobIfQcCovered } from '../oqc/oqc.query.js';
 import {
   assertJobInProgress,
-  closeJobIfFinalAssemblyDone,
-  countPendingOperations,
+  countOpenOperations,
   getOperationInputQuantities,
 } from '../production-jobs/production-jobs.query.js';
 import type { CloseJobOperationReq } from './schemas/close-job-operation.req.schema.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 
 @Injectable()
 export class ProductionExecutionCloseService {
@@ -62,17 +61,17 @@ export class ProductionExecutionCloseService {
 
       if (isShort) {
         this.assertReasonGiven(body.reason, usesNgThreshold);
-        await this.assertNoPendingNcr(tx, jobOperationId);
+        await this.assertNoOpenNcr(tx, jobOperationId);
         await this.assertOutsourcedGoodsReceived(tx, lockedOperation);
       }
 
-      const isFinalAssembly =
+      const isFinishedGoodStep =
         operation.bomItem.itemType === ProductionJobBomItemType.FG;
 
       if (
-        isFinalAssembly &&
+        isFinishedGoodStep &&
         isShort &&
-        (await countPendingOperations(tx, operation.productionJobId, false)) > 0
+        (await countOpenOperations(tx, operation.productionJobId, false)) > 0
       ) {
         throw new AppException(ErrorCode.E210, HttpStatus.BAD_REQUEST);
       }
@@ -100,14 +99,7 @@ export class ProductionExecutionCloseService {
         payload.userId,
       );
 
-      if (isFinalAssembly) {
-        await closeJobIfFinalAssemblyDone(tx, operation.productionJobId);
-        await closeJobIfQcCovered(
-          tx,
-          operation.productionJobId,
-          payload.userId,
-        );
-      }
+      await syncJobStatus(tx, operation.productionJobId, payload.userId);
     });
   }
 
@@ -159,6 +151,8 @@ export class ProductionExecutionCloseService {
         `Mở lại công đoạn "${operation.name}" đã đóng tay (đạt ${lockedOperation.completedQuantity}/${plannedQuantity})`,
         payload.userId,
       );
+
+      await syncJobStatus(tx, operation.productionJobId, payload.userId);
     });
   }
 
@@ -231,11 +225,11 @@ export class ProductionExecutionCloseService {
     );
   }
 
-  private async assertNoPendingNcr(
+  private async assertNoOpenNcr(
     tx: DbTransaction,
     jobOperationId: string,
   ): Promise<void> {
-    const [pendingNcr] = await tx
+    const [openNcr] = await tx
       .select({ id: ncrs.id })
       .from(ncrs)
       .where(
@@ -246,7 +240,7 @@ export class ProductionExecutionCloseService {
       )
       .limit(1);
 
-    if (pendingNcr) {
+    if (openNcr) {
       throw new AppException(ErrorCode.E393, HttpStatus.CONFLICT);
     }
   }
@@ -262,7 +256,7 @@ export class ProductionExecutionCloseService {
       return;
     }
 
-    const [pendingItem] = await tx
+    const [outstandingItem] = await tx
       .select({ id: outsourcingOrderItems.id })
       .from(outsourcingOrderItems)
       .innerJoin(
@@ -277,7 +271,7 @@ export class ProductionExecutionCloseService {
       )
       .limit(1);
 
-    if (pendingItem) {
+    if (outstandingItem) {
       throw new AppException(ErrorCode.E395, HttpStatus.CONFLICT);
     }
   }
@@ -287,7 +281,7 @@ export class ProductionExecutionCloseService {
       .select()
       .from(productionJobOperations)
       .where(eq(productionJobOperations.id, jobOperationId))
-      .for('update');
+      .for('no key update');
 
     if (!operation) {
       throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);

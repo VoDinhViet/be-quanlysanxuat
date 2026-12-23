@@ -12,6 +12,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { IqcService } from '../iqc/iqc.service.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 import { recomputeOutsourcedOperationProgress } from '../production-jobs/production-jobs.query.js';
 import { OutsourcingReceiptsService } from './outsourcing-receipts.service.js';
 
@@ -21,6 +22,9 @@ vi.mock('../outsourcing-orders/outsourcing-orders.query.js', async () => ({
     '../outsourcing-orders/outsourcing-orders.query.js',
   )),
   recomputeOutsourcingOrderStatus: vi.fn(),
+}));
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
 }));
 vi.mock('../production-jobs/production-jobs.query.js', () => ({
   recomputeOutsourcedOperationProgress: vi.fn(),
@@ -96,7 +100,7 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
     });
     vi.mocked(recomputeOutsourcedOperationProgress).mockImplementation(() => {
       callOrder.push('recompute progress');
-      return Promise.resolve();
+      return Promise.resolve(undefined);
     });
 
     const moduleRef = await Test.createTestingModule({
@@ -178,9 +182,25 @@ describe('OutsourcingReceiptsService cancelOutsourcingReceipt', () => {
       [tx, 'order-2'],
     ]);
     expect(vi.mocked(recomputeOutsourcedOperationProgress).mock.calls).toEqual([
-      [tx, 'op-1'],
-      [tx, 'op-2'],
+      [tx, 'op-1', null],
+      [tx, 'op-2', null],
     ]);
+  });
+
+  it('syncs the status of each job whose operation progress was recomputed', async () => {
+    vi.mocked(recomputeOutsourcedOperationProgress)
+      .mockResolvedValueOnce('job-1')
+      .mockResolvedValueOnce(undefined);
+    queueReads(OutsourcingReceiptStatus.POSTED, {
+      affected: [
+        { outsourcingOrderId: 'order-1', productionJobOperationId: 'op-1' },
+        { outsourcingOrderId: 'order-1', productionJobOperationId: 'op-2' },
+      ],
+    });
+
+    await cancel();
+
+    expect(vi.mocked(syncJobStatus).mock.calls).toEqual([[tx, 'job-1', null]]);
   });
 
   it('skips the progress recompute for source lines with no job operation', async () => {

@@ -11,14 +11,6 @@ import {
   InventoryReceiptType,
   InventoryReferenceType,
   InventoryTransactionType,
-  ProductionJobLogAction,
-  productionJobLogs,
-  productionJobs,
-  ProductionJobStatus,
-  ProductionOrderLogAction,
-  productionOrderLogs,
-  productionOrders,
-  ProductionOrderStatus,
   PurchaseOrderStatus,
   ReceiptStockKind,
 } from '../../database/schemas/index.js';
@@ -30,11 +22,8 @@ import { InventoryPostingService } from '../inventory/inventory-posting.service.
 import { areReceiptIqcInspectionsCompleted } from '../iqc/iqc.query.js';
 import { cancelReceiptInspections } from '../iqc/iqc.write.js';
 import { IqcService } from '../iqc/iqc.service.js';
-import { getNcrTransferredQtyByJobId } from '../ncrs/ncrs.query.js';
-import {
-  closeNcrIfProductionOrdersDone,
-  createNcrFromReceiptShortage,
-} from '../ncrs/ncrs.write.js';
+import { createNcrFromReceiptShortage } from '../ncrs/ncrs.write.js';
+import { syncJobStatus } from '../production-jobs/production-job-status.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
 import { getPurchaseOrderIdsByReceiptIds } from './inventory-receipts.query.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
@@ -55,17 +44,14 @@ vi.mock('../iqc/iqc.query.js', () => ({
   areReceiptIqcInspectionsCompleted: vi.fn(),
 }));
 vi.mock('../iqc/iqc.write.js', () => ({ cancelReceiptInspections: vi.fn() }));
-vi.mock('../oqc/oqc.query.js', async () => ({
-  ...(await vi.importActual<object>('../oqc/oqc.query.js')),
-  getJobFinalOperation: vi.fn(),
-}));
 vi.mock('../ncrs/ncrs.query.js', () => ({
   getReceiptShortageQtyByJobId: vi.fn(),
-  getNcrTransferredQtyByJobId: vi.fn(),
 }));
 vi.mock('../ncrs/ncrs.write.js', () => ({
   createNcrFromReceiptShortage: vi.fn(),
-  closeNcrIfProductionOrdersDone: vi.fn(),
+}));
+vi.mock('../production-jobs/production-job-status.js', () => ({
+  syncJobStatus: vi.fn(),
 }));
 vi.mock('../supplier-returns/supplier-returns.query.js', () => ({
   getReturnedQuantityByReceiptItemId: vi.fn(),
@@ -74,7 +60,6 @@ vi.mock('../supplier-returns/supplier-returns.query.js', () => ({
 const receiptId = 'receipt-id';
 const userId = 'user-id';
 const jobId = 'job-id';
-const productionOrderId = 'production-order-id';
 const now = new Date('2026-11-30T05:00:00Z');
 const receiptDate = new Date('2026-11-28T00:00:00Z');
 
@@ -124,7 +109,6 @@ describe('InventoryReceiptsService post and cancel', () => {
   );
   const iqcCompleted = vi.mocked(areReceiptIqcInspectionsCompleted);
   const returnedQuantity = vi.mocked(getReturnedQuantityByReceiptItemId);
-  const ncrTransferredQuantity = vi.mocked(getNcrTransferredQtyByJobId);
 
   const queueTxSelects = (...selectResults: unknown[]) => {
     tx.select.mockReset();
@@ -147,12 +131,6 @@ describe('InventoryReceiptsService post and cancel', () => {
     (tx.update.mock.calls as unknown[][]).flatMap((call, position) =>
       call[0] === table
         ? [(setValues.mock.calls[position] as unknown[])[0]]
-        : [],
-    );
-  const insertedInto = (table: unknown) =>
-    (tx.insert.mock.calls as unknown[][]).flatMap((call, position) =>
-      call[0] === table
-        ? [(insertValues.mock.calls[position] as unknown[])[0]]
         : [],
     );
   const postedLines = () =>
@@ -190,7 +168,6 @@ describe('InventoryReceiptsService post and cancel', () => {
     purchaseOrderIdsByReceiptId.mockResolvedValue(new Map());
     iqcCompleted.mockResolvedValue(true);
     returnedQuantity.mockResolvedValue(new Map());
-    ncrTransferredQuantity.mockResolvedValue(0);
     queueTxSelects([receiptRow()]);
 
     const moduleRef = await Test.createTestingModule({
@@ -588,146 +565,38 @@ describe('InventoryReceiptsService post and cancel', () => {
     });
   });
 
-  describe('closing the job and the production order', () => {
-    const productionReceipt = () =>
+  describe('syncing the job status', () => {
+    const productionReceipt = (overrides: Record<string, unknown> = {}) =>
       receiptRow({
         receiptType: InventoryReceiptType.PRODUCTION,
         productionJobId: jobId,
+        ...overrides,
       });
-    const waitingJob = (overrides: Record<string, unknown> = {}) => ({
-      quantity: 100,
-      status: ProductionJobStatus.WAITING_DELIVERY,
-      productionOrderId,
-      ...overrides,
-    });
-    const arrangeClosing = (options: {
-      job?: Record<string, unknown> | null;
-      receivedTotal?: number;
-      siblingStatuses?: ProductionJobStatus[];
-      ncrId?: string | null;
-    }) => {
-      updateResult = [{ id: jobId, ncrId: options.ncrId ?? null }];
-      queueTxSelects(
-        [productionReceipt()],
-        options.job === null ? [] : [waitingJob(options.job)],
-        [{ okQty: options.receivedTotal ?? 100, ngQty: 0 }],
-        (options.siblingStatuses ?? [ProductionJobStatus.COMPLETED]).map(
-          (status) => ({ status }),
-        ),
-      );
-    };
 
-    it('does nothing for a receipt that is not PRODUCTION', async () => {
+    it('syncs the job of a PRODUCTION receipt after marking it POSTED', async () => {
+      queueTxSelects([productionReceipt()]);
+
       await post();
 
-      expect(updatesOf(productionJobs)).toEqual([]);
+      expect(syncJobStatus).toHaveBeenCalledTimes(1);
+      expect(syncJobStatus).toHaveBeenCalledWith(tx, jobId, userId);
+      expect(setValues.mock.invocationCallOrder.at(-1)).toBeLessThan(
+        vi.mocked(syncJobStatus).mock.invocationCallOrder[0],
+      );
     });
 
     it.each([
-      ['does not exist', null],
-      ['is not WAITING_DELIVERY', { status: ProductionJobStatus.IN_PROGRESS }],
-    ])('does not close a job that %s', async (_, job) => {
-      arrangeClosing({ job });
+      ['a receipt that is not PRODUCTION', receiptRow()],
+      [
+        'a PRODUCTION receipt without a job',
+        productionReceipt({ productionJobId: null }),
+      ],
+    ])('leaves the jobs alone for %s', async (_, receipt) => {
+      queueTxSelects([receipt]);
 
       await post();
 
-      expect(updatesOf(productionJobs)).toEqual([]);
-      expect(insertedInto(productionJobLogs)).toEqual([]);
-    });
-
-    it('keeps the job open while the received quantity is below the planned quantity', async () => {
-      arrangeClosing({ receivedTotal: 60 });
-
-      await post();
-
-      expect(updatesOf(productionJobs)).toEqual([]);
-    });
-
-    it('counts the part moved to an NCR as handled', async () => {
-      ncrTransferredQuantity.mockResolvedValue(40);
-      arrangeClosing({ receivedTotal: 60 });
-
-      await post();
-
-      expect(ncrTransferredQuantity).toHaveBeenCalledWith(tx, jobId);
-      expect(updatesOf(productionJobs)).toHaveLength(1);
-    });
-
-    it('completes the job with a log once the planned quantity is received', async () => {
-      arrangeClosing({});
-
-      await post();
-
-      expect(updatesOf(productionJobs)).toEqual([
-        {
-          status: ProductionJobStatus.COMPLETED,
-          completedBy: userId,
-          completedAt: now,
-        },
-      ]);
-      expect(insertedInto(productionJobLogs)).toEqual([
-        expect.objectContaining({
-          productionJobId: jobId,
-          action: ProductionJobLogAction.COMPLETED,
-          performedBy: userId,
-        }),
-      ]);
-    });
-
-    it('writes no log and does not touch the order when another receipt closed the job first', async () => {
-      arrangeClosing({});
-      updateResult = [];
-
-      await post();
-
-      expect(insertedInto(productionJobLogs)).toEqual([]);
-      expect(updatesOf(productionOrders)).toEqual([]);
-      expect(insertedInto(productionOrderLogs)).toEqual([]);
-    });
-
-    it('keeps the production order open while a sibling job is not COMPLETED', async () => {
-      arrangeClosing({
-        siblingStatuses: [
-          ProductionJobStatus.COMPLETED,
-          ProductionJobStatus.WAITING_DELIVERY,
-        ],
-      });
-
-      await post();
-
-      expect(updatesOf(productionJobs)).toHaveLength(1);
-      expect(updatesOf(productionOrders)).toEqual([]);
-      expect(closeNcrIfProductionOrdersDone).not.toHaveBeenCalled();
-    });
-
-    it('completes the production order with a log when every job is COMPLETED', async () => {
-      arrangeClosing({});
-
-      await post();
-
-      expect(updatesOf(productionOrders)).toEqual([
-        { status: ProductionOrderStatus.COMPLETED },
-      ]);
-      expect(insertedInto(productionOrderLogs)).toEqual([
-        expect.objectContaining({
-          productionOrderId,
-          action: ProductionOrderLogAction.COMPLETED,
-          performedBy: userId,
-        }),
-      ]);
-      expect(closeNcrIfProductionOrdersDone).not.toHaveBeenCalled();
-    });
-
-    it('also tries to close the source NCR when the production order came from one', async () => {
-      arrangeClosing({ ncrId: 'ncr-id' });
-
-      await post();
-
-      expect(closeNcrIfProductionOrdersDone).toHaveBeenCalledWith(
-        tx,
-        'ncr-id',
-        userId,
-      );
+      expect(syncJobStatus).not.toHaveBeenCalled();
     });
   });
 
