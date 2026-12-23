@@ -21,6 +21,10 @@ import { syncOutsourcedOperations } from '../production-jobs/production-job-outs
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
 import { SupplierReturnsService } from './supplier-returns.service.js';
 
+vi.mock('../purchase-orders/purchase-order-lock.js', () => ({
+  lockPurchaseOrders: vi.fn(),
+}));
+
 vi.mock('../iqc/iqc.write.js', async () => ({
   ...(await vi.importActual<object>('../iqc/iqc.write.js')),
   completeIqcAfterSupplierReturn: vi.fn(),
@@ -88,6 +92,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
   const queueSelects = (...selectResults: unknown[][]) => {
     tx.select.mockReset();
     tx.select.mockReturnValue(chainable([]));
+    tx.select.mockReturnValueOnce(chainable([]));
     for (const selectResult of selectResults) {
       tx.select.mockReturnValueOnce(chainable(selectResult));
     }
@@ -417,7 +422,7 @@ describe('SupplierReturnsService postSupplierReturn', () => {
     it('recomputes nothing for a return that does not come from an OS-IN', async () => {
       await post();
 
-      expect(tx.select).toHaveBeenCalledTimes(1);
+      expect(tx.select).toHaveBeenCalledTimes(2);
       expect(recomputeOutsourcingOrderStatus).not.toHaveBeenCalled();
       expect(syncOutsourcedOperations).not.toHaveBeenCalled();
     });

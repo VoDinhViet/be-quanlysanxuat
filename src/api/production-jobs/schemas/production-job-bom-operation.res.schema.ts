@@ -20,6 +20,7 @@ export const productionJobBomOperationResSchema = z.object({
   note: z.string().nullable(),
   nextOperationName: z.string().nullable(),
   isReady: z.boolean(),
+  isAssemblyBlocked: z.boolean(),
   plannedQuantity: z.coerce.number(),
   inputQuantity: z.coerce.number().nullable(),
   completedQuantity: z.coerce.number(),

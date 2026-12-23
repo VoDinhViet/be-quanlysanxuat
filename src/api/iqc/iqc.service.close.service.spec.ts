@@ -57,7 +57,7 @@ describe('IqcService deleteIqc and updateIqc', () => {
     tx = {
       delete: vi.fn(() => {
         callOrder.push('delete case row');
-        return chainable(undefined) as unknown;
+        return chainable([{ id: iqcId }]) as unknown;
       }),
     };
     mockDb = {
@@ -123,15 +123,20 @@ describe('IqcService deleteIqc and updateIqc', () => {
       },
     );
 
-    it('deletes a DRAFT IQC, then re-syncs the receipt it came from', async () => {
+    it('deletes a manual DRAFT IQC, then re-syncs from its origin', async () => {
+      const manualInspection = {
+        ...draftInspection,
+        originType: QualityInspectionOriginType.MANUAL,
+        originId: null,
+      };
       mockDb.query.qualityInspections.findFirst.mockResolvedValue(
-        draftInspection,
+        manualInspection,
       );
 
       await service.deleteIqc(iqcId);
 
       expect(tx.delete).toHaveBeenCalledWith(qualityInspections);
-      expect(syncReceiptIqcStatus).toHaveBeenCalledWith(tx, draftInspection);
+      expect(syncReceiptIqcStatus).toHaveBeenCalledWith(tx, manualInspection);
       expect(callOrder).toEqual(['delete case row', 'sync receipt']);
     });
   });

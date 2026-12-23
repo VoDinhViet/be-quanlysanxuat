@@ -1,6 +1,16 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, count, eq, gte, inArray, lt, notInArray, sum } from 'drizzle-orm';
+import {
+  ne,
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  lt,
+  notInArray,
+  sum,
+} from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { randomUUID } from 'node:crypto';
 
@@ -17,6 +27,7 @@ import { exclusiveEndOfDay, startOfVnDay } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  productionJobOperations,
   OperationQuantitySource,
   ncrCostLines,
   ncrFiles,
@@ -318,6 +329,7 @@ export class NcrsService {
   }
 
   private async getOperationOrigin(tx: DbTransaction, body: CreateNcrReq) {
+    await this.lockJobOperation(tx, body.productionJobOperationId!);
     const operation = await tx.query.productionJobOperations.findFirst({
       where: { id: body.productionJobOperationId },
       with: {
@@ -341,12 +353,10 @@ export class NcrsService {
       throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
     }
 
-    const [{ coveredQty }] = await tx
-      .select({ coveredQty: sum(ncrCoveredNgQuantity).mapWith(Number) })
-      .from(ncrs)
-      .where(eq(ncrs.productionJobOperationId, operation.id));
-    const uncoveredQty = roundDecimal(
-      Math.max(operation.rejectedQuantity - (coveredQty ?? 0), 0),
+    const uncoveredQty = await this.getUncoveredNgQuantity(
+      tx,
+      operation.id,
+      operation.rejectedQuantity,
     );
     const ngQty = body.ngQty ?? uncoveredQty;
 
@@ -362,6 +372,68 @@ export class NcrsService {
       orderId: productionJob.productionOrder.orderId,
       ngQty,
     };
+  }
+
+  private async lockJobOperation(
+    tx: DbTransaction,
+    jobOperationId: string,
+  ): Promise<{ rejectedQuantity: number } | undefined> {
+    const [jobOperation] = await tx
+      .select({
+        rejectedQuantity: productionJobOperations.rejectedQuantity,
+      })
+      .from(productionJobOperations)
+      .where(eq(productionJobOperations.id, jobOperationId))
+      .for('no key update');
+
+    return jobOperation;
+  }
+
+  private async getUncoveredNgQuantity(
+    tx: DbTransaction,
+    jobOperationId: string,
+    rejectedQuantity: number,
+    ignoredNcrId?: string,
+  ): Promise<number> {
+    const [{ coveredQty }] = await tx
+      .select({ coveredQty: sum(ncrCoveredNgQuantity).mapWith(Number) })
+      .from(ncrs)
+      .where(
+        and(
+          eq(ncrs.productionJobOperationId, jobOperationId),
+          ignoredNcrId ? ne(ncrs.id, ignoredNcrId) : undefined,
+        ),
+      );
+
+    return roundDecimal(Math.max(rejectedQuantity - (coveredQty ?? 0), 0));
+  }
+
+  private async ensureNgQuantityUncovered(
+    tx: DbTransaction,
+    jobOperationId: string,
+    ncrId: string,
+    ngQty: number,
+  ): Promise<void> {
+    const [storedNcr] = await tx
+      .select({ ngQty: ncrs.ngQty })
+      .from(ncrs)
+      .where(eq(ncrs.id, ncrId))
+      .for('update');
+    if (!storedNcr || ngQty <= storedNcr.ngQty) {
+      return;
+    }
+
+    const jobOperation = await this.lockJobOperation(tx, jobOperationId);
+    const uncoveredQty = await this.getUncoveredNgQuantity(
+      tx,
+      jobOperationId,
+      jobOperation?.rejectedQuantity ?? 0,
+      ncrId,
+    );
+
+    if (ngQty > uncoveredQty) {
+      throw new AppException(ErrorCode.E379, HttpStatus.BAD_REQUEST);
+    }
   }
 
   async updateNcr(
@@ -402,6 +474,15 @@ export class NcrsService {
     }
 
     await this.db.transaction(async (tx) => {
+      if (ncr.productionJobOperationId) {
+        await this.ensureNgQuantityUncovered(
+          tx,
+          ncr.productionJobOperationId,
+          ncrId,
+          ngQty,
+        );
+      }
+
       const updatedNcrs = await tx
         .update(ncrs)
         .set({

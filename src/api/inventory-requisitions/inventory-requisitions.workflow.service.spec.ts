@@ -18,7 +18,7 @@ import {
   InventoryRequisitionType,
   ProductionJobStatus,
 } from '../../database/schemas/index.js';
-import { chainableMock } from '../../test-utils/chainable-mock.js';
+import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { getInventoryBalancesForUpdate } from '../inventory/item-stock.query.js';
 import { InventoryRequisitionLinesService } from './inventory-requisition-lines.service.js';
 import {
@@ -492,6 +492,18 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
   });
 
   describe('cancelInventoryRequisition', () => {
+    const givenCancellableRequisition = (
+      overrides: Record<string, unknown> = {},
+    ) => {
+      const { inventoryIssueId } = storedRequisition(overrides);
+      tx.select = vi
+        .fn()
+        .mockReturnValueOnce(
+          chainable(inventoryIssueId ? [{ id: inventoryIssueId }] : []),
+        )
+        .mockReturnValue(chainable([storedRequisition(overrides)]));
+    };
+
     it('rejects an unknown requisition with 404 E223', async () => {
       tx.select = chainableMock([]);
 
@@ -505,7 +517,7 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
       InventoryRequisitionStatus.ISSUED,
       InventoryRequisitionStatus.CANCELLED,
     ])('rejects cancelling a %s requisition with 409 E224', async (status) => {
-      givenLockedRequisition({ status, inventoryIssueId: issueId });
+      givenCancellableRequisition({ status, inventoryIssueId: issueId });
 
       expect(
         await errorOf(service.cancelInventoryRequisition(requisitionId)),
@@ -520,7 +532,7 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
     ])(
       'cancels a %s requisition without touching any issue',
       async (status) => {
-        givenLockedRequisition({ status });
+        givenCancellableRequisition({ status });
 
         await service.cancelInventoryRequisition(requisitionId);
 
@@ -532,7 +544,7 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
     );
 
     it('cancels the DRAFT issue generated at approval before the requisition', async () => {
-      givenLockedRequisition({
+      givenCancellableRequisition({
         status: InventoryRequisitionStatus.APPROVED,
         inventoryIssueId: issueId,
       });
@@ -551,7 +563,7 @@ describe('InventoryRequisitionsService approve, reject, cancel', () => {
     });
 
     it('writes nothing on the plain connection, only inside the transaction', async () => {
-      givenLockedRequisition({
+      givenCancellableRequisition({
         status: InventoryRequisitionStatus.APPROVED,
         inventoryIssueId: issueId,
       });

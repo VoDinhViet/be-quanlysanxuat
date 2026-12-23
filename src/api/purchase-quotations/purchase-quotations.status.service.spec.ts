@@ -53,6 +53,7 @@ describe('PurchaseQuotationsService status transitions', () => {
   let service: PurchaseQuotationsService;
   let purchaseOrdersService: {
     createPendingOrdersFromQuotation: Mock;
+    lockOrdersOfQuotation: Mock;
     hasOrderedOrdersForQuotation: Mock;
     deletePendingOrdersByQuotation: Mock;
   };
@@ -197,6 +198,7 @@ describe('PurchaseQuotationsService status transitions', () => {
     };
     purchaseOrdersService = {
       createPendingOrdersFromQuotation: vi.fn(),
+      lockOrdersOfQuotation: vi.fn(),
       hasOrderedOrdersForQuotation: vi.fn().mockResolvedValue(false),
       deletePendingOrdersByQuotation: vi.fn(),
     };
@@ -662,7 +664,10 @@ describe('PurchaseQuotationsService status transitions', () => {
           service.cancelQuotation(quotationId, { reason: 'Đổi NCC' }, userId),
         ),
       ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E133 });
-      noWrites();
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(
+        purchaseOrdersService.deletePendingOrdersByQuotation,
+      ).not.toHaveBeenCalled();
     });
 
     it('deletes the pending orders then cancels the quotation in one transaction', async () => {
@@ -672,7 +677,7 @@ describe('PurchaseQuotationsService status transitions', () => {
 
       expect(
         purchaseOrdersService.hasOrderedOrdersForQuotation,
-      ).toHaveBeenCalledWith(quotationId);
+      ).toHaveBeenCalledWith(quotationId, tx);
       expect(
         purchaseOrdersService.deletePendingOrdersByQuotation,
       ).toHaveBeenCalledWith(tx, quotationId);

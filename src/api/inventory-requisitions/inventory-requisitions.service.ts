@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, count, eq, gte, inArray, lt, or } from 'drizzle-orm';
+import { QueryBuilder } from 'drizzle-orm/pg-core';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -470,6 +471,19 @@ export class InventoryRequisitionsService {
 
   async cancelInventoryRequisition(requisitionId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
+      const [lockedIssue] = await tx
+        .select({ id: inventoryIssues.id })
+        .from(inventoryIssues)
+        .where(
+          inArray(
+            inventoryIssues.id,
+            new QueryBuilder()
+              .select({ id: inventoryRequisitions.inventoryIssueId })
+              .from(inventoryRequisitions)
+              .where(eq(inventoryRequisitions.id, requisitionId)),
+          ),
+        )
+        .for('update');
       const inventoryRequisition = await this.getInventoryRequisitionForUpdate(
         tx,
         requisitionId,
@@ -483,11 +497,20 @@ export class InventoryRequisitionsService {
         throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
       }
 
-      if (inventoryRequisition.inventoryIssueId) {
+      if (inventoryRequisition.inventoryIssueId !== (lockedIssue?.id ?? null)) {
+        throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
+      }
+
+      if (lockedIssue) {
         await tx
           .update(inventoryIssues)
           .set({ status: InventoryDocumentStatus.CANCELLED })
-          .where(eq(inventoryIssues.id, inventoryRequisition.inventoryIssueId));
+          .where(
+            and(
+              eq(inventoryIssues.id, lockedIssue.id),
+              eq(inventoryIssues.status, InventoryDocumentStatus.DRAFT),
+            ),
+          );
       }
 
       await tx

@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 
+import { roundDecimal } from '../../common/utils/decimal.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -136,7 +137,8 @@ export async function getOqcRequestableQuantity(
     lastStep.operationId,
   );
 
-  return Math.max(0, (lastStep.completedQuantity ?? 0) - inspected);
+  const remaining = roundDecimal((lastStep.completedQuantity ?? 0) - inspected);
+  return Math.max(remaining, 0);
 }
 
 export async function getReceivableOqcQuantitiesByJobId(

@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, count, eq, inArray, or } from 'drizzle-orm';
+import { QueryBuilder } from 'drizzle-orm/pg-core';
 import { EmptyFilter } from 'drizzle-orm/relations';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
@@ -15,6 +16,8 @@ import { vnZone } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
+  purchaseOrderItems,
+  inventoryReceiptItems,
   InventoryDocumentStatus,
   inventoryReceipts,
   InventoryReferenceType,
@@ -34,6 +37,7 @@ import { AppException } from '../../exceptions/app.exception.js';
 import { FilesService } from '../files/files.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { PaymentRequestItemsService } from '../payment-requests/payment-request-items.service.js';
+import { lockPurchaseOrders } from '../purchase-orders/purchase-order-lock.js';
 import { completeIqcAfterSupplierReturn } from '../iqc/iqc.write.js';
 import { recomputeOutsourcingOrderStatus } from '../outsourcing-orders/outsourcing-orders.query.js';
 import { syncOutsourcedOperations } from '../production-jobs/production-job-outsourced-operations.js';
@@ -327,6 +331,8 @@ export class SupplierReturnsService {
     }
 
     await this.db.transaction(async (tx) => {
+      await this.lockPurchaseOrderOfReturn(tx, supplierReturnId);
+      await this.lockReceiptOfReturn(tx, supplierReturnId);
       const supplierReturn = await this.getSupplierReturnForUpdate(
         tx,
         supplierReturnId,
@@ -396,6 +402,43 @@ export class SupplierReturnsService {
         );
       }
     });
+  }
+
+  private async lockPurchaseOrderOfReturn(
+    tx: DbTransaction,
+    supplierReturnId: string,
+  ): Promise<void> {
+    await lockPurchaseOrders(
+      tx,
+      new QueryBuilder()
+        .select({ id: purchaseOrderItems.purchaseOrderId })
+        .from(supplierReturns)
+        .innerJoin(
+          inventoryReceiptItems,
+          eq(inventoryReceiptItems.id, supplierReturns.inventoryReceiptItemId),
+        )
+        .innerJoin(
+          purchaseOrderItems,
+          eq(purchaseOrderItems.id, inventoryReceiptItems.purchaseOrderItemId),
+        )
+        .where(eq(supplierReturns.id, supplierReturnId)),
+    );
+  }
+
+  private async lockReceiptOfReturn(
+    tx: DbTransaction,
+    supplierReturnId: string,
+  ): Promise<void> {
+    const receiptIdOfReturn = new QueryBuilder()
+      .select({ id: supplierReturns.inventoryReceiptId })
+      .from(supplierReturns)
+      .where(eq(supplierReturns.id, supplierReturnId));
+
+    await tx
+      .select({ id: inventoryReceipts.id })
+      .from(inventoryReceipts)
+      .where(inArray(inventoryReceipts.id, receiptIdOfReturn))
+      .for('update');
   }
 
   private async recomputeAffectedOutsourcing(

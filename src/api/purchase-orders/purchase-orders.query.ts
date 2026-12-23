@@ -230,7 +230,7 @@ export async function getBilledQuotationQuantityByPurchaseOrderItemId(
     billedByPurchaseOrderItemId.set(
       line.purchaseOrderItemId,
       (billedByPurchaseOrderItemId.get(line.purchaseOrderItemId) ?? 0) +
-        grossQuotationQuantity * acceptedRatio,
+        roundDecimal(grossQuotationQuantity * acceptedRatio),
     );
   }
 

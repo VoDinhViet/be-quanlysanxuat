@@ -464,14 +464,16 @@ export class OqcService {
         getInspectedQuantityByOperationId(tx, operationId),
       ]);
 
-      const requestableQuantity =
-        lastStep.completedQuantity! - inspectedByOperation;
+      const requestableQuantity = roundDecimal(
+        lastStep.completedQuantity! - inspectedByOperation,
+      );
       const quantity = body.quantity ?? requestableQuantity;
       if (quantity <= 0 || quantity > requestableQuantity) {
         throw new AppException(ErrorCode.E198, HttpStatus.BAD_REQUEST);
       }
 
-      if (inspectedByBomItem + quantity > lastStep.plannedQuantity!) {
+      const inspectedAfterRequest = roundDecimal(inspectedByBomItem + quantity);
+      if (inspectedAfterRequest > lastStep.plannedQuantity!) {
         throw new AppException(ErrorCode.E176, HttpStatus.BAD_REQUEST);
       }
 

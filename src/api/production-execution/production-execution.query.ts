@@ -1,11 +1,25 @@
-import { and, eq, isNull, notExists, type SQL, sql } from 'drizzle-orm';
+import { and, eq, isNull, notExists, or, type SQL, sql } from 'drizzle-orm';
 import { alias, QueryBuilder } from 'drizzle-orm/pg-core';
 
+import { unaccentILike } from '../../common/utils/search.js';
 import {
+  items,
+  orders,
   productionJobOperations,
   productionJobs,
   ProductionJobStatus,
 } from '../../database/schemas/index.js';
+
+export function jobSearchCondition(keyword: string): SQL | undefined {
+  return or(
+    unaccentILike(productionJobs.code, keyword),
+    unaccentILike(orders.code, keyword),
+    unaccentILike(orders.buyerPoNo, keyword),
+    unaccentILike(items.code, keyword),
+    unaccentILike(productionJobs.itemRevision, keyword),
+    unaccentILike(items.name, keyword),
+  );
+}
 
 export function readyPartCondition(): SQL {
   const predecessor = alias(productionJobOperations, 'predecessor');

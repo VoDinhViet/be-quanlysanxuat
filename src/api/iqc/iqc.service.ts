@@ -39,6 +39,7 @@ import {
   IqcStatus,
   items,
   outsourcingOrderItems,
+  outsourcingOrders,
   outsourcingReceiptItems,
   outsourcingReceipts,
   productionJobOperations,
@@ -294,6 +295,9 @@ export class IqcService {
     }
 
     const status = this.resolveIqcStatus(body.result, body.disposition);
+    if (status === IqcStatus.WAITING_RETURN) {
+      throw new AppException(ErrorCode.E397, HttpStatus.BAD_REQUEST);
+    }
     const {
       inventoryReceiptId,
       purchaseOrderId,
@@ -318,9 +322,11 @@ export class IqcService {
             ),
           )
       : [];
+    if (inventoryReceiptId && receiptItemsOfItem.length !== 1) {
+      throw new AppException(ErrorCode.E398, HttpStatus.BAD_REQUEST);
+    }
     const origin = {
-      inventoryReceiptItemId:
-        receiptItemsOfItem.length === 1 ? receiptItemsOfItem[0].id : null,
+      inventoryReceiptItemId: receiptItemsOfItem[0]?.id ?? null,
       originType: inventoryReceiptId
         ? QualityInspectionOriginType.INVENTORY_RECEIPT
         : QualityInspectionOriginType.MANUAL,
@@ -721,6 +727,10 @@ export class IqcService {
         throw new AppException(ErrorCode.E354, HttpStatus.CONFLICT);
       }
 
+      const outsourcingOrderId = await this.lockOutsourcingOrderOfIqc(
+        tx,
+        inspection,
+      );
       const attemptNo = locked.attemptCount + 1;
 
       const audit: {
@@ -825,34 +835,46 @@ export class IqcService {
         });
       }
 
-      if (
-        inspection.originType ===
-        QualityInspectionOriginType.OUTSOURCING_RECEIPT_ITEM
-      ) {
-        const [orderItem] = await tx
-          .select({
-            outsourcingOrderId: outsourcingOrderItems.outsourcingOrderId,
-          })
-          .from(outsourcingReceiptItems)
-          .innerJoin(
-            outsourcingOrderItems,
-            eq(
-              outsourcingOrderItems.id,
-              outsourcingReceiptItems.outsourcingOrderItemId,
-            ),
-          )
-          .where(eq(outsourcingReceiptItems.id, inspection.originId!));
-
-        if (orderItem) {
-          await recomputeOutsourcingOrderStatus(
-            tx,
-            orderItem.outsourcingOrderId,
-          );
-        }
+      if (outsourcingOrderId) {
+        await recomputeOutsourcingOrderStatus(tx, outsourcingOrderId);
       }
 
       await syncReceiptIqcStatus(tx, inspection);
     });
+  }
+
+  private async lockOutsourcingOrderOfIqc(
+    tx: DbTransaction,
+    inspection: {
+      originType: QualityInspectionOriginType;
+      originId: string | null;
+    },
+  ): Promise<string | undefined> {
+    if (
+      inspection.originType !==
+      QualityInspectionOriginType.OUTSOURCING_RECEIPT_ITEM
+    ) {
+      return undefined;
+    }
+
+    const [order] = await tx
+      .select({ outsourcingOrderId: outsourcingOrders.id })
+      .from(outsourcingReceiptItems)
+      .innerJoin(
+        outsourcingOrderItems,
+        eq(
+          outsourcingOrderItems.id,
+          outsourcingReceiptItems.outsourcingOrderItemId,
+        ),
+      )
+      .innerJoin(
+        outsourcingOrders,
+        eq(outsourcingOrders.id, outsourcingOrderItems.outsourcingOrderId),
+      )
+      .where(eq(outsourcingReceiptItems.id, inspection.originId!))
+      .for('no key update', { of: outsourcingOrders });
+
+    return order?.outsourcingOrderId;
   }
 
   private validateDecision(body: ConfirmIqcReq, quantity: number): void {
@@ -867,6 +889,10 @@ export class IqcService {
 
     if (body.okQty == null || body.ngQty == null) {
       throw new AppException(ErrorCode.E162, HttpStatus.BAD_REQUEST);
+    }
+
+    if (roundDecimal(body.ngQty) <= 0) {
+      throw new AppException(ErrorCode.E396, HttpStatus.BAD_REQUEST);
     }
 
     const sortedQuantity = body.okQty + body.ngQty;
@@ -935,14 +961,26 @@ export class IqcService {
     if (!inspection) {
       throw new AppException(ErrorCode.E138, HttpStatus.NOT_FOUND);
     }
-    if (inspection.status !== QualityInspectionStatus.DRAFT) {
+    if (
+      inspection.status !== QualityInspectionStatus.DRAFT ||
+      inspection.originType !== QualityInspectionOriginType.MANUAL
+    ) {
       throw new AppException(ErrorCode.E206, HttpStatus.CONFLICT);
     }
 
     await this.db.transaction(async (tx) => {
-      await tx
+      const deleted = await tx
         .delete(qualityInspections)
-        .where(eq(qualityInspections.id, iqcId));
+        .where(
+          and(
+            eq(qualityInspections.id, iqcId),
+            eq(qualityInspections.status, QualityInspectionStatus.DRAFT),
+          ),
+        )
+        .returning({ id: qualityInspections.id });
+      if (!deleted.length) {
+        throw new AppException(ErrorCode.E206, HttpStatus.CONFLICT);
+      }
 
       await syncReceiptIqcStatus(tx, inspection);
 

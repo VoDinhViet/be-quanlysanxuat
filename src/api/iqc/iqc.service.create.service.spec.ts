@@ -272,6 +272,24 @@ describe('IqcService create', () => {
         });
       });
 
+      it.each([IqcDisposition.SORT, IqcDisposition.RETURN])(
+        'rejects FAIL with %s with 400 E397 and writes nothing',
+        async (disposition) => {
+          expect(
+            await errorOf(
+              service.createIqc(
+                { ...baseRequest, result: IqcResult.FAIL, disposition },
+                userId,
+              ),
+            ),
+          ).toEqual({
+            status: HttpStatus.BAD_REQUEST,
+            errorCode: ErrorCode.E397,
+          });
+          expect(mockDb.transaction).not.toHaveBeenCalled();
+        },
+      );
+
       it.each([
         ['no disposition', undefined, QualityInspectionStatus.PENDING],
         [
@@ -279,8 +297,6 @@ describe('IqcService create', () => {
           IqcDisposition.CONCESSION,
           QualityInspectionStatus.COMPLETED,
         ],
-        ['SORT', IqcDisposition.SORT, QualityInspectionStatus.IN_PROGRESS],
-        ['RETURN', IqcDisposition.RETURN, QualityInspectionStatus.IN_PROGRESS],
       ] as const)(
         'maps FAIL with %s to the %s status on both the case row and the attempt',
         async (_label, disposition, expectedStatus) => {
@@ -364,20 +380,19 @@ describe('IqcService create', () => {
         ['on several lines', [{ id: 'line-1' }, { id: 'line-2' }]],
         ['on no line', []],
       ])(
-        'leaves the receipt line empty when the item is %s of the receipt',
+        'rejects with 400 E398 when the item is %s of the receipt',
         async (_label, receiptItems) => {
           mockDb.select = chainableMock(receiptItems);
 
-          await service.createIqc(
-            { ...baseRequest, inventoryReceiptId },
-            userId,
-          );
-
-          expect(insertedInto(qualityInspections)[0].values).toMatchObject({
-            inventoryReceiptItemId: null,
-            originType: QualityInspectionOriginType.INVENTORY_RECEIPT,
-            originId: inventoryReceiptId,
+          expect(
+            await errorOf(
+              service.createIqc({ ...baseRequest, inventoryReceiptId }, userId),
+            ),
+          ).toEqual({
+            status: HttpStatus.BAD_REQUEST,
+            errorCode: ErrorCode.E398,
           });
+          expect(mockDb.transaction).not.toHaveBeenCalled();
         },
       );
 

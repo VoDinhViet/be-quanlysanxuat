@@ -1219,6 +1219,7 @@ export class InventoryReceiptsService {
     stockKind: ReceiptStockKind,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
+      await this.lockPurchaseOrdersOfReceipt(tx, receiptId);
       const inventoryReceipt = await this.getInventoryReceiptForUpdate(
         tx,
         receiptId,

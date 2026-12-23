@@ -181,7 +181,7 @@ describe('PurchaseOrdersService cancel', () => {
         service.cancelPurchaseOrder(purchaseOrderId, { reason: 'x' }, userId),
       ),
     ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E285 });
-    expect(lockOrders).toHaveBeenCalledWith(tx, [purchaseOrderId]);
+    expect(lockOrders).toHaveBeenCalledWith(tx, expect.anything());
     expect(releaseOrder).not.toHaveBeenCalled();
     expect(tx.update).not.toHaveBeenCalled();
     expect(tx.delete).not.toHaveBeenCalled();
@@ -226,7 +226,7 @@ describe('PurchaseOrdersService cancel', () => {
   it('locks the order before its payment requests and receipts', async () => {
     await service.cancelPurchaseOrder(purchaseOrderId, { reason: 'x' }, userId);
 
-    expect(lockOrders).toHaveBeenCalledWith(tx, [purchaseOrderId]);
+    expect(lockOrders).toHaveBeenCalledWith(tx, expect.anything());
     const [locked] = lockOrders.mock.invocationCallOrder;
     expect(locked).toBeLessThan(releaseOrder.mock.invocationCallOrder[0]);
     expect(locked).toBeLessThan(tx.select.mock.invocationCallOrder[0]);

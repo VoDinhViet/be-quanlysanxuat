@@ -811,15 +811,16 @@ export class PurchaseQuotationsService {
       PurchaseQuotationStatus.APPROVED,
     );
 
-    const hasOrderedOrders =
-      await this.purchaseOrdersService.hasOrderedOrdersForQuotation(
-        quotationId,
-      );
-    if (hasOrderedOrders) {
-      throw new AppException(ErrorCode.E133, HttpStatus.CONFLICT);
-    }
-
     await this.db.transaction(async (tx) => {
+      await this.purchaseOrdersService.lockOrdersOfQuotation(tx, quotationId);
+      const hasOrderedOrders =
+        await this.purchaseOrdersService.hasOrderedOrdersForQuotation(
+          quotationId,
+          tx,
+        );
+      if (hasOrderedOrders) {
+        throw new AppException(ErrorCode.E133, HttpStatus.CONFLICT);
+      }
       await this.purchaseOrdersService.deletePendingOrdersByQuotation(
         tx,
         quotationId,

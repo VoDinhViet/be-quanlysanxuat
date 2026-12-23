@@ -207,7 +207,7 @@ describe('getBilledQuotationQuantityByPurchaseOrderItemId', () => {
     expect(billed.get('order-line-1')).toBe(0);
   });
 
-  it('adds up several receipt lines of one order line and rounds to four decimals', async () => {
+  it('adds up several receipt lines of one order line rounding each line to four decimals', async () => {
     const db = stubSelects([
       receiptLine({
         receiptItemId: 'receipt-item-1',
@@ -223,7 +223,7 @@ describe('getBilledQuotationQuantityByPurchaseOrderItemId', () => {
       'order-line-1',
     ]);
 
-    expect(billed.get('order-line-1')).toBe(0.6667);
+    expect(billed.get('order-line-1')).toBe(0.6666);
   });
 
   it('skips a receipt line that points at no order line', async () => {

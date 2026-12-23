@@ -25,6 +25,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
+import { TODAY } from '../../common/summary/summary.sql.js';
 import {
   DocumentType,
   generateDocumentCode,
@@ -102,6 +103,10 @@ import {
   pageOrderResSchema,
   type PageOrderRes,
 } from './schemas/page-order.res.schema.js';
+
+function overdueOrderCondition(dueBefore: SQL = TODAY): SQL {
+  return sql`${orders.dueDate} < ${dueBefore} and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED})`;
+}
 
 @Injectable()
 export class OrdersService {
@@ -328,12 +333,12 @@ export class OrdersService {
             else count(*) filter (where ${orders.status} = ${OrderStatus.IN_PROGRESS})::numeric / count(*) * 100
           end, 1)`.mapWith(Number),
         expired:
-          sql<number>`count(*) filter (where ${orders.dueDate}::timestamp < ${VN_NOW} and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED}))`.mapWith(
+          sql<number>`count(*) filter (where ${overdueOrderCondition()})`.mapWith(
             Number,
           ),
         expiredTrendCount: sql<number>`
-          count(*) filter (where ${orders.dueDate}::timestamp < ${VN_NOW} and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED}))
-          - count(*) filter (where ${orders.dueDate}::timestamp < ${VN_NOW} - interval '7 days' and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED}))
+          count(*) filter (where ${overdueOrderCondition()})
+          - count(*) filter (where ${overdueOrderCondition(sql`${TODAY} - 7`)})
         `.mapWith(Number),
         completed:
           sql<number>`count(*) filter (where ${orders.status} = ${OrderStatus.COMPLETED})`.mapWith(
@@ -903,8 +908,7 @@ export class OrdersService {
 
   private expiredSql() {
     return sql<boolean>`${orders.dueDate} is not null
-      and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED})
-      and ${orders.dueDate}::timestamp < ${VN_NOW}`.as('expired');
+      and ${overdueOrderCondition()}`.as('expired');
   }
 
   private enforceExchangeRate(

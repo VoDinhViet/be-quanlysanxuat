@@ -15,6 +15,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { QueryBuilder } from 'drizzle-orm/pg-core';
 
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
@@ -922,7 +923,11 @@ export class PurchaseOrdersService {
     const order = await this.ensurePurchaseOrderCancellable(purchaseOrderId);
 
     await this.db.transaction(async (tx) => {
-      await lockPurchaseOrders(tx, [purchaseOrderId]);
+      if (order.quotationId) {
+        await this.lockOrdersOfQuotation(tx, order.quotationId);
+      } else {
+        await lockPurchaseOrders(tx, [purchaseOrderId]);
+      }
       await this.ensureNoGoodsArrived(tx, purchaseOrderId);
 
       await this.cancelLinkedDocuments(tx, order, userId);
@@ -1402,8 +1407,24 @@ export class PurchaseOrdersService {
     );
   }
 
-  async hasOrderedOrdersForQuotation(quotationId: string): Promise<boolean> {
-    const [{ total }] = await this.db
+  async lockOrdersOfQuotation(
+    tx: DbTransaction,
+    quotationId: string,
+  ): Promise<void> {
+    await lockPurchaseOrders(
+      tx,
+      new QueryBuilder()
+        .select({ id: purchaseOrders.id })
+        .from(purchaseOrders)
+        .where(eq(purchaseOrders.quotationId, quotationId)),
+    );
+  }
+
+  async hasOrderedOrdersForQuotation(
+    quotationId: string,
+    executor: Database | DbTransaction = this.db,
+  ): Promise<boolean> {
+    const [{ total }] = await executor
       .select({ total: count() })
       .from(purchaseOrders)
       .where(

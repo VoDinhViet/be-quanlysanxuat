@@ -515,7 +515,10 @@ export class OutsourcingReceiptsService {
         .set({ status: OutsourcingReceiptStatus.CANCELLED })
         .where(eq(outsourcingReceipts.id, outsourcingReceiptId));
 
-      for (const outsourcingOrderId of affectedTargets.outsourcingOrderIds) {
+      const orderIdsInLockOrder = [
+        ...affectedTargets.outsourcingOrderIds,
+      ].sort();
+      for (const outsourcingOrderId of orderIdsInLockOrder) {
         await recomputeOutsourcingOrderStatus(tx, outsourcingOrderId);
       }
       await syncOutsourcedOperations(

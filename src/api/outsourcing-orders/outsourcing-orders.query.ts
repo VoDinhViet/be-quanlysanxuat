@@ -131,7 +131,8 @@ export async function recomputeOutsourcingOrderStatus(
     .select({ status: outsourcingOrders.status })
     .from(outsourcingOrders)
     .where(eq(outsourcingOrders.id, outsourcingOrderId))
-    .limit(1);
+    .limit(1)
+    .for('no key update');
 
   if (!order || !RECEIVING_STATUSES.includes(order.status)) {
     return;

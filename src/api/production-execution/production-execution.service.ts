@@ -12,7 +12,6 @@ import {
   isNotNull,
   isNull,
   lte,
-  or,
   sql,
 } from 'drizzle-orm';
 import lodash from 'lodash';
@@ -21,7 +20,7 @@ import { roundDecimal } from '../../common/utils/decimal.js';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { unaccentILike, containsPattern } from '../../common/utils/search.js';
+import { containsPattern } from '../../common/utils/search.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
 import type { Database, DbTransaction } from '../../database/database.type.js';
 import {
@@ -65,7 +64,10 @@ import {
   JobOperationProgress,
   ProductionExecutionOperationSort,
 } from './production-execution.constant.js';
-import { readyPartCondition } from './production-execution.query.js';
+import {
+  jobSearchCondition,
+  readyPartCondition,
+} from './production-execution.query.js';
 import type { ProductionJobBomItemRes } from '../production-jobs/schemas/production-job-bom-operation.res.schema.js';
 import { z } from 'zod';
 import {
@@ -145,15 +147,7 @@ export class ProductionExecutionService {
           query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
           query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
           query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-          keyword
-            ? or(
-                unaccentILike(productionJobs.code, keyword),
-                unaccentILike(orders.code, keyword),
-                unaccentILike(items.code, keyword),
-                unaccentILike(productionJobs.itemRevision, keyword),
-                unaccentILike(items.name, keyword),
-              )
-            : undefined,
+          keyword ? jobSearchCondition(keyword) : undefined,
         ),
       )
       .groupBy(
@@ -275,16 +269,7 @@ export class ProductionExecutionService {
       query.partnerId ? eq(orders.partnerId, query.partnerId) : undefined,
       query.startDate ? gte(orders.dueDate, query.startDate) : undefined,
       query.endDate ? lte(orders.dueDate, query.endDate) : undefined,
-      keyword
-        ? or(
-            unaccentILike(productionJobs.code, keyword),
-            unaccentILike(orders.code, keyword),
-            unaccentILike(orders.buyerPoNo, keyword),
-            unaccentILike(items.code, keyword),
-            unaccentILike(productionJobs.itemRevision, keyword),
-            unaccentILike(items.name, keyword),
-          )
-        : undefined,
+      keyword ? jobSearchCondition(keyword) : undefined,
     );
 
     const today = vnToday().toISOString().slice(0, 10);

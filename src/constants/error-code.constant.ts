@@ -356,6 +356,9 @@ export enum ErrorCode {
   E393 = 'production_execution.error.operation_ncr_pending',
   E394 = 'inventory_receipt.error.production_receipt_not_cancellable',
   E395 = 'production_execution.error.outsourced_goods_pending',
+  E396 = 'iqc_inspection.error.sort_requires_ng',
+  E397 = 'iqc_inspection.error.disposition_requires_confirm',
+  E398 = 'iqc_inspection.error.receipt_item_not_unique',
   V003 = 'common.error.too_many_requests',
   V004 = 'common.error.empty_update_payload',
 }

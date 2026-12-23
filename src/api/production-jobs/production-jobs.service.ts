@@ -542,8 +542,20 @@ export class ProductionJobsService {
       ? await getOperationInputQuantities(this.db, job.id)
       : null;
 
+    const hasOpenPartOperations = bomItems.some(
+      (bomItem) =>
+        bomItem.itemType !== ProductionJobBomItemType.FG &&
+        (operationsByBomItemId.get(bomItem.id) ?? []).some(
+          (operation) => !operation.completedDate,
+        ),
+    );
+
     const groups = bomItems
       .map((bomItem) => {
+        const isAssemblyBlocked =
+          !job.usesNgThreshold &&
+          bomItem.itemType === ProductionJobBomItemType.FG &&
+          hasOpenPartOperations;
         const nodeOperations = operationsByBomItemId.get(bomItem.id) ?? [];
         let allowedNgQuantity = getAllowedNgQuantity(
           ngAllowance,
@@ -584,6 +596,7 @@ export class ProductionJobsService {
               ? (jobOperationNameById.get(operation.successorId) ?? null)
               : null,
             isReady: isReady(operation),
+            isAssemblyBlocked,
           }));
 
         return { ...bomItem, operations };
