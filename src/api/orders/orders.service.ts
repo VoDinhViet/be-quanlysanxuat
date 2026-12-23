@@ -733,9 +733,6 @@ export class OrdersService {
     if (body.items !== undefined) {
       await this.ensureItemsNotLockedByProduction(orderId);
     }
-    if (body.status === OrderStatus.CANCELLED) {
-      await this.ensureProductionOrderNotApproved(orderId);
-    }
 
     await this.filesService.linkFiles(body.fileIds ?? []);
 
@@ -749,6 +746,10 @@ export class OrdersService {
       body.partnerPersonId === undefined;
 
     await this.db.transaction(async (tx) => {
+      if (body.status === OrderStatus.CANCELLED) {
+        await this.ensureProductionOrderCancellable(tx, orderId);
+      }
+
       await tx
         .update(orders)
         .set({
@@ -1069,25 +1070,40 @@ export class OrdersService {
     }
   }
 
-  private async ensureProductionOrderNotApproved(
+  private async ensureProductionOrderCancellable(
+    tx: DbTransaction,
     orderId: string,
   ): Promise<void> {
-    const approved = await this.db.query.productionOrders.findFirst({
-      columns: { id: true },
-      where: {
-        orderId,
-        sourceType: ProductionOrderSourceType.ORDER,
-        status: ProductionOrderStatus.APPROVED,
-      },
-    });
+    const lockedProductionOrders = await tx
+      .select({ status: productionOrders.status })
+      .from(productionOrders)
+      .where(
+        and(
+          eq(productionOrders.orderId, orderId),
+          eq(productionOrders.sourceType, ProductionOrderSourceType.ORDER),
+        ),
+      )
+      .orderBy(asc(productionOrders.id))
+      .for('update');
 
-    if (approved) {
+    const blockingStatuses: ProductionOrderStatus[] = [
+      ProductionOrderStatus.APPROVED,
+      ProductionOrderStatus.COMPLETED,
+    ];
+    const hasBlockingProductionOrder = lockedProductionOrders.some(
+      ({ status }) => blockingStatuses.includes(status),
+    );
+    if (hasBlockingProductionOrder) {
       throw new AppException(ErrorCode.E236, HttpStatus.CONFLICT);
     }
   }
 
   private ensureOrderEditable(status: OrderStatus): void {
-    if (status === OrderStatus.COMPLETED || status === OrderStatus.CANCELLED) {
+    const closedStatuses: OrderStatus[] = [
+      OrderStatus.COMPLETED,
+      OrderStatus.CANCELLED,
+    ];
+    if (closedStatuses.includes(status)) {
       throw new AppException(ErrorCode.E065, HttpStatus.CONFLICT);
     }
     if (status === OrderStatus.PENDING_CONFIRMATION) {
@@ -1096,16 +1112,21 @@ export class OrdersService {
   }
 
   private ensureOrderDeletable(status: OrderStatus): void {
-    if (status !== OrderStatus.DRAFT && status !== OrderStatus.REJECTED) {
+    const deletableStatuses: OrderStatus[] = [
+      OrderStatus.DRAFT,
+      OrderStatus.REJECTED,
+    ];
+    if (!deletableStatuses.includes(status)) {
       throw new AppException(ErrorCode.E264, HttpStatus.CONFLICT);
     }
   }
 
   private ensureStatusSettable(status: OrderStatus | undefined): void {
-    if (
-      status === OrderStatus.AWAITING_PRODUCTION ||
-      status === OrderStatus.REJECTED
-    ) {
+    const systemOnlyStatuses: OrderStatus[] = [
+      OrderStatus.AWAITING_PRODUCTION,
+      OrderStatus.REJECTED,
+    ];
+    if (status && systemOnlyStatuses.includes(status)) {
       throw new AppException(ErrorCode.E075, HttpStatus.BAD_REQUEST);
     }
   }

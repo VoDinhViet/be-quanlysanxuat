@@ -32,6 +32,8 @@ import {
   buildXlsxBuffer,
   readXlsxRows,
   XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
 } from '../../common/utils/excel.js';
 import { extractPostgresError } from '../../common/utils/postgres-error.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
@@ -120,7 +122,6 @@ type ProductStructureCopy = {
 
 @Injectable()
 export class ItemsService {
-  private static readonly MAX_EXPORT_ROWS = 10_000;
   private static readonly DEFAULT_REVISION = 'R01';
   private static readonly MAX_BLOCKERS_PER_KIND = 20;
 
@@ -173,7 +174,7 @@ export class ItemsService {
   async exportItems(query: ExportItemsReq): Promise<StreamableFile> {
     const where = this.buildItemFilter(items, query);
 
-    const rows = await this.db
+    const exportedItems = await this.db
       .select({
         code: items.code,
         revision: items.revision,
@@ -206,9 +207,14 @@ export class ItemsService {
       .leftJoin(users, eq(users.id, items.createdBy))
       .where(where)
       .orderBy(desc(items.createdAt))
-      .limit(ItemsService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(exportedItems.length);
 
-    const buffer = await buildXlsxBuffer('Hàng hoá', ITEM_EXPORT_COLUMNS, rows);
+    const buffer = await buildXlsxBuffer(
+      'Hàng hoá',
+      ITEM_EXPORT_COLUMNS,
+      exportedItems,
+    );
     const fileName = `hang-hoa-${getFileTimestamp()}.xlsx`;
 
     return new StreamableFile(buffer, {

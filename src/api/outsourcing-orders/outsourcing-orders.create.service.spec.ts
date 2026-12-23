@@ -132,7 +132,7 @@ describe('OutsourcingOrdersService create', () => {
       return chainable([{ id: orderId }]);
     });
     tx = {
-      select: vi.fn(),
+      select: vi.fn(() => chainable([])),
       insert: vi.fn(() => ({ values: insertValues })),
     };
     mockDb = {

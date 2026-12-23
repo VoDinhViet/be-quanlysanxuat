@@ -26,6 +26,7 @@ import {
   assertJobInProgress,
   countOpenOperations,
   getOperationInputQuantities,
+  lockJobStatus,
 } from '../production-jobs/production-jobs.query.js';
 import type { CloseJobOperationReq } from './schemas/close-job-operation.req.schema.js';
 import {
@@ -59,6 +60,17 @@ export class ProductionExecutionCloseService {
 
     await this.db.transaction(async (tx) => {
       const lockedOperation = await this.lockOperation(tx, jobOperationId);
+
+      const lockedJobStatus = await lockJobStatus(
+        tx,
+        operation.productionJobId,
+      );
+      if (!(
+        canStopWaitingForGoods &&
+        lockedJobStatus === ProductionJobStatus.WAITING_QC
+      )) {
+        assertJobInProgress(lockedJobStatus);
+      }
 
       const isStoppingLateGoods =
         canStopWaitingForGoods &&
@@ -128,6 +140,8 @@ export class ProductionExecutionCloseService {
 
     await this.db.transaction(async (tx) => {
       const lockedOperation = await this.lockOperation(tx, jobOperationId);
+
+      assertJobInProgress(await lockJobStatus(tx, operation.productionJobId));
 
       if (!lockedOperation.manualClosedAt) {
         throw new AppException(ErrorCode.E366, HttpStatus.CONFLICT);

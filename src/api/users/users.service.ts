@@ -23,7 +23,12 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import {
+  buildXlsxBuffer,
+  XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+} from '../../common/utils/excel.js';
 import { hasFields } from '../../common/utils/object.js';
 import { getFileTimestamp } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -78,7 +83,6 @@ import { type UserRes, userResSchema } from './schemas/user.res.schema.js';
 @Injectable()
 export class UsersService {
   private static readonly PASSWORD_SALT_ROUNDS = 10;
-  private static readonly MAX_EXPORT_ROWS = 10_000;
 
   constructor(
     @InjectDrizzle() private readonly db: Database,
@@ -196,7 +200,8 @@ export class UsersService {
       .leftJoin(roles, eq(roles.id, credentials.roleId))
       .where(where)
       .orderBy(desc(users.createdAt))
-      .limit(UsersService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(exportedUsers.length);
 
     const buffer = await buildXlsxBuffer(
       'Nhân sự',

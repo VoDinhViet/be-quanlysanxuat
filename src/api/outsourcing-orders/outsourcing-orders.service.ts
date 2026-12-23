@@ -59,6 +59,7 @@ import type { GetOutsourceableOperationsReq } from './schemas/get-outsourceable-
 import type { GetOutsourcingOrdersReq } from './schemas/get-outsourcing-orders.req.schema.js';
 import type { OutsourcingOrderItemReq } from './schemas/outsourcing-order-item.req.schema.js';
 import type { RejectOutsourcingOrderReq } from './schemas/reject-outsourcing-order.req.schema.js';
+import { assertJobInProgress } from '../production-jobs/production-jobs.query.js';
 import { assertSupplyIssuedForOrder } from '../production-execution/production-execution.supply-check.query.js';
 import {
   hasActiveReceiptsForOrder,
@@ -435,6 +436,7 @@ export class OutsourcingOrdersService {
 
     await this.db.transaction(async (tx) => {
       await this.assertWithinPlannedQuantity(tx, orderItems);
+      await this.ensureOperationsAcceptOutsourcing(tx, orderItems);
 
       const code = await generateDocumentCode(
         tx,
@@ -678,6 +680,17 @@ export class OutsourcingOrdersService {
         { postedBy: userId, postedAt: new Date() },
       );
       await assertSupplyIssuedForOrder(tx, outsourcingOrderId);
+
+      const orderItems = await tx
+        .select({
+          productionJobOperationId:
+            outsourcingOrderItems.productionJobOperationId,
+        })
+        .from(outsourcingOrderItems)
+        .where(
+          eq(outsourcingOrderItems.outsourcingOrderId, outsourcingOrderId),
+        );
+      await this.ensureOperationsAcceptOutsourcing(tx, orderItems);
     });
   }
 
@@ -958,6 +971,46 @@ export class OutsourcingOrdersService {
   ): void {
     if (origin !== expectedOrigin) {
       throw new AppException(ErrorCode.E318, HttpStatus.CONFLICT);
+    }
+  }
+
+  private async ensureOperationsAcceptOutsourcing(
+    tx: DbTransaction,
+    orderItems: { productionJobOperationId: string | null }[],
+  ): Promise<void> {
+    const operationIds = orderItems.flatMap(
+      (orderItem) => orderItem.productionJobOperationId ?? [],
+    );
+    if (!operationIds.length) {
+      return;
+    }
+
+    const jobOperations = await tx
+      .select({
+        jobStatus: productionJobs.status,
+        usesNgThreshold: productionJobs.usesNgThreshold,
+        manualClosedAt: productionJobOperations.manualClosedAt,
+      })
+      .from(productionJobOperations)
+      .innerJoin(
+        productionJobs,
+        eq(productionJobs.id, productionJobOperations.productionJobId),
+      )
+      .where(inArray(productionJobOperations.id, operationIds))
+      .for('share', { of: productionJobs });
+
+    for (const {
+      jobStatus,
+      usesNgThreshold,
+      manualClosedAt,
+    } of jobOperations) {
+      const acceptsLateGoods =
+        usesNgThreshold &&
+        jobStatus === ProductionJobStatus.WAITING_QC &&
+        manualClosedAt === null;
+      if (!acceptsLateGoods) {
+        assertJobInProgress(jobStatus);
+      }
     }
   }
 

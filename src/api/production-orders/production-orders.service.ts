@@ -21,7 +21,12 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import {
+  buildXlsxBuffer,
+  XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+} from '../../common/utils/excel.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp } from '../../common/utils/time.js';
 import { ErrorCode } from '../../constants/error-code.constant.js';
@@ -80,8 +85,6 @@ interface PlanItem {
 
 @Injectable()
 export class ProductionOrdersService {
-  private static readonly MAX_EXPORT_ROWS = 10_000;
-
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly inventoryService: InventoryService,
@@ -137,7 +140,7 @@ export class ProductionOrdersService {
   ): Promise<StreamableFile> {
     const where = this.buildProductionOrderFilter(query);
 
-    const rows = await this.db
+    const exportedProductionOrders = await this.db
       .select({
         code: productionOrders.code,
         orderCode: orders.code,
@@ -156,12 +159,13 @@ export class ProductionOrdersService {
       .leftJoin(users, eq(users.id, productionOrders.createdBy))
       .where(where)
       .orderBy(desc(productionOrders.createdAt), desc(orders.createdAt))
-      .limit(ProductionOrdersService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(exportedProductionOrders.length);
 
     const buffer = await buildXlsxBuffer(
       'Lệnh sản xuất',
       PRODUCTION_ORDER_EXPORT_COLUMNS,
-      rows,
+      exportedProductionOrders,
     );
     const fileName = `lenh-san-xuat-${getFileTimestamp()}.xlsx`;
 

@@ -49,6 +49,7 @@ import { ProductionJobsService } from '../production-jobs/production-jobs.servic
 import {
   assertJobInProgress,
   countOpenOperations,
+  lockJobStatus,
   getOperationInputQuantities,
 } from '../production-jobs/production-jobs.query.js';
 import {
@@ -622,6 +623,16 @@ export class ProductionExecutionService {
         tx,
         jobOperationId,
       );
+
+      const lockedJobStatus = await lockJobStatus(
+        tx,
+        operation.productionJobId,
+      );
+      if (!(
+        usesNgThreshold && lockedJobStatus === ProductionJobStatus.WAITING_QC
+      )) {
+        assertJobInProgress(lockedJobStatus);
+      }
 
       if (lockedOperation.manualClosedAt) {
         throw new AppException(ErrorCode.E364, HttpStatus.CONFLICT);

@@ -226,7 +226,7 @@ describe('OqcService confirmOqc effects on other domains', () => {
         ngQty,
       });
 
-    it('opens an NCR for the NG quantity after closing the NCR of a re-inspection', async () => {
+    it('opens an NCR for the NG quantity before the job status is synced', async () => {
       await service.confirmOqc(oqcId, sortBody(7, 3), userId);
 
       expect(createNcrFromOqc).toHaveBeenCalledWith(tx, {
@@ -237,10 +237,10 @@ describe('OqcService confirmOqc effects on other domains', () => {
         userId,
       });
       expect(callOrder).toEqual([
+        'createNcr',
         'receipt',
         'closeJob',
         'closeNcr',
-        'createNcr',
       ]);
     });
 

@@ -17,7 +17,12 @@ import { alias } from 'drizzle-orm/pg-core';
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import {
+  buildXlsxBuffer,
+  XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+} from '../../common/utils/excel.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
@@ -86,8 +91,6 @@ const SPLIT_DISPOSITIONS = [OqcDisposition.SORT, OqcDisposition.ACCEPT];
 
 @Injectable()
 export class OqcService {
-  private static readonly MAX_EXPORT_ROWS = 10_000;
-
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
@@ -182,7 +185,7 @@ export class OqcService {
   async exportOqc(query: ExportOqcReq): Promise<StreamableFile> {
     const where = this.buildOqcFilter(query);
 
-    const rows = await this.db
+    const exportedInspections = await this.db
       .select({
         code: qualityInspections.inspectionNo,
         jobCode: productionJobs.code,
@@ -241,12 +244,13 @@ export class OqcService {
       .leftJoin(creatorUsers, eq(creatorUsers.id, qualityInspections.createdBy))
       .where(where)
       .orderBy(desc(qualityInspections.createdAt))
-      .limit(OqcService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(exportedInspections.length);
 
     const buffer = await buildXlsxBuffer(
       'OQC',
       OQC_EXPORT_COLUMNS,
-      rows as OqcExport[],
+      exportedInspections as OqcExport[],
     );
     const fileName = `oqc-${getFileTimestamp()}.xlsx`;
 
@@ -570,6 +574,20 @@ export class OqcService {
       await this.linkOqcEvidence(tx, attempt.id, body, decision.decision);
 
       if (
+        isSort &&
+        lockedOqcInspection.productionJobId &&
+        (decision.ngQty ?? 0) > 0
+      ) {
+        await createNcrFromOqc(tx, {
+          qualityInspectionId: oqcId,
+          productionJobId: lockedOqcInspection.productionJobId,
+          ngQty: decision.ngQty ?? 0,
+          defectDescription: decision.dispositionNote,
+          userId,
+        });
+      }
+
+      if (
         status === OqcStatus.COMPLETED &&
         lockedOqcInspection.productionJobId
       ) {
@@ -587,20 +605,6 @@ export class OqcService {
 
       if (status === OqcStatus.COMPLETED) {
         await closeNcrAfterOqc(tx, oqcId, userId);
-      }
-
-      if (
-        isSort &&
-        lockedOqcInspection.productionJobId &&
-        (decision.ngQty ?? 0) > 0
-      ) {
-        await createNcrFromOqc(tx, {
-          qualityInspectionId: oqcId,
-          productionJobId: lockedOqcInspection.productionJobId,
-          ngQty: decision.ngQty ?? 0,
-          defectDescription: decision.dispositionNote,
-          userId,
-        });
       }
     });
   }
@@ -703,9 +707,20 @@ export class OqcService {
     }
 
     await this.db.transaction(async (tx) => {
-      await tx
+      const [deletedOqcInspection] = await tx
         .delete(qualityInspections)
-        .where(eq(qualityInspections.id, oqcId));
+        .where(
+          and(
+            eq(qualityInspections.id, oqcId),
+            eq(qualityInspections.inspectionType, QualityInspectionType.OQC),
+            eq(qualityInspections.status, QualityInspectionStatus.DRAFT),
+          ),
+        )
+        .returning({ id: qualityInspections.id });
+
+      if (!deletedOqcInspection) {
+        throw new AppException(ErrorCode.E178, HttpStatus.CONFLICT);
+      }
 
       if (oqcInspection.productionJobId) {
         await syncJobStatus(tx, oqcInspection.productionJobId, null);

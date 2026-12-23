@@ -19,7 +19,12 @@ import {
   generateDocumentCode,
   generateDocumentCodes,
 } from '../../common/utils/document-sequence.js';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import {
+  buildXlsxBuffer,
+  XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+} from '../../common/utils/excel.js';
 import { hasFields } from '../../common/utils/object.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import { getFileTimestamp, vnToday, vnZone } from '../../common/utils/time.js';
@@ -102,8 +107,6 @@ const inspectedItemName = sql<string>`coalesce(${items.name}, ${qualityInspectio
 
 @Injectable()
 export class IqcService {
-  private static readonly MAX_EXPORT_ROWS = 10_000;
-
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
@@ -197,7 +200,7 @@ export class IqcService {
   async exportIqc(query: ExportIqcReq): Promise<StreamableFile> {
     const where = this.buildIqcFilter(query);
 
-    const rows = await this.db
+    const exportedInspections = await this.db
       .select({
         code: qualityInspections.inspectionNo,
         supplierName: suppliers.name,
@@ -226,12 +229,13 @@ export class IqcService {
       .leftJoin(creatorUsers, eq(creatorUsers.id, qualityInspections.createdBy))
       .where(where)
       .orderBy(desc(qualityInspections.inspectionNo))
-      .limit(IqcService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(exportedInspections.length);
 
     const buffer = await buildXlsxBuffer(
       'IQC',
       IQC_EXPORT_COLUMNS,
-      rows as IqcExport[],
+      exportedInspections as IqcExport[],
     );
     const fileName = `iqc-${getFileTimestamp()}.xlsx`;
 

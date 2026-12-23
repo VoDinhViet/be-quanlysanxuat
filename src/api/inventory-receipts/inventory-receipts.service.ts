@@ -118,6 +118,7 @@ import {
 import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
+  INSPECTION_STATUSES,
 } from './inventory-receipts.write.js';
 import { applyCountedQuantities } from './production-receipts.write.js';
 import { z } from 'zod';
@@ -1127,10 +1128,7 @@ export class InventoryReceiptsService {
         stockKind,
       );
 
-      if (
-        inventoryReceipt.status === InventoryDocumentStatus.PENDING_IQC ||
-        inventoryReceipt.status === InventoryDocumentStatus.IQC_COMPLETED
-      ) {
+      if (INSPECTION_STATUSES.includes(inventoryReceipt.status)) {
         await this.ensureReceiptIqcCompleted(tx, receiptId);
       } else if (
         inventoryReceipt.status !== InventoryDocumentStatus.PENDING_RECEIPT

@@ -209,10 +209,12 @@ export class InventoryReceiptCorrectionsService {
       .orderBy(asc(paymentRequests.id))
       .for('update');
 
-    const isLocked = requests.some(
-      (request) =>
-        request.status === PaymentRequestStatus.PENDING ||
-        request.status === PaymentRequestStatus.PAID,
+    const paymentLockedStatuses: PaymentRequestStatus[] = [
+      PaymentRequestStatus.PENDING,
+      PaymentRequestStatus.PAID,
+    ];
+    const isLocked = requests.some((request) =>
+      paymentLockedStatuses.includes(request.status),
     );
     if (isLocked) {
       throw new AppException(ErrorCode.E391, HttpStatus.CONFLICT);

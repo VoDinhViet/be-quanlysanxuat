@@ -20,7 +20,12 @@ import {
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import {
+  buildXlsxBuffer,
+  XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+} from '../../common/utils/excel.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
@@ -146,8 +151,6 @@ function staleRejectionDaysOf(paymentRequest: {
 
 @Injectable()
 export class PaymentRequestsService {
-  private static readonly MAX_EXPORT_ROWS = 10_000;
-
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly filesService: FilesService,
@@ -236,7 +239,8 @@ export class PaymentRequestsService {
       .leftJoin(users, eq(users.id, paymentRequests.createdBy))
       .where(where)
       .orderBy(desc(paymentRequests.createdAt))
-      .limit(PaymentRequestsService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(exportedPaymentRequests.length);
 
     const purchaseOrdersByRequestId = await this.getPurchaseOrdersByRequestId(
       exportedPaymentRequests.map((paymentRequest) => paymentRequest.id),

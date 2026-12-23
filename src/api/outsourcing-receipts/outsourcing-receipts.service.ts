@@ -416,6 +416,7 @@ export class OutsourcingReceiptsService {
     const { items: _items, ...receiptFields } = body;
 
     await this.db.transaction(async (tx) => {
+      await this.lockReceivingOrders(tx, resolvedItems);
       await this.ensureQuantitiesWithinOrdered(tx, resolvedItems);
 
       const code = await generateDocumentCode(
@@ -638,6 +639,28 @@ export class OutsourcingReceiptsService {
     }
     if (receiptDate < orderItem.outsourcingOrder.sendDate) {
       throw new AppException(ErrorCode.E339, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+  }
+
+  private async lockReceivingOrders(
+    tx: DbTransaction,
+    resolvedItems: ResolvedReceiptItem[],
+  ): Promise<void> {
+    const outsourcingOrderIds = [
+      ...new Set(resolvedItems.map((item) => item.outsourcingOrderId)),
+    ];
+
+    const lockedOrders = await tx
+      .select({ status: outsourcingOrders.status })
+      .from(outsourcingOrders)
+      .where(inArray(outsourcingOrders.id, outsourcingOrderIds))
+      .orderBy(asc(outsourcingOrders.id))
+      .for('no key update');
+
+    if (
+      lockedOrders.some((order) => !RECEIVING_STATUSES.includes(order.status))
+    ) {
+      throw new AppException(ErrorCode.E171, HttpStatus.CONFLICT);
     }
   }
 

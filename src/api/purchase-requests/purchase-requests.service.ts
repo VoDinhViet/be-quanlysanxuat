@@ -107,6 +107,11 @@ function flattenBuyerPoNo(purchaseRequest: {
   };
 }
 
+const EDITABLE_STATUSES: PurchaseRequestStatus[] = [
+  PurchaseRequestStatus.DRAFT,
+  PurchaseRequestStatus.REJECTED,
+];
+
 @Injectable()
 export class PurchaseRequestsService {
   constructor(
@@ -770,10 +775,7 @@ export class PurchaseRequestsService {
     }
     this.ensureNotArchived(purchaseRequest);
 
-    if (
-      purchaseRequest.status !== PurchaseRequestStatus.DRAFT &&
-      purchaseRequest.status !== PurchaseRequestStatus.REJECTED
-    ) {
+    if (!EDITABLE_STATUSES.includes(purchaseRequest.status)) {
       throw new AppException(ErrorCode.E114, HttpStatus.CONFLICT);
     }
 
@@ -794,10 +796,11 @@ export class PurchaseRequestsService {
     }
     this.ensureNotArchived(purchaseRequest);
 
-    if (
-      purchaseRequest.status === PurchaseRequestStatus.PENDING_APPROVAL ||
-      purchaseRequest.status === PurchaseRequestStatus.APPROVED
-    ) {
+    const submittedStatuses: PurchaseRequestStatus[] = [
+      PurchaseRequestStatus.PENDING_APPROVAL,
+      PurchaseRequestStatus.APPROVED,
+    ];
+    if (submittedStatuses.includes(purchaseRequest.status)) {
       throw new AppException(ErrorCode.E114, HttpStatus.CONFLICT);
     }
 
@@ -822,10 +825,7 @@ export class PurchaseRequestsService {
     }
     this.ensureNotArchived(purchaseRequest);
 
-    if (
-      purchaseRequest.status !== PurchaseRequestStatus.DRAFT &&
-      purchaseRequest.status !== PurchaseRequestStatus.REJECTED
-    ) {
+    if (!EDITABLE_STATUSES.includes(purchaseRequest.status)) {
       throw new AppException(ErrorCode.E114, HttpStatus.CONFLICT);
     }
 

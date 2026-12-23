@@ -85,6 +85,7 @@ describe('OrdersService (status flow)', () => {
       update: vi.fn(updateStatement),
       transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) => {
         transactionDb = {
+          select: vi.fn(() => chain([])),
           update: vi.fn(updateStatement),
           delete: vi.fn(() => ({
             where: vi.fn(() => chain(undefined)),

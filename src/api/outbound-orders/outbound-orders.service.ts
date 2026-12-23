@@ -24,7 +24,12 @@ import {
   DocumentType,
   generateDocumentCode,
 } from '../../common/utils/document-sequence.js';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import {
+  buildXlsxBuffer,
+  XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+} from '../../common/utils/excel.js';
 import { hasFields } from '../../common/utils/object.js';
 import {
   qualityQuantitiesToLines,
@@ -110,8 +115,6 @@ export class OutboundOrdersService {
     OrderStatus.AWAITING_PRODUCTION,
     OrderStatus.IN_PROGRESS,
   ];
-
-  private static readonly MAX_EXPORT_ROWS = 10_000;
 
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
@@ -207,7 +210,8 @@ export class OutboundOrdersService {
       .leftJoin(summary, eq(summary.outboundOrderId, outboundOrders.id))
       .where(where)
       .orderBy(desc(outboundOrders.createdAt))
-      .limit(OutboundOrdersService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(outboundOrdersForExport.length);
 
     const buffer = await buildXlsxBuffer(
       'Đơn giao hàng',
@@ -660,10 +664,11 @@ export class OutboundOrdersService {
         outboundOrderId,
       );
 
-      if (
-        outboundOrder.status !== OutboundOrderStatus.DRAFT &&
-        outboundOrder.status !== OutboundOrderStatus.REJECTED
-      ) {
+      const editableStatuses: OutboundOrderStatus[] = [
+        OutboundOrderStatus.DRAFT,
+        OutboundOrderStatus.REJECTED,
+      ];
+      if (!editableStatuses.includes(outboundOrder.status)) {
         throw new AppException(ErrorCode.E239, HttpStatus.CONFLICT);
       }
 

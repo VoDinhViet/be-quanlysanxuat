@@ -73,7 +73,7 @@ describe('OutsourcingOrdersService workflow', () => {
     whereOfUpdate = vi.fn((): unknown => chainable(updatedOrders));
     setValues = vi.fn(() => ({ where: whereOfUpdate }));
     tx = {
-      select: vi.fn(),
+      select: vi.fn(() => chainable([])),
       selectDistinct: vi.fn(() => chainable([])),
       update: vi.fn(() => ({ set: setValues })),
     };

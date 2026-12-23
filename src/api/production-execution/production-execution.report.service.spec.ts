@@ -8,6 +8,7 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   OperationType,
   productionJobOperationReportFiles,
+  productionJobs,
   productionJobOperationReports,
   ProductionJobBomItemType,
   ProductionJobStatus,
@@ -127,11 +128,15 @@ describe('ProductionExecutionService createJobOperationReport', () => {
 
     tx = {
       select: vi.fn(() => ({
-        from: () => ({
+        from: (table: unknown) => ({
           where: () => ({
             for: (mode: unknown) => {
               lockModes.push(mode);
-              return Promise.resolve(lockedRows);
+              return Promise.resolve(
+                table === productionJobs
+                  ? [{ status: ProductionJobStatus.IN_PROGRESS }]
+                  : lockedRows,
+              );
             },
           }),
         }),
@@ -472,10 +477,10 @@ describe('ProductionExecutionService createJobOperationReport', () => {
       vi.useRealTimers();
     });
 
-    it('locks the job operation row for update', async () => {
+    it('locks the job operation row and then the job row', async () => {
       await submit();
 
-      expect(lockModes).toEqual(['no key update']);
+      expect(lockModes).toEqual(['no key update', 'no key update']);
     });
 
     it('rejects with E091 (404) when the row is gone by the time it is locked', async () => {

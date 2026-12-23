@@ -10,6 +10,7 @@ import {
   productionJobBomItems,
   ProductionJobBomItemType,
   productionJobOperations,
+  productionJobs,
   ProductionJobStatus,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
@@ -155,4 +156,17 @@ export function assertJobInProgress(status: ProductionJobStatus): void {
   if (status !== ProductionJobStatus.IN_PROGRESS) {
     throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
   }
+}
+
+export async function lockJobStatus(
+  tx: DbTransaction,
+  productionJobId: string,
+): Promise<ProductionJobStatus> {
+  const [job] = await tx
+    .select({ status: productionJobs.status })
+    .from(productionJobs)
+    .where(eq(productionJobs.id, productionJobId))
+    .for('no key update');
+
+  return job.status;
 }

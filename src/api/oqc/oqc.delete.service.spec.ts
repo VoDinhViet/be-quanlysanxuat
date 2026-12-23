@@ -45,7 +45,9 @@ describe('OqcService deleteOqc', () => {
   };
 
   beforeEach(async () => {
-    deleteWhere = vi.fn().mockResolvedValue(undefined);
+    deleteWhere = vi.fn(() => ({
+      returning: vi.fn().mockResolvedValue([{ id: oqcId }]),
+    }));
     mockDb = {
       query: {
         qualityInspections: {

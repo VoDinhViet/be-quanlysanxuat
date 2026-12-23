@@ -330,10 +330,13 @@ export class NcrsService {
     if (!operation || !productionJob?.productionOrder) {
       throw new AppException(ErrorCode.E091, HttpStatus.NOT_FOUND);
     }
+    const raisableStatuses: ProductionJobStatus[] = [
+      ProductionJobStatus.IN_PROGRESS,
+      ProductionJobStatus.SUSPENDED,
+    ];
     if (
       productionJob.productionOrder.ncrAction !== null ||
-      (productionJob.status !== ProductionJobStatus.IN_PROGRESS &&
-        productionJob.status !== ProductionJobStatus.SUSPENDED)
+      !raisableStatuses.includes(productionJob.status)
     ) {
       throw new AppException(ErrorCode.E087, HttpStatus.CONFLICT);
     }

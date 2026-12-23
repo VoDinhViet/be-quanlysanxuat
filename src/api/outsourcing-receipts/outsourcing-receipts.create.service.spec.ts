@@ -11,6 +11,7 @@ import { ErrorCode } from '../../constants/error-code.constant.js';
 import {
   OutsourcingOrderStatus,
   outsourcingOrderItems,
+  outsourcingOrders,
   outsourcingReceiptItems,
   outsourcingReceipts,
   OutsourcingReceiptStatus,
@@ -165,14 +166,26 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
     tx = {
       insert: vi.fn(() => ({ values: insertValues })),
       select: vi.fn(() => {
-        callOrder.push('lock order items');
-        lockQuery = {
-          from: vi.fn(() => lockQuery),
-          where: vi.fn(() => lockQuery),
-          orderBy: vi.fn(() => lockQuery),
-          for: vi.fn(() => Promise.resolve(lockedOrderItems)),
+        const query = {
+          from: vi.fn(),
+          where: vi.fn(() => query),
+          orderBy: vi.fn(() => query),
+          for: vi.fn(),
         };
-        return lockQuery;
+        query.from.mockImplementation((table: unknown) => {
+          if (table === outsourcingOrders) {
+            callOrder.push('lock orders');
+            query.for.mockResolvedValue([
+              { status: OutsourcingOrderStatus.SENT },
+            ]);
+            return query;
+          }
+          callOrder.push('lock order items');
+          lockQuery = query;
+          query.for.mockImplementation(() => Promise.resolve(lockedOrderItems));
+          return query;
+        });
+        return query;
       }),
     };
     mockDb = {
@@ -415,12 +428,13 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
 
       await create(body);
 
-      expect(callOrder.slice(0, 3)).toEqual([
+      expect(callOrder.slice(0, 4)).toEqual([
+        'lock orders',
         'lock order items',
         'read received quantity',
         'insert receipt',
       ]);
-      expect(tx.select).toHaveBeenCalledTimes(1);
+      expect(tx.select).toHaveBeenCalledTimes(2);
       expect(lockQuery.from).toHaveBeenCalledWith(outsourcingOrderItems);
       expect(lockQuery.orderBy).toHaveBeenCalledTimes(1);
       expect(lockQuery.for).toHaveBeenCalledWith('update');
@@ -667,6 +681,7 @@ describe('OutsourcingReceiptsService createOutsourcingReceipt', () => {
       await create(receiptBody([receiptLine()], { requiresIqc: true }));
 
       expect(callOrder).toEqual([
+        'lock orders',
         'lock order items',
         'read received quantity',
         'insert receipt',

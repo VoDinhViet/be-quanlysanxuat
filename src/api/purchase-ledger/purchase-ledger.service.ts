@@ -20,7 +20,12 @@ import {
 import { OffsetPaginationDto } from '../../common/dto/offset-pagination/offset-pagination.dto.js';
 import { OffsetPaginatedDto } from '../../common/dto/offset-pagination/paginated.dto.js';
 import { getOffset } from '../../common/schemas/page-options.schema.js';
-import { buildXlsxBuffer, XLSX_MIME } from '../../common/utils/excel.js';
+import {
+  buildXlsxBuffer,
+  XLSX_MIME,
+  ensureExportWithinLimit,
+  EXPORT_ROW_LIMIT,
+} from '../../common/utils/excel.js';
 import { unaccentILike, containsPattern } from '../../common/utils/search.js';
 import {
   exclusiveEndOfDay,
@@ -62,8 +67,6 @@ type LedgerQuantityRefs = {
 
 @Injectable()
 export class PurchaseLedgerService {
-  private static readonly MAX_EXPORT_ROWS = 10_000;
-
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getPurchaseLedgers(
@@ -227,7 +230,8 @@ export class PurchaseLedgerService {
       )
       .where(where)
       .orderBy(desc(purchaseRequests.code), asc(items.code))
-      .limit(PurchaseLedgerService.MAX_EXPORT_ROWS);
+      .limit(EXPORT_ROW_LIMIT + 1);
+    ensureExportWithinLimit(ledgerLines.length);
 
     const buffer = await buildXlsxBuffer(
       'Sổ cái mua hàng',

@@ -22,6 +22,11 @@ export async function generateReceiptCode(
   return generateDocumentCode(tx, DocumentType.INVENTORY_RECEIPT, year);
 }
 
+export const INSPECTION_STATUSES: InventoryDocumentStatus[] = [
+  InventoryDocumentStatus.PENDING_IQC,
+  InventoryDocumentStatus.IQC_COMPLETED,
+];
+
 export const CONFIRMED_RECEIPT_STATUSES = [
   InventoryDocumentStatus.PENDING_IQC,
   InventoryDocumentStatus.IQC_COMPLETED,
@@ -51,8 +56,7 @@ export async function syncReceiptIqcStatus(
 
   if (
     !inventoryReceipt ||
-    (inventoryReceipt.status !== InventoryDocumentStatus.PENDING_IQC &&
-      inventoryReceipt.status !== InventoryDocumentStatus.IQC_COMPLETED)
+    !INSPECTION_STATUSES.includes(inventoryReceipt.status)
   ) {
     return;
   }

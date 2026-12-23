@@ -333,7 +333,7 @@ describe('OqcService reading', () => {
         expect.arrayContaining(['orderBy', 'limit']),
       );
       expect(selectCalls.find((call) => call.method === 'limit')?.args).toEqual(
-        [10_000],
+        [10_001],
       );
     });
 

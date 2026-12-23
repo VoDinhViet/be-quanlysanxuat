@@ -59,6 +59,11 @@ import {
   type PageInventoryRequisitionRes,
 } from './schemas/page-inventory-requisition.res.schema.js';
 
+const EDITABLE_STATUSES: InventoryRequisitionStatus[] = [
+  InventoryRequisitionStatus.DRAFT,
+  InventoryRequisitionStatus.REJECTED,
+];
+
 @Injectable()
 export class InventoryRequisitionsService {
   constructor(
@@ -470,10 +475,11 @@ export class InventoryRequisitionsService {
         requisitionId,
       );
 
-      if (
-        inventoryRequisition.status === InventoryRequisitionStatus.ISSUED ||
-        inventoryRequisition.status === InventoryRequisitionStatus.CANCELLED
-      ) {
+      const closedStatuses: InventoryRequisitionStatus[] = [
+        InventoryRequisitionStatus.ISSUED,
+        InventoryRequisitionStatus.CANCELLED,
+      ];
+      if (closedStatuses.includes(inventoryRequisition.status)) {
         throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
       }
 
@@ -691,10 +697,7 @@ export class InventoryRequisitionsService {
       requisitionId,
     );
 
-    if (
-      inventoryRequisition.status !== InventoryRequisitionStatus.DRAFT &&
-      inventoryRequisition.status !== InventoryRequisitionStatus.REJECTED
-    ) {
+    if (!EDITABLE_STATUSES.includes(inventoryRequisition.status)) {
       throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
     }
 
@@ -721,10 +724,7 @@ export class InventoryRequisitionsService {
       throw new AppException(ErrorCode.E223, HttpStatus.NOT_FOUND);
     }
 
-    if (
-      inventoryRequisition.status !== InventoryRequisitionStatus.DRAFT &&
-      inventoryRequisition.status !== InventoryRequisitionStatus.REJECTED
-    ) {
+    if (!EDITABLE_STATUSES.includes(inventoryRequisition.status)) {
       throw new AppException(ErrorCode.E224, HttpStatus.CONFLICT);
     }
   }

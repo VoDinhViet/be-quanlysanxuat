@@ -13,6 +13,7 @@ import {
   orders,
   OrderStatus,
   productionOrders,
+  ProductionOrderStatus,
 } from '../../database/schemas/index.js';
 import { chainable } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
@@ -59,6 +60,7 @@ describe('OrdersService (create, update, delete)', () => {
     transaction: Mock;
   };
   let transaction: { execute: Mock };
+  let lockedProductionOrders: { status: ProductionOrderStatus }[];
   let filesService: { linkFiles: Mock };
 
   const record = (operation: Write['operation'], table: unknown) => ({
@@ -143,8 +145,10 @@ describe('OrdersService (create, update, delete)', () => {
   beforeEach(async () => {
     writes = [];
     transaction = { execute: vi.fn() };
+    lockedProductionOrders = [];
     const transactionDb = {
       ...transaction,
+      select: vi.fn(() => chain(lockedProductionOrders)),
       insert: vi.fn((table: unknown) => record('insert', table)),
       update: vi.fn((table: unknown) => record('update', table)),
       delete: vi.fn((table: unknown) => record('delete', table)),
@@ -832,7 +836,7 @@ describe('OrdersService (create, update, delete)', () => {
     });
 
     it('rejects the cancel with 409 E236 when the production order is approved and writes nothing', async () => {
-      mockDb.query.productionOrders.findFirst.mockResolvedValue({ id: 'lsx' });
+      lockedProductionOrders = [{ status: ProductionOrderStatus.APPROVED }];
 
       await expect(
         service.updateOrder(orderId, {
@@ -842,7 +846,6 @@ describe('OrdersService (create, update, delete)', () => {
         status: HttpStatus.CONFLICT,
         response: { errorCode: ErrorCode.E236 },
       });
-      expect(mockDb.transaction).not.toHaveBeenCalled();
       expect(writes).toHaveLength(0);
     });
   });

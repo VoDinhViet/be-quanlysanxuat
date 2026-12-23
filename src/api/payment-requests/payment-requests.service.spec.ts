@@ -590,7 +590,7 @@ describe('PaymentRequestsService reads and files', () => {
     it('caps the file at 10000 requests without paging', async () => {
       await service.exportPaymentRequests({});
 
-      expect(limit).toHaveBeenCalledWith(10_000);
+      expect(limit).toHaveBeenCalledWith(10_001);
     });
 
     it('answers an Excel file named after the export time', async () => {
