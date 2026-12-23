@@ -69,7 +69,7 @@ describe('InventoryIssuesService create, update and delete', () => {
     delete: Mock;
     transaction: Mock;
   };
-  let tx: { insert: Mock; update: Mock; delete: Mock };
+  let tx: { select: Mock; insert: Mock; update: Mock; delete: Mock };
   let insertValues: Mock;
   let setValues: Mock;
 
@@ -111,6 +111,7 @@ describe('InventoryIssuesService create, update and delete', () => {
     );
     setValues = chainableMock(undefined);
     tx = {
+      select: chainableMock([draftIssue()]),
       insert: vi.fn(() => ({ values: insertValues })),
       update: vi.fn(() => ({ set: setValues })),
       delete: vi.fn((): unknown => chainable(undefined)),
@@ -141,7 +142,7 @@ describe('InventoryIssuesService create, update and delete', () => {
         },
       },
       select: chainableMock([]),
-      delete: vi.fn((): unknown => chainable(undefined)),
+      delete: vi.fn((): unknown => chainable([{ id: issueId }])),
       transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
@@ -545,6 +546,24 @@ describe('InventoryIssuesService create, update and delete', () => {
       expect(deleteOrder).toBeLessThan(insertOrder);
     });
 
+    it('writes nothing with E098 when the issue was posted before the lock was taken', async () => {
+      tx.select = chainableMock([
+        draftIssue({ status: InventoryDocumentStatus.POSTED }),
+      ]);
+
+      const failure = await errorOf(
+        service.updateInventoryIssue(issueId, issueBody()),
+      );
+
+      expect(failure).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E098,
+      });
+      expect(tx.update).not.toHaveBeenCalled();
+      expect(tx.delete).not.toHaveBeenCalled();
+      expect(tx.insert).not.toHaveBeenCalled();
+    });
+
     it('does not generate a new code', async () => {
       await service.updateInventoryIssue(issueId, issueBody());
 
@@ -621,6 +640,15 @@ describe('InventoryIssuesService create, update and delete', () => {
         errorCode: ErrorCode.E235,
       });
       expect(mockDb.delete).not.toHaveBeenCalled();
+    });
+
+    it('rejects with E098 when the issue stopped being a draft before the delete', async () => {
+      mockDb.delete = chainableMock([]);
+
+      expect(await errorOf(service.deleteInventoryIssue(issueId))).toEqual({
+        status: HttpStatus.CONFLICT,
+        errorCode: ErrorCode.E098,
+      });
     });
 
     it('deletes a draft issue that no requisition generated', async () => {

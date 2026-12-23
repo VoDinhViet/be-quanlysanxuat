@@ -556,6 +556,11 @@ export class InventoryIssuesService {
     const { items: itemsToReplace, ...issueFields } = body;
 
     await this.db.transaction(async (tx) => {
+      const lockedIssue = await this.getInventoryIssueForUpdate(tx, issueId);
+      if (lockedIssue.status !== InventoryDocumentStatus.DRAFT) {
+        throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
+      }
+
       if (hasFields(issueFields)) {
         await tx
           .update(inventoryIssues)
@@ -587,9 +592,18 @@ export class InventoryIssuesService {
       throw new AppException(ErrorCode.E235, HttpStatus.CONFLICT);
     }
 
-    await this.db
+    const deletedIssues = await this.db
       .delete(inventoryIssues)
-      .where(eq(inventoryIssues.id, issueId));
+      .where(
+        and(
+          eq(inventoryIssues.id, issueId),
+          eq(inventoryIssues.status, InventoryDocumentStatus.DRAFT),
+        ),
+      )
+      .returning({ id: inventoryIssues.id });
+    if (!deletedIssues.length) {
+      throw new AppException(ErrorCode.E098, HttpStatus.CONFLICT);
+    }
   }
 
   async postInventoryIssue(

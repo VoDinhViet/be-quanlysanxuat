@@ -163,7 +163,7 @@ describe('OutboundOrdersService', () => {
         businessPartners: { findFirst: vi.fn() },
       },
       select: vi.fn(),
-      delete: chainableMock(undefined),
+      delete: chainableMock([{ id: outboundOrderId }]),
       transaction: vi.fn((callback: (transaction: unknown) => unknown) =>
         callback(tx),
       ),
@@ -533,6 +533,18 @@ describe('OutboundOrdersService', () => {
       expect(error.status).toBe(HttpStatus.CONFLICT);
       expect(error.errorCode).toBe(ErrorCode.E258);
       expect(mockDb.delete).not.toHaveBeenCalled();
+    });
+
+    it('rejects with 409 E258 when the document was sent before the delete', async () => {
+      mockDb.query.outboundOrders.findFirst.mockResolvedValue({
+        status: OutboundOrderStatus.DRAFT,
+      });
+      mockDb.delete = chainableMock([]);
+
+      const error = await errorOf(service.deleteOutboundOrder(outboundOrderId));
+
+      expect(error.status).toBe(HttpStatus.CONFLICT);
+      expect(error.errorCode).toBe(ErrorCode.E258);
     });
 
     it('hard-deletes a DRAFT document without a transaction', async () => {

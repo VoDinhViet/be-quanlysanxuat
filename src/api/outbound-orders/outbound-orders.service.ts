@@ -597,9 +597,18 @@ export class OutboundOrdersService {
   async deleteOutboundOrder(outboundOrderId: string): Promise<void> {
     await this.ensureOutboundOrderDraft(outboundOrderId);
 
-    await this.db
+    const deletedOutboundOrders = await this.db
       .delete(outboundOrders)
-      .where(eq(outboundOrders.id, outboundOrderId));
+      .where(
+        and(
+          eq(outboundOrders.id, outboundOrderId),
+          eq(outboundOrders.status, OutboundOrderStatus.DRAFT),
+        ),
+      )
+      .returning({ id: outboundOrders.id });
+    if (!deletedOutboundOrders.length) {
+      throw new AppException(ErrorCode.E258, HttpStatus.CONFLICT);
+    }
   }
 
   private ensureFulfillmentDateNotPast(fulfillmentDate: Date): void {
