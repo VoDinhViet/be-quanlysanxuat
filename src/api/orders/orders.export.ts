@@ -34,6 +34,8 @@ export interface OrderItemTracking {
   note: string | null;
 }
 
+const INVOICE_STATUS_ISSUED = 'Đã xuất';
+const INVOICE_STATUS_NOT_ISSUED = 'Chưa xuất';
 const FRACTIONAL_QUANTITY_FORMAT = '#,##0.####';
 const FRACTIONAL_PRICE_FORMAT = '#,##0.## _₫';
 
@@ -102,6 +104,12 @@ export const ORDER_ITEM_TRACKING_COLUMNS: ExcelTemplateColumn<OrderItemTracking>
         tracking.isFullyDelivered
           ? DELIVERY_STATUS_DELIVERED
           : DELIVERY_STATUS_PENDING,
+    },
+    {
+      value: (tracking) => {
+        if (tracking.invoiceNumbers) return INVOICE_STATUS_ISSUED;
+        return INVOICE_STATUS_NOT_ISSUED;
+      },
     },
     { value: (tracking) => tracking.invoiceNumbers },
     { value: (tracking) => tracking.latestInvoiceDate },

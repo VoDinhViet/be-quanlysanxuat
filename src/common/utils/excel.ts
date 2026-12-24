@@ -114,16 +114,6 @@ export async function buildXlsxFromTemplate<T>(options: {
     });
   });
 
-  const { conditionalFormattings } = worksheet as unknown as {
-    conditionalFormattings: { ref: string }[];
-  };
-  for (const formatting of conditionalFormattings) {
-    formatting.ref = formatting.ref.replace(
-      /[A-Z]+\d+$/,
-      `${lastColumnLetter}${lastRowNumber}`,
-    );
-  }
-
   if (typeof worksheet.autoFilter === 'string') {
     const [filterStart] = worksheet.autoFilter.split(':');
     worksheet.autoFilter = `${filterStart}:${lastColumnLetter}${lastRowNumber}`;

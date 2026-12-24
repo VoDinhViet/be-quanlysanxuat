@@ -41,14 +41,15 @@ const [
   orderDateColumn,
   dueDateColumn,
   deliveryStatusColumn,
+  invoiceStatusColumn,
   invoiceNumbersColumn,
   invoiceDateColumn,
   noteColumn,
 ] = ORDER_ITEM_TRACKING_COLUMNS;
 
 describe('ORDER_ITEM_TRACKING_COLUMNS', () => {
-  it('has the 16 columns A..P of the template', () => {
-    expect(ORDER_ITEM_TRACKING_COLUMNS).toHaveLength(16);
+  it('has the 17 columns A..Q of the template', () => {
+    expect(ORDER_ITEM_TRACKING_COLUMNS).toHaveLength(17);
   });
 
   it('numbers the lines from 1 starting at the first data row', () => {
@@ -73,6 +74,7 @@ describe('ORDER_ITEM_TRACKING_COLUMNS', () => {
         unitColumn,
         orderDateColumn,
         dueDateColumn,
+        invoiceStatusColumn,
         invoiceNumbersColumn,
         invoiceDateColumn,
         noteColumn,
@@ -86,6 +88,7 @@ describe('ORDER_ITEM_TRACKING_COLUMNS', () => {
       'Cái',
       line.orderDate,
       line.dueDate,
+      'Đã xuất',
       'HD1, HD2',
       null,
       'ghi chú',
