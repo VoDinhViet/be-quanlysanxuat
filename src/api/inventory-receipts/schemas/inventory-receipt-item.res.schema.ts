@@ -15,13 +15,14 @@ export const inventoryReceiptItemResSchema = z.object({
   unit: unitRefResSchema,
   quantity: z.coerce.number(),
   qualityStatus: z.enum(StockQualityStatus),
-  unitPrice: z.coerce.number().nullable(),
   currency: z.enum(Currency).nullable(),
   quotationUnit: z.string().nullable(),
   quotationQuantity: z.coerce.number().nullable(),
   orderedQuotationQuantity: z.coerce.number().nullable(),
   note: z.string().nullable(),
-  purchaseOrderItem: purchaseOrderItemRefResSchema.nullable(),
+  purchaseOrderItem: purchaseOrderItemRefResSchema
+    .omit({ vatPercent: true })
+    .nullable(),
   purchaseOrder: purchaseOrderRefResSchema.nullable(),
   onHand: z.coerce.number(),
   bomDemand: z.coerce.number(),

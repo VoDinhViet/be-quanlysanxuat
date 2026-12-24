@@ -7,6 +7,7 @@ import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
 import { PurchaseNotesService } from '../purchase-notes/purchase-notes.service.js';
 import { InventoryReceiptCorrectionsService } from './inventory-receipt-corrections.service.js';
 import { InventoryReceiptsController } from './inventory-receipts.controller.js';
+import { ReceivablePurchaseOrdersService } from './receivable-purchase-orders.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 
@@ -46,6 +47,7 @@ describe('InventoryReceiptsController', () => {
         { provide: InventoryReceiptsSummaryService, useValue: summaryService },
         { provide: PurchaseNotesService, useValue: notesService },
         { provide: InventoryReceiptCorrectionsService, useValue: {} },
+        { provide: ReceivablePurchaseOrdersService, useValue: {} },
       ],
     }).compile();
     controller = moduleRef.get(InventoryReceiptsController);
@@ -165,6 +167,8 @@ describe('InventoryReceiptsController', () => {
       ['exportInventoryReceipts', ['inventory:read']],
       ['getReceiptStatusStats', ['inventory:read']],
       ['getInventoryReceipt', ['inventory:read']],
+      ['getReceivablePurchaseOrders', ['inventory:read']],
+      ['getReceivablePurchaseOrder', ['inventory:read']],
       ['createInventoryReceipt', ['inventory:create']],
       ['updateInventoryReceipt', ['inventory:update']],
       ['updateInventoryReceiptFiles', ['inventory:update']],
@@ -188,6 +192,8 @@ describe('InventoryReceiptsController', () => {
       'exportInventoryReceipts',
       'getReceiptStatusStats',
       'getInventoryReceipt',
+      'getReceivablePurchaseOrders',
+      'getReceivablePurchaseOrder',
       'createInventoryReceipt',
       'updateInventoryReceipt',
       'updateInventoryReceiptFiles',

@@ -6,11 +6,13 @@ import { InventoryModule } from '../inventory/inventory.module.js';
 import { IqcModule } from '../iqc/iqc.module.js';
 import { PaymentRequestsModule } from '../payment-requests/payment-requests.module.js';
 import { PurchaseNotesModule } from '../purchase-notes/purchase-notes.module.js';
+import { PurchaseOrdersModule } from '../purchase-orders/purchase-orders.module.js';
 import { FinishedGoodsReceiptsController } from './finished-goods-receipts.controller.js';
 import { InventoryReceiptsController } from './inventory-receipts.controller.js';
 import { InventoryReceiptCorrectionsService } from './inventory-receipt-corrections.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
+import { ReceivablePurchaseOrdersService } from './receivable-purchase-orders.service.js';
 
 @Module({
   imports: [
@@ -19,6 +21,7 @@ import { InventoryReceiptsService } from './inventory-receipts.service.js';
     IqcModule,
     PaymentRequestsModule,
     PurchaseNotesModule,
+    PurchaseOrdersModule,
     TemplatesModule,
   ],
   controllers: [InventoryReceiptsController, FinishedGoodsReceiptsController],
@@ -26,6 +29,7 @@ import { InventoryReceiptsService } from './inventory-receipts.service.js';
     InventoryReceiptCorrectionsService,
     InventoryReceiptsService,
     InventoryReceiptsSummaryService,
+    ReceivablePurchaseOrdersService,
   ],
 })
 export class InventoryReceiptsModule {}

@@ -46,6 +46,15 @@ import {
   correctReceiptItemReqSchema,
   type CorrectReceiptItemReq,
 } from './schemas/correct-receipt-item.req.schema.js';
+import {
+  getReceivablePurchaseOrdersReqSchema,
+  type GetReceivablePurchaseOrdersReq,
+} from './schemas/get-receivable-purchase-orders.req.schema.js';
+import type {
+  PageReceivablePurchaseOrderRes,
+  ReceivablePurchaseOrderRes,
+} from './schemas/receivable-purchase-order.res.schema.js';
+import { ReceivablePurchaseOrdersService } from './receivable-purchase-orders.service.js';
 import { InventoryReceiptCorrectionsService } from './inventory-receipt-corrections.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
@@ -61,6 +70,7 @@ export class InventoryReceiptsController {
     private readonly purchaseNotesService: PurchaseNotesService,
     private readonly inventoryReceiptsSummaryService: InventoryReceiptsSummaryService,
     private readonly inventoryReceiptCorrectionsService: InventoryReceiptCorrectionsService,
+    private readonly receivablePurchaseOrdersService: ReceivablePurchaseOrdersService,
   ) {}
 
   @Get()
@@ -102,6 +112,32 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
       query,
       ReceiptStockKind.MATERIAL,
+    );
+  }
+
+  @Get('receivable-purchase-orders')
+  @Permissions('inventory:read')
+  @ApiAuth({
+    summary:
+      'Đơn mua đã đặt hàng và còn vật tư chưa nhập — không kèm giá, dùng khi lập phiếu nhập',
+  })
+  getReceivablePurchaseOrders(
+    @Query({ schema: getReceivablePurchaseOrdersReqSchema })
+    query: GetReceivablePurchaseOrdersReq,
+  ): Promise<OffsetPaginatedDto<PageReceivablePurchaseOrderRes>> {
+    return this.receivablePurchaseOrdersService.getReceivablePurchaseOrders(
+      query,
+    );
+  }
+
+  @Get('receivable-purchase-orders/:purchaseOrderId')
+  @Permissions('inventory:read')
+  @ApiAuth({ summary: 'Chi tiết đơn mua để lập phiếu nhập — không kèm giá' })
+  getReceivablePurchaseOrder(
+    @UUIDParam('purchaseOrderId') purchaseOrderId: string,
+  ): Promise<ReceivablePurchaseOrderRes> {
+    return this.receivablePurchaseOrdersService.getReceivablePurchaseOrder(
+      purchaseOrderId,
     );
   }
 

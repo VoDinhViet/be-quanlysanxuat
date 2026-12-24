@@ -10,7 +10,6 @@ export const pageInventoryReceiptItemResSchema = z.object({
   unit: unitRefResSchema,
   quantity: z.coerce.number(),
   qualityStatus: z.enum(StockQualityStatus),
-  unitPrice: z.coerce.number().nullable(),
   note: z.string().nullable(),
 });
 
