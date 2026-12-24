@@ -4,7 +4,7 @@ FROM "production_jobs" AS "job", "production_job_bom_items" AS "node"
 WHERE "job"."id" = "operation"."production_job_id"
 	AND "node"."id" = "operation"."production_job_bom_item_id"
 	AND "job"."uses_ng_threshold"
-	AND "job"."status" IN ('IN_PROGRESS', 'SUSPENDED', 'WAITING_QC')
+	AND "job"."status"::text IN ('IN_PROGRESS', 'SUSPENDED', 'WAITING_QC')
 	AND "operation"."completed_date" IS NULL
 	AND "operation"."completed_quantity" > 0
 	AND "operation"."completed_quantity" >= round("node"."planned_quantity" - round("node"."planned_quantity" * "job"."ng_percent" / 100, 2), 4)
