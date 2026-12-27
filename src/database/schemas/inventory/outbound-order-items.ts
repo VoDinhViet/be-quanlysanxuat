@@ -18,7 +18,9 @@ import { productionJobs } from '../production/production-jobs.js';
 export const outboundOrderItems = pgTable(
   'outbound_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     outboundOrderId: uuid('outbound_order_id')
       .notNull()
       .references(() => outboundOrders.id, { onDelete: 'cascade' }),

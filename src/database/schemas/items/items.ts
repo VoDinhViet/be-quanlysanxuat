@@ -39,7 +39,9 @@ export const itemStatusEnum = pgEnum('item_status', [
 export const items = pgTable(
   'items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull(),
     revision: varchar('revision', { length: 50 }).notNull().default('R01'),
     name: varchar('name', { length: 255 }).notNull(),

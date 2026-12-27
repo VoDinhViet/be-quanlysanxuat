@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   date,
   index,
@@ -33,7 +34,9 @@ export const inventoryIssueTypeEnum = pgEnum('inventory_issue_type', [
 export const inventoryIssues = pgTable(
   'inventory_issues',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     issueType: inventoryIssueTypeEnum('issue_type').notNull(),
     status: inventoryDocumentStatusEnum('status')

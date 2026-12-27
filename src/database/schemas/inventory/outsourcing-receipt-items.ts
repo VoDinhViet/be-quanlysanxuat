@@ -18,7 +18,9 @@ import { items } from '../items/items.js';
 export const outsourcingReceiptItems = pgTable(
   'outsourcing_receipt_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     outsourcingReceiptId: uuid('outsourcing_receipt_id')
       .notNull()
       .references(() => outsourcingReceipts.id, { onDelete: 'cascade' }),

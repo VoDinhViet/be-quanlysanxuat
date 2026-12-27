@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   numeric,
@@ -28,7 +29,9 @@ export const purchaseQuotationStatusEnum = pgEnum('purchase_quotation_status', [
 export const purchaseQuotations = pgTable(
   'purchase_quotations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     status: purchaseQuotationStatusEnum('status')
       .notNull()

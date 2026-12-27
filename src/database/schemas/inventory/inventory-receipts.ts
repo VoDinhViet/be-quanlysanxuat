@@ -50,7 +50,9 @@ export const receiptStockKindEnum = pgEnum('receipt_stock_kind', [
 export const inventoryReceipts = pgTable(
   'inventory_receipts',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     receiptType: inventoryReceiptTypeEnum('receipt_type').notNull(),
     stockKind: receiptStockKindEnum('stock_kind')

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   pgTable,
@@ -12,7 +13,9 @@ import { ncrs } from './ncrs.js';
 export const ncrFiles = pgTable(
   'ncr_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     ncrId: uuid('ncr_id')
       .notNull()
       .references(() => ncrs.id, { onDelete: 'cascade' }),

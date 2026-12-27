@@ -24,7 +24,9 @@ export const partnerStatusEnum = pgEnum('partner_status', [
 export const businessPartners = pgTable(
   'business_partners',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     partnerGroupId: uuid('partner_group_id')

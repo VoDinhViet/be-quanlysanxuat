@@ -36,7 +36,9 @@ export const paymentRequestStatusEnum = pgEnum('payment_request_status', [
 export const paymentRequests = pgTable(
   'payment_requests',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     purchaseOrderId: uuid('purchase_order_id').references(
       () => purchaseOrders.id,

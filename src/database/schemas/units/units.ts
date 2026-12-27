@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { pgEnum, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 export enum UnitType {
@@ -25,7 +26,9 @@ export const unitStatusEnum = pgEnum('unit_status', [
 ]);
 
 export const units = pgTable('units', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: uuid('id')
+    .default(sql`uuidv7()`)
+    .primaryKey(),
   code: varchar('code', { length: 50 }).notNull().unique(),
   name: varchar('name', { length: 100 }).notNull(),
   type: unitTypeEnum('type').notNull().default(UnitType.QUANTITY),

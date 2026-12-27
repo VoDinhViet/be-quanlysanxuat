@@ -1,3 +1,5 @@
+import { randomUUIDv7 } from 'node:crypto';
+
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
@@ -854,7 +856,7 @@ export class PurchaseQuotationsService {
     if (!itemsReq.length) return;
 
     const itemRows = itemsReq.map((item) => ({
-      id: crypto.randomUUID(),
+      id: randomUUIDv7(),
       quotationId,
       itemId: item.itemId,
     }));
@@ -886,7 +888,7 @@ export class PurchaseQuotationsService {
     if (supplierRows.length) {
       const supplierRowsWithIds = supplierRows.map((row) => ({
         ...row,
-        id: crypto.randomUUID(),
+        id: randomUUIDv7(),
       }));
       await tx
         .insert(purchaseQuotationItemSuppliers)

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   date,
   index,
@@ -53,7 +54,9 @@ export const outboundOrderStatusEnum = pgEnum('outbound_order_status', [
 export const outboundOrders = pgTable(
   'outbound_orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     partnerId: uuid('partner_id')
       .notNull()

@@ -15,7 +15,9 @@ import { productionOrders } from './production-orders.js';
 export const productionOrderItems = pgTable(
   'production_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     productionOrderId: uuid('production_order_id')
       .notNull()
       .references(() => productionOrders.id, { onDelete: 'cascade' }),

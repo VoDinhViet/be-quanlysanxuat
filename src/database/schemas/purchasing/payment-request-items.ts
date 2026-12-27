@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   numeric,
@@ -32,7 +33,9 @@ export const paymentRequestItemTypeEnum = pgEnum('payment_request_item_type', [
 export const paymentRequestItems = pgTable(
   'payment_request_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     paymentRequestId: uuid('payment_request_id')
       .notNull()
       .references(() => paymentRequests.id, { onDelete: 'cascade' }),

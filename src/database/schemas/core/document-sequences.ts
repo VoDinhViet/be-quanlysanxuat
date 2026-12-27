@@ -12,7 +12,9 @@ import {
 export const documentSequences = pgTable(
   'document_sequences',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     documentType: varchar('document_type', { length: 50 }).notNull(),
     year: integer('year').notNull().default(0),
     currentValue: integer('current_value').notNull().default(0),

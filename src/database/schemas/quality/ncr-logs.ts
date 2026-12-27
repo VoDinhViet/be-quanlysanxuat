@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   pgEnum,
@@ -37,7 +38,9 @@ export const ncrLogActionEnum = pgEnum('ncr_log_action', [
 export const ncrLogs = pgTable(
   'ncr_logs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     ncrId: uuid('ncr_id')
       .notNull()
       .references(() => ncrs.id, { onDelete: 'cascade' }),

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
@@ -6,7 +7,9 @@ import { productionJobOperationReports } from './production-job-operation-report
 export const productionJobOperationReportFiles = pgTable(
   'production_job_operation_report_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     reportId: uuid('report_id')
       .notNull()
       .references(() => productionJobOperationReports.id, {

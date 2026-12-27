@@ -20,7 +20,9 @@ import { purchaseQuotationItems } from './purchase-quotation-items.js';
 export const purchaseQuotationItemSuppliers = pgTable(
   'purchase_quotation_item_suppliers',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     quotationItemId: uuid('quotation_item_id')
       .notNull()
       .references(() => purchaseQuotationItems.id, { onDelete: 'cascade' }),

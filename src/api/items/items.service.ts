@@ -1,3 +1,4 @@
+import { randomUUIDv7 } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -982,7 +983,7 @@ export class ItemsService {
 
     const copiedSteps = sourceSteps.map((step) => ({
       ...step,
-      id: crypto.randomUUID(),
+      id: randomUUIDv7(),
     }));
     if (copiedSteps.length === 0) {
       return new Map();

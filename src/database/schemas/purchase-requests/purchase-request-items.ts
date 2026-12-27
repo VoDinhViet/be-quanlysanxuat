@@ -16,7 +16,9 @@ import { purchaseRequests } from './purchase-requests.js';
 export const purchaseRequestItems = pgTable(
   'purchase_request_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     purchaseRequestId: uuid('purchase_request_id')
       .notNull()
       .references(() => purchaseRequests.id, { onDelete: 'cascade' }),

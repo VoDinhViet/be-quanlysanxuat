@@ -73,7 +73,9 @@ export const ncrStatusEnum = pgEnum('ncr_status', [
 export const ncrs = pgTable(
   'ncrs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     type: ncrTypeEnum('type').notNull(),
     originType: ncrOriginTypeEnum('origin_type').notNull(),

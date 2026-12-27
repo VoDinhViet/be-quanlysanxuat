@@ -60,7 +60,9 @@ export const orderDiscountTypeEnum = pgEnum('order_discount_type', [
 export const orders = pgTable(
   'orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     partnerId: uuid('partner_id').references(() => businessPartners.id, {
       onDelete: 'restrict',

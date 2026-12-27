@@ -1,3 +1,5 @@
+import { randomUUIDv7 } from 'node:crypto';
+
 import { HttpStatus } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
@@ -224,7 +226,7 @@ function buildPlanNodes(
     }
   };
 
-  const fgNodeId = crypto.randomUUID();
+  const fgNodeId = randomUUIDv7();
   const finishedProduct = toNodeOperations(
     fgNodeId,
     structure.operationsByProductId.get(job.itemId),
@@ -278,7 +280,7 @@ function buildLineBomItem(
       : ProductionJobBomItemType.SUPPLY;
 
   return {
-    id: crypto.randomUUID(),
+    id: randomUUIDv7(),
     productionJobId: job.id,
     parentId: owner.nodeId,
     itemType,
@@ -311,7 +313,7 @@ function toNodeOperations(
   const nodeOperations = productOperationsOfNode.map(
     ({ productId: _, ...productOperation }) => ({
       ...productOperation,
-      id: crypto.randomUUID(),
+      id: randomUUIDv7(),
       productionJobBomItemId: nodeId,
       productOperationId: productOperation.id,
     }),

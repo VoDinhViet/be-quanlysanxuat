@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   pgTable,
@@ -7,7 +8,9 @@ import {
 } from 'drizzle-orm/pg-core';
 
 export const departments = pgTable('departments', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: uuid('id')
+    .default(sql`uuidv7()`)
+    .primaryKey(),
   code: varchar('code', { length: 50 }).notNull().unique(),
   name: varchar('name', { length: 255 }).notNull(),
   description: varchar('description', { length: 500 }),

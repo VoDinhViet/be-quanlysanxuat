@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { items } from './items.js';
 import { users } from '../identity-access/users.js';
@@ -5,7 +6,9 @@ import { users } from '../identity-access/users.js';
 export const boms = pgTable(
   'boms',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     itemId: uuid('item_id')
       .notNull()
       .unique()

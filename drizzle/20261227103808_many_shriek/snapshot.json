@@ -1,0 +1,2213 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "090435b8-abdd-4006-b16f-1a7f853a92ef",
+  "prevIds": [
+    "4029538c-c08c-4bbe-8494-312a002c304b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.users.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.id"
+      ],
+      "sqlHash": "fc7619aa66227ccc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "business_partners",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.business_partners.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.business_partners",
+        "n|sch|public",
+        "n|col|public.business_partners.id"
+      ],
+      "sqlHash": "2a79a0311f903607"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "units",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.units.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.units.id"
+      ],
+      "sqlHash": "0d5da3c0d917df85"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "departments",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.departments.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.departments.id"
+      ],
+      "sqlHash": "c5a30dbcdb49985a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "positions",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.positions.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.positions",
+        "n|sch|public",
+        "n|col|public.positions.id"
+      ],
+      "sqlHash": "587d876a8fa6b646"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credentials",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.credentials.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|col|public.credentials.id"
+      ],
+      "sqlHash": "e41fa76ce0a89a66"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "countries",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.countries.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.countries",
+        "n|sch|public",
+        "n|col|public.countries.id"
+      ],
+      "sqlHash": "aa22f8671b393513"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "partner_groups",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.partner_groups.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.partner_groups",
+        "n|sch|public",
+        "n|col|public.partner_groups.id"
+      ],
+      "sqlHash": "2976ba4581ddd10c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "partner_people",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.partner_people.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.partner_people",
+        "n|sch|public",
+        "n|col|public.partner_people.id"
+      ],
+      "sqlHash": "9fabf50d2f8d229e"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.roles.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.roles.id"
+      ],
+      "sqlHash": "b386494dcca024fc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.files",
+        "n|sch|public",
+        "n|col|public.files.id"
+      ],
+      "sqlHash": "8e83440569699bd9"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_groups",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_groups.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_groups",
+        "n|sch|public",
+        "n|col|public.supplier_groups.id"
+      ],
+      "sqlHash": "07d76656e587a809"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_payment_info",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_payment_info.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_payment_info",
+        "n|sch|public",
+        "n|col|public.supplier_payment_info.id"
+      ],
+      "sqlHash": "0e1d649c82fdd6ef"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_representatives",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_representatives.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_representatives",
+        "n|sch|public",
+        "n|col|public.supplier_representatives.id"
+      ],
+      "sqlHash": "4d8a98ad87df5403"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.suppliers.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.id"
+      ],
+      "sqlHash": "4d41b19f45533ea7"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "operations",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.operations.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.operations",
+        "n|sch|public",
+        "n|col|public.operations.id"
+      ],
+      "sqlHash": "00eb40d289abfa4d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.bom_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.bom_items",
+        "n|sch|public",
+        "n|col|public.bom_items.id"
+      ],
+      "sqlHash": "22d84cd9b9216516"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "boms",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.boms.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.boms",
+        "n|sch|public",
+        "n|col|public.boms.id"
+      ],
+      "sqlHash": "f6e7bbab19a0d7b2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.orders.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.id"
+      ],
+      "sqlHash": "625216d5cc12e9c2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.order_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.id"
+      ],
+      "sqlHash": "4a1967511099e124"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_orders",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_orders.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_orders",
+        "n|sch|public",
+        "n|col|public.production_orders.id"
+      ],
+      "sqlHash": "132a4d1b8a787fc8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_jobs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_jobs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_jobs",
+        "n|sch|public",
+        "n|col|public.production_jobs.id"
+      ],
+      "sqlHash": "d499c746cc5728db"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_order_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_order_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_items",
+        "n|sch|public",
+        "n|col|public.production_order_items.id"
+      ],
+      "sqlHash": "dc5a49bcbbd697ca"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_order_logs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_order_logs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_order_logs",
+        "n|sch|public",
+        "n|col|public.production_order_logs.id"
+      ],
+      "sqlHash": "8d9c24bea84fd729"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_notes",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_notes.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_notes",
+        "n|sch|public",
+        "n|col|public.production_job_notes.id"
+      ],
+      "sqlHash": "d088cf1b778aaec5"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_bom_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_bom_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_bom_items",
+        "n|sch|public",
+        "n|col|public.production_job_bom_items.id"
+      ],
+      "sqlHash": "9663ed06b929ba00"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operations",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_operations.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operations",
+        "n|sch|public",
+        "n|col|public.production_job_operations.id"
+      ],
+      "sqlHash": "cd993cc1b48b4f92"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_requests",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_requests.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_requests",
+        "n|sch|public",
+        "n|col|public.purchase_requests.id"
+      ],
+      "sqlHash": "04127c30a8cbc6ba"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_request_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_request_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_request_items",
+        "n|sch|public",
+        "n|col|public.purchase_request_items.id"
+      ],
+      "sqlHash": "44c39d36137deb08"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipts",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_receipts.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.id"
+      ],
+      "sqlHash": "056ea1de7abc9203"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_receipt_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_items",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_items.id"
+      ],
+      "sqlHash": "d8ef9b9540bf6dfc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issues",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_issues.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issues",
+        "n|sch|public",
+        "n|col|public.inventory_issues.id"
+      ],
+      "sqlHash": "41bae3a18571106b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_issue_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_items",
+        "n|sch|public",
+        "n|col|public.inventory_issue_items.id"
+      ],
+      "sqlHash": "eb7a49254d429916"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_transactions",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_transactions.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_transactions",
+        "n|sch|public",
+        "n|col|public.inventory_transactions.id"
+      ],
+      "sqlHash": "c030366ae3b36f78"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_balances",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_balances.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_balances",
+        "n|sch|public",
+        "n|col|public.inventory_balances.id"
+      ],
+      "sqlHash": "3609c65b05b05dcf"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_operations",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.bom_operations.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.bom_operations",
+        "n|sch|public",
+        "n|col|public.bom_operations.id"
+      ],
+      "sqlHash": "e7239f166ce3914b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.id"
+      ],
+      "sqlHash": "64b9d0b2fe83089a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotations",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_quotations.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotations",
+        "n|sch|public",
+        "n|col|public.purchase_quotations.id"
+      ],
+      "sqlHash": "040b0e116747424c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_quotation_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_items",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_items.id"
+      ],
+      "sqlHash": "6adf36c378c8c219"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_orders",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_orders.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_orders",
+        "n|sch|public",
+        "n|col|public.purchase_orders.id"
+      ],
+      "sqlHash": "eda9114c1c6a0748"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_order_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_order_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_order_items",
+        "n|sch|public",
+        "n|col|public.purchase_order_items.id"
+      ],
+      "sqlHash": "af5b0a639d872b0a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_item_suppliers",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_quotation_item_suppliers.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_suppliers",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_item_suppliers.id"
+      ],
+      "sqlHash": "2bedfa91c1cee155"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_returns",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_returns.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_returns",
+        "n|sch|public",
+        "n|col|public.supplier_returns.id"
+      ],
+      "sqlHash": "12ec23e6ec521fb5"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_item_allocations",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_quotation_item_allocations.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_allocations",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_item_allocations.id"
+      ],
+      "sqlHash": "a02fd76cf635d88a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_requests",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.payment_requests.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_requests",
+        "n|sch|public",
+        "n|col|public.payment_requests.id"
+      ],
+      "sqlHash": "2034f7a595b30c4d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_orders",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_orders.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_orders",
+        "n|sch|public",
+        "n|col|public.outsourcing_orders.id"
+      ],
+      "sqlHash": "e6aa92719b3ee941"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_receipts",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_receipts.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipts",
+        "n|sch|public",
+        "n|col|public.outsourcing_receipts.id"
+      ],
+      "sqlHash": "0962449ed5751efc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_order_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_order_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_order_items",
+        "n|sch|public",
+        "n|col|public.outsourcing_order_items.id"
+      ],
+      "sqlHash": "55100baec4d6bc66"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outsourcing_receipt_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.outsourcing_receipt_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.outsourcing_receipt_items",
+        "n|sch|public",
+        "n|col|public.outsourcing_receipt_items.id"
+      ],
+      "sqlHash": "f4d5073123606d40"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_orders",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.outbound_orders.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_orders",
+        "n|sch|public",
+        "n|col|public.outbound_orders.id"
+      ],
+      "sqlHash": "578e0a356cb239b6"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbound_order_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.outbound_order_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.outbound_order_items",
+        "n|sch|public",
+        "n|col|public.outbound_order_items.id"
+      ],
+      "sqlHash": "a176eebe0e8520e8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_items",
+        "n|sch|public",
+        "n|col|public.production_job_items.id"
+      ],
+      "sqlHash": "1de3aa78c6c8d996"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_units",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_units.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_units",
+        "n|sch|public",
+        "n|col|public.production_job_units.id"
+      ],
+      "sqlHash": "03289e9a41b8fdd3"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_issues",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_issues.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_issues",
+        "n|sch|public",
+        "n|col|public.production_job_issues.id"
+      ],
+      "sqlHash": "63e6599bb5b0a249"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "document_sequences",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.document_sequences.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.document_sequences",
+        "n|sch|public",
+        "n|col|public.document_sequences.id"
+      ],
+      "sqlHash": "0a9dd63f01817125"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_files",
+        "n|sch|public",
+        "n|col|public.supplier_files.id"
+      ],
+      "sqlHash": "d4b0d8951386c1b8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.order_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_files",
+        "n|sch|public",
+        "n|col|public.order_files.id"
+      ],
+      "sqlHash": "63daa677d5b23bf2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_requisitions",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_requisitions.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisitions",
+        "n|sch|public",
+        "n|col|public.inventory_requisitions.id"
+      ],
+      "sqlHash": "6880c14512d39256"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_requisition_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_requisition_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_requisition_items",
+        "n|sch|public",
+        "n|col|public.inventory_requisition_items.id"
+      ],
+      "sqlHash": "75b5c0deff4a3c82"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operation_reports",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_operation_reports.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_reports",
+        "n|sch|public",
+        "n|col|public.production_job_operation_reports.id"
+      ],
+      "sqlHash": "bf8fc8119b8a8924"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operation_report_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_operation_report_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_report_files",
+        "n|sch|public",
+        "n|col|public.production_job_operation_report_files.id"
+      ],
+      "sqlHash": "ac371aa8d05c95e7"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "supplier_return_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.supplier_return_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_return_files",
+        "n|sch|public",
+        "n|col|public.supplier_return_files.id"
+      ],
+      "sqlHash": "179e284e224a1809"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "item_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.item_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.item_files",
+        "n|sch|public",
+        "n|col|public.item_files.id"
+      ],
+      "sqlHash": "63385f12d4137d37"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspections",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.quality_inspections.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspections",
+        "n|sch|public",
+        "n|col|public.quality_inspections.id"
+      ],
+      "sqlHash": "a778dccd4579173c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_results",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.quality_inspection_results.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_results",
+        "n|sch|public",
+        "n|col|public.quality_inspection_results.id"
+      ],
+      "sqlHash": "e56ceb01453b276c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quality_inspection_evidences",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.quality_inspection_evidences.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.quality_inspection_evidences",
+        "n|sch|public",
+        "n|col|public.quality_inspection_evidences.id"
+      ],
+      "sqlHash": "62e0cd02e7eba45d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "item_units",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.item_units.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.item_units",
+        "n|sch|public",
+        "n|col|public.item_units.id"
+      ],
+      "sqlHash": "fa427f0a156998c9"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_adjustments",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_adjustments.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustments",
+        "n|sch|public",
+        "n|col|public.inventory_adjustments.id"
+      ],
+      "sqlHash": "81977fa90b85ca33"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_adjustment_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_adjustment_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_adjustment_items",
+        "n|sch|public",
+        "n|col|public.inventory_adjustment_items.id"
+      ],
+      "sqlHash": "a35b3350429daf4e"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_logs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_logs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_logs",
+        "n|sch|public",
+        "n|col|public.production_job_logs.id"
+      ],
+      "sqlHash": "c21353e315eacab2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_request_logs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.payment_request_logs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_logs",
+        "n|sch|public",
+        "n|col|public.payment_request_logs.id"
+      ],
+      "sqlHash": "569d28f4aba0829f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "routing_operations",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.routing_operations.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.routing_operations",
+        "n|sch|public",
+        "n|col|public.routing_operations.id"
+      ],
+      "sqlHash": "4a15dd11ea0b34c4"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "operation_assignments",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.operation_assignments.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.operation_assignments",
+        "n|sch|public",
+        "n|col|public.operation_assignments.id"
+      ],
+      "sqlHash": "f20863671825d77b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_quotation_item_supplier_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.purchase_quotation_item_supplier_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_quotation_item_supplier_files",
+        "n|sch|public",
+        "n|col|public.purchase_quotation_item_supplier_files.id"
+      ],
+      "sqlHash": "86aa365a1abcf3d6"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncrs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.ncrs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncrs",
+        "n|sch|public",
+        "n|col|public.ncrs.id"
+      ],
+      "sqlHash": "b921a5b6925080a8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncr_logs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.ncr_logs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_logs",
+        "n|sch|public",
+        "n|col|public.ncr_logs.id"
+      ],
+      "sqlHash": "59c444ee73a5fb0c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncr_cost_lines",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.ncr_cost_lines.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_cost_lines",
+        "n|sch|public",
+        "n|col|public.ncr_cost_lines.id"
+      ],
+      "sqlHash": "70325fecbc22f291"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_issue_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_issue_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_issue_files",
+        "n|sch|public",
+        "n|col|public.inventory_issue_files.id"
+      ],
+      "sqlHash": "7472601402ac9bae"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "item_categories",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.item_categories.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.item_categories",
+        "n|sch|public",
+        "n|col|public.item_categories.id"
+      ],
+      "sqlHash": "ec3c8d8dba5ec505"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_receipt_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_files",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_files.id"
+      ],
+      "sqlHash": "98ac52091da87c71"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_request_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.payment_request_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_files",
+        "n|sch|public",
+        "n|col|public.payment_request_files.id"
+      ],
+      "sqlHash": "49110734a466c238"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "item_operation_logs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.item_operation_logs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.item_operation_logs",
+        "n|sch|public",
+        "n|col|public.item_operation_logs.id"
+      ],
+      "sqlHash": "fb7a4ca1d543a4be"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ncr_files",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.ncr_files.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.ncr_files",
+        "n|sch|public",
+        "n|col|public.ncr_files.id"
+      ],
+      "sqlHash": "d41c410371b80c9a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bom_lines",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.bom_lines.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.bom_lines",
+        "n|sch|public",
+        "n|col|public.bom_lines.id"
+      ],
+      "sqlHash": "a385bba4fee7c6ca"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_operations",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.product_operations.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.product_operations",
+        "n|sch|public",
+        "n|col|public.product_operations.id"
+      ],
+      "sqlHash": "671ceb8cf92ba1bc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_request_items",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.payment_request_items.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.payment_request_items",
+        "n|sch|public",
+        "n|col|public.payment_request_items.id"
+      ],
+      "sqlHash": "595fe6e5a54ce224"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inventory_receipt_corrections",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.inventory_receipt_corrections.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.inventory_receipt_corrections",
+        "n|sch|public",
+        "n|col|public.inventory_receipt_corrections.id"
+      ],
+      "sqlHash": "ad9354b61aa6d660"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "production_job_operation_quantity_logs",
+        "id"
+      ],
+      "writes": [
+        "s|colprop|public.production_job_operation_quantity_logs.id.default"
+      ],
+      "reads": [
+        "n|tbl|public.production_job_operation_quantity_logs",
+        "n|sch|public",
+        "n|col|public.production_job_operation_quantity_logs.id"
+      ],
+      "sqlHash": "76766fb3bb9636c2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"business_partners\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"units\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"departments\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"positions\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"credentials\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"countries\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"partner_groups\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"partner_people\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"roles\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_groups\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_payment_info\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_representatives\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"operations\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"boms\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_orders\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_jobs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_order_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_order_logs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_notes\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_bom_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_operations\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_requests\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_request_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_receipts\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_receipt_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_issues\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_issue_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_transactions\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_balances\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_operations\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_quotations\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_quotation_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_orders\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_order_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_quotation_item_suppliers\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_returns\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_quotation_item_allocations\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_requests\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_orders\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_receipts\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_order_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outsourcing_receipt_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outbound_orders\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"outbound_order_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_units\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_issues\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"document_sequences\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_requisitions\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_requisition_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_operation_reports\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_operation_report_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"supplier_return_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"item_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"quality_inspections\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"quality_inspection_results\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"quality_inspection_evidences\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"item_units\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_adjustments\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_adjustment_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_logs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_request_logs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"routing_operations\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"operation_assignments\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"purchase_quotation_item_supplier_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncrs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncr_logs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncr_cost_lines\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_issue_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"item_categories\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_receipt_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_request_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"item_operation_logs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ncr_files\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bom_lines\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"product_operations\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payment_request_items\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_receipt_corrections\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"production_job_operation_quantity_logs\",\"id\"]",
+      "set": {
+        "default": "uuidv7()"
+      }
+    }
+  ]
+}

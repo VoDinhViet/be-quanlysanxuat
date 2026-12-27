@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   numeric,
@@ -34,7 +35,9 @@ export const operationQuantitySourceEnum = pgEnum(
 export const productionJobOperationQuantityLogs = pgTable(
   'production_job_operation_quantity_logs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     productionJobOperationId: uuid('production_job_operation_id')
       .notNull()
       .references(() => productionJobOperations.id, { onDelete: 'cascade' }),

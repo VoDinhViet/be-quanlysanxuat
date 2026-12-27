@@ -26,7 +26,9 @@ import { qualityInspections } from './quality-inspections.js';
 export const qualityInspectionResults = pgTable(
   'quality_inspection_results',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     qualityInspectionId: uuid('quality_inspection_id').notNull(),
     inspectionType: qualityInspectionTypeEnum('inspection_type').notNull(),
     quantity: numeric('quantity', {

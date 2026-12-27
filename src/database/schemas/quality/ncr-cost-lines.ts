@@ -32,7 +32,9 @@ export const ncrCostKindEnum = pgEnum('ncr_cost_kind', [
 export const ncrCostLines = pgTable(
   'ncr_cost_lines',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     ncrId: uuid('ncr_id')
       .notNull()
       .references(() => ncrs.id, { onDelete: 'cascade' }),

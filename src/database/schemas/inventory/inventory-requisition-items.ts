@@ -18,7 +18,9 @@ import { inventoryRequisitions } from './inventory-requisitions.js';
 export const inventoryRequisitionItems = pgTable(
   'inventory_requisition_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     requisitionId: uuid('requisition_id')
       .notNull()
       .references(() => inventoryRequisitions.id, { onDelete: 'cascade' }),

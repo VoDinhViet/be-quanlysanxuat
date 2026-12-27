@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -12,7 +13,9 @@ import { businessPartners } from './business-partners.js';
 export const partnerPeople = pgTable(
   'partner_people',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     partnerId: uuid('partner_id')
       .notNull()
       .references(() => businessPartners.id, { onDelete: 'cascade' }),

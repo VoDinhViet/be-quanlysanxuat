@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { pgTable, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items.js';
@@ -5,7 +6,9 @@ import { items } from '../items/items.js';
 export const productionJobItems = pgTable(
   'production_job_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     itemId: uuid('item_id')
       .notNull()
       .references(() => items.id, { onDelete: 'restrict' }),

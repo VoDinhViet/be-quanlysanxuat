@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   jsonb,
@@ -10,7 +11,9 @@ import {
 import type { PermissionCode } from '../../../constants/permission.constant.js';
 
 export const roles = pgTable('roles', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: uuid('id')
+    .default(sql`uuidv7()`)
+    .primaryKey(),
   code: varchar('code', { length: 50 }).notNull().unique(),
   name: varchar('name', { length: 255 }).notNull(),
   description: varchar('description', { length: 500 }),

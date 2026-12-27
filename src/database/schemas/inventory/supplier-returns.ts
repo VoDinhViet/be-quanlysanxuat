@@ -30,7 +30,9 @@ import { users } from '../identity-access/users.js';
 export const supplierReturns = pgTable(
   'supplier_returns',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()

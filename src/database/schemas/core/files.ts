@@ -80,7 +80,9 @@ export const uploadTypeEnum = pgEnum('upload_type', [
 export const files = pgTable(
   'files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     storageKey: varchar('storage_key', { length: 500 }).notNull().unique(),
     thumbnailStorageKey: varchar('thumbnail_storage_key', { length: 500 }),
     originalName: varchar('original_name', { length: 255 }).notNull(),

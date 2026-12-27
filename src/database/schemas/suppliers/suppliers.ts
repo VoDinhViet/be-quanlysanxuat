@@ -41,7 +41,9 @@ export const supplierTypeEnum = pgEnum('supplier_type', [
 export const suppliers = pgTable(
   'suppliers',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     name: varchar('name', { length: 255 }).notNull(),
     supplierGroupId: uuid('supplier_group_id').references(

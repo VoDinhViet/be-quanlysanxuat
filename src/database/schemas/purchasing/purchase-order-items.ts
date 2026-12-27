@@ -15,7 +15,9 @@ import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppli
 export const purchaseOrderItems = pgTable(
   'purchase_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     purchaseOrderId: uuid('purchase_order_id')
       .notNull()
       .references(() => purchaseOrders.id, { onDelete: 'cascade' }),

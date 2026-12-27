@@ -52,7 +52,9 @@ export const productionOrderNcrActionEnum = pgEnum(
 export const productionOrders = pgTable(
   'production_orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).unique(),
     orderId: uuid('order_id')
       .notNull()

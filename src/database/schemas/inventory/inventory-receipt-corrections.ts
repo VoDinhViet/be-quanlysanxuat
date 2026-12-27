@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   numeric,
@@ -13,7 +14,9 @@ import { users } from '../identity-access/users.js';
 export const inventoryReceiptCorrections = pgTable(
   'inventory_receipt_corrections',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     inventoryReceiptItemId: uuid('inventory_receipt_item_id')
       .notNull()
       .references(() => inventoryReceiptItems.id, { onDelete: 'restrict' }),

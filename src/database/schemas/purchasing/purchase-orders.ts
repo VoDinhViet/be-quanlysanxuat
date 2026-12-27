@@ -32,7 +32,9 @@ export const purchaseOrderStatusEnum = pgEnum('purchase_order_status', [
 export const purchaseOrders = pgTable(
   'purchase_orders',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     supplierId: uuid('supplier_id')
       .notNull()

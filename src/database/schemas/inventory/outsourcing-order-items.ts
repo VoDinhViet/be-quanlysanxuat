@@ -21,7 +21,9 @@ import { units } from '../units/units.js';
 export const outsourcingOrderItems = pgTable(
   'outsourcing_order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     outsourcingOrderId: uuid('outsourcing_order_id')
       .notNull()
       .references(() => outsourcingOrders.id, { onDelete: 'cascade' }),

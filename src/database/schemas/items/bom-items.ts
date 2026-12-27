@@ -33,7 +33,9 @@ export const bomTypeEnum = pgEnum('bom_node_type', [
 export const bomItems = pgTable(
   'bom_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     bomId: uuid('bom_id')
       .notNull()
       .references(() => boms.id, { onDelete: 'cascade' }),

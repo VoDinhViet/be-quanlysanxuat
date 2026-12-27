@@ -36,7 +36,9 @@ import {
 export const qualityInspections = pgTable(
   'quality_inspections',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     inspectionNo: varchar('inspection_no', { length: 50 }).notNull().unique(),
     inspectionType: qualityInspectionTypeEnum('inspection_type').notNull(),
 

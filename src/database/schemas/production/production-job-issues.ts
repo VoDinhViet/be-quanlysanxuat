@@ -18,7 +18,9 @@ import { productionJobUnits } from './production-job-units.js';
 export const productionJobIssues = pgTable(
   'production_job_issues',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     productionJobId: uuid('production_job_id')
       .notNull()
       .references(() => productionJobs.id, { onDelete: 'cascade' }),

@@ -21,7 +21,9 @@ import { units } from '../units/units.js';
 export const inventoryReceiptItems = pgTable(
   'inventory_receipt_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     receiptId: uuid('receipt_id')
       .notNull()
       .references(() => inventoryReceipts.id, { onDelete: 'cascade' }),

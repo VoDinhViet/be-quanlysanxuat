@@ -37,7 +37,9 @@ export const productionJobStatusEnum = pgEnum('production_job_status', [
 export const productionJobs = pgTable(
   'production_jobs',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     productionOrderId: uuid('production_order_id')
       .notNull()

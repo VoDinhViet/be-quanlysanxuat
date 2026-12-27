@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   date,
   index,
@@ -30,7 +31,9 @@ export const purchaseRequestStatusEnum = pgEnum('purchase_request_status', [
 export const purchaseRequests = pgTable(
   'purchase_requests',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     neededDate: date('needed_date', { mode: 'date' }).notNull(),
     departmentId: uuid('department_id')

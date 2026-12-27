@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
@@ -6,7 +7,9 @@ import { inventoryIssues } from './inventory-issues.js';
 export const inventoryIssueFiles = pgTable(
   'inventory_issue_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     issueId: uuid('issue_id')
       .notNull()
       .references(() => inventoryIssues.id, { onDelete: 'cascade' }),

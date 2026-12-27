@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
 import { items } from '../items/items.js';
@@ -6,7 +7,9 @@ import { purchaseQuotations } from './purchase-quotations.js';
 export const purchaseQuotationItems = pgTable(
   'purchase_quotation_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     quotationId: uuid('quotation_id')
       .notNull()
       .references(() => purchaseQuotations.id, { onDelete: 'cascade' }),

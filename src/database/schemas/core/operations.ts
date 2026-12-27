@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   pgEnum,
@@ -33,7 +34,9 @@ export const operationStatusEnum = pgEnum('operation_status', [
 export const operations = pgTable(
   'operations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     name: varchar('name', { length: 255 }).notNull(),
     type: operationTypeEnum('type').notNull().default(OperationType.INHOUSE),
@@ -62,7 +65,9 @@ export const operations = pgTable(
 export const operationAssignments = pgTable(
   'operation_assignments',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     operationId: uuid('operation_id')
       .notNull()
       .references(() => operations.id, { onDelete: 'cascade' }),

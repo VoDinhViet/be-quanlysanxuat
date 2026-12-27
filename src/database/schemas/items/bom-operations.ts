@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   integer,
@@ -18,7 +19,9 @@ import { users } from '../identity-access/users.js';
 export const bomOperations = pgTable(
   'bom_operations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     bomItemId: uuid('bom_item_id')
       .notNull()
       .references(() => bomItems.id, { onDelete: 'cascade' }),

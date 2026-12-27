@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   pgEnum,
@@ -23,7 +24,9 @@ export const qualityEvidenceKindEnum = pgEnum('quality_evidence_kind', [
 export const qualityInspectionEvidences = pgTable(
   'quality_inspection_evidences',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     qualityInspectionResultId: uuid('quality_inspection_result_id')
       .notNull()
       .references(() => qualityInspectionResults.id, { onDelete: 'cascade' }),

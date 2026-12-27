@@ -27,7 +27,9 @@ export const orderItemStatusEnum = pgEnum('order_item_status', [
 export const orderItems = pgTable(
   'order_items',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),

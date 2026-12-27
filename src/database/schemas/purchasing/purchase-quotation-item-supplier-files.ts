@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, pgTable, unique, uuid } from 'drizzle-orm/pg-core';
 
 import { files } from '../core/files.js';
@@ -6,7 +7,9 @@ import { purchaseQuotationItemSuppliers } from './purchase-quotation-item-suppli
 export const purchaseQuotationItemSupplierFiles = pgTable(
   'purchase_quotation_item_supplier_files',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     quotationItemSupplierId: uuid('quotation_item_supplier_id')
       .notNull()
       .references(() => purchaseQuotationItemSuppliers.id, {

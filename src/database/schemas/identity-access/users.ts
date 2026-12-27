@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   date,
   index,
@@ -37,7 +38,9 @@ export const userStatusEnum = pgEnum('user_status', [
 export const users = pgTable(
   'users',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     code: varchar('code', { length: 50 }).notNull().unique(),
     fullName: varchar('full_name', { length: 255 }).notNull(),
     gender: userGenderEnum('gender').notNull().default(UserGender.MALE),

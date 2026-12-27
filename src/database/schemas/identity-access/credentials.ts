@@ -15,7 +15,9 @@ import { users } from './users.js';
 export const credentials = pgTable(
   'credentials',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     userId: uuid('user_id')
       .notNull()
       .unique()

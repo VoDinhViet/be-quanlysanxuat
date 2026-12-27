@@ -40,7 +40,9 @@ export const paymentTermEnum = pgEnum('payment_term', [
 export const supplierPaymentInfo = pgTable(
   'supplier_payment_info',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id')
+      .default(sql`uuidv7()`)
+      .primaryKey(),
     supplierId: uuid('supplier_id')
       .notNull()
       .unique()
