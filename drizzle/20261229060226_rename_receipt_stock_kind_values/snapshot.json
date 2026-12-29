@@ -1,0 +1,53 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f20d627b-9eb7-4839-954d-2d76252971c0",
+  "prevIds": [
+    "090435b8-abdd-4006-b16f-1a7f853a92ef"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "receipt_stock_kind"
+      ],
+      "writes": [
+        "s|enum|public.receipt_stock_kind",
+        "n|enum|public.receipt_stock_kind",
+        "e|enum|public.receipt_stock_kind",
+        "n|type|public.receipt_stock_kind",
+        "s|colprop|public.inventory_receipts.stock_kind.type",
+        "s|colprop|public.inventory_receipts.stock_kind.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.inventory_receipts",
+        "n|sch|public",
+        "n|col|public.inventory_receipts.stock_kind"
+      ],
+      "sqlHash": "4756e2c670b3dcfc"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"receipt_stock_kind\"]",
+      "set": {
+        "values": [
+          "SUPPLY",
+          "PRODUCT"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"inventory_receipts\",\"stock_kind\"]",
+      "set": {
+        "default": "'SUPPLY'"
+      }
+    }
+  ]
+}

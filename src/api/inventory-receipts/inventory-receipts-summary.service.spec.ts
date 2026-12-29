@@ -34,7 +34,7 @@ describe('InventoryReceiptsSummaryService', () => {
 
     const receiptCounts = await service.getReceiptStatusStats(
       {},
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
 
     expect(receiptCounts).toEqual([
@@ -45,7 +45,7 @@ describe('InventoryReceiptsSummaryService', () => {
 
   it('returns an empty array when no receipt matches', async () => {
     expect(
-      await service.getReceiptStatusStats({}, ReceiptStockKind.FINISHED_GOODS),
+      await service.getReceiptStatusStats({}, ReceiptStockKind.PRODUCT),
     ).toEqual([]);
     expect(mockDb.select).toHaveBeenCalledTimes(1);
   });

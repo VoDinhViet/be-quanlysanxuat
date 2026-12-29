@@ -7,7 +7,7 @@ import { IqcModule } from '../iqc/iqc.module.js';
 import { PaymentRequestsModule } from '../payment-requests/payment-requests.module.js';
 import { PurchaseNotesModule } from '../purchase-notes/purchase-notes.module.js';
 import { PurchaseOrdersModule } from '../purchase-orders/purchase-orders.module.js';
-import { FinishedGoodsReceiptsController } from './finished-goods-receipts.controller.js';
+import { ProductReceiptsController } from './product-receipts.controller.js';
 import { InventoryReceiptsController } from './inventory-receipts.controller.js';
 import { InventoryReceiptCorrectionsService } from './inventory-receipt-corrections.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
@@ -24,7 +24,7 @@ import { ReceivablePurchaseOrdersService } from './receivable-purchase-orders.se
     PurchaseOrdersModule,
     TemplatesModule,
   ],
-  controllers: [InventoryReceiptsController, FinishedGoodsReceiptsController],
+  controllers: [InventoryReceiptsController, ProductReceiptsController],
   providers: [
     InventoryReceiptCorrectionsService,
     InventoryReceiptsService,

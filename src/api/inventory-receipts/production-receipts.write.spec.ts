@@ -118,7 +118,7 @@ describe('createProductionReceiptForJob', () => {
       {
         code: 'PNK-2026-0009',
         receiptType: InventoryReceiptType.PRODUCTION,
-        stockKind: ReceiptStockKind.FINISHED_GOODS,
+        stockKind: ReceiptStockKind.PRODUCT,
         receiptDate: new Date('2026-11-30T00:00:00Z'),
         productionJobId: jobId,
         productionOrderId: 'production-order-id',

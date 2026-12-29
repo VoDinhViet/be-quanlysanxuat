@@ -32,7 +32,7 @@ import {
 } from '../payment-requests/payment-requests.billing.query.js';
 import { PaymentRequestsService } from '../payment-requests/payment-requests.service.js';
 import { getReturnedQuantityByReceiptItemId } from '../supplier-returns/supplier-returns.query.js';
-import { INVENTORY_RECEIPT_EXPORT_COLUMNS } from './inventory-receipts.export.js';
+import { SUPPLY_RECEIPT_EXPORT_COLUMNS } from './inventory-receipts.export.js';
 import {
   getPurchaseOrderIdsByReceiptIds,
   getPurchaseSourcesByReceiptId,
@@ -132,7 +132,7 @@ const receiptEntity = (overrides: Record<string, unknown> = {}) => ({
   id: receiptId,
   code: 'PNK-2026-0001',
   receiptType: InventoryReceiptType.PURCHASE,
-  stockKind: ReceiptStockKind.MATERIAL,
+  stockKind: ReceiptStockKind.SUPPLY,
   suppliedBy: SuppliedByParty.PURCHASED,
   status: InventoryDocumentStatus.POSTED,
   requiresIqc: false,
@@ -220,7 +220,7 @@ describe('InventoryReceiptsService reading', () => {
     const list = (query: Record<string, unknown> = {}) =>
       service.getInventoryReceipts(
         { limit: 10, page: 2, order: OrderBy.ASC, ...query },
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
 
     it('pages the receipts and reports the total counted by the second query', async () => {
@@ -382,7 +382,7 @@ describe('InventoryReceiptsService reading', () => {
 
   describe('exportInventoryReceipts', () => {
     const exportReceipts = () =>
-      service.exportInventoryReceipts({}, ReceiptStockKind.MATERIAL);
+      service.exportInventoryReceipts({}, ReceiptStockKind.SUPPLY);
 
     it('asks for one row more than the limit and rejects a list over it with 422 E336', async () => {
       mockDb.query.inventoryReceipts.findMany.mockResolvedValue(
@@ -424,8 +424,8 @@ describe('InventoryReceiptsService reading', () => {
       const file = await exportReceipts();
 
       expect(buildXlsx).toHaveBeenCalledWith(
-        'Phiếu nhập kho',
-        INVENTORY_RECEIPT_EXPORT_COLUMNS,
+        'Phiếu nhập kho vật tư',
+        SUPPLY_RECEIPT_EXPORT_COLUMNS,
         [
           {
             code: 'PNK-2026-0001',
@@ -449,8 +449,8 @@ describe('InventoryReceiptsService reading', () => {
       await exportReceipts();
 
       expect(buildXlsx).toHaveBeenCalledWith(
-        'Phiếu nhập kho',
-        INVENTORY_RECEIPT_EXPORT_COLUMNS,
+        'Phiếu nhập kho vật tư',
+        SUPPLY_RECEIPT_EXPORT_COLUMNS,
         [],
       );
     });
@@ -477,7 +477,7 @@ describe('InventoryReceiptsService reading', () => {
       ...overrides,
     });
     const detail = () =>
-      service.getInventoryReceipt(receiptId, ReceiptStockKind.MATERIAL);
+      service.getInventoryReceipt(receiptId, ReceiptStockKind.SUPPLY);
 
     it('rejects an unknown receipt, or one of the other stock kind, with 404 E096', async () => {
       mockDb.query.inventoryReceipts.findFirst.mockResolvedValue(undefined);
@@ -593,7 +593,7 @@ describe('InventoryReceiptsService reading', () => {
     });
   });
 
-  describe('getFinishedGoodsReceiptItems', () => {
+  describe('getProductReceiptItems', () => {
     const itemRow = (overrides: Record<string, unknown> = {}) => ({
       id: 'line-1',
       quantity: 6,
@@ -606,7 +606,7 @@ describe('InventoryReceiptsService reading', () => {
       ...overrides,
     });
     const listItems = () =>
-      service.getFinishedGoodsReceiptItems(receiptId, {
+      service.getProductReceiptItems(receiptId, {
         limit: 5,
         page: 1,
         order: OrderBy.ASC,
@@ -657,7 +657,7 @@ describe('InventoryReceiptsService reading', () => {
       ...overrides,
     });
     const printPdf = () =>
-      service.exportInventoryReceiptPdf(receiptId, ReceiptStockKind.MATERIAL);
+      service.exportInventoryReceiptPdf(receiptId, ReceiptStockKind.SUPPLY);
     const renderedContext = () =>
       (renderPdf.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
 

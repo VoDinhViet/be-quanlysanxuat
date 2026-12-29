@@ -188,7 +188,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
       productionJobId: null,
       ...overrides,
     });
-    const update = (body: unknown, stockKind = ReceiptStockKind.MATERIAL) =>
+    const update = (body: unknown, stockKind = ReceiptStockKind.SUPPLY) =>
       service.updateInventoryReceipt(receiptId, body as never, stockKind);
     const updateBody = (overrides: Record<string, unknown> = {}) =>
       ({
@@ -274,7 +274,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
       expect(writeOrder).toEqual(['update', 'delete', 'insert']);
       expect(getReceipt).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     });
 
@@ -316,7 +316,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
           receiptType: InventoryReceiptType.PRODUCTION,
           items: [{ itemId: 'item-fg', quantity: 1 }],
         }),
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
 
       expect(mockDb.transaction).toHaveBeenCalledTimes(1);
@@ -489,10 +489,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
     });
 
     it('hard-deletes a DRAFT receipt by id', async () => {
-      await service.deleteInventoryReceipt(
-        receiptId,
-        ReceiptStockKind.MATERIAL,
-      );
+      await service.deleteInventoryReceipt(receiptId, ReceiptStockKind.SUPPLY);
 
       expect(mockDb.delete).toHaveBeenCalledTimes(1);
       expect(mockDb.delete).toHaveBeenCalledWith(inventoryReceipts);
@@ -503,7 +500,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
 
       expect(
         await errorOf(
-          service.deleteInventoryReceipt(receiptId, ReceiptStockKind.MATERIAL),
+          service.deleteInventoryReceipt(receiptId, ReceiptStockKind.SUPPLY),
         ),
       ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E098 });
     });
@@ -513,7 +510,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
 
       expect(
         await errorOf(
-          service.deleteInventoryReceipt(receiptId, ReceiptStockKind.MATERIAL),
+          service.deleteInventoryReceipt(receiptId, ReceiptStockKind.SUPPLY),
         ),
       ).toEqual({ status: HttpStatus.NOT_FOUND, errorCode: ErrorCode.E096 });
       expect(mockDb.delete).not.toHaveBeenCalled();
@@ -533,7 +530,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
 
       expect(
         await errorOf(
-          service.deleteInventoryReceipt(receiptId, ReceiptStockKind.MATERIAL),
+          service.deleteInventoryReceipt(receiptId, ReceiptStockKind.SUPPLY),
         ),
       ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E098 });
       expect(mockDb.delete).not.toHaveBeenCalled();
@@ -544,7 +541,7 @@ describe('InventoryReceiptsService update, delete and files', () => {
       service.updateInventoryReceiptFiles(
         receiptId,
         { fileIds },
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     const lockReceipt = (status: InventoryDocumentStatus | null) =>
       tx.select.mockReturnValue(

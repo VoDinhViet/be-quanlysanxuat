@@ -54,7 +54,7 @@ describe('InventoryReceiptsController', () => {
   });
 
   describe('forwarding to the services', () => {
-    it('lists, exports and reads receipts always as MATERIAL stock', async () => {
+    it('lists, exports and reads receipts always as SUPPLY stock', async () => {
       const query = { q: 'PNK' } as never;
 
       await controller.getInventoryReceipts(query);
@@ -64,34 +64,34 @@ describe('InventoryReceiptsController', () => {
 
       expect(receiptsService.getInventoryReceipts).toHaveBeenCalledWith(
         query,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
       expect(receiptsService.exportInventoryReceipts).toHaveBeenCalledWith(
         query,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
       expect(receiptsService.getInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
       expect(receiptsService.exportInventoryReceiptPdf).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     });
 
-    it('sends the status stats to the summary service with MATERIAL stock', async () => {
+    it('sends the status stats to the summary service with SUPPLY stock', async () => {
       const query = { startDate: '2026-11-01' } as never;
 
       await controller.getReceiptStatusStats(query);
 
       expect(summaryService.getReceiptStatusStats).toHaveBeenCalledWith(
         query,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     });
 
-    it('creates with the caller userId and MATERIAL stock', async () => {
+    it('creates with the caller userId and SUPPLY stock', async () => {
       const body = { receiptType: 'PURCHASE' } as never;
 
       await controller.createInventoryReceipt(body, caller);
@@ -99,7 +99,7 @@ describe('InventoryReceiptsController', () => {
       expect(receiptsService.createInventoryReceipt).toHaveBeenCalledWith(
         body,
         'caller-user-id',
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     });
 
@@ -113,26 +113,26 @@ describe('InventoryReceiptsController', () => {
       expect(receiptsService.updateInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
         body,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
       expect(receiptsService.updateInventoryReceiptFiles).toHaveBeenCalledWith(
         receiptId,
         filesBody,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     });
 
-    it('deletes and cancels by id with MATERIAL stock', async () => {
+    it('deletes and cancels by id with SUPPLY stock', async () => {
       await controller.deleteInventoryReceipt(receiptId);
       await controller.cancelInventoryReceipt(receiptId);
 
       expect(receiptsService.deleteInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
       expect(receiptsService.cancelInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     });
 
@@ -143,12 +143,12 @@ describe('InventoryReceiptsController', () => {
       expect(receiptsService.confirmInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
         'caller-user-id',
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
       expect(receiptsService.postInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
         'caller-user-id',
-        ReceiptStockKind.MATERIAL,
+        ReceiptStockKind.SUPPLY,
       );
     });
 

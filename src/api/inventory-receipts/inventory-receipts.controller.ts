@@ -82,7 +82,7 @@ export class InventoryReceiptsController {
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptRes>> {
     return this.inventoryReceiptsService.getInventoryReceipts(
       query,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -98,7 +98,7 @@ export class InventoryReceiptsController {
   ): Promise<StreamableFile> {
     return this.inventoryReceiptsService.exportInventoryReceipts(
       query,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -111,7 +111,7 @@ export class InventoryReceiptsController {
   ): Promise<InventoryReceiptStatusStatRes[]> {
     return this.inventoryReceiptsSummaryService.getReceiptStatusStats(
       query,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -149,7 +149,7 @@ export class InventoryReceiptsController {
   ): Promise<InventoryReceiptRes> {
     return this.inventoryReceiptsService.getInventoryReceipt(
       receiptId,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -167,7 +167,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.createInventoryReceipt(
       body,
       payload.userId,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -182,7 +182,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.updateInventoryReceipt(
       receiptId,
       body,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -201,7 +201,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.updateInventoryReceiptFiles(
       receiptId,
       body,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -216,7 +216,7 @@ export class InventoryReceiptsController {
   ): Promise<void> {
     return this.inventoryReceiptsService.deleteInventoryReceipt(
       receiptId,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -256,7 +256,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.confirmInventoryReceipt(
       receiptId,
       payload.userId,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -274,7 +274,7 @@ export class InventoryReceiptsController {
     return this.inventoryReceiptsService.postInventoryReceipt(
       receiptId,
       payload.userId,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -290,7 +290,7 @@ export class InventoryReceiptsController {
   ): Promise<void> {
     return this.inventoryReceiptsService.cancelInventoryReceipt(
       receiptId,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 
@@ -302,7 +302,7 @@ export class InventoryReceiptsController {
   ): Promise<StreamableFile> {
     return this.inventoryReceiptsService.exportInventoryReceiptPdf(
       receiptId,
-      ReceiptStockKind.MATERIAL,
+      ReceiptStockKind.SUPPLY,
     );
   }
 

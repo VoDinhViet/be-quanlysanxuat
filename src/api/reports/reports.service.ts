@@ -574,8 +574,8 @@ export class ReportsService {
         ? this.getInventoryRequisitionsPendingCount()
         : 0,
       canApprove('outbound:approve') ? this.getOutboundOrdersPendingCount() : 0,
-      this.getInventoryReceiptsToPostCount(ReceiptStockKind.MATERIAL),
-      this.getInventoryReceiptsToPostCount(ReceiptStockKind.FINISHED_GOODS),
+      this.getInventoryReceiptsToPostCount(ReceiptStockKind.SUPPLY),
+      this.getInventoryReceiptsToPostCount(ReceiptStockKind.PRODUCT),
       this.getPaymentRequestsToSubmitCount(),
       this.getPaymentRequestsPendingCount(),
       canApprove('ncr:approve') ? this.getNcrsPendingCount() : 0,

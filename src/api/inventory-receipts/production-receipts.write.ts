@@ -26,7 +26,7 @@ import {
   CONFIRMED_RECEIPT_STATUSES,
   generateReceiptCode,
 } from './inventory-receipts.write.js';
-import type { PostFinishedGoodsReceiptLineReq } from './schemas/post-finished-goods-receipt.req.schema.js';
+import type { PostProductReceiptLineReq } from './schemas/post-product-receipt.req.schema.js';
 
 async function getProductionReceiptQuantitiesForJob(
   tx: DbTransaction,
@@ -105,7 +105,7 @@ export async function createProductionReceiptForJob(
     .values({
       code,
       receiptType: InventoryReceiptType.PRODUCTION,
-      stockKind: ReceiptStockKind.FINISHED_GOODS,
+      stockKind: ReceiptStockKind.PRODUCT,
       receiptDate,
       productionJobId,
       productionOrderId: job.productionOrderId,
@@ -133,7 +133,7 @@ export async function applyCountedQuantities(
     receiptType: InventoryReceiptType;
     productionJobId: string | null;
   },
-  countedLines: PostFinishedGoodsReceiptLineReq[] | undefined,
+  countedLines: PostProductReceiptLineReq[] | undefined,
   userId: string,
 ): Promise<void> {
   if (

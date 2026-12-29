@@ -38,13 +38,13 @@ export const inventoryReceiptTypeEnum = pgEnum('inventory_receipt_type', [
 ]);
 
 export enum ReceiptStockKind {
-  MATERIAL = 'MATERIAL',
-  FINISHED_GOODS = 'FINISHED_GOODS',
+  SUPPLY = 'SUPPLY',
+  PRODUCT = 'PRODUCT',
 }
 
 export const receiptStockKindEnum = pgEnum('receipt_stock_kind', [
-  ReceiptStockKind.MATERIAL,
-  ReceiptStockKind.FINISHED_GOODS,
+  ReceiptStockKind.SUPPLY,
+  ReceiptStockKind.PRODUCT,
 ]);
 
 export const inventoryReceipts = pgTable(
@@ -57,7 +57,7 @@ export const inventoryReceipts = pgTable(
     receiptType: inventoryReceiptTypeEnum('receipt_type').notNull(),
     stockKind: receiptStockKindEnum('stock_kind')
       .notNull()
-      .default(ReceiptStockKind.MATERIAL),
+      .default(ReceiptStockKind.SUPPLY),
     status: inventoryDocumentStatusEnum('status')
       .notNull()
       .default(InventoryDocumentStatus.DRAFT),

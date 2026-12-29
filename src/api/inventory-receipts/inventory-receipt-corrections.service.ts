@@ -166,7 +166,7 @@ export class InventoryReceiptCorrectionsService {
         and(
           eq(inventoryReceiptItems.id, receiptItemId),
           eq(inventoryReceiptItems.receiptId, receiptId),
-          eq(inventoryReceipts.stockKind, ReceiptStockKind.MATERIAL),
+          eq(inventoryReceipts.stockKind, ReceiptStockKind.SUPPLY),
         ),
       );
 

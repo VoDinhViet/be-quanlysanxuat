@@ -114,7 +114,7 @@ describe('InventoryReceiptsService confirm', () => {
       return chainable(queue.shift() ?? []);
     });
   };
-  const confirm = (stockKind = ReceiptStockKind.MATERIAL) =>
+  const confirm = (stockKind = ReceiptStockKind.SUPPLY) =>
     service.confirmInventoryReceipt(receiptId, userId, stockKind);
   const arrange = (
     receipt: Record<string, unknown>,
@@ -228,7 +228,7 @@ describe('InventoryReceiptsService confirm', () => {
     });
 
     it('works for a finished-goods receipt too', async () => {
-      await confirm(ReceiptStockKind.FINISHED_GOODS);
+      await confirm(ReceiptStockKind.PRODUCT);
 
       expect(setValues).toHaveBeenCalledWith(
         expect.objectContaining({

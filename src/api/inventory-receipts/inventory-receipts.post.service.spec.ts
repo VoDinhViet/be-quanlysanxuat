@@ -123,10 +123,10 @@ describe('InventoryReceiptsService post and cancel', () => {
       actualQuantity: number;
       note?: string;
     }[],
-    stockKind = ReceiptStockKind.MATERIAL,
+    stockKind = ReceiptStockKind.SUPPLY,
   ) => service.postInventoryReceipt(receiptId, userId, stockKind, countedLines);
   const cancel = () =>
-    service.cancelInventoryReceipt(receiptId, ReceiptStockKind.MATERIAL);
+    service.cancelInventoryReceipt(receiptId, ReceiptStockKind.SUPPLY);
   const updatesOf = (table: unknown) =>
     (tx.update.mock.calls as unknown[][]).flatMap((call, position) =>
       call[0] === table

@@ -3,7 +3,7 @@ import {
   InventoryReceiptType,
 } from '../../database/schemas/index.js';
 import {
-  INVENTORY_RECEIPT_EXPORT_COLUMNS,
+  SUPPLY_RECEIPT_EXPORT_COLUMNS,
   InventoryReceiptExport,
 } from './inventory-receipts.export.js';
 
@@ -21,7 +21,7 @@ const receiptExport = (
 });
 
 const cellOf = (header: string, receipt: InventoryReceiptExport) => {
-  const column = INVENTORY_RECEIPT_EXPORT_COLUMNS.find(
+  const column = SUPPLY_RECEIPT_EXPORT_COLUMNS.find(
     (exportColumn) => exportColumn.header === header,
   );
   if (!column) {
@@ -30,10 +30,10 @@ const cellOf = (header: string, receipt: InventoryReceiptExport) => {
   return column.value(receipt);
 };
 
-describe('INVENTORY_RECEIPT_EXPORT_COLUMNS', () => {
+describe('SUPPLY_RECEIPT_EXPORT_COLUMNS', () => {
   it('keeps the column order of the sheet', () => {
     expect(
-      INVENTORY_RECEIPT_EXPORT_COLUMNS.map((column) => column.header),
+      SUPPLY_RECEIPT_EXPORT_COLUMNS.map((column) => column.header),
     ).toEqual([
       'Mã phiếu nhập',
       'Mã đơn đặt hàng NCC',

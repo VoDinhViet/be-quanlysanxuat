@@ -7,7 +7,7 @@ import {
 } from '../../database/schemas/index.js';
 import { PERMISSIONS_KEY } from '../../decorators/permissions.decorator.js';
 import { IS_PUBLIC_KEY } from '../../decorators/public.decorator.js';
-import { FinishedGoodsReceiptsController } from './finished-goods-receipts.controller.js';
+import { ProductReceiptsController } from './product-receipts.controller.js';
 import { InventoryReceiptsService } from './inventory-receipts.service.js';
 import { InventoryReceiptsSummaryService } from './inventory-receipts-summary.service.js';
 
@@ -15,8 +15,8 @@ vi.mock('../../templates/pdf-renderer.service.js', () => ({
   PdfRendererService: class {},
 }));
 
-describe('FinishedGoodsReceiptsController', () => {
-  let controller: FinishedGoodsReceiptsController;
+describe('ProductReceiptsController', () => {
+  let controller: ProductReceiptsController;
   let receiptsService: Record<string, Mock>;
   let summaryService: { getReceiptStatusStats: Mock };
   const caller = { userId: 'caller-user-id' } as never;
@@ -26,7 +26,7 @@ describe('FinishedGoodsReceiptsController', () => {
     receiptsService = {
       getInventoryReceipts: vi.fn(),
       getInventoryReceipt: vi.fn(),
-      getFinishedGoodsReceiptItems: vi.fn(),
+      getProductReceiptItems: vi.fn(),
       createInventoryReceipt: vi.fn(),
       updateInventoryReceipt: vi.fn(),
       updateInventoryReceiptFiles: vi.fn(),
@@ -39,54 +39,54 @@ describe('FinishedGoodsReceiptsController', () => {
     summaryService = { getReceiptStatusStats: vi.fn() };
 
     const moduleRef = await Test.createTestingModule({
-      controllers: [FinishedGoodsReceiptsController],
+      controllers: [ProductReceiptsController],
       providers: [
         { provide: InventoryReceiptsService, useValue: receiptsService },
         { provide: InventoryReceiptsSummaryService, useValue: summaryService },
       ],
     }).compile();
-    controller = moduleRef.get(FinishedGoodsReceiptsController);
+    controller = moduleRef.get(ProductReceiptsController);
   });
 
   describe('forwarding to the services', () => {
-    it('lists, reads and prints receipts always as FINISHED_GOODS stock', async () => {
+    it('lists, reads and prints receipts always as PRODUCT stock', async () => {
       const query = { q: 'PNK' } as never;
 
-      await controller.getFinishedGoodsReceipts(query);
-      await controller.getFinishedGoodsReceipt(receiptId);
-      await controller.exportFinishedGoodsReceiptPdf(receiptId);
+      await controller.getProductReceipts(query);
+      await controller.getProductReceipt(receiptId);
+      await controller.exportProductReceiptPdf(receiptId);
 
       expect(receiptsService.getInventoryReceipts).toHaveBeenCalledWith(
         query,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
       expect(receiptsService.getInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
       expect(receiptsService.exportInventoryReceiptPdf).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
     });
 
-    it('sends the status stats to the summary service with FINISHED_GOODS stock', async () => {
+    it('sends the status stats to the summary service with PRODUCT stock', async () => {
       const query = { startDate: '2026-11-01' } as never;
 
-      await controller.getFinishedGoodsReceiptStatusStats(query);
+      await controller.getProductReceiptStatusStats(query);
 
       expect(summaryService.getReceiptStatusStats).toHaveBeenCalledWith(
         query,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
     });
 
     it('pages the receipt lines without a stock kind', async () => {
       const query = { limit: 5 } as never;
 
-      await controller.getFinishedGoodsReceiptItems(receiptId, query);
+      await controller.getProductReceiptItems(receiptId, query);
 
-      expect(receiptsService.getFinishedGoodsReceiptItems).toHaveBeenCalledWith(
+      expect(receiptsService.getProductReceiptItems).toHaveBeenCalledWith(
         receiptId,
         query,
       );
@@ -99,12 +99,12 @@ describe('FinishedGoodsReceiptsController', () => {
         items: [],
       } as never;
 
-      await controller.createFinishedGoodsReceipt(body, caller);
+      await controller.createProductReceipt(body, caller);
 
       expect(receiptsService.createInventoryReceipt).toHaveBeenCalledWith(
         { ...(body as object), receiptType: InventoryReceiptType.OTHER },
         'caller-user-id',
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
     });
 
@@ -112,65 +112,65 @@ describe('FinishedGoodsReceiptsController', () => {
       const body = { note: 'x' } as never;
       const filesBody = { fileIds: ['file-id'] } as never;
 
-      await controller.updateFinishedGoodsReceipt(receiptId, body);
-      await controller.updateFinishedGoodsReceiptFiles(receiptId, filesBody);
+      await controller.updateProductReceipt(receiptId, body);
+      await controller.updateProductReceiptFiles(receiptId, filesBody);
 
       expect(receiptsService.updateInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
         body,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
       expect(receiptsService.updateInventoryReceiptFiles).toHaveBeenCalledWith(
         receiptId,
         filesBody,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
     });
 
-    it('deletes and cancels by id with FINISHED_GOODS stock', async () => {
-      await controller.deleteFinishedGoodsReceipt(receiptId);
-      await controller.cancelFinishedGoodsReceipt(receiptId);
+    it('deletes and cancels by id with PRODUCT stock', async () => {
+      await controller.deleteProductReceipt(receiptId);
+      await controller.cancelProductReceipt(receiptId);
 
       expect(receiptsService.deleteInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
       expect(receiptsService.cancelInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
     });
 
     it('confirms with the caller userId', async () => {
-      await controller.confirmFinishedGoodsReceipt(receiptId, caller);
+      await controller.confirmProductReceipt(receiptId, caller);
 
       expect(receiptsService.confirmInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
         'caller-user-id',
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
       );
     });
 
     it('posts with the caller userId and the counted lines of the body', async () => {
       const lines = [{ receiptItemId: 'line-id', actualQuantity: 4 }];
 
-      await controller.postFinishedGoodsReceipt(receiptId, { lines }, caller);
+      await controller.postProductReceipt(receiptId, { lines }, caller);
 
       expect(receiptsService.postInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
         'caller-user-id',
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
         lines,
       );
     });
 
     it('posts without counted lines when the body is empty', async () => {
-      await controller.postFinishedGoodsReceipt(receiptId, {}, caller);
+      await controller.postProductReceipt(receiptId, {}, caller);
 
       expect(receiptsService.postInventoryReceipt).toHaveBeenCalledWith(
         receiptId,
         'caller-user-id',
-        ReceiptStockKind.FINISHED_GOODS,
+        ReceiptStockKind.PRODUCT,
         undefined,
       );
     });
@@ -178,45 +178,45 @@ describe('FinishedGoodsReceiptsController', () => {
 
   describe('route metadata', () => {
     it.each([
-      ['getFinishedGoodsReceipts', ['finished-goods-receipts:read']],
-      ['getFinishedGoodsReceiptStatusStats', ['finished-goods-receipts:read']],
-      ['getFinishedGoodsReceipt', ['finished-goods-receipts:read']],
-      ['getFinishedGoodsReceiptItems', ['finished-goods-receipts:read']],
-      ['createFinishedGoodsReceipt', ['finished-goods-receipts:create']],
-      ['updateFinishedGoodsReceipt', ['finished-goods-receipts:update']],
-      ['updateFinishedGoodsReceiptFiles', ['finished-goods-receipts:update']],
-      ['deleteFinishedGoodsReceipt', ['finished-goods-receipts:delete']],
-      ['confirmFinishedGoodsReceipt', ['finished-goods-receipts:update']],
-      ['postFinishedGoodsReceipt', ['finished-goods-receipts:update']],
-      ['cancelFinishedGoodsReceipt', ['finished-goods-receipts:update']],
-      ['exportFinishedGoodsReceiptPdf', ['finished-goods-receipts:read']],
+      ['getProductReceipts', ['finished-goods-receipts:read']],
+      ['getProductReceiptStatusStats', ['finished-goods-receipts:read']],
+      ['getProductReceipt', ['finished-goods-receipts:read']],
+      ['getProductReceiptItems', ['finished-goods-receipts:read']],
+      ['createProductReceipt', ['finished-goods-receipts:create']],
+      ['updateProductReceipt', ['finished-goods-receipts:update']],
+      ['updateProductReceiptFiles', ['finished-goods-receipts:update']],
+      ['deleteProductReceipt', ['finished-goods-receipts:delete']],
+      ['confirmProductReceipt', ['finished-goods-receipts:update']],
+      ['postProductReceipt', ['finished-goods-receipts:update']],
+      ['cancelProductReceipt', ['finished-goods-receipts:update']],
+      ['exportProductReceiptPdf', ['finished-goods-receipts:read']],
     ] as const)('guards %s with %j', (handler, permissions) => {
       expect(
         Reflect.getMetadata(
           PERMISSIONS_KEY,
-          FinishedGoodsReceiptsController.prototype[handler],
+          ProductReceiptsController.prototype[handler],
         ),
       ).toEqual(permissions);
     });
 
     it.each([
-      'getFinishedGoodsReceipts',
-      'getFinishedGoodsReceiptStatusStats',
-      'getFinishedGoodsReceipt',
-      'getFinishedGoodsReceiptItems',
-      'createFinishedGoodsReceipt',
-      'updateFinishedGoodsReceipt',
-      'updateFinishedGoodsReceiptFiles',
-      'deleteFinishedGoodsReceipt',
-      'confirmFinishedGoodsReceipt',
-      'postFinishedGoodsReceipt',
-      'cancelFinishedGoodsReceipt',
-      'exportFinishedGoodsReceiptPdf',
+      'getProductReceipts',
+      'getProductReceiptStatusStats',
+      'getProductReceipt',
+      'getProductReceiptItems',
+      'createProductReceipt',
+      'updateProductReceipt',
+      'updateProductReceiptFiles',
+      'deleteProductReceipt',
+      'confirmProductReceipt',
+      'postProductReceipt',
+      'cancelProductReceipt',
+      'exportProductReceiptPdf',
     ] as const)('keeps %s behind login', (handler) => {
       expect(
         Reflect.getMetadata(
           IS_PUBLIC_KEY,
-          FinishedGoodsReceiptsController.prototype[handler],
+          ProductReceiptsController.prototype[handler],
         ),
       ).toBeUndefined();
     });

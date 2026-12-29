@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const postFinishedGoodsReceiptLineReqSchema = z.object({
+const postProductReceiptLineReqSchema = z.object({
   receiptItemId: z
     .uuid()
     .describe('Id dòng phiếu nhập (inventory_receipt_items)'),
@@ -21,19 +21,17 @@ const postFinishedGoodsReceiptLineReqSchema = z.object({
     ),
 });
 
-export type PostFinishedGoodsReceiptLineReq = z.infer<
-  typeof postFinishedGoodsReceiptLineReqSchema
+export type PostProductReceiptLineReq = z.infer<
+  typeof postProductReceiptLineReqSchema
 >;
 
-export const postFinishedGoodsReceiptReqSchema = z.object({
+export const postProductReceiptReqSchema = z.object({
   lines: z
-    .array(postFinishedGoodsReceiptLineReqSchema)
+    .array(postProductReceiptLineReqSchema)
     .optional()
     .describe(
       'SL thực đếm từng dòng — chỉ dùng cho phiếu PRODUCTION (sau OQC); bỏ qua thì nhập đủ SL trên phiếu',
     ),
 });
 
-export type PostFinishedGoodsReceiptReq = z.infer<
-  typeof postFinishedGoodsReceiptReqSchema
->;
+export type PostProductReceiptReq = z.infer<typeof postProductReceiptReqSchema>;

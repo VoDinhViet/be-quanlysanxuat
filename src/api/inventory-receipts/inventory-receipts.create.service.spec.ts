@@ -186,7 +186,7 @@ describe('InventoryReceiptsService create', () => {
   });
 
   describe('createInventoryReceipt', () => {
-    const create = (body: unknown, stockKind = ReceiptStockKind.MATERIAL) =>
+    const create = (body: unknown, stockKind = ReceiptStockKind.SUPPLY) =>
       service.createInventoryReceipt(body as never, userId, stockKind);
 
     describe('happy path', () => {
@@ -207,7 +207,7 @@ describe('InventoryReceiptsService create', () => {
             note: 'Giao sáng',
             reason: null,
             suppliedBy: SuppliedByParty.PURCHASED,
-            stockKind: ReceiptStockKind.MATERIAL,
+            stockKind: ReceiptStockKind.SUPPLY,
             code: 'PNK-2026-0001',
             createdBy: userId,
           },
@@ -253,7 +253,7 @@ describe('InventoryReceiptsService create', () => {
         expect(detail).toEqual({ id: receiptId });
         expect(getReceipt).toHaveBeenCalledWith(
           receiptId,
-          ReceiptStockKind.MATERIAL,
+          ReceiptStockKind.SUPPLY,
         );
       });
 
@@ -267,18 +267,18 @@ describe('InventoryReceiptsService create', () => {
             reason: 'Kiểm kê thừa',
             items: [{ itemId: 'item-fg', quantity: 3 }],
           },
-          ReceiptStockKind.FINISHED_GOODS,
+          ReceiptStockKind.PRODUCT,
         );
 
         expect(insertedInto(inventoryReceipts)).toEqual([
           expect.objectContaining({
-            stockKind: ReceiptStockKind.FINISHED_GOODS,
+            stockKind: ReceiptStockKind.PRODUCT,
             reason: 'Kiểm kê thừa',
           }),
         ]);
         expect(getReceipt).toHaveBeenCalledWith(
           receiptId,
-          ReceiptStockKind.FINISHED_GOODS,
+          ReceiptStockKind.PRODUCT,
         );
       });
     });
@@ -345,7 +345,7 @@ describe('InventoryReceiptsService create', () => {
                 reason: 'x',
                 items: [{ itemId: 'item-1', quantity: 1 }],
               },
-              ReceiptStockKind.FINISHED_GOODS,
+              ReceiptStockKind.PRODUCT,
             ),
           ),
         ).toEqual({

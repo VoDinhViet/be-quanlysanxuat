@@ -106,10 +106,10 @@ import type { ExportInventoryReceiptsReq } from './schemas/export-inventory-rece
 import type { GetInventoryReceiptsReq } from './schemas/get-inventory-receipts.req.schema.js';
 import type { InventoryReceiptItemReq } from './schemas/inventory-receipt-item.req.schema.js';
 import {
-  INVENTORY_RECEIPT_EXPORT_COLUMNS,
+  RECEIPT_EXPORT_FILES,
   InventoryReceiptExport,
 } from './inventory-receipts.export.js';
-import type { PostFinishedGoodsReceiptLineReq } from './schemas/post-finished-goods-receipt.req.schema.js';
+import type { PostProductReceiptLineReq } from './schemas/post-product-receipt.req.schema.js';
 import type { UpdateInventoryReceiptReq } from './schemas/update-inventory-receipt.req.schema.js';
 import {
   getCorrectionRangeByReceiptItemId,
@@ -303,15 +303,13 @@ export class InventoryReceiptsService {
         status: receipt.status,
       }),
     );
-    const buffer = await buildXlsxBuffer(
-      'Phiếu nhập kho',
-      INVENTORY_RECEIPT_EXPORT_COLUMNS,
-      receiptExports,
-    );
+    const { sheetName, filenamePrefix, columns } =
+      RECEIPT_EXPORT_FILES[stockKind];
+    const buffer = await buildXlsxBuffer(sheetName, columns, receiptExports);
 
     return new StreamableFile(buffer, {
       type: XLSX_MIME,
-      disposition: `attachment; filename="inventory-receipts-${getFileTimestamp()}.xlsx"`,
+      disposition: `attachment; filename="${filenamePrefix}-${getFileTimestamp()}.xlsx"`,
     });
   }
 
@@ -605,7 +603,7 @@ export class InventoryReceiptsService {
         productionJobId: purchaseRequest?.productionJobId,
         productionOrderId: inventoryReceipt.productionOrderId,
         isCorrectable:
-          inventoryReceipt.stockKind === ReceiptStockKind.MATERIAL &&
+          inventoryReceipt.stockKind === ReceiptStockKind.SUPPLY &&
           inventoryReceipt.receiptType === InventoryReceiptType.PURCHASE &&
           inventoryReceipt.status === InventoryDocumentStatus.POSTED,
       }),
@@ -622,7 +620,7 @@ export class InventoryReceiptsService {
     });
   }
 
-  async getFinishedGoodsReceiptItems(
+  async getProductReceiptItems(
     receiptId: string,
     query: PageOptions,
   ): Promise<OffsetPaginatedDto<PageInventoryReceiptItemRes>> {
@@ -632,7 +630,7 @@ export class InventoryReceiptsService {
       .where(
         and(
           eq(inventoryReceipts.id, receiptId),
-          eq(inventoryReceipts.stockKind, ReceiptStockKind.FINISHED_GOODS),
+          eq(inventoryReceipts.stockKind, ReceiptStockKind.PRODUCT),
         ),
       )
       .limit(1);
@@ -1113,7 +1111,7 @@ export class InventoryReceiptsService {
     receiptId: string,
     userId: string,
     stockKind: ReceiptStockKind,
-    countedLines?: PostFinishedGoodsReceiptLineReq[],
+    countedLines?: PostProductReceiptLineReq[],
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const lockedPurchaseOrderIds = await this.lockPurchaseOrdersOfReceipt(
@@ -1267,16 +1265,14 @@ export class InventoryReceiptsService {
       }
     }
 
-    const isFinishedGoodsReceipt =
-      stockKind === ReceiptStockKind.FINISHED_GOODS;
+    const isProductReceipt = stockKind === ReceiptStockKind.PRODUCT;
     const matchesStockKind = found.every(
-      (item) => (item.type === ItemType.FG) === isFinishedGoodsReceipt,
+      (item) => (item.type === ItemType.FG) === isProductReceipt,
     );
-    const isProductionInMaterialReceipt =
-      receiptType === InventoryReceiptType.PRODUCTION &&
-      !isFinishedGoodsReceipt;
+    const isProductionInSupplyReceipt =
+      receiptType === InventoryReceiptType.PRODUCTION && !isProductReceipt;
 
-    if (!matchesStockKind || isProductionInMaterialReceipt) {
+    if (!matchesStockKind || isProductionInSupplyReceipt) {
       throw new AppException(ErrorCode.E331, HttpStatus.BAD_REQUEST);
     }
 
