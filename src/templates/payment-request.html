@@ -257,7 +257,7 @@
 
       .meta-item-lbl {
         padding-bottom: 3px;
-        font-weight: 700;
+        font-weight: 400;
         color: #111111;
         white-space: nowrap;
         min-width: 135px;
@@ -282,7 +282,7 @@
         min-height: 18px;
         box-sizing: border-box;
         outline: none;
-        font-weight: 600;
+        font-weight: 400;
         color: var(--text-main);
       }
 
@@ -415,7 +415,7 @@
       }
 
       .tfoot-words-lbl {
-        font-weight: 700;
+        font-weight: 400;
         color: var(--navy);
         margin-right: 4px;
       }
@@ -441,7 +441,7 @@
 
       .tfoot-calc-lbl {
         text-align: right;
-        font-weight: 700;
+        font-weight: 400;
         color: #334155;
         padding: 5px 10px !important;
         border-right: 1px solid var(--border-line) !important;
@@ -450,7 +450,7 @@
 
       .tfoot-calc-val {
         text-align: right;
-        font-weight: 700;
+        font-weight: 400;
         color: var(--text-main);
         padding: 5px 10px !important;
         white-space: nowrap;
@@ -623,7 +623,8 @@
       /* Khối thông tin 3 cột: minmax(0, 1fr) để dòng chấm `::after` (nowrap) không nới cột tràn trang */
       .meta-flat-grid.meta-grid-3 {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        row-gap: 8px;
+        row-gap: 2px;
+        margin: 4px 0 8px;
       }
 
       .meta-grid-3 .meta-row-item {
@@ -667,10 +668,12 @@
       /* Tiền có thể lên hàng trăm triệu kèm số lẻ: thu lề ô để mỗi số nằm trọn một dòng. */
       table.form-integrated-table thead th {
         padding: 6px 2px;
+        font-size: 7.5pt;
       }
 
       table.form-integrated-table tbody td {
-        padding: 5px 3px;
+        padding: 5px 2px;
+        font-size: 7.5pt;
       }
 
       table.form-integrated-table tbody .cell-edit {
@@ -679,6 +682,16 @@
 
       table.form-integrated-table tbody .cell-edit.text-right {
         white-space: nowrap;
+      }
+
+      .meta-flat-grid.meta-grid-3 .meta-row-item,
+      .meta-flat-grid.meta-grid-3 .meta-item-val {
+        min-height: 0;
+      }
+
+      .meta-flat-grid.meta-grid-3 .meta-item-lbl,
+      .meta-flat-grid.meta-grid-3 .meta-item-val {
+        padding-bottom: 0;
       }
     </style>
     {{> print-layout}}
@@ -768,7 +781,7 @@
           <div class="meta-flat-grid meta-grid-3">
             <div class="meta-row-item meta-row-full">
               <span class="meta-item-lbl">Tên nhà cung cấp:</span>
-              <div class="meta-item-val font-semibold meta-item-val-wrap">
+              <div class="meta-item-val font-bold meta-item-val-wrap">
                 {{supplier_name}}
               </div>
             </div>
@@ -799,7 +812,7 @@
             </div>
             <div class="meta-row-item">
               <span class="meta-item-lbl">Số tài khoản:</span>
-              <div class="meta-item-val font-bold font-mono">
+              <div class="meta-item-val font-mono">
                 {{bank_account_number}}
               </div>
             </div>
@@ -819,31 +832,31 @@
           <table class="form-integrated-table" id="table-payment-request">
             <thead>
               <tr>
-                <th style="width: 24px">STT</th>
-                <th style="width: 80px">Mã vật tư</th>
+                <th style="width: 20px">STT</th>
+                <th style="width: 108px">Mã vật tư</th>
                 <th>Tên hàng hóa (bao gồm quy cách)</th>
-                <th style="width: 52px">SL nhập / đặt</th>
-                <th style="width: 36px">ĐVT</th>
-                <th style="width: 48px">SL đợt này</th>
-                <th style="width: 66px">Đơn giá ({{currency_unit}})</th>
-                <th style="width: 78px">Thành tiền ({{currency_unit}})</th>
-                <th style="width: 28px">VAT %</th>
-                <th style="width: 68px">Tiền VAT ({{currency_unit}})</th>
-                <th style="width: 80px">Sau thuế ({{currency_unit}})</th>
+                <th style="width: 50px">SL nhận / đặt</th>
+                <th style="width: 28px">ĐVT</th>
+                <th style="width: 48px">Quy đổi SL nhận</th>
+                <th style="width: 56px">Đơn giá ({{currency_unit}})</th>
+                <th style="width: 64px">Thành tiền ({{currency_unit}})</th>
+                <th style="width: 22px">VAT %</th>
+                <th style="width: 58px">Tiền VAT ({{currency_unit}})</th>
+                <th style="width: 66px">Sau thuế ({{currency_unit}})</th>
               </tr>
             </thead>
             <tbody>
               {{#each request_items}}
               <tr>
-                <td class="text-center font-bold">{{this.stt}}</td>
+                <td class="text-center">{{this.stt}}</td>
                 <td>
                   <div class="cell-edit text-center font-mono">{{this.item_code}}</div>
                 </td>
                 <td>
-                  <div class="cell-edit text-left font-semibold">{{this.item_name}}</div>
+                  <div class="cell-edit text-left">{{this.item_name}}</div>
                 </td>
                 <td>
-                  <div class="cell-edit text-right font-mono"><strong>{{this.received_quantity}}</strong> / {{this.ordered_quantity}}</div>
+                  <div class="cell-edit text-right font-mono">{{this.received_quantity}} / {{this.ordered_quantity}}</div>
                 </td>
                 <td>
                   <div class="cell-edit text-center">{{this.unit_name}}</div>
@@ -865,7 +878,7 @@
                 </td>
                 <td>
                   <div
-                    class="cell-edit text-right font-bold font-mono"
+                    class="cell-edit text-right font-mono"
                     style="color: var(--navy)"
                   >{{this.line_amount_with_vat}}</div>
                 </td>

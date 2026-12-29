@@ -257,7 +257,7 @@
 
       .meta-item-lbl {
         padding-bottom: 3px;
-        font-weight: 700;
+        font-weight: 400;
         color: #111111;
         white-space: nowrap;
         min-width: 135px;
@@ -278,7 +278,7 @@
         min-height: 18px;
         box-sizing: border-box;
         outline: none;
-        font-weight: 600;
+        font-weight: 400;
         color: var(--text-main);
       }
 
@@ -395,7 +395,7 @@
       }
 
       .tfoot-words-lbl {
-        font-weight: 700;
+        font-weight: 400;
         color: var(--navy);
         margin-right: 4px;
       }
@@ -421,7 +421,7 @@
 
       .tfoot-calc-lbl {
         text-align: right;
-        font-weight: 700;
+        font-weight: 400;
         color: #334155;
         padding: 5px 10px !important;
         border-right: 1px solid var(--border-line) !important;
@@ -430,7 +430,7 @@
 
       .tfoot-calc-val {
         text-align: right;
-        font-weight: 700;
+        font-weight: 400;
         color: var(--text-main);
         padding: 5px 10px !important;
         white-space: nowrap;
@@ -712,7 +712,7 @@
           <div class="meta-flat-grid meta-grid-3">
             <div class="meta-row-item meta-row-full">
               <span class="meta-item-lbl">Khách hàng:</span>
-              <div class="meta-item-val font-semibold">{{partner_name}}</div>
+              <div class="meta-item-val font-bold">{{partner_name}}</div>
             </div>
             <div class="meta-row-item meta-row-wide">
               <span class="meta-item-lbl">Địa chỉ:</span>
@@ -749,7 +749,7 @@
                 <th style="width: 100px">Mã sản phẩm</th>
                 <th>Tên hàng / Quy cách kỹ thuật gia công</th>
                 <th style="width: 45px">ĐVT</th>
-                <th style="width: 55px">Số lượng</th>
+                <th style="width: 80px">Số lượng</th>
                 <th style="width: 85px">Đơn giá ({{currency}})</th>
                 <th style="width: 100px">Thành tiền ({{currency}})</th>
                 <th style="width: 100px">Ghi chú</th>
@@ -758,25 +758,25 @@
             <tbody>
               {{#each items}}
               <tr>
-                <td class="text-center font-bold">{{this.stt}}</td>
+                <td class="text-center">{{this.stt}}</td>
                 <td>
                   <div class="cell-edit text-center font-mono">{{this.item_code}}</div>
                 </td>
                 <td>
-                  <div class="cell-edit text-left font-semibold">{{this.item_name}}</div>
+                  <div class="cell-edit text-left">{{this.item_name}}</div>
                 </td>
                 <td>
                   <div class="cell-edit text-center">{{this.unit_name}}</div>
                 </td>
                 <td>
-                  <div class="cell-edit text-right font-bold font-mono">{{this.quantity}}</div>
+                  <div class="cell-edit text-right font-mono">{{this.quantity}}</div>
                 </td>
                 <td>
                   <div class="cell-edit text-right font-mono">{{this.unit_price}}</div>
                 </td>
                 <td>
                   <div
-                    class="cell-edit text-right font-bold font-mono"
+                    class="cell-edit text-right font-mono"
                     style="color: var(--navy)"
                   >{{this.line_total}}</div>
                 </td>
@@ -820,7 +820,7 @@
               {{/if}}
               <tr class="tfoot-calc-row">
                 <td class="tfoot-calc-lbl" colspan="2">
-                  Thuế VAT (<span style="color: var(--navy); font-weight: bold"
+                  Thuế VAT (<span style="color: var(--navy)"
                     >{{vat_percent}}%</span
                   >):
                 </td>

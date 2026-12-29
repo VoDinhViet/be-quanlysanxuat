@@ -257,7 +257,7 @@
 
       .meta-item-lbl {
         padding-bottom: 3px;
-        font-weight: 700;
+        font-weight: 400;
         color: #111111;
         white-space: nowrap;
         min-width: 135px;
@@ -282,7 +282,7 @@
         min-height: 18px;
         box-sizing: border-box;
         outline: none;
-        font-weight: 600;
+        font-weight: 400;
         color: var(--text-main);
       }
 
@@ -399,7 +399,7 @@
       }
 
       .tfoot-words-lbl {
-        font-weight: 700;
+        font-weight: 400;
         color: var(--navy);
         margin-right: 4px;
       }
@@ -425,7 +425,7 @@
 
       .tfoot-calc-lbl {
         text-align: right;
-        font-weight: 700;
+        font-weight: 400;
         color: #334155;
         padding: 5px 10px !important;
         border-right: 1px solid var(--border-line) !important;
@@ -434,7 +434,7 @@
 
       .tfoot-calc-val {
         text-align: right;
-        font-weight: 700;
+        font-weight: 400;
         color: var(--text-main);
         padding: 5px 10px !important;
         white-space: nowrap;
@@ -685,18 +685,19 @@
 
       .job-summary-lbl {
         font-size: 7.5pt;
-        font-weight: 700;
+        font-weight: 400;
         color: var(--text-muted);
         text-transform: uppercase;
       }
 
       .job-summary-val {
         font-size: 10pt;
-        font-weight: 700;
+        font-weight: 400;
         min-height: 15px;
       }
 
       .job-summary-val.job-code {
+        font-weight: 700;
         font-size: 15pt;
         color: var(--navy);
         letter-spacing: 0.5px;
@@ -737,13 +738,11 @@
       .product-info-lbl {
         width: 100px;
         flex: none;
-        font-weight: 700;
       }
 
       .product-info-val {
         flex: 1;
         min-width: 0;
-        font-weight: 600;
         white-space: pre-line;
         word-break: break-word;
       }
@@ -819,9 +818,9 @@
             </div>
             <div class="form-code-box">
               <div class="form-code-lines">
-                <div>Mã biểu mẫu: <strong>BM 08-05</strong></div>
-                <div>Lần ban hành: <strong>Rev 01</strong></div>
-                <div>Ngày ban hành: <strong>20/10/2026</strong></div>
+                <div>Mã biểu mẫu: BM 08-05</div>
+                <div>Lần ban hành: Rev 01</div>
+                <div>Ngày ban hành: 20/10/2026</div>
               </div>
               <div class="barcode-wrap">{{{barcode_svg}}}</div>
               <div class="barcode-text">{{job_code}}</div>
@@ -856,7 +855,7 @@
             <div class="product-info">
               <div class="product-info-row">
                 <span class="product-info-lbl">Khách hàng:</span
-                ><span class="product-info-val">{{partner_name}}</span>
+                ><span class="product-info-val font-bold">{{partner_name}}</span>
               </div>
               <div class="product-info-row">
                 <span class="product-info-lbl">Mã sản phẩm:</span
@@ -902,9 +901,9 @@
             <tbody>
               {{#each stages}}
               <tr>
-                <td class="text-center font-bold">{{this.stt}}</td>
+                <td class="text-center">{{this.stt}}</td>
                 <td>
-                  <div class="cell-edit text-left font-bold">{{this.stage_name}}</div>
+                  <div class="cell-edit text-left">{{this.stage_name}}</div>
                 </td>
                 <td>
                   <div class="cell-edit text-center">{{this.due_date}}</div>
@@ -929,14 +928,14 @@
                 <th style="width: 110px">Mã vật tư</th>
                 <th>Tên vật tư</th>
                 <th style="width: 55px">Đơn vị</th>
-                <th style="width: 70px">Số lượng</th>
+                <th style="width: 80px">Số lượng</th>
                 <th style="width: 100px">Ghi chú</th>
               </tr>
             </thead>
             <tbody>
               {{#each materials}}
               <tr>
-                <td class="text-center font-bold">{{this.stt}}</td>
+                <td class="text-center">{{this.stt}}</td>
                 <td>
                   <div class="cell-edit text-center font-mono">{{this.item_code}}</div>
                 </td>
@@ -947,7 +946,7 @@
                   <div class="cell-edit text-center">{{this.unit_name}}</div>
                 </td>
                 <td>
-                  <div class="cell-edit text-right font-bold font-mono">{{this.quantity}}</div>
+                  <div class="cell-edit text-right font-mono">{{this.quantity}}</div>
                 </td>
                 <td><div class="cell-edit text-left"></div></td>
               </tr>
@@ -962,8 +961,8 @@
                 <th style="width: 40px">STT</th>
                 <th style="width: 95px">Mã chi tiết</th>
                 <th style="width: 110px">Tên chi tiết</th>
-                <th style="width: 52px">Qty bộ</th>
-                <th style="width: 56px">Qty PO</th>
+                <th style="width: 66px">Qty bộ</th>
+                <th style="width: 66px">Qty PO</th>
                 <th>Công đoạn sản xuất</th>
                 <th style="width: 70px">Ghi chú</th>
               </tr>
@@ -971,7 +970,7 @@
             <tbody>
               {{#each bom_items}}
               <tr>
-                <td class="text-center font-bold">{{this.stt}}</td>
+                <td class="text-center">{{this.stt}}</td>
                 <td>
                   <div class="cell-edit text-left font-mono">{{this.code}}</div>
                 </td>

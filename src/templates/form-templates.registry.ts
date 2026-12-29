@@ -325,11 +325,11 @@ export const FORM_TEMPLATES: Record<FormTemplateType, FormTemplateDefinition> =
         { key: 'item_code', label: 'Mã vật tư', group: 'product' },
         { key: 'item_name', label: 'Tên hàng hóa', group: 'product' },
         { key: 'ordered_quantity', label: 'SL đặt', group: 'product' },
-        { key: 'received_quantity', label: 'SL nhập', group: 'product' },
+        { key: 'received_quantity', label: 'SL nhận', group: 'product' },
         { key: 'unit_name', label: 'ĐVT', group: 'product' },
         {
           key: 'converted_quantity',
-          label: 'SL đợt này',
+          label: 'Quy đổi SL nhận',
           group: 'product',
         },
         { key: 'unit_price', label: 'Đơn giá', group: 'product' },

@@ -252,7 +252,7 @@
 
     .meta-item-lbl {
       padding-bottom: 3px;
-      font-weight: 700;
+      font-weight: 400;
       color: #111111;
       white-space: nowrap;
       min-width: 135px;
@@ -273,7 +273,7 @@
       min-height: 18px;
       box-sizing: border-box;
       outline: none;
-      font-weight: 600;
+      font-weight: 400;
       color: var(--text-main);
     }
 
@@ -380,7 +380,7 @@
     }
 
     .tfoot-words-lbl {
-      font-weight: 700;
+      font-weight: 400;
       color: var(--navy);
       margin-right: 4px;
     }
@@ -406,7 +406,7 @@
 
     .tfoot-calc-lbl {
       text-align: right;
-      font-weight: 700;
+      font-weight: 400;
       color: #334155;
       padding: 5px 10px !important;
       border-right: 1px solid var(--border-line) !important;
@@ -415,7 +415,7 @@
 
     .tfoot-calc-val {
       text-align: right;
-      font-weight: 700;
+      font-weight: 400;
       color: var(--text-main);
       padding: 5px 10px !important;
       white-space: nowrap;
@@ -631,7 +631,7 @@
           <div>
             <div class="meta-row-item">
               <span class="meta-item-lbl">Khách hàng <span>/Customer:</span></span>
-              <div class="meta-item-val font-semibold">{{partner_name}}</div>
+              <div class="meta-item-val font-bold">{{partner_name}}</div>
             </div>
           </div>
 
@@ -655,7 +655,7 @@
               <th style="width: 100px;">Mã sản phẩm<span class="th-subline">Product Code</span></th>
               <th style="width: 45px;">Rev<span class="th-subline">Rev</span></th>
               <th>Tên sản phẩm<span class="th-subline">Product Name</span></th>
-              <th style="width: 65px;">Số lượng<span class="th-subline">Qty</span></th>
+              <th style="width: 84px;">Số lượng<span class="th-subline">Qty</span></th>
               <th style="width: 110px;">Yêu cầu kỹ thuật<span class="th-subline">Technical Requirements</span></th>
               <th style="width: 90px;">Đơn hàng/PO<span class="th-subline">PO Number</span></th>
               <th style="width: 90px;">Thời hạn hoàn thành<span class="th-subline">Completion Deadline</span></th>
@@ -665,11 +665,11 @@
           <tbody>
             {{#each jobs}}
             <tr{{#if this.ncr_label}} class="row-ncr"{{/if}}>
-              <td class="text-center font-bold">{{this.stt}}</td>
+              <td class="text-center">{{this.stt}}</td>
               <td><div class="cell-edit text-center font-mono">{{this.item_code}}</div></td>
               <td><div class="cell-edit text-center font-mono">{{this.revision}}</div></td>
-              <td><div class="cell-edit text-left font-semibold">{{this.item_name}}</div></td>
-              <td><div class="cell-edit text-right font-bold font-mono">{{this.quantity}}</div></td>
+              <td><div class="cell-edit text-left">{{this.item_name}}</div></td>
+              <td><div class="cell-edit text-right font-mono">{{this.quantity}}</div></td>
               <td><div class="cell-edit text-left">{{this.technical_requirements}}</div></td>
               <td><div class="cell-edit text-center font-mono">{{this.po_code}}{{#if this.ncr_label}}<span class="ncr-mark">({{this.ncr_label}})</span>{{/if}}</div></td>
               <td><div class="cell-edit text-center font-mono">{{this.completion_deadline}}</div></td>
