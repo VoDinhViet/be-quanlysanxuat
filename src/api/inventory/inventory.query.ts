@@ -59,9 +59,7 @@ export function balanceByItemSubquery(
     .as('item_balance');
 }
 
-export function deliveredQuantityByOrderItemSubquery(
-  db: Database | DbTransaction,
-) {
+export function deliveredQuantityByOrderItemSubquery(db: Database) {
   return db
     .select({
       orderItemId: inventoryTransactions.orderItemId,
@@ -72,26 +70,29 @@ export function deliveredQuantityByOrderItemSubquery(
     .from(inventoryTransactions)
     .where(sql`${inventoryTransactions.orderItemId} IS NOT NULL`)
     .groupBy(inventoryTransactions.orderItemId)
-    .as('delivered');
+    .as('delivered_by_order_item');
 }
 
 export function openOrderDemandByItemSubquery(
-  db: Database | DbTransaction,
+  db: Database,
   excludeOrderId?: string,
 ) {
-  const delivered = deliveredQuantityByOrderItemSubquery(db);
+  const deliveredByOrderItem = deliveredQuantityByOrderItemSubquery(db);
 
   return db
     .select({
       itemId: orderItems.itemId,
       demand:
-        sql<number>`sum(greatest(${orderItems.quantity} - coalesce(${delivered.deliveredQty}, 0), 0))`
+        sql<number>`sum(greatest(${orderItems.quantity} - coalesce(${deliveredByOrderItem.deliveredQty}, 0), 0))`
           .mapWith(Number)
           .as('open_order_demand'),
     })
     .from(orderItems)
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
-    .leftJoin(delivered, eq(delivered.orderItemId, orderItems.id))
+    .leftJoin(
+      deliveredByOrderItem,
+      eq(deliveredByOrderItem.orderItemId, orderItems.id),
+    )
     .where(
       and(
         eq(orderItems.status, OrderItemStatus.NORMAL),
