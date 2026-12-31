@@ -169,7 +169,10 @@ describe('ProductionOrdersService edit flows', () => {
       providers: [
         ProductionOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: InventoryService, useValue: {} },
+        {
+          provide: InventoryService,
+          useValue: { getStockLevels: vi.fn().mockResolvedValue(new Map()) },
+        },
         { provide: ProductionJobsService, useValue: {} },
         { provide: FilesService, useValue: filesService },
       ],

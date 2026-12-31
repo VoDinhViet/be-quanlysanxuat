@@ -74,7 +74,7 @@ describe('ProductionOrdersService initial plan and seeding', () => {
   describe('getInitialPlanItems', () => {
     const stockOf = (onHand: number, reserved: number) => ({
       onHand,
-      reserved,
+      available: onHand - reserved,
     });
 
     it('returns an empty plan without reading stock when the order has no NORMAL line', async () => {

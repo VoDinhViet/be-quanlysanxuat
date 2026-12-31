@@ -159,7 +159,7 @@ export class InventoryService {
   async getStockLevels(
     itemIds: string[],
     excludeOrderId?: string,
-  ): Promise<Map<string, { onHand: number; reserved: number }>> {
+  ): Promise<Map<string, { onHand: number; available: number }>> {
     if (!itemIds.length) {
       return new Map();
     }
@@ -174,9 +174,10 @@ export class InventoryService {
       .select({
         itemId: items.id,
         onHand: sql<number>`coalesce(${balance.onHand}, 0)`.mapWith(Number),
-        reserved: sql<number>`coalesce(${openOrderDemand.demand}, 0)`.mapWith(
-          Number,
-        ),
+        available:
+          sql<number>`coalesce(${balance.onHand}, 0) - coalesce(${openOrderDemand.demand}, 0)`.mapWith(
+            Number,
+          ),
       })
       .from(items)
       .leftJoin(balance, eq(balance.itemId, items.id))
@@ -186,7 +187,7 @@ export class InventoryService {
     return new Map(
       rows.map((row) => [
         row.itemId,
-        { onHand: row.onHand, reserved: row.reserved },
+        { onHand: row.onHand, available: row.available },
       ]),
     );
   }

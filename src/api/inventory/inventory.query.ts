@@ -59,7 +59,9 @@ export function balanceByItemSubquery(
     .as('item_balance');
 }
 
-export function deliveredQuantityByOrderItemSubquery(db: Database) {
+export function deliveredQuantityByOrderItemSubquery(
+  db: Database | DbTransaction,
+) {
   return db
     .select({
       orderItemId: inventoryTransactions.orderItemId,
@@ -74,7 +76,7 @@ export function deliveredQuantityByOrderItemSubquery(db: Database) {
 }
 
 export function openOrderDemandByItemSubquery(
-  db: Database,
+  db: Database | DbTransaction,
   excludeOrderId?: string,
 ) {
   const delivered = deliveredQuantityByOrderItemSubquery(db);

@@ -130,6 +130,7 @@ describe('OrdersService (create, update, delete)', () => {
     creatorBy: null,
     totalVnd: 100,
     expired: false,
+    isProductionCompleted: false,
   });
 
   const storedOrder = (overrides: Record<string, unknown> = {}) => ({
@@ -802,6 +803,28 @@ describe('OrdersService (create, update, delete)', () => {
         response: { errorCode: ErrorCode.E057 },
       });
     });
+
+    it.each([true, false])(
+      'tells whether every production order is completed (%s)',
+      async (isProductionCompleted) => {
+        mockDb.select
+          .mockReturnValueOnce(
+            chain([
+              {
+                ...readOrderRow(),
+                status: OrderStatus.IN_PROGRESS,
+                isProductionCompleted,
+              },
+            ]),
+          )
+          .mockReturnValueOnce(chain([]));
+
+        await expect(service.getOrder(orderId)).resolves.toMatchObject({
+          status: OrderStatus.IN_PROGRESS,
+          isProductionCompleted,
+        });
+      },
+    );
   });
 
   describe('getOrderItems', () => {

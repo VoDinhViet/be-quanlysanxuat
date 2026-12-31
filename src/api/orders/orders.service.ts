@@ -367,6 +367,7 @@ export class OrdersService {
         .select({
           ...getTableColumns(orders),
           expired: this.expiredSql(),
+          isProductionCompleted: this.productionCompletedSql(),
           totalVnd: toVndSql(orders.total).mapWith(Number).as('totalVnd'),
           partner: getTableColumns(businessPartners),
           partnerPerson: getTableColumns(partnerPeople),
@@ -911,6 +912,14 @@ export class OrdersService {
     return sql<boolean>`${orders.dueDate} is not null
       and ${orders.status} not in (${OrderStatus.COMPLETED}, ${OrderStatus.CANCELLED})
       and ${orders.dueDate} < ${TODAY}`.as('expired');
+  }
+
+  private productionCompletedSql() {
+    return sql<boolean>`coalesce((
+      select bool_and(${productionOrders.status} = ${ProductionOrderStatus.COMPLETED})
+      from ${productionOrders}
+      where ${productionOrders.orderId} = ${orders.id}
+    ), false)`.as('is_production_completed');
   }
 
   private enforceExchangeRate(

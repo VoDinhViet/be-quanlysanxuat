@@ -76,6 +76,7 @@ const detailDefaults = {
 
 describe('ProductionOrdersService read flows', () => {
   let service: ProductionOrdersService;
+  let inventoryService: { getStockLevels: Mock };
   let mockDb: {
     select: Mock;
     query: {
@@ -94,11 +95,15 @@ describe('ProductionOrdersService read flows', () => {
       },
     };
 
+    inventoryService = {
+      getStockLevels: vi.fn().mockResolvedValue(new Map()),
+    };
+
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductionOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: InventoryService, useValue: {} },
+        { provide: InventoryService, useValue: inventoryService },
         { provide: ProductionJobsService, useValue: {} },
         { provide: FilesService, useValue: {} },
       ],
@@ -271,6 +276,151 @@ describe('ProductionOrdersService read flows', () => {
         revision: 'B',
       });
     });
+  });
+
+  describe('stock shown on the plan of getProductionOrdersById', () => {
+    const planLine = (
+      itemId: string,
+      overrides: Record<string, unknown> = {},
+    ) => ({
+      orderItemId: `line-${itemId}`,
+      itemId,
+      quantity: 5,
+      orderQty: 5,
+      onHandQty: 0,
+      availableQty: 0,
+      fromStockQty: 0,
+      ngPercent: 0,
+      ngQuantity: null,
+      item: {
+        id: itemId,
+        code: itemId,
+        revision: 'R01',
+        name: itemId,
+        unit: { id: 'unit-id', code: 'CAI', name: 'Cái' },
+        imageFile: null,
+      },
+      ...overrides,
+    });
+    const storePlan = (
+      status: ProductionOrderStatus,
+      items: ReturnType<typeof planLine>[],
+    ) =>
+      mockDb.query.productionOrders.findFirst.mockResolvedValue({
+        id: productionOrderId,
+        code: 'LSX0209',
+        orderId: 'order-id',
+        status,
+        sourceType: ProductionOrderSourceType.ORDER,
+        ...detailDefaults,
+        ncr: null,
+        note: null,
+        order: storedOrder,
+        items,
+      });
+
+    it('shows stock received after the order was approved while the LSX is PENDING', async () => {
+      storePlan(ProductionOrderStatus.PENDING, [planLine('item-1')]);
+      inventoryService.getStockLevels.mockResolvedValue(
+        new Map([['item-1', { onHand: 10, available: 10 }]]),
+      );
+
+      const detail = await service.getProductionOrdersById(productionOrderId);
+
+      expect(detail.items[0]).toMatchObject({
+        onHandQty: 10,
+        availableQty: 10,
+      });
+    });
+
+    it('leaves the demand of its own order out of the available stock', async () => {
+      storePlan(ProductionOrderStatus.PENDING, [
+        planLine('item-1'),
+        planLine('item-2'),
+      ]);
+
+      await service.getProductionOrdersById(productionOrderId);
+
+      expect(inventoryService.getStockLevels).toHaveBeenCalledTimes(1);
+      expect(inventoryService.getStockLevels).toHaveBeenCalledWith(
+        ['item-1', 'item-2'],
+        'order-id',
+      );
+    });
+
+    it('gives each line the stock of its own item, negative available included', async () => {
+      storePlan(ProductionOrderStatus.PENDING, [
+        planLine('item-1'),
+        planLine('item-2'),
+        planLine('item-1', { orderItemId: 'line-3' }),
+      ]);
+      inventoryService.getStockLevels.mockResolvedValue(
+        new Map([
+          ['item-1', { onHand: 66, available: 0 }],
+          ['item-2', { onHand: 3, available: -7 }],
+        ]),
+      );
+
+      const detail = await service.getProductionOrdersById(productionOrderId);
+
+      expect(
+        detail.items.map(({ onHandQty, availableQty }) => [
+          onHandQty,
+          availableQty,
+        ]),
+      ).toEqual([
+        [66, 0],
+        [3, -7],
+        [66, 0],
+      ]);
+    });
+
+    it('shows zero for stock issued since the order was approved', async () => {
+      storePlan(ProductionOrderStatus.PENDING, [
+        planLine('item-1', { onHandQty: 8, availableQty: 8 }),
+      ]);
+
+      const detail = await service.getProductionOrdersById(productionOrderId);
+
+      expect(detail.items[0]).toMatchObject({ onHandQty: 0, availableQty: 0 });
+    });
+
+    it('keeps the production quantity the user decided when the stock changes', async () => {
+      storePlan(ProductionOrderStatus.PENDING, [
+        planLine('item-1', { quantity: 3, fromStockQty: 2 }),
+      ]);
+      inventoryService.getStockLevels.mockResolvedValue(
+        new Map([['item-1', { onHand: 10, available: 10 }]]),
+      );
+
+      const detail = await service.getProductionOrdersById(productionOrderId);
+
+      expect(detail.items[0]).toMatchObject({
+        orderQty: 5,
+        quantity: 3,
+        fromStockQty: 2,
+      });
+    });
+
+    it.each([ProductionOrderStatus.APPROVED, ProductionOrderStatus.COMPLETED])(
+      'keeps the stock stored at approval once the LSX is %s',
+      async (status) => {
+        storePlan(status, [
+          planLine('item-1', { onHandQty: 10, availableQty: 7 }),
+        ]);
+        inventoryService.getStockLevels.mockResolvedValue(
+          new Map([['item-1', { onHand: 99, available: 99 }]]),
+        );
+
+        const detail = await service.getProductionOrdersById(productionOrderId);
+
+        expect(detail.items[0]).toMatchObject({
+          onHandQty: 10,
+          availableQty: 7,
+        });
+        expect(inventoryService.getStockLevels).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('getProductionOrderLogs', () => {

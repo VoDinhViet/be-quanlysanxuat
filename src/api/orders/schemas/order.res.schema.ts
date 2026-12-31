@@ -48,6 +48,7 @@ export const orderResSchema = z.object({
   totalVnd: z.coerce.number(),
   expired: z.boolean(),
   files: z.array(orderFileResSchema),
+  isProductionCompleted: z.boolean(),
 });
 
 export type OrderRes = z.infer<typeof orderResSchema>;

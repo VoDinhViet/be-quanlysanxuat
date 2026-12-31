@@ -252,11 +252,11 @@ describe('InventoryService', () => {
       expect(mockDb.select).not.toHaveBeenCalled();
     });
 
-    it('maps the on-hand and open order demand of each item by item id', async () => {
+    it('maps the on-hand and available stock of each item by item id', async () => {
       mockDb.select.mockReturnValue(
         chainableMock([
-          { itemId: 'item-1', onHand: 10, reserved: 4 },
-          { itemId: 'item-2', onHand: 0, reserved: 0 },
+          { itemId: 'item-1', onHand: 10, available: 6 },
+          { itemId: 'item-2', onHand: 0, available: 0 },
         ])(),
       );
 
@@ -264,8 +264,8 @@ describe('InventoryService', () => {
 
       expect(stockLevels).toEqual(
         new Map([
-          ['item-1', { onHand: 10, reserved: 4 }],
-          ['item-2', { onHand: 0, reserved: 0 }],
+          ['item-1', { onHand: 10, available: 6 }],
+          ['item-2', { onHand: 0, available: 0 }],
         ]),
       );
     });
