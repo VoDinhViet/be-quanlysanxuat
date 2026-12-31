@@ -13,7 +13,6 @@ import {
   orders,
   ProductionOrderLogAction,
   productionOrderLogs,
-  productionOrderItems,
   productionOrders,
   ProductionOrderStatus,
   PartnerStatus,
@@ -22,10 +21,6 @@ import {
 import { AppException } from '../../exceptions/app.exception.js';
 import { chainable, chainableMock } from '../../test-utils/chainable-mock.js';
 import { FilesService } from '../files/files.service.js';
-import {
-  balanceByItemSubquery,
-  openOrderDemandByItemSubquery,
-} from '../inventory/inventory.query.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import { ProductionOrdersService } from './production-orders.service.js';
@@ -36,12 +31,6 @@ vi.mock('../production-jobs/production-jobs.service.js', () => ({
 vi.mock('../../common/utils/document-sequence.js', async () => ({
   ...(await vi.importActual<object>('../../common/utils/document-sequence.js')),
   generateDocumentCode: vi.fn(),
-}));
-
-vi.mock('../inventory/inventory.query.js', async () => ({
-  ...(await vi.importActual<object>('../inventory/inventory.query.js')),
-  balanceByItemSubquery: vi.fn(() => ({})),
-  openOrderDemandByItemSubquery: vi.fn(() => ({})),
 }));
 
 const productionOrderId = 'production-order-id';
@@ -149,7 +138,7 @@ describe('ProductionOrdersService approveProductionOrder', () => {
       update: vi.fn((table: unknown) => ({
         set: (values: unknown) => {
           writes.push({ kind: 'update', table, values });
-          return chainable(updatedRows) as unknown;
+          return { where: () => chainable(updatedRows) as unknown };
         },
       })),
       insert: vi.fn((table: unknown) => ({
@@ -176,7 +165,10 @@ describe('ProductionOrdersService approveProductionOrder', () => {
       providers: [
         ProductionOrdersService,
         { provide: getDrizzleToken(), useValue: mockDb },
-        { provide: InventoryService, useValue: {} },
+        {
+          provide: InventoryService,
+          useValue: { getStockLevels: vi.fn().mockResolvedValue(new Map()) },
+        },
         { provide: ProductionJobsService, useValue: productionJobsService },
         { provide: FilesService, useValue: {} },
       ],
@@ -220,37 +212,6 @@ describe('ProductionOrdersService approveProductionOrder', () => {
         ),
       ).toEqual({ status: HttpStatus.CONFLICT, errorCode: ErrorCode.E076 });
       expect(productionJobsService.createJobs).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('stock stored at approval', () => {
-    it('stores the stock of the plan once, before the status changes', async () => {
-      queueSelects(headerOf(), [
-        { itemId: 'item-1', quantity: 5 },
-        { itemId: 'item-2', quantity: 0 },
-      ]);
-
-      await service.approveProductionOrder(productionOrderId, approverId);
-
-      const [stockValues, ...otherValues] = writtenTo(
-        'update',
-        productionOrderItems,
-      );
-      expect(Object.keys(stockValues as object)).toEqual([
-        'onHandQty',
-        'availableQty',
-      ]);
-      expect(otherValues).toEqual([]);
-      expect(writes[0].table).toBe(productionOrderItems);
-    });
-
-    it('does not count the demand of the order being approved', async () => {
-      queueSelects(headerOf(), []);
-
-      await service.approveProductionOrder(productionOrderId, approverId);
-
-      expect(openOrderDemandByItemSubquery).toHaveBeenCalledWith(tx, orderId);
-      expect(balanceByItemSubquery).toHaveBeenCalledWith(tx);
     });
   });
 

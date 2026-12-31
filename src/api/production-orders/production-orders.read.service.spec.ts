@@ -403,13 +403,13 @@ describe('ProductionOrdersService read flows', () => {
     });
 
     it.each([ProductionOrderStatus.APPROVED, ProductionOrderStatus.COMPLETED])(
-      'keeps the stock stored at approval once the LSX is %s',
+      'still follows the warehouse once the LSX is %s',
       async (status) => {
         storePlan(status, [
-          planLine('item-1', { onHandQty: 10, availableQty: 7 }),
+          planLine('item-1', { onHandQty: 0, availableQty: 0 }),
         ]);
         inventoryService.getStockLevels.mockResolvedValue(
-          new Map([['item-1', { onHand: 99, available: 99 }]]),
+          new Map([['item-1', { onHand: 10, available: 7 }]]),
         );
 
         const detail = await service.getProductionOrdersById(productionOrderId);
@@ -418,7 +418,6 @@ describe('ProductionOrdersService read flows', () => {
           onHandQty: 10,
           availableQty: 7,
         });
-        expect(inventoryService.getStockLevels).not.toHaveBeenCalled();
       },
     );
   });

@@ -11,7 +11,6 @@ import {
   isNull,
   lte,
   or,
-  sql,
   type SQL,
 } from 'drizzle-orm';
 
@@ -49,10 +48,6 @@ import {
   users,
 } from '../../database/schemas/index.js';
 import { AppException } from '../../exceptions/app.exception.js';
-import {
-  balanceByItemSubquery,
-  openOrderDemandByItemSubquery,
-} from '../inventory/inventory.query.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductionJobsService } from '../production-jobs/production-jobs.service.js';
 import type { ExportProductionOrdersReq } from './schemas/export-production-orders.req.schema.js';
@@ -209,13 +204,10 @@ export class ProductionOrdersService {
       throw new AppException(ErrorCode.E081, HttpStatus.NOT_FOUND);
     }
 
-    let planItems = productionOrder.items;
-    if (productionOrder.status === ProductionOrderStatus.PENDING) {
-      planItems = await this.withCurrentStock(
-        planItems,
-        productionOrder.orderId,
-      );
-    }
+    const planItems = await this.withCurrentStock(
+      productionOrder.items,
+      productionOrder.orderId,
+    );
 
     return productionOrderDetailResSchema.parse({
       ...productionOrder,
@@ -371,11 +363,6 @@ export class ProductionOrdersService {
         productionOrdersId,
         ErrorCode.E083,
       );
-      await this.storeCurrentStock(
-        tx,
-        productionOrdersId,
-        productionOrder.orderId,
-      );
 
       const planRows = await tx
         .select({
@@ -507,31 +494,6 @@ export class ProductionOrdersService {
         stockByItemId.get(planItem.itemId) ?? NO_STOCK;
       return { ...planItem, onHandQty: onHand, availableQty: available };
     });
-  }
-
-  private async storeCurrentStock(
-    tx: DbTransaction,
-    productionOrderId: string,
-    orderId: string,
-  ): Promise<void> {
-    const balance = balanceByItemSubquery(tx);
-    const otherOrderDemand = openOrderDemandByItemSubquery(tx, orderId);
-
-    await tx
-      .update(productionOrderItems)
-      .set({
-        onHandQty: sql`coalesce(${balance.onHand}, 0)`,
-        availableQty: sql`coalesce(${balance.onHand}, 0) - coalesce(${otherOrderDemand.demand}, 0)`,
-      })
-      .from(itemsTable)
-      .leftJoin(balance, eq(balance.itemId, itemsTable.id))
-      .leftJoin(otherOrderDemand, eq(otherOrderDemand.itemId, itemsTable.id))
-      .where(
-        and(
-          eq(productionOrderItems.itemId, itemsTable.id),
-          eq(productionOrderItems.productionOrderId, productionOrderId),
-        ),
-      );
   }
 
   private buildProductionOrderFilter(
