@@ -792,6 +792,35 @@ describe('OrdersService (create, update, delete)', () => {
     });
   });
 
+  describe('getOrders', () => {
+    it.each([true, false])(
+      'tells for each order whether its production is completed (%s)',
+      async (isProductionCompleted) => {
+        mockDb.select
+          .mockReturnValueOnce(
+            chain([
+              {
+                ...readOrderRow(),
+                status: OrderStatus.IN_PROGRESS,
+                isProductionCompleted,
+              },
+            ]),
+          )
+          .mockReturnValueOnce(chain([{ total: 1 }]));
+
+        const page = await service.getOrders({ limit: 10, page: 1 } as never);
+
+        expect(mockDb.select.mock.calls[0][0]).toHaveProperty(
+          'isProductionCompleted',
+        );
+        expect(page.data[0]).toMatchObject({
+          status: OrderStatus.IN_PROGRESS,
+          isProductionCompleted,
+        });
+      },
+    );
+  });
+
   describe('getOrder', () => {
     it('rejects an unknown order with 404 E057', async () => {
       mockDb.select

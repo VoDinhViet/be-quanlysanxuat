@@ -137,6 +137,7 @@ export class OrdersService {
         .select({
           ...getTableColumns(orders),
           expired: this.expiredSql(),
+          isProductionCompleted: this.productionCompletedSql(),
           totalVnd: toVndSql(orders.total).mapWith(Number).as('totalVnd'),
           partner: getTableColumns(businessPartners),
           partnerPerson: getTableColumns(partnerPeople),

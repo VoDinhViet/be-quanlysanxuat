@@ -42,6 +42,7 @@ export const pageOrderResSchema = z.object({
   creatorBy: userRefResSchema.nullable(),
   totalVnd: z.coerce.number(),
   expired: z.boolean(),
+  isProductionCompleted: z.boolean(),
 });
 
 export type PageOrderRes = z.infer<typeof pageOrderResSchema>;
